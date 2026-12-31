@@ -145,7 +145,7 @@ The digest finds mix-ups. It does not stop somebody who may write in FOLDER.
 | states, tables, plan, buffers, scratch memory or head rows above the room, with both numbers | `lib/rt/evhost/seat` |
 
 `shape` is folded from the sizes of all structs that both sides read. `text` is four numbers over their declarations: they change with two swapped fields, another
-parameter, or another value of an enum. Nobody keeps the list: `tools/evshape.py` follows every field, pointer, parameter and result from `root_config` on, and from the
+parameter, or another value of an enum. Nobody keeps the list: `tools/evshape.sh` follows every field, pointer, parameter and result from `root_config` on, and from the
 states that the program finds by the name of a selector (sign-in keys, their pace, the table of endpoints). It writes `lib/drv/rootapp/rootapp_shape.h`, and
 `tools/wave5-check.sh` is red while that file is not the one it would write. A new `uint8_t` has to say in the table `CODES` of the tool which enum it holds. So nothing
 about the layout is raised by hand.

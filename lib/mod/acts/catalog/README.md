@@ -127,7 +127,7 @@ the other modules of its subsystem still hear it. So `acts_wiring_good` answers 
 other module takes `agreed`, no other module writes one of these three, and no driver pushes `accepted` or `not_counted`. No other module has one of the
 three bound to an open slot, because a slot does not say whether it is heard or written. `accepted` and `not_counted` go into no system that has a module
 `acts` of its own: it would take them for its own. **The wiring test of each application that links the module `acts` has to call it**;
-`tools/evborders.py` reports `application-without-acts-wiring` when it does not.
+`tools/evborders.sh` reports `application-without-acts-wiring` when it does not.
 
 ## Files
 

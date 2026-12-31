@@ -2,7 +2,7 @@
 
 Pure request codec (`gbp_request`), pure answer parser (`gbp_parse`), shared helpers (`../gbp_common`),
 and event module glue (`gbp`) for Google Business Profile local event posts (`service` 3, slot 3).
-Targets live in one depth-4 package because `tools/evborders.py` requires `systems/<system>/<subsystem>/<module>/`.
+Targets live in one depth-4 package because `tools/evborders.sh` requires `systems/<system>/<subsystem>/<module>/`.
 
 ## Module contract (`gbp_module`)
 

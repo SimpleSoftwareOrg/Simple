@@ -13,7 +13,8 @@ systems/*/foreign events
 tools/debt gate
 tools/debtcheck.sh gate
 tools/debtpolicy.sh gate
-tools/evborders.py gate
+tools/borders gate
+tools/evborders.sh gate
 tools/evlock.py gate
 tools/evscopes.toml gate
 tools/house.sh gate

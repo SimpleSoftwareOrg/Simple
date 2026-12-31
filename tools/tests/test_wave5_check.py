@@ -10,7 +10,6 @@ import subprocess
 import tempfile
 import unittest
 
-import test_evborders
 import test_evlock
 from fixturetree import REPOSITORY, TESTS, TOOLS, git, tree
 
@@ -26,11 +25,12 @@ TAG_CASES = [
     ("untagged", [("edit", COUNTER_H, "typedef struct counter_totals {", "typedef struct {")]),
     ("untagged", [("edit", COUNTER_H, "typedef struct counter_state {", "typedef union {")]),
 ]
+BORDER_CASES = [("target-without-scope", [("write", "systems/stray/part/BUCK", 'c_library(name = "stray", srcs = ["stray.c"], deps = [])\n')])]
 FAILING = (test_evlock.LINT_CASES + test_evlock.NAME_CASES + test_evlock.CHECK_CASES + test_evlock.GROWS_CASES +
-           test_evborders.CASES + LIMITS_CASES + TAG_CASES + [("error", [edit]) for edit in test_evlock.LOCK_SYNTAX_EDITS] +
+           BORDER_CASES + LIMITS_CASES + TAG_CASES + [("error", [edit]) for edit in test_evlock.LOCK_SYNTAX_EDITS] +
            [("error", edits) for edits in test_evlock.SOURCE_ERROR_EDITS + test_evlock.CHECK_ERROR_EDITS] +
-           [("error", edits) for edits in test_evborders.INPUT_ERRORS + test_evlock.SCOPE_ERRORS])
-NOTES = ("evlock ", "evborders: ", "house: ", "wave5-check: ", "debtcheck: ", "evshape", "application '")
+           [("error", edits) for edits in [[("remove", "tools/evscopes.toml")]] + test_evlock.SCOPE_ERRORS])
+NOTES = ("evlock ", "borders: ", "house: ", "wave5-check: ", "debtcheck: ", "shape: ", "application '")
 LOCK_SUMMARIES = (r"evlock lint: .*, 0 findings", r"evlock check: .*, 0 findings", r"evlock grows: .*, 0 findings")
 
 
@@ -140,7 +140,7 @@ class Wave5Check(unittest.TestCase):
                 self.assertIn(f"git reads this file and writes other bytes into the tree; take it away: {name}", output)
 
     def test_a_tracked_link_is_refused(self):
-        for name, target in (("lib/other.txt", "../tools/evborders.py"), ("lib/nowhere", "/nowhere"), ("lib/\u00e9", "."), ("link", "."), ("\nlink", "."), ("\n/link", "."), ("lib/a b", ".")):
+        for name, target in (("lib/other.txt", "../tools/evborders.sh"), ("lib/nowhere", "/nowhere"), ("lib/\u00e9", "."), ("link", "."), ("\nlink", "."), ("\n/link", "."), ("lib/a b", ".")):
             with self.subTest(name=name), tree(committed=True) as built:
                 os.makedirs(os.path.dirname(os.path.join(built.root, name)), exist_ok=True)
                 os.symlink(target, os.path.join(built.root, name))
@@ -190,7 +190,7 @@ class Wave5Check(unittest.TestCase):
 
     def test_the_ratchet_and_the_rest_are_the_seven(self):
         """What the job `checks-debt` and the job `checks` run is what the script runs without a second word, each check once."""
-        edits = TAG_CASES[0][1] + test_evborders.CASES[0][1]
+        edits = TAG_CASES[0][1] + BORDER_CASES[0][1]
         called = re.compile(r"^wave5-check: '(.*)' exited", re.MULTILINE)
         with tree(edits, committed=True) as built:
             whole, debt, rest = (run_script(built.root, "base", *part, environment=NO_GATE) for part in ([], ["debt"], ["rest"]))

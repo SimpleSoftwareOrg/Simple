@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The interim checks of plan/wave5/runtime.md section 7, run by the lead before every merge (ruling H1):
-# evlock.py lint, check and grows against <base-rev>, then evborders.py, then house.sh check against <base-rev> (a new C file
+# evlock.py lint, check and grows against <base-rev>, then evborders.sh, then house.sh check against <base-rev> (a new C file
 # has its place, and every struct and union typedef its tag, ruling CB2), then debtcheck.sh (the gate-debt ratchet, with the limits and
-# the rules of plan/wave5.md section 2), then evshape.py check (the boundary of an application in a file), on the git work tree around the current directory. Every check runs, all at the
+# the rules of plan/wave5.md section 2), then evshape.sh check (the boundary of an application in a file), on the git work tree around the current directory. Every check runs, all at the
 # same time (they only read the work tree); what each printed comes in that order, one check after the other. The script exits
 # non-zero when any of them found something or failed. A second word divides the seven for two jobs of the CI: `debt` is the ratchet alone,
 # `rest` the six others.
@@ -65,11 +65,11 @@ if [ "$part" != debt ]; then
     run_check python3 -I -B "$tools/evlock.py" --root "$root" lint
     run_check python3 -I -B "$tools/evlock.py" --root "$root" check
     run_check python3 -I -B "$tools/evlock.py" --root "$root" grows "$base"
-    run_check python3 -I -B "$tools/evborders.py" --root "$root"
+    run_check bash "$tools/evborders.sh" "$root"
     run_check bash "$tools/house.sh" check "$base"
 fi
 [ "$part" = rest ] || run_check bash "$tools/debtcheck.sh" "$base"
-[ "$part" = debt ] || run_check python3 -I -B "$tools/evshape.py" --root "$root" check
+[ "$part" = debt ] || run_check bash "$tools/evshape.sh" check "$root"
 
 count="${#jobs[@]}"
 failed=0

@@ -134,7 +134,7 @@ A miss in the list is not certain: the service answered about the list and not a
 
 ## Package layout
 
-`tools/evborders.py` classifies packages strictly by 4-segment paths (`systems/<system>/<subsystem>/<module>`) and
+`tools/evborders.sh` classifies packages strictly by 4-segment paths (`systems/<system>/<subsystem>/<module>`) and
 requires `src/<basename>_glue.c` defining `<basename>_module`. Therefore `facebook_common`, `facebook_request`,
 `facebook_parse`, and `facebook` live as separate library targets inside `systems/posting/channels/facebook/BUCK`.
 

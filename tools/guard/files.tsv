@@ -95,7 +95,8 @@ tools/guard/src	sealed
 .github/ci/when-test.sh	sealed
 tools/debtcheck.sh	sealed
 tools/debtpolicy.sh	sealed
-tools/evborders.py	sealed
+tools/borders	sealed
+tools/evborders.sh	sealed
 tools/evlock.py	sealed
 tools/house.sh	sealed
 tools/wave5-check.sh	sealed

@@ -1,7 +1,7 @@
 # posting.channels viber
 
 Pure request codec and answer parser for the Viber Channels Post API in `systems/posting/channels/viber`.
-Both modules live in one package so `tools/evborders.py` validates them as a single 4-segment subsystem module.
+Both modules live in one package so `tools/evborders.sh` validates them as a single 4-segment subsystem module.
 
 | Part | Target | Descriptor | Handles | Emits |
 |---|---|---|---|---|

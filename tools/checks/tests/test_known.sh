@@ -814,8 +814,8 @@ test_symlink_dir_ignored_and_house_no_word() {
   ln -s "$ROOT/ext_dir/sub" "$ROOT/lib/sym_sub"
   write_file "tools/checks/corners.tsv" "${CORNERS_BASE}"$'5\text_dir/sub\there\n'
   write_known "$BASE_LINES"$'\n'$'check:evborders\thouse\tsecurity\talways\t-\tBorders.'
-  write_file "tools/evborders.py" ""
-  write_file "tools/wave5-check.sh" "${WAVE5_BASE}"$'run_check tool "$tools/evborders.py"\n'
+  write_file "tools/evborders.sh" ""
+  write_file "tools/wave5-check.sh" "${WAVE5_BASE}"$'run_check tool "$tools/evborders.sh"\n'
   assert_green 5
 }
 

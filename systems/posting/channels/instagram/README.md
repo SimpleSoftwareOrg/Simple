@@ -113,7 +113,7 @@ carry only an id and no address. A missing, non-`https://`, credential-bearing, 
 - `channels_catalog.h` has no distinct "not supported" or "wait" outcome code: unsupported ops use
   `OUTCALL_OUTCOME_REFUSED` with `error_code = CHANNELS_REFUSE_UNSUPPORTED_OP` (`1`), and container-not-ready
   (`9007` / `2207027`) uses `OUTCALL_OUTCOME_LIMITED`.
-- `instagram_glue_2.c` lists `CHANNELS_OUTCALL_REQUEST` in `instagram_answered_emits` because `tools/evborders.py`
+- `instagram_glue_2.c` lists `CHANNELS_OUTCALL_REQUEST` in `instagram_answered_emits` because `tools/evborders.sh`
   requires every kind reserved in the first glue file of a family to appear in sibling glue emit tables.
 - Caption limit `2200` and hashtag limit `30` match `docs/posting/channels.md`; mention limit `20` is not a field
   in `editorial_channel_desc`, so it stays at 20.

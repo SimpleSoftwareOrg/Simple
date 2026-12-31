@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # .github/ci/tool-tests.sh BASE: the Python tests of the repository's own tools, against the commit BASE; with the word `all` in its place every
 # one of them, whatever changed (the nightly, a push that was not tested, a run by hand). Two groups:
-# - tools/tests, the tests of evlock, evborders, house, debtcheck and wave5-check, when something they read differs from
-#   BASE: a file directly in tools/ or under tools/tests/, lib/mod/http/catalog/, the gate pin, .gitmodules, or this script. (tools/wave5-check.sh judges
+# - tools/tests, the tests of evlock, evborders, evshape, house, debtcheck and wave5-check, when something they read differs from
+#   BASE: a file directly in tools/ or under tools/borders/ or tools/tests/, lib/mod/http/catalog/, the gate pin, .gitmodules, or this script. (tools/wave5-check.sh judges
 #   the repository itself on every change.)
 # - every tests/test_*.py or tests/test_*.sh that git knows below the folders named in "folders": all when something below these
 #   folders or one of this script's files differs; else each one whose own line "# reads: WORD..." (first 40 lines, words as git takes them
@@ -78,7 +78,7 @@ starts() { # starts FILE: does a file differ that its "# reads:" line names; a w
 if differs '^\.github/ci/tool-tests[^/]*$'; then
   .github/ci/tool-tests-test.sh || wrong "tool-tests-test.sh failed"
 fi
-if differs '^(gate|\.gitmodules|tools/[^/]+|tools/tests/.+|lib/mod/http/catalog/.+|\.github/ci/tool-tests\.sh)$'; then
+if differs '^(gate|\.gitmodules|tools/[^/]+|tools/(borders|tests)/.+|lib/mod/http/catalog/.+|\.github/ci/tool-tests\.sh)$'; then
   for file in tools/tests/test_*.py; do
     begin "$file" tools/tests python3 -B -m unittest -v "$(basename "$file" .py)"
   done

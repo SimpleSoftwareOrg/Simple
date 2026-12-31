@@ -49,7 +49,7 @@ No credential, token, or secret field exists in any request, view, state, or eve
   `retryable = submitted == 0`), or `editorial.pub_unknown` (`reason = 2`). A `stopped` report never comes from the
   worker as a publication state: `desk_jobs` emits `editorial.pub_failed` (`actor = 1`, `retryable = 1`) when
   `submitted == 0`, or `editorial.pub_waits_person` (mapped stop reason) when `submitted == 1`.
-- Cross-subsystem border: `tools/evborders.py` forbids `assist/desk_jobs` from linking `editorial/posts` or
+- Cross-subsystem border: `tools/evborders.sh` forbids `assist/desk_jobs` from linking `editorial/posts` or
   `editorial/publications`. `desk_jobs` uses only `editorial/catalog`, computes `pub_id` via `lib/fmt/sha256` with the
   same formula as `publications_key`, and names `posts_text_of` in `desk_job_claim_view.text_selector`.
 

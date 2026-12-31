@@ -77,6 +77,6 @@ same ticket; Front completes the call. Nothing is sent back to the module.
 | `tests/call_fuzz.c` | folds stored starts, then delivers and steps generated envelopes against a model in standard C |
 
 Why there are sixteen glue files: a handler row's kind is fixed in its descriptor and a named slot needs a fixed entry,
-so each number is its own module object. `tools/evborders.py` checks a numbered glue family (runtime.md 7.4, "One
+so each number is its own module object. `tools/evborders.sh` checks a numbered glue family (runtime.md 7.4, "One
 module object per kind"): `src/call_glue.c` is number 1 and `src/call_glue_<n>.c` holds number `n` from 2 to 16, each
 checked like the first glue file, and a descriptor or table in any other source is `declaration-outside-glue`.

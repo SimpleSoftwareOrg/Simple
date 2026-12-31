@@ -22,7 +22,6 @@ REPOSITORY = os.path.dirname(TOOLS)
 FIXTURES = os.path.join(TESTS, "fixtures")
 sys.path.insert(0, TOOLS)
 
-import evborders  # noqa: E402
 import evlock  # noqa: E402
 
 GIT_ENVIRONMENT = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "fixture",

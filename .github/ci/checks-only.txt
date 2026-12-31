@@ -20,10 +20,11 @@ tools/debt/baseline.tsv
 tools/debt/newer.tsv
 tools/debtcheck.sh
 tools/debtpolicy.sh
-tools/evborders.py
+tools/borders/**
+tools/evborders.sh
 tools/evlock.py
 tools/evscopes.toml
-tools/evshape.py
+tools/evshape.sh
 tools/findticket/**
 tools/graphask/tests/test_*.sh
 tools/house.sh

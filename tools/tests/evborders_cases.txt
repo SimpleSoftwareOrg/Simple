@@ -1,0 +1,3862 @@
+# The cases of test_evborders.sh: a change of the sample tree tools/tests/fixtures/demo, and what tools/evborders.sh says of it.
+# part NAME    a change that several cases use, as `with NAME`
+# case NAME    then `passes`, `stops` (exit 2) or a line `finds RULE PLACE` for each finding, all of them; and the changes:
+#   edit PATH  with hunks as `diff -U0` writes them; the line numbers are those of the sample tree
+#   new PATH   a new file, each line behind a +;  gone PATH   the file is taken away
+# <NUL> <CR> <FF> <E9> <SP> <TAB> stand for one byte that a reader of this file would not see.
+
+part pool/BUCK
+new systems/demo_tally/shared/pool/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+part pool_glue.c
+new systems/demo_tally/shared/pool/src/pool_glue.c
++#include <stddef.h>
+
+part roll_glue_2.c
+new lib/mod/roll/src/roll_glue_2.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    ev_started event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_label)},
++};
++
++const ev_module roll_2_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
+
+part roll_glue_3.c
+new lib/mod/roll/src/roll_glue_3.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    ev_started event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_label)},
++};
++
++const ev_module roll_3_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
+
+part roll_glue_4.c
+new lib/mod/roll/src/roll_glue_4.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    ev_started event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_label)},
++};
++
++const ev_module roll_4_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
+
+part roll_glue.c
+edit lib/mod/roll/src/roll_glue.c
+@@ -6 +6 @@
+-enum { ROLL_SLOT_PRESENT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0, ROLL_LABEL_MAX = 32 };
++enum { ROLL_SLOT_PRESENT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0, ROLL_LABEL_MAX = 32, ROLL_SLOT_OPEN = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1 };
+@@ -14 +14 @@
+-static const ev_entry *const roll_slots[] = {&roll_present_entry};
++static const ev_entry *const roll_slots[] = {&roll_present_entry, NULL};
+@@ -17,0 +18 @@
++    {.kind = ROLL_SLOT_OPEN, .most = 1, .entry = NULL},
+@@ -55,0 +57,4 @@
++
++unsigned char *roll_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) {
++    return ev_reserve(out, ev_view_kind(view, slot), bytes);
++}
+
+part app/BUCK
+gone apps/demo/app/BUCK
+
+part demo_app.c
+gone apps/demo/app/demo_app.c
+
+part demo_wiring_test.c
+gone apps/demo/app/tests/demo_wiring_test.c
+
+part app/BUCK-2
+edit apps/demo/app/BUCK
+@@ -11 +11 @@
+-        "//lib/mod/roll/catalog:catalog",
++        "//lib/mod/roll/catalog:catalog", "//lib/mod/acts:acts",
+
+part acts/BUCK
+new lib/mod/acts/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "acts", srcs = [], deps = [])
+
+part acts_glue.c
+new lib/mod/acts/src/acts_glue.c
++#include <stddef.h>
+
+part system/BUCK
+edit systems/demo_tally/system/BUCK
+@@ -7 +7 @@
+-    deps = ["//systems/demo_tally/counts/counter:counter", "//lib/mod/roll:roll"],
++    deps = ["//systems/demo_tally/counts/counter:counter", "//lib/mod/roll:roll", "//lib/mod/acts:acts"],
+
+part tales/BUCK
+new systems/demo_tally/system/tales/BUCK
++load("@gate//rules:c.bzl", "c_library", "c_test")
++
++c_library(name = "kit", srcs = ["tests/kit.c"], deps = [])
++
++c_test(name = "tales_test", srcs = ["tests/tales_test.c"], deps = [":kit", "//systems/demo_tally/system:system"])
+
+part demo_wiring_test.c-2
+edit apps/demo/app/tests/demo_wiring_test.c
+@@ -2,0 +3,2 @@
++static bool acts_good(void) { return acts_wiring_good(&demo_application); }
++
+
+part format/BUCK
+new systems/demo_tally/counts/format/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(
++    name = "format",
++    srcs = glob(["src/*.c"]),
++    headers = ["format.h"],
++    deps = ["//lib/base/core:core", "//systems/demo_tally/counts/catalog:catalog"],
++    visibility = ["PUBLIC"],
++)
+
+part format.h
+new systems/demo_tally/counts/format/format.h
++int format_line(void);
+
+part format.c
+new systems/demo_tally/counts/format/src/format.c
++int format_line(void) {
++    return counts_valid(1);
++}
+
+part counts_catalog.h
+edit systems/demo_tally/counts/catalog/counts_catalog.h
+@@ -60,0 +61 @@
++__attribute__((warn_unused_result)) bool counts_valid(uint32_t counter);
+
+part format.c-2
+new systems/demo_tally/counts/format/src/format.c
++int format_line(void) {
++    return 1;
++}
+
+part counts_catalog.h-2
+edit systems/demo_tally/counts/catalog/counts_catalog.h
+@@ -60,0 +61 @@
++extern const uint32_t counts_rows[4], counts_row;
+
+part format/BUCK-2
+new systems/demo_tally/counts/format/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(
++    name = "format",
++    srcs = glob(["src/*.c"]),
++    headers = ["format.h"],
++    deps = ["//lib/base/core:core"],
++    visibility = ["PUBLIC"],
++)
+
+part counter.h
+edit systems/demo_tally/counts/counter/counter.h
+@@ -13,0 +14,5 @@
++typedef struct counter_later {
++    int64_t later[COUNTS_COUNTERS];
++    uint64_t changes;
++} counter_later;
++
+
+part counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+part counter_more.h
+new systems/demo_tally/counts/counter/src/counter_more.h
++#define row 1
+
+part counter_glue.h
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10,5 @@
++static inline const void *counter_other(const ev_view *view, uint32_t place, uint32_t bytes) {
++    (void)place;
++    return (ev_view_state)(view, 1, bytes);
++}
++#define ev_view_state counter_other
+
+part counter/BUCK
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//systems/demo_tally/shared/textkit:textkit", "//lib/rt/evcontract:evcontract"],
+
+part joiner/BUCK
+new systems/demo_tally/other/joiner/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(
++    name = "joiner",
++    srcs = glob(["src/*.c"]),
++    headers = ["joiner.h"],
++    deps = ["//lib/base/core:core", "//systems/demo_tally/shared/textkit:textkit"],
++    visibility = ["PUBLIC"],
++)
+
+part joiner.h
+new systems/demo_tally/other/joiner/joiner.h
++int joiner_line(void);
+
+part joiner.c
+new systems/demo_tally/other/joiner/src/joiner.c
++int joiner_line(void) {
++    return 1;
++}
+
+part textkit/BUCK
+new systems/demo_tally/shared/textkit/BUCK
++load("@gate//rules:c.bzl", "c_library", "c_test")
++
++c_library(
++    name = "textkit",
++    srcs = glob(["src/*.c"]),
++    headers = ["textkit.h"],
++    deps = ["//lib/base/core:core", "//lib/ds/textfind:textfind"],
++    visibility = ["PUBLIC"],
++)
++
++c_test(
++    name = "textkit_test",
++    srcs = ["tests/textkit_test.c"],
++    deps = [":textkit", "//lib/rt/evtest:evtest"],
++)
+
+part textkit.c
+new systems/demo_tally/shared/textkit/src/textkit.c
++int textkit_find(void) {
++    return 1;
++}
+
+part textkit_test.c
+new systems/demo_tally/shared/textkit/tests/textkit_test.c
++int main(void) {
++    return 0;
++}
+
+part textkit.h
+new systems/demo_tally/shared/textkit/textkit.h
++int textkit_find(void);
+
+part textkit/BUCK-2
+new systems/demo_tally/shared/textkit/BUCK
++load("@gate//rules:c.bzl", "c_library", "c_test")
++
++c_library(
++    name = "textkit",
++    srcs = glob(["src/*.c"]),
++    headers = ["textkit.h"],
++    deps = ["//lib/base/core:core", "//lib/ds/textfind:textfind", "//lib/rt/evdecl:evdecl"],
++    visibility = ["PUBLIC"],
++)
++
++c_test(
++    name = "textkit_test",
++    srcs = ["tests/textkit_test.c"],
++    deps = [":textkit", "//lib/rt/evtest:evtest"],
++)
+
+part textmore/BUCK
+new systems/demo_tally/shared/textmore/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = ["//systems/demo_tally/shared/textkit:textkit"])
+
+part stray.c
+new systems/demo_tally/shared/textmore/stray.c
++int textmore;
+
+case a catalog or system directory is not a module
+finds catalog-without-lock lib/mod/other/catalog
+finds catalog-without-lock lib/mod/probe/catalog
+finds catalog-without-lock systems/demo_kiosk/other/catalog
+finds catalog-without-lock systems/demo_tally/foreign
+finds catalog-without-lock systems/demo_tally/other/catalog
+new lib/mod/other/catalog/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+edit lib/mod/probe/catalog/BUCK
+@@ -1 +1 @@
+-load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
++load("@gate//rules:c.bzl", "c_library")
+@@ -3,16 +3 @@
+-c_library(
+-    name = "catalog",
+-    srcs = ["probe_catalog.c"],
+-    headers = ["probe_catalog.h"],
+-    deps = [],
+-    exported_deps = ["//lib/rt/evdecl:evdecl"],
+-    visibility = ["PUBLIC"],
+-)
+-
+-c_embed(name = "probe_lock", src = "probe.lock", symbol = "probe_lock", max_bytes = 65536)
+-
+-c_test(
+-    name = "probe_lock_test",
+-    srcs = ["tests/probe_lock_test.c"],
+-    deps = [":catalog", ":probe_lock", "//lib/rt/evcat:evcat"],
+-)
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+new systems/demo_kiosk/other/catalog/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+new systems/demo_tally/foreign/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+new systems/demo_tally/other/catalog/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case a legacy or foreign application package is not counted
+finds target-without-scope systems/stray/part/counter/BUCK:3
+new systems/oldclub/base/counter/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+new systems/stray/part/counter/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case a module named like a library is refused
+finds glue-shape systems/demo_tally/counts/roll
+finds module-basename-twice lib/mod/roll/BUCK
+new systems/demo_tally/counts/roll/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case a module named like a library is refused 2
+finds module-basename-twice lib/mod/roll/BUCK
+new systems/demo_kiosk/shared/roll/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case a module named like a library is refused 3
+finds glue-shape lib/mod/probe/roll
+finds module-basename-twice lib/mod/probe/roll/BUCK
+new lib/mod/probe/roll/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case the demo passes
+passes
+
+case two modules with one name are refused
+finds glue-shape systems/demo_kiosk/desk/counter
+finds module-basename-twice systems/demo_kiosk/desk/counter/BUCK
+new systems/demo_kiosk/desk/counter/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case two modules with one name are refused 2
+finds module-basename-twice systems/demo_tally/counts/counter/BUCK
+new systems/demo_tally/shared/counter/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case two modules with one name are refused 3
+finds glue-shape systems/demo_tally/other/counter
+finds module-basename-twice systems/demo_tally/counts/counter/BUCK
+new systems/demo_tally/other/counter/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case two modules with one name are refused 4
+finds glue-shape lib/mod/roll/counter
+finds module-basename-twice lib/mod/roll/counter/BUCK
+new lib/mod/roll/counter/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case a declaration in a header of a module is reported
+finds declaration-outside-glue systems/demo_tally/counts/counter/counter_extra.h:1
+new systems/demo_tally/counts/counter/counter_extra.h
++const ev_module counter_extra_module = {0};
+
+case a descriptor or table outside glue is reported
+finds declaration-outside-glue systems/demo_tally/counts/counter/src/counter_extra.c:3
+new systems/demo_tally/counts/counter/src/counter_extra.c
++#include <stddef.h>
++
++const ev_module counter_extra_module = {0};
+
+case a descriptor or table outside glue is reported 2
+finds declaration-outside-glue systems/demo_tally/counts/counter/src/counter_extra.c:3
+new systems/demo_tally/counts/counter/src/counter_extra.c
++#include <stddef.h>
++
++static const ev_handler counter_extra_handlers[] = {{0}};
+
+case a descriptor or table outside glue is reported 3
+finds declaration-outside-glue systems/demo_tally/counts/counter/src/counter_extra.c:3
+new systems/demo_tally/counts/counter/src/counter_extra.c
++#include <stddef.h>
++
++static const ev_fold counter_extra_folds[] = {{0}};
+
+case a descriptor or table outside glue is reported 4
+finds declaration-outside-glue systems/demo_tally/counts/counter/src/counter_extra.c:3
+new systems/demo_tally/counts/counter/src/counter_extra.c
++#include <stddef.h>
++
++static const ev_selector counter_extra_selectors[] = {{0}};
+
+case a descriptor or table outside glue is reported 5
+finds declaration-outside-glue systems/demo_tally/counts/counter/src/counter_extra.c:3
+new systems/demo_tally/counts/counter/src/counter_extra.c
++#include <stddef.h>
++
++static const ev_read counter_extra_reads[] = {{0}};
+
+case a descriptor or table outside glue is reported 6
+finds declaration-outside-glue systems/demo_tally/counts/counter/src/counter_extra.c:3
+new systems/demo_tally/counts/counter/src/counter_extra.c
++#include <stddef.h>
++
++static const ev_emit counter_extra_emits[] = {{0}};
+
+case a descriptor or table outside glue is reported 7
+finds declaration-outside-glue systems/demo_tally/counts/counter/src/counter_extra.c:3
+new systems/demo_tally/counts/counter/src/counter_extra.c
++#include <stddef.h>
++
++static const ev_entry *const counter_extra_slots[] = {NULL};
+
+case a descriptor or table outside glue is reported 8
+finds declaration-outside-glue systems/demo_tally/shared/pool/src/pool_extra.c:3
+with pool/BUCK
+new systems/demo_tally/shared/pool/src/pool_extra.c
++#include <stddef.h>
++
++const ev_module pool_extra_module = {0};
+with pool_glue.c
+
+case a descriptor or table outside glue is reported 9
+finds declaration-outside-glue systems/demo_tally/shared/pool/src/pool_extra.c:3
+with pool/BUCK
+new systems/demo_tally/shared/pool/src/pool_extra.c
++#include <stddef.h>
++
++static const ev_handler pool_extra_handlers[] = {{0}};
+with pool_glue.c
+
+case a descriptor or table outside glue is reported 10
+finds declaration-outside-glue systems/demo_tally/shared/pool/src/pool_extra.c:3
+with pool/BUCK
+new systems/demo_tally/shared/pool/src/pool_extra.c
++#include <stddef.h>
++
++static const ev_fold pool_extra_folds[] = {{0}};
+with pool_glue.c
+
+case a descriptor or table outside glue is reported 11
+finds declaration-outside-glue systems/demo_tally/shared/pool/src/pool_extra.c:3
+with pool/BUCK
+new systems/demo_tally/shared/pool/src/pool_extra.c
++#include <stddef.h>
++
++static const ev_selector pool_extra_selectors[] = {{0}};
+with pool_glue.c
+
+case a descriptor or table outside glue is reported 12
+finds declaration-outside-glue systems/demo_tally/shared/pool/src/pool_extra.c:3
+with pool/BUCK
+new systems/demo_tally/shared/pool/src/pool_extra.c
++#include <stddef.h>
++
++static const ev_read pool_extra_reads[] = {{0}};
+with pool_glue.c
+
+case a descriptor or table outside glue is reported 13
+finds declaration-outside-glue systems/demo_tally/shared/pool/src/pool_extra.c:3
+with pool/BUCK
+new systems/demo_tally/shared/pool/src/pool_extra.c
++#include <stddef.h>
++
++static const ev_emit pool_extra_emits[] = {{0}};
+with pool_glue.c
+
+case a descriptor or table outside glue is reported 14
+finds declaration-outside-glue systems/demo_tally/shared/pool/src/pool_extra.c:3
+with pool/BUCK
+new systems/demo_tally/shared/pool/src/pool_extra.c
++#include <stddef.h>
++
++static const ev_entry *const pool_extra_slots[] = {NULL};
+with pool_glue.c
+
+case a descriptor or table outside glue is reported 15
+finds declaration-outside-glue lib/mod/roll/src/roll_extra.c:3
+new lib/mod/roll/src/roll_extra.c
++#include <stddef.h>
++
++const ev_module roll_extra_module = {0};
+
+case a descriptor or table outside glue is reported 16
+finds declaration-outside-glue lib/mod/roll/src/roll_extra.c:3
+new lib/mod/roll/src/roll_extra.c
++#include <stddef.h>
++
++static const ev_handler roll_extra_handlers[] = {{0}};
+
+case a descriptor or table outside glue is reported 17
+finds declaration-outside-glue lib/mod/roll/src/roll_extra.c:3
+new lib/mod/roll/src/roll_extra.c
++#include <stddef.h>
++
++static const ev_fold roll_extra_folds[] = {{0}};
+
+case a descriptor or table outside glue is reported 18
+finds declaration-outside-glue lib/mod/roll/src/roll_extra.c:3
+new lib/mod/roll/src/roll_extra.c
++#include <stddef.h>
++
++static const ev_selector roll_extra_selectors[] = {{0}};
+
+case a descriptor or table outside glue is reported 19
+finds declaration-outside-glue lib/mod/roll/src/roll_extra.c:3
+new lib/mod/roll/src/roll_extra.c
++#include <stddef.h>
++
++static const ev_read roll_extra_reads[] = {{0}};
+
+case a descriptor or table outside glue is reported 20
+finds declaration-outside-glue lib/mod/roll/src/roll_extra.c:3
+new lib/mod/roll/src/roll_extra.c
++#include <stddef.h>
++
++static const ev_emit roll_extra_emits[] = {{0}};
+
+case a descriptor or table outside glue is reported 21
+finds declaration-outside-glue lib/mod/roll/src/roll_extra.c:3
+new lib/mod/roll/src/roll_extra.c
++#include <stddef.h>
++
++static const ev_entry *const roll_extra_slots[] = {NULL};
+
+case an extern declaration is not reported
+passes
+new systems/demo_tally/counts/counter/src/counter_extra.c
++#include <stddef.h>
++
++extern const ev_module counter_extra_module;
+
+case an extern declaration is not reported 2
+passes
+new systems/demo_tally/counts/counter/counter_extra.h
++extern const ev_module counter_extra_module;
+
+case an extern declaration is not reported 3
+passes
+new systems/demo_tally/counts/counter/src/counter_extra.c
++#include <stddef.h>
++
++extern const ev_entry *const counter_slots[];
+
+case an extern declaration is not reported 4
+passes
+new systems/demo_tally/counts/counter/counter_extra.h
++extern const ev_entry *const counter_slots[];
+
+case an extern declaration is not reported 5
+passes
+new systems/demo_tally/counts/counter/src/counter_extra.c
++#include <stddef.h>
++
++const ev_module *counter_pointer(void);
+
+case an extern declaration is not reported 6
+passes
+new systems/demo_tally/counts/counter/counter_extra.h
++const ev_module *counter_pointer(void);
+
+case an extern declaration is not reported 7
+passes
+new systems/demo_tally/counts/counter/src/counter_extra.c
++#include <stddef.h>
++
++static const ev_handler *counter_row;
+
+case an extern declaration is not reported 8
+passes
+new systems/demo_tally/counts/counter/counter_extra.h
++static const ev_handler *counter_row;
+
+case tests catalogs system declarations and apps are not reported
+passes
+new systems/demo_tally/counts/counter/tests/other_test.c
++const ev_module other_extra_module = {0};
++static const ev_entry *const other_extra_slots[] = {NULL};
+
+case tests catalogs system declarations and apps are not reported 2
+passes
+new systems/demo_tally/counts/catalog/other.c
++const ev_module other_extra_module = {0};
++static const ev_entry *const other_extra_slots[] = {NULL};
+
+case tests catalogs system declarations and apps are not reported 3
+passes
+new systems/demo_tally/system/other.c
++const ev_module other_extra_module = {0};
++static const ev_entry *const other_extra_slots[] = {NULL};
+
+case tests catalogs system declarations and apps are not reported 4
+passes
+new apps/demo/app/other.c
++const ev_module other_extra_module = {0};
++static const ev_entry *const other_extra_slots[] = {NULL};
+
+case tests catalogs system declarations and apps are not reported 5
+passes
+new lib/mod/roll/catalog/other.c
++const ev_module other_extra_module = {0};
++static const ev_entry *const other_extra_slots[] = {NULL};
+
+case tests catalogs system declarations and apps are not reported 6
+passes
+new lib/mod/roll/tests/other_test.c
++const ev_module other_extra_module = {0};
++static const ev_entry *const other_extra_slots[] = {NULL};
+
+case the passing twin of each place has no finding
+passes
+with pool/BUCK
+with pool_glue.c
+
+case a package source that is not utf8 is an error
+stops
+new lib/rt/evstep/evstep.h
++int evstep_<E9>;
+
+case inputs it cannot read or understand are errors
+stops
+gone tools/evscopes.toml
+
+case inputs it cannot read or understand are errors 2
+stops
+edit tools/evscopes.toml
+@@ -16 +16 @@
+-[legacy]
++[legacy
+
+case inputs it cannot read or understand are errors 3
+stops
+edit tools/evscopes.toml
+@@ -15,0 +16,3 @@
++[extra]
++key = 1
++
+
+case inputs it cannot read or understand are errors 4
+stops
+edit tools/evscopes.toml
+@@ -17 +17 @@
+-roots = ["systems/oldclub", "lib/rt/rx"]
++roots = ["systems/demo_tally"]
+
+case inputs it cannot read or understand are errors 5
+stops
+edit tools/evscopes.toml
+@@ -3 +3 @@
+-root = "apps/demo"
++root = "apps/other"
+
+case inputs it cannot read or understand are errors 6
+stops
+edit tools/evscopes.toml
+@@ -8 +8 @@
+-                  "lib/mod/*/catalog"]
++                  "lib/mod/*/catalog", "../x"]
+
+case inputs it cannot read or understand are errors 7
+stops
+edit tools/evscopes.toml
+@@ -13 +13 @@
+-view_may_use = ["lib/fmt", "lib/base", "lib/mod/*/catalog", "lib/rt/evcontract"]
++views_may_use = ["lib/fmt", "lib/base", "lib/mod/*/catalog", "lib/rt/evcontract"]
+
+case inputs it cannot read or understand are errors 8
+stops
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = _DEPS,
+
+case inputs it cannot read or understand are errors 9
+stops
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["@foo//lib/x:x"],
+
+case inputs it cannot read or understand are errors 10
+stops
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//lib/rt/evcontract:evcontract"] + glob(["x"]),
+
+case inputs it cannot read or understand are errors 11
+stops
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//lib/rt/evcontract:evcontract"] * 2,
+
+case inputs it cannot read or understand are errors 12
+stops
+edit lib/rt/evstep/BUCK
+@@ -27,0 +28,2 @@
++_SIM_DEPS = ["//lib/sim/simfs:simfs"]
++
+
+case inputs it cannot read or understand are errors 13
+stops
+edit lib/rt/evstep/BUCK
+@@ -26 +26 @@
+-_SIM_DEPS = ["//lib/sim/simfs:simfs"]
++_SIM_DEPS = "//lib/sim/simfs:simfs"
+
+case inputs it cannot read or understand are errors 14
+stops
+edit lib/rt/evstep/BUCK
+@@ -26 +26 @@
+-_SIM_DEPS = ["//lib/sim/simfs:simfs"]
++_SIM_DEPS, _MORE = ["//lib/sim/simfs:simfs"], []
+
+case inputs it cannot read or understand are errors 15
+stops
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["gate//third_party/mbedtls:mbedtls"],
+
+case inputs it cannot read or understand are errors 16
+stops
+edit lib/rt/evstep/BUCK
+@@ -7 +7 @@
+-    deps = ["gate//third_party/mbedtls:mbedtls", "//lib/base/core:core"],
++    deps = ["gate//ctest:ctest", "//lib/base/core:core"],
+
+case inputs it cannot read or understand are errors 17
+stops
+edit tools/evscopes.toml
+@@ -17 +17 @@
+-roots = ["systems/oldclub", "lib/rt/rx"]
++roots = ["systems/oldclub", "lib/fmt/jw"]
+
+case inputs it cannot read or understand are errors 18
+stops
+edit tools/evscopes.toml
+@@ -17 +17 @@
+-roots = ["systems/oldclub", "lib/rt/rx"]
++roots = ["systems/oldclub", "lib/rt/rx/src"]
+
+case inputs it cannot read or understand are errors 19
+stops
+edit tools/evscopes.toml
+@@ -14 +13,0 @@
+-runtime_may_use = ["lib/base"]
+
+case inputs it cannot read or understand are errors 20
+stops
+edit tools/evscopes.toml
+@@ -4 +4 @@
+-systems = [{ name = "kiosk", root = "systems/demo_kiosk" }, { name = "tally", root = "systems/demo_tally" }]
++systems = [{ name = "kiosk", root = "systems/demo_kiosk" }, { name = "kiosk", root = "systems/demo_tally" }]
+
+case inputs it cannot read or understand are errors 21
+stops
+edit tools/evscopes.toml
+@@ -4 +4 @@
+-systems = [{ name = "kiosk", root = "systems/demo_kiosk" }, { name = "tally", root = "systems/demo_tally" }]
++systems = [{ name = "kiosk", root = "systems/demo_kiosk" }, { root = "systems/demo_tally" }]
+
+case inputs it cannot read or understand are errors 22
+stops
+edit systems/demo_tally/counts/counter/BUCK
+@@ -3 +3 @@
+-c_library(
++cxx_library(
+
+case inputs it cannot read or understand are errors 23
+stops
+edit systems/demo_tally/counts/counter/BUCK
+@@ -3,0 +4 @@
++    *ARGS,
+
+case inputs it cannot read or understand are errors 24
+stops
+edit systems/demo_tally/counts/counter/BUCK
+@@ -2,0 +3,2 @@
++_X = [1]
++
+
+case inputs it cannot read or understand are errors 25
+stops
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["gate//ctest:ctest"],
+
+case inputs it cannot read or understand are errors 26
+stops
+edit systems/demo_tally/counts/counter/BUCK
+@@ -3 +3 @@
+-c_library(
++c_library((
+
+case inputs it cannot read or understand are errors 27
+stops
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -23 +23 @@
+-static const ev_handler counter_handlers[] = {
++static const ev_handler counter_handlers[] = {{
+
+case inputs it cannot read or understand are errors 28
+stops
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -24 +24 @@
+-    {.kind = COUNTS_ADD, .least = sizeof(counts_add), .entry = &counts_add_entry, .handle = counter_thunk_add,
++    {.kind = COUNTS_ADD, .least = sizeof(counts_add), .entry = &counts_nothing_entry, .handle = counter_thunk_add,
+
+case a family without the first glue is glue shape
+finds glue-shape lib/mod/roll
+gone lib/mod/roll/src/roll_glue.c
+with roll_glue_2.c
+
+case a gap a leading zero member one or seventeen is glue shape
+finds glue-shape lib/mod/roll/src
+with roll_glue_3.c
+
+case a gap a leading zero member one or seventeen is glue shape 2
+finds glue-shape lib/mod/roll/src
+with roll_glue_2.c
+with roll_glue_4.c
+
+case a gap a leading zero member one or seventeen is glue shape 3
+finds glue-shape lib/mod/roll/src/roll_glue_02.c
+new lib/mod/roll/src/roll_glue_02.c
+with roll_glue_2.c
+
+case a gap a leading zero member one or seventeen is glue shape 4
+finds glue-shape lib/mod/roll/src/roll_glue_1.c
+new lib/mod/roll/src/roll_glue_1.c
+
+case a gap a leading zero member one or seventeen is glue shape 5
+finds glue-shape lib/mod/roll/src/roll_glue_17.c
+new lib/mod/roll/src/roll_glue_17.c
+
+case a gap a leading zero member one or seventeen is glue shape 6
+finds glue-shape lib/mod/roll/src/roll_glue_x.c
+new lib/mod/roll/src/roll_glue_x.c
+
+case a member descriptor named like the first is glue shape
+finds glue-shape lib/mod/roll/src/roll_glue_2.c:31
+new lib/mod/roll/src/roll_glue_2.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    ev_started event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_label)},
++};
++
++const ev_module roll_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
+
+case a member descriptor with another number is glue shape
+finds glue-shape lib/mod/roll/src/roll_glue_2.c:31
+new lib/mod/roll/src/roll_glue_2.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    ev_started event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_label)},
++};
++
++const ev_module roll_3_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
+
+case a member read row that disagrees with an accessor is glue read mismatch
+finds glue-read-mismatch lib/mod/roll/src/roll_glue_2.c:1
+new lib/mod/roll/src/roll_glue_2.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    ev_started event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_state)},
++};
++
++const ev_module roll_2_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
+
+case a member thunk of the wrong type is thunk entry mismatch
+finds thunk-entry-mismatch lib/mod/roll/src/roll_glue_3.c
+with roll_glue_2.c
+new lib/mod/roll/src/roll_glue_3.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    roll_present event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_label)},
++};
++
++const ev_module roll_3_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
+
+case a member without the emit row of a reserved kind is glue emit undeclared
+finds glue-emit-undeclared lib/mod/roll/src/roll_glue_2.c:1
+new lib/mod/roll/src/roll_glue_2.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    ev_started event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = EV_KIND_STARTED, .most = 1, .entry = &roll_present_entry},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_label)},
++};
++
++const ev_module roll_2_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
+
+case a member without the null emit row is glue emit undeclared
+finds glue-emit-undeclared lib/mod/roll/src/roll_glue_2.c:1
+with roll_glue.c
+with roll_glue_2.c
+
+case a member without the null emit row is glue emit undeclared 2
+passes
+with roll_glue.c
+new lib/mod/roll/src/roll_glue_2.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    ev_started event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
++    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = NULL},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_label)},
++};
++
++const ev_module roll_2_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
+
+case a numbered family is checked like the first glue
+passes
+with roll_glue_2.c
+with roll_glue_3.c
+
+case an absolute kind in a generic member is generic absolute kind
+finds generic-absolute-kind lib/mod/roll/src/roll_glue_2.c
+new lib/mod/roll/src/roll_glue_2.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    ev_started event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
++    {.kind = 4099, .most = 1, .entry = &roll_present_entry},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_label)},
++};
++
++const ev_module roll_2_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
+
+case an accessor emit function or slot enum in a member is glue shape
+finds glue-shape lib/mod/roll/src/roll_glue_2.c:44
+new lib/mod/roll/src/roll_glue_2.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    ev_started event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_label)},
++};
++
++const ev_module roll_2_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
++
++enum { ROLL_SLOT_OTHER = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 2 };
+
+case an accessor emit function or slot enum in a member is glue shape 2
+finds glue-shape lib/mod/roll/src/roll_glue_2.c:44
+finds raw-contract-call lib/mod/roll/src/roll_glue_2.c:45
+new lib/mod/roll/src/roll_glue_2.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    ev_started event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_label)},
++};
++
++const ev_module roll_2_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
++
++const roll_label *roll_read_other(const ev_view *view) {
++    return ev_view_state(view, 0, sizeof(roll_label));
++}
+
+case an accessor emit function or slot enum in a member is glue shape 3
+finds glue-shape lib/mod/roll/src/roll_glue_2.c:44
+finds raw-contract-call lib/mod/roll/src/roll_glue_2.c:45
+new lib/mod/roll/src/roll_glue_2.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    ev_started event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_label)},
++};
++
++const ev_module roll_2_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
++
++bool roll_emit_other(ev_out *out, const roll_present *event) {
++    unsigned char *payload = ev_reserve(out, ROLL_SLOT_PRESENT, sizeof *event);
++    if (payload == NULL) return false;
++    memcpy(payload, event, sizeof *event);
++    ev_commit(out);
++    return true;
++}
+
+case an emit row may name bytes and must name most
+passes
+new lib/mod/roll/src/roll_glue_2.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    ev_started event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = ROLL_SLOT_PRESENT, .most = 1, .bytes = 64, .entry = &roll_present_entry},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_label)},
++};
++
++const ev_module roll_2_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
+
+case an emit row may name bytes and must name most 2
+finds glue-shape lib/mod/roll/src/roll_glue_2.c:15
+new lib/mod/roll/src/roll_glue_2.c
++#include <stddef.h>
++#include <string.h>
++
++#include "lib/mod/roll/src/roll_glue.h"
++
++static void roll_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
++    ev_started event;
++    memcpy(&event, payload, sizeof event);
++    roll_on_started(view, head, &event, out);
++}
++
++static const ev_entry *const roll_slots[] = {&roll_present_entry};
++
++static const ev_emit roll_started_emits[] = {
++    {.kind = ROLL_SLOT_PRESENT, .bytes = 64, .entry = &roll_present_entry},
++};
++
++static const ev_handler roll_handlers[] = {
++    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
++     .handle = roll_thunk_started, .emits = roll_started_emits, .emit_count = 1},
++};
++
++static const ev_selector roll_selectors[] = {
++    {.name = "roll.label", .offset = offsetof(roll_state, label), .bytes = sizeof(roll_label)},
++};
++
++static const ev_read roll_reads[] = {
++    {.selector = "roll.label", .bytes = sizeof(roll_label)},
++};
++
++const ev_module roll_2_module = {
++    .name = "roll.call",
++    .handlers = roll_handlers,
++    .handler_count = sizeof roll_handlers / sizeof roll_handlers[0],
++    .reads = roll_reads,
++    .read_count = sizeof roll_reads / sizeof roll_reads[0],
++    .selectors = roll_selectors,
++    .selector_count = sizeof roll_selectors / sizeof roll_selectors[0],
++    .slots = roll_slots,
++    .slot_count = sizeof roll_slots / sizeof roll_slots[0],
++    .state_bytes = sizeof(roll_state),
++};
+
+case a code line is one with text once comments are blanked
+passes
+new lib/rt/evstep/src/evstep_lines.c
++/* one
++   two */ int kept;
++// gone
++
++<SP><SP><SP>
++char quote = '"'; /* x "y" */
++const char *text = "/* not a comment */";
++/* a
++ b */
+
+case a finding names a system by the name the scope file gives it
+finds test-reaches-component systems/demo_tally/counts/counter/BUCK:12
+edit systems/demo_tally/counts/counter/BUCK
+@@ -15 +15 @@
+-    deps = [":counter", "//lib/rt/evtest:evtest"],
++    deps = ["//systems/demo_kiosk/desk/desk:desk", ":counter", "//lib/rt/evtest:evtest"],
+
+case a runtime package is checked and a legacy one counted
+passes
+edit lib/rt/rx/BUCK
+@@ -3 +3 @@
+-c_library(name = "rx", srcs = glob(["src/*.c"]), headers = ["rx.h"], deps = ["//lib/io/posix_fs:posix_fs"])
++c_library(name = "rx", srcs = glob(["src/*.c"]), headers = ["rx.h"], deps = ["//lib/io/posix_fs:posix_fs", "//systems/demo_tally/system:x"])
+
+case an application not yet present is named as not checked
+passes
+with app/BUCK
+with demo_app.c
+with demo_wiring_test.c
+
+case each failing fixture fails with exactly its finding
+finds target-without-scope systems/stray/part/BUCK:3
+new systems/stray/part/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case each failing fixture fails with exactly its finding 2
+finds target-without-scope systems/demo_tally/counts/BUCK:3
+new systems/demo_tally/counts/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case each failing fixture fails with exactly its finding 3
+finds target-without-scope apps/other/app/BUCK:3
+new apps/other/app/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case each failing fixture fails with exactly its finding 4
+finds target-without-scope lib/mod/roll/extra/deeper/BUCK:3
+new lib/mod/roll/extra/deeper/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case each failing fixture fails with exactly its finding 5
+finds module-reaches-host systems/demo_tally/counts/counter/BUCK:3
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//lib/rt/evhost:evhost", "//lib/rt/evcontract:evcontract"],
+
+case each failing fixture fails with exactly its finding 6
+finds module-reaches-host systems/demo_tally/counts/counter/BUCK:3
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//lib/sim/simfs:simfs", "//lib/rt/evcontract:evcontract"],
+
+case each failing fixture fails with exactly its finding 7
+finds module-reaches-host systems/demo_tally/counts/counter/BUCK:12
+edit systems/demo_tally/counts/counter/BUCK
+@@ -15 +15 @@
+-    deps = [":counter", "//lib/rt/evtest:evtest"],
++    deps = ["//lib/io/posix_fs:posix_fs", ":counter", "//lib/rt/evtest:evtest"],
+
+case each failing fixture fails with exactly its finding 8
+finds module-reaches-host lib/mod/roll/BUCK:3
+edit lib/mod/roll/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//lib/drv/loop:loop", "//lib/rt/evcontract:evcontract"],
+
+case each failing fixture fails with exactly its finding 9
+finds module-reaches-host systems/demo_tally/counts/catalog/BUCK:3
+edit systems/demo_tally/counts/catalog/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/mod/roll/catalog:catalog"],
++    deps = ["//lib/edge/access:access", "//lib/mod/roll/catalog:catalog"],
+
+case each failing fixture fails with exactly its finding 10
+finds module-reaches-host systems/demo_tally/counts/counter/BUCK:3
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//lib/mod/people/extra/catalog:catalog", "//lib/rt/evcontract:evcontract"],
+
+case each failing fixture fails with exactly its finding 11
+finds module-reaches-host systems/demo_tally/counts/counter/BUCK:3
+edit systems/demo_tally/counts/counter/BUCK
+@@ -2,0 +3,2 @@
++c_shared(name = "counter_file", deps = [":counter", "//lib/rt/evhost:evhost"], symbol = "simple_system", max_bytes = 8192)
++
+
+case each failing fixture fails with exactly its finding 12
+finds crosses-subsystem systems/demo_tally/counts/counter/BUCK:3
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//systems/demo_tally/other/helper:helper", "//lib/rt/evcontract:evcontract"],
+
+case each failing fixture fails with exactly its finding 13
+finds crosses-system systems/demo_tally/counts/counter/BUCK:3
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//systems/demo_kiosk/desk/desk:desk", "//lib/rt/evcontract:evcontract"],
+
+case each failing fixture fails with exactly its finding 14
+finds crosses-system systems/demo_tally/counts/catalog/BUCK:3
+edit systems/demo_tally/counts/catalog/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/mod/roll/catalog:catalog"],
++    deps = ["//systems/demo_kiosk/system:system", "//lib/mod/roll/catalog:catalog"],
+
+case each failing fixture fails with exactly its finding 15
+finds generic-reaches-system lib/mod/roll/BUCK:3
+edit lib/mod/roll/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//systems/demo_tally/counts/catalog:catalog", "//lib/rt/evcontract:evcontract"],
+
+case each failing fixture fails with exactly its finding 16
+finds test-reaches-component systems/demo_tally/counts/counter/BUCK:12
+edit systems/demo_tally/counts/counter/BUCK
+@@ -15 +15 @@
+-    deps = [":counter", "//lib/rt/evtest:evtest"],
++    deps = ["//systems/demo_tally/system:system", ":counter", "//lib/rt/evtest:evtest"],
+
+case each failing fixture fails with exactly its finding 17
+finds test-reaches-component systems/demo_tally/counts/counter/BUCK:12
+edit systems/demo_tally/counts/counter/BUCK
+@@ -15 +15 @@
+-    deps = [":counter", "//lib/rt/evtest:evtest"],
++    deps = ["//systems/demo_tally/other/helper:helper", ":counter", "//lib/rt/evtest:evtest"],
+
+case each failing fixture fails with exactly its finding 18
+finds catalog-without-lock systems/demo_tally/counts/catalog
+gone systems/demo_tally/counts/catalog/counts.lock
+
+case each failing fixture fails with exactly its finding 19
+finds catalog-without-lock systems/demo_tally/counts/catalog
+edit systems/demo_tally/counts/catalog/BUCK
+@@ -12 +12 @@
+-c_embed(name = "counts_lock", src = "counts.lock", symbol = "counts_lock", max_bytes = 65536)
++c_embed(name = "counts_lock", src = "other.lock", symbol = "counts_lock", max_bytes = 65536)
+
+case each failing fixture fails with exactly its finding 20
+finds catalog-without-lock systems/demo_tally/counts/catalog
+edit systems/demo_tally/counts/catalog/BUCK
+@@ -15 +15 @@
+-    name = "counts_lock_test",
++    name = "counts_layout_test",
+
+case each failing fixture fails with exactly its finding 21
+finds catalog-without-lock lib/mod/probe/catalog
+gone lib/mod/probe/catalog/BUCK
+
+case each failing fixture fails with exactly its finding 22
+finds application-without-wiring-test apps/demo
+with demo_wiring_test.c
+
+case each failing fixture fails with exactly its finding 23
+finds application-without-wiring-test apps/demo
+edit apps/demo/app/BUCK
+@@ -17 +17 @@
+-c_test(
++c_library(
+
+case each failing fixture fails with exactly its finding 24
+finds application-without-acts-wiring apps/demo
+with app/BUCK-2
+with acts/BUCK
+with acts_glue.c
+
+case each failing fixture fails with exactly its finding 25
+finds application-without-acts-wiring apps/demo
+with acts/BUCK
+with acts_glue.c
+with system/BUCK
+
+case each failing fixture fails with exactly its finding 26
+finds application-without-acts-wiring apps/demo
+with app/BUCK-2
+edit apps/demo/app/tests/demo_wiring_test.c
+@@ -2,0 +3,2 @@
++static bool acts_good(void) { return acts_wiring_good(&demo_served_application); }
++
+with acts/BUCK
+with acts_glue.c
+
+case each failing fixture fails with exactly its finding 27
+finds application-without-acts-wiring apps/demo
+with app/BUCK-2
+edit apps/demo/app/tests/demo_wiring_test.c
+@@ -2,0 +3,2 @@
++/* static bool acts_good(void) { return acts_wiring_good(&demo_application); } */
++
+with acts/BUCK
+with acts_glue.c
+
+case each failing fixture fails with exactly its finding 28
+finds application-without-acts-wiring apps/demo
+with app/BUCK-2
+edit apps/demo/app/tests/demo_wiring_test.c
+@@ -2,0 +3,2 @@
++const char *text = "static bool acts_good(void) { return acts_wiring_good(&demo_application); }";
++
+with acts/BUCK
+with acts_glue.c
+
+case each failing fixture fails with exactly its finding 29
+finds application-not-apart apps/demo
+new tools/measure/apart/tests/measure_apart_test.c
++static const ev_application *const declared[] = {
++    &demo_served_application, &other_application,
++};
+
+case each failing fixture fails with exactly its finding 30
+finds raw-contract-call systems/demo_tally/counts/counter/src/counter_fold.c:8
+edit systems/demo_tally/counts/counter/src/counter_fold.c
+@@ -7,0 +8 @@
++    (void)ev_view_state(NULL, 0, 0);
+
+case each failing fixture fails with exactly its finding 31
+finds raw-contract-call systems/demo_tally/counts/counter/src/counter_on.c:24
+edit systems/demo_tally/counts/counter/src/counter_on.c
+@@ -23,0 +24 @@
++    out->commit(out);
+
+case each failing fixture fails with exactly its finding 32
+finds glue-emit-undeclared systems/demo_tally/counts/counter/src/counter_glue.c:65
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -66 +66 @@
+-    unsigned char *payload = ev_reserve(out, COUNTS_REFUSED, sizeof *event);
++    unsigned char *payload = ev_reserve(out, COUNTS_ADD, sizeof *event);
+
+case each failing fixture fails with exactly its finding 33
+finds glue-read-mismatch systems/demo_tally/counts/counter/src/counter_glue.c:53
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39 +39 @@
+-    {.selector = "counts.totals", .bytes = sizeof(counter_totals)},
++    {.selector = "counts.totals", .bytes = sizeof(counter_state)},
+
+case each failing fixture fails with exactly its finding 34
+finds glue-read-mismatch systems/demo_tally/counts/counter/src/counter_glue.c:53
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -54 +54 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    return ev_view_state(view, 1, sizeof(counter_totals));
+
+case each failing fixture fails with exactly its finding 35
+finds thunk-entry-mismatch systems/demo_tally/counts/counter/src/counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -24 +24 @@
+-    {.kind = COUNTS_ADD, .least = sizeof(counts_add), .entry = &counts_add_entry, .handle = counter_thunk_add,
++    {.kind = COUNTS_ADD, .least = sizeof(counts_added), .entry = &counts_add_entry, .handle = counter_thunk_add,
+
+case each failing fixture fails with exactly its finding 36
+finds thunk-entry-mismatch systems/demo_tally/counts/counter/src/counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -7 +7 @@
+-    counts_add event;
++    counts_added event;
+
+case each failing fixture fails with exactly its finding 37
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:53
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -52,0 +53,4 @@
++int counter_extra(void) {
++    return 1;
++}
++
+
+case each failing fixture fails with exactly its finding 38
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:1
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:6
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -8 +8 @@
+-    memcpy(&event, payload, sizeof event);
++    memcpy(&event, payload, sizeof(counts_add));
+
+case each failing fixture fails with exactly its finding 39
+finds glue-shape systems/demo_tally/counts/counter
+gone systems/demo_tally/counts/counter/src/counter_glue.c
+
+case each failing fixture fails with exactly its finding 40
+finds glue-shape systems/demo_tally/counts/counter/src/extra_glue.c
+new systems/demo_tally/counts/counter/src/extra_glue.c
++#include <stddef.h>
+
+case each failing fixture fails with exactly its finding 41
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:57
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -57 +57 @@
+-bool counter_emit_added(ev_out *out, const counts_added *event) {
++void counter_emit_added(ev_out *out, const counts_added *event) {
+@@ -59 +58,0 @@
+-    if (payload == NULL) return false;
+@@ -62 +60,0 @@
+-    return true;
+
+case each failing fixture fails with exactly its finding 42
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:57
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -57 +57 @@
+-bool counter_emit_added(ev_out *out, const counts_added *event) {
++void counter_emit_added(ev_out *out, const counts_added *event) {
+@@ -62 +61,0 @@
+-    return true;
+
+case each failing fixture fails with exactly its finding 43
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:57
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -57 +57 @@
+-bool counter_emit_added(ev_out *out, const counts_added *event) {
++void counter_emit_added(ev_out *out, const counts_added *event) {
+@@ -59 +59 @@
+-    if (payload == NULL) return false;
++    if (payload == NULL) return;
+@@ -61,2 +60,0 @@
+-    ev_commit(out);
+-    return true;
+
+case each failing fixture fails with exactly its finding 44
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:57
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -57 +57 @@
+-bool counter_emit_added(ev_out *out, const counts_added *event) {
++static void counter_emit_added(ev_out *out, const counts_added *event) {
+@@ -59 +59 @@
+-    if (payload == NULL) return false;
++    if (payload == NULL) return;
+@@ -62 +61,0 @@
+-    return true;
+
+case each failing fixture fails with exactly its finding 45
+finds glue-shape lib/mod/roll/src/roll_glue.c:6
+edit lib/mod/roll/src/roll_glue.c
+@@ -6 +6 @@
+-enum { ROLL_SLOT_PRESENT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0, ROLL_LABEL_MAX = 32 };
++enum { ROLL_SLOT_PRESENT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0, LABEL_MAX = 32 };
+
+case each failing fixture fails with exactly its finding 46
+finds generic-absolute-kind lib/mod/roll/src/roll_glue.c
+edit lib/mod/roll/src/roll_glue.c
+@@ -17 +17 @@
+-    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
++    {.kind = 4099, .most = 1, .entry = &roll_present_entry},
+@@ -51 +51 @@
+-    unsigned char *payload = ev_reserve(out, ROLL_SLOT_PRESENT, ROLL_PRESENT_BYTES + tail_bytes);
++    unsigned char *payload = ev_reserve(out, 4099, ROLL_PRESENT_BYTES + tail_bytes);
+
+case each failing fixture fails with exactly its finding 47
+finds generic-absolute-kind lib/mod/roll/src/roll_glue.c
+edit lib/mod/roll/src/roll_glue.c
+@@ -17 +17 @@
+-    {.kind = ROLL_SLOT_PRESENT, .most = 1, .entry = &roll_present_entry},
++    {.kind = COUNTS_ROLL_PRESENT, .most = 1, .entry = &roll_present_entry},
+@@ -51 +51 @@
+-    unsigned char *payload = ev_reserve(out, ROLL_SLOT_PRESENT, ROLL_PRESENT_BYTES + tail_bytes);
++    unsigned char *payload = ev_reserve(out, COUNTS_ROLL_PRESENT, ROLL_PRESENT_BYTES + tail_bytes);
+
+case each failing fixture fails with exactly its finding 48
+finds library-reaches-outside lib/drv/loop/BUCK:3
+edit lib/drv/loop/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evhost:evhost", "//lib/mod/clock/catalog:catalog", "//lib/drv/socket:socket"],
++    deps = ["//lib/rt/evhost:evhost", "//lib/mod/clock/catalog:catalog", "//lib/drv/socket:socket", "//lib/sim/simfs:simfs"],
+
+case each failing fixture fails with exactly its finding 49
+finds library-reaches-outside lib/drv/loop/BUCK:3
+edit lib/drv/loop/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evhost:evhost", "//lib/mod/clock/catalog:catalog", "//lib/drv/socket:socket"],
++    deps = ["//lib/rt/evhost:evhost", "//lib/mod/clock/catalog:catalog", "//lib/drv/socket:socket", "//systems/demo_tally/counts/catalog:catalog"],
+
+case each failing fixture fails with exactly its finding 50
+finds library-reaches-outside lib/edge/access/BUCK:3
+edit lib/edge/access/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/fmt/httpsrv:httpsrv", "//lib/io/rs256:rs256", "//lib/view/caller:caller", "//lib/edge/tokencheck:tokencheck"],
++    deps = ["//lib/fmt/httpsrv:httpsrv", "//lib/io/rs256:rs256", "//lib/view/caller:caller", "//lib/edge/tokencheck:tokencheck", "//lib/io/posix_fs:posix_fs"],
+
+case each failing fixture fails with exactly its finding 51
+finds library-reaches-outside lib/edge/access/BUCK:3
+edit lib/edge/access/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/fmt/httpsrv:httpsrv", "//lib/io/rs256:rs256", "//lib/view/caller:caller", "//lib/edge/tokencheck:tokencheck"],
++    deps = ["//lib/fmt/httpsrv:httpsrv", "//lib/io/rs256:rs256", "//lib/view/caller:caller", "//lib/edge/tokencheck:tokencheck", "//lib/drv/loop:loop"],
+
+case each failing fixture fails with exactly its finding 52
+finds library-reaches-outside lib/view/caller/BUCK:3
+edit lib/view/caller/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/fmt/jstr:jstr", "//lib/view/rows:rows", "//lib/mod/people/catalog:catalog"],
++    deps = ["//lib/fmt/jstr:jstr", "//lib/view/rows:rows", "//lib/mod/people/catalog:catalog", "//lib/rt/evhost:evhost"],
+
+case each failing fixture fails with exactly its finding 53
+finds library-reaches-outside lib/view/caller/BUCK:3
+edit lib/view/caller/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/fmt/jstr:jstr", "//lib/view/rows:rows", "//lib/mod/people/catalog:catalog"],
++    deps = ["//lib/fmt/jstr:jstr", "//lib/view/rows:rows", "//lib/mod/people/catalog:catalog", "//lib/mod/people/extra/catalog:catalog"],
+
+case each failing fixture fails with exactly its finding 54
+finds library-reaches-outside lib/rt/evstep/BUCK:3
+edit lib/rt/evstep/BUCK
+@@ -7 +7 @@
+-    deps = ["gate//third_party/mbedtls:mbedtls", "//lib/base/core:core"],
++    deps = ["gate//third_party/mbedtls:mbedtls", "//lib/base/core:core", "//lib/io/posix_fs:posix_fs"],
+
+case each failing fixture fails with exactly its finding 55
+finds library-reaches-outside lib/rt/evstep/BUCK:3
+edit lib/rt/evstep/BUCK
+@@ -7 +7 @@
+-    deps = ["gate//third_party/mbedtls:mbedtls", "//lib/base/core:core"],
++    deps = ["gate//third_party/mbedtls:mbedtls", "//lib/base/core:core", "//lib/drv/loop:loop"],
+
+case each failing fixture fails with exactly its finding 56
+finds library-reaches-outside lib/rt/evstep/BUCK:3
+edit lib/rt/evstep/BUCK
+@@ -7 +7 @@
+-    deps = ["gate//third_party/mbedtls:mbedtls", "//lib/base/core:core"],
++    deps = ["gate//third_party/mbedtls:mbedtls", "//lib/base/core:core", "//lib/sim/simfs:simfs"],
+
+case each failing fixture fails with exactly its finding 57
+finds library-reaches-outside lib/rt/evstep/BUCK:28
+finds library-reaches-outside lib/rt/evstep/BUCK:30
+edit lib/rt/evstep/BUCK
+@@ -26 +26 @@
+-_SIM_DEPS = ["//lib/sim/simfs:simfs"]
++_SIM_DEPS = ["//lib/sim/simfs:simfs", "//lib/io/posix_fs:posix_fs"]
+
+case each failing fixture fails with exactly its finding 58
+finds library-reaches-outside lib/view/caller/BUCK:12
+edit lib/view/caller/BUCK
+@@ -12 +12 @@
+-c_test(name = "caller_test", srcs = ["tests/caller_test.c"], deps = [":caller", "//lib/fmt/jw:jw"])
++c_test(name = "caller_test", srcs = ["tests/caller_test.c"], deps = [":caller", "//lib/fmt/jw:jw", "//lib/io/posix_fs:posix_fs"])
+
+case each failing fixture fails with exactly its finding 59
+finds library-reaches-outside lib/view/caller/BUCK:12
+edit lib/view/caller/BUCK
+@@ -12 +12 @@
+-c_test(name = "caller_test", srcs = ["tests/caller_test.c"], deps = [":caller", "//lib/fmt/jw:jw"])
++c_test(name = "caller_test", srcs = ["tests/caller_test.c"], deps = [":caller", "//lib/fmt/jw:jw", "//lib/rt/evhost:evhost"])
+
+case each failing fixture fails with exactly its finding 60
+finds target-without-scope systems/demo_tally/system/tales/deeper/BUCK:3
+new systems/demo_tally/system/tales/deeper/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case each failing fixture fails with exactly its finding 61
+finds system-tests-only systems/demo_tally/system/tales/BUCK:3
+new systems/demo_tally/system/tales/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case each failing fixture fails with exactly its finding 62
+finds crosses-system systems/demo_tally/system/tales/BUCK:5
+new systems/demo_tally/system/tales/BUCK
++load("@gate//rules:c.bzl", "c_library", "c_test")
++
++c_library(name = "kit", srcs = ["tests/kit.c"], deps = [])
++
++c_test(name = "tales_test", srcs = ["tests/tales_test.c"], deps = [":kit", "//systems/demo_kiosk/desk/desk:desk"])
+
+case each failing fixture fails with exactly its finding 63
+finds testkit-in-product systems/demo_tally/counts/counter/BUCK:3
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//systems/demo_tally/system/tales:kit", "//lib/rt/evcontract:evcontract"],
+with tales/BUCK
+
+case each failing fixture fails with exactly its finding 64
+finds testkit-in-product apps/demo/app/BUCK:3
+edit apps/demo/app/BUCK
+@@ -10 +10 @@
+-        "//systems/demo_kiosk/foreign:foreign",
++        "//systems/demo_kiosk/foreign:foreign", "//systems/demo_tally/system/tales:kit",
+with tales/BUCK
+
+case each failing fixture fails with exactly its finding 65
+finds target-without-scope lib/rt/BUCK:3
+new lib/rt/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case each failing fixture fails with exactly its finding 66
+finds target-without-scope lib/drv/BUCK:3
+new lib/drv/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "stray", srcs = ["stray.c"], deps = [])
+
+case each failing fixture fails with exactly its finding 67
+finds glue-shape systems/demo_kiosk/desk/desk/src/desk_glue.c:1
+finds glue-shape systems/demo_kiosk/desk/desk/src/desk_glue.c:32
+edit systems/demo_kiosk/desk/desk/src/desk_glue.c
+@@ -35,2 +35 @@
+-    uint32_t fixed = sizeof event;
+-    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
++    ev_bytes tail = {payload + sizeof event, head->len - sizeof event};
+
+case each failing fixture fails with exactly its finding 68
+finds glue-shape lib/mod/roll/src/roll_glue.c:58
+edit lib/mod/roll/src/roll_glue.c
+@@ -6 +6 @@
+-enum { ROLL_SLOT_PRESENT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0, ROLL_LABEL_MAX = 32 };
++enum { ROLL_SLOT_PRESENT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0, ROLL_LABEL_MAX = 32, ROLL_SLOT_OPEN = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1 };
+@@ -14 +14 @@
+-static const ev_entry *const roll_slots[] = {&roll_present_entry};
++static const ev_entry *const roll_slots[] = {&roll_present_entry, NULL};
+@@ -17,0 +18 @@
++    {.kind = ROLL_SLOT_OPEN, .most = 1, .entry = NULL},
+@@ -55,0 +57,4 @@
++
++unsigned char *roll_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) {
++    return ev_reserve(out, ev_view_kind(view, 0), bytes);
++}
+
+case each failing fixture fails with exactly its finding 69
+finds glue-emit-undeclared lib/mod/roll/src/roll_glue.c:57
+edit lib/mod/roll/src/roll_glue.c
+@@ -6 +6 @@
+-enum { ROLL_SLOT_PRESENT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0, ROLL_LABEL_MAX = 32 };
++enum { ROLL_SLOT_PRESENT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0, ROLL_LABEL_MAX = 32, ROLL_SLOT_OPEN = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1 };
+@@ -14 +14 @@
+-static const ev_entry *const roll_slots[] = {&roll_present_entry};
++static const ev_entry *const roll_slots[] = {&roll_present_entry, NULL};
+@@ -55,0 +56,4 @@
++
++unsigned char *roll_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) {
++    return ev_reserve(out, ev_view_kind(view, slot), bytes);
++}
+
+case each failing fixture fails with exactly its finding 70
+finds catalog-without-lock systems/demo_tally/tests/catalog
+new systems/demo_tally/tests/catalog/BUCK
++load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
++
++c_library(name = "catalog", srcs = ["tests_catalog.c"], deps = ["//lib/rt/evdecl:evdecl"])
++
++c_embed(name = "tests_lock", src = "tests.lock", symbol = "tests_lock", max_bytes = 65536)
++
++c_test(name = "tests_lock_test", srcs = ["tests/tests_lock_test.c"], deps = [":tests_lock"])
+new systems/demo_tally/tests/catalog/tests.lock
++lock 1 tally.tests 3
+
+case each failing fixture fails with exactly its finding 71
+finds library-reaches-outside lib/rt/evstep/BUCK:12
+edit lib/rt/evstep/BUCK
+@@ -16 +16 @@
+-    exported_deps = [":evstep", "//lib/sim/simfs:simfs"],
++    exported_deps = [":evstep", "//lib/sim/simfs:simfs", "//lib/io/posix_fs:posix_fs"],
+
+case each failing fixture fails with exactly its finding 72
+finds testkit-in-product lib/rt/evstep/BUCK:3
+edit lib/rt/evstep/BUCK
+@@ -8 +8 @@
+-    exported_deps = ["//lib/rt/evdecl:evdecl", "//lib/base/ports:ports"],
++    exported_deps = ["//lib/rt/evdecl:evdecl", "//lib/base/ports:ports", ":kit"],
+
+case each failing fixture fails with exactly its finding 73
+finds testkit-in-product lib/rt/evdecl/BUCK:3
+edit lib/rt/evdecl/BUCK
+@@ -7 +7 @@
+-    exported_deps = ["//lib/rt/evcontract:evcontract"],
++    exported_deps = ["//lib/rt/evcontract:evcontract", "//lib/rt/evstep:kit"],
+
+case each failing fixture fails with exactly its finding 74
+finds library-reaches-outside lib/rt/evstep/BUCK:12
+edit lib/rt/evstep/BUCK
+@@ -14 +14 @@
+-    srcs = ["tests/kit.c"],
++    srcs = ["tests/kit.c", "src/kit_more.c"],
+
+case each failing fixture fails with exactly its finding 75
+finds library-reaches-outside lib/rt/evstep/BUCK:12
+edit lib/rt/evstep/BUCK
+@@ -15 +15 @@
+-    headers = ["tests/kit.h"],
++    headers = ["kit.h"],
+
+case each failing fixture fails with exactly its finding 76
+finds library-reaches-outside lib/rt/evstep/BUCK:12
+edit lib/rt/evstep/BUCK
+@@ -14,2 +14 @@
+-    srcs = ["tests/kit.c"],
+-    headers = ["tests/kit.h"],
++    srcs = glob(["tests/*.c"]),
+
+case passing twins pass
+passes
+edit systems/demo_tally/counts/counter/BUCK
+@@ -2,0 +3,2 @@
++c_shared(name = "counter_file", deps = [":counter", "//lib/rt/evcontract:evcontract"], symbol = "simple_system", max_bytes = 8192)
++
+
+case passing twins pass 2
+passes
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//systems/demo_tally/other/catalog:catalog", "//lib/rt/evcontract:evcontract"],
+
+case passing twins pass 3
+passes
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//systems/demo_kiosk/foreign:foreign", "//lib/rt/evcontract:evcontract"],
+
+case passing twins pass 4
+passes
+with tales/BUCK
+
+case passing twins pass 5
+passes
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//lib/view/rows:rows", "//lib/rt/evcontract:evcontract"],
+
+case passing twins pass 6
+passes
+edit systems/demo_tally/counts/counter/BUCK
+@@ -15 +15 @@
+-    deps = [":counter", "//lib/rt/evtest:evtest"],
++    deps = ["//systems/demo_tally/counts/other:other", ":counter", "//lib/rt/evtest:evtest"],
+
+case passing twins pass 7
+passes
+edit systems/demo_tally/counts/counter/BUCK
+@@ -15 +15 @@
+-    deps = [":counter", "//lib/rt/evtest:evtest"],
++    deps = ["//lib/sim/simfs:simfs", ":counter", "//lib/rt/evtest:evtest"],
+
+case passing twins pass 8
+passes
+edit lib/drv/loop/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evhost:evhost", "//lib/mod/clock/catalog:catalog", "//lib/drv/socket:socket"],
++    deps = ["//lib/rt/evhost:evhost", "//lib/mod/clock/catalog:catalog", "//lib/drv/socket:socket", "//lib/drv/https:https"],
+
+case passing twins pass 9
+passes
+edit lib/edge/access/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/fmt/httpsrv:httpsrv", "//lib/io/rs256:rs256", "//lib/view/caller:caller", "//lib/edge/tokencheck:tokencheck"],
++    deps = ["//lib/fmt/httpsrv:httpsrv", "//lib/io/rs256:rs256", "//lib/view/caller:caller", "//lib/edge/tokencheck:tokencheck", "//lib/io/rs256:rs256"],
+
+case passing twins pass 10
+passes
+edit lib/view/caller/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/fmt/jstr:jstr", "//lib/view/rows:rows", "//lib/mod/people/catalog:catalog"],
++    deps = ["//lib/fmt/jstr:jstr", "//lib/view/rows:rows", "//lib/mod/people/catalog:catalog", "//lib/view/args:args"],
+
+case passing twins pass 11
+passes
+edit lib/view/caller/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/fmt/jstr:jstr", "//lib/view/rows:rows", "//lib/mod/people/catalog:catalog"],
++    deps = ["//lib/fmt/jstr:jstr", "//lib/view/rows:rows", "//lib/mod/people/catalog:catalog", "//lib/mod/clock/catalog:catalog"],
+
+case passing twins pass 12
+passes
+new systems/oldclub/base/kit/BUCK
++_X = 1
++not starlark at all (
+
+case passing twins pass 13
+passes
+edit lib/rt/rx/BUCK
+@@ -1,3 +1,2 @@
+-load("@gate//rules:c.bzl", "c_library")
+-
+-c_library(name = "rx", srcs = glob(["src/*.c"]), headers = ["rx.h"], deps = ["//lib/io/posix_fs:posix_fs"])
++_X = 1
++not starlark at all (
+
+case passing twins pass 14
+passes
+edit lib/rt/evstep/BUCK
+@@ -7 +7 @@
+-    deps = ["gate//third_party/mbedtls:mbedtls", "//lib/base/core:core"],
++    deps = ["gate//third_party/mbedtls:mbedtls", "//lib/base/core:core", "//lib/base/ports:ports"],
+
+case passing twins pass 15
+passes
+edit lib/rt/evstep/BUCK
+@@ -7 +7 @@
+-    deps = ["gate//third_party/mbedtls:mbedtls", "//lib/base/core:core"],
++    deps = ["gate//third_party/mbedtls:mbedtls", "//lib/base/core:core", "//lib/rt/rawfile:rawfile"],
+
+case passing twins pass 16
+passes
+edit lib/rt/evstep/BUCK
+@@ -26 +26 @@
+-_SIM_DEPS = ["//lib/sim/simfs:simfs"]
++_SIM_DEPS = ["//lib/sim/simfs:simfs", "//lib/rt/evtest:evtest"]
+
+case passing twins pass 17
+passes
+edit lib/drv/loop/BUCK
+@@ -12 +12 @@
+-c_test(name = "loop_test", srcs = ["tests/loop_test.c"], deps = [":loop", "//lib/fmt/jw:jw"])
++c_test(name = "loop_test", srcs = ["tests/loop_test.c"], deps = [":loop", "//lib/fmt/jw:jw", "//lib/io/posix_fs:posix_fs", "//lib/sim/simfs:simfs"])
+
+case passing twins pass 18
+passes
+edit lib/edge/access/BUCK
+@@ -12 +12 @@
+-c_test(name = "access_test", srcs = ["tests/access_test.c"], deps = [":access", "//lib/fmt/jw:jw"])
++c_test(name = "access_test", srcs = ["tests/access_test.c"], deps = [":access", "//lib/fmt/jw:jw", "//lib/sim/simfs:simfs"])
+
+case passing twins pass 19
+passes
+edit lib/view/caller/BUCK
+@@ -12 +12 @@
+-c_test(name = "caller_test", srcs = ["tests/caller_test.c"], deps = [":caller", "//lib/fmt/jw:jw"])
++c_test(name = "caller_test", srcs = ["tests/caller_test.c"], deps = [":caller", "//lib/fmt/jw:jw", "//lib/sim/simfs:simfs"])
+
+case passing twins pass 20
+passes
+edit lib/view/caller/BUCK
+@@ -12 +12 @@
+-c_test(name = "caller_test", srcs = ["tests/caller_test.c"], deps = [":caller", "//lib/fmt/jw:jw"])
++c_test(name = "caller_test", srcs = ["tests/caller_test.c"], deps = [":caller", "//lib/fmt/jw:jw", "//lib/view/rows:rows"])
+
+case passing twins pass 21
+passes
+with roll_glue.c
+
+case passing twins pass 22
+passes
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -57 +57 @@
+-bool counter_emit_added(ev_out *out, const counts_added *event) {
++void counter_emit_added(ev_out *out, const counts_added *event) {
+@@ -59 +59 @@
+-    if (payload == NULL) return false;
++    if (payload == NULL) return;
+@@ -62 +61,0 @@
+-    return true;
+
+case passing twins pass 23
+passes
+new tools/measure/apart/tests/measure_apart_test.c
++static const ev_application *const declared[] = {
++    &demo_application, &demo_served_application,
++};
+
+case passing twins pass 24
+passes
+with app/BUCK
+with demo_app.c
+with demo_wiring_test.c
+new tools/measure/apart/tests/measure_apart_test.c
++static const ev_application *const declared[] = {
++    &other_application,
++};
+
+case passing twins pass 25
+passes
+with app/BUCK-2
+with demo_wiring_test.c-2
+with acts/BUCK
+with acts_glue.c
+
+case passing twins pass 26
+passes
+with demo_wiring_test.c-2
+with acts/BUCK
+with acts_glue.c
+with system/BUCK
+
+case passing twins pass 27
+passes
+edit apps/demo/app/BUCK
+@@ -20 +20 @@
+-    deps = [":app", "//lib/rt/evplan:evplan"],
++    deps = [":app", "//lib/rt/evplan:evplan", "//lib/mod/acts:acts"],
+with acts/BUCK
+with acts_glue.c
+
+case passing twins pass 28
+passes
+edit lib/rt/evstep/BUCK
+@@ -16 +16 @@
+-    exported_deps = [":evstep", "//lib/sim/simfs:simfs"],
++    exported_deps = [":evstep", "//lib/sim/simfs:simfs", "//lib/rt/evtest:evtest"],
+
+case passing twins pass 29
+passes
+edit lib/rt/evcontract/BUCK
+@@ -5 +5 @@
+-c_test(name = "evcontract_head_test", srcs = ["tests/evcontract_head_test.c"], deps = [":evcontract"])
++c_test(name = "evcontract_head_test", srcs = ["tests/evcontract_head_test.c"], deps = [":evcontract", "//lib/rt/evstep:kit"])
+
+case passing twins pass 30
+passes
+edit lib/rt/evstep/BUCK
+@@ -14,2 +14,2 @@
+-    srcs = ["tests/kit.c"],
+-    headers = ["tests/kit.h"],
++    srcs = [],
++    headers = ["tests/kit.h", "tests/fixtures/kit_rows.h"],
+
+case passing twins pass 31
+passes
+edit lib/rt/evstep/BUCK
+@@ -25,0 +26,2 @@
++c_library(name = "kit_more", headers = ["tests/more.h"], deps = [":kit"])
++
+
+case a catalogs scalar constant type or static name is no table
+passes
+edit systems/demo_tally/counts/catalog/counts_catalog.c
+@@ -34,0 +35,2 @@
++static int counts_private(void) { return 1; }
++
+edit systems/demo_tally/counts/catalog/counts_catalog.h
+@@ -60,0 +61,3 @@
++static const uint32_t COUNTS_LOCAL = (1u << 31);
++struct counts_open;
++struct counts_held { uint32_t counter; };
+with format/BUCK
+with format.h
+new systems/demo_tally/counts/format/src/format.c
++struct counts_open;
++struct counts_held format_held = {.counter = COUNTS_LOCAL};
++int counts_private;
+
+case a catalogs table named in a comment or a string is no use
+passes
+with format/BUCK
+with format.h
+new systems/demo_tally/counts/format/src/format.c
++/* counts_add_entry
++   counts_catalog */
++const char *format_note = "counts_catalog";
+
+case a helper calling a function of the catalog is helper uses catalog table
+finds helper-uses-catalog-table systems/demo_tally/counts/format/src/format.c:2
+edit systems/demo_tally/counts/catalog/counts_catalog.h
+@@ -60,0 +61 @@
++bool counts_valid(uint32_t counter);
+with format/BUCK
+with format.h
+with format.c
+
+case a helper calling a function of the catalog is helper uses catalog table 2
+finds helper-uses-catalog-table systems/demo_tally/counts/format/src/format.c:2
+edit systems/demo_tally/counts/catalog/counts_catalog.h
+@@ -60,0 +61 @@
++static inline bool counts_valid(uint32_t counter) { return counter > 0; }
+with format/BUCK
+with format.h
+with format.c
+
+case a helper calling a function of the catalog is helper uses catalog table 3
+finds helper-uses-catalog-table systems/demo_tally/counts/format/src/format.c:2
+edit systems/demo_tally/counts/catalog/counts_catalog.h
+@@ -60,0 +61 @@
++extern bool (*counts_valid)(uint32_t counter);
+with format/BUCK
+with format.h
+with format.c
+
+case a helper calling a function of the catalog is helper uses catalog table 4
+finds helper-uses-catalog-table systems/demo_tally/counts/format/src/format.c:2
+with counts_catalog.h
+with format/BUCK
+with format.h
+with format.c
+
+case a helper calling a function of the catalog is helper uses catalog table 5
+finds helper-uses-catalog-table systems/demo_tally/counts/format/src/format.c:2
+edit systems/demo_tally/counts/catalog/counts_catalog.h
+@@ -60,0 +61 @@
++__attribute__((format(printf, 1, 2))) extern bool counts_valid(const char *words, ...);
+with format/BUCK
+with format.h
+with format.c
+
+case a helper depending on anything else of a system is helper depends on module
+finds helper-depends-on-module systems/demo_tally/counts/format/BUCK:3
+new systems/demo_tally/counts/format/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(
++    name = "format",
++    srcs = glob(["src/*.c"]),
++    headers = ["format.h"],
++    deps = ["//lib/base/core:core", "//systems/demo_tally/counts/counter:counter"],
++    visibility = ["PUBLIC"],
++)
+with format.h
+with format.c-2
+
+case a helper depending on anything else of a system is helper depends on module 2
+finds catalog-without-lock systems/demo_tally/other/catalog
+finds helper-depends-on-module systems/demo_tally/counts/format/BUCK:3
+new systems/demo_tally/counts/format/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(
++    name = "format",
++    srcs = glob(["src/*.c"]),
++    headers = ["format.h"],
++    deps = ["//lib/base/core:core", "//systems/demo_tally/other/catalog:catalog"],
++    visibility = ["PUBLIC"],
++)
+with format.h
+with format.c-2
+new systems/demo_tally/other/catalog/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(name = "catalog", srcs = [], deps = [])
+
+case a helper depending on anything else of a system is helper depends on module 3
+finds helper-depends-on-module systems/demo_tally/counts/format/BUCK:3
+new systems/demo_tally/counts/format/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(
++    name = "format",
++    srcs = glob(["src/*.c"]),
++    headers = ["format.h"],
++    deps = ["//lib/base/core:core", "//systems/demo_kiosk/desk/catalog:catalog"],
++    visibility = ["PUBLIC"],
++)
+with format.h
+with format.c-2
+
+case a helper depending on anything else of a system is helper depends on module 4
+finds helper-depends-on-module systems/demo_tally/counts/format/BUCK:3
+new systems/demo_tally/counts/format/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(
++    name = "format",
++    srcs = glob(["src/*.c"]),
++    headers = ["format.h"],
++    deps = ["//lib/base/core:core", "//systems/demo_kiosk/foreign:foreign"],
++    visibility = ["PUBLIC"],
++)
+with format.h
+with format.c-2
+
+case a helper depending on anything else of a system is helper depends on module 5
+finds helper-depends-on-module systems/demo_tally/counts/format/BUCK:3
+new systems/demo_tally/counts/format/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(
++    name = "format",
++    srcs = glob(["src/*.c"]),
++    headers = ["format.h"],
++    deps = ["//lib/base/core:core", "//systems/demo_tally/system:tally"],
++    visibility = ["PUBLIC"],
++)
+with format.h
+with format.c-2
+
+case a helper may depend on a lib library and its own test may use a catalog
+passes
+new systems/demo_tally/counts/format/BUCK
++load("@gate//rules:c.bzl", "c_library")
++
++c_library(
++    name = "format",
++    srcs = glob(["src/*.c"]),
++    headers = ["format.h"],
++    deps = ["//lib/base/core:core"],
++    visibility = ["PUBLIC"],
++)
++
++c_library(name = "bench", srcs = ["tests/bench.c"], headers = ["tests/bench.h"], deps = [":format", "//systems/demo_tally/counts/catalog:catalog"])
+with format.h
+with format.c-2
+new systems/demo_tally/counts/format/tests/bench.c
++int bench;
+new systems/demo_tally/counts/format/tests/bench.h
++extern int bench;
+
+case a helper may use the types and constants of its own subsystems catalog
+passes
+with format/BUCK
+with format.h
+new systems/demo_tally/counts/format/src/format.c
++counts_added format_added = {.counter = COUNTS_REFUSED_FULL};
+
+case a helper naming a table of the catalog is helper uses catalog table
+finds helper-uses-catalog-table systems/demo_tally/counts/format/src/format.c:2
+with counts_catalog.h-2
+with format/BUCK
+with format.h
+new systems/demo_tally/counts/format/src/format.c
++const void *format_table(void) {
++    return &counts_add_entry;
++}
+
+case a helper naming a table of the catalog is helper uses catalog table 2
+finds helper-uses-catalog-table systems/demo_tally/counts/format/src/format.c:2
+with counts_catalog.h-2
+with format/BUCK
+with format.h
+new systems/demo_tally/counts/format/src/format.c
++const void *format_table(void) {
++    return &counts_catalog;
++}
+
+case a helper naming a table of the catalog is helper uses catalog table 3
+finds helper-uses-catalog-table systems/demo_tally/counts/format/src/format.c:2
+with counts_catalog.h-2
+with format/BUCK
+with format.h
+new systems/demo_tally/counts/format/src/format.c
++const void *format_table(void) {
++    return &counts_rows;
++}
+
+case a helper naming a table of the catalog is helper uses catalog table 4
+finds helper-uses-catalog-table systems/demo_tally/counts/format/src/format.c:2
+with counts_catalog.h-2
+with format/BUCK
+with format.h
+new systems/demo_tally/counts/format/src/format.c
++const void *format_table(void) {
++    return &counts_row;
++}
+
+case a helper naming another catalogs table without the dependency is helper uses catalog table
+finds helper-uses-catalog-table systems/demo_tally/counts/format/src/format.c:1
+with format/BUCK-2
+with format.h
+new systems/demo_tally/counts/format/src/format.c
++extern const ev_catalog desk_catalog;
+
+case a module may still name its catalogs tables
+passes
+new systems/demo_tally/counts/counter/src/counter_more.c
++extern const ev_catalog counts_catalog;
+with format/BUCK-2
+with format.h
+with format.c-2
+
+case a module of another subsystem or system using a helper is helper used outside
+finds helper-used-outside systems/demo_kiosk/desk/desk/BUCK:3
+edit systems/demo_kiosk/desk/desk/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//systems/demo_tally/counts/format:format", "//lib/rt/evcontract:evcontract"],
+with format/BUCK-2
+with format.h
+with format.c-2
+
+case a module of another subsystem or system using a helper is helper used outside 2
+finds helper-used-outside apps/demo/app/BUCK:3
+edit apps/demo/app/BUCK
+@@ -13 +13 @@
+-    exported_deps = ["//lib/rt/evdecl:evdecl"],
++    exported_deps = ["//systems/demo_tally/counts/format:format", "//lib/rt/evdecl:evdecl"],
+with format/BUCK-2
+with format.h
+with format.c-2
+
+case a module of its subsystem and its tests may use a helper
+passes
+edit systems/demo_tally/counts/counter/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//systems/demo_tally/counts/format:format", "//lib/rt/evcontract:evcontract"],
+@@ -15 +15 @@
+-    deps = [":counter", "//lib/rt/evtest:evtest"],
++    deps = ["//systems/demo_tally/counts/format:format", ":counter", "//lib/rt/evtest:evtest"],
+with format/BUCK-2
+with format.h
+with format.c-2
+
+case a package defining an ev module without glue is still a module
+finds declaration-outside-glue systems/demo_tally/counts/format/src/format_module.c:1
+finds glue-shape systems/demo_tally/counts/format
+with format/BUCK-2
+with format.h
+with format.c-2
+new systems/demo_tally/counts/format/src/format_module.c
++const ev_module format_module = {0};
+
+case a package with a glue file is still a module
+finds glue-shape systems/demo_tally/counts/format/src/format_glue.c:1
+with format/BUCK-2
+with format.h
+with format.c-2
+new systems/demo_tally/counts/format/src/format_glue.c
++int format_glue_line(void);
+
+case a package with a header and no glue or descriptor is a helper
+passes
+with format/BUCK-2
+with format.h
+with format.c-2
+
+case a table the helper declares itself from the catalogs source is helper uses catalog table
+finds helper-uses-catalog-table systems/demo_tally/counts/format/src/format.c:1
+edit systems/demo_tally/counts/catalog/counts_catalog.c
+@@ -34,0 +35,2 @@
++const uint32_t counts_hidden[1] = {1};
++
+with format/BUCK-2
+with format.h
+new systems/demo_tally/counts/format/src/format.c
++extern const uint32_t counts_hidden[1];
+
+case an attribute is the name of nothing
+passes
+with counts_catalog.h
+with format/BUCK
+new systems/demo_tally/counts/format/format.h
++#include <stdint.h>
++
++__attribute__((warn_unused_result)) uint32_t format_line(uint32_t counter);
+with format.c-2
+
+case an ev module in a comment or a string is no definition
+passes
+with format/BUCK-2
+with format.h
+with format.c-2
+new systems/demo_tally/counts/format/src/format_note.c
++/* an ev_module */
++const char *format_note = "ev_module";
+
+case a directive inside a table is glue shape
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:20
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -19 +19,3 @@
+-    {.kind = COUNTS_ADDED, .most = 1, .entry = &counts_added_entry},
++    {.kind = COUNTS_ADDED, .most = 1
++%:undef row
++, .entry = &counts_added_entry},
+@@ -39,0 +42 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +57,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case a directive inside a table is glue shape 2
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:20
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -19 +19,3 @@
+-    {.kind = COUNTS_ADDED, .most = 1, .entry = &counts_added_entry},
++    {.kind = COUNTS_ADDED, .most = 1
++#undef row
++, .entry = &counts_added_entry},
+@@ -39,0 +42 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +57,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case a directive inside a table is glue shape 3
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:19
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:20
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -19 +19,3 @@
+-    {.kind = COUNTS_ADDED, .most = 1, .entry = &counts_added_entry},
++    {.kind = COUNTS_ADDED, .most = 1 + '"' + sizeof "/*"
++#undef row
++ + sizeof "*/", .entry = &counts_added_entry},
+@@ -39,0 +42 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +57,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case a directive is read as the compiler reads it
+finds glue-word-macro docs/more.h
+new docs/more.h
++#define row 1
+
+case a directive is read as the compiler reads it 2
+finds glue-word-macro docs/more.h
+new docs/more.h
++ # define row 1
+
+case a directive is read as the compiler reads it 3
+finds glue-word-macro docs/more.h
+new docs/more.h
++%:define row 1
+
+case a directive is read as the compiler reads it 4
+finds glue-word-macro docs/more.h
+new docs/more.h
++/* a
++ b */ #/**/define/* c
++ */row 1
+
+case a directive is read as the compiler reads it 5
+finds glue-word-macro docs/more.h
+new docs/more.h
++??=define row 1
+
+case a directive is read as the compiler reads it 6
+finds glue-word-macro docs/more.h
+new docs/more.h
++%\
++:def\
++ine row 1
+
+case a directive is read as the compiler reads it 7
+finds glue-word-macro docs/more.h
+new docs/more.h
++#define<FF>row 1
+
+case a directive is read as the compiler reads it 8
+finds glue-word-macro docs/more.h
+new docs/more.h
++char one[] = "# /*";
++#define row 1
++char two[] = "*/ define";
+
+case a directive is read as the compiler reads it 9
+finds glue-word-macro docs/more.h
+new docs/more.h
++// more <CR>#define row 1
+
+case a directive is read as the compiler reads it 10
+finds glue-word-macro docs/more.h
+new docs/more.h
++// more ??/
++#define COUNTER_ONE 1
+
+case a directive is read as the compiler reads it 11
+finds glue-word-macro docs/more.h
+new docs/more.h
++// more \<SP>
++#define COUNTER_ONE 1
+
+case a directive is read as the compiler reads it 12
+finds glue-word-macro docs/more.h
+new docs/more.h
++// more \<CR>
++#define COUNTER_ONE 1
+
+case a directive is read as the compiler reads it 13
+finds glue-word-macro docs/more.h
+new docs/more.h
++#pragma push_macro("row")
+
+case a directive is read as the compiler reads it 14
+finds glue-word-macro docs/more.h
+new docs/more.h
++#pragma redefine_extname ev_view_state other
+
+case a directive is read as the compiler reads it 15
+finds glue-word-macro docs/more.h
+new docs/more.h
++_Pra\
++gma("once")
+
+case a directive is read as the compiler reads it 16
+finds glue-word-macro docs/more.h
+new docs/more.h
++#include "lib/more.inc"
+
+case a directive is read as the compiler reads it 17
+finds glue-word-macro docs/more.h
+new docs/more.h
++#include "lib/more.c"
+
+case a directive is read as the compiler reads it 18
+finds glue-word-macro docs/more.h
+new docs/more.h
++#include "../more.h"
+
+case a directive is read as the compiler reads it 19
+finds glue-word-macro docs/more.h
+new docs/more.h
++#include "/more.h"
+
+case a directive is read as the compiler reads it 20
+finds glue-word-macro docs/more.h
+new docs/more.h
++#include COUNTER_MORE
+
+case a directive is read as the compiler reads it 21
+finds glue-word-macro docs/more.h
+new docs/more.h
++#include "third_party/more.h"
+
+case a directive is read as the compiler reads it 22
+finds glue-word-macro docs/more.h
+new docs/more.h
++#include "tools/tests/fixtures/more.h"
+
+case a directive is read as the compiler reads it 23
+finds glue-word-macro docs/more.h
+new docs/more.h
++#include_next <more.h>
+
+case a directive is read as the compiler reads it 24
+finds glue-word-macro docs/more.h
+new docs/more.h
++#import "lib/more.h"
+
+case a directive is read as the compiler reads it 25
+passes
+new docs/more.h
++#define COUNTER_ONE 1
+
+case a directive is read as the compiler reads it 26
+passes
+new docs/more.h
++// #define row 1
+
+case a directive is read as the compiler reads it 27
+passes
+new docs/more.h
++const char *text = "\n#pragma once";
+
+case a directive is read as the compiler reads it 28
+passes
+new docs/more.h
++#include "lib/more.h" // more
+
+case a directive is read as the compiler reads it 29
+passes
+new docs/more.h
++#include <sys/more.h>
+
+case a directive is read as the compiler reads it 30
+passes
+new docs/more.h
++#undef row
+
+case a directive is read as the compiler reads it 31
+passes
+new docs/more.h
++#define COUNTER_TWO(row) (row)
+
+case a directive is read as the compiler reads it 32
+passes
+new docs/more.h
++const char *text = "%: \\ ";
+
+case a directive is read as the compiler reads it 33
+passes
+new docs/more.h
++#define COUNTER_ROW row
+
+case a macro in a glue file is glue shape and glue word macro
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:3
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -2,0 +3 @@
++#define COUNTER_ONE 1
+
+case a macro with the name of a glue word is glue word macro
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_more.h
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10 @@
++#include <systems/demo_tally/counts/counter/src/counter_more.h>
+with counter_more.h
+
+case a macro with the name of a glue word is glue word macro 2
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.h
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_more.h
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10,2 @@
++#define COUNTER_MORE "systems/demo_tally/counts/counter/src/counter_more.h"
++#include COUNTER_MORE
+with counter_more.h
+
+case a macro with the name of a glue word is glue word macro 3
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.h
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10,2 @@
++#define ro\
++w 1
+
+case a macro with the name of a glue word is glue word macro 4
+finds glue-word-macro systems/demo_tally/counts/counter/src/systems/demo_tally/counts/counter/src/counter_glue.h
+with counter.h
+with counter_glue.c
+new systems/demo_tally/counts/counter/src/systems/demo_tally/counts/counter/src/counter_glue.h
++#ifndef SYSTEMS_DEMO_TALLY_COUNTS_COUNTER_SRC_COUNTER_GLUE_H
++#define SYSTEMS_DEMO_TALLY_COUNTS_COUNTER_SRC_COUNTER_GLUE_H
++
++#include <stdbool.h>
++
++#include "lib/rt/evcontract/evcontract.h"
++#include "systems/demo_tally/counts/catalog/counts_catalog.h"
++#include "systems/demo_tally/counts/counter/counter.h"
++
++const counter_totals *counter_read_totals(const ev_view *view);
++bool counter_emit_added(ev_out *out, const counts_added *event);
++bool counter_emit_refused(ev_out *out, const counts_refused *event);
++
++void counter_on_add(const ev_view *view, const ev_head *head, const counts_add *event, ev_out *out);
++void counter_totals_on_added(counter_totals *state, const ev_head *head, const counts_added *event);
++
++#define row 1
++#endif
+
+case a macro with the name of a glue word is glue word macro 5
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.h
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10 @@
++#define row(x) 1
+
+case a macro with the name of a glue word is glue word macro 6
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.h
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10,3 @@
++#ifdef COUNTER_NOTES
++#define row 1
++#endif
+
+case a macro with the name of a glue word is glue word macro 7
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.h
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10,3 @@
++#define COUNTER_JOIN(a, b) a##b
++#define COUNTER_PLACE(b) COUNTER_JOIN(other_, b)
++#define row COUNTER_PLACE(__LINE__)
+
+case a macro with the name of a glue word is glue word macro 8
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.h
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10,6 @@
++#define COUNTER_JOIN(a, b) a##b
++#define COUNTER_PLACE(b) COUNTER_JOIN(other_, b)
++#define row COUNTER_PLACE(__LINE__)
++#pragma push_macro("row")
++#undef row
++#define counter_module _Pragma("pop_macro(\"row\")") counter_module
+
+case a macro with the name of a glue word is glue word macro 9
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.h
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10,6 @@
++#define COUNTER_JOIN(a, b) a##b
++#define COUNTER_PLACE(b) COUNTER_JOIN(other_, b)
++#define row COUNTER_PLACE(__LINE__)
++#pragma push_macro("row")
++#undef row
++#define counter_module counter_module _Pragma("pop_macro(\"row\")")
+
+case a macro with the name of a glue word is glue word macro 10
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.h
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10,6 @@
++#define COUNTER_JOIN(a, b) a##b
++#define COUNTER_PLACE(b) COUNTER_JOIN(other_, b)
++#define row COUNTER_PLACE(__LINE__)
++#pragma push_macro("row")
++#undef row
++#define memcpy(a, b, c) _Pragma("pop_macro(\"row\")") __builtin_memcpy(a, b, c)
+
+case a macro with the name of a glue word is glue word macro 11
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.h
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10,2 @@
++static const uint32_t row = 1;
++#define enum (void)sizeof(int[])
+
+case a macro with the name of a glue word is glue word macro 12
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.h
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10 @@
++#define return return counter_other(view),
+
+case a macro with the name of a glue word is glue word macro 13
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.h
+with counter.h
+with counter_glue.c
+with counter_glue.h
+
+case a macro with the name of a glue word is glue word macro 14
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.h
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10 @@
++#define counter_totals COUNTER_PLACE(__LINE__)
+
+case a macro with the name of a glue word is glue word macro 15
+finds glue-word-macro lib/base/core/more.h
+new lib/base/core/more.h
++#define index COUNTER_PLACE(__LINE__)
+with counter.h
+with counter_glue.c
+
+case a macro with the name of a glue word is glue word macro 16
+finds glue-word-macro lib/fmt/jw/src/jw_more.h
+new lib/fmt/jw/src/jw_more.h
++#define view 1
+with counter.h
+with counter_glue.c
+
+case a macro with the name of a glue word is glue word macro 17
+finds glue-word-macro docs/more.h
+new docs/more.h
++#define view 1
+with counter.h
+with counter_glue.c
+
+case a macro with the name of a glue word is glue word macro 18
+finds glue-word-macro systems/demo_tally/counts/counter/tests/counter_more.h
+with counter.h
+with counter_glue.c
+new systems/demo_tally/counts/counter/tests/counter_more.h
++#define counter_reads other_reads
+
+case a macro with the name of a glue word is glue word macro 19
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.h
+with counter_glue.h
+
+case a named row that says another size is glue read mismatch
+finds glue-read-mismatch systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 1 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case a named row that says another size is glue read mismatch 2
+finds glue-read-mismatch systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 2 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case a named row that says another size is glue read mismatch 3
+finds glue-read-mismatch systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 00 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case a named row that says another size is glue read mismatch 4
+finds glue-read-mismatch systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 01 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case a named row that says another size is glue read mismatch 5
+finds glue-read-mismatch systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0u };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case a named row that says another size is glue read mismatch 6
+finds glue-read-mismatch systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0x0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case a named row that says another size is glue read mismatch 7
+finds glue-read-mismatch systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = COUNTER_ROW };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case a number is read as the compiler reads it
+finds glue-read-mismatch systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    return ev_view_state(view, 00, sizeof(counter_totals));
+
+case a type with the name of the row is glue read mismatch
+finds glue-read-mismatch systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39 +39,2 @@
+-    {.selector = "counts.totals", .bytes = sizeof(counter_totals)},
++    {.selector = "counts.totals", .bytes = sizeof(row)},
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -53,2 +54,3 @@
+-const counter_totals *counter_read_totals(const ev_view *view) {
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++const row *counter_read_totals(const ev_view *view) {
++    enum { row = 0 };
++    return ev_view_state(view, row, sizeof(row));
+
+case an accessor may name its row
+passes
+with counter.h
+with counter_glue.c
+
+case another shape of the named row is glue shape
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { place = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case another shape of the named row is glue shape 2
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, place, sizeof(counter_totals));
+
+case another shape of the named row is glue shape 3
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, row + 1, sizeof(counter_totals));
+
+case another shape of the named row is glue shape 4
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0, more };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case another shape of the named row is glue shape 5
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 1 - 1 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case another shape of the named row is glue shape 6
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,3 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    enum { more = 1 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case another shape of the named row is glue shape 7
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum counter_row { row = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case another shape of the named row is glue shape 8
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    const uint32_t row = 0;
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case another shape of the named row is glue shape 9
+finds glue-read-mismatch systems/demo_tally/counts/counter/src/counter_glue.c:54
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -39,0 +40 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +55 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case every fixed word of the glue items is a glue word
+finds glue-word-macro docs/more.h
+new docs/more.h
++#define enum 1
++#define row 1
++#define return 1
++#define view 1
++#define ev_view_state 1
++#define sizeof 1
++#define const 1
++#define static 1
++#define memcpy 1
++#define ev_reserve 1
++#define ev_bytes 1
++#define uint32_t 1
++#define NULL 1
+
+case no other meaning of the name gives the row another number
+passes
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10,5 @@
++#ifdef COUNTER_NOTES
++enum { row = 0 };
++#else
++enum { row = 1 };
++#endif
+
+case no other meaning of the name gives the row another number 2
+passes
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10,3 @@
++#define COUNTER_JOIN(a, b) a##b
++#define COUNTER_PLACE(b) COUNTER_JOIN(other_, b)
++enum { COUNTER_JOIN(ro, w) = 1 };
+
+case no other meaning of the name gives the row another number 3
+passes
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10,5 @@
++#ifndef COUNTER_MORE_H
++enum { row = 1 };
++#endif
++#define COUNTER_MORE_H
++#include "systems/demo_tally/counts/counter/src/counter_more.h"
+new systems/demo_tally/counts/counter/src/counter_more.h
++#ifndef COUNTER_MORE_H
++enum { row = 0 };
++#endif
+
+case no other meaning of the name gives the row another number 4
+passes
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10 @@
++static const uint32_t row = 1;
+
+case no other meaning of the name gives the row another number 5
+passes
+with counter.h
+with counter_glue.c
+edit systems/demo_tally/counts/counter/src/counter_glue.h
+@@ -9,0 +10 @@
++typedef struct { char one; } row;
+
+case text that a compiler may cut otherwise is glue shape
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:1
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:5
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -4,0 +5 @@
++%:undef row
+@@ -39,0 +41 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +56,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case text that a compiler may cut otherwise is glue shape 2
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:5
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -4,0 +5 @@
++// more \
+@@ -39,0 +41 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +56,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case text that a compiler may cut otherwise is glue shape 3
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:5
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.c
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -4,0 +5 @@
++// more \<SP>
+@@ -39,0 +41 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +56,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case text that a compiler may cut otherwise is glue shape 4
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:5
+finds glue-word-macro systems/demo_tally/counts/counter/src/counter_glue.c
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -4,0 +5 @@
++// more ??/
+@@ -39,0 +41 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +56,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case text that a compiler may cut otherwise is glue shape 5
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:5
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -4,0 +5 @@
++// more <CR>#undef row
+@@ -39,0 +41 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +56,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case text that a compiler may cut otherwise is glue shape 6
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:5
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -4,0 +5 @@
++<FF>
+@@ -39,0 +41 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +56,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case text that a compiler may cut otherwise is glue shape 7
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:5
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -4,0 +5 @@
++/* <NUL> */
+@@ -39,0 +41 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +56,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case text that a compiler may cut otherwise is glue shape 8
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:5
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -4,0 +5 @@
++enum { COUNTER_ONE = '"' /*" */ };
+@@ -39,0 +41 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +56,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case text that a compiler may cut otherwise is glue shape 9
+finds glue-shape systems/demo_tally/counts/counter/src/counter_glue.c:5
+with counter.h
+edit systems/demo_tally/counts/counter/src/counter_glue.c
+@@ -4,0 +5 @@
++enum { COUNTER_ONE = '/*' };
+@@ -39,0 +41 @@
++    {.selector = "counts.later", .bytes = sizeof(counter_later)},
+@@ -54 +56,2 @@
+-    return ev_view_state(view, 0, sizeof(counter_totals));
++    enum { row = 0 };
++    return ev_view_state(view, row, sizeof(counter_totals));
+
+case a catalog or a lock in the package keeps it a module without glue
+finds glue-shape systems/demo_tally/shared/textkit
+with counter/BUCK
+with joiner/BUCK
+with joiner.h
+with joiner.c
+with textkit/BUCK
+new systems/demo_tally/shared/textkit/catalog/textkit_catalog.c
++int x;
+with textkit.c
+with textkit_test.c
+with textkit.h
+
+case a catalog or a lock in the package keeps it a module without glue 2
+finds glue-shape systems/demo_tally/shared/textkit
+with counter/BUCK
+with joiner/BUCK
+with joiner.h
+with joiner.c
+with textkit/BUCK
+with textkit.c
+with textkit_test.c
+with textkit.h
+new systems/demo_tally/shared/textkit/textkit.lock
++int x;
+
+case a catalog or a lock in the package keeps it a module without glue 3
+finds glue-shape systems/demo_tally/shared/textkit
+with counter/BUCK
+with joiner/BUCK
+with joiner.h
+with joiner.c
+with textkit/BUCK
+with textkit.c
+new systems/demo_tally/shared/textkit/tests/old.lock
++int x;
+with textkit_test.c
+with textkit.h
+
+case a dependency on a runtime or event package keeps it a module without glue
+finds glue-shape systems/demo_tally/shared/textkit
+finds module-reaches-host systems/demo_tally/shared/textkit/BUCK:3
+with counter/BUCK
+with joiner/BUCK
+with joiner.h
+with joiner.c
+new systems/demo_tally/shared/textkit/BUCK
++load("@gate//rules:c.bzl", "c_library", "c_test")
++
++c_library(
++    name = "textkit",
++    srcs = glob(["src/*.c"]),
++    headers = ["textkit.h"],
++    deps = ["//lib/base/core:core", "//lib/ds/textfind:textfind", "//lib/rt/evhost:evhost"],
++    visibility = ["PUBLIC"],
++)
++
++c_test(
++    name = "textkit_test",
++    srcs = ["tests/textkit_test.c"],
++    deps = [":textkit", "//lib/rt/evtest:evtest"],
++)
+with textkit.c
+with textkit_test.c
+with textkit.h
+
+case a dependency on a runtime or event package keeps it a module without glue 2
+finds glue-shape systems/demo_tally/shared/textkit
+with counter/BUCK
+with joiner/BUCK
+with joiner.h
+with joiner.c
+with textkit/BUCK-2
+with textkit.c
+with textkit_test.c
+with textkit.h
+
+case a dependency on a runtime or event package keeps it a module without glue 3
+finds glue-shape systems/demo_tally/shared/textkit
+finds module-reaches-host systems/demo_tally/shared/textkit/BUCK:3
+with counter/BUCK
+with joiner/BUCK
+with joiner.h
+with joiner.c
+new systems/demo_tally/shared/textkit/BUCK
++load("@gate//rules:c.bzl", "c_library", "c_test")
++
++c_library(
++    name = "textkit",
++    srcs = glob(["src/*.c"]),
++    headers = ["textkit.h"],
++    deps = ["//lib/base/core:core", "//lib/ds/textfind:textfind", "//lib/mod/roll:roll"],
++    visibility = ["PUBLIC"],
++)
++
++c_test(
++    name = "textkit_test",
++    srcs = ["tests/textkit_test.c"],
++    deps = [":textkit", "//lib/rt/evtest:evtest"],
++)
+with textkit.c
+with textkit_test.c
+with textkit.h
+
+case a dependency on a runtime or event package keeps it a module without glue 4
+finds glue-shape systems/demo_tally/shared/textkit
+with counter/BUCK
+with joiner/BUCK
+with joiner.h
+with joiner.c
+new systems/demo_tally/shared/textkit/BUCK
++load("@gate//rules:c.bzl", "c_library", "c_test")
++
++c_library(
++    name = "textkit",
++    srcs = glob(["src/*.c"]),
++    headers = ["textkit.h"],
++    deps = ["//lib/base/core:core", "//lib/ds/textfind:textfind", "//lib/mod/roll/catalog:catalog"],
++    visibility = ["PUBLIC"],
++)
++
++c_test(
++    name = "textkit_test",
++    srcs = ["tests/textkit_test.c"],
++    deps = [":textkit", "//lib/rt/evtest:evtest"],
++)
+with textkit.c
+with textkit_test.c
+with textkit.h
+
+case a dependency on a runtime or event package keeps it a module without glue 5
+finds glue-shape systems/demo_tally/shared/textkit
+with counter/BUCK
+with joiner/BUCK
+with joiner.h
+with joiner.c
+new systems/demo_tally/shared/textkit/BUCK
++load("@gate//rules:c.bzl", "c_library", "c_test")
++
++c_library(
++    name = "textkit",
++    srcs = glob(["src/*.c"]),
++    headers = ["textkit.h"],
++    deps = ["//lib/base/core:core", "//lib/ds/textfind:textfind", "//lib/view/rows:rows"],
++    visibility = ["PUBLIC"],
++)
++
++c_test(
++    name = "textkit_test",
++    srcs = ["tests/textkit_test.c"],
++    deps = [":textkit", "//lib/rt/evtest:evtest"],
++)
+with textkit.c
+with textkit_test.c
+with textkit.h
+
+case a dependency on a runtime or event package keeps it a module without glue 6
+finds glue-shape systems/demo_tally/shared/textkit
+finds module-reaches-host systems/demo_tally/shared/textkit/BUCK:3
+with counter/BUCK
+with joiner/BUCK
+with joiner.h
+with joiner.c
+new systems/demo_tally/shared/textkit/BUCK
++load("@gate//rules:c.bzl", "c_library", "c_test")
++
++c_library(
++    name = "textkit",
++    srcs = glob(["src/*.c"]),
++    headers = ["textkit.h"],
++    deps = ["//lib/base/core:core", "//lib/ds/textfind:textfind", "//lib/drv/loop:loop"],
++    visibility = ["PUBLIC"],
++)
++
++c_test(
++    name = "textkit_test",
++    srcs = ["tests/textkit_test.c"],
++    deps = [":textkit", "//lib/rt/evtest:evtest"],
++)
+with textkit.c
+with textkit_test.c
+with textkit.h
+
+case a dependency on a runtime or event package keeps it a module without glue 7
+finds glue-shape systems/demo_tally/shared/textkit
+with counter/BUCK
+with joiner/BUCK
+with joiner.h
+with joiner.c
+new systems/demo_tally/shared/textkit/BUCK
++load("@gate//rules:c.bzl", "c_library", "c_test")
++
++c_library(
++    name = "textkit",
++    srcs = glob(["src/*.c"]),
++    headers = ["textkit.h"],
++    deps = ["//lib/base/core:core", "//lib/ds/textfind:textfind", "//systems/demo_tally/counts/counter:counter"],
++    visibility = ["PUBLIC"],
++)
++
++c_test(
++    name = "textkit_test",
++    srcs = ["tests/textkit_test.c"],
++    deps = [":textkit", "//lib/rt/evtest:evtest"],
++)
+with textkit.c
+with textkit_test.c
+with textkit.h
+
+case a dependency on a runtime or event package keeps it a module without glue 8
+finds glue-shape systems/demo_tally/shared/textkit
+with counter/BUCK
+with joiner/BUCK
+with joiner.h
+with joiner.c
+new systems/demo_tally/shared/textkit/BUCK
++load("@gate//rules:c.bzl", "c_library", "c_test")
++
++c_library(
++    name = "textkit",
++    srcs = glob(["src/*.c"]),
++    headers = ["textkit.h"],
++    deps = ["//lib/base/core:core", "//lib/ds/textfind:textfind", "//systems/demo_tally/counts/catalog:catalog"],
++    visibility = ["PUBLIC"],
++)
++
++c_test(
++    name = "textkit_test",
++    srcs = ["tests/textkit_test.c"],
++    deps = [":textkit", "//lib/rt/evtest:evtest"],
++)
+with textkit.c
+with textkit_test.c
+with textkit.h
+
+case a dependency on a runtime or event package keeps it a module without glue 9
+finds glue-shape systems/demo_tally/shared/textkit
+with counter/BUCK
+with joiner/BUCK
+with joiner.h
+with joiner.c
+new systems/demo_tally/shared/textkit/BUCK
++load("@gate//rules:c.bzl", "c_library", "c_test")
++
++c_library(
++    name = "textkit",
++    srcs = glob(["src/*.c"]),
++    headers = ["textkit.h"],
++    deps = ["//lib/base/core:core", "//lib/ds/textfind:textfind", "//systems/demo_tally/foreign:foreign"],
++    visibility = ["PUBLIC"],
++)
++
++c_test(
++    name = "textkit_test",
++    srcs = ["tests/textkit_test.c"],
++    deps = [":textkit", "//lib/rt/evtest:evtest"],
++)
+with textkit.c
+with textkit_test.c
+with textkit.h
+
+case a glueless shared package on pure libraries serves two subsystems of its system
+passes
+with counter/BUCK
+with joiner/BUCK
+with joiner.h
+with joiner.c
+with textkit/BUCK
+with textkit.c
+with textkit_test.c
+with textkit.h
+
+case a shared helper may use a pure shared helper of its system and not an impure one
+passes
+with textkit/BUCK
+with textkit.c
+with textkit_test.c
+with textkit.h
+with textmore/BUCK
+with stray.c
+
+case a shared helper may use a pure shared helper of its system and not an impure one 2
+finds glue-shape systems/demo_tally/shared/textkit
+finds glue-shape systems/demo_tally/shared/textmore
+with textkit/BUCK-2
+with textkit.c
+with textkit_test.c
+with textkit.h
+with textmore/BUCK
+with stray.c
+
+case a shared helper used from another system or the application is shared helper used outside
+finds shared-helper-used-outside systems/demo_kiosk/desk/desk/BUCK:3
+edit systems/demo_kiosk/desk/desk/BUCK
+@@ -7 +7 @@
+-    deps = ["//lib/rt/evcontract:evcontract"],
++    deps = ["//systems/demo_tally/shared/textkit:textkit", "//lib/rt/evcontract:evcontract"],
+with textkit/BUCK
+with textkit.c
+with textkit_test.c
+with textkit.h
+
+case a shared helper used from another system or the application is shared helper used outside 2
+finds shared-helper-used-outside apps/demo/app/BUCK:3
+edit apps/demo/app/BUCK
+@@ -13 +13 @@
+-    exported_deps = ["//lib/rt/evdecl:evdecl"],
++    exported_deps = ["//systems/demo_tally/shared/textkit:textkit", "//lib/rt/evdecl:evdecl"],
+with textkit/BUCK
+with textkit.c
+with textkit_test.c
+with textkit.h
+
+case a shared package neither module with glue nor pure helper is glue shape
+finds glue-shape systems/demo_tally/shared/textkit
+with textkit/BUCK
+with textkit.c
+new systems/demo_tally/shared/textkit/src/textkit_glue_2.c
++#include <stddef.h>
+with textkit_test.c
+with textkit.h
+
+case a shared package neither module with glue nor pure helper is glue shape 2
+finds declaration-outside-glue systems/demo_tally/shared/textkit/src/textkit_module.c:1
+finds glue-shape systems/demo_tally/shared/textkit
+with textkit/BUCK
+with textkit.c
+new systems/demo_tally/shared/textkit/src/textkit_module.c
++const ev_module textkit_module = {0};
+with textkit_test.c
+with textkit.h

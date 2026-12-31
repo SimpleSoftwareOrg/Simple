@@ -10,7 +10,7 @@ and outcome class `record_only` (2, known only from Simple's record).
 | `telegram_parse` | Pure answer parser: `outcall.answered` and JSON body to `outcall.result` and `channels_done_arg` |
 | `telegram` | Combined `ev_module` (`telegram_module`) wrapping both handlers and the `channels.telegram_parse` go table |
 
-Because `tools/evborders.py` requires four-part package paths under `systems/posting/channels/` and one
+Because `tools/evborders.sh` requires four-part package paths under `systems/posting/channels/` and one
 `src/telegram_glue.c` per module package, both libraries and `telegram_module` live in one `BUCK` file here.
 
 ## Operations
