@@ -16,7 +16,9 @@ void usekey_tell_why(usekey *key, usekey_why why) {
     };
     bool is_new = key->why != why;
     key->why = why;
-    if (is_new && words[why] != NULL && key->settings.say != NULL) key->settings.say(key->settings.say_context, core_str_from_cstr(words[why]));
+    if (is_new && words[why] != NULL && key->settings.say != NULL && key->settings.say->say != NULL) {
+        key->settings.say->say(key->settings.say_context, core_str_from_cstr(words[why]));
+    }
 }
 
 bool usekey_init(usekey *key, const usekey_settings *settings) {
