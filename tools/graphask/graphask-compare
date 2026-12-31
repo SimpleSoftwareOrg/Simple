@@ -52,7 +52,8 @@ run_graphask() {
 check_json_file() {
   local file="$1"
   [ -f "$file" ] && [ -r "$file" ] || die "$file: cannot read file"
-  [ -s "$file" ] || die "$file: empty JSON file"
+  grep -q '[^[:space:]]' "$file" || die "$file: empty JSON file"
+  [ "$(head -c 3 "$file" | od -An -tx1 | tr -d ' ')" != efbbbf ] || die "$file: begins with a byte order mark"
   if ! iconv -f UTF-8 -t UTF-8 < "$file" > /dev/null 2> "$work/utf.err"; then
     die "$file: invalid UTF-8"
   fi

@@ -306,6 +306,8 @@ test_bad_input_is_refused() {
   local bad_inputs=(
     ""
     "{broken"
+    $' \n\t '
+    $'\xef\xbb\xbf{"simple//lib/a:a": {"buck.type": "cxx_library"}}'
     "3"
     '{"simple//lib/a:a": {}}'
     '{"lib/a": {"buck.type": "cxx_library"}}'
