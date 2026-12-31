@@ -146,7 +146,7 @@ const pagesUrl = typeof import.meta?.url === "string" ? new URL("./pages.js", im
 export function open(host) {
   const pending = new Map(), judgeCache = new Map(), judgeInFlight = new Map();
   const ws = { aheadOk: true, blocked: new Set(), opened: new Map() };
-  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, renewTimer = 0, lookWait = null, judgeGen = 0;
+  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, renewTimer = 0, lookWait = null, judgeGen = 0, returns = 0, quietPage = null;
   const sn = host.snap, rt = host.rate;
   let taps = tapWatch(sn().numbered);
   const top = () => host.pages().at(-1);
@@ -190,13 +190,12 @@ export function open(host) {
   function scheduleRenew(p) {
     stopRenew();
     const at = p?.at, m = sn().activeMark;
-    if (!at || sn().stopped || (p.mark !== undefined && m !== undefined && p.mark === m && Date.now() - (p.fetchedAt || 0) < FRESH_MS)) return;
+    if (!at || sn().stopped || (!ws.unsure && p.mark !== undefined && m !== undefined && p.mark === m && Date.now() - (p.fetchedAt || 0) < FRESH_MS)) return;
     renewTimer = setTimeout(() => {
       renewTimer = 0;
-      const snap = sn();
-      const current = top();
-      const liveFresh = ws.live && current?.fresh && !current.stale;
-      if (!snap.stopped && !snap.hidden && !snap.userLook && current?.at === at && !liveFresh) host.renew(at);
+      const snap = sn(), current = top();
+      if (snap.userLook) return void (ws.unsure && scheduleRenew(current));
+      if (!snap.stopped && !snap.hidden && current?.at === at && (ws.unsure || !ws.live || !current.fresh || current.stale)) host.renew(at, current === quietPage);
     }, RENEW_MS);
   }
   async function judge(x) {
@@ -267,7 +266,7 @@ export function open(host) {
     if (!message.renew) return;
     current.stale = 1;
     const snap = sn();
-    if (snap.pressing || snap.userLook || snap.hidden || snap.down || ws.saveData) wSend("setState", { due: message.at });
+    if (snap.pressing || snap.userLook || snap.hidden || snap.down) wSend("setState", { due: message.at });
     else host.renew(message.at, true);
   }
   function onWorkerEvent(m) {
@@ -338,13 +337,24 @@ export function open(host) {
     const { page, fetchedAt, mark, freshLive } = cached;
     const fresh = Boolean(ws.live && freshLive && cached.ageMs <= LIVE_MAX_AGE_MS);
     const old = !fresh && (cached.stale || (Boolean(freshLive) && (cached.ageMs > STALE_MS || mark !== sn().activeMark)));
-    return { page: { ...page, how: "other", stale: !fresh, fetchedAt, old, mark, fresh }, age: old };
+    return { page: { ...page, how: "other", stale: !fresh || !!ws.unsure, fetchedAt, old, mark, fresh }, age: old };
   }
-  const ask = (a, s) => (!dead && spawnWorker() ? wCall("request", a.parse ? { ...a, held: held() } : a, false, a.timeoutMs, s) : null);
+  function ask(a, s) {
+    if (dead || !spawnWorker()) return null;
+    const { unsure } = ws, sent = wCall("request", a.parse ? { ...a, held: held() } : a, false, a.timeoutMs, s);
+    return !a.parse ? sent : sent.then((r) => { if (r?.status === 200 && ws.unsure === unsure) ws.unsure = 0; return r; });
+  }
+  // Another person may have signed in while the tab was away: one look tells.
+  function comeBack() {
+    const page = top();
+    ws.unsure = ++returns; quietPage = page?.stale ? null : page;
+    if (page) page.stale = 1;
+  }
 
   function state(kind, data) {
     if (kind === "flags") {
       if (data.activeMark !== undefined && data.activeMark !== ws.activeMark) clearJudge();
+      if (ws.hidden && data.hidden === false) comeBack();
       Object.assign(ws, data); wSend("setState", data.activeAt ? { ...data, shownLive: top()?.live } : data);
       if (data.forceMark) wSend("schedulePrefetch", { at: top()?.at ?? "", layout: host.layout(), mark: data.activeMark, force: true });
     } else if (kind === "woke" || kind === "doubt") wSend(kind);

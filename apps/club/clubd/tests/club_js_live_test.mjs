@@ -238,8 +238,9 @@ function makeLiveServer(clock, rng, opts = {}) {
           const reply = () => {
             if (slot.closed || server.blackhole) return;
             slot.lastSent = clock.now;
-            sock.serverJson({ n: ++slot.n, hello: { v: 1, mark: String(server.liveMark), every: 20 } });
+            sock.serverJson({ n: ++slot.n, hello: { v: 1, mark: String(server.liveMark), every: 20, me: server.who } });
             clock.setTimeout(() => server.scanSlot(slot), 250);
+            server.makeRoom();
           };
           if (server.autoServer) clock.setTimeout(reply, rng ? rng.range(5, 30) : 5);
           return;
@@ -264,6 +265,11 @@ function makeLiveServer(clock, rng, opts = {}) {
       }
       return slot;
     },
+    // A person has four lines: a fifth takes the place of the oldest.
+    makeRoom() {
+      const open = slots.filter((slot) => slot.greeted && !slot.closed && slot.sock.readyState === 1);
+      for (const oldest of open.slice(0, Math.max(0, open.length - 4))) { oldest.closed = true; oldest.sock.serverClose(4001); }
+    },
     scanSlot(slot) {
       if (slot.closed || slot.dead || slot.sock.readyState !== 1 || !slot.greeted || server.blackhole || !server.autoServer) return;
       const gone = [], changed = [];
@@ -280,7 +286,7 @@ function makeLiveServer(clock, rng, opts = {}) {
         const cur = String(server.liveMark);
         for (const a of changed) { slot.held.set(a, cur); slot.knownVersion.set(a, pages[a].version); knownLog.push({ t: clock.now, at: a, v: pages[a].version }); }
         slot.lastSent = clock.now;
-        slot.sock.serverJson({ n: ++slot.n, changed, mark: cur });
+        slot.sock.serverJson({ n: ++slot.n, changed, mark: server.isBlind ? "0" : cur });
       }
     },
     scanSockets() { for (const slot of slots) server.scanSlot(slot); },
@@ -885,19 +891,11 @@ async function check13_aNewLayoutCountsBeforeThePageIsLookedUp() {
 }
 
 async function check14_aPageThatIsNoLongerFreshIsStale() {
-  const { clock, server, tab, looksOf } = await openLiveTab();
+  const { tab } = await openLiveTab();
   assert.equal(Boolean(tab.dbg().top.fresh), true);
   tab.workerSays({ event: "live", at: "/a", fresh: false });
   assert.deepEqual([Boolean(tab.dbg().top.fresh), Boolean(tab.dbg().top.stale)], [false, true], "no renewal named: stale all the same");
   tab.close();
-  const thrifty = await openLiveTab({ saveData: true });
-  const before = thrifty.looksOf("/a");
-  thrifty.tab.workerSays({ event: "live", at: "/a", renew: 1 });
-  await thrifty.clock.advance(3000);
-  assert.equal(thrifty.looksOf("/a"), before, "a phone that saves data is not made to ask");
-  assert.equal(looksOf("/a") >= 1 && server.running, 0);
-  await clock.advance(10);
-  thrifty.tab.close();
 }
 
 async function check15_newsOfAPageThatIsBeingOpenedReachTheScreen() {
@@ -1104,6 +1102,7 @@ async function runSeed(seed, overrides = {}) {
   tab.tapGo("/a"); await clock.advance(1000);
 
   server.healthy = false;
+  server.isBlind = seed % 7 === 0;
   const steps = 28;
   for (let i = 0; i < steps; i++) {
     const r = rng.unit();
@@ -1117,7 +1116,7 @@ async function runSeed(seed, overrides = {}) {
       const slot = server.slots.at(-1);
       if (slot && !slot.closed) {
         if (rng.chance(0.25)) { slot.sock.serverJson({ n: ++slot.n, over: "sign-in" }); slot.closed = true; slot.sock.serverClose(1008); }
-        else { slot.closed = true; slot.sock.serverClose(rng.pick([1000, 1001, 1013])); }
+        else { slot.closed = true; slot.sock.serverClose(rng.pick([1000, 1001, 1013, 4001])); }
       }
     } else if (r < 0.84) tab.pageshow(rng.chance(0.5));
     else if (r < 0.87) clock.jump(rng.range(2000, 60000));
@@ -1213,6 +1212,149 @@ async function runSeed(seed, overrides = {}) {
   tab.close();
 }
 
+async function check24_aPhoneThatSavesDataStillRenewsTheScreen() {
+  const { clock, server, tab, looksOf } = await openLiveTab({ saveData: true });
+  tab.tapGo("/b"); await clock.advance(1000);
+  tab.tapGo("/a"); await clock.advance(3000);
+  const before = looksOf("/a");
+  server.change("/a", "liveOnly"); server.change("/b", "liveOnly");
+  await clock.advance(3000);
+  assert.deepEqual([versionOfPage(tab.dbg().top), Boolean(tab.dbg().top.stale), looksOf("/a") - before], [2, false, 1], "one look, as without the setting");
+  await clock.advance(600000);
+  assert.equal(server.aheads.length, 0, "nothing is fetched that nobody looks at");
+  tab.tapGo("/b"); await clock.advance(3000);
+  assert.equal(versionOfPage(tab.dbg().top), 2, "the kept page is renewed when it is opened");
+  tab.close();
+}
+
+async function check25_aTabThatLostItsPlaceWaitsForTheReader() {
+  const clock = makeClock(), server = makeLiveServer(clock, null, { sendLive: true }), tabs = [];
+  for (let index = 0; index < 5; index++) { tabs.push(spawnLiveTab("/a", clock, null, server)); await clock.advance(1000); }
+  await clock.advance(600000);
+  assert.deepEqual([server.sockets.length, ...tabs.map((tab) => Boolean(tab.dbg().live))], [5, false, true, true, true, true], "five tabs in sight, no fight");
+  server.change("/a", "seen");
+  await clock.advance(30000);
+  assert.deepEqual(tabs.map((tab) => versionOfPage(tab.dbg().top)), [2, 2, 2, 2, 2], "the one without a line looks as it did before there was one");
+  tabs[0].tapGo("/b"); await clock.advance(5000);
+  assert.equal(server.sockets.length, 5, "an answer with a mark does not take the place back");
+  tabs[0].setHidden(true); await clock.advance(1000); tabs[0].setHidden(false);
+  await clock.advance(600000);
+  assert.deepEqual([server.sockets.length, ...tabs.map((tab) => Boolean(tab.dbg().live))], [6, true, false, true, true, true], "back in sight: one try");
+  assert.deepEqual(tabs.flatMap((tab) => tab.events.consoles), []);
+  tabs.forEach((tab) => tab.close());
+}
+
+async function check26_newsWithoutAMarkIsAlwaysNews() {
+  for (const answerMark of [undefined, "0"]) {
+    const { clock, server, tab, looksOf } = await openLiveTab();
+    tab.tapGo("/b"); await clock.advance(1000);
+    tab.tapGo("/a"); await clock.advance(3000);
+    server.autoServer = false; server.liveValue = answerMark;
+    const slot = server.slots.at(-1), beat = clock.setInterval(() => slot.sock.serverJson({ n: ++slot.n, alive: true, mark: "0" }), 20000);
+    const before = looksOf("/a"), ahead = server.aheads.length;
+    for (let round = 1; round <= 4; round++) {
+      server.stays = round % 2 === 0;
+      server.change("/a", "liveOnly"); server.change("/b", "liveOnly");
+      slot.sock.serverJson({ n: ++slot.n, changed: ["/a", "/b"], mark: "0" });
+      await clock.advance(9000);
+      assert.deepEqual([versionOfPage(tab.dbg().top), looksOf("/a") - before, server.aheads.length - ahead], [round + 1, round, round], "one look for each news");
+      assert.equal(Boolean(tab.dbg().top.fresh), true, "and it is settled");
+    }
+    await clock.advance(600000);
+    assert.deepEqual([looksOf("/a") - before, server.aheads.length - ahead], [4, 4], "no look without news");
+    for (const isBlind of [true, false]) {
+      const count = server.aheads.length;
+      server.change("/b", "liveOnly");
+      slot.sock.serverJson({ n: ++slot.n, changed: ["/b"], mark: isBlind ? "0" : String(server.liveMark) });
+      await clock.advance(20000);
+      assert.equal(server.aheads.length - count, 1, "one look ahead for a kept page alone");
+    }
+    server.lookMs = 700;
+    tab.tapGo("/a"); await clock.advance(100);
+    server.change("/a", "liveOnly");
+    slot.sock.serverJson({ n: ++slot.n, changed: ["/a"], mark: "0" });
+    await clock.advance(9000);
+    assert.equal(versionOfPage(tab.dbg().top), 6, "an answer on its way when the news came does not settle it");
+    clock.clearInterval(beat); tab.close();
+  }
+}
+
+async function check27_theLineTellsOfAnotherPerson() {
+  const { clock, server, tab } = await openLiveTab();
+  tab.tapGo("/b"); await clock.advance(1000);
+  tab.tapGo("/a"); await clock.advance(1000);
+  server.slots.at(-1).sock.serverClose(1001);
+  await clock.advance(5000);
+  assert.deepEqual([server.sockets.length, tab.events.reloads, Boolean(tab.dbg().live)], [2, 0, true], "the same person: nothing happens");
+  server.who = "bob";
+  server.slots.at(-1).sock.serverClose(1001);
+  await clock.advance(1000);
+  assert.deepEqual([server.sockets.length, tab.events.reloads], [3, 1], "another person: as when a look finds it");
+  assert.equal(server.sockets.at(-1).closed, true);
+  const drawn = tab.events.drawn.length;
+  tab.tapGo("/b"); await clock.advance(5000);
+  assert.deepEqual([tab.dbg().top.at, tab.events.drawn.length, tab.events.reloads], ["/a", drawn, 1], "a page kept for the one before is not opened");
+  tab.close();
+}
+
+async function check28_aTabThatComesIntoSightLooksOnce() {
+  for (const awayMs of [500, 8000, 60000]) {
+    const { clock, server, tab, looksOf } = await openLiveTab();
+    tab.tapGo("/b"); await clock.advance(1000);
+    tab.tapGo("/a"); await clock.advance(1000);
+    const back = async (waitMs) => { tab.setHidden(true); await clock.advance(awayMs); tab.setHidden(false); await clock.advance(waitMs); };
+    const before = looksOf("/a"), said = tab.events.notices.length;
+    await back(5000);
+    assert.equal(looksOf("/a") - before, 1, `one look after ${awayMs} ms`);
+    assert.deepEqual([Boolean(tab.dbg().top.fresh), Boolean(tab.dbg().top.stale), tab.events.reloads], [true, false, 0]);
+    assert.equal(tab.events.notices.length, said, "and no word about it");
+    const all = server.looks.length;
+    tab.tapGo("/c"); await clock.advance(3000);
+    assert.deepEqual([tab.dbg().top.at, server.looks.length - all], ["/c", 0], "a kept page needs no look after it");
+    server.who = "bob";
+    await back(5000);
+    assert.equal(tab.events.reloads, 1, `another person is found after ${awayMs} ms`);
+    tab.close();
+  }
+}
+
+async function check29_aTapBeforeThatLookDoesNotLoseIt() {
+  for (const at of ["/b", "/c"]) {
+    const { clock, server, tab, looksOf } = await openLiveTab();
+    tab.tapGo("/b"); await clock.advance(1000);
+    tab.tapGo("/a"); await clock.advance(5000);
+    assert.equal(server.aheads.some((one) => one.at === "/c"), true, "kept, and never opened");
+    tab.setHidden(true); await clock.advance(1000);
+    server.who = "bob";
+    const before = looksOf(at);
+    tab.setHidden(false); await clock.advance(100);
+    tab.tapGo(at); await clock.advance(3000);
+    assert.deepEqual([looksOf(at) - before, tab.events.reloads], [1, 1], "the look goes with the page that was opened");
+    tab.close();
+  }
+}
+
+async function check31_anAnswerFromBeforeTheTabWasAwayTellsNothing() {
+  const { clock, server, tab } = await openLiveTab();
+  server.lookMs = 3000;
+  tab.tapGo("/a"); await clock.advance(500);
+  tab.setHidden(true); await clock.advance(500);
+  server.who = "bob";
+  tab.setHidden(false); await clock.advance(8000);
+  assert.equal(tab.events.reloads, 1, "a second look goes after it");
+  tab.close();
+}
+
+async function check30_nobodyAskedForThatLookSoItIsSilent() {
+  const { clock, server, tab } = await openLiveTab();
+  const said = tab.events.notices.length;
+  server.lookMs = 12000;
+  tab.setHidden(true); await clock.advance(1000); tab.setHidden(false);
+  await clock.advance(11500);
+  assert.deepEqual([tab.dbg().asking, tab.events.busy, tab.events.notices.length], [true, false, said], "a slow answer is not waited for in sight");
+  tab.close();
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -1238,6 +1380,14 @@ const checks = [
   check21_aPageThatChangesAllTheTimeLeavesRoomForTaps,
   check22_typedWordsAreNeverWrittenOver,
   check23_whatCannotGoIntoTheOpenSurfaceWaitsForTheReader,
+  check24_aPhoneThatSavesDataStillRenewsTheScreen,
+  check25_aTabThatLostItsPlaceWaitsForTheReader,
+  check26_newsWithoutAMarkIsAlwaysNews,
+  check27_theLineTellsOfAnotherPerson,
+  check28_aTabThatComesIntoSightLooksOnce,
+  check29_aTapBeforeThatLookDoesNotLoseIt,
+  check30_nobodyAskedForThatLookSoItIsSilent,
+  check31_anAnswerFromBeforeTheTabWasAwayTellsNothing,
 ];
 
 const only = process.env.ONLY;

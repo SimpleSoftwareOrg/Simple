@@ -21,6 +21,7 @@ const CLOSE_NORMAL = 1000;
 const CLOSE_GOING_AWAY = 1001;
 const CLOSE_POLICY = 1008;
 const CLOSE_TRY_AGAIN = 1013;
+const CLOSE_PLACE_TAKEN = 4001;
 const CLOSE_BAD_ORDER = 4002;
 const CLOSE_BAD_MESSAGE = 4007;
 const GOING_AWAY_RETRY_MS = 250;
@@ -71,6 +72,7 @@ export function makeLine({
   onOver = doNothing,
   onState = doNothing,
   onTold = doNothing,
+  isOther = doNothing,
 }) {
   const address = liveUrl(location);
   const sentTimes = [];
@@ -161,7 +163,7 @@ export function makeLine({
       clearTimer(key);
     }
     detachSocket(oldSocket, code);
-    return wasOpen;
+    if (wasOpen) onState(false);
   }
 
   function waitToConnect(ms) {
@@ -173,23 +175,20 @@ export function makeLine({
   function failSocket(code, baseMs) {
     resetBackoffIfStable();
     const waitMs = addJitter(baseMs ?? nextRetryDelay());
-    const wasOpen = closeSocket(code, "wait");
+    closeSocket(code, "wait");
     setTimer("wait", waitMs, connect);
-    if (wasOpen) onState(false);
   }
 
   function renewSocket() {
     if (isDone()) return;
     resetBackoffIfStable();
-    const wasOpen = closeSocket(CLOSE_NORMAL, "idle");
-    if (wasOpen) onState(false);
+    closeSocket(CLOSE_NORMAL, "idle");
     connect();
   }
 
   function blockLine(reason) {
     if (isDone()) return;
-    const wasOpen = closeSocket(CLOSE_NORMAL, "block");
-    if (wasOpen) onState(false);
+    closeSocket(CLOSE_NORMAL, "block");
     onOver(reason);
   }
 
@@ -236,6 +235,7 @@ export function makeLine({
     if (!isObject(hello) || hello.v !== PROTOCOL_VERSION || !isLineMark(hello.mark) || (hasOwn(hello, "every") && !isPositiveInt(hello.every))) {
       return failSocket(CLOSE_BAD_MESSAGE);
     }
+    if (isOther(hello)) return undefined;
     clearTimer("greet");
     mode = "open";
     greetedAt = time;
@@ -304,6 +304,7 @@ export function makeLine({
       if (!isCurrent()) return;
       const closeCode = event?.code;
       if (closeCode === CLOSE_POLICY) return blockLine("");
+      if (closeCode === CLOSE_PLACE_TAKEN) return closeSocket(CLOSE_NORMAL, "wait"); // No timer: woke() tries again.
       const retryMs = closeCode === CLOSE_GOING_AWAY ? GOING_AWAY_RETRY_MS : closeCode === CLOSE_TRY_AGAIN ? TRY_AGAIN_RETRY_MS : undefined;
       failSocket(CLOSE_NORMAL, retryMs);
     };
@@ -342,7 +343,7 @@ export function makeLine({
       if (!isDone() && mode === "idle") connect();
     },
     stop() {
-      if (mode !== "stop" && closeSocket(CLOSE_NORMAL, "stop")) onState(false);
+      if (mode !== "stop") closeSocket(CLOSE_NORMAL, "stop");
     },
     again(nextMark) {
       setMark(nextMark);

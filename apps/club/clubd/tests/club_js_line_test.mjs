@@ -112,6 +112,7 @@ function makeRig(options = {}) {
     onGone: (list) => gone.push({ list, at: clock.now() }),
     onOver: (reason) => over.push({ reason, at: clock.now() }),
     onState: (value) => states.push({ value, at: clock.now() }),
+    ...(options.isOther ? { isOther: options.isOther } : {}),
   });
 
   function connectAndGreet(mark = "10", extra = {}) {
@@ -319,6 +320,44 @@ function rule2_backoffJitterResetAndCloseCodes() {
   rig.clock.advance(60000);
   assert.equal(rig.sockets.length, c1008Count);
   rig.line.stop();
+}
+
+// Close 4001: another line of the person took the place. Only woke() asks for it back.
+function rule11_placeTaken() {
+  for (const isGreeted of [true, false]) {
+    const rig = makeRig();
+    rig.line.start("1");
+    if (isGreeted) rig.connectAndGreet("1");
+    rig.sockets.at(-1).fireClose(4001);
+    assert.deepEqual([rig.over.length, rig.clock.activeCount()], [0, 0]);
+    rig.clock.advance(3600000);
+    rig.line.start("2");
+    rig.line.again("2");
+    rig.line.doubt();
+    rig.line.hold([{ at: "/a", mark: "2" }], "2");
+    assert.equal(rig.sockets.length, 1, "no try by itself");
+    assert.deepEqual(rig.states.map((one) => one.value), isGreeted ? [true, false] : []);
+    rig.line.woke();
+    assert.equal(rig.sockets.length, 2);
+    rig.connectAndGreet("2");
+    assert.equal(rig.line.state(), true);
+    rig.line.stop();
+  }
+}
+
+// A greeting for another person does not open the line.
+function rule12_anotherPerson() {
+  const heard = [];
+  const rig = makeRig({ isOther: (hello) => { heard.push(hello.me); if (hello.me === "bob") rig.line.stop(); return hello.me === "bob"; } });
+  rig.line.start("1");
+  rig.connectAndGreet("1", { me: "alice" });
+  assert.equal(rig.line.state(), true);
+  rig.sockets.at(-1).fireClose(1001);
+  rig.clock.advance(300);
+  rig.connectAndGreet("1", { me: "bob" });
+  rig.clock.advance(3600000);
+  assert.deepEqual([heard, rig.sockets.length, rig.clock.activeCount()], [["alice", "bob"], 2, 0]);
+  assert.deepEqual(rig.states.map((one) => one.value), [true, false]);
 }
 
 function rule3_aliveAndSilence() {
@@ -1197,6 +1236,8 @@ const checks = [
   rule8_staleSocketAndStop,
   rule9_malformedAndThrown,
   rule10_stateTransitions,
+  rule11_placeTaken,
+  rule12_anotherPerson,
 ];
 
 for (const check of checks) check();
