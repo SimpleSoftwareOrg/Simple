@@ -86,6 +86,21 @@ codes_part() {
   bash factory-life 99 codes.stat true 2> /dev/null || code=$?
   [ "$code" = 64 ] || fail "99 ms are not refused"
 }
+same_moment_part() { # the program and the copier end while factory-life stands still: a look not ended then lasts 900 s, and this test with it
+  local code=0
+  idle moment.stat
+  bash factory-life 900000 moment.stat bash -c '
+    main=$PPID
+    below() { cat "/proc/$1/task/$1/children"; }
+    gone() { for one in $(below "$main"); do cat "/proc/$one/stat"; done | grep -c ") Z "; }
+    looking() { for one in $(below "$main"); do for two in $(below "$one"); do cat "/proc/$two/comm"; done; done 2> /dev/null | grep -qx sleep; }
+    until looking; do :; done
+    (until [ "$(gone)" -ge 2 ]; do :; done; kill -CONT "$main") > /dev/null 2>&1 &
+    echo said
+    kill -STOP "$main"
+    exit 3' > moment.out || code=$?
+  [ "$code" = 3 ] && [ "$(cat moment.out)" = said ] || fail "ending at the same moment gave $code and $(cat moment.out)"
+}
 together() {
   local part waited=()
   for part in "$@"; do
@@ -98,7 +113,7 @@ code=0
 case "$1" in
   ends) (together silent anew) || code=1 ;;
   goes_on) (together works talks unread) || code=1 ;;
-  codes) (codes_part) || code=1 ;;
+  codes) (codes_part && same_moment_part) || code=1 ;;
   after) (together kept writes own77) || code=1 ;;
   *) fail "no part $1" ;;
 esac
