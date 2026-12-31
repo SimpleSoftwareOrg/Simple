@@ -255,6 +255,15 @@ bool press_ends_fit(const core_buf_t *lines, size_t most, core_str_t ends) {
     return all.len <= PAGESERVE_TEXT_BYTES && ends.len <= most && all.len <= most - ends.len + 1u;
 }
 
+core_str_t press_ends_person(core_str_t ends) {
+    static const char start[] = "{\"me\":\"";
+    const size_t before = sizeof start - 1u;
+    if (ends.len <= before || memcmp(ends.ptr, start, before) != 0) return (core_str_t){0};
+    const char *quote = memchr(ends.ptr + before, '"', ends.len - before);
+    size_t len = quote == NULL ? 0 : (size_t)(quote - ends.ptr) + ENDS_BRACES;
+    return (core_str_t){.ptr = ends.ptr, .len = len <= ends.len ? len : 0};
+}
+
 void press_ends_splice(core_buf_t *lines, core_str_t ends) {
     size_t head = ends_head_len(core_buf_str(lines));
     core_buf_insert(lines, head - 1u, ends.ptr + 1, ends.len - ENDS_BRACES);

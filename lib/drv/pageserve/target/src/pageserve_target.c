@@ -221,11 +221,17 @@ static bool pageserve_read_again(webhead_bytes value, pageserve_target *target) 
     return webhead_equal(value, core_str_from_cstr("1"));
 }
 
+static bool pageserve_read_ahead(webhead_bytes value, pageserve_target *target) {
+    target->ahead = webhead_equal(value, core_str_from_cstr("1"));
+    return target->ahead;
+}
+
 static const pageserve_target_name TARGET_NAMES[] = {
     {"at", pageserve_read_at},           {"wide", pageserve_read_wide},   {"line", pageserve_read_line},
     {"from", pageserve_read_from},       {"ground", pageserve_read_ground}, {"holds", pageserve_read_holds},
     {"trouble", pageserve_read_trouble}, {"a2uiRendererCapabilities", pageserve_read_capability},
-    {"was", pageserve_read_was},         {"charts", pageserve_read_charts},   {"again", pageserve_read_again}};
+    {"was", pageserve_read_was},         {"charts", pageserve_read_charts},   {"again", pageserve_read_again},
+    {"ahead", pageserve_read_ahead}};
 
 static bool pageserve_name_read(webhead_bytes name, webhead_bytes value, pageserve_target *target, uint32_t *seen) {
     if (webhead_equal(name, core_str_from_cstr("emoji"))) {

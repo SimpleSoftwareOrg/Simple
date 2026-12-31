@@ -8,6 +8,7 @@ enum {
     PAGESERVE_WINDOW_MS = 60000,
     PAGESERVE_PERSONS = 32,
     PAGESERVE_LOOKS = 30,
+    PAGESERVE_AHEAD = 10,
     PAGESERVE_CHANGES = 90,
     PAGESERVE_RECEIPTS = 60,
     PAGESERVE_PICTURES = 200
@@ -15,6 +16,7 @@ enum {
 
 typedef enum pageserve_kind {
     PAGESERVE_KIND_LOOK = 0,
+    PAGESERVE_KIND_AHEAD,
     PAGESERVE_KIND_CHANGE,
     PAGESERVE_KIND_RECEIPT,
     PAGESERVE_KIND_PICTURE,
@@ -26,7 +28,7 @@ typedef struct pageserve_counter {
     bool used;
     uint16_t first[PAGESERVE_KINDS];
     uint16_t count[PAGESERVE_KINDS];
-    uint64_t stamps[PAGESERVE_LOOKS + PAGESERVE_CHANGES + PAGESERVE_RECEIPTS + PAGESERVE_PICTURES];
+    uint64_t stamps[PAGESERVE_LOOKS + PAGESERVE_AHEAD + PAGESERVE_CHANGES + PAGESERVE_RECEIPTS + PAGESERVE_PICTURES];
 } pageserve_counter;
 
 typedef struct pageserve_counters {

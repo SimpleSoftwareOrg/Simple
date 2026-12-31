@@ -60,14 +60,8 @@ static pageserve_name pagetally_page_name(const pageserve *driver, uint32_t inde
     return pagetally_name(asks->page_name(asks->context), false);
 }
 
-static void pagetally_open(pageserve *driver, core_buf_t *line) {
-    CORE_BUF_START(line, driver->line);
-}
-
-static void pagetally_text(core_buf_t *line, const char *text) {
-    core_buf_put_str(line, core_str_from_cstr(text));
-}
-
+static void pagetally_open(pageserve *driver, core_buf_t *line) { CORE_BUF_START(line, driver->line); }
+static void pagetally_text(core_buf_t *line, const char *text) { core_buf_put_str(line, core_str_from_cstr(text)); }
 static void pagetally_say(const pageserve *driver, const core_buf_t *line) {
     if (!core_buf_overflow(line)) driver->config.sink.say(driver->config.sink.context, false, core_buf_str(line));
 }
@@ -234,11 +228,8 @@ static void pagetally_person(pageserve_night *night, uint32_t number) {
 static void pagetally_night(pageserve_night *night, const pageserve_slot *slot) {
     if (slot->person.standing != PAGESERVE_KNOWN) return;
     pagetally_person(night, slot->person.number);
-    if (slot->target.wide < TALLY_PHONE_BELOW) {
-        night->phone++;
-    } else {
-        night->wide++;
-    }
+    if (slot->target.wide < TALLY_PHONE_BELOW) night->phone++;
+    else night->wide++;
 }
 
 static void pagetally_slowest(pageserve *driver, const pageserve_name *name, uint32_t work_ms) {
@@ -299,23 +290,27 @@ static void pagetally_answer_slow(pageserve *driver, uint32_t index, const pages
     pagetally_say(driver, &line);
 }
 
-void pageserve_tally_done(pageserve *driver, uint32_t index) {
+static bool pagetally_counted(pageserve *driver, uint32_t index, pageserve_name *name) {
     const pageserve_slot *slot = &driver->slots[index];
-    pageserve_name name = pagetally_page_name(driver, index);
-    plis_named(driver->config.listener, index, pagetally_name_text(&name));
-    pagetally_answer_slow(driver, index, &name);
-    if (pageserve_viewing(slot) || slot->target.was_len > 0) return;
+    *name = pagetally_page_name(driver, index);
+    plis_named(driver->config.listener, index, pagetally_name_text(name));
+    if (slot->target.ahead) return false;
+    pagetally_answer_slow(driver, index, name);
+    return !pageserve_viewing(slot) && slot->target.was_len == 0;
+}
+
+void pageserve_tally_done(pageserve *driver, uint32_t index) {
+    pageserve_name name;
+    if (!pagetally_counted(driver, index, &name)) return;
     pagetally_page(&driver->hour, &name);
-    pagetally_slowest(driver, &name, slot->work_ms);
-    pagetally_night(&driver->night, slot);
+    pagetally_slowest(driver, &name, driver->slots[index].work_ms);
+    pagetally_night(&driver->night, &driver->slots[index]);
 }
 
 void pageserve_tally_failed(pageserve *driver, uint32_t index) {
-    pageserve_name name = pagetally_page_name(driver, index);
-    plis_named(driver->config.listener, index, pagetally_name_text(&name));
-    pagetally_answer_slow(driver, index, &name);
-    if (!pageserve_viewing(&driver->slots[index]) && driver->slots[index].target.was_len == 0) pagetally_page(&driver->hour, &name);
-    driver->hour.failed++;
+    pageserve_name name;
+    if (pagetally_counted(driver, index, &name)) pagetally_page(&driver->hour, &name);
+    if (!driver->slots[index].target.ahead) driver->hour.failed++;
 }
 
 void pageserve_tally_step(pageserve *driver, uint32_t index, uint64_t millis) {
@@ -325,7 +320,7 @@ void pageserve_tally_step(pageserve *driver, uint32_t index, uint64_t millis) {
     core_buf_t line;
     uint32_t spent = millis > UINT32_MAX - slot->work_ms ? UINT32_MAX - slot->work_ms : millis & UINT32_MAX;
     slot->work_ms += spent;
-    if (millis <= TALLY_SLOW_STEP_MS) return;
+    if (slot->target.ahead || millis <= TALLY_SLOW_STEP_MS) return;
     if (driver->slow_told_ms != 0 && now < pageserve_later(driver->slow_told_ms, TALLY_SLOW_PAUSE_MS)) return;
     driver->slow_told_ms = now;
     name = pagetally_page_name(driver, index);

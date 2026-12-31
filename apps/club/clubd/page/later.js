@@ -1,0 +1,306 @@
+const AGAIN_MS = 60000;
+const IDLE_MS = 200, LONG_MS = 10000, WATCH_SLACK_MS = 3000, PING_MS = 2000;
+const LINE_MAX = 50, MAX_RESTARTS = 2, TAPS_KEPT = 8, TAPS_SENT = 4;
+const TAP_MS = 3600000, FRAMES = 60, STALE_MS = 300000;
+const TAP_END = { drawn: 1, failed: 2, left: 3, hidden: 4 };
+const ageText = (t, s = "") => (t ? `From ${Math.floor(Math.max(0, Date.now() - t) / 60000)} minutes ago.${s}` : "");
+
+let tries = 0;
+let last = 0;
+
+function colours() {
+  try {
+    const pen = new OffscreenCanvas(32, 24).getContext("2d", { willReadFrequently: true });
+    pen.font = "16px emoji, sans-serif";
+    pen.fillStyle = "#000";
+    pen.textBaseline = "top";
+    const tinted = (sign) => {
+      pen.clearRect(0, 0, 32, 24);
+      pen.fillText(sign, 0, 2);
+      const data = pen.getImageData(0, 0, 32, 24).data;
+      let count = 0;
+      for (let index = 0; index < data.length; index += 4) {
+        const spread = Math.max(data[index], data[index + 1], data[index + 2]) - Math.min(data[index], data[index + 1], data[index + 2]);
+        if (data[index + 3] >= 128 && spread >= 64) count++;
+      }
+      return count;
+    };
+    const one = pen.measureText("\u{1F600}").width;
+    const single = (sign) => {
+      const wide = pen.measureText(sign).width;
+      return wide > 0 && wide <= one * 1.25;
+    };
+    const signs = ["\u{1FAE0}", "\u{1F1E7}\u{1F1EC}", "\u{1FAF1}\u{1F3FB}\u200D\u{1FAF2}\u{1F3FC}"];
+    return tinted("A") === 0 && signs.every((sign) => tinted(sign) >= 12 && single(sign));
+  } catch {
+    return false;
+  }
+}
+
+function idle() { return new Promise((r) => (typeof requestIdleCallback === "function" ? requestIdleCallback(r) : setTimeout(r, IDLE_MS))); }
+let byId = null;
+function rolled(e) {
+  const r = byId("screen").getBoundingClientRect(); if (!e.isTrusted || e.ctrlKey || byId("stage").contains(e.target)) return;
+  const x = r.x + r.width / 2, y = r.y + r.height / 2;
+  document.elementFromPoint(x, y)?.dispatchEvent(new WheelEvent("wheel", { deltaX: e.deltaX, deltaY: e.deltaY, deltaMode: e.deltaMode, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+}
+const roll = (find) => { byId = find; addEventListener("wheel", rolled, { passive: true }); };
+function tint(f) {
+  const d = new OffscreenCanvas(1, 1).getContext("2d"); d.drawImage(byId("screen"), 0, 0, 1, 1, 0, 0, 1, 1);
+  const [r, g, b, s] = d.getImageData(0, 0, 1, 1).data;
+  if (s === 255) document.documentElement.style.setProperty("--colorBgLayout", `rgb(${r} ${g} ${b})`);
+  else if (f > 0) requestAnimationFrame(() => tint(f - 1));
+}
+
+async function probe(request, base) {
+  const now = performance.now();
+  if (tries >= 3 || (tries > 0 && now - last < AGAIN_MS)) return null;
+  tries++;
+  last = now;
+  const answer = await request(`${base}js/signs.js`, new AbortController(), true);
+  if (!answer.ok || answer.text.length === 0) return null;
+  await idle();
+  return colours();
+}
+
+function tapWatch(num0) {
+  const kept = [], begun = new Map();
+  let tap = null, missed = 0, numbered = Boolean(num0), able = false;
+  const now = () => performance.timeOrigin + performance.now();
+  const end = (o, how, info) => {
+    const { asks: [a, b], kind, began, broken } = o;
+    if (o === tap) tap = null;
+    if (!info && !a && how !== TAP_END.left && how !== TAP_END.failed) return;
+    if (kept.length >= TAPS_KEPT) return void missed++;
+    const s = (at, from = info?.up ?? began) => (at ? Math.min(Math.max(Math.round(at - from), 1), TAP_MS) : 0);
+    const t = [a?.sent, a?.answered, b?.sent, b?.answered, info?.drawn ?? now()].map((at) => s(at));
+    kept.push([a?.number ?? 0, b?.number ?? 0, s(info?.reacted, info?.down), ...t, broken ? TAP_END.failed : how, kind, missed].join("."));
+    missed = 0;
+  };
+  const turns = (tag) => { if (tap) end(tap, TAP_END.left); tap = begun.get(tag); begun.delete(tag); };
+  const reqNum = (h) => { const n = +h.get("request-number"); return n > 0 && Number.isSafeInteger(n) ? n : 0; };
+  return {
+    begin(kind, tag) {
+      if (numbered && tag) begun.set(tag, { kind, tag, began: now(), asks: [] });
+      if (begun.size > TAPS_SENT) begun.delete(begun.keys().next().value);
+    },
+    turns,
+    sent(tag) {
+      if (begun.has(tag)) turns(tag);
+      if (!tag || tap?.tag !== tag) return null;
+      if (tap.asks.length > 1) return (tap = null);
+      const o = { sent: now() }; tap.asks.push(o); return o;
+    },
+    answered(o, { headers }) { if (o) Object.assign(o, { answered: now(), number: reqNum(headers) }); },
+    numbers(headers) { numbered = +headers.get("request-number") > 0; },
+    broke(tag) { if (tag && tap?.tag === tag) tap.broken = 1; },
+    ended(tag, how) {
+      const o = tag && (tap?.tag === tag ? tap : begun.get(tag));
+      if (o) { begun.delete(tag); end(o, TAP_END[how]); }
+    },
+    drawn(info) {
+      able = 1;
+      const o = [tap, ...begun.values()].find((e) => +e?.tag.split("-")[1] === info.input);
+      begun.delete(o?.tag); if (o) end(o, TAP_END.drawn, info);
+    },
+    hide() { begun.clear(); if (tap) end(tap, TAP_END.hidden); return able && numbered && kept.length > 0; },
+    told: () => (able && numbered ? kept.splice(0, TAPS_SENT).join() : ""),
+  };
+}
+
+const sameVal = (a, b) => String(a ?? "") === String(b ?? "");
+const unesc = (k) => k.replace(/~1/g, "/").replace(/~0/g, "~");
+const ownKey = (o, k) => Object.hasOwn(o, k);
+const readPtr = (o, p) => p.slice(1).split("/").reduce((c, k) => (c && typeof c === "object" && ownKey(c, (k = unesc(k))) ? c[k] : undefined), o);
+const putPtr = (r, p, v) => {
+  if (!p || p === "/") return v;
+  const ks = p.slice(1).split("/").map(unesc);
+  if (ks.some((k) => ["__proto__", "constructor", "prototype"].includes(k))) return r;
+  const out = r && typeof r === "object" ? r : {}; let o = out;
+  for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]] && typeof o[ks[i]] === "object" ? o[ks[i]] : (o[ks[i]] = {});
+  o[ks.at(-1)] = v; return out;
+};
+
+function hasInModel(n, ks, cs, w) {
+  if (!n || typeof n !== "object") return false;
+  if (Array.isArray(n)) return n.some((x) => hasInModel(x, ks, cs, w));
+  if (ks.length ? ks.every(([f, k]) => ownKey(n, k) && sameVal(n[k], w[f])) : cs.every((k) => ownKey(n, k)))
+    return cs.every((k) => ownKey(n, k) && n[k] === true);
+  return Object.values(n).some((c) => hasInModel(c, ks, cs, w));
+}
+
+function matchPress(c, w, ms) {
+  const ctx = c.action.event.context;
+  if (!ctx || typeof ctx !== "object") return false;
+  const ks = [], rel = [], abs = [];
+  for (const f of ["tap", "thing", "seen"]) {
+    const p = ctx[f]?.["@path"];
+    if (typeof p === "string") {
+      if (p[0] === "/") { if (!ms.some((m) => sameVal(readPtr(m, p), w[f]))) return false; }
+      else ks.push([f, p]);
+    } else if (!sameVal(ctx[f], w[f])) return false;
+  }
+  for (const k of Array.isArray(c["@checks"]) ? c["@checks"] : []) {
+    if (k?.condition === true) continue;
+    const p = k?.condition?.["@path"];
+    if (typeof p !== "string" || !p) return false;
+    (p[0] === "/" ? abs : rel).push(p);
+  }
+  return abs.every((p) => ms.some((m) => readPtr(m, p) === true)) && ((!ks.length && !rel.length) || ms.some((m) => hasInModel(m, ks, rel, w)));
+}
+
+function hasPress(page, sent, source) {
+  if (!source) return false;
+  const cs = new Map(), add = (xs) => { for (const x of xs ?? []) if (x?.id) cs.set(x.id, x); };
+  let mod = null;
+  for (const l of page?.lines ?? []) {
+    try {
+      const m = JSON.parse(l), c = m.createSurface, u = m.updateComponents, d = m.updateDataModel;
+      add(c?.components); add(u?.components);
+      if (c && ownKey(c, "dataModel")) mod = c.dataModel;
+      if (d && ownKey(d, "value")) mod = putPtr(mod, d.path, d.value);
+    } catch {}
+  }
+  const comp = cs.get(source);
+  return Boolean(comp?.action?.event?.name === "_press" && matchPress(comp, sent, mod ? [mod] : []));
+}
+
+const pagesUrl = typeof import.meta?.url === "string" ? new URL("./pages.js", import.meta.url) : null;
+
+export function open(host) {
+  const pending = new Map(), waiting = [];
+  const ws = { aheadOk: true, blocked: new Set(), opened: new Map() };
+  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, goTag = null;
+  const sn = host.snap;
+  let taps = tapWatch(sn().numbered);
+  const top = () => host.pages().at(-1);
+  const held = () => host.pages().map(({ at, surface, stamp, weight }) => ({ at, surface, stamp, weight }));
+  const stateMsg = () => ({ ...ws, blocked: [...ws.blocked], opened: [...ws.opened] });
+  const dropGo = (h = "left") => goTag && (host.answer(goTag, h), (goTag = null));
+  const isOld = (p) => !!(p?.old || (p?.fetchedAt && Date.now() - p.fetchedAt > STALE_MS));
+
+  function felt(step, ...given) { try { return taps?.[step](...given); } catch { taps = null; return null; } }
+  const free = (t, tag) => host.release(t, tag, false, host.press.hasOn(t.surface));
+  const dropWait = (x, h, how) => { host.forget(x.sent.number); felt("ended", x.tag, how); free(h, x.tag); };
+  function clearWaiting(how = "left", kind) {
+    const list = waiting.splice(0); if (!list.length) return;
+    list.forEach((x) => dropWait(x, top() ?? x.here, how));
+    if (kind) host.noted(kind, host.words[1]);
+  }
+  const wipe = (stop) => { ws.me = null; ws.opened.clear(); ws.blocked.clear(); pendingMenu = null; if (stop) ws.stopped = true; };
+  function flushWaiting(p) {
+    const list = waiting.splice(0); if (!list.length) return;
+    const h = { at: p.at, me: p.me, surface: p.surface, title: p.title }; let bad = false;
+    for (const x of list) {
+      if (x.here.me && p.me === x.here.me && x.here.at === p.at && hasPress(p, x.sent, x.source)) host.press.add(x.sent, x.tag, h, x.note);
+      else { bad = true; dropWait(x, x.here.at === p.at ? h : (top() ?? x.here), "failed"); }
+    }
+    if (bad) host.noted("refused", host.words[1]);
+  }
+  function onWorkerEvent(m) {
+    if (m.event === "unauthorized") { wipe(true); host.event("unauthorized"); clearWaiting("failed"); }
+    else if (m.event === "person") host.event("person", m.me);
+    else if (m.event === "blocked") ws.blocked.add(m.at);
+    else if (m.event === "unblocked") ws.blocked.delete(m.at);
+    else if (m.event === "aheadOff") ws.aheadOk = false;
+  }
+
+  const dropWorker = () => {
+    const old = worker; worker = null; try { old?.terminate(); } catch {}
+    const list = [...pending.values()]; pending.clear(); list.forEach((e) => { e.cleanup(); e.resolve(e.fallback); });
+    if (++restarts > MAX_RESTARTS) dead = true; else if (!ws.stopped) spawnWorker();
+  };
+  function spawnWorker() {
+    const W = globalThis.Worker;
+    if (dead || worker) return worker;
+    if (typeof W !== "function" || !pagesUrl) { dead = 1; return null; }
+    try {
+      const w = new W(pagesUrl, { type: "module" });
+      w.onmessage = ({ data: m }) => {
+        if (worker !== w || !m) return; if (m.event) return onWorkerEvent(m);
+        const e = pending.get(m.id); if (e) { pending.delete(m.id); e.cleanup(); e.resolve(m.result); }
+      };
+      w.onerror = w.onmessageerror = () => worker === w && dropWorker(); worker = w; w.postMessage({ cmd: "setState", args: stateMsg() }); return w;
+    } catch { dead = 1; return null; }
+  }
+  const sendTo = (w, m) => { if (w && worker === w) try { w.postMessage(m); } catch { dropWorker(); } }, wSend = (cmd, args) => sendTo(worker, { cmd, args });
+  function wCall(cmd, args, fallback, ms, stop) {
+    const active = spawnWorker(); if (!active) return Promise.resolve(fallback);
+    const id = nextId++, onAbort = () => wSend("abort", { id }), live = () => pending.has(id) && worker === active;
+    stop?.signal?.addEventListener?.("abort", onAbort, { once: true });
+    let pt = 0;
+    const timer = setTimeout(() => { if (live()) { pt = setTimeout(() => live() && dropWorker(), PING_MS); sendTo(active, { id: nextId++, cmd: "ping" }); } }, (ms ?? LONG_MS) + WATCH_SLACK_MS);
+    const cleanup = () => { clearTimeout(timer); clearTimeout(pt); stop?.signal?.removeEventListener?.("abort", onAbort); };
+    return new Promise((resolve) => { pending.set(id, { resolve, fallback, cleanup }); sendTo(active, { id, cmd, args }); });
+  }
+  function offerMenu(i) {
+    if (dead || !worker || (!i.addresses?.length && !i.lines?.length)) return;
+    if (!emojiSettled || probing) return void (pendingMenu = i);
+    pendingMenu = null; wSend("schedulePrefetch", i);
+  }
+
+  async function probeEmoji() {
+    if (probing) return;
+    if (host.emoji() !== null) { emojiSettled = true; return; }
+    probing = true;
+    try {
+      const base = document.querySelector("meta[name=\"jui\"]").content;
+      host.setEmoji(await probe(host.net, base));
+    } finally {
+      probing = false;
+      emojiSettled = true;
+      if (!host.snap().userLook && pendingMenu) offerMenu({ ...pendingMenu, layout: pendingMenu.sent ? pendingMenu.layout : host.layout() });
+    }
+  }
+
+  async function kept(at, tag) {
+    if (dead || !spawnWorker() || sn().stopped) return null;
+    goTag = tag || null;
+    let kt;
+    const cached = await Promise.race([wCall("getPage", { at, layout: host.layout(), held: held() }, null, LONG_MS), new Promise((r) => (kt = setTimeout(r, 400, null)))]);
+    clearTimeout(kt);
+    if (goTag === tag) goTag = null;
+    if (!cached) return null;
+    const { page, fetchedAt, stale } = cached;
+    return { page: { ...page, how: "other", stale: true, fetchedAt, old: stale }, age: stale };
+  }
+  const ask = (a, s) => (!dead && spawnWorker() ? wCall("request", a.parse ? { ...a, held: held() } : a, false, a.timeoutMs, s) : null);
+
+  function state(kind, data) {
+    if (kind === "flags") {
+      Object.assign(ws, data); wSend("setState", data);
+      if (data.forceMark) wSend("schedulePrefetch", { at: top()?.at ?? "", layout: host.layout(), mark: data.activeMark, force: true });
+    } else if (kind === "opened") { ws.opened.set(data, Date.now()); wSend("noteOpened", { at: data }); }
+    else if (kind === "queue") {
+      const s = sn();
+      if (s.stopped || !data.source || waiting.length >= LINE_MAX) {
+        s.stopped || host.noted("refused", host.words[data.source ? 0 : 1]); felt("ended", data.tag, "failed"); free(data.here, data.tag);
+      } else { const { number, ...q } = data.sent; data.note.q = q; host.keep(number, data.note); waiting.push(data); if (!s.userLook) { dropGo(); host.renew(data.here.at); } }
+      return true;
+    } else if (kind === "age") return isOld(data) ? ageText(data.fetchedAt, " Updating.") : "";
+    else if (kind === "remap") {
+      const c = top(), { ls, h, s } = data;
+      return c?.at === h.at && c.surface !== s ? ls.map((l) => l.replace(`"surfaceId":"${s}"`, `"surfaceId":"${c.surface}"`)) : ls;
+    } else if (kind === "tint") tint(FRAMES);
+    else if (kind === "taken") {
+      const p = data.page; ws.opened.set(p.at, Date.now()); flushWaiting(p);
+      if (p.stamp && p.me && !p.ended) offerMenu({ at: p.at, layout: data.layout, mark: data.mark, sent: true, ...(data.menu ? { addresses: data.menu } : { lines: p.lines }) });
+      probeEmoji();
+    } else if (kind === "clear") {
+      if (data === "stop") { wipe(1); dead = 1; waiting.splice(0).forEach((x) => host.forget(x.sent.number)); dropWorker(); }
+      else if (data === "over") { dropGo("failed"); clearWaiting("failed"); wipe(1); wSend("clear"); wSend("setState", { stopped: true }); }
+      else if (data === "own") wSend("dropStore");
+      else if (data === "nav") { dropGo(); clearWaiting("left", "left"); wSend("nav"); }
+      else if (data === "failed") { dropGo("failed"); clearWaiting("failed", "left"); const p = top(); return sn().shown && isOld(p) ? ageText(p?.fetchedAt) : ""; }
+      else clearWaiting(data || "left");
+    } else if (kind === "menu" && !data) pendingMenu = null;
+  }
+
+  roll((n) => document.getElementById(n)); tint(FRAMES);
+  const cur = top(), s0 = sn();
+  Object.assign(ws, { hidden: document.hidden, saveData: !!navigator.connection?.saveData, down: s0.down, pressing: s0.pressing,
+    userLook: s0.userLook, stopped: s0.stopped, me: s0.me, layout: host.layout(), activeAt: cur?.at ?? "", activeMark: s0.activeMark });
+  if (cur?.at) ws.opened.set(cur.at, Date.now()); if (!ws.stopped) spawnWorker();
+  if (!ws.userLook && cur?.stamp && cur.me && !cur.ended) pendingMenu = { lines: cur.lines, at: cur.at, layout: ws.layout, mark: ws.activeMark, sent: false };
+  probeEmoji(); return { kept, ask, state, felt };
+}
