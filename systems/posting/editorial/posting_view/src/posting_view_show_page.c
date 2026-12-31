@@ -149,8 +149,7 @@ static void show_gather_input(const posting_view_ctx *ctx, const posts_entry *en
 
 static const posting_page_place_ops show_place_ops = {.get_place = show_get_place};
 
-static void show_page_visit(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_show_fn visit,
-                            const void *user) {
+static void show_page_visit(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_show_fn visit, const void *user) {
     const posting_view_show_cbs cbs = {.place_ops = &show_place_ops, .visit = visit, .user = user};
     posting_view_buf sheet = {.data = ctx->scratch->show_buf, .cap = POSTING_VIEW_SHOW_MAX,
                               .parts = &ctx->scratch->wait_parts};
