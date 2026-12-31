@@ -151,9 +151,12 @@ assert_exit2() {
 }
 
 run_case() {
-  local name="$1"
+  local name="$1" code=0
   new_tree
-  if (set -e; "$name"); then
+  # not in a condition: there bash takes no notice of set -e, and a case that failed in its middle would pass
+  (set -e; "$name")
+  code=$?
+  if [ "$code" -eq 0 ]; then
     PASSED=$((PASSED + 1))
   else
     FAILED=$((FAILED + 1))

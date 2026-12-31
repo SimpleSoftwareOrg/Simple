@@ -110,16 +110,16 @@ blame_file() {
 
 read -r -d '' awk_prog << 'AWK' || true
 function is_blank(s) { return s ~ /^[ \t\r\v\f]*$/ }
-function trim_cr(s) { sub(/\r$/, "", s); return s }
+function trim_cr(s) { sub(/\r$/, "", s); if (index(s, "\r")) fail("a carriage return in the middle of a line"); return s }
 function fail(msg) { print msg > "/dev/stderr"; exit 2 }
 function month_days(y, m) { return m == 2 ? (((y % 4 == 0 && y % 100 != 0) || y % 400 == 0) ? 29 : 28) : ((m == 4 || m == 6 || m == 9 || m == 11) ? 30 : 31) }
 function parse_day(s,    y, m, d, era, yoe, doy) {
   if (s !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) return -1
   y = substr(s, 1, 4) + 0; m = substr(s, 6, 2) + 0; d = substr(s, 9, 2) + 0
   if (y < 1 || m < 1 || m > 12 || d < 1 || d > month_days(y, m)) return -1
-  y -= (m <= 2); era = int(y / 400); yoe = y - era * 400
+  y -= (m <= 2); era = int(y / 400); yoe = y - era * 400 # the days since the first of March of the year 0
   doy = int((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1
-  return era * 146097 + yoe * 365 + int(yoe / 4) - int(yoe / 100) + doy - 719468
+  return era * 146097 + yoe * 365 + int(yoe / 4) - int(yoe / 100) + doy
 }
 function match_glob(pat, str,    pi, si, star, msi, pl, sl, c) {
   pl = length(pat); sl = length(str); pi = 1; si = 1; star = 0; msi = 0
@@ -348,6 +348,11 @@ function load_versions(    ln, rc, line, t, nm, vr) {
 }
 function le_key(h) { return substr(h,15,2) substr(h,13,2) substr(h,11,2) substr(h,9,2) substr(h,7,2) substr(h,5,2) substr(h,3,2) substr(h,1,2) }
 BEGIN {
+  phase = ENVIRON["phase"]; check_heads = ENVIRON["check_heads"]; cmd = ENVIRON["cmd"]; root = ENVIRON["root"]; work = ENVIRON["work"] "/"
+  rows_file = ENVIRON["rows_file"]; before_file = ENVIRON["before_file"]; versions_file = ENVIRON["versions_file"]; today = ENVIRON["today"]
+  bucks_file = work "bucks"; corners_there_file = work "corners_there"; tools_file = work "tools_files"; hash_reqs = work "hash_reqs"
+  proof_reqs = work "proof_reqs"; hashes_file = work "hashes"; proof_h_file = work "proof_hashes"; sorted_reqs = work "sorted_reqs"
+  blame_k = work "blame_k"; blame_s = work "blame_s"; blame_g = work "blame_g"; list_unsorted = work "list_unsorted"
   init_sets()
   if (phase == "prep") {
     if (cmd == "check") {
@@ -445,17 +450,12 @@ if [ "$cmd" = "check" ]; then
   today="$(date -u +%Y-%m-%d)" || die "cannot read date"
   [[ "$today" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die "invalid date: $today"
 fi
-run_awk() {
-  "$awk_bin" -v phase="$1" -v check_heads="$2" -v cmd="$cmd" -v root="$root" \
-    -v bucks_file="$work/bucks" -v corners_there_file="$work/corners_there" -v tools_file="$work/tools_files" \
-    -v hash_reqs="$work/hash_reqs" -v proof_reqs="$work/proof_reqs" -v hashes_file="$work/hashes" \
-    -v proof_h_file="$work/proof_hashes" -v sorted_reqs="$work/sorted_reqs" -v rows_file="$rows_file" \
-    -v before_file="$before" -v versions_file="$versions" -v today="$today" \
-    -v blame_k="$work/blame_k" -v blame_s="$work/blame_s" -v blame_g="$work/blame_g" \
-    -v list_unsorted="$work/list_unsorted" "$awk_prog" 2> "$work/awk.err"
+run_awk() { # the paths go by the environment: awk -v would read a backslash in them as an escape
+  phase="$1" check_heads="$2" cmd="$cmd" root="$root" work="$work" rows_file="$rows_file" before_file="$before" versions_file="$versions" today="$today" \
+    "$awk_bin" "$awk_prog" 2> "$work/awk.err"
 }
 
-list_dirs_and_bucks
+[ "$cmd" = "rows" ] || list_dirs_and_bucks
 [ "$cmd" != "rows" ] || need_file "$rows_file"
 [ -z "$before" ] || need_file "$before"
 [ -z "$versions" ] || need_file "$versions"

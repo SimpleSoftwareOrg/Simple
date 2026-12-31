@@ -65,6 +65,7 @@ EOF
 set -euo pipefail
 printf '%s\n' "\$*" >>"$fx/logs/systemctl"
 cmd="\$1"
+[[ ! -f "$fx/fail_\$cmd\${3:-}" && ( "\$cmd" != stop || ! -f "$fx/fail_stop" ) ]] || exit 1
 case "\$cmd" in
   reset-failed) echo "Failed to reset failed state of unit \$2.service: Unit \$2.service not loaded." >&2; exit 1 ;;
   stop)
@@ -434,9 +435,32 @@ hdr_ok="$(printf '%s' "$tok" | cut -d. -f1 | tr '_-' '/+' | awk '{while(length($
 expect_eq "make_token header" '{"alg":"RS256","kid":"none"}' "$hdr_ok"
 printf 'abc' >"$WORK/d1"; printf 'abcde' >"$WORK/d2"
 expect_eq "diff_at prefix" "3" "$(diff_at "$WORK/d1" "$WORK/d2")"
-expect_eq "bytes_repr empty" "b''" "$(bytes_repr "$WORK/d1" 99)"
+expect_eq "bytes_repr at the end" "b'abc'" "$(bytes_repr "$WORK/d1" 3)"
+: >"$WORK/d0"
+expect_eq "bytes_repr empty" "b''" "$(bytes_repr "$WORK/d0" 0)"
+head -c 5000000 /dev/zero | tr '\0' z >"$WORK/d5"
+expect_eq "bytes_repr of a large file" "$((3 + 80))" "$(bytes_repr "$WORK/d5" 2000000 | wc -c)"
+sed() { return 1; }
+printf 'aaa' >"$WORK/s1"; printf 'bbb' >"$WORK/s2"
+if agree 200 "$WORK/s1" 200 "$WORK/s2"; then fail "agree without sed" "says the same"; else pass "agree without sed"; fi
+unset -f sed
 
-# 21. Names with spaces in state folder sorted under LC_ALL=C
+# 21. A command that gives no answer at the end is a difference, and the other service is looked at too
+for broken in showMainPID showResult journalctl stop; do
+  fx="$TMP/broken-$broken"; make_fixture "$fx"
+  if [[ "$broken" == journalctl ]]; then printf '#!/usr/bin/bash\nexit 1\n' >"$fx/bin/journalctl"; fi
+  if [[ "$broken" == showMainPID ]]; then
+    printf '#!/usr/bin/bash\n[[ "$5" == club-pair-clubd && -f "%s/logs/stopping" ]] && exit 1\nexec "%s/bin/systemctl.real" "$@"\n' "$fx" "$fx" >"$fx/systemctl"
+    mv "$fx/bin/systemctl" "$fx/bin/systemctl.real"; mv "$fx/systemctl" "$fx/bin/systemctl"; chmod +x "$fx/bin/systemctl"
+    : >"$fx/logs/stopping"
+  else : >"$fx/fail_$broken"; fi
+  rc="$(run_pair "$fx")"
+  expect_eq "broken $broken exit" "1" "$rc"
+  expect_has "broken $broken is said" "clubd " "$(cat "$fx/out")"
+  expect_has "broken $broken summary" " differences," "$(cat "$fx/out")"
+done
+
+# 22. Names with spaces in state folder sorted under LC_ALL=C
 fx="$TMP/spaces"; make_fixture "$fx"
 mkdir -p -- "$fx/place"
 cat >"$fx/bin/systemd-run" <<EOF

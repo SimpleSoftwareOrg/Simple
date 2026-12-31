@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # pair.sh CLUBD CLUB_HOST CLUB_SO EVENTS FILE_TEST: compare clubd and club_host+club.so under systemd.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# The PAIR_ words are for its test. Root, who removes folders here, takes none from outside.
+(( EUID != 0 )) || for word in "${!PAIR_@}"; do unset "$word"; done
 PLACE="${PAIR_PLACE:-/srv/club-pair}" STATE_ROOT="${PAIR_STATE_ROOT:-/var/lib}"
 PROC_ROOT="${PAIR_PROC_ROOT:-/proc}" CASES_FILE="${PAIR_CASES:-$HERE/cases.tsv}"
 PORT_CLUBD="${PAIR_PORT_CLUBD:-18437}" PORT_HOST="${PAIR_PORT_HOST:-18438}"
@@ -117,7 +119,7 @@ compare_pages() {
 ask() {
   local port payload rc=0 code
   port="$(port_of "$1")"
-  payload="$(jq -cn --arg m "$2" --argjson p "$3" '{"jsonrpc":"2.0","id":1,"method":$m,"params":$p}')"
+  payload="$(jq -cn --arg m "$2" --argjson p "$3" '{"jsonrpc":"2.0","id":1,"method":$m,"params":$p}')" || { : >"$4"; printf '0' >"$5"; return 1; }
   "$CURL_BIN" -sS --max-time 60 -o "$4" -w '%{http_code}' -X POST -H 'Content-Type: application/json' \
     -H 'Accept: application/json, text/event-stream' -H "Cf-Access-Jwt-Assertion: $TOKEN" \
     --data-binary "$payload" "http://127.0.0.1:${port}/mcp" >"$5" 2>"$WORK/curl.err" || rc=$?
@@ -153,7 +155,7 @@ agree() {
   local sre='s/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]//g' rc1=0 rc2=0
   [[ "$1" != "0" && "$3" != "0" && "$1" == "$3" ]] || return 1
   cmp -s -- "$2" "$4" && return 0
-  LC_ALL=C sed -E "$sre" -- "$2" >"$WORK/strip1"; LC_ALL=C sed -E "$sre" -- "$4" >"$WORK/strip2"
+  LC_ALL=C sed -E "$sre" -- "$2" >"$WORK/strip1" && LC_ALL=C sed -E "$sre" -- "$4" >"$WORK/strip2" || return 1
   cmp -s -- "$WORK/strip1" "$WORK/strip2" || return 1
   LC_ALL=C grep -aoE "$re" -- "$2" >"$WORK/ts1" || rc1=$?
   LC_ALL=C grep -aoE "$re" -- "$4" >"$WORK/ts2" || rc2=$?
@@ -184,7 +186,7 @@ diff_at() {
 
 bytes_repr() {
   local start=$(( $2 > 40 ? $2 - 40 : 0 )) len=$(( $2 > 40 ? 80 : $2 + 40 ))
-  tail -c "+$((start + 1))" -- "$1" | head -c "$len" | od -An -v -tu1 | "$AWK_BIN" '
+  od -An -v -tu1 -j "$start" -N "$len" -- "$1" | "$AWK_BIN" '
     BEGIN { printf "b\047" }
     { for (i=1; i<=NF; i++) { b=$i+0
         if (b==9) printf "\\t"; else if (b==10) printf "\\n"; else if (b==13) printf "\\r"
@@ -237,7 +239,7 @@ listeners() {
       function hex(h,  i,v,o) { o=0; h=tolower(h); for(i=1;i<=length(h);i++){v=index("0123456789abcdef",substr(h,i,1))-1; o=o*16+v} return o }
       NR==FNR { if ($1!="") own[$1]=1; next }
       FNR>1 && $4==want && ($10 in own) { split($2,p,":"); a=""; for(i=length(p[1])-1;i>=1;i-=2) a=a (a==""?"":".") hex(substr(p[1],i,2)); printf "%s:%d\n",a,hex(p[2]) }
-    ' "$WORK/inodes" "$PROC_ROOT/$pid/net/$family" >>"$WORK/listeners"
+    ' "$WORK/inodes" "$PROC_ROOT/$pid/net/$family" >>"$WORK/listeners" || return 1
   done
   LC_ALL=C sort -- "$WORK/listeners"
 }
@@ -248,13 +250,14 @@ process_looks() {
   [[ "$pid" =~ ^[1-9][0-9]*$ ]] || { fault "$name has no valid pid: $pid"; return 1; }
   port="$(port_of "$name")"; mkdir -p -- "$out"
   for word in "${LOOKS[@]}"; do
-    LC_ALL=C "$AWK_BIN" -v k="$word" 'match($0,/^[A-Za-z0-9_]+:[ \t]+/)&&substr($0,1,index($0,":")-1)==k{f=1;v=substr($0,RLENGTH+1)} END{printf "%s",f?v:"None"}' "$PROC_ROOT/$pid/status" >"$out/$word"
+    LC_ALL=C "$AWK_BIN" -v k="$word" 'match($0,/^[A-Za-z0-9_]+:[ \t]+/)&&substr($0,1,index($0,":")-1)==k{f=1;v=substr($0,RLENGTH+1)} END{printf "%s",f?v:"None"}' "$PROC_ROOT/$pid/status" >"$out/$word" || { fault "the status of $name cannot be read"; return 1; }
   done
-  uid="$(stat -c '%u' -- "$PROC_ROOT/$pid/mem")"
+  uid="$(stat -c '%u' -- "$PROC_ROOT/$pid/mem")" || { fault "the owner of the memory of $name cannot be read"; return 1; }
   if [[ "$uid" != "0" ]]; then printf 'True'; else printf 'False'; fi >"$out/its memory can be read"
-  LC_ALL=C "$AWK_BIN" '$2~/w/&&$2~/x/{n++} END{printf "%d",n+0}' "$PROC_ROOT/$pid/maps" >"$out/writable and executable"
-  cp -- "$PROC_ROOT/$pid/limits" "$out/limits"
-  listeners "$pid" | LC_ALL=C sed "s/${port}/PORT/g" >"$out/listens on"
+  LC_ALL=C "$AWK_BIN" '$2~/w/&&$2~/x/{n++} END{printf "%d",n+0}' "$PROC_ROOT/$pid/maps" >"$out/writable and executable" \
+    && cp -- "$PROC_ROOT/$pid/limits" "$out/limits" \
+    && listeners "$pid" >"$out/listens" && LC_ALL=C sed "s/${port}/PORT/g" -- "$out/listens" >"$out/listens on" \
+    || { fault "the memory, the limits or the sockets of $name cannot be read"; return 1; }
   : >"$out/state folder"; shopt -s nullglob dotglob
   for entry in "$STATE_ROOT/club-pair-$name"/*; do
     hex_mode="$(stat -c '%f' -- "$entry")"
@@ -309,13 +312,13 @@ compare_processes() {
 
 stop_service() {
   local name="$1" unit="club-pair-$1" pid result
-  pid="$("$SYSTEMCTL_BIN" show -p MainPID --value "$unit")"
+  pid="$("$SYSTEMCTL_BIN" show -p MainPID --value "$unit")" || fault "${name} has no number of a process"
   if [[ "$pid" =~ ^[1-9][0-9]*$ ]]; then
-    "$JOURNALCTL_BIN" "_PID=$pid" --no-pager -o cat >"$WORK/journal.out"
+    "$JOURNALCTL_BIN" "_PID=$pid" --no-pager -o cat >"$WORK/journal.out" || fault "the log of ${name} cannot be read"
     LC_ALL=C grep -qF -- "$SECRET" "$WORK/journal.out" && fault "${name} writes a secret into its log"
   fi
   "$SYSTEMCTL_BIN" stop "$unit" || fault "${name} cannot be stopped"
-  result="$("$SYSTEMCTL_BIN" show -p Result --value "$unit")"
+  result="$("$SYSTEMCTL_BIN" show -p Result --value "$unit")" || result="no answer of systemctl"
   [[ "$result" == "success" ]] || fault "${name} ends with ${result}"
 }
 
