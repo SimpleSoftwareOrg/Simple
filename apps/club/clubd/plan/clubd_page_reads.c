@@ -46,6 +46,7 @@ static const reads_home reads_homes[] = {
     {"editorial.setup_owners", CLUB_POSTING},
     {"editorial.posting_access", CLUB_POSTING},
     {"screenbook.book", CLUB_SCREENS},
+    {"channels.keys", CLUB_POSTING},        {"channels.sync", CLUB_POSTING}, {"editorial.notices", CLUB_POSTING},
     {"notify.watch", CLUB_FRONT},           {"outside.status", CLUB_OUTSIDE},
 };
 

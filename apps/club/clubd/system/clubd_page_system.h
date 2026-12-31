@@ -17,5 +17,6 @@ typedef struct clubd_page_system {
 } clubd_page_system;
 
 void clubd_page_system_told(clubd_page_system *held, const root_page_ports *ports, face_day_ask *ask);
+__attribute__((warn_unused_result)) uint64_t clubd_page_system_mark(clubd_page_system *held, const root_page_ports *ports, int64_t now_utc);
 
 #endif
