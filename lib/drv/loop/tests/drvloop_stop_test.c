@@ -50,7 +50,7 @@ static void t_a_stop_with_a_full_queue_writes_all_of_it(ctest_t *test) {
     fake_script(&fake_drivers[1], CALM, ACT_QUIET, WAITED);
     for (uint64_t value = 1; value <= FIXTURE_INBOX_INPUTS + 1u; value++) fake_script(&fake_drivers[1], TOCK, ACT_QUIET, value);
     for (uint64_t value = 1; value <= FIXTURE_INBOX_INPUTS; value++) sum += value;
-    fake_port(&fake_drivers[1]).turn(&fake_drivers[1], &(drv_turn){.starts = 1});
+    fake_port(&fake_drivers[1]).ops->turn(&fake_drivers[1], &(drv_turn){.starts = 1});
     CHECK(test, drv_inlet_holding(&fake_drivers[1].inlet));
     fake_script(&fake_drivers[0], TOCK, BAD_ACT, 1);
     expect_stopped(test);

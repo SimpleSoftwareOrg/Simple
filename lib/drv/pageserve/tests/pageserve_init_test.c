@@ -54,8 +54,8 @@ static void pageserve_without_a_port_it_sleeps(ctest_t *test) {
     setup = pageserve_kit_config();
     CHECK(test, pageserve_kit_start());
     CHECK(test, pageserve_setup_starts());
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
-    port.turn(port.self, &turn);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
+    port.ops->turn(port.self, &turn);
     CHECK_EQ_U64(test, pageserve_spare.starts, 0);
 }
 

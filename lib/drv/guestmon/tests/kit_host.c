@@ -318,7 +318,7 @@ bool guestmon_kit_deliver_raw(uint16_t kind, const void *payload, uint32_t len, 
     kit_delivery_seq++;
     delivery.head = (ev_head){.len = len, .kind = kind, .seq = kit_delivery_seq};
     delivery.payload = payload;
-    return port.take(port.self, &delivery);
+    return port.ops->take(port.self, &delivery);
 }
 
 void guestmon_kit_write_shot(const char *name, const unsigned char *bytes, size_t len) {

@@ -170,7 +170,9 @@ static void turn_driver(void *self, const drv_turn *turn) {
     finish_turn(driver, turn);
 }
 
+static const drv_ops mserve_ops = {.take = mserve_take, .idle_ms = idle_for, .turn = turn_driver,
+                                   .busy = never_busy, .rests = mserve_rests, .calm = mserve_rests};
+
 drv mserve_driver(mserve *driver) {
-    return (drv){.self = driver, .take = mserve_take, .idle_ms = idle_for, .turn = turn_driver, .busy = never_busy,
-                 .rests = mserve_rests, .calm = mserve_rests};
+    return (drv){.self = driver, .ops = &mserve_ops};
 }

@@ -237,7 +237,7 @@ bool keyserve_kit_restart(void) {
 void keyserve_kit_turn_as(bool low_space, uint32_t away_ms) {
     drv port = keyserve_driver(&keyserve_kit_driver);
     drv_turn turn = {.starts = evhost_starts(&keyserve_kit_host), .accept = true, .low_space = low_space, .away_ms = away_ms};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 void keyserve_kit_turn(void) {

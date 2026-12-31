@@ -121,9 +121,11 @@ static bool pageread_busy(const void *self) {
     return false;
 }
 
+static const drv_ops pageread_ops = {.take = pageread_take, .idle_ms = pageread_idle_ms,
+                                     .turn = pageread_turn, .busy = pageread_busy};
+
 drv pageread_driver(pageread *driver) {
-    return (drv){.self = driver, .take = pageread_take, .idle_ms = pageread_idle_ms, .turn = pageread_turn,
-                 .busy = pageread_busy, .inlet = &driver->inlet};
+    return (drv){.self = driver, .ops = &pageread_ops, .inlet = &driver->inlet};
 }
 
 bool pageread_asking(const pageread *driver) {

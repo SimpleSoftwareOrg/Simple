@@ -265,7 +265,7 @@ uint64_t procd_kit_deliver(uint16_t kind, const void *payload, uint32_t len, boo
     procd_kit.delivery_seq++;
     delivery.head = (ev_head){.len = len, .kind = kind, .seq = procd_kit.delivery_seq};
     delivery.payload = payload;
-    return port.take(port.self, &delivery) ? procd_kit.delivery_seq : 0u;
+    return port.ops->take(port.self, &delivery) ? procd_kit.delivery_seq : 0u;
 }
 
 static bool kit_contains(const unsigned char *hay, size_t hay_len, const void *needle, size_t len) {

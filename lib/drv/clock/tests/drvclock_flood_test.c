@@ -46,6 +46,9 @@ static bool flood_busy(const void *self) {
     return false;
 }
 
+static const drv_ops flood_ops = {.take = flood_take, .idle_ms = flood_idle_ms,
+                                  .turn = flood_turn, .busy = flood_busy};
+
 static bool flood_open(bool on_take) {
     clock_kit_reset();
     flood_inlet = (drv_inlet){.host = &clock_kit_host, .bytes = flood_bytes, .capacity = (uint32_t)sizeof flood_bytes};
@@ -55,8 +58,7 @@ static bool flood_open(bool on_take) {
     tick_held_turns = 0;
     tick_held_after = 0;
     kit_drum_every_s = 1;
-    clock_kit_set.beside = (drv){.self = NULL, .take = flood_take, .idle_ms = flood_idle_ms, .turn = flood_turn,
-                                 .busy = flood_busy, .inlet = &flood_inlet};
+    clock_kit_set.beside = (drv){.self = NULL, .ops = &flood_ops, .inlet = &flood_inlet};
     if (!clock_kit_open()) return false;
     return clock_kit_turn() == DRVLOOP_OK && kit_first_ticks_seen();
 }

@@ -245,6 +245,9 @@ static void https_turn(void *self, const drv_turn *turn) {
     leave_the_served(driver);
 }
 
+static const drv_ops https_ops = {.take = https_take, .idle_ms = https_idle,
+                                  .turn = https_turn, .busy = https_busy};
+
 drv https_driver(https *https_driver) {
-    return (drv){.self = https_driver, .take = https_take, .idle_ms = https_idle, .turn = https_turn, .busy = https_busy};
+    return (drv){.self = https_driver, .ops = &https_ops};
 }

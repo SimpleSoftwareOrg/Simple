@@ -61,6 +61,9 @@ static void ready_wait(void *context, drv_watch *watches, uint32_t count, uint32
     fx_advance(timeout_ms);
 }
 
+static const drv_ops ready_ops = {.take = ready_take, .idle_ms = ready_idle, .turn = ready_turn,
+                                  .busy = ready_busy, .report = ready_report};
+
 static bool open_ready_loop(void) {
     drv ports[1];
     drvloop_config config;
@@ -68,9 +71,7 @@ static bool open_ready_loop(void) {
     memset(&ready_script_state, 0, sizeof ready_script_state);
     memset(&ready_driver_state, 0, sizeof ready_driver_state);
     config = fx_loop_config();
-    ports[0] = (drv){.self = &ready_driver_state, .take = ready_take, .idle_ms = ready_idle,
-                     .turn = ready_turn, .busy = ready_busy, .inlet = NULL,
-                     .report = ready_report, .watch_max = 1};
+    ports[0] = (drv){.self = &ready_driver_state, .ops = &ready_ops, .inlet = NULL, .watch_max = 1};
     config.drivers = ports;
     config.driver_count = 1;
     config.bindings = NULL;

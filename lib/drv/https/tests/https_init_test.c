@@ -71,13 +71,13 @@ static void t_a_driver_never_initialised_does_nothing(ctest_t *test) {
     CHECK(test, https_fx_start());
     call = fx_get("alpha.example", 1);
     (void)https_fx_request(&call, payload);
-    CHECK(test, !port.take(port.self, &(evhost_delivery){.system = DESK, .head = {.len = 80, .kind = FIRST_REQUEST},
-                                                         .payload = payload}));
-    CHECK(test, !port.take(NULL, NULL));
-    CHECK(test, !port.busy(port.self) && !port.busy(NULL));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
-    port.turn(port.self, &turn);
-    port.turn(NULL, &turn);
+    CHECK(test, !port.ops->take(port.self, &(evhost_delivery){.system = DESK, .head = {.len = 80, .kind = FIRST_REQUEST},
+                                                              .payload = payload}));
+    CHECK(test, !port.ops->take(NULL, NULL));
+    CHECK(test, !port.ops->busy(port.self) && !port.ops->busy(NULL));
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
+    port.ops->turn(port.self, &turn);
+    port.ops->turn(NULL, &turn);
     CHECK_EQ_U64(test, spare.count, 0);
 }
 

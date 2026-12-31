@@ -213,6 +213,19 @@ static void t_a_call_before_the_first_answer_is_in_the_time_requests_waited(ctes
 }
 
 static drvloop *busy_loop;
+static const drv_ops *busy_saved_ops;
+
+static bool busy_take(void *self, const evhost_delivery *delivery) {
+    return busy_saved_ops->take(self, delivery);
+}
+
+static uint32_t busy_idle(const void *self) {
+    return busy_saved_ops->idle_ms(self);
+}
+
+static void busy_turn(void *self, const drv_turn *turn) {
+    busy_saved_ops->turn(self, turn);
+}
 
 static bool is_busy_until_shut(const void *self) {
     (void)self;
@@ -223,6 +236,11 @@ static bool is_busy_forever(const void *self) {
     (void)self;
     return true;
 }
+
+static const drv_ops busy_until_shut_ops = {.take = busy_take, .idle_ms = busy_idle,
+                                            .turn = busy_turn, .busy = is_busy_until_shut};
+static const drv_ops busy_forever_ops = {.take = busy_take, .idle_ms = busy_idle,
+                                         .turn = busy_turn, .busy = is_busy_forever};
 
 enum { BACKOFF_HOLDS = 13, BACKOFF_STEP_MS = 1000, BACKOFF_MAX_GAPS = 64 };
 
@@ -256,7 +274,8 @@ static void t_a_busy_program_backs_off_its_drain_holds(ctest_t *test) {
     static drain_watch watch;
     root_fx_reset();
     CHECK(test, serves());
-    rootswap_one.running.memory->loop.drivers[0].busy = is_busy_forever;
+    busy_saved_ops = rootswap_one.running.memory->loop.drivers[0].ops;
+    rootswap_one.running.memory->loop.drivers[0].ops = &busy_forever_ops;
     while (swap_kit.ends == 0) {
         CHECK_EQ_I64(test, swap_kit_turns(1), ROOT_GOING);
         watch_drain(&watch);
@@ -271,7 +290,8 @@ static void t_a_busy_program_is_exchanged_10_s_after_the_order(ctest_t *test) {
     root_fx_reset();
     CHECK(test, serves());
     busy_loop = &rootswap_one.running.memory->loop;
-    busy_loop->drivers[0].busy = is_busy_until_shut;
+    busy_saved_ops = busy_loop->drivers[0].ops;
+    busy_loop->drivers[0].ops = &busy_until_shut_ops;
     ordered = rootswap_now(&rootswap_one);
     while (swap_kit.begins == 0 && rootswap_now(&rootswap_one) < ordered + 2 * ROOTSWAP_REQUESTS_MS) {
         simclock_advance(&fx_clock, SLOW_MS);

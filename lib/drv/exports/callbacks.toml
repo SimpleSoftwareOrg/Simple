@@ -5,6 +5,8 @@ callbacks = [
 
 [module."//lib/drv/exports:exports_kit"]
 callbacks = [
+    "drv_ops.take",
+    "drv_ops.turn",
     "ports_kfs_ops_t.list",
     "ports_kfs_ops_t.read_all",
 ]

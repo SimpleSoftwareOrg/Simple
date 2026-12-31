@@ -13,7 +13,7 @@ static linelink_config fresh(void) {
 static void expect_refused(ctest_t *test, const linelink_config *config) {
     CHECK(test, !linelink_init(&link, config));
     CHECK(test, !linelink_kit.net.listening);
-    CHECK_EQ_U64(test, linelink_driver(&link).idle_ms(&link), UINT32_MAX);
+    CHECK_EQ_U64(test, linelink_driver(&link).ops->idle_ms(&link), UINT32_MAX);
 }
 
 static void t_the_socket_is_for_its_own_user_only(ctest_t *test) {
@@ -70,9 +70,9 @@ static void t_no_outlet_is_for_the_link(ctest_t *test) {
     drv port;
     CHECK(test, linelink_init(&link, &config));
     port = linelink_driver(&link);
-    CHECK(test, !port.take(port.self, &delivery));
-    CHECK(test, !port.busy(port.self));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), LINELINK_POLL_MS);
+    CHECK(test, !port.ops->take(port.self, &delivery));
+    CHECK(test, !port.ops->busy(port.self));
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), LINELINK_POLL_MS);
 }
 
 CTEST_SUITE("linelink_init",

@@ -21,6 +21,8 @@ static void ask_once(uint32_t turn) {
     pushed = evhost_push(&fx_memory.host, &input) == EVHOST_OK;
 }
 
+static const fx_turn_ops ask_once_ops = {.on_turn = ask_once};
+
 static void prepare(void) {
     root_fx_reset();
     desk_reset();
@@ -34,7 +36,7 @@ static void prepare(void) {
     rows[fx_config.binding_count++] = (root_binding){.system = DESK, .kind = KIND_DROP, .driver = ROOT_DRIVER_EXPORTS};
     fx_config.bindings = rows;
     fx_config.exports = desk_source();
-    fx_on_turn = ask_once;
+    fx_on_turn = &ask_once_ops;
     pushed = false;
 }
 
@@ -95,13 +97,15 @@ static void erase_two(uint32_t turn) {
     pushed = evhost_push(&fx_memory.host, &input) == EVHOST_OK && pushed;
 }
 
+static const fx_turn_ops erase_two_ops = {.on_turn = erase_two};
+
 static void t_files_that_stay_are_told_once_and_once_when_they_are_gone(ctest_t *test) {
     static ports_kfs_ops_t operations;
     prepare();
     operations = *fx_export_files.ops;
     operations.remove = remove_from_a_turn_on;
     fx_export_files.ops = &operations;
-    fx_on_turn = erase_two;
+    fx_on_turn = &erase_two_ops;
     CHECK_EQ_I64(test, fx_serve(TURNS), ROOT_EXIT_OK);
     CHECK(test, pushed);
     CHECK_EQ_U64(test, fx_said_count("demo: could not remove a file, trying again; files to remove: "), 1);

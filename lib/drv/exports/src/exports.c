@@ -76,6 +76,9 @@ static bool exports_busy(const void *self) {
     return false;
 }
 
+static const drv_ops exports_ops = {.take = exports_take, .idle_ms = exports_idle,
+                                    .turn = exports_turn, .busy = exports_busy};
+
 drv exports_driver(exports *driver) {
-    return (drv){.self = driver, .take = exports_take, .idle_ms = exports_idle, .turn = exports_turn, .busy = exports_busy};
+    return (drv){.self = driver, .ops = &exports_ops};
 }

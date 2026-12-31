@@ -297,8 +297,8 @@ static bool capture_program(const procd_program *row, uint64_t run_id, uint32_t 
     if (len == 0u) return false;
     delivery = (evhost_delivery){.system = 0, .head = {.len = len, .kind = DRV_TEST_ASK_START, .seq = run_id},
                                  .payload = start_payload};
-    if (!port.take(port.self, &delivery)) return false;
-    port.turn(port.self, &turn);
+    if (!port.ops->take(port.self, &delivery)) return false;
+    port.ops->turn(port.self, &turn);
     return rec.called;
 }
 

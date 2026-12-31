@@ -50,7 +50,7 @@ static void keyserve_no_page_without_a_random_run(ctest_t *test) {
     CHECK(test, !taken_with(draw));
     result = PORTS_RANDOM_E_FAIL;
     CHECK(test, !taken_with(draw));
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
     CHECK_EQ_U64(test, keyserve_spare.starts, 0);
 }
 
@@ -154,12 +154,12 @@ static void keyserve_the_longest_table_fits_one_answer(ctest_t *test) {
 static void keyserve_an_idle_driver_sleeps_and_a_waiting_one_does_not(ctest_t *test) {
     drv port = keyserve_driver(&keyserve_kit_driver);
     CHECK(test, keyserve_kit_boot());
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 10);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 10);
     CHECK(test, keyserve_kit_settle(6));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 50);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 50);
     CHECK(test, keyserve_kit_connect("G", 1) != NULL && keyserve_kit_settle(1));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 10);
-    CHECK(test, port.take(port.self, NULL) && !port.busy(port.self));
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 10);
+    CHECK(test, port.ops->take(port.self, NULL) && !port.ops->busy(port.self));
 }
 
 CTEST_SUITE("keyserve_init", {"a_whole_setup_starts", keyserve_a_whole_setup_starts},

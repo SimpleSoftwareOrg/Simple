@@ -7,6 +7,8 @@ callbacks = [
 
 [module."//lib/drv/socket:socket_kit"]
 callbacks = [
+    "drv_ops.take",
+    "drv_ops.turn",
     "ports_clock_ops_t.now_ms",
     "ports_kfs_ops_t.free_bytes",
     "ports_kfs_ops_t.read_all",

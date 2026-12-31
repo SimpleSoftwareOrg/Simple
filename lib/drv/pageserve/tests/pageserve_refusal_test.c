@@ -52,7 +52,7 @@ static void pageserve_refusal_turn_without_log(const char *target, ctest_t *test
     pageserve_kit_client *client = pageserve_kit_send(&ask);
     drv port = pageserve_driver(&pageserve_kit_driver);
     drv_turn turn = {.starts = 1, .accept = true, .low_space = false, .away_ms = 0};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
     CHECK_EQ_U64(test, pageserve_kit_status(client), 503);
 }
 

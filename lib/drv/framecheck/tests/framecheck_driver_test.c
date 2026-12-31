@@ -400,7 +400,8 @@ static void t_framecheck_init_accepts_good_config(ctest_t *test) {
     CHECK(test, framecheck_init(&framecheck_test_init_driver, &config));
     drv port = framecheck_driver(&framecheck_test_init_driver);
     CHECK(test, port.self == &framecheck_test_init_driver);
-    CHECK(test, port.take != NULL && port.idle_ms != NULL && port.turn != NULL && port.busy != NULL);
+    CHECK(test, port.ops != NULL && port.ops->take != NULL && port.ops->idle_ms != NULL &&
+          port.ops->turn != NULL && port.ops->busy != NULL);
     CHECK_EQ_U64(test, framecheck_dropped_answers(NULL), 0u);
 }
 

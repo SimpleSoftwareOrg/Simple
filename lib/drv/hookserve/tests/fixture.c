@@ -234,7 +234,7 @@ bool hookserve_test_restart(void) {
 void hookserve_test_turn(void) {
     drv_turn turn = {.starts = fixture_start_value, .accept = true};
     drv port = hookserve_driver(&fixture_driver);
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 bool hookserve_test_run(void) {
@@ -261,7 +261,7 @@ void hookserve_test_wait(uint64_t millis) {
 void hookserve_test_blobs_low_space(bool low_space) {
     drv port = blobs_driver(&fixture_blobs);
     drv_turn turn = {.starts = fixture_start_value, .low_space = low_space};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 static ports_kfs_dirent_t fixture_listing[32];

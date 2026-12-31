@@ -114,9 +114,11 @@ static uint32_t probe_report(const void *self, drv_watch *watches, uint32_t capa
     return fake->wanted;
 }
 
+static const drv_ops probe_ops = {.take = probe_take, .idle_ms = probe_idle, .turn = probe_turn,
+                                  .busy = probe_busy, .report = probe_report};
+
 static drv probe_port(watch_fake *fake) {
-    drv port = {.self = fake, .take = probe_take, .idle_ms = probe_idle, .turn = probe_turn, .busy = probe_busy,
-                .inlet = NULL, .report = probe_report, .watch_max = fake->declared};
+    drv port = {.self = fake, .ops = &probe_ops, .inlet = NULL, .watch_max = fake->declared};
     return port;
 }
 
