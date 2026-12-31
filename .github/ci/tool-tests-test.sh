@@ -15,6 +15,10 @@ write() { mkdir -p "$(dirname "$1")" && cat > "$1"; }
 python_test() { # python_test FILE LINE: a file with one test, whose body is LINE
   printf 'import unittest\n\n\nclass Small(unittest.TestCase):\n    def test_small(self):\n        %s\n\n\nif __name__ == "__main__":\n    unittest.main()\n' "$2" | write "$1"
 }
+shell_test() { # shell_test FILE BODY: a shell test script whose body is BODY
+  printf '#!/usr/bin/env bash\n%s\n' "$2" | write "$1"
+  chmod 755 "$1"
+}
 fresh() { git reset -q --hard "$base" && git clean -fdq; }
 look() { # look: commits the change, runs the script against the base; its output in $work/said, its exit code in $code
   git add -A && git commit -qm change
@@ -109,6 +113,24 @@ git update-index --cacheinfo 160000,2222222222222222222222222222222222222222,gat
 is a_moved_submodule_starts_the_checkers_whatever_a_setting_says 0 '^tool tests: tools/tests/test_checker.py: Ran 1 test in ' "$reads: Ran 1 test in " "!$good: "
 fresh && git config --file .gitmodules submodule.gate.url other && look
 is a_change_of_gitmodules_starts_the_checkers 0 '^tool tests: tools/tests/test_checker.py: Ran 1 test in ' "!$good: "
+
+fresh && shell_test tools/lake/shell/tests/test_shell.sh $'echo "test_shell: 2 passed, 0 failed"\necho ""' && look
+is a_shell_test_that_passes_is_green 0 'shell/tests/test_shell\.sh: test_shell: 2 passed, 0 failed$'
+
+fresh && shell_test tools/lake/shell/tests/test_shell.sh 'echo "running"' && look
+is a_shell_test_without_a_last_line_is_red 1 'shell/tests/test_shell\.sh failed \(exit 0\)$'
+
+fresh && shell_test tools/lake/shell/tests/test_shell.sh 'echo "test_shell: 0 passed, 0 failed"' && look
+is a_shell_test_with_zero_passed_is_red 1 'shell/tests/test_shell\.sh failed \(exit 0\)$'
+
+fresh && shell_test tools/lake/shell/tests/test_shell.sh 'echo "test_shell: 1 passed, 1 failed"' && look
+is a_shell_test_with_failed_case_and_exit_0_is_red 1 'shell/tests/test_shell\.sh failed \(exit 0\)$'
+
+fresh && shell_test tools/lake/shell/tests/test_shell.sh $'echo "test_shell: 2 passed, 0 failed"\necho "trailing text"' && look
+is a_shell_test_with_text_after_a_good_line_is_red 1 'shell/tests/test_shell\.sh failed \(exit 0\)$' 'trailing text'
+
+fresh && shell_test tools/lake/shell/tests/test_shell.sh 'echo "test_shell: 0 passed, 3 skipped, 0 failed"' && look
+is a_shell_test_that_skips_all_is_red 1 'shell/tests/test_shell\.sh failed \(exit 0\)$'
 
 echo "tool-tests-test: $n looks, $([ "$bad" = 0 ] && echo all right || echo "something is wrong")"
 exit "$bad"
