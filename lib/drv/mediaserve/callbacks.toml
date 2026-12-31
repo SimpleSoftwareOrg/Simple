@@ -4,3 +4,8 @@ callbacks = [
     "ports_clock_ops_t.now_ms",
     "ports_wall_ops_t.now_utc",
 ]
+
+[module."//lib/drv/mediaserve:porter"]
+callbacks = [
+    "drv_ops.turn",
+]

@@ -1,12 +1,12 @@
 [module."//lib/drv/loop:loop"]
 callbacks = [
-    "drv.busy",
-    "drv.calm",
-    "drv.idle_ms",
-    "drv.report",
-    "drv.rests",
-    "drv.take",
-    "drv.turn",
+    "drv_ops.busy",
+    "drv_ops.calm",
+    "drv_ops.idle_ms",
+    "drv_ops.report",
+    "drv_ops.rests",
+    "drv_ops.take",
+    "drv_ops.turn",
     "drvloop_slow_port.say",
     "ports_clock_ops_t.now_ms",
 ]

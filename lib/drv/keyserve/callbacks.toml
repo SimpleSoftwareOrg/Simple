@@ -14,5 +14,6 @@ callbacks = [
 
 [module."//lib/drv/keyserve:keyserve_kit"]
 callbacks = [
+    "drv_ops.turn",
     "ports_kfs_ops_t.replace",
 ]

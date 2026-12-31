@@ -9,3 +9,9 @@ callbacks = [
     "ports_clock_ops_t.now_ms",
     "ports_wall_ops_t.now_utc",
 ]
+
+[module."//lib/drv/pageserve:pageserve_kit"]
+callbacks = [
+    "drv_ops.idle_ms",
+    "drv_ops.turn",
+]

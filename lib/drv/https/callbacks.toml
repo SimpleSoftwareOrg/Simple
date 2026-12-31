@@ -14,6 +14,9 @@ callbacks = [
 
 [module."//lib/drv/https:https_kit"]
 callbacks = [
+    "drv_ops.take",
+    "drv_ops.turn",
+    "fx_answer_ops.seen",
     "ports_clock_ops_t.now_ms",
     "ports_kfs_ops_t.free_bytes",
     "ports_kfs_ops_t.list",

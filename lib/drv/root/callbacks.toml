@@ -13,6 +13,7 @@ callbacks = [
 
 [module."//lib/drv/root:root_kit"]
 callbacks = [
+    "fx_turn_ops.on_turn",
     "ports_clock_ops_t.now_ms",
     "ports_kfs_ops_t.append_sync",
     "ports_kfs_ops_t.free_bytes",

@@ -10,6 +10,6 @@ callbacks = [
 
 [module."//lib/drv/pageline:pageline_kit"]
 callbacks = [
-    "drv.idle_ms",
-    "drv.turn",
+    "drv_ops.idle_ms",
+    "drv_ops.turn",
 ]

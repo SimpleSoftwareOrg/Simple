@@ -9,5 +9,6 @@ callbacks = [
 
 [module."//lib/drv/proc:proc_kit"]
 callbacks = [
+    "drv_ops.take",
     "ports_kfs_ops_t.read_all",
 ]
