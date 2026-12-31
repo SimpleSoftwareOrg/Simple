@@ -69,4 +69,4 @@ Measured with 15,140 files of this repository, one core, `-O2`, 1 MiB for a turn
 | `tests/shread_turn_test.c` | budget, a full output, a long text |
 | `tests/shread_fuzz.c` | any words: never over the limit, and small pieces give the same answer as one large one |
 
-`tests/shread_golden.py FOLDER` makes the invented tree, asks the real programs and writes `shread_golden.c` and `shread_golden_tree.c`.
+`shread_golden.c` and `shread_golden_tree.c` are now kept by hand (`tests/shread_golden.py`: removed on 31 December 2026, last in 63113b7d2).

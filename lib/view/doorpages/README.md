@@ -48,10 +48,4 @@ Every request but the `GET` is a `POST` with JSON. Every answer has a JSON objec
 
 `doorpages_files_test.c` checks the seven table rows, forbids outside addresses and unsafe DOM sinks in the embedded files, checks that text colours in `door.css` (other than the unchanged `#go` button) reach a contrast ratio of at least 4.5 in both schemes, and compares `doorpages_headers`.
 
-`test_doorpages.py` needs a Chrome, and the checks of the repository do not run it: whoever changes a page runs it.
-
-To run the browser tests and write the 30 pictures (5 pages at 320, 768 and 1,440 px, light and dark):
-
-    DOORPAGES_PICTURES=/path/to/pictures python3 -B lib/view/doorpages/tests/test_doorpages.py -v
-
-Set `DOORPAGES_BROWSER` if Chrome is not at `/usr/bin/google-chrome`.
+`test_doorpages.py`: removed on 31 December 2026, last in 63113b7d2.

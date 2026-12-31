@@ -1,3 +1,4 @@
+/* Kept by hand (generator removed on 31 December 2026, last in 63113b7d2). */
 #include "lib/ds/shwrite/tests/shwrite_git.h"
 
 const shwrite_git_row shwrite_git_rows[] = {

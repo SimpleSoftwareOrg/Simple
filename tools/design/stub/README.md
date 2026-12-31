@@ -1,8 +1,7 @@
 # tools/design/stub
 
-Writes the empty event modules and the draft catalogs of a checked design into an empty folder `OUT`. A design counts
-only when these modules compile and pass the checks of the tree; `check_stub.py` beside it does that. Static memory
-only, no network, nothing is written outside `OUT`.
+Writes the empty event modules and the draft catalogs of a checked design into an empty folder `OUT`. Static memory
+only, no network, nothing is written outside `OUT`. (`check_stub.py`: removed on 31 December 2026, last in 63113b7d2.)
 
 **Every generated catalog and module is a draft. No `.lock` file and no lock line (`lock `, `range field `,
 `range record `, `head `) is ever written.** The README files in `OUT` begin with `DRAFT`.
@@ -11,7 +10,6 @@ only, no network, nothing is written outside `OUT`.
 
 ```sh
 designstub [--figures NAME,NAME] FOLDER OUT
-python3 -B tools/design/stub/check_stub.py OUT
 ```
 
 `FOLDER` holds `*.design` files that pass `tools/design/check` without a finding; `--figures` is handed to that check.
@@ -81,22 +79,7 @@ size and offsets are checked at compile time. Tails (`text`, `records`) are not 
 | Bytes of all files together | 1,048,575 |
 
 The room for files (598) holds 64 modules, 5 subsystems and 16 libraries at once. From about 35 events of one field on, the
-source of a catalog is longer than the 500 lines that the tree allows. It is written all the same and `check_stub.py`
-reports it.
-
-## check_stub.py
-
-It copies the tree to a scratch folder, puts `OUT` over the copy and runs there: `buck2 test` of the generated packages,
-the limits of `tools/evlimits.py`, `tools/evborders.py` and `tools/evlock.py lint`. Each line of a red check is printed behind
-the design part it comes from, or behind `no part`. The copy is removed at the end. The tree itself is never changed, and
-nothing is written through a link: a generated path that the tree has already, or that lies behind a link of the tree such as
-`gate`, is reported with its design part before the copy is made.
-
-- A system that no application has gets a made-up application in the scope file **of the copy**. A permanent module needs a row in
-  `tools/evscopes.toml`. When that file is reached through a link, the script stops instead of changing it.
-- `catalog-without-lock` is printed as expected of a draft and is no complaint: a permanent catalog needs its lock.
-- `--skip-build` leaves the build out and says so. `--build-cmd` and `--gate-cmd` run another command in the copy.
-- `--log FILE` runs nothing and names the parts in a kept log.
+source of a catalog is longer than the 500 lines that the tree allows.
 
 Exit 0: all checks are green. Exit 1: a complaint. Exit 2: something could not be checked, or the log names no file of the design, which
 does not mean that it is clean.

@@ -1,3 +1,4 @@
+/* Kept by hand (generator removed on 31 December 2026, last in 63113b7d2). */
 #include "lib/ds/shread/tests/shread_golden.h"
 
 const shread_golden_file shread_golden_files[] = {

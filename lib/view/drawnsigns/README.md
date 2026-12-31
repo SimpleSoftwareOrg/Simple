@@ -17,22 +17,16 @@ that has no row here.
 
 ## Generated emoji and composition tables
 
-`emoji_table.py` (Python 3 standard library) reads `emoji-test.txt` (not in the repository, give its path) and writes `src/drawnsigns_table.h`
-and `src/drawnsigns_table.c`. It refuses any other SHA-256; `--check` verifies both files match byte for byte and validates every line
-of the input both ways (4,649 lines up to Emoji 14.0 shown, 523 lines above Emoji 14.0 refused).
+`src/drawnsigns_table.h` and `src/drawnsigns_table.c` are now kept by hand (`emoji_table.py`: removed on 31 December 2026, last in 63113b7d2).
 
 | Field | Value |
 |---|---|
 | Source file | `emoji-test.txt` Version 17.0 |
 | Source SHA-256 | `1d8a944f88d7952f7ef7c5167fef3c67995bcae24543949710231b03a201acda` |
 | Highest Emoji version | `14.0` |
-| Non-emoji symbols (named ranges in `emoji_table.py`) | Python `unicodedata.ucd_3_2_0` (`3.2.0`): `U+2190..U+21FF`, `U+2460..U+2473`, `U+24EA..U+24FE`, `U+25A0..U+25FF`, `U+2600..U+27BF` |
+| Non-emoji symbols | Python `unicodedata.ucd_3_2_0` (`3.2.0`): `U+2190..U+21FF`, `U+2460..U+2473`, `U+24EA..U+24FE`, `U+25A0..U+25FF`, `U+2600..U+27BF` |
 | Canonical composition (`U+00C0..U+017F`, `U+0400..U+045F`) | Python `unicodedata` (`15.0.0`) |
 | Shown-sequences SHA-256 (`\n` separator, 40,609 bytes) | `9a1154abadc97053e04d42b87d45ec0cd1e305ebd1f6e27b2cd4d43ae7c3045e` |
-
-When writing the table anew, run `python3 lib/view/drawnsigns/emoji_table.py <path/to/emoji-test.txt>`, copy the printed `sha256` (and
-counts, bytes, and byte length of the hashed list) into `tests/drawnsigns_digest_test.c` and this file, then run
-`python3 lib/view/drawnsigns/emoji_table.py <path/to/emoji-test.txt> --check`.
 
 The table is made from data files of Unicode, Inc. (`emoji-test.txt`: © 2025 Unicode®, Inc.). Their licence, the Unicode License v3, is in
 `LICENSE-unicode.txt` beside this file.
