@@ -394,7 +394,7 @@ async function testRefusalsFreeSurface(source) {
     assert.equal(harness.elements.get("notice-text").textContent, words);
     assert.equal(harness.elements.get("notice-link").textContent, label);
     const lines = harness.parsedLines();
-    assert.deepEqual(lines, [
+    assert.deepEqual(lines, status === 429 ? [] : [
       { version: "1.0", updateDataModel: { surfaceId: "p1", path: "/answers", value: [] } },
       { version: "1.0", juiAnswered: { press: "0123456789abcdef-3" } },
     ]);
@@ -927,8 +927,9 @@ async function testBusy409And503AndRetryAfterClampAndPauseHolds(source) {
     assert.equal(saved.o, undefined);
     assert.equal(harness.elements.get("notice-text").textContent.replace(/^Loading$/, ""), expectedWords);
     busy = false;
-    clock.now += after * 1000;
-    harness.timers.filter((timer) => !timer.cleared && timer.delay === after * 1000).at(-1).callback();
+    const pause = Math.min(after, 30) * 1000;
+    clock.now += pause;
+    harness.timers.filter((timer) => !timer.cleared && timer.delay === pause).at(-1).callback();
     await harness.flush();
     assert.equal(harness.presses.length, 2);
     assert.equal(harness.presses[0].number, harness.presses[1].number);
@@ -956,7 +957,7 @@ async function testBusy409And503AndRetryAfterClampAndPauseHolds(source) {
   clamped.setFetch(async (target) => (target === "/press" ? retryResponse(429, "", 3000000) : lookResponse("/posts", "p1", "1111111111111111", "12:00")));
   clamped.sendAction(makeQuickTap(1));
   await clamped.flush();
-  assert.ok(clamped.timers.some((timer) => !timer.cleared && timer.delay === 60000));
+  assert.ok(clamped.timers.some((timer) => !timer.cleared && timer.delay === 30000));
   assert.ok(!clamped.timers.some((timer) => timer.delay > 60000));
   clamped.online();
   clamped.hide(true);
@@ -1283,7 +1284,7 @@ async function testSpareWinsOverStaleStorageAndOnDoneSparesQ(source) {
   gate2.resolve(okResponse(0, ""));
   await harness.flush(4);
   assert.ok(JSON.parse(storage.getItem("was.0123456789abcdef0000000000000002")).q);
-  assert.equal(harness.elements.get("notice-text").textContent, "Not known whether it was done. Look at the page.");
+  assert.equal(harness.elements.get("notice-text").textContent, "Done.");
   harness.clickNotice();
   await harness.flush();
   assert.equal(harness.elements.get("notice-text").textContent, "Not known yet. Asking again.");
@@ -1395,6 +1396,150 @@ async function testDraining50PressesUsesAtMost200GetItems(source) {
   assert.ok(storage.stats.getCount <= 200, `expected <= 200 getItem, got ${storage.stats.getCount}`);
 }
 
+function partedResponse(surface, mark, text) {
+  const head = JSON.stringify({ title: "Article", surface, me: "aaaaaaaaaaaaaaaa", was: [] });
+  const create = JSON.stringify({ version: "1.0", createSurface: { surfaceId: surface, catalogId: "basic", components: [] } });
+  const data = JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: surface, value: { _: { read_at: mark }, text } } });
+  return {
+    type: "basic", ok: true, status: 200, redirected: false,
+    headers: { get: () => "text/plain; charset=utf-8" },
+    text: async () => `${head}\n${create}\n${data}\n`,
+  };
+}
+
+async function testOnePressAtATimeAcrossABatchedLook(source) {
+  const clock = { now: 1000000 };
+  const h = makeHarness(source, { Date: { now: () => clock.now }, localStorage: makeCountedStorage() });
+  await h.flush();
+  let inFlight = 0, maxInFlight = 0;
+  const gates = [0, 1, 2, 3].map(() => deferred());
+  let idx = 0;
+  h.setFetch(async (target) => {
+    if (target === "/press") {
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      const r = await gates[idx++].promise;
+      inFlight--;
+      return r;
+    }
+    return lookResponse("/posts", "p2", "2222222222222222", "12:08");
+  });
+  for (let i = 1; i <= 4; i++) h.sendAction(makeQuickTap(i));
+  await h.flush();
+  clock.now += 2000;
+  gates[0].resolve(okResponse(200, '{"outcome":"done"}'));
+  await h.flush();
+  clock.now += 2000;
+  gates[1].resolve(okResponse(200, '{"outcome":"done"}'));
+  await h.flush();
+  assert.equal(maxInFlight, 1, `maxInFlight=${maxInFlight} sent=${h.presses.map((p) => p.thing).join(",")}`);
+}
+
+async function testOnePressAtATimeWhenTappedDuringALook(source) {
+  const h = makeHarness(source, { localStorage: makeCountedStorage() });
+  await h.flush();
+  let inFlight = 0, maxInFlight = 0;
+  const lookGate = deferred();
+  const pressGates = [deferred(), deferred()];
+  let pIdx = 0;
+  h.setFetch(async (target) => {
+    if (target === "/press") {
+      if (pIdx === 0) { pIdx++; return okResponse(200, '{"outcome":"done"}'); }
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      const r = await pressGates[pIdx++ - 1].promise;
+      inFlight--;
+      return r;
+    }
+    return lookGate.promise;
+  });
+  h.sendAction(makeQuickTap(1));
+  await h.flush(4);
+  h.sendAction(makeQuickTap(2));
+  h.sendAction(makeQuickTap(3));
+  await h.flush(4);
+  lookGate.resolve(lookResponse("/posts", "p2", "2222222222222222", "12:02"));
+  await h.flush(4);
+  assert.equal(maxInFlight, 1, `maxInFlight=${maxInFlight} sent=${h.presses.map((p) => p.thing).join(",")}`);
+}
+
+async function testOldBusyWordsDoNotHideAsking(source) {
+  const clock = { now: 1000000 };
+  const h = makeHarness(source, { Date: { now: () => clock.now }, localStorage: makeCountedStorage() });
+  await h.flush();
+  let step = 0;
+  h.setFetch(async () => (++step === 1 ? retryResponse(503, '{"words":"Server busy."}', 5) : okResponse(200, '{"outcome":"unknown"}')));
+  h.sendAction(makeQuickTap(1, "7", "posting.approve"));
+  await h.flush();
+  clock.now += 5000;
+  h.timers.filter((t) => !t.cleared && t.delay === 5000).at(-1).callback();
+  await h.flush();
+  assert.equal(h.elements.get("notice-text").textContent, "Not known yet. Asking again.");
+}
+
+async function testAnAnswerDuringAChangedLookIsGiven(source) {
+  const h = makeHarness(source, { localStorage: makeCountedStorage() });
+  await h.flush();
+  h.setFetch(async () => partedResponse("p1", "12:00", "v1"));
+  h.sendAction({ name: "_again" });
+  await h.flush();
+  h.events.length = 0;
+  const lookGate = deferred();
+  let pCount = 0;
+  h.setFetch(async (target) => {
+    if (target === "/press") return ++pCount === 1 ? okResponse(200, '{"outcome":"done"}') : okResponse(200, '{"outcome":"refused","words":"No."}');
+    return lookGate.promise;
+  });
+  h.sendAction(makeQuickTap(1));
+  await h.flush(4);
+  h.sendAction(makeQuickTap(2));
+  await h.flush(4);
+  lookGate.resolve(partedResponse("p1", "12:01", "v2"));
+  await h.flush(4);
+  const answered = h.parsedLines().filter((l) => l.juiAnswered).map((l) => l.juiAnswered.press);
+  assert.ok(answered.includes("0123456789abcdef-2"), `tag 2 dropped; answered=${JSON.stringify(answered)}`);
+}
+
+async function testDoneWithoutWordsSaysDone(source) {
+  const h = makeHarness(source, { localStorage: makeCountedStorage() });
+  await h.flush();
+  const lookGate = deferred();
+  let lookCalls = 0;
+  h.setFetch(async (target) => {
+    if (target === "/press") return okResponse(200, '{"outcome":"done","words":""}');
+    return ++lookCalls === 1 ? lookGate.promise : lookResponse("/nights", "p2", "2222222222222222", "12:02");
+  });
+  h.sendAction(makeQuickTap(1, "7", "posting.approve"));
+  await h.flush(4);
+  h.sendAction({ name: "_go./nights", context: {} });
+  await h.flush();
+  assert.notEqual(h.elements.get("notice-text").textContent, "Article: Not known whether it was done. Look at the page.");
+}
+
+async function testAWaitingPressKeepsItsButtonLocked(source) {
+  for (const status of [429, 503]) {
+    const clock = { now: 1000000 };
+    const h = makeHarness(source, { Date: { now: () => clock.now }, localStorage: makeCountedStorage() });
+    await h.flush();
+    h.events.length = 0;
+    let limited = true;
+    h.setFetch(async (target) => {
+      if (target === "/press") return limited ? retryResponse(status, '{"words":"Busy."}', 10) : okResponse(200, '{"outcome":"refused","words":"No."}');
+      return lookResponse("/posts", "p1", "1111111111111111", "12:00");
+    });
+    h.sendAction(makeQuickTap(1));
+    await h.flush();
+    const freed = () => h.parsedLines().filter((l) => l.juiAnswered || l.updateDataModel?.path === "/answers").length;
+    assert.equal(freed(), 0, `${status} keeps the button locked while the press waits`);
+    limited = false;
+    clock.now += 10000;
+    h.timers.filter((t) => !t.cleared && t.delay === 10000).at(-1).callback();
+    await h.flush();
+    assert.equal(h.presses.length, 2);
+    assert.equal(freed(), 2, `${status} frees the button with the answer`);
+  }
+}
+
 export async function runAll(source = scriptSource) {
   await testValidNumbers(source);
   await testInvalidNumbersFallBackToHex(source);
@@ -1428,9 +1573,15 @@ export async function runAll(source = scriptSource) {
   await testSpareWinsOverStaleStorageAndOnDoneSparesQ(source);
   await testPauseClearsWaitedRunsOwedLookAndResumeTellsExpired(source);
   await testDraining50PressesUsesAtMost200GetItems(source);
+  await testOnePressAtATimeAcrossABatchedLook(source);
+  await testOnePressAtATimeWhenTappedDuringALook(source);
+  await testOldBusyWordsDoNotHideAsking(source);
+  await testAnAnswerDuringAChangedLookIsGiven(source);
+  await testDoneWithoutWordsSaysDone(source);
+  await testAWaitingPressKeepsItsButtonLocked(source);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await runAll();
-  console.log("club_js_press_test: all 32 checks passed");
+  console.log("club_js_press_test: all 38 checks passed");
 }

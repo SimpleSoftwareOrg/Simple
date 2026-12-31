@@ -372,7 +372,7 @@ static void t_a_refused_emoji_claim_is_dropped_and_retried_once(ctest_t *test) {
                                   "    if (claimed) emoji = false;\n    older ||= sent.includes(\"&was=\");\n    if (!asks) charts = \"\";\n"
                                   "    return look(goal, tag);\n  }\n", 0);
     size_t refuse = club_next(look, "  if (answer.status !== 200) {\n    felt(\"ended\", tag, \"failed\");\n"
-                                  "    refused(answer.status);\n    flushDeferred(true);\n    return settle(sent, began);\n  }\n", 0);
+                                  "    refused(answer.status);\n    flushDeferred();\n    return settle(sent, began);\n  }\n", 0);
     CHECK(test, look.len > 0);
     CHECK(test, claim < ask && ask < drop && drop < refuse && refuse < look.len);
 }
@@ -415,12 +415,13 @@ static const char *const club_press_pieces[] = {
     "const tag = num ? raw : null;"};
 
 static const char *const club_line_pieces[] = {
-    "const LINE_MAX = 50, QUEUE_MS = 60000, SURE_MS = 120000, LOOK_MS = 1000, SILENT_429_MS = 3000;",
-    "const WAIT_MAX = 60000, MANY_MS = 10000;",
+    "const LINE_MAX = 50, QUEUE_MS = 60000, SURE_MS = 120000, LOOK_MS = 1000, SILENT_MS = 3000;",
+    "const WAIT_MAX = 30000, MANY_MS = 10000;",
     "const TRIES_MS = [2000, 5000, 10000, 30000], BUSY_MS = [1000, 2000, 5000, 10000];",
     "const SHUT = [400, 403, 404, 405, 413, 415], KNOWN = [\"done\", \"refused\", \"waits\", \"not_done\"];",
     "t.noted(\"refused\", t.busyWords);",
     "if (!t.keep(sent.number, note) && !note.s) {",
+    "again = true;\n    if (running) return;\n    running = true;",
     "if ([401, 409, 429, 503, 0].includes(ans.status)) return (held = backOff(x, ans.status, ans.after, ans.text));",
     "if (!(end === \"done\" && told)) safe(t.release, x.here, x.tag, end === \"done\", hasOn(x.here.surface));"};
 

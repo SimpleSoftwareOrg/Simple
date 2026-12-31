@@ -1,5 +1,5 @@
-const LINE_MAX = 50, QUEUE_MS = 60000, SURE_MS = 120000, LOOK_MS = 1000, SILENT_429_MS = 3000;
-const WAIT_MAX = 60000, MANY_MS = 10000;
+const LINE_MAX = 50, QUEUE_MS = 60000, SURE_MS = 120000, LOOK_MS = 1000, SILENT_MS = 3000;
+const WAIT_MAX = 30000, MANY_MS = 10000;
 const TRIES_MS = [2000, 5000, 10000, 30000], BUSY_MS = [1000, 2000, 5000, 10000];
 const SHUT = [400, 403, 404, 405, 413, 415], KNOWN = ["done", "refused", "waits", "not_done"];
 const safe = (f, ...a) => { try { return f?.(...a); } catch {} };
@@ -13,7 +13,7 @@ const timed = (fn, ms) => new Promise((res) => {
 
 export function makePressLine(t) {
   const q = [], waited = new Set(), longMs = t.longMs ?? 10000, sureMs = t.sureMs ?? SURE_MS;
-  let active = null, paused = false, until = 0, timer = 0, tries = 0, bt = 0, dirty = false, dirtyAt = 0, owed = false, adopted = false;
+  let active = null, running = false, again = false, paused = false, until = 0, timer = 0, tries = 0, bt = 0, dirty = false, dirtyAt = 0, owed = false, adopted = false;
 
   const full = () => q.length + Number(Boolean(active)) >= LINE_MAX;
   const hasOn = (s, skip) => Boolean(s) && ((active && active !== skip && active.here.surface === s) || q.some((x) => x !== skip && x.here.surface === s));
@@ -30,7 +30,6 @@ export function makePressLine(t) {
   const cached = (x) => t.cached?.(x.id);
   const save = (id, { q: _, ...n }, o, w) => { const next = { ...n, o, w }; t.keep(id, next); return next; };
   const giveUp = (x) => { tries = bt = 0; drop(x, 1); safe(t.unsure, x.id); notify(); };
-  const runOwed = () => { if (owed && !t.asking()) { owed = false; timed(() => t.look(t.goal(), null), longMs); } };
   const unpause = () => { until = 0; paused = false; if (owed) { dirty = true; dirtyAt = 0; owed = false; } pump(); };
   const later = (ms) => {
     clearTimeout(timer); paused = true;
@@ -51,10 +50,9 @@ export function makePressLine(t) {
       const a = after > 0;
       ms = a ? clamp(after * 1000, 1000, WAIT_MAX) : st === 429 ? MANY_MS : BUSY_MS[bt];
       if (!a && st !== 429 && bt < 3) bt++;
-      if (ms >= SILENT_429_MS) {
+      if (ms >= SILENT_MS) {
         const w = st === 429 ? "" : String(t.parsed(text)?.words ?? "").slice(0, 200);
-        if (w) t.noted("refused", w); else t.refused(429);
-        drop(x);
+        if (w) { x.told = 1; t.noted("refused", w); } else t.refused(429);
       }
       until = Date.now() + ms;
     } else {
@@ -83,7 +81,7 @@ export function makePressLine(t) {
     if (who && x.note.m !== who) return drop(x);
     const cur = t.read?.(x.id);
     if (cur === null || (cur && !x.unsure && !cur.q)) return drop(x);
-    if (cur?.o) { x.note = cur; drop(x); return x.unsure && notify(); }
+    if (cur?.o) { x.note = cur; tries = bt = 0; drop(x); return x.unsure && notify(); }
     const base = cur ?? x.note, age = Date.now() - base.t;
     if (x.unsure && t.hidden?.()) { clearDirty(1); hold(x); paused = true; return -1; }
     if (x.unsure && age > sureMs) return giveUp(x);
@@ -97,6 +95,7 @@ export function makePressLine(t) {
     try {
       if ([401, 409, 429, 503, 0].includes(ans.status)) return (held = backOff(x, ans.status, ans.after, ans.text));
       tries = bt = until = 0;
+      if (x.told) safe(t.hush, "refused");
       end = record(x, ans.status, ans.text); clear();
       if (end === "done") { safe(t.onDone, x.note); waited.add(x.id); if (!dirty) { dirty = true; dirtyAt = Date.now(); } }
       if (dirty && (!q.length || Date.now() - dirtyAt >= LOOK_MS)) {
@@ -110,30 +109,37 @@ export function makePressLine(t) {
     return held;
   }
   async function pump() {
-    if (active || paused || t.cannot()) return;
-    for (let x = q.shift(); x; x = q.shift()) {
-      active = x;
-      let late = 0, next = false;
+    again = true;
+    if (running) return;
+    running = true;
+    while (again) { again = false; await drain().catch(() => {}); }
+    running = false;
+    if (dirty && !paused && !q.length) {
+      clearDirty(1);
+      if (!t.asking()) { owed = false; timed(() => t.look(t.goal(), null), longMs); }
+    }
+  }
+  async function drain() {
+    while (!paused && !t.cannot() && q.length) {
+      const x = active = q.shift();
+      let late = 0;
       try {
-        const st = prep(x);
-        if (st < 0) return;
-        if (!st) { clear(); if (paused || t.cannot()) return; continue; }
+        if (prep(x) !== 1) continue;
         late = setTimeout(t.bar, t.lineMs, true); t.setBusy(x.id);
         let ans;
         try { ans = await t.send(x); } catch { ans = { status: 0, text: "", after: 0 }; }
-        clearTimeout(late); late = 0;
+        clearTimeout(late);
         if (ans.status !== 200) safe(t.felt, "broke", x.tag);
-        next = !(await finish(x, ans)) && !paused;
-      } catch { next = !paused; } finally { if (late) clearTimeout(late); if (active === x) clear(); }
-      if (!next || t.cannot()) return;
+        await finish(x, ans);
+      } catch {} finally { clearTimeout(late); if (active === x) clear(); }
     }
-    if (dirty && !paused && !active) { clearDirty(1); runOwed(); }
   }
   function add(sent, tag, here, note) {
-    if (full()) { t.noted("refused", t.busyWords); return t.release(here, tag, false, hasOn(here.surface)); }
+    const free = () => t.release(here, tag, false, hasOn(here.surface));
+    if (full()) { t.noted("refused", t.busyWords); return free(); }
     const { tap, thing, seen } = sent;
     note.q = { tap, thing, seen };
-    if (!t.keep(sent.number, note) && !note.s) { t.forget(sent.number); t.fail("refused", t.noNote); return t.release(here, tag, false, hasOn(here.surface)); }
+    if (!t.keep(sent.number, note) && !note.s) { t.forget(sent.number); t.fail("refused", t.noNote); return free(); }
     q.push({ id: sent.number, sent, tag, here, note });
     pump();
   }

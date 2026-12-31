@@ -251,7 +251,7 @@ function tell() {
   }
   hush("refused");
   const here = !there && note.s && [undefined, "unknown"].includes(note.o);
-  const words = `${name}${here ? UNSURE_HERE : note.w || UNSURE}${due.length > 1 ? ` (1 of ${due.length})` : ""}`;
+  const words = `${name}${here ? UNSURE_HERE : note.w || (note.o === "done" ? "Done." : UNSURE)}${due.length > 1 ? ` (1 of ${due.length})` : ""}`;
   return say("was", words, there ? "Open" : ({ done: "Show", not_done: "Load again" }[note.o] ?? "OK"), (stay) => {
     forget(number);
     tell();
@@ -420,9 +420,7 @@ async function take(text, sent, began, tag) {
   if (page.ended) untry(page.ended);
   page.at = goal.at;
   const from = top()?.at;
-  const prev = top()?.surface;
   const lines = [...(page.stamp ? laid(page) : parted(page))];
-  const unchanged = Boolean(prev) && top()?.surface === prev && lines.length === 0;
   if (!page.stamp) pages = [page];
   written(page, from);
   named(page);
@@ -431,7 +429,7 @@ async function take(text, sent, began, tag) {
   if (tag) lines.push(answeredTo(tag));
   if (lines.length) await feed(lines);
   for (const [number] of ended) drawn.add(number);
-  flushDeferred(unchanged, prev);
+  flushDeferred();
   pressLine.resume(true);
   settle(sent, began);
 }
@@ -506,7 +504,7 @@ async function look(next, tag) {
   if (answer.status !== 200) {
     felt("ended", tag, "failed");
     refused(answer.status);
-    flushDeferred(true);
+    flushDeferred();
     return settle(sent, began);
   }
   answered(asked);
@@ -517,7 +515,7 @@ async function look(next, tag) {
   } catch {
     felt("ended", tag, "failed");
     refused(200);
-    flushDeferred(true);
+    flushDeferred();
   }
 }
 
@@ -623,11 +621,10 @@ const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((val) => v
 
 const resetLine = (surface) => `{"version":"1.0","updateDataModel":{"surfaceId":"${surface}","path":"/answers","value":[]}}`;
 
-function flushDeferred(sendReset, prev) {
+function flushDeferred() {
   const here = top();
   const list = deferredReleases.splice(0);
   if (notes.cannot || !here) return stuck.clear();
-  if (!sendReset) return prev && stuck.delete(prev);
   const out = [];
   if (!pressLine.hasOn(here.surface) && (stuck.has(here.surface) || list.some((e) => e.here.at === here.at && e.here.surface === here.surface && !e.done))) {
     stuck.delete(here.surface);
@@ -652,7 +649,7 @@ function release(here, tag, done, held) {
 }
 
 const pressLine = makePressLine({
-  keep, forget, read: readNote, cached: (number) => stored().get(number) ?? null, mine, parsed, noted, fail, refused, tell, plan, release, bar, felt,
+  keep, forget, hush, read: readNote, cached: (number) => stored().get(number) ?? null, mine, parsed, noted, fail, refused, tell, plan, release, bar, felt,
   look, top, goal: () => goal, me: () => me, asking: () => asking, cannot: () => Boolean(notes.cannot), signedOut: () => Boolean(notes.over),
   hidden: () => document.hidden, unsure: (number) => things.get(number)?.outcome !== "open" && vain.add(number),
   setBusy: (number) => (busy = number),
