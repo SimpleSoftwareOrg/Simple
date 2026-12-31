@@ -52,4 +52,4 @@
 - `shgit_words_test`: all 16 one-line answers, `knows`, history fallback.
 - `shgit_restore_test`: single file, folder, mode, typechange, bad path, obstacle, rejected forms.
 - `shgit_fuzz`: arbitrary git word lists and random file trees checked against apply and restore.
-- Regenerate golden files: `python3 -I -B tests/shgit_golden.py FOLDER`.
+- The golden tables are now kept by hand (`tests/shgit_golden.py`: removed on 31 December 2026, last in 63113b7d2).

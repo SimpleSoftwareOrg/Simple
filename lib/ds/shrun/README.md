@@ -83,4 +83,4 @@ One step may be longer than the budget: a pattern over the whole tree, the diges
 | `tests/shrun_order_test.c` | Open input files guarded against write or change; multiple changes from one word keeping old made bytes |
 | `tests/shrun_fuzz.c` | Raw lines and generated grammar lines comparing budget 1, big budget, and `( LINE )` |
 
-Regenerate `tests/shrun_golden.c` with `python3 -I -B tests/shrun_golden.py FOLDER`. A command there may write files of at most 1 MiB and has 10 seconds; then all that it started is ended.
+`tests/shrun_golden.c` is now kept by hand (`tests/shrun_golden.py`: removed on 31 December 2026, last in 63113b7d2).

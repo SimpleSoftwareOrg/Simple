@@ -69,8 +69,9 @@ Needs bash, git, jq, and awk (no network, no C build):
 
 ```sh
 tools/gatetrial/tests/run.sh
-python3 -m unittest tools/gatetrial/tests/test_gatetrial.py
 ```
+
+`tests/test_gatetrial.py`: removed on 31 December 2026, last in 63113b7d2.
 
 ## Limits
 

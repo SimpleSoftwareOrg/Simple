@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "lib/io/posix_dl/src/alone.h"
+#include "lib/io/posix_dl/src/place.h"
 #include "lib/io/posix_dl/src/sys.h"
 
 enum { PATH_CAP = 32 };
@@ -77,7 +78,7 @@ static void *loaded(int32_t copy) {
         (void)dlclose(known);
         return NULL;
     }
-    return dlopen(path, RTLD_NOW | RTLD_LOCAL);
+    return pdl_place_open(copy, path);
 }
 
 pdl_result pdl_step_load(pdl_file *file, const pdl_order *order) {

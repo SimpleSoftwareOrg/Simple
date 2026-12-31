@@ -59,7 +59,7 @@ and with `--before` a number that changed its path or lost its line. A number is
 
 ## What `rows` and `list` print
 
-`rows` reads lines of `tools/checkrows` (`check`, tab, name, ...) and prints number, name and `unknown` for each check without a line. `list` needs
+`rows` reads `check` lines (`check`, tab, name, ...; `tools/checkrows` removed on 31 December 2026, last in 63113b7d2) and prints number, name and `unknown` for each check without a line. `list` needs
 the whole git history. Run `check` first: `list` does not look at the 160 bytes, the number 0, the proof files or the 200 corners.
 
 1. `stage`, word, day, commit: the present stage.
@@ -69,5 +69,5 @@ the whole git history. Run `check` first: `list` does not look at the 160 bytes,
 
 The number is that of `lib/fmt/nameno`: the first 16 hex digits of the SHA-256 of `simple:NAME`, `1b64c2597f61a408` for `lib/ds/checkrule:rule_test`,
 `44c54cce5a29d03b` for `check:structure`. The commit is the merge that brought the line to the main line; `-` is no line or not committed.
-The version comes from `checkrows version` (#1165), made on the same commit: `--versions` takes its lines (name, tab, 64 digits), a missing
+`--versions` takes lines (name, tab, 64 digits) made on the same commit (`tools/checkrows` removed on 31 December 2026, last in 63113b7d2); a missing
 one ends with exit 2, except for `removed`. Without it each version is `-`; never give such lines of checks to the book.

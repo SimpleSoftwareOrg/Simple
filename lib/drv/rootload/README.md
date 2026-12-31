@@ -115,6 +115,11 @@ If the address stays, stopping and starting the program again unloads the old fi
 The search begins about a second after the exchange and takes a piece of 4 MiB in
 a turn, so requests are answered in between; the last turn reads the pages that changed meanwhile. The digest of the next file is computed 256 KiB in a turn.
 
+Application files are placed at least 4 GiB away from every other mapping (and, when space allows, outside printable byte 4, `0x20` to `0x7e`), with `PROT_NONE`, `MAP_NORESERVE`
+guards kept on both sides (`lib/io/posix_dl`). That way, text written over the lowest three or four bytes of a pointer to the new application, libc, the program, the heap, or the
+stack cannot form a number inside the old file and falsely keep it loaded. If the kernel refuses the reservation (for instance under `RLIMIT_AS`), the file is still loaded and
+one line is written to standard error.
+
 ## Who may order
 
 Whoever may write in FOLDER. So the folder, the order and the application must belong to another user than the one that the program runs as, and neither

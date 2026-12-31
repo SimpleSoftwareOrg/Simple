@@ -73,8 +73,7 @@ person or the lead. It is not linked into a program yet.
 
 - Only a factory owner (`CREW_NOT_YOURS`) with `CREW_CALLER_PERSON` (`CREW_NOT_AGREED`) may submit an exam row.
   `about`, `second`, `value`, `until_us` and `text_seal` must be 0 (`CREW_BAD_VALUE`).
-- The text must be one exact `exam 1` row of `tools/crew/exam` (up to 512 bytes, optional single trailing `\n`, single
-  spaces, no `\r` or tabs):
+- The text must be one exact `exam 1` row (up to 512 bytes, optional single trailing `\n`, single spaces, no `\r` or tabs; `tools/crew/exam` was removed on 31 December 2026, last in 63113b7d2):
   `exam 1 digest=.. job=.. vendor=.. program=.. model=.. effort=.. arm=.. right=.. asked=.. seconds=.. tokens=.. price=..`
 - Every field is checked in order: 64 lowercase hex digits for `digest`, known names for `job` (9 jobs), `vendor` (3),
   `program` (3) and `effort` (6), `model` (1 to 64 bytes), `arm` (1 to 32 bytes `[a-z0-9][a-z0-9-]{0,31}`), canonical

@@ -13,8 +13,7 @@ text of a notice, no choice of an account. The rule of the pace is `lib/ds/pacel
 ## The table
 
 - **Every 10 minutes** it asks for one run of the program `crew-usage` in the folder `usage`, without arguments, for at most
-  5 minutes. That row of the process driver does not exist yet. **What it must do:** run `tools/lake/usage/command`, and when
-  that ends with 0 or 4, print the lines of `windows.tsv` at once and then `end`, a tab and their number. Else print nothing.
+  5 minutes. That row of the process driver does not exist yet (`tools/lake/usage/command` was removed on 31 December 2026, last in 63113b7d2). **What it must do:** when it succeeds, print the lines of `windows.tsv` at once and then `end`, a tab and their number. Else print nothing.
 - The account in the first column is **the number of the account** in the crew. Another label is left out.
 - The table must be whole: 10 columns in each line, in order, no pair of account and window twice, the right number at the end, in the
   first piece of output. **Else nothing of it is used**: the run gets `proc.kill_wanted`, and `lost_tables` counts it. A run

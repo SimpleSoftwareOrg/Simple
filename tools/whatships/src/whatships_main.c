@@ -47,7 +47,7 @@ int main(int count, char **words) {
     const bool with_memory = count == 4 && strcmp(words[3], "--memory") == 0;
     int result;
     if (count != 3 && !with_memory) {
-        (void)fputs("usage: whatships-compare BEFORE AFTER [--memory]\nBEFORE and AFTER are written by whatships.py\n", stderr);
+        (void)fputs("usage: whatships-compare BEFORE AFTER [--memory]\nBEFORE and AFTER are lists as in README.md\n", stderr);
         return EXIT_USAGE;
     }
     if (!take(words[1], 0) || !take(words[2], 1)) return EXIT_INPUT;

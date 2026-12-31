@@ -6,7 +6,7 @@ port.md 11.1, section 4.9, rulings AW4, AY1, AZ1 and BA1.
 
 Phase 6 (T695a) deleted the old half (`phase3_old`, its tests and `tests/data/small.dlog`) and the Python driver
 that timed the two sides (`bench.py`, `eventfile.py`, `lines.py`, `report.py` and their tests): they ran
-`tools/parity/old`. `cases.py` (the workloads, `tests/test_cases.py`) stays: `tools/bench/perf` uses it. The measurement stays in `plan/wave5/phase3-measure.md`; the driver is in the history before the
+`tools/parity/old`. `cases.py` (the workloads, `tests/test_cases.py`): removed on 31 December 2026, last in 63113b7d2. The measurement stays in `plan/wave5/phase3-measure.md`; the driver is in the history before the
 tag `wave5-old-final`. What stays is the new half, whose tests pin the club's plan and replay.
 
 ## Programs
@@ -72,4 +72,4 @@ the list:
 `src/phase3_replay.c`: replay and refold. `src/phase3_state.c`: the state sums. `phase3_record.h`, `src/phase3_record.c`:
 the run of `small.case`. `phase3_summary.h`, `src/phase3_summary.c`: the text of a file. `src/phase3_files.*`: reading and
 writing a file and a count. `src/*_program.c`,
-`src/*_main.c`: the programs. `cases.py`: the workloads of `tools/bench/perf`.
+`src/*_main.c`: the programs.
