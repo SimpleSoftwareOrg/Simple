@@ -87,7 +87,7 @@ static uint16_t free_port(void) {
     return found ? ntohs(place.sin_port) : 0;
 }
 
-static uint64_t count_in_span(const uintptr_t *words, uint32_t count, pdl_span span) {
+__attribute__((noinline)) static uint64_t count_in_span(const uintptr_t *words, uint32_t count, pdl_span span) {
     uint64_t hits = 0;
     if (span.start >= span.end) return 0;
     for (uint32_t index = 0; index < count; index++) {
@@ -96,7 +96,7 @@ static uint64_t count_in_span(const uintptr_t *words, uint32_t count, pdl_span s
     return hits;
 }
 
-static bool read_mem_exact(uintptr_t start, void *into, size_t bytes) {
+__attribute__((noinline)) static bool read_mem_exact(uintptr_t start, void *into, size_t bytes) {
     size_t done = 0;
     if (lseek(mem_fd, (off_t)start, SEEK_SET) != (off_t)start) return false;
     while (done < bytes) {
@@ -109,14 +109,9 @@ static bool read_mem_exact(uintptr_t start, void *into, size_t bytes) {
 
 static uint64_t scan_below(uintptr_t top, const pdl_span *span) {
     const uintptr_t start = top - HOST_SCAN_BYTES;
-    uint64_t hits = 0;
-    if (mem_fd < 0 || top <= HOST_SCAN_BYTES || span->start >= span->end) return 0;
+    if (mem_fd < 0 || top <= HOST_SCAN_BYTES) return 0;
     if (!read_mem_exact(start, stack_buf, sizeof stack_buf)) return 0;
-    for (uint32_t index = 0; index < HOST_SCAN_BYTES / sizeof(uintptr_t); index++) {
-        const uintptr_t value = stack_buf[index];
-        if (value >= span->start && value < span->end) hits++;
-    }
-    return hits;
+    return count_in_span(stack_buf, HOST_SCAN_BYTES / sizeof(uintptr_t), *span);
 }
 
 static void read_room(uint8_t which) {
