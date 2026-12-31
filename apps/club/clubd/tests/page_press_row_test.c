@@ -182,7 +182,7 @@ static bool row_stage(void) {
            keys_kit_call("caller01", "money",
                          "\"action\":\"add_cost_line\",\"name\":\"Cleaning\",\"how\":\"per_night\",\"confirm\":true,\"seen\":0") &&
            keys_kit_call("caller01", "money",
-                         "\"action\":\"add_cost_line\",\"name\":\"Door lamps\",\"how\":\"per_night\",\"confirm\":true,\"seen\":0") &&
+                         "\"action\":\"add_cost_line\",\"name\":\"Door lamps\",\"how\":\"per_night\",\"confirm\":true,\"seen\":1") &&
            page_screens_try("block", "night_set_cost", core_buf_cstr(&out)) && page_screens_keep(1) &&
            page_screens_try("page", "money_night", ROW_PAGE) && page_screens_keep(2);
 }
@@ -363,13 +363,14 @@ static void t_at_once_or_bad_day_column_in_same_place_is_refused(ctest_t *test) 
     static rows_field columns[ROW_COLUMNS_MAX];
     const char *document = row_build_document(row_get(row_root(), "document"));
     const char *at_once = row_replaced(document, "\"name\":\"money.set_cost\"", "\"name\":\"knowhow.read\"");
-    const char *id_col = row_replaced(document, "\"date\":{\"@path\":\"night_day\"}", "\"date\":{\"@path\":\"id\"}");
+    const char *id_col = NULL;
     rows_table table = view_costs_sheet_night_table;
     CHECK(test, table.column_count <= ROW_COLUMNS_MAX);
     memcpy(columns, table.columns, table.column_count * sizeof *columns);
     table.columns = columns;
     CHECK(test, row_judged(at_once)[0] != '\0');
     CHECK(test, !row_bind_table(at_once, &view_costs_sheet_night_table));
+    id_col = row_replaced(document, "\"date\":{\"@path\":\"night_day\"}", "\"date\":{\"@path\":\"id\"}");
     CHECK(test, !row_bind_table(id_col, &view_costs_sheet_night_table));
     row_check_bad_columns(test, document, &table, columns);
 }
@@ -377,10 +378,10 @@ static void t_at_once_or_bad_day_column_in_same_place_is_refused(ctest_t *test) 
 static const char *row_build_income(const char *document) {
     static const char income_context[] =
         "\"context\":{\"date\":{\"@path\":\"night_day\"},\"bar\":{\"@path\":\"/form/amount\"},"
-        "\"door\":{\"@path\":\"/form/amount\"},\"visitors\":\"1\"";
+        "\"door\":{\"@path\":\"/form/amount\"},\"visitors\":\"1\"}";
     static const char cost_context[] =
         "\"context\":{\"date\":{\"@path\":\"night_day\"},\"line\":{\"@path\":\"/form/line\"},"
-        "\"amount\":{\"@path\":\"/form/amount\"},\"vat\":\"0\",\"paid\":{\"@path\":\"/form/paid\"},\"reason\":{\"@path\":\"/form/reason\"";
+        "\"amount\":{\"@path\":\"/form/amount\"},\"vat\":\"0\",\"paid\":{\"@path\":\"/form/paid\"},\"reason\":{\"@path\":\"/form/reason\"}}";
     static char first[ROW_TEXT_BYTES];
     static char second[ROW_TEXT_BYTES];
     const char *step = row_replaced(document, "\"name\":\"money.set_cost\"", "\"name\":\"money.set_income\"");
@@ -394,13 +395,14 @@ static const char *row_build_income(const char *document) {
 
 static void t_rights_income_and_rows_count_are_checked(ctest_t *test) {
     const char *document = row_build_document(row_get(row_root(), "document"));
-    const char *two_rows = row_replaced(document, "\"rows\":1", "\"rows\":2");
+    const char *two_rows = NULL;
     const char *income = row_build_income(document);
     CHECK(test, !row_bind_with_rights(document, SCREENBLOCK_BASIC));
     CHECK(test, row_bind_with_rights(document, SCREENBLOCK_OWNER));
     CHECK(test, row_judged(income)[0] == '\0');
     CHECK(test, row_bind_table(income, &view_costs_sheet_night_table));
     CHECK(test, !row_bound.sources[0].pressed);
+    two_rows = row_replaced(document, "\"rows\":1", "\"rows\":2");
     CHECK(test, !row_bind_many(two_rows, &view_costs_sheet_night_table, NULL));
     CHECK(test, row_bind_many(two_rows, &view_costs_sheet_night_table, "Many."));
     CHECK(test, !row_bound.sources[0].pressed);
