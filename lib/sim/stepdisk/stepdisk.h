@@ -11,9 +11,13 @@ enum { STEPDISK_FOLDER_BYTES = 512, STEPDISK_FILES = 16 };
 
 typedef void (*stepdisk_call)(void);
 
+typedef struct stepdisk_ops {
+    stepdisk_call call;
+} stepdisk_ops;
+
 typedef struct stepdisk_plan {
     uint32_t left;
-    stepdisk_call call;
+    const stepdisk_ops *ops;
 } stepdisk_plan;
 
 typedef struct stepdisk {
@@ -28,9 +32,9 @@ typedef struct stepdisk {
 __attribute__((warn_unused_result)) bool stepdisk_open(stepdisk *disk);
 __attribute__((warn_unused_result)) bool stepdisk_close(stepdisk *disk);
 __attribute__((warn_unused_result)) ports_kfs_t stepdisk_port(stepdisk *disk);
-void stepdisk_at_step(stepdisk *disk, uint32_t number, stepdisk_call call);
+void stepdisk_at_step(stepdisk *disk, uint32_t number, const stepdisk_ops *ops);
 __attribute__((warn_unused_result)) bool stepdisk_waits(const stepdisk *disk);
-void stepdisk_fail_sync(stepdisk *disk, uint32_t number, stepdisk_call call);
+void stepdisk_fail_sync(stepdisk *disk, uint32_t number, const stepdisk_ops *ops);
 void stepdisk_say_longer(stepdisk *disk, uint32_t bytes);
 
 #endif

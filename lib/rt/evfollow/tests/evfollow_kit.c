@@ -67,7 +67,7 @@ static rawfile_open_args open_args(rawfile_guard *guard, evfollow_visit visit) {
     args.group_max = EVFOLLOW_KIT_GROUP_MAX;
     args.buffer = g_writer_buffer;
     args.buffer_bytes = sizeof g_writer_buffer;
-    args.visit = visit.call;
+    args.visit = visit.ops == NULL ? NULL : visit.ops->call;
     args.context = visit.context;
     return args;
 }
@@ -102,8 +102,10 @@ bool evfollow_kit_open_reader(evfollow *reader, const evfollow_place *from) {
     return evfollow_open(reader, &args) == EVFOLLOW_OK;
 }
 
+static const evfollow_visit_ops kit_visit_ops = {.call = evfollow_kit_record};
+
 evfollow_visit evfollow_kit_visit(evfollow_kit_list *list) {
-    evfollow_visit visit = {evfollow_kit_record, list};
+    evfollow_visit visit = {&kit_visit_ops, list};
     return visit;
 }
 

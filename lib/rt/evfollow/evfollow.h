@@ -38,8 +38,12 @@ typedef struct evfollow_place {
 
 typedef bool (*evfollow_visit_fn)(void *context, const rawfile_record *record);
 
-typedef struct evfollow_visit {
+typedef struct evfollow_visit_ops {
     evfollow_visit_fn call;
+} evfollow_visit_ops;
+
+typedef struct evfollow_visit {
+    const evfollow_visit_ops *ops;
     void *context;
 } evfollow_visit;
 
