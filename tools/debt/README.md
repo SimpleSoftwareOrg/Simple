@@ -1,12 +1,12 @@
 # tools/debt: the committed gate debt
 
-The structure findings that Simple still has, as the gate that builds it (the commit of the submodule `gate/`) finds them. The judge is that
-same commit, `.github/ci/debt-tools.sh` reads it from the pin, so the check that builds and the check of old findings never differ.
+The structure findings that Simple still has, as the gate that builds it (the commit of the submodule `gate/`) finds them: one, since the end of
+December 2026. The judge is that same commit, `.github/ci/debt-tools.sh` reads it from the pin, so the check that builds and the check of old findings never differ.
 
 | list | holds |
 |---|---|
-| `baseline.tsv` | the findings of the rules that the list of December 2026 already had |
-| `newer.tsv` | the findings that came only with gate 9e1c3601: rules that the judge before it did not have, and what it counts differently |
+| `baseline.tsv` | the one finding that stays: `indirect-cycle-possible` of `s_thread_create` in `lib/io/osal/src/sys.c`. It hands a function to `pthread_create`, and the gate must take every function whose address is taken for a possible one, this one too. Nothing calls it back: the system starts the thread with the function that it was given. A line here costs less than an exception in the rule |
+| `newer.tsv` | nothing: it held what came only with gate 9e1c3601 |
 
 A line is COUNT, largest VALUE, RULE, TARGET, FILE, NAME, DETAIL. `tools/debtcheck.sh <base-rev>` (the sixth check of `tools/wave5-check.sh`) judges
 the packages a change touches and fails on any finding beyond the lists: a key that is new, a key that comes more times, or a size finding whose
@@ -31,8 +31,7 @@ A call through a function pointer is a finding (`fnptr-not-constant`) unless the
 `tools/debtpolicy.sh` says the form and makes the gate's policy of it. Any function of the target may then call that port; a port that is not named is
 red, and so is a name that no call uses. A new line there says that the package reaches something new: whoever reads the change asks whether it should.
 A pointer that is not constant cannot be declared. A call in the body of a header function belongs to every target that includes the header: each of
-them needs the name, and one that lacks it turns red at its next change. So call no port in a header; the old lines of such calls
-(`lib/rt/evcontract/evcontract.h`) stay in the lists. A run of `debt.sh` by hand needs the
+them needs the name, and one that lacks it turns red at its next change. So call no port in a header. A run of `debt.sh` by hand needs the
 policy too: `tools/debtpolicy.sh PACKAGE... > FILE`, then `--policy FILE`.
 
 ## What the ratchet cannot see
