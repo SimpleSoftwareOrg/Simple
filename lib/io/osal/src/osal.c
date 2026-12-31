@@ -79,7 +79,7 @@ static void *thread_entry(void *rec) {
 
 static bool stack_bounds(void *stack, size_t stack_size, stack_span_t *out) {
     unsigned char *room = stack;
-    if (stack_size < OSAL_STACK_MIN + OSAL_STACK_RESERVE) {
+    if (stack_size < OSAL_STACK_MIN + OSAL_STACK_RESERVE || stack_size > PTRDIFF_MAX) {
         return false;
     }
     out->lo = __builtin_align_up(room, STACK_ALIGN);

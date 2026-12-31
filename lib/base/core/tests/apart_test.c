@@ -38,7 +38,7 @@ static void t_a_length_past_the_end_of_memory_does_not_wrap(ctest_t *test) {
 
 static void t_an_empty_range_meets_only_strictly_inside(ctest_t *test) {
     CHECK(test, core_apart(room, 0, room, 4) && core_apart(room + 4, 0, room, 4));
-    CHECK(test, core_apart(room, 0, room, 0));
+    CHECK(test, core_apart(room, 0, room, 0) && core_apart(room, 4, room, 0));
     CHECK(test, !core_apart(room + 2, 0, room, 4) && !core_apart(room, 4, room + 2, 0));
 }
 
