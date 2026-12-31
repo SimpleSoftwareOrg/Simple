@@ -7,13 +7,17 @@ static fs_t *watch_state(void *context) {
     return state != NULL && state->magic == SIMFS_MAGIC ? state : NULL;
 }
 
+static bool watch_is_due(const simfs_watch *watch) {
+    if (watch->fail_at == 0 || watch->seen < watch->fail_at) return false;
+    return watch->lasting || watch->seen == watch->fail_at;
+}
+
 static bool should_fail(simfs_watch *watch, simfs_watch_call call) {
     if (watch->name_len != 0 && call.name_len != watch->name_len) return false;
     if (watch->probe_only && !call.is_probe) return false;
     if (watch->fail_kind != SIMFS_WATCH_ANY && watch->fail_kind != call.kind) return false;
     watch->seen++;
-    if (watch->fail_at == 0 || watch->seen < watch->fail_at) return false;
-    if (watch->seen == watch->fail_at || watch->lasting) {
+    if (watch_is_due(watch)) {
         watch->hit = true;
         return true;
     }
