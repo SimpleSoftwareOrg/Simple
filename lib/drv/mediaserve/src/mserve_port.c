@@ -36,7 +36,7 @@ static bool stores_sound(const mserve_config *config) {
 }
 
 static bool config_sound(const mserve_config *config) {
-    if (config->host == NULL || config->listener == NULL || config->keys == NULL) return false;
+    if (config->host == NULL || config->listener == NULL || config->keys_ops == NULL || config->keys_ops->keys == NULL) return false;
     if (config->site.origin.ptr == NULL || config->site.origin.len == 0) return false;
     return stores_sound(config) && texts_sound(config) && ports_sound(config) && kinds_sound(&config->kinds);
 }
