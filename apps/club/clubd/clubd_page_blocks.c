@@ -69,6 +69,8 @@ void clubd_blocks_told(void *context, const root_page_facts *facts) {
     desk->facts = (clubd_plan_facts){.ports = facts->ports, .links = facts->links, .link_count = facts->link_count, .note = facts->note};
     desk->facts.shelf = &desk->shelf;
     blocks_press_told(desk, facts);
+    desk->off_bits = facts->off;
+    clubd_page_live_told(&desk->live);
     clubd_plan_off_set_in(desk->plan, facts->off);
     desk->seated = 0;
     desk->system.taken_utc = 0;
@@ -331,6 +333,31 @@ void clubd_blocks_drop(void *context) {
     seat->turn = CLUBD_SEAT_FREE;
 }
 
+static clubd_page_live_from blocks_live_from(const clubd_blocks_desk *desk) {
+    return (clubd_page_live_from){.plan = desk->plan, .ports = desk->facts.ports, .links = desk->facts.links, .link_count = desk->facts.link_count,
+                                  .off_bits = desk->off_bits, .press_bits = desk->press_bits};
+}
+
+static uint64_t blocks_line_mark(void *context, const root_page_ports *ports) {
+    clubd_blocks_desk *desk = context;
+    const clubd_page_live_from from = blocks_live_from(desk);
+    return from.ports == ports ? clubd_page_live_mark(&desk->live, &from) : 0;
+}
+
+static pageline_state blocks_line_state(void *context, const root_line_ask *ask) {
+    clubd_blocks_desk *desk = context;
+    const clubd_page_live_from from = blocks_live_from(desk);
+    return from.ports == ask->ports ? clubd_page_live_state(&desk->live, &from, ask) : PAGELINE_PAGE_CHANGED;
+}
+
+const root_line clubd_blocks_line = {.mark = blocks_line_mark, .state = blocks_line_state};
+
+__attribute__((noinline)) static uint64_t blocks_live(clubd_blocks_desk *desk, core_str_t address) {
+    const root_page_ports *ports = desk->facts.ports;
+    if (ports->has_line == NULL || !ports->has_line(ports->context) || clubd_pagewatch_has_try(address)) return 0;
+    return blocks_line_mark(desk, ports);
+}
+
 static bool blocks_begin_own(clubd_blocks_desk *desk, const pageserve_ask *ask) {
     const pageblocks_asks asks = {.context = desk, .rules = desk->plan->rules, .now = blocks_now, .plan = blocks_plan, .read = blocks_read,
                                   .leads = blocks_leads};
@@ -340,7 +367,8 @@ static bool blocks_begin_own(clubd_blocks_desk *desk, const pageserve_ask *ask) 
     may_asking asking = {.person = viewer ? NULL : &person, .now_s = ask->now_utc, .caller = viewer ? MAY_CALLER_VIEWER : CALL_CALLER_PERSON,
                          .door = MAY_DOOR_PAGE};
     pageblocks_ask own = {.asking = &asking, .address = ask->address, .from = ask->from, .holds = ask->holds, .now_utc = ask->now_utc,
-                          .wide = ask->wide < CLUBD_BLOCKS_WIDEST ? ask->wide : CLUBD_BLOCKS_WIDEST, .charts = ask->charts};
+                          .wide = ask->wide < CLUBD_BLOCKS_WIDEST ? ask->wide : CLUBD_BLOCKS_WIDEST, .charts = ask->charts,
+                          .live = blocks_live(desk, ask->address)};
     if (!viewer && !clubd_page_rights(desk->facts.ports, ask->person.number, &person)) return false;
     if (clubd_blocks_none(desk, CLUBD_SEAT_BLOCKS)) screenshelf_make_room(&desk->shelf);
     seat->person = viewer ? 0 : ask->person.number;

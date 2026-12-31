@@ -6,7 +6,7 @@
 
 #include "apps/club/clubd/clubd_page_blocks_desk.h"
 
-enum { CLUBD_PAGE_ROOM_MOST = 22000000 };
+enum { CLUBD_PAGE_ROOM_MOST = 26300000 };
 
 typedef struct clubd_page_room {
     clubd_blocks_desk blocks;

@@ -138,6 +138,11 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
 - **`/menu`** lists every page of the menu that this person may open, as buttons, at every width (`lists_pages`), above the links to other sites. The other pages
   do not. `page_menu_test` holds the bytes of the other four.
 - **Desk** (`clubd_page_blocks_desk.h`, handed in with every call; the linked program keeps its one desk in `clubd_page_blocks_held.c`): one place for each of the eight connections, and one arena for all, because a call of the page server ends before the next begins.
+- **Open line** (`clubd_page_live.c`): with `--line-port` and the new pages (`PAGE_BLOCKS=on`) the first line of an answer of `/look` has `live`, the mark of the
+  watcher (`pagewatch/README.md`) from before the page was read, so it is never newer than what the page shows. The line asks the same function
+  (`clubd_blocks_line.mark`), and `state` gives `changed`, `gone` or the same for a page; passing minutes are no change. No `live`: no line in this program, an
+  address with `try=`, a page that is not there or not for this person, or a watcher that is not sure. A log that cannot be read ends the marks; the watcher
+  begins again at its end in the next minute, with higher marks. The follower's buffer holds the largest group (4 MiB) and stands in the room of the page.
 - **Room of the host** (`clubd_page_room.h`): both pages can stand in one room that the host gives. `told` clears it and writes nothing into a room that does
   not fit. `clubd_page_room_check` does not refuse a room in use, because after a restart it still holds the last run and cannot be told from one; it keeps which
   pages are off.
@@ -321,6 +326,9 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `page_bar_test` | every read of every block finds the states it names, and no other, on a server filled over an invented till (`till_kit`: three groups, three products, one recipe); which systems a page counts; a change of the menu during a look leaves the bytes and the reads of the five other pages alone |
 | `page_blocks_same_test` | the first page is the same with the setting missing, off and unclear; eight looks at once equal the same looks one by one; no event and no state from a look |
 | `page_blocks_time_test` | the day changes at 07:00, also on both nights when the clock changes; a page made without a socket has the same bytes; an event removed before, during and after a look; a person removed during one |
+| `page_line_test` | the open line through the whole program, over the simulated host: `live` in the answer; an article by another person names that page and no other; five half minutes change nothing; a page that needs an owner now is `gone` for a member; a person who is removed loses the line; after a start and after a damaged end of the log every page is looked at again once; no `live` for a try, for no page and for a page of others; without `--line-port` the answer is the same but for `live` |
+| `file_line_test` | the same from the file: the calls get the room of that application; the next one, in the other room, has higher marks |
+| `page_line_cost_test` | counted instructions, file calls and bytes of an idle question and of a beginning |
 | `page_blocks_desk_test` | the callbacks alone: eight looks step by step in turn equal the same looks alone; the second reader of the first page waits; a dropped look makes room; a removed person loses only their own look; without an owner nobody gets a page |
 | `page_flow_test` | whole walks over the simulated server: through the pages and back; an unknown person, a former one and a wrong sign-in; somebody who leaves between two looks; keys and page both on; a restart in the middle; 8 phones beside 100 calls, none mixed up; 200 looks leave every state and next number equal and no address or e-mail in the log |
 | `page_posts_truth_test` | what the posts pages say, compared with what then happens on the simulated channel, story by story: the key only in the file, a lost or refused answer, a pause, a post taken back, and the server that stops between the sending and the answer |

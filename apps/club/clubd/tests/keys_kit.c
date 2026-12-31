@@ -187,6 +187,7 @@ bool keys_kit_credentials(const char *owner, const char *lines) {
 }
 
 static bool kit_begin(void) {
+    keys_kit_held = 0;
     clubd_kit_sim.client_count = 0;
     return hostsim_start(&clubd_kit_sim) == HOSTSIM_RUNNING && clubd_kit_quiet();
 }
@@ -201,13 +202,15 @@ bool keys_kit_drop(const char *name) {
     return files.ops->remove(files.ctx, core_str_from_cstr(name)) == PORTS_KFS_OK;
 }
 
+const char *keys_kit_line_port;
+uint32_t keys_kit_held;
 const punix_sys_t *keys_kit_local;
 void *keys_kit_local_context;
 
 bool keys_kit_start_with(const root_config *root, const char *lines) {
     uint64_t mark = hostsim_push_mark(root);
     size_t blob_bytes = (size_t)mark + KEYS_KIT_BLOB_ROOM;
-    hostsim_config given = {.root = root, .serve = keys_kit_serve, .serve_context = &keys_kit_sent,
+    hostsim_config given = {.root = root, .serve = keys_kit_serve, .serve_context = &keys_kit_sent, .line_port = keys_kit_line_port,
                             .blobs = {kit_blobs, sizeof kit_blobs, blob_bytes}};
     memset(&keys_kit_sent, 0, sizeof keys_kit_sent);
     if (mark == 0 || simfs_storage_bytes(HOSTSIM_BLOB_FILES, blob_bytes) > sizeof kit_blobs) return false;
@@ -250,7 +253,7 @@ bool keys_kit_call_once(const char *token_name, const char *tool, const char *ar
                            "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"%s\",\"arguments\":{%s}}}", tool, arguments);
     if (written <= 0 || (size_t)written >= sizeof kit_text) return false;
     request.body = (core_str_t){kit_text, (size_t)written};
-    clubd_kit_sim.client_count = 0;
+    clubd_kit_sim.client_count = keys_kit_held;
     client = hostsim_post(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), &request);
     if (client == 0 || !clubd_kit_quiet()) return false;
     kit_reply_keep(client);

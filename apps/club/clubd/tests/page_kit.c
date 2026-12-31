@@ -117,7 +117,7 @@ uint16_t page_kit_status(uint32_t client) {
 
 uint16_t page_kit_get(const char *target, const char *token_name) {
     uint32_t client;
-    clubd_kit_sim.client_count = 0;
+    clubd_kit_sim.client_count = keys_kit_held;
     client = page_kit_ask(target, token_name);
     return client != 0 && page_kit_wait() ? page_kit_status(client) : 0;
 }

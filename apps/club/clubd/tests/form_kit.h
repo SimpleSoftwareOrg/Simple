@@ -17,6 +17,7 @@ typedef struct form_kit_run {
 
 __attribute__((warn_unused_result)) const char *form_kit_take(form_kit_run *run, const root_config *config);
 __attribute__((warn_unused_result)) const char *form_kit_seat(rootapp *into, const rootapp_export *exported);
+__attribute__((warn_unused_result)) const char *form_kit_seat_in(rootapp *into, const rootapp_export *exported, size_t place);
 __attribute__((warn_unused_result)) const char *form_kit_same(const form_kit_run *linked, const form_kit_run *other);
 
 #endif

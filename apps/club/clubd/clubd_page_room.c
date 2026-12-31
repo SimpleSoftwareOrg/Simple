@@ -119,6 +119,7 @@ const root_club_page clubd_room_blocks_page = {
     .asks = {.person = clubd_blocks_person, .begin = clubd_blocks_begin, .step = clubd_blocks_step, .drop = clubd_blocks_drop,
              .page_name = clubd_blocks_name, .slowest_read = clubd_blocks_slowest, .turn_to = clubd_blocks_turn_to,
              .marks = true, .places = PAGESERVE_CONNECTIONS},
+    .line = &clubd_blocks_line,
     .told = room_blocks_told,
     .owned = clubd_blocks_owned,
     .need_of = clubd_page_need_of,

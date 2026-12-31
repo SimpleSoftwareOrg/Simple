@@ -8,6 +8,7 @@
 #include "apps/club/clubd/clubd_page_blocks.h"
 #include "apps/club/clubd/clubd_page_desk.h"
 #include "apps/club/clubd/clubd_page_kept.h"
+#include "apps/club/clubd/clubd_page_live.h"
 #include "apps/club/clubd/system/clubd_page_system.h"
 #include "apps/club/clubd/plan/clubd_page_plan_desk.h"
 #include "apps/club/clubd/press/clubd_press_desk.h"
@@ -42,6 +43,7 @@ typedef struct clubd_blocks_desk {
     clubd_page_desk *first;
     clubd_plan_facts facts;
     uint64_t press_bits;
+    uint64_t off_bits;
     uint32_t seated;
     uint32_t reads;
     bool bound;
@@ -52,10 +54,12 @@ typedef struct clubd_blocks_desk {
     clubd_press_desk press;
     press_ends_desk ends;
     char title[POSTING_SHEETS_TITLE_BYTES];
+    clubd_page_live live;
     clubd_blocks_seat seats[PAGESERVE_CONNECTIONS];
     _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char arena[PAGEBLOCKS_ARENA_BYTES];
 } clubd_blocks_desk;
 
+extern const root_line clubd_blocks_line;
 extern const pageserve_file clubd_blocks_files[CLUBD_BLOCKS_FILES];
 
 void clubd_blocks_told(void *context, const root_page_facts *facts);
