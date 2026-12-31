@@ -8,8 +8,6 @@ callbacks = [
 
 [module."//apps/factory/root:root"]
 callbacks = [
-    "factory_procs_dirs_ops.close_dir",
-    "factory_procs_dirs_ops.open_dir",
     "factory_program_sys.can_exec",
     "factory_program_sys.kind_of",
     "ports_kfs_ops_t.read_all",
@@ -18,4 +16,6 @@ callbacks = [
     "posix_fs_sys_t.close",
     "posix_fs_sys_t.mkdir",
     "posix_fs_sys_t.open_dir",
+    "procd_dirs_ops.close_dir",
+    "procd_dirs_ops.open_dir",
 ]

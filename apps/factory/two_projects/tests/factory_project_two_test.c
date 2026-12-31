@@ -179,7 +179,8 @@ static int64_t seeing_open(void *ctx, const char *handle, size_t len) {
 }
 
 static void seeing_close(void *ctx, int64_t descriptor) { (void)ctx; (void)descriptor; }
-static const factory_procs_dirs_ops seeing_dirs = {.open_dir = seeing_open, .close_dir = seeing_close};
+static const procd_dirs_ops seeing_dirs = {.open_dir = seeing_open, .close_dir = seeing_close};
+static const procd_scan_ops seeing_scan = {simproc_scan};
 
 static void put_words(void) {
     static const char message[] = "Done. It is said now, twice. Nothing else changed.";
@@ -192,7 +193,7 @@ static void put_words(void) {
 }
 
 static bool use_procs(void) {
-    factory_procs_ports ports = {.sys = &seeing, .sys_ctx = &procs_world, .scan = simproc_scan,
+    factory_procs_ports ports = {.sys = &seeing, .sys_ctx = &procs_world, .scan = &seeing_scan,
                                  .dirs_ops = &seeing_dirs, .dirs_ctx = NULL};
     seeing = *simproc_table();
     seeing.execve = seeing_execve;

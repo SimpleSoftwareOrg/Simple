@@ -109,11 +109,19 @@ typedef struct procd_kinds {
     uint16_t blob_stored;
 } procd_kinds;
 
-typedef struct procd_dirs {
+typedef struct procd_dirs_ops {
     int64_t (*open_dir)(void *ctx, const char *handle, size_t len);
     void (*close_dir)(void *ctx, int64_t descriptor);
+} procd_dirs_ops;
+
+typedef struct procd_dirs {
+    const procd_dirs_ops *ops;
     void *ctx;
 } procd_dirs;
+
+typedef struct procd_scan_ops {
+    pproc_scan_fn scan;
+} procd_scan_ops;
 
 typedef struct procd_config {
     evhost *host;
@@ -125,7 +133,7 @@ typedef struct procd_config {
     const procd_program *programs;
     const char *work_root;
     const char *instance;
-    pproc_scan_fn scan;
+    const procd_scan_ops *scan;
     procd_kinds kinds;
     uint32_t program_count;
     uint32_t kill_grace_ms;

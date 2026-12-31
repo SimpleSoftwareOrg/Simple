@@ -2,6 +2,9 @@
 callbacks = [
     "ports_clock_ops_t.now_ms",
     "pproc_sys_t.kill",
+    "procd_dirs_ops.close_dir",
+    "procd_dirs_ops.open_dir",
+    "procd_scan_ops.scan",
 ]
 
 [module."//lib/drv/proc:proc_kit"]
