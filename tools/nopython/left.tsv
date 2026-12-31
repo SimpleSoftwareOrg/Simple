@@ -50,8 +50,6 @@ calls	tools/lake/parquet/lake.sh	1
 calls	tools/lake/straywork/tests/straylook_test.c	1
 calls	tools/landfit/tests/real_git.sh	3
 calls	tools/mcp-conformance.sh	1
-calls	tools/realgit/run.sh	1
-calls	tools/realgit/tests/real_git.sh	1
 calls	tools/wave5-check.sh	7
 lines	.github/ci/gate-record	735
 lines	apps/factory/image/factory-downloads	198
@@ -100,8 +98,6 @@ lines	tools/pair/cases.py	31
 lines	tools/pair/pair.py	271
 lines	tools/quietpush/quietpush	254
 lines	tools/quietpush/tests/test_quietpush.py	225
-lines	tools/realgit/limit.py	72
-lines	tools/realgit/tests/test_realgit.py	338
 lines	tools/screenblocks.py	324
 lines	tools/startcopy/startcopy	347
 lines	tools/startcopy/tests/test_startcopy.py	255

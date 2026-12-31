@@ -33,8 +33,8 @@ question that git cannot answer; one that Buck2 cannot answer runs every test wi
 It prints one line with the time for each test, the last 100 lines of a red one, and the version of git. It is red (1) when one test is red, when a
 build failed, when no test was found, and when git is missing or older than 2.45.
 
-- `run.sh` finds and judges. `only.sh` makes the small repository. `limit.py` runs one command and ends all that it started. `build.sh` builds in the
+- `run.sh` finds and judges. `only.sh` makes the small repository. `limit.c` (built as `//tools/realgit:limit` via `build.sh`) runs one command and ends all that it started. `build.sh` builds in the
   image; only a hosted runner can do that.
-- For the tests of the step itself: `REALGIT_ONE_SECONDS`, `REALGIT_ALL_SECONDS`, `REALGIT_JOBS`, and `REALGIT_BUILD` and `REALGIT_CHANGED` (scripts in place of
-  `build.sh` and `changed.sh`).
-- `tests/real_git.sh` runs `tests/test_realgit.py`, so the step tests itself in each CI. By hand: `python3 -B tools/realgit/tests/test_realgit.py`.
+- For the tests of the step itself: `REALGIT_ONE_SECONDS`, `REALGIT_ALL_SECONDS`, `REALGIT_JOBS`, and `REALGIT_BUILD`, `REALGIT_CHANGED` and `REALGIT_LIMIT` (scripts/programs in place of
+  `build.sh`, `changed.sh` and `//tools/realgit:limit`).
+- `tests/real_git.sh` runs `tests/test_realgit.sh`, so the step tests itself in each CI. By hand: `bash tools/realgit/tests/test_realgit.sh /path/to/limit`.
