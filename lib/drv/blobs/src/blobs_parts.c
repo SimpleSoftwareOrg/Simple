@@ -31,7 +31,10 @@ static ports_kfs_err_t drop_staging(blobs *store, const blobs_stream *slot) {
 }
 
 static void free_stream(blobs *store, blobs_stream *slot) {
-    (void)drop_staging(store, slot);
+    ports_kfs_err_t removed = drop_staging(store, slot);
+    if (removed != PORTS_KFS_OK && removed != PORTS_KFS_E_NOT_FOUND && store->staging_left < UINT32_MAX) {
+        store->staging_left++;
+    }
     memset(slot, 0, sizeof *slot);
 }
 
