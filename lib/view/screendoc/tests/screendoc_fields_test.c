@@ -91,22 +91,73 @@ static void t_a_source_is_not_called_form(ctest_t *test) {
     CHECK(test, said[0] != '\0');
 }
 
-static void t_a_table_of_an_action_is_sound(ctest_t *test) {
+enum { FIELDS_MAX = 32, FIELDS_LAST = 31, FIELDS_BOUND = 4, FIELDS_OVER_DAYS = 5, FIELDS_OVER_MONEY = 7 };
+
+static const char *const fields_full[FIELDS_MAX] = {
+    "field_00", "field_01", "field_02", "field_03", "field_04", "field_05", "field_06", "field_07",
+    "field_08", "field_09", "field_10", "field_11", "field_12", "field_13", "field_14", "field_15",
+    "field_16", "field_17", "field_18", "field_19", "field_20", "field_21", "field_22", "field_23",
+    "field_24", "field_25", "field_26", "field_27", "field_28", "field_29", "field_30", "field_31",
+};
+
+static bool fields_press_sound(screendoc_press press) {
     screendoc_rules rules = fields_rules();
-    screendoc_press press = fields_presses[0];
     rules.presses = &press;
+    return screendoc_rules_sound(&rules);
+}
+
+static void t_a_table_of_an_action_is_sound(ctest_t *test) {
+    screendoc_press press = fields_presses[0];
     press.word = NULL;
-    CHECK(test, !screendoc_rules_sound(&rules));
+    CHECK(test, !fields_press_sound(press));
     press = fields_presses[0];
     press.names_screen = true;
-    CHECK(test, !screendoc_rules_sound(&rules));
+    CHECK(test, !fields_press_sound(press));
     press = fields_presses[0];
     press.days = press.money;
-    CHECK(test, !screendoc_rules_sound(&rules));
+    CHECK(test, !fields_press_sound(press));
     press = fields_presses[0];
     press.may_count = 0;
     press.take_count = 0;
-    CHECK(test, screendoc_rules_sound(&rules));
+    CHECK(test, !fields_press_sound(press));
+    press.money = 0;
+    press.days = 0;
+    CHECK(test, fields_press_sound(press));
+}
+
+static void t_out_of_range_bits_and_non_form_bits_are_refused(ctest_t *test) {
+    screendoc_press press = fields_presses[0];
+    press.days = UINT32_C(1) << FIELDS_BOUND;
+    CHECK(test, !fields_press_sound(press));
+    press.days = UINT32_C(1) << FIELDS_OVER_DAYS;
+    CHECK(test, !fields_press_sound(press));
+    press = fields_presses[0];
+    press.money = UINT32_C(1) << FIELDS_BOUND;
+    CHECK(test, !fields_press_sound(press));
+    press.money = UINT32_C(1) << FIELDS_OVER_MONEY;
+    CHECK(test, !fields_press_sound(press));
+    press = (screendoc_press){.name = "till.open", .takes = fields_takes, .shown = "date", .take_count = 1, .days = 1};
+    CHECK(test, !fields_press_sound(press));
+    press.days = 0;
+    press.money = 1;
+    CHECK(test, !fields_press_sound(press));
+    press.money = 0;
+    CHECK(test, fields_press_sound(press));
+}
+
+static void t_duplicate_takes_and_last_field_bit_are_checked(ctest_t *test) {
+    static const char *const duplicate[] = {"line", "date", "amount", "date"};
+    static const char *const twice[] = {"date", "date"};
+    screendoc_press press = fields_presses[0];
+    press.takes = duplicate;
+    CHECK(test, !fields_press_sound(press));
+    press = (screendoc_press){.name = "till.open", .takes = twice, .shown = "date", .take_count = 2};
+    CHECK(test, !fields_press_sound(press));
+    press = (screendoc_press){.name = "till.count", .takes = fields_full, .word = "Save the count", .take_count = 1, .may_count = FIELDS_LAST,
+                              .days = UINT32_C(1) << FIELDS_LAST, .fields = true};
+    CHECK(test, fields_press_sound(press));
+    press.money = UINT32_C(1) << FIELDS_LAST;
+    CHECK(test, !fields_press_sound(press));
 }
 
 CTEST_SUITE("screendoc_fields",
@@ -114,4 +165,6 @@ CTEST_SUITE("screendoc_fields",
             {"a_form_that_cannot_work_is_told_why", t_a_form_that_cannot_work_is_told_why},
             {"what_is_written_and_what_may_be_left_out", t_what_is_written_and_what_may_be_left_out},
             {"a_source_is_not_called_form", t_a_source_is_not_called_form},
-            {"a_table_of_an_action_is_sound", t_a_table_of_an_action_is_sound})
+            {"a_table_of_an_action_is_sound", t_a_table_of_an_action_is_sound},
+            {"out_of_range_bits_and_non_form_bits_are_refused", t_out_of_range_bits_and_non_form_bits_are_refused},
+            {"duplicate_takes_and_last_field_bit_are_checked", t_duplicate_takes_and_last_field_bit_are_checked})

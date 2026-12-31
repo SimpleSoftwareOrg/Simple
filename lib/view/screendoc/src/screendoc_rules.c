@@ -81,15 +81,28 @@ static bool rules_shown(const screendoc_press *press) {
     return false;
 }
 
+static bool rules_bits_fit(uint32_t bits, uint32_t count) {
+    return count == RULES_FIELDS_MAX || (bits >> count) == 0;
+}
+
 static bool rules_fields(const screendoc_press *press) {
+    uint32_t count = (uint32_t)press->take_count + press->may_count;
     if (press->names_screen || press->shown != NULL || press->says != NULL || press->word == NULL) return false;
-    return (press->money & press->days) == 0 && (uint32_t)press->take_count + press->may_count <= RULES_FIELDS_MAX;
+    if (count > RULES_FIELDS_MAX || (press->money & press->days) != 0) return false;
+    return rules_bits_fit(press->money, count) && rules_bits_fit(press->days, count);
+}
+
+static bool rules_take_twice(const screendoc_press *press, uint32_t place) {
+    for (uint32_t index = 0; index < place; index++) {
+        if (core_str_eq(core_str_from_cstr(press->takes[index]), core_str_from_cstr(press->takes[place]))) return true;
+    }
+    return false;
 }
 
 static bool rules_takes(const screendoc_press *press) {
     uint32_t count = press->take_count + (press->fields ? press->may_count : 0u);
     for (uint32_t index = 0; index < count; index++) {
-        if (!rules_text(press->takes[index])) return false;
+        if (!rules_text(press->takes[index]) || rules_take_twice(press, index)) return false;
     }
     return true;
 }
@@ -142,7 +155,8 @@ static bool rules_at_once(const screendoc_rules *rules, const screendoc_press *p
 static bool rules_press(const screendoc_press *press) {
     if (!rules_takes(press) || !rules_press_words(press)) return false;
     if (!rules_text(press->name) || screendoc_move_named(core_str_from_cstr(press->name)) != NULL) return false;
-    return press->fields ? rules_fields(press) : press->take_count > 0 && rules_shown(press);
+    if (press->fields) return rules_fields(press);
+    return press->money == 0 && press->days == 0 && press->take_count > 0 && rules_shown(press);
 }
 
 bool screendoc_rules_sound(const screendoc_rules *rules) {
