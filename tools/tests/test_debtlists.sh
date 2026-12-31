@@ -216,7 +216,7 @@ passed=0
 failed=0
 for current_case in "${CASES[@]}"; do
   debt_clean_repo
-  if ( "$current_case" ); then
+  if ( trap debt_clean_repo EXIT; "$current_case" ); then
     echo "ok $current_case"
     passed=$((passed + 1))
   else

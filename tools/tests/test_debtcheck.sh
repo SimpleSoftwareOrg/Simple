@@ -607,6 +607,7 @@ test_cycles_a_cycle_that_only_the_narrow_view_has_is_not_of_the_change() {
 
 test_cycles_a_real_cycle_of_the_change_fails() {
   [ "$HAVE_TOOLCHAIN" = 1 ] || return 77
+  [ "$CYCLE_REAL" != "$CALLER_SOURCE" ] || debt_fail "the source with the cycle is the source without it"
   cycle_verdict "${CALLER_SOURCE/kept = scratch_again;/kept = 0;}" "${CYCLE_REAL/kept = scratch_again;/kept = 0;}"
   [ "$debt_rc" = 1 ] && [[ "$debt_out" != *$'\ncredited\tindirect-cycle-possible'* ]] || debt_fail "rc=$debt_rc"
 }
@@ -772,7 +773,7 @@ failed=0
 for current_case in "${CASES[@]}"; do
   debt_clean_repo
   rc=0
-  ( "$current_case" ) || rc=$?
+  ( trap debt_clean_repo EXIT; "$current_case" ) || rc=$?
   if [ "$rc" = 0 ]; then
     echo "ok $current_case"
     passed=$((passed + 1))
