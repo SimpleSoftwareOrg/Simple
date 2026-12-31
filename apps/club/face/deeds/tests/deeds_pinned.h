@@ -95,6 +95,7 @@ static const deeds_pin deeds_pinned[] = {
     {"cases.grant", "typed; harmless; done"},
     {"cases.revoke", "with care; refused; done"},
     {"sales.set_scheme", "with care; harmless; done"},
+    {"sales.set_free", "with care; harmless; done"},
     {"cases.set_person", "with care; books twice; done; numbered"},
     {"cases.role", "with care; harmless; done"},
     {"cases.relate", "never"},
