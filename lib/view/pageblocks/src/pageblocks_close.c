@@ -1,6 +1,8 @@
 #include "lib/fmt/jw/jw.h"
 #include "lib/view/pageblocks/src/pageblocks_internal.h"
 
+enum { CLOSE_MARK_BYTES = 21 };
+
 static const char *const close_how[] = {[SCREENFRAME_NEW] = "new", [SCREENFRAME_OVER] = "over", [SCREENFRAME_STAY] = "stay"};
 
 static core_str_t close_str(const char *words) {
@@ -23,6 +25,15 @@ bool pageblocks_page_open(pageblocks *look) {
 static void close_member(json_writer_t *writer, const char *name, core_str_t value) {
     json_w_key(writer, close_str(name));
     json_w_string(writer, value);
+}
+
+static void close_live(const pageblocks *look, json_writer_t *writer) {
+    char digits[CLOSE_MARK_BYTES];
+    core_buf_t text;
+    if (look->own.ask.live == 0 || !look->found) return;
+    CORE_BUF_START(&text, digits);
+    core_buf_put_u64(&text, look->own.ask.live);
+    close_member(writer, "live", core_buf_str(&text));
 }
 
 static void close_weight(const blockpage *page, json_writer_t *writer) {
@@ -55,6 +66,7 @@ static bool close_first(const pageblocks *look, core_buf_t *lines) {
     close_member(&writer, "how", close_str(close_how[page->how]));
     close_member(&writer, "surface", close_str(page->surface));
     close_member(&writer, "stamp", (core_str_t){.ptr = page->stamp, .len = sizeof page->stamp});
+    close_live(look, &writer);
     close_weight(page, &writer);
     close_drop(page, &writer);
     json_w_end_object(&writer);

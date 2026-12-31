@@ -91,6 +91,22 @@ static void t_the_same_page_again_only_sends_its_data(ctest_t *test) {
     CHECK(test, blocks_kit_says("\"how\":\"new\",\"surface\":\"p2\"") && blocks_kit_says("\"drop\":[\"p1\"]}"));
 }
 
+static void t_every_answer_of_a_page_says_how_far_the_log_was_seen(ctest_t *test) {
+    blocks_kit *kit = send_page();
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, !blocks_kit_says("\"live\""));
+    kit->ask.live = UINT64_MAX;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("\"how\":\"new\"") && blocks_kit_says("\",\"live\":\"18446744073709551615\",\"weight\":["));
+    kit->ask.from = core_str_from_cstr("/");
+    kit->ask.holds = send_held("p1", send_stamp(), "40.60.2000.900");
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("\"how\":\"stay\"") && blocks_kit_count("\"live\":\"18446744073709551615\"") == 1);
+    kit->no_page = true;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("There is no such page for you.") && !blocks_kit_says("\"live\""));
+}
+
 static void t_a_page_under_the_shown_one_keeps_it_below(ctest_t *test) {
     char near_full[SEND_BYTES];
     blocks_kit *kit = send_page();
@@ -195,6 +211,7 @@ static void t_more_blocks_than_a_page_has_are_no_page(ctest_t *test) {
 CTEST_SUITE("pageblocks_send", {"the_first_line_names_the_page", t_the_first_line_names_the_page},
             {"the_title_of_the_first_line_is_cleaned", t_the_title_of_the_first_line_is_cleaned},
             {"the_same_page_again_only_sends_its_data", t_the_same_page_again_only_sends_its_data},
+            {"every_answer_of_a_page_says_how_far_the_log_was_seen", t_every_answer_of_a_page_says_how_far_the_log_was_seen},
             {"a_page_under_the_shown_one_keeps_it_below", t_a_page_under_the_shown_one_keeps_it_below},
             {"the_arrow_from_night_to_night_keeps_the_page_below", t_the_arrow_from_night_to_night_keeps_the_page_below},
             {"what_the_browser_says_it_holds_is_believed_only_when_whole", t_what_the_browser_says_it_holds_is_believed_only_when_whole},
