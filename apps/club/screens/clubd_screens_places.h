@@ -42,7 +42,7 @@ static const clubd_screens_place clubd_screens_places[] = {
     {.name = "month_left", .line_bytes = 14598, .text_bytes = 14577, .number = 48, .kind = SCREENBOOK_BLOCK},
     {.name = "month_lines", .line_bytes = 4061, .text_bytes = 4039, .number = 49, .kind = SCREENBOOK_BLOCK},
     {.name = "month_nights", .line_bytes = 7649, .text_bytes = 7626, .number = 50, .kind = SCREENBOOK_BLOCK},
-    {.name = "till_check", .line_bytes = 6131, .text_bytes = 6110, .number = 51, .kind = SCREENBOOK_BLOCK},
+    {.name = "till_check", .line_bytes = 6233, .text_bytes = 6212, .number = 51, .kind = SCREENBOOK_BLOCK},
     {.name = "posts_waiting", .line_bytes = 10895, .text_bytes = 10871, .number = 81, .kind = SCREENBOOK_BLOCK},
     {.name = "posts_planned", .line_bytes = 6999, .text_bytes = 6975, .number = 82, .kind = SCREENBOOK_BLOCK},
     {.name = "post", .line_bytes = 26148, .text_bytes = 26133, .number = 83, .kind = SCREENBOOK_BLOCK},
