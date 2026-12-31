@@ -200,7 +200,7 @@ static bool seat_app(uint8_t which, const root_config *config) {
     return state == ROOTAPP_READY;
 }
 
-static void build_bare(void) {
+static void build_systems(void) {
     bare_application = *fx_serving;
     for (uint16_t system = 0; system < fx_serving->system_count; system++) {
         const ev_system *src = fx_serving->systems[system];
@@ -213,6 +213,10 @@ static void build_bare(void) {
         bares[system].system.subsystems = &bares[system].subsystem;
     }
     bare_application.systems = bare_systems;
+}
+
+static void build_bare(void) {
+    build_systems();
     bare_host = fx_template();
     bare_host.application = &bare_application;
     bare_host.tables = (evplan_tables){.kinds = NULL};
@@ -456,9 +460,15 @@ uint8_t sw_line_running(void) {
     return running_index();
 }
 
+static uintptr_t word_of(const void *place) {
+    uintptr_t word = 0;
+    memcpy(&word, place, sizeof word);
+    return word;
+}
+
 bool sw_line_has_old_app(const void *area, size_t len) {
     const uintptr_t old_words[] = {pown_address(&line_a), pown_address(&page_a), pown_address(&sw_seats[0].line),
-                                   pown_address(&sw_seats[0].page), (uintptr_t)mark_a, (uintptr_t)state_a, (uintptr_t)person_a};
+                                   pown_address(&sw_seats[0].page), word_of(&line_a.mark), word_of(&line_a.state), word_of(&page_a.asks.person)};
     for (size_t index = 0; index < sizeof old_words / sizeof old_words[0]; index++) {
         if (scan_has_word(area, len, old_words[index])) return true;
     }

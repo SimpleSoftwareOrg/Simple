@@ -1,6 +1,5 @@
 [module."//lib/drv/rootserve:rootserve"]
 callbacks = [
-    "drv.turn",
     "mserve_fate.look",
     "pageserve_asks.person",
     "ports_clock_ops_t.now_ms",

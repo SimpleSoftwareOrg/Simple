@@ -127,7 +127,7 @@ static void pageline_finish_stop(pageline *driver) {
     driver->listening = false;
 }
 
-static void pageline_turn(void *self, const drv_turn *turn) {
+void pageline_turn(void *self, const drv_turn *turn) {
     pageline *driver = self;
     pageline_moment moment = {0, 0, false, {0}};
     if (driver == NULL || turn == NULL || !driver->listening) return;

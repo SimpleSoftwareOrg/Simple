@@ -124,14 +124,12 @@ static void line_shut_slot(pageline *driver, uint32_t index) {
 
 static void line_turn(void *self, const drv_turn *turn) {
     pageline *driver = self;
-    drv base;
     if (driver == NULL || turn == NULL || !driver->listening) return;
     if (turn->shut) {
         for (uint32_t index = 0; index < PAGELINE_LINES; index++) line_shut_slot(driver, index);
         return;
     }
-    base = pageline_driver(driver);
-    base.turn(base.self, turn);
+    pageline_turn(driver, turn);
 }
 
 static drv line_port(const root_crew *crew) {

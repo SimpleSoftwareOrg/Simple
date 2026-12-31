@@ -4,6 +4,7 @@
 
 #include "apps/club/clubd/plan/clubd_page_blocks_plan.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
+#include "lib/base/core/hash.h"
 #include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/mod/call/catalog/call_catalog.h"
@@ -27,12 +28,7 @@ bool pagewatch_address_has_try(core_str_t query) {
 }
 
 uint32_t pagewatch_path_hash(core_str_t path) {
-    uint32_t hash = UINT32_C(2166136261);
-    for (size_t index = 0; index < path.len; index++) {
-        hash ^= (uint8_t)path.ptr[index];
-        hash *= UINT32_C(16777619);
-    }
-    return hash;
+    return core_fnv1a32((const unsigned char *)path.ptr, path.len);
 }
 
 static bool pagewatch_match_static(const clubd_pagewatch *watch, core_str_t path, pageaddress *parsed, uint16_t *page_index) {
