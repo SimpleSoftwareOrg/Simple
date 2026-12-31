@@ -3,8 +3,9 @@
 
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/hide/hide.h"
+#include "systems/factory_work/run/hide/src/hide_internal.h"
 
-enum { ROOM = 1024, STARS_AT = 4, ROW_BYTES = 262144, READS_PER_BYTE = 4 };
+enum { ROOM = 1024, STARS_AT = 4, ROW_BYTES = 262144, READS_PER_BYTE = 5 };
 
 typedef struct hide_case {
     const char *line;

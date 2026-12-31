@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "systems/factory_work/run/hide/hide.h"
+#include "systems/factory_work/run/hide/src/hide_internal.h"
 
 enum { HIDE_PREFIX_MIN = 16, HIDE_MIXED_MIN = 32, HIDE_GAP = 4, HIDE_CASE = 0x20, HIDE_SPACE = 0x20, HIDE_DELETE = 0x7F };
 
@@ -222,9 +223,13 @@ static bool goes_on(core_str_t line, size_t place) {
     return place < line.len && byte_at(line, place) == '/';
 }
 
-static bool inside_slashes(core_str_t line, size_t place) {
-    if (place == 0u || byte_at(line, place - 1u) != '/') return false;
-    return place < HIDE_ESCAPE_BYTES || byte_at(line, place - HIDE_ESCAPE_BYTES) != '\\';
+static bool inside_slashes(core_str_t line, size_t place, size_t *reads) {
+    if (place == 0u) return false;
+    count_read(reads);
+    if (byte_at(line, place - 1u) != '/') return false;
+    if (place < HIDE_ESCAPE_BYTES) return true;
+    count_read(reads);
+    return byte_at(line, place - HIDE_ESCAPE_BYTES) != '\\';
 }
 
 static bool is_machine_path(core_str_t line, size_t place, size_t slashes, core_str_t name) {
@@ -250,7 +255,7 @@ static size_t hidden_path_in(core_str_t line, size_t place, size_t *reads) {
     size_t root;
     core_str_t name;
     count_read(reads);
-    if (byte_at(line, place) != '/' || inside_slashes(line, place)) return 0;
+    if (byte_at(line, place) != '/' || inside_slashes(line, place, reads)) return 0;
     root = skip_slashes(line, place, reads);
     if (root >= line.len || is_digit(byte_at(line, root))) return 0;
     name = root_name(line, root);
@@ -275,8 +280,10 @@ static void put_hidden(core_buf_t *text, size_t count) {
     for (size_t index = 0; index < count; index++) core_buf_put_char(text, '*');
 }
 
-static void put_shown(core_buf_t *text, core_str_t part) {
-    unsigned char byte = byte_at(part, 0);
+static void put_shown(core_buf_t *text, core_str_t part, size_t *reads) {
+    unsigned char byte;
+    count_read(reads);
+    byte = byte_at(part, 0);
     if (byte < HIDE_SPACE || byte == HIDE_DELETE) core_buf_put_char(text, ' ');
     else core_buf_put_str(text, part);
 }
@@ -298,7 +305,7 @@ void hide_put_line_counted(core_buf_t *text, core_str_t line, size_t *reads) {
         bool hide = false;
         size_t step = hide_step_in(line, place, &hide, reads);
         if (hide) put_hidden(text, step);
-        else put_shown(text, (core_str_t){.ptr = line.ptr + place, .len = step});
+        else put_shown(text, (core_str_t){.ptr = line.ptr + place, .len = step}, reads);
         place += step;
     }
 }
