@@ -94,7 +94,7 @@ that said nothing yet, and one whose answer is written and that only waits for t
 
 | What runs | What happens |
 |---|---|
-| a request half received (head or body) | the exchange waits until it is whole, before anybody else has to wait (`drv.calm`), and while waiting new requests are served as always. Each server closes a slot past its own deadline in its own turn, also while the door is shut for the drain: half-sent heads at 10 s, partial bodies at 5 s for pages (`PAGESERVE_BODY_MS`) or 10 s stall for keys, hooks, and media (120 s total for media); nothing of it was accepted |
+| a request half received (head or body) | the exchange waits until it is whole, before anybody else has to wait (`drv_ops.calm`), and while waiting new requests are served as always. Each server closes a slot past its own deadline in its own turn, also while the door is shut for the drain: half-sent heads at 10 s, partial bodies at 5 s for pages (`PAGESERVE_BODY_MS`) or 10 s stall for keys, hooks, and media (120 s total for media); nothing of it was accepted |
 | a page or an answer in work | it is finished in the drain |
 | an answer that the other side reads slowly | the exchange waits until it is read; each server closes a blocked answer past its own deadline in its own turn, also while the door is shut for the drain (10 s stall; 30 s cap for pages, keys, and hooks, 600 s for a media stream; unsigned pages and keys close on the first blocked write) |
 | an upload of media, from its opening to the record of the file | the exchange waits until it has ended: the store keeps an open upload in memory only |

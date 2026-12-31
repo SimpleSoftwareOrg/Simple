@@ -19,6 +19,9 @@ typedef struct recorder {
     unsigned reserve_calls;
     unsigned commit_calls;
     unsigned scratch_calls;
+    unsigned alt_reserve_calls;
+    unsigned alt_commit_calls;
+    unsigned alt_scratch_calls;
 } recorder;
 
 static unsigned char *fake_reserve(ev_out *out, uint16_t kind, uint32_t len) {
@@ -50,15 +53,45 @@ static void *fake_scratch(ev_out *out, uint32_t *bytes) {
     return record->scratch;
 }
 
+static const ev_out_ops fake_out_ops = {
+    .reserve = fake_reserve,
+    .commit = fake_commit,
+    .scratch = fake_scratch,
+};
+
+static unsigned char *alt_reserve(ev_out *out, uint16_t kind, uint32_t len) {
+    recorder *record = out->host;
+    record->alt_reserve_calls++;
+    record->seen_out = out;
+    record->seen_kind = kind;
+    record->seen_len = len;
+    return record->area + 8;
+}
+
+static void alt_commit(ev_out *out) {
+    recorder *record = out->host;
+    record->alt_commit_calls++;
+    record->seen_out = out;
+}
+
+static void *alt_scratch(ev_out *out, uint32_t *bytes) {
+    recorder *record = out->host;
+    record->alt_scratch_calls++;
+    record->seen_out = out;
+    record->seen_bytes = bytes;
+    *bytes = 16;
+    return record->scratch + 8;
+}
+
+static const ev_out_ops alt_out_ops = {
+    .reserve = alt_reserve,
+    .commit = alt_commit,
+    .scratch = alt_scratch,
+};
+
 static ev_out fake_out(recorder *record) {
-    ev_out out;
     memset(record, 0, sizeof *record);
-    memset(&out, 0, sizeof out);
-    out.reserve = fake_reserve;
-    out.commit = fake_commit;
-    out.scratch = fake_scratch;
-    out.host = record;
-    return out;
+    return (ev_out){.ops = &fake_out_ops, .host = record};
 }
 
 static void t_reserve_reaches_its_function_with_out_kind_and_len(ctest_t *test) {
@@ -145,6 +178,27 @@ static void t_scratch_returns_null_and_zero_when_its_function_does(ctest_t *test
     CHECK_EQ_U64(test, record.scratch_calls, 1);
 }
 
+static void t_switching_ops_table_routes_calls_and_returns_its_results(ctest_t *test) {
+    recorder record;
+    ev_out out = fake_out(&record);
+    uint32_t bytes = 99;
+    unsigned char *reserved;
+    void *scratch;
+    out.ops = &alt_out_ops;
+    reserved = ev_reserve(&out, SAMPLE_KIND + 1, SAMPLE_LEN + 8);
+    ev_commit(&out);
+    scratch = ev_scratch(&out, &bytes);
+    CHECK(test, reserved == record.area + 8);
+    CHECK(test, scratch == record.scratch + 8);
+    CHECK_EQ_U64(test, bytes, 16);
+    CHECK_EQ_U64(test, record.seen_kind, SAMPLE_KIND + 1);
+    CHECK_EQ_U64(test, record.seen_len, SAMPLE_LEN + 8);
+    CHECK_EQ_U64(test, record.alt_reserve_calls, 1);
+    CHECK_EQ_U64(test, record.alt_commit_calls, 1);
+    CHECK_EQ_U64(test, record.alt_scratch_calls, 1);
+    CHECK_EQ_U64(test, record.reserve_calls + record.commit_calls + record.scratch_calls, 0);
+}
+
 CTEST_SUITE("evcontract_out",
     {"reserve_reaches_its_function_with_out_kind_and_len", t_reserve_reaches_its_function_with_out_kind_and_len},
     {"reserve_passes_extreme_kind_and_len_unchanged", t_reserve_passes_extreme_kind_and_len_unchanged},
@@ -153,4 +207,6 @@ CTEST_SUITE("evcontract_out",
     {"commit_reaches_its_function_with_out", t_commit_reaches_its_function_with_out},
     {"reserve_then_commit_reach_their_functions_in_order", t_reserve_then_commit_reach_their_functions_in_order},
     {"scratch_reaches_its_function_with_out_and_bytes", t_scratch_reaches_its_function_with_out_and_bytes},
-    {"scratch_returns_null_and_zero_when_its_function_does", t_scratch_returns_null_and_zero_when_its_function_does})
+    {"scratch_returns_null_and_zero_when_its_function_does", t_scratch_returns_null_and_zero_when_its_function_does},
+    {"switching_ops_table_routes_calls_and_returns_its_results",
+     t_switching_ops_table_routes_calls_and_returns_its_results})

@@ -27,7 +27,6 @@ void story_kit_open(uint64_t seed);
 __attribute__((warn_unused_result)) story_kit_step story_kit_next(void);
 __attribute__((warn_unused_result)) uint32_t story_kit_below(uint32_t count);
 __attribute__((warn_unused_result)) int64_t story_kit_now_utc(void);
-void story_kit_fold(uint16_t kind, const void *payload, uint32_t len);
 __attribute__((warn_unused_result)) uint32_t story_kit_number(const uint8_t post_id[EDITORIAL_ID_BYTES]);
 void story_kit_post_id(uint32_t number, uint8_t out[EDITORIAL_ID_BYTES]);
 __attribute__((warn_unused_result)) posting_content_state *story_kit_state(void);

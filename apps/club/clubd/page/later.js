@@ -3,6 +3,7 @@ const IDLE_MS = 200, LONG_MS = 10000, READ_MS = 20000, WATCH_SLACK_MS = 3000, PI
 const RENEW_MS = 600, FRESH_MS = 5000, MAX_RESTARTS = 2, TAPS_KEPT = 8, TAPS_SENT = 4;
 const CHANGED = "The page has changed. Tap again.";
 const TAP_MS = 3600000, FRAMES = 60, STALE_MS = 300000;
+const LIVE_MAX_AGE_MS = 1800000;
 const TAP_END = { drawn: 1, failed: 2, left: 3, hidden: 4 };
 const ageText = (t, s = "") => (t ? `From ${Math.floor(Math.max(0, Date.now() - t) / 60000)} minutes ago.${s}` : "");
 
@@ -145,26 +146,57 @@ const pagesUrl = typeof import.meta?.url === "string" ? new URL("./pages.js", im
 export function open(host) {
   const pending = new Map(), judgeCache = new Map(), judgeInFlight = new Map();
   const ws = { aheadOk: true, blocked: new Set(), opened: new Map() };
-  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, renewTimer = 0, lookWait = null, judgeGen = 0;
+  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, renewTimer = 0, lookWait = null, judgeGen = 0, doubts = 0, quietPage = null;
   const sn = host.snap, rt = host.rate;
   let taps = tapWatch(sn().numbered);
   const top = () => host.pages().at(-1);
   const held = () => host.pages().map(({ at, surface, stamp, weight }) => ({ at, surface, stamp, weight }));
-  const stateMsg = () => ({ ...ws, blocked: [...ws.blocked], opened: [...ws.opened] });
+  const stateMsg = () => ({ ...ws, activeAt: top()?.at ?? "", shownLive: top()?.live, blocked: [...ws.blocked], opened: [...ws.opened] });
   const stopRenew = () => { clearTimeout(renewTimer); renewTimer = 0; };
   const settleLook = (r) => { const w = lookWait; lookWait = null; w?.res(r); };
-  const isOld = (p) => !!(p?.old || (p?.fetchedAt && Date.now() - p.fetchedAt > STALE_MS));
+  const knownAt = (page) => Math.max(page?.fetchedAt || 0, page?.knownAt || 0);
+  const isLiveFresh = (page, now = Date.now()) => Boolean(ws.live && page?.fresh && now - page.fetchedAt <= LIVE_MAX_AGE_MS);
+  const isOld = (page) => {
+    if (isLiveFresh(page)) return false;
+    const mark = sn().activeMark;
+    const markChanged = page?.mark !== undefined && mark !== undefined && page.mark !== mark;
+    return Boolean(page?.old || markChanged || (page?.fetchedAt && Date.now() - knownAt(page) > STALE_MS));
+  };
+  function setLive(open) {
+    ws.live = Boolean(open);
+    host.event("live", ws.live);
+    if (!open && top()?.fresh) loseFresh(top());
+  }
+  // The line held this page for true until now: from now on it ages as every page does.
+  function loseFresh(page) {
+    Object.assign(page, { fresh: 0, stale: 1, knownAt: Date.now() });
+    if (page.mark !== undefined) page.mark = sn().activeMark;
+  }
 
   function felt(step, ...given) { try { return taps?.[step](...given); } catch { taps = null; return null; } }
   const clearJudge = () => { judgeCache.clear(); judgeGen++; };
   const quiet = (st) => st === 429 || (sn().shown && (st === 503 || st === 409));
-  const wipe = (stop) => { ws.me = null; ws.opened.clear(); ws.blocked.clear(); clearJudge(); pendingMenu = null; stopRenew(); if (stop) ws.stopped = true; };
+  function wipe(stop) {
+    setLive(false);
+    ws.me = null;
+    ws.opened.clear();
+    ws.blocked.clear();
+    clearJudge();
+    pendingMenu = null;
+    stopRenew();
+    if (stop) ws.stopped = true;
+  }
   const fits = (r, x) => Boolean(x.here.me && r?.me === x.here.me && !r.notAllowed && !r.ended && r.how !== "over" && matchPress(r.comp, x.sent, r.mod ? [r.mod] : []));
   function scheduleRenew(p) {
     stopRenew();
     const at = p?.at, m = sn().activeMark;
-    if (!at || sn().stopped || (p.mark !== undefined && m !== undefined && p.mark === m && Date.now() - (p.fetchedAt || 0) < FRESH_MS)) return;
-    renewTimer = setTimeout(() => { renewTimer = 0; const s = sn(); if (!s.stopped && !s.hidden && !s.userLook && top()?.at === at) host.renew(at); }, RENEW_MS);
+    if (!at || sn().stopped || (!ws.unsure && p.mark !== undefined && m !== undefined && p.mark === m && Date.now() - (p.fetchedAt || 0) < FRESH_MS)) return;
+    renewTimer = setTimeout(() => {
+      renewTimer = 0;
+      const snap = sn(), current = top();
+      if (snap.userLook) return void (ws.unsure && scheduleRenew(current));
+      if (!snap.stopped && !snap.hidden && current?.at === at && (ws.unsure || !ws.live || !current.fresh || current.stale)) host.renew(at, current === quietPage);
+    }, RENEW_MS);
   }
   async function judge(x) {
     stopRenew();
@@ -173,7 +205,9 @@ export function open(host) {
     let src, fg = 0, began = Date.now();
     if (top()?.at === at && s.goalAt === at) {
       fg = 1;
-      if (!s.userLook && !top().stale && top().mark === s.activeMark && began - top().fetchedAt < FRESH_MS) src = top();
+      const liveTop = isLiveFresh(top(), began);
+      const markTop = top().mark === s.activeMark && began - top().fetchedAt < FRESH_MS;
+      if (!s.userLook && !top().stale && (liveTop || markTop)) src = top();
       else {
         if (!s.userLook) {
           const ms = rt.waitMs(true, false);
@@ -216,6 +250,21 @@ export function open(host) {
     const ex = await wCall("extractPress", { lines: src.lines, source: x.source }, null, LONG_MS);
     return ex ? { ok: fits({ ...ex, me: src.me, ended: src.ended, how: src.how, notAllowed: src.notAllowed }, x), fg, began } : { st: 0 };
   }
+  function handleLiveEvent(message) {
+    if ("open" in message) {
+      setLive(message.open);
+      return;
+    }
+    const current = top();
+    if (current?.at !== message.at) return;
+    if (message.fresh) return void (current.behind || Object.assign(current, { fresh: 1, stale: 0, old: 0 }));
+    if (current.fresh) loseFresh(current);
+    if (!message.renew) return;
+    current.stale = 1;
+    const snap = sn();
+    if (snap.pressing || snap.userLook || snap.hidden || snap.down) wSend("setState", { due: message.at });
+    else host.renew(message.at, true);
+  }
   function onWorkerEvent(m) {
     if (m.event === "unauthorized") { wipe(true); host.event("unauthorized"); settleLook({ status: 401 }); host.press.dropChecks(); }
     else if (m.event === "person") host.event("person", m.me);
@@ -223,9 +272,12 @@ export function open(host) {
     else if (m.event === "unblocked") ws.blocked.delete(m.at);
     else if (m.event === "aheadOff") ws.aheadOk = false;
     else if (m.event === "limited") rt.note(m.after, m.status);
+    else if (m.event === "live") handleLiveEvent(m);
+    else if (m.event === "doubt") { doubt(1); scheduleRenew(top()); }
   }
 
   const dropWorker = () => {
+    setLive(false);
     const old = worker; worker = null; try { old?.terminate(); } catch {}
     const list = [...pending.values()]; pending.clear(); list.forEach((e) => { e.cleanup(); e.resolve(e.fallback); });
     if (++restarts > MAX_RESTARTS) dead = true; else if (!ws.stopped) spawnWorker();
@@ -279,26 +331,42 @@ export function open(host) {
     const cached = await Promise.race([wCall("getPage", { at, layout: host.layout(), held: held() }, null, LONG_MS), new Promise((r) => (kt = setTimeout(r, 400, null)))]);
     clearTimeout(kt);
     if (!cached) return null;
-    const { page, fetchedAt, stale, mark } = cached;
-    return { page: { ...page, how: "other", stale: true, fetchedAt, old: stale, mark }, age: stale };
+    const { page, fetchedAt, mark, freshLive } = cached;
+    const fresh = Boolean(ws.live && freshLive && cached.ageMs <= LIVE_MAX_AGE_MS);
+    const old = !fresh && (cached.stale || (Boolean(freshLive) && (cached.ageMs > STALE_MS || mark !== sn().activeMark)));
+    return { page: { ...page, how: "other", stale: !fresh || !!ws.unsure, fetchedAt, old, mark, fresh }, age: old };
   }
-  const ask = (a, s) => (!dead && spawnWorker() ? wCall("request", a.parse ? { ...a, held: held() } : a, false, a.timeoutMs, s) : null);
+  function ask(a, s) {
+    if (dead || !spawnWorker()) return null;
+    const { unsure } = ws, sent = wCall("request", a.parse ? { ...a, held: held() } : a, false, a.timeoutMs, s);
+    return !a.parse ? sent : sent.then((r) => { if (r?.status === 200 && ws.unsure === unsure) ws.unsure = 0; return r; });
+  }
+  // Another person may have signed in: a look tells.
+  function doubt(quiet) {
+    const page = top();
+    ws.unsure = ++doubts; quietPage = !quiet && page?.stale ? null : page;
+    if (page) page.stale = 1;
+  }
 
   function state(kind, data) {
     if (kind === "flags") {
       if (data.activeMark !== undefined && data.activeMark !== ws.activeMark) clearJudge();
-      Object.assign(ws, data); wSend("setState", data);
+      if (ws.hidden && data.hidden === false) doubt();
+      Object.assign(ws, data); wSend("setState", data.activeAt ? { ...data, shownLive: top()?.live } : data);
       if (data.forceMark) wSend("schedulePrefetch", { at: top()?.at ?? "", layout: host.layout(), mark: data.activeMark, force: true });
-    } else if (kind === "opened") { ws.opened.set(data, Date.now()); wSend("noteOpened", { at: data }); }
+    } else if (kind === "woke" || kind === "doubt") wSend(kind);
+    else if (kind === "opened") { ws.opened.set(data, Date.now()); wSend("noteOpened", { at: data, shownLive: top()?.live }); }
     else if (kind === "renew") scheduleRenew(data);
     else if (kind === "changed") { const [h, fg] = Array.isArray(data) ? data : [data]; if (!fg && h?.at && top()?.at === h.at && !sn().userLook) host.renew(h.at); host.noted("refused", CHANGED); }
-    else if (kind === "age") return isOld(data) ? ageText(data.fetchedAt, " Updating.") : "";
+    else if (kind === "behind") settleLook(lookWait?.at === data.at ? { page: data } : { retryNow: true });
+    else if (kind === "age") return isOld(data) ? ageText(knownAt(data), " Updating.") : "";
     else if (kind === "remap") {
       const c = top(), { ls, h, s } = data;
       return c?.at === h.at && c.surface !== s ? ls.map((l) => l.replace(`"surfaceId":"${s}"`, `"surfaceId":"${c.surface}"`)) : ls;
     } else if (kind === "tint") tint(FRAMES);
     else if (kind === "taken") {
       const p = data.page; ws.opened.set(p.at, Date.now());
+      if (p.at) wSend("setState", { activeAt: p.at, shownLive: p.live });
       for (const k of [...judgeCache.keys()]) if (k.startsWith(`${p.at}\n`)) judgeCache.delete(k);
       if (lookWait) settleLook(lookWait.at === p.at ? { page: p } : { retryNow: true });
       if (p.stamp && p.me && !p.ended) offerMenu({ at: p.at, layout: data.layout, mark: data.mark, sent: true, ...(data.menu ? { addresses: data.menu } : { lines: p.lines }) });
@@ -312,7 +380,7 @@ export function open(host) {
       else if (how === "failed") {
         const st = info?.status || 0;
         settleLook(st === 403 || st === 404 ? { ok: false } : st === 401 ? 401 : { status: st, st, after: info?.after || 0 });
-        const p = top(); return sn().shown && isOld(p) ? ageText(p?.fetchedAt) : "";
+        const p = top(); return sn().shown && isOld(p) ? ageText(knownAt(p)) : "";
       }
     } else if (kind === "menu" && !data) pendingMenu = null;
   }

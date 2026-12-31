@@ -35,7 +35,7 @@ static const char numbers_review[] =
     "208400000000000062014/reviews/rv-life-1\",\"starRating\":\"FIVE\",\"comment\":\"a kind word\","
     "\"updateTime\":\"2099-01-01T00:00:00Z\"}]}";
 
-static hostsim_serve_fn numbers_others;
+static const hostsim_serve_ops *numbers_others;
 static const char *numbers_said;
 static uint32_t numbers_paths;
 static uint32_t numbers_polls;
@@ -58,7 +58,7 @@ static https_outcome numbers_serve(void *context, const https_exchange *call, ht
     size_t length = strlen(numbers_said);
     https_outcome outcome = HTTPS_ANSWERED;
     if (numbers_has(call->wire->path, "/locations/208400000000000062014/reviews")) return numbers_page(call, reply);
-    outcome = numbers_others(context, call, reply);
+    outcome = numbers_others->serve(context, call, reply);
     if (!numbers_has(call->wire->host, "mybusiness.googleapis.com") || call->wire->body.len == 0u) return outcome;
     if (numbers_has(call->wire->path, "/accounts/104200000000000031007/locations/208400000000000062014/")) numbers_paths++;
     memcpy(call->answer, numbers_said, length);
@@ -70,10 +70,10 @@ static bool numbers_add_lines(void) {
     ports_kfs_t files = simfs_port(&club_sim_host.secret_fs);
     core_str_t name = core_str_from_cstr("credentials");
     size_t length = 0;
-    if (files.ops->read_all(files.ctx, name, numbers_file, sizeof numbers_file, &length) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, name, (ports_room_t){numbers_file, sizeof numbers_file}, &length) != PORTS_KFS_OK) return false;
     if (length + sizeof numbers_lines > sizeof numbers_file) return false;
     memcpy(numbers_file + length, numbers_lines, sizeof numbers_lines - 1u);
-    return files.ops->replace(files.ctx, name, numbers_file, length + sizeof numbers_lines - 1u, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, name, (ports_bytes_t){numbers_file, length + sizeof numbers_lines - 1u}, 0600) == PORTS_KFS_OK;
 }
 
 static void numbers_prepare(ctest_t *test) {
@@ -87,6 +87,8 @@ static void numbers_prepare(ctest_t *test) {
     club_order_world_set(1, 0, "published");
 }
 
+static const hostsim_serve_ops numbers_serve_ops = {.serve = numbers_serve};
+
 static void numbers_open(ctest_t *test, const char *said) {
     numbers_prepare(test);
     CHECK(test, club_life_call("sync", "\"action\":\"run\"") && club_life_pass(60));
@@ -95,7 +97,7 @@ static void numbers_open(ctest_t *test, const char *said) {
     numbers_paths = 0;
     numbers_polls = 0;
     numbers_others = club_sim_host.config.serve;
-    club_sim_host.config.serve = numbers_serve;
+    club_sim_host.config.serve = &numbers_serve_ops;
 }
 
 static void numbers_send(ctest_t *test) {

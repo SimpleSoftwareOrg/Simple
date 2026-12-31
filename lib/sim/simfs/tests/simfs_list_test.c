@@ -52,7 +52,7 @@ static core_str_t S(const char *c) {
 }
 
 static kerr_t put(const char *nm, const char *d) {
-    return g_k.ops->replace(g_k.ctx, S(nm), d, strlen(d), 0644);
+    return g_k.ops->replace(g_k.ctx, S(nm), (ports_bytes_t){d, strlen(d)}, 0644);
 }
 
 static kerr_t app(const char *nm, const char *d) {
@@ -64,7 +64,7 @@ static kerr_t del(const char *nm) {
 }
 
 static kerr_t get(const char *nm, char *buf, size_t cap, size_t *n) {
-    return g_k.ops->read_all(g_k.ctx, S(nm), buf, cap, n);
+    return g_k.ops->read_all(g_k.ctx, S(nm), (ports_room_t){buf, cap}, n);
 }
 
 /* Whole directory as "name=content;" in listing order, listed in pages of 3 (so paging is exercised).
@@ -77,7 +77,7 @@ static void snap(char *out, size_t cap) {
     bool more = true;
     size_t o = 0;
     out[0] = 0;
-    while (more && guard++ < 100 && g_k.ops->list(g_k.ctx, after, e, 3, &n, &more) == E_OK) {
+    while (more && guard++ < 100 && g_k.ops->list(g_k.ctx, after, (ports_kfs_page_t){e, 3, &n, &more}) == E_OK) {
         for (i = 0; i < n; i++) {
             size_t m = 0;
             if (get(e[i].name, c, sizeof c - 1, &m) != E_OK || m != e[i].size) {
@@ -116,7 +116,7 @@ typedef struct list_page {
 } list_page;
 
 static kerr_t lst(const char *after, list_page *page) {
-    return g_k.ops->list(g_k.ctx, S(after), page->entries, page->cap, page->count, page->more);
+    return g_k.ops->list(g_k.ctx, S(after), (ports_kfs_page_t){page->entries, page->cap, page->count, page->more});
 }
 
 /* Names of e[0..n) joined with ',' . */
@@ -209,7 +209,7 @@ static void check_paged_walk(ctest_t *t) {
     bool more = true;
     core_str_t after = {NULL, 0};
     while (more && pages < 10) {
-        CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, after, g_e, 3, &n, &more), E_OK);
+        CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, after, (ports_kfs_page_t){g_e, 3, &n, &more}), E_OK);
         CHECK(t, n <= 3);
         CHECK_EQ_U64(t, more, total + n < 10u);
         for (uint32_t i = 0; i < n; i++) {
@@ -275,7 +275,7 @@ static void t_after_rule(ctest_t *t) {
     CHECK_EQ_I64(t, put("b", "1"), E_OK);
     CHECK_EQ_I64(t, put("c", "1"), E_OK);
     for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) check_after(t, cases[i].after, cases[i].want);
-    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, nul_after, g_e, 8, &n, &more), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, nul_after, (ports_kfs_page_t){g_e, 8, &n, &more}), E_OK);
     joined(g_e, n, names);
     CHECK_EQ_STR(t, names, "a0,b,c");
     memset(longafter, 'a', 100);
@@ -293,7 +293,7 @@ static void t_single_steps(ctest_t *t) {
     CHECK_EQ_I64(t, put("c", "1"), E_OK);
     CHECK_EQ_I64(t, put("a", "1"), E_OK);
     while (more && seen < 6) {
-        CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, after, e, 1, &n, &more), E_OK);
+        CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, after, (ports_kfs_page_t){e, 1, &n, &more}), E_OK);
         CHECK_EQ_U64(t, n, 1);
         CHECK_EQ_U64(t, more, seen < 2u);
         if (n != 1) break;

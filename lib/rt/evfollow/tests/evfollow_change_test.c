@@ -57,17 +57,22 @@ static void swap_again(void) {
     g_good = write_other_second(OTHER_SEQ) && evfollow_kit_commit_events(&g_writer, 3, 1, CHANGE_SMALL) && g_good;
 }
 
+static const stepdisk_ops swap_for_short_ops = {.call = swap_for_short};
+static const stepdisk_ops swap_again_ops = {.call = swap_again};
+
 static bool visit_and_swap(void *context, const rawfile_record *record) {
     if (record->head.seq == SHORT_SEQ && !g_swapped) {
         g_swapped = true;
         if (g_later == 0) swap_again();
-        else stepdisk_at_step(&g_disk, g_later, swap_again);
+        else stepdisk_at_step(&g_disk, g_later, &swap_again_ops);
     }
     return evfollow_kit_record(context, record);
 }
 
+static const evfollow_visit_ops change_visit_ops = {.call = visit_and_swap};
+
 static bool follow_changes(void) {
-    evfollow_visit visit = {visit_and_swap, &g_list};
+    evfollow_visit visit = {&change_visit_ops, &g_list};
     uint32_t turn;
     for (turn = 0; turn < CHANGE_READS; turn++) {
         evfollow_rc result = evfollow_read(&g_reader, NULL, visit, NULL);
@@ -90,7 +95,7 @@ static bool list_is_the_file(void) {
 static bool replace_at_moment(ctest_t *test, uint32_t moment) {
     start_on_disk(test, CHANGE_LARGE);
     CHECK(test, evfollow_kit_commit_events(&g_writer, 2, 1, CHANGE_LARGE));
-    stepdisk_at_step(&g_disk, moment, swap_for_short);
+    stepdisk_at_step(&g_disk, moment, &swap_for_short_ops);
     CHECK(test, follow_changes());
     stepdisk_at_step(&g_disk, 0, NULL);
     CHECK(test, follow_changes() && list_is_the_file());
@@ -113,17 +118,21 @@ static void grow_open_group(void) {
     g_good = evfollow_kit_append_raw(g_open_group, g_open_bytes) && g_good;
 }
 
+static const stepdisk_ops grow_open_group_ops = {.call = grow_open_group};
+
 static void cut_open_group(void) {
     g_good = evfollow_kit_truncate(g_first_end) && g_good;
-    if (g_grow_again) stepdisk_at_step(&g_disk, 1, grow_open_group);
+    if (g_grow_again) stepdisk_at_step(&g_disk, 1, &grow_open_group_ops);
 }
+
+static const stepdisk_ops cut_open_group_ops = {.call = cut_open_group};
 
 static bool cut_at_moment(ctest_t *test, uint32_t moment) {
     bool waits;
     uint32_t taken_before = g_taken_back;
     start_on_disk(test, CHANGE_SMALL);
     grow_open_group();
-    stepdisk_at_step(&g_disk, moment, cut_open_group);
+    stepdisk_at_step(&g_disk, moment, &cut_open_group_ops);
     CHECK(test, follow_changes());
     waits = stepdisk_waits(&g_disk);
     stepdisk_at_step(&g_disk, 0, NULL);
@@ -154,12 +163,14 @@ static void read_between(void) {
     g_between = evfollow_read(&g_reader, NULL, evfollow_kit_visit(&g_list), &g_groups);
 }
 
+static const stepdisk_ops read_between_ops = {.call = read_between};
+
 static void t_a_group_whose_last_sync_failed_is_said(ctest_t *test) {
     evfollow_place after_first;
     start_on_disk(test, CHANGE_SMALL);
     CHECK_EQ_U64(test, evfollow_read(&g_reader, NULL, evfollow_kit_visit(&g_list), NULL), EVFOLLOW_NONE);
     after_first = evfollow_at(&g_reader);
-    stepdisk_fail_sync(&g_disk, 2, read_between);
+    stepdisk_fail_sync(&g_disk, 2, &read_between_ops);
     CHECK(test, !evfollow_kit_commit_events(&g_writer, 2, 1, CHANGE_SMALL));
     CHECK_EQ_U64(test, g_between, EVFOLLOW_NONE);
     CHECK_EQ_U64(test, g_groups, 1);

@@ -59,6 +59,12 @@ static void desk_jobs_module_refusal_queue_due(const editorial_pub_due *event) {
     desk_jobs_module.selectors[0].folds[6].fold(&desk_jobs_module_refusal_state, &head, payload);
 }
 
+static const ev_out_ops desk_jobs_module_refusal_out_ops = {
+    .reserve = desk_jobs_module_refusal_reserve,
+    .commit = desk_jobs_module_refusal_commit,
+    .scratch = desk_jobs_module_refusal_scratch_bytes,
+};
+
 static void desk_jobs_module_refusal_tick(void) {
     clock_tick tick = {.at_s = 10};
     unsigned char payload[sizeof tick];
@@ -68,10 +74,7 @@ static void desk_jobs_module_refusal_tick(void) {
         {&desk_jobs_module_refusal_state, sizeof desk_jobs_module_refusal_state, 0},
     };
     ev_view view = {.reads = reads, .read_count = 2};
-    ev_out output = {.reserve = desk_jobs_module_refusal_reserve,
-                     .commit = desk_jobs_module_refusal_commit,
-                     .scratch = desk_jobs_module_refusal_scratch_bytes,
-                     .host = NULL};
+    ev_out output = {.ops = &desk_jobs_module_refusal_out_ops, .host = NULL};
     memcpy(payload, &tick, sizeof tick);
     desk_jobs_module.handlers[1].handle(&view, &head, payload, &output);
 }
@@ -99,10 +102,7 @@ static void t_desk_jobs_module_refusal_pub_due_ignores_non_desk(ctest_t *test) {
         {&desk_jobs_module_refusal_state, sizeof desk_jobs_module_refusal_state, 0},
     };
     ev_view view = {.reads = reads, .read_count = 2};
-    ev_out output = {.reserve = desk_jobs_module_refusal_reserve,
-                     .commit = desk_jobs_module_refusal_commit,
-                     .scratch = desk_jobs_module_refusal_scratch_bytes,
-                     .host = NULL};
+    ev_out output = {.ops = &desk_jobs_module_refusal_out_ops, .host = NULL};
     event.mode = EDITORIAL_MODE_API;
     memcpy(payload, &event, sizeof event);
     desk_jobs_init(&desk_jobs_module_refusal_state);
@@ -161,10 +161,7 @@ static void t_desk_jobs_module_refusal_pub_due_missing_state(ctest_t *test) {
     unsigned char payload[sizeof event];
     ev_head head = {.kind = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 0, .len = sizeof event, .seq = 1};
     ev_view view;
-    ev_out output = {.reserve = desk_jobs_module_refusal_reserve,
-                     .commit = desk_jobs_module_refusal_commit,
-                     .scratch = desk_jobs_module_refusal_scratch_bytes,
-                     .host = NULL};
+    ev_out output = {.ops = &desk_jobs_module_refusal_out_ops, .host = NULL};
     memset(&view, 0, sizeof view);
     memcpy(payload, &event, sizeof event);
     desk_jobs_init(&desk_jobs_module_refusal_state);
@@ -182,10 +179,7 @@ static void t_desk_jobs_module_refusal_tick_missing_state(ctest_t *test) {
     unsigned char payload[sizeof tick];
     ev_head head = {.kind = ASSIST_CLOCK_TICK, .len = sizeof tick, .seq = 1};
     ev_view view;
-    ev_out output = {.reserve = desk_jobs_module_refusal_reserve,
-                     .commit = desk_jobs_module_refusal_commit,
-                     .scratch = desk_jobs_module_refusal_scratch_bytes,
-                     .host = NULL};
+    ev_out output = {.ops = &desk_jobs_module_refusal_out_ops, .host = NULL};
     memset(&view, 0, sizeof view);
     memcpy(payload, &tick, sizeof tick);
     desk_jobs_init(&desk_jobs_module_refusal_state);

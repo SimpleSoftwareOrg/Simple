@@ -54,7 +54,7 @@ enum {
 };
 
 enum {
-    PAGESERVE_FILES = 8,
+    PAGESERVE_FILES = 9,
     PAGESERVE_NAMES = 32,
     PAGESERVE_NIGHT_PEOPLE = 128
 };
@@ -103,8 +103,7 @@ typedef enum pageserve_step {
     PAGESERVE_WAITS
 } pageserve_step;
 
-typedef struct pageserve_asks {
-    void *context;
+typedef struct pageserve_asks_ops {
     pageserve_person (*person)(void *context, core_str_t email);
     bool (*begin)(void *context, const pageserve_ask *ask);
     pageserve_step (*step)(void *context, core_buf_t *lines);
@@ -112,6 +111,11 @@ typedef struct pageserve_asks {
     core_str_t (*page_name)(void *context);
     pageserve_read (*slowest_read)(void *context);
     void (*turn_to)(void *context, uint32_t place);
+} pageserve_asks_ops;
+
+typedef struct pageserve_asks {
+    void *context;
+    const pageserve_asks_ops *ops;
     bool marks;
     uint32_t places;
 } pageserve_asks;
@@ -145,11 +149,15 @@ typedef struct pageserve_press {
     uint8_t reserved[3];
 } pageserve_press;
 
-typedef struct pageserve_presses {
-    void *context;
+typedef struct pageserve_presses_ops {
     bool (*begin)(void *context, const pageserve_press *press);
     pageserve_step (*step)(void *context, const pageserve_press_handle *handle, pageserve_press_answer *answer);
     void (*drop)(void *context, const pageserve_press_handle *handle);
+} pageserve_presses_ops;
+
+typedef struct pageserve_presses {
+    void *context;
+    const pageserve_presses_ops *ops;
 } pageserve_presses;
 
 typedef struct pageserve_file {
@@ -170,9 +178,13 @@ typedef struct pageserve_signin {
     const signin_store *(*keys)(void *context);
 } pageserve_signin;
 
+typedef struct pageserve_sink_ops {
+    void (*say)(void *context, bool error, core_str_t line);
+} pageserve_sink_ops;
+
 typedef struct pageserve_sink {
     void *context;
-    void (*say)(void *context, bool error, core_str_t line);
+    const pageserve_sink_ops *ops;
 } pageserve_sink;
 
 typedef struct pageserve_config {

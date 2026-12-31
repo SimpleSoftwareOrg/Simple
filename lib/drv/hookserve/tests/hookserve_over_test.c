@@ -18,7 +18,7 @@ static fixture_client_t *waits;
 static void turn_shut(void) {
     drv port = hookserve_driver(&fixture_driver);
     drv_turn turn = {.starts = evhost_starts(&fixture_host), .shut = true};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 static bool one_waits_silent(void) {
@@ -38,7 +38,7 @@ static bool two_ask_while_shut(void) {
 
 static bool may_change(void) {
     drv port = hookserve_driver(&fixture_driver);
-    return port.rests(port.self) && port.calm(port.self);
+    return port.ops->rests(port.self) && port.ops->calm(port.self);
 }
 
 static bool the_next_takes(drv_open left) {
@@ -65,7 +65,7 @@ static void hookserve_over_a_silent_connection_goes_on_with_the_next(ctest_t *te
 
 static bool holds_open(const hookserve *driver) {
     drv port = hookserve_driver(&fixture_driver);
-    return !port.calm(driver) && !port.rests(driver) && hookserve_still_open(driver).fresh == 0;
+    return !port.ops->calm(driver) && !port.ops->rests(driver) && hookserve_still_open(driver).fresh == 0;
 }
 
 static void advance_shut(uint64_t wait_ms) {

@@ -21,11 +21,11 @@ static verstore_rc read_window(verstore *store, uint64_t *from, core_str_t *wind
     const ports_kfs_t files = store->files;
     size_t size = 0;
     size_t count = 0;
-    const ports_kfs_err_t said = files.ops->read_all(files.ctx, journal_name(), NULL, 0, &size);
+    const ports_kfs_err_t said = files.ops->read_all(files.ctx, journal_name(), (ports_room_t){NULL, 0}, &size);
     if (said == PORTS_KFS_E_NOT_FOUND) return VERSTORE_OK;
     if (said != PORTS_KFS_OK && said != PORTS_KFS_E_TOO_BIG) return VERSTORE_FAILED;
     *from = size > WINDOW_BYTES ? size - WINDOW_BYTES : 0u;
-    if (files.ops->read_at(files.ctx, journal_name(), *from, store->work, WINDOW_BYTES, &count) != PORTS_KFS_OK) return VERSTORE_FAILED;
+    if (files.ops->read_at(files.ctx, journal_name(), (ports_kfs_window_t){*from, store->work, WINDOW_BYTES}, &count) != PORTS_KFS_OK) return VERSTORE_FAILED;
     *window = (core_str_t){store->work, count};
     return VERSTORE_OK;
 }

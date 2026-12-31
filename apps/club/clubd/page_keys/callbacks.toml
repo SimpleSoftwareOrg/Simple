@@ -1,0 +1,5 @@
+[module."//apps/club/clubd/page_keys:page_keys"]
+callbacks = [
+    "root_page_ports.store_serves",
+    "root_page_ports.system",
+]

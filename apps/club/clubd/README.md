@@ -51,20 +51,43 @@ server runs on. `status`, `states` and `fill` read no secret and stay as they we
 connection, picture lost. It keeps nothing in the browser but the notes of presses and types no colour: the ground is read from the renderer's own picture,
 the rest are the browser's own colour names. The version of the renderer stands only in `club.html`.
 
-`page/later.js` (`club_later`, taking the place of `emoji.js`, max 18,432 bytes) is loaded only after the first picture and at most three times when it fails
+`page/later.js` (`club_later`, taking the place of `emoji.js`, max 20,992 bytes) is loaded only after the first picture and at most three times when it fails
 to load. It holds the emoji colour probe (one at a time, making no claim until it comes; signs that need colour are shown as on a device without them), the watch of taps
 (`tapWatch`), the client of the worker `page/pages.js` (start, GET page requests only, request-time + 3 s watchdog with 2 s `ping`, state restore after a restart),
 kept-page age and confirmation checking on the page's thread, and menu prefetching (`ahead=1`, separate 10/60 s server bucket, paused on 429 and other failures until the next real page, stopped for the session only on 400; after a press or saved form empties the store, at most the first three menu pages are fetched ahead within a minute and the rest on the next real page).
 Pages with a form are never kept or fetched ahead, and `/press`, forms, and `/receipt` go straight from `club.js`. Until `later.js` arrives, if it never comes or breaks, or where no worker can start or it has died three times,
-`club.js` asks the server itself, keeps no page, and fetches nothing ahead. `page/pages.js` is a worker script only (no exports). `club.js` talks to
+`club.js` asks the server itself, keeps no page, and fetches nothing ahead. `page/pages.js` is a worker script only (no exports) and imports `page/line.js` (`club_line`, loaded by the worker only, no `modulepreload`) to hold the optional `/live` WebSocket once a `/look` head carries a valid decimal u64 `"live"` mark; without one no socket opens and requests stay as before. `club.js` talks to
 `later.js` through five functions:
 
 - `open(host)`: starts `later.js` after the first picture and returns the four functions below.
 - `kept(at)`: asks the worker for a kept page at `at` and returns it with its age banner text, or `null`.
 - `ask(args, stop)`: sends a page GET request through the worker with watchdog and abort, or returns `null` so `club.js` fetches directly.
-- `state(kind, data)`: passes flags (`flags`), opened pages (`opened`), delayed kept-page renewals (`renew`), changed-button handling (`changed`), completed looks (`taken`), cache/queue drops (`clear`, with status/Retry-After), and menu clearing (`menu`).
+- `state(kind, data)`: passes flags (`flags`), opened pages (`opened`), delayed kept-page renewals (`renew`), changed-button handling (`changed`), completed looks (`taken`), a renewal that is not drawn (`behind`), cache/queue drops (`clear`, with status/Retry-After), and menu clearing (`menu`).
 - `judge(x)`: checks a waiting press against a fresh page answer (foreground when that page is on top and sought, background in `pages.js` otherwise, paused behind no `ahead=1` prefetch).
 - `felt(step, ...given)`: runs one step of `tapWatch`; the first error ends measuring for this page (`tests/club_js_emoji_test.mjs`, `tests/club_js_pages_test.mjs`, in node).
+
+**The open line on the phone** (`page/line.js` and `page/pages.js`, both in the worker; `tests/club_js_line_test.mjs`, `tests/club_js_live_test.mjs`). The page's own thread hears one small
+event (`live`) and says nothing about the line to anybody: a line that does not open leaves the page as it is without one.
+
+- The line holds the page on the screen first, with the mark of what is drawn, and then the kept pages. News of 250 ms go in one pass: first the page on the screen (a look like any other, at
+  most one in two seconds, and only from the first half of the room of `makeRate`, so that a page that changes all the time leaves the other half to the person), then the kept ones with `ahead=1`, one at a time, at most ten in a minute, which is what the server allows. A look ahead that is
+  refused with `Retry-After` holds back only looks ahead, never a tap. Nothing is fetched while the page is hidden, a finger is down or a press or look is at work.
+  A phone that saves data fetches nothing ahead; the page on its screen is renewed as on every other.
+- News is settled by an answer whose mark is not older. An answer without a mark settles it only when it is a whole page that was asked for after the news came.
+  The mark `0` says that the server cannot tell: news with it is always news, and any answer that was asked for after it settles it, so each news costs one look.
+- Close code 4001 means that another tab or device of the person took the place. The page goes on as without a line and asks for a new one only when it comes into sight again or the network
+  comes back, so that more tabs than places do not push each other out.
+- The greeting names the person (`me`, the same words as in the first line of a page). Another one than the page's is only a doubt: the line closes and is asked
+  for again as after 4001, and the page on the screen looks once in silence. The `me` of that look decides: another person loads the page again, the same one goes on without a line.
+- A tab that comes into sight looks once at its page, also when the line says that it is true, because somebody else may have signed in meanwhile. That look is silent. Until one has been answered, a
+  kept page that is opened is looked at too.
+- A renewal with the same parts (`stay`) moves only the values. One that builds the page anew (`new`) for the address on the screen goes into the open surface: the worker compares the two pages and
+  sends the values, then only the components that differ (`updateComponents`), then what is gone, so JUI keeps place, focus, caret and open parts by the names of the components. Not while a try is open.
+- The words typed in a form stand at `/<block>/form`. The block of a form is therefore written name by name, in both kinds of answer, and never at `form`, whatever the server sends.
+- JUI keeps components that no longer belong to the page until its surface goes. They become empty texts, count in the `weight` that the page tells the server, and are at most 64. A page with more of
+  them, over the room of the renderer, or with other settings of the surface (another catalog) is made as a new surface, as every page is without the worker. From a renewal by the line that is not drawn once the
+  reader has touched the page: it counts as stale, and the next look for it (a press, coming back) shows the new one. A page that is no longer allowed is always replaced.
+- A page that was true on the line until the line closed ages from that moment. A renewal that fails for want of an answer is tried again in silence for 30 seconds.
 
 **How long a tap took** (`tapWatch` in `page/later.js`, `tests/club_js_felt_test.mjs`). When the server numbers its answers (`Request-Number`) and JUI
 measures (`felt: true`), the script notes for each tap that asks for a page or presses: its kind, the times to its one or two requests and their answers,
@@ -138,6 +161,11 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
 - **`/menu`** lists every page of the menu that this person may open, as buttons, at every width (`lists_pages`), above the links to other sites. The other pages
   do not. `page_menu_test` holds the bytes of the other four.
 - **Desk** (`clubd_page_blocks_desk.h`, handed in with every call; the linked program keeps its one desk in `clubd_page_blocks_held.c`): one place for each of the eight connections, and one arena for all, because a call of the page server ends before the next begins.
+- **Open line** (`live/`): with `--line-port` and the new pages (`PAGE_BLOCKS=on`) the first line of an answer of `/look` has `live`, the mark of the
+  watcher (`pagewatch/README.md`) from before the page was read, so it is never newer than what the page shows. The line asks the same function
+  (`clubd_blocks_line.mark`), and `state` gives `changed`, `gone` or the same for a page; passing minutes are no change. No `live`: no line in this program, an
+  address with `try=`, a page that is not there or not for this person, or a watcher that is not sure. A log that cannot be read ends the marks; the watcher
+  begins again at its end in the next minute, with higher marks. The follower's buffer holds the largest group (4 MiB) and stands in the room of the page.
 - **Room of the host** (`clubd_page_room.h`): both pages can stand in one room that the host gives. `told` clears it and writes nothing into a room that does
   not fit. `clubd_page_room_check` does not refuse a room in use, because after a restart it still holds the last run and cannot be told from one; it keeps which
   pages are off.
@@ -315,12 +343,15 @@ transport; `tests/kit.c` stops the process on its first turn after it listens) a
 | `main_test` | the production `root_main` with this configuration: `import` is usage (exit 2); an unreadable credentials directory exits 1 and makes no directory |
 | `page_addresses_test` | the table of addresses is sound, a thing has one page, the script opens every one of them |
 | `club_page_test` | the four files of the club page: sizes, no foreign address, no inline script, one version of the renderer, its words and what it asks |
-| `page_rest_test` | the page beside the rest of the server: a thousand looks in one run of the server, three hundred of them at the first page, and a page that always fails leave the event file, every state and every next number as without them; with a page that never ends and stuck browsers every call is answered and a post goes out |
+| `page_rest_test` | the page beside the rest of the server: three hundred looks at the first page in one run of the server, seven hundred at a small one in another, and a page that always fails leave the event file, every state and every next number as without them; with a page that never ends and stuck browsers every call is answered and a post goes out |
 | `page_first_test` | the first page over the whole simulated server (`page_kit`: an invented club of five people, seven nights and three shifts): what a person sees, only the own shifts, nothing for another audience, an unknown or a removed person; 100 looks beside 50 tool calls leave the event file, every state and every next number equal; 200 openings leave no place taken; a restart in the middle; lines of later pages stop nothing; without the `PAGE_*` lines file, states and lines are as in a program without pages |
 | `page_blocks_test` | the pages of several blocks over the whole simulated server: what an owner, the bar, the door and somebody without a shift see on each page, one sentence for an unknown and a removed person, no block of links without an address, an unknown need, an address without a page, a list that goes on |
 | `page_bar_test` | every read of every block finds the states it names, and no other, on a server filled over an invented till (`till_kit`: three groups, three products, one recipe); which systems a page counts; a change of the menu during a look leaves the bytes and the reads of the five other pages alone |
 | `page_blocks_same_test` | the first page is the same with the setting missing, off and unclear; eight looks at once equal the same looks one by one; no event and no state from a look |
 | `page_blocks_time_test` | the day changes at 07:00, also on both nights when the clock changes; a page made without a socket has the same bytes; an event removed before, during and after a look; a person removed during one |
+| `page_line_test` | the open line through the whole program, over the simulated host: `live` in the answer; an article by another person names that page and no other; five half minutes change nothing; a page that needs an owner now is `gone` for a member; a person who is removed loses the line; after a start and after a damaged end of the log every page is looked at again once; no `live` for a try, for no page and for a page of others; without `--line-port` the answer is the same but for `live` |
+| `file_line_test` | the same from the file: the calls get the room of that application; the next one, in the other room, has higher marks |
+| `page_line_cost_test` | counted instructions, file calls and bytes of an idle question and of a beginning |
 | `page_blocks_desk_test` | the callbacks alone: eight looks step by step in turn equal the same looks alone; the second reader of the first page waits; a dropped look makes room; a removed person loses only their own look; without an owner nobody gets a page |
 | `page_flow_test` | whole walks over the simulated server: through the pages and back; an unknown person, a former one and a wrong sign-in; somebody who leaves between two looks; keys and page both on; a restart in the middle; 8 phones beside 100 calls, none mixed up; 200 looks leave every state and next number equal and no address or e-mail in the log |
 | `page_posts_truth_test` | what the posts pages say, compared with what then happens on the simulated channel, story by story: the key only in the file, a lost or refused answer, a pause, a post taken back, and the server that stops between the sending and the answer |

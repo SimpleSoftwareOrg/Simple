@@ -6,7 +6,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/sim/hostsim/src/hostsim_internal.h"
 
-enum { ORIGIN_WORDS = 2, CREDENTIALS_MODE = 0600 };
+enum { PAIR_WORDS = 2, CREDENTIALS_MODE = 0600 };
 
 static const char *const SERVE_WORDS[] = {"hostsim", "serve",         "--dir",
                                           "/srv/hostsim", "--port", "8080",
@@ -87,6 +87,7 @@ void hostsim_world_init(hostsim *sim) {
     world->listener = &sim->listener;
     world->keys_listener = &sim->keys_listener;
     world->pages_listener = &sim->pages_listener;
+    world->line_listener = &sim->line_listener;
     world->transport = hostsim_transport(sim);
 }
 
@@ -99,14 +100,18 @@ static bool word_put(hostsim *sim, uint32_t index, const char *word) {
     return true;
 }
 
+static bool pair_put(hostsim *sim, uint32_t *count, const char *name, const char *value) {
+    if (value == NULL) return true;
+    const uint32_t first = *count;
+    *count += PAIR_WORDS;
+    return word_put(sim, first, name) && word_put(sim, first + 1u, value);
+}
+
 bool hostsim_words_init(hostsim *sim) {
     uint32_t count = sizeof SERVE_WORDS / sizeof SERVE_WORDS[0];
     bool fine = true;
     for (uint32_t index = 0; index < count; index++) fine = fine && word_put(sim, index, SERVE_WORDS[index]);
-    if (sim->config.origin != NULL) {
-        fine = fine && word_put(sim, count, "--origin") && word_put(sim, count + 1u, sim->config.origin);
-        count += ORIGIN_WORDS;
-    }
+    fine = fine && pair_put(sim, &count, "--origin", sim->config.origin) && pair_put(sim, &count, "--line-port", sim->config.line_port);
     sim->words = (root_words){.count = (int)count, .words = sim->word_list};
     return fine;
 }
@@ -130,7 +135,7 @@ bool hostsim_credentials_init(hostsim *sim) {
     const char *text = sim->config.credentials;
     if (text == NULL && !default_credentials(sim)) return false;
     if (text == NULL) text = sim->credentials;
-    return files.ops->replace(files.ctx, name, text, strlen(text), CREDENTIALS_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, name, (ports_bytes_t){text, strlen(text)}, CREDENTIALS_MODE) == PORTS_KFS_OK;
 }
 
 uint32_t hostsim_said(const hostsim *sim, const char *text) {

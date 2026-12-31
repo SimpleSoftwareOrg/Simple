@@ -203,7 +203,9 @@ typedef struct desk_app_config {
     uint8_t reserved[7];
 } desk_app_config;
 
-typedef void (*desk_app_observe_fn)(void *context, const evhost_delivery *delivery);
+typedef struct desk_app_observer_ops {
+    void (*observe)(void *context, const evhost_delivery *delivery);
+} desk_app_observer_ops;
 
 typedef struct desk_content_query {
     const content_bind_state *state;
@@ -311,7 +313,7 @@ typedef struct desk_app {
     uint8_t media_pad[6];
     work_media_stage_wanted pending_media_stage;
     work_club_image_ref pending_media_images[WORK_CONTENT_IMAGES_MAX];
-    desk_app_observe_fn observer;
+    const desk_app_observer_ops *observer;
     void *observer_context;
     char creds_why[4096];
 } desk_app;
@@ -335,7 +337,7 @@ __attribute__((warn_unused_result)) desk_app_rc desk_app_start(desk_app *app, de
 void desk_app_stop(desk_app *app);
 __attribute__((warn_unused_result)) desk_app_rc desk_app_turn(desk_app *app);
 __attribute__((warn_unused_result)) desk_app_rc desk_app_push_input(desk_app *app, uint16_t kind, const void *payload, uint32_t len);
-void desk_app_set_observer(desk_app *app, desk_app_observe_fn observer, void *context);
+void desk_app_set_observer(desk_app *app, const desk_app_observer_ops *observer, void *context);
 __attribute__((warn_unused_result)) size_t desk_app_secret_names(const desk_app *app, core_str_t *out_names, size_t capacity);
 __attribute__((warn_unused_result)) bool desk_app_pending_verify(const desk_app *app, desk_app_verifier_wait *out_wait);
 __attribute__((warn_unused_result)) bool desk_app_pending_preview(const desk_app *app, desk_app_verifier_wait *out_wait);

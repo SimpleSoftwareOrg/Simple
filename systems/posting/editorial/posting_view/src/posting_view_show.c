@@ -170,7 +170,7 @@ void posting_view_visit_show_page(const posting_view_ctx *ctx, posting_view_buf 
                                   const posting_page_show_input *input, const posting_view_show_cbs *cbs) {
     posting_view_scratch *scratch = ctx->scratch;
     posting_page_show_room room = {
-        .place_ctx = ctx, .get_place = cbs->get_place,
+        .place_ctx = ctx, .place_ops = cbs->place_ops,
         .prices = ctx->show_prices, .prices_cap = POSTING_PAGE_PRICES_MAX,
         .ticket = scratch->show_ticket, .ticket_cap = sizeof scratch->show_ticket,
         .pic_addr = scratch->show_pic_addr[0], .pic_addr_cap = sizeof scratch->show_pic_addr[0],

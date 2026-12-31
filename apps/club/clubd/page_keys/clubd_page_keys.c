@@ -1,4 +1,4 @@
-#include "apps/club/clubd/clubd_page_keys.h"
+#include "apps/club/clubd/page_keys/clubd_page_keys.h"
 
 #include "apps/club/app/club_app.h"
 #include "systems/posting/system/posting_system.h"

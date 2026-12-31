@@ -118,8 +118,7 @@ static bool https_path_event_holds(core_str_t needle) {
     ports_kfs_t files = simfs_port(&https_fx_event_fs);
     size_t got = 0;
     if (needle.len == 0) return false;
-    if (files.ops->read_all(files.ctx, https_fx_text("events"), https_path_events,
-                            sizeof https_path_events, &got) != PORTS_KFS_OK) return true;
+    if (files.ops->read_all(files.ctx, https_fx_text("events"), (ports_room_t){https_path_events, sizeof https_path_events}, &got) != PORTS_KFS_OK) return true;
     return fx_holds_run(https_path_events, got, needle);
 }
 

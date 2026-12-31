@@ -38,7 +38,7 @@ void clubd_put_word(core_buf_t *text, const char *word) {
     core_buf_put_str(text, core_str_from_cstr(word));
 }
 
-static void clubd_say(clubd_status_sink sink, clubd_line *line) { sink.line(sink.context, line); }
+static void clubd_say(clubd_status_sink sink, clubd_line *line) { sink.ops->line(sink.context, line); }
 
 bool clubd_say_text(clubd_status_sink sink, const core_buf_t *text) {
     clubd_line line = {.text = core_buf_str(text)};

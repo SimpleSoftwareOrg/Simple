@@ -62,7 +62,7 @@ static core_str_t S(const char *c) {
 }
 
 static kerr_t put(const char *nm, const char *d) {
-    return g_k.ops->replace(g_k.ctx, S(nm), d, strlen(d), 0644);
+    return g_k.ops->replace(g_k.ctx, S(nm), (ports_bytes_t){d, strlen(d)}, 0644);
 }
 
 static kerr_t app(const char *nm, const char *d) {
@@ -74,7 +74,7 @@ static kerr_t del(const char *nm) {
 }
 
 static kerr_t get(const char *nm, char *buf, size_t cap, size_t *n) {
-    return g_k.ops->read_all(g_k.ctx, S(nm), buf, cap, n);
+    return g_k.ops->read_all(g_k.ctx, S(nm), (ports_room_t){buf, cap}, n);
 }
 
 static uint64_t freeb(void) {
@@ -114,7 +114,7 @@ static void snap(char *out, size_t cap) {
     bool more = true;
     size_t o = 0;
     out[0] = 0;
-    while (more && guard++ < 100 && g_k.ops->list(g_k.ctx, after, e, 3, &n, &more) == E_OK) {
+    while (more && guard++ < 100 && g_k.ops->list(g_k.ctx, after, (ports_kfs_page_t){e, 3, &n, &more}) == E_OK) {
         for (i = 0; i < n; i++) {
             size_t m = 0;
             if (get(e[i].name, c, sizeof c - 1, &m) != E_OK || m != e[i].size) {
@@ -156,16 +156,16 @@ static void t_empty_files(ctest_t *t) {
     size_t n = 99;
     char c = 'q';
     CHECK(t, rig(NF, CAP));
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("e"), NULL, 0, 0644), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("e"), (ports_bytes_t){NULL, 0}, 0644), E_OK);
     want(t, "e", "");
-    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("e"), NULL, 0, &n), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("e"), (ports_room_t){NULL, 0}, &n), E_OK);
     CHECK_EQ_U64(t, n, 0);
     n = 99;
-    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("e"), &c, 1, &n), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("e"), (ports_room_t){&c, 1}, &n), E_OK);
     CHECK_EQ_U64(t, n, 0);
     CHECK_EQ_U64(t, c, 'q');
     CHECK_EQ_I64(t, put("full", "abc"), E_OK);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("full"), NULL, 0, 0644), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("full"), (ports_bytes_t){NULL, 0}, 0644), E_OK);
     want(t, "full", "");
     want_snap(t, "e=;full=;");
 }
@@ -181,7 +181,7 @@ static void t_too_big_probe(ctest_t *t) {
     CHECK_EQ_U64(t, buf[0], 0x55);
     CHECK_EQ_U64(t, buf[9], 0x55);
     n = 1;
-    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("f"), NULL, 0, &n), E_BIG);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("f"), (ports_room_t){NULL, 0}, &n), E_BIG);
     CHECK_EQ_U64(t, n, 10);
     n = 1;
     CHECK_EQ_I64(t, get("f", buf, 10, &n), E_OK);
@@ -200,7 +200,7 @@ static void t_not_found(ctest_t *t) {
     CHECK(t, rig(NF, CAP));
     CHECK_EQ_I64(t, put("here", "x"), E_OK);
     gone(t, "nope");
-    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("nope"), NULL, 0, &n), E_NF);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("nope"), (ports_room_t){NULL, 0}, &n), E_NF);
     CHECK_EQ_U64(t, n, 123);
     CHECK_EQ_I64(t, get("here2", buf, 4, &n), E_NF);
     CHECK_EQ_I64(t, get("her", buf, 4, &n), E_NF);
@@ -267,13 +267,13 @@ static void t_binary_content(ctest_t *t) {
     for (i = 0; i < sizeof in; i++) in[i] = (unsigned char)(i * 7u + (i >> 3));
     in[0] = 0;
     in[1] = 0xff;
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("bin"), in, 100, 0600), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("bin"), (ports_bytes_t){in, 100}, 0600), E_OK);
     CHECK_EQ_I64(t, g_k.ops->append_sync(g_k.ctx, S("bin"), in + 100, 200), E_OK);
-    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("bin"), out, sizeof out, &n), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("bin"), (ports_room_t){out, sizeof out}, &n), E_OK);
     CHECK_EQ_U64(t, n, 300);
     CHECK_EQ_MEM(t, out, n, in, sizeof in);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("bin"), in, 0, 0600), E_OK);
-    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("bin"), out, sizeof out, &n), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("bin"), (ports_bytes_t){in, 0}, 0600), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("bin"), (ports_room_t){out, sizeof out}, &n), E_OK);
     CHECK_EQ_U64(t, n, 0);
 }
 
@@ -281,7 +281,7 @@ static void t_caller_buffer_not_retained(ctest_t *t) {
     char buf[8];
     CHECK(t, rig(NF, CAP));
     memcpy(buf, "abcdefgh", 8);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("r"), buf, 8, 0644), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("r"), (ports_bytes_t){buf, 8}, 0644), E_OK);
     CHECK_EQ_I64(t, g_k.ops->append_sync(g_k.ctx, S("a"), buf, 4), E_OK);
     memset(buf, 'Z', sizeof buf);
     want(t, "r", "abcdefgh");
@@ -291,17 +291,17 @@ static void t_caller_buffer_not_retained(ctest_t *t) {
 static void t_modes(ctest_t *t) {
     uint16_t m = 0x4444;
     CHECK(t, rig(NF, CAP));
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), "x", 1, 0644), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), (ports_bytes_t){"x", 1}, 0644), E_OK);
     CHECK_EQ_U64(t, modeof("a"), 0644);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), "y", 1, 0100755), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), (ports_bytes_t){"y", 1}, 0100755), E_OK);
     CHECK_EQ_U64(t, modeof("a"), 0755);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("b"), "y", 1, 07777), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("b"), (ports_bytes_t){"y", 1}, 07777), E_OK);
     CHECK_EQ_U64(t, modeof("b"), 0777);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("c"), "y", 1, 0), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("c"), (ports_bytes_t){"y", 1}, 0), E_OK);
     CHECK_EQ_U64(t, modeof("c"), 0);
     CHECK_EQ_I64(t, app("d", "x"), E_OK);
     CHECK_EQ_U64(t, modeof("d"), 0600);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("e"), "x", 1, 0640), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("e"), (ports_bytes_t){"x", 1}, 0640), E_OK);
     CHECK_EQ_I64(t, app("e", "more"), E_OK);
     CHECK_EQ_U64(t, modeof("e"), 0640);
     CHECK_EQ_I64(t, app("a", "tail"), E_OK);

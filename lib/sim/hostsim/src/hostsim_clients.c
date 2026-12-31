@@ -63,6 +63,10 @@ bool hostsim_client_pages(hostsim *sim, uint32_t client) {
     return hostsim_client_calls(sim, client, HOSTSIM_PAGES_HANDLE);
 }
 
+bool hostsim_client_line(hostsim *sim, uint32_t client) {
+    return hostsim_client_calls(sim, client, HOSTSIM_LINE_HANDLE);
+}
+
 bool hostsim_client_end(hostsim *sim, uint32_t client, uint64_t at_ms) {
     hostsim_client *found = client_at(sim, client);
     if (found == NULL) return false;

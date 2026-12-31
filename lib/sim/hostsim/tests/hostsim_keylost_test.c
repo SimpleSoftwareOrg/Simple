@@ -76,7 +76,7 @@ static bool credentials_are(const char *lines) {
     int wrote = snprintf(text, sizeof text, "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\n%s", (int)issuer.len, issuer.ptr,
                          (int)audience.len, audience.ptr, with_old_key(lines));
     if (wrote <= 0 || (size_t)wrote >= sizeof text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), text, strlen(text), 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){text, strlen(text)}, 0600) == PORTS_KFS_OK;
 }
 
 static bool again(const char *lines) {

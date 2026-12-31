@@ -294,6 +294,8 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return direct_without_scratch ? NULL : scratch;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 void books_direct_run(const money_answered_cash_books *answered, const books_direct *given, books_book *book) {
     const ev_view_read reads[SHARED_COUNT] = {
         {.state = given->without_ledger ? NULL : &ledger_seed, .bytes = sizeof ledger_seed},
@@ -301,7 +303,7 @@ void books_direct_run(const money_answered_cash_books *answered, const books_dir
         {.state = given->without_venue ? NULL : &venue_seed, .bytes = sizeof venue_seed}};
     ev_view view = {.tail = (const unsigned char *)given->tail, .tail_bytes = given->tail_bytes, .reads = reads,
                     .read_count = SHARED_COUNT};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = book};
     ev_head head = {.len = MONEY_ANSWERED_BOOKS_BYTES + given->tail_bytes, .kind = MONEY_ANSWERED_CASH_BOOKS, .seq = 1,
                     .time_us = 1};
     memset(book, 0, sizeof *book);

@@ -15,10 +15,10 @@ rawfile_rc rawfile_begin_copy(ports_kfs_t files, core_str_t name, const unsigned
     ports_kfs_err_t err;
     if (files.ops == NULL || !rawfile_name_fits(name) || header == NULL || count != RAWFILE_HEADER_BYTES) return RAWFILE_ARG;
     if (!rawfile_header_check(header, &group_max, &value)) return RAWFILE_DAMAGED;
-    err = files.ops->read_all(files.ctx, name, NULL, 0, &size);
+    err = files.ops->read_all(files.ctx, name, (ports_room_t){NULL, 0}, &size);
     if (err == PORTS_KFS_OK || err == PORTS_KFS_E_TOO_BIG) return RAWFILE_ARG;
     if (err != PORTS_KFS_E_NOT_FOUND) return rawfile_rc_of(err);
-    return rawfile_rc_of(files.ops->replace(files.ctx, name, header, RAWFILE_HEADER_BYTES, RAWFILE_FILE_MODE));
+    return rawfile_rc_of(files.ops->replace(files.ctx, name, (ports_bytes_t){header, RAWFILE_HEADER_BYTES}, RAWFILE_FILE_MODE));
 }
 
 static rawfile_rc take_checks(const rawfile *file, const unsigned char *bytes) {

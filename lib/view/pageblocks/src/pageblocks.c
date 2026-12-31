@@ -56,7 +56,7 @@ static bool blocks_ask_whole(const pageblocks_ask *ask) {
 }
 
 static bool blocks_asks_whole(const pageblocks_asks *asks) {
-    if (asks == NULL || asks->plan == NULL || asks->read == NULL || asks->now == NULL) return false;
+    if (asks == NULL || asks->ops == NULL || asks->ops->plan == NULL || asks->ops->read == NULL || asks->ops->now == NULL) return false;
     return blocks_rules_whole(asks->rules);
 }
 

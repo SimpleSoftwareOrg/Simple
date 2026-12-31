@@ -170,13 +170,15 @@ void vb_direct_time(int64_t now_utc) {
     direct_timed = true;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 const vb_direct_run *vb_direct(const staff_answered_shifts *answered, const char *tail, uint32_t tail_bytes, bool with_scratch) {
     vb_direct_run *run = &direct_state;
     ev_view_read reads[] = {{.state = vb_roster(), .bytes = sizeof(shifts_roster)},
                             {.state = vb_calendar(), .bytes = sizeof(venue_calendar_calendar)},
                             {.state = vb_people(), .bytes = sizeof(venue_people_people)}};
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = 3};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = run};
     ev_head head = {.len = STAFF_ANSWERED_SHIFTS_BYTES + tail_bytes, .kind = STAFF_ANSWERED_SHIFTS, .seq = 1,
                     .time_us = (direct_timed ? direct_now : scene_now()) * 1000000};
     memset(run, 0, sizeof *run);

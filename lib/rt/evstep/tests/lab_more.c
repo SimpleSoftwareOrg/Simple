@@ -117,9 +117,11 @@ static void first_scratch(const first_call *call) {
 }
 
 static void first_write_input(const first_call *call) {
-    unsigned char *bytes = (unsigned char *)(uintptr_t)lab_remembered.input_payload;
+    unsigned char *bytes;
     (void)call;
-    if (lab_remembered.cheats && bytes != NULL) bytes[offsetof(probe_go, arg)] ^= 1;
+    if (!lab_remembered.cheats || lab_remembered.input_payload == NULL) return;
+    bytes = lab_writable(lab_remembered.input_payload);
+    if (bytes != NULL) bytes[offsetof(probe_go, arg)] ^= 1;
 }
 
 static void first_write_pending(const first_call *call) {

@@ -126,8 +126,11 @@ static bool stream_busy(const void *self) {
     return false;
 }
 
+static const drv_ops uistream_ops = {.take = stream_take, .idle_ms = stream_idle,
+                                     .turn = stream_turn, .busy = stream_busy};
+
 drv uistream_driver(uistream *stream) {
-    return (drv){.self = stream, .take = stream_take, .idle_ms = stream_idle, .turn = stream_turn, .busy = stream_busy};
+    return (drv){.self = stream, .ops = &uistream_ops};
 }
 
 const drv_inlet *uistream_inlet(const uistream *stream) {

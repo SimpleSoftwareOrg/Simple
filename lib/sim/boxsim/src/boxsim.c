@@ -62,7 +62,7 @@ static void finish(boxsim *boxes, boxsim_box *box, boxsim_cause cause) {
                             .cpu_ms = box->cpu_used / BOXSIM_WORK_UNITS,
                             .memory_bytes = box->memory_peak};
     box->state = BOXSIM_GONE;
-    boxes->hooks.ended(boxes->hooks.ctx, box->name, &end);
+    boxes->hooks.ops->ended(boxes->hooks.ctx, box->name, &end);
 }
 
 static bool begin(boxsim *boxes, boxsim_box *box) {
@@ -70,7 +70,7 @@ static bool begin(boxsim *boxes, boxsim_box *box) {
     if (box->due_ms > boxes->now_ms) {
         return false;
     }
-    if (!boxes->hooks.started(boxes->hooks.ctx, box->name) || box->state != BOXSIM_STARTING) {
+    if (!boxes->hooks.ops->started(boxes->hooks.ctx, box->name) || box->state != BOXSIM_STARTING) {
         box->state = BOXSIM_GONE;
         return false;
     }

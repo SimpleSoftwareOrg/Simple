@@ -78,12 +78,17 @@ static const ev_fold *mbridge_test_window_fold_row(uint16_t kind) {
     return NULL;
 }
 
+static const ev_out_ops mbridge_test_window_out_ops = {
+    .reserve = mbridge_test_window_reserve,
+    .commit = mbridge_test_window_commit,
+    .scratch = mbridge_test_window_scratch,
+};
+
 static void mbridge_test_window_call(const ev_handler *handler, const void *payload, uint32_t len) {
     ev_head head = {.len = len, .kind = handler->kind, .time_us = 123456789};
     ev_view_read read = {.state = &mbridge_test_window_state, .bytes = sizeof mbridge_test_window_state};
     ev_view view = {.reads = &read, .read_count = 1U};
-    ev_out out = {.reserve = mbridge_test_window_reserve, .commit = mbridge_test_window_commit,
-                  .scratch = mbridge_test_window_scratch, .host = &mbridge_test_window_out};
+    ev_out out = {.ops = &mbridge_test_window_out_ops, .host = &mbridge_test_window_out};
     memset(&mbridge_test_window_out, 0, sizeof mbridge_test_window_out);
     handler->handle(&view, &head, payload, &out);
 }

@@ -235,7 +235,7 @@ static void t_a_group_without_its_end_is_not_read(ctest_t *test) {
     CHECK(test, noted(&good));
     offset = judgetoy_judge.offset;
     files = hostsim_files(&judgetoy_sim, HOSTSIM_PLACE_DATA);
-    CHECK_EQ_I64(test, files.ops->read_at(files.ctx, name, RAWFILE_HEADER_BYTES, bytes, sizeof bytes, &held),
+    CHECK_EQ_I64(test, files.ops->read_at(files.ctx, name, (ports_kfs_window_t){RAWFILE_HEADER_BYTES, bytes, sizeof bytes}, &held),
                  PORTS_KFS_OK);
     CHECK(test, rawfile_parse(bytes, held & UINT32_MAX, RAWFILE_HEADER_BYTES, &record));
     CHECK_EQ_I64(test, files.ops->append_sync(files.ctx, name, bytes, record.size), PORTS_KFS_OK);

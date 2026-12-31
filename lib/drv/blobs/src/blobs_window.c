@@ -22,7 +22,7 @@ const unsigned char *blobs_window(void *context, const unsigned char *hash, uint
     if (store == NULL || hash == NULL || bytes == NULL || !store->ready) return NULL;
     files = store->config.files;
     window = next_window(store->config.windows);
-    if (files.ops->read_all(files.ctx, blobs_final_name(&name, hash), window, BLOBS_BYTES_MAX, &got) != PORTS_KFS_OK) return NULL;
+    if (files.ops->read_all(files.ctx, blobs_final_name(&name, hash), (ports_room_t){window, BLOBS_BYTES_MAX}, &got) != PORTS_KFS_OK) return NULL;
     if (got > BLOBS_BYTES_MAX || !blobs_hash(window, core_at_most_u32(got, BLOBS_BYTES_MAX), digest)) return NULL;
     if (memcmp(digest, hash, IO_HASH_BYTES) != 0) return NULL;
     *bytes = core_at_most_u32(got, BLOBS_BYTES_MAX);

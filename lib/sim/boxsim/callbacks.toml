@@ -1,0 +1,5 @@
+[module."//lib/sim/boxsim:boxsim"]
+callbacks = [
+    "boxsim_hooks_ops.ended",
+    "boxsim_hooks_ops.started",
+]

@@ -128,8 +128,10 @@ static https_outcome exchange(nastyserve *serve, const nastyserve_asked *asked) 
 }
 
 static bool is_known(const nastyserve *serve, uint32_t index, const https_wire *wire) {
+    const nastyserve_fake *fake;
     if (index == serve->config.fake_count) return false;
-    return serve->config.fakes[index].knows(serve->config.fakes[index].context, wire);
+    fake = &serve->config.fakes[index];
+    return fake->knows(fake->context, wire);
 }
 
 https_outcome nastyserve_serve(void *context, const https_exchange *call, https_reply *reply) {

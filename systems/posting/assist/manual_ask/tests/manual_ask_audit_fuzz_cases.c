@@ -175,6 +175,12 @@ static void manual_ask_audit_fuzz_direct_invoke(uint8_t mode, const ev_view *vie
     }
 }
 
+static const ev_out_ops manual_ask_audit_fuzz_direct_out_ops = {
+    .reserve = manual_ask_audit_fuzz_direct_reserve,
+    .commit = manual_ask_audit_fuzz_direct_commit,
+    .scratch = manual_ask_audit_fuzz_direct_scratch,
+};
+
 void manual_ask_audit_fuzz_cases_run_direct(const uint8_t *data) {
     uint8_t mode = data[14] % 24u;
     call_request req = manual_ask_audit_fuzz_direct_request(8u);
@@ -182,9 +188,7 @@ void manual_ask_audit_fuzz_cases_run_direct(const uint8_t *data) {
     uint32_t tail_bytes = 2u;
     ev_head head = {.kind = ASSIST_CALL_ASKED, .len = 32u,
                     .time_us = (int64_t)MANUAL_ASK_BENCH_START_UTC * 1000000};
-    ev_out out = {.reserve = manual_ask_audit_fuzz_direct_reserve,
-                  .commit = manual_ask_audit_fuzz_direct_commit,
-                  .scratch = manual_ask_audit_fuzz_direct_scratch, .host = NULL};
+    ev_out out = {.ops = &manual_ask_audit_fuzz_direct_out_ops, .host = NULL};
     ev_view view;
     manual_ask_audit_fuzz_direct_reset_flags();
     manual_ask_audit_fuzz_direct_adjust(mode, &req);

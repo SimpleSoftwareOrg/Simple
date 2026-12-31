@@ -145,15 +145,15 @@ static bool club_inbox_hooks_test_answer_has(const porter_client *client, const 
 
 static bool club_inbox_hooks_test_read_log(unsigned char *buffer, size_t capacity, size_t *length) {
     ports_kfs_t files = hostsim_files(&club_sim_host, HOSTSIM_PLACE_DATA);
-    return files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), buffer, capacity, length) == PORTS_KFS_OK;
+    return files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), (ports_room_t){buffer, capacity}, length) == PORTS_KFS_OK;
 }
 
 static uint32_t club_inbox_hooks_test_blob_count(void) {
     ports_kfs_t files = hostsim_files(&club_sim_host, HOSTSIM_PLACE_BLOBS);
     uint32_t count = 0;
     bool more = false;
-    if (files.ops->list(files.ctx, (core_str_t){NULL, 0}, club_inbox_hooks_test_dirents,
-                        CLUB_INBOX_HOOKS_TEST_BLOBS_VISIBLE, &count, &more) != PORTS_KFS_OK) {
+    if (files.ops->list(files.ctx, (core_str_t){NULL, 0},
+            (ports_kfs_page_t){club_inbox_hooks_test_dirents, CLUB_INBOX_HOOKS_TEST_BLOBS_VISIBLE, &count, &more}) != PORTS_KFS_OK) {
         return UINT32_MAX;
     }
     return more ? CLUB_INBOX_HOOKS_TEST_BLOBS_VISIBLE : count;

@@ -132,7 +132,7 @@ static void finish_stream(blobs *store, blobs_stream *slot) {
     size_t got = 0;
     uint32_t bytes = 0;
     ports_kfs_t files = store->config.files;
-    bool kept = files.ops->read_all(files.ctx, staging_name(&name, slot), store->work, BLOBS_BYTES_MAX, &got) == PORTS_KFS_OK;
+    bool kept = files.ops->read_all(files.ctx, staging_name(&name, slot), (ports_room_t){store->work, BLOBS_BYTES_MAX}, &got) == PORTS_KFS_OK;
     kept = kept && got == slot->received && core_narrow_u32(got, &bytes) && blobs_hash(store->work, bytes, digest);
     if (!kept || !blobs_keep(store, store->work, bytes, digest)) {
         blobs_end_stream(store, slot, IO_STORED_DISK);

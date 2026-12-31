@@ -35,8 +35,8 @@ static void entries_pair(const diff_pair *pair, entries_match *match) {
     for (uint32_t index = 0; index < after; index++) {
         for (uint32_t place = 0; place < before && match->after[index] == 0; place++) {
             if (match->before[place] != 0 || !core_str_eq(entries_name(pair->after, index), entries_name(pair->before, place))) continue;
-            match->after[index] = (place + 1) & UINT8_MAX;
-            match->before[place] = (index + 1) & UINT8_MAX;
+            match->after[index] = core_at_most_u8(place + 1, SCREENDIFF_ENTRIES);
+            match->before[place] = core_at_most_u8(index + 1, SCREENDIFF_ENTRIES);
         }
     }
 }
@@ -54,7 +54,7 @@ static void entries_order(entries_match *match) {
     uint8_t lengths[SCREENDIFF_ENTRIES] = {0};
     for (uint32_t index = SCREENDIFF_ENTRIES; index > 0; index--) {
         uint32_t next = entries_longest(match, lengths, index, match->after[index - 1]);
-        lengths[index - 1] = (next == SCREENDIFF_ENTRIES ? 1U : lengths[next] + 1U) & UINT8_MAX;
+        lengths[index - 1] = core_at_most_u8(next == SCREENDIFF_ENTRIES ? 1U : lengths[next] + 1U, SCREENDIFF_ENTRIES);
     }
     uint32_t next = entries_longest(match, lengths, 0, 0);
     while (next < SCREENDIFF_ENTRIES) {

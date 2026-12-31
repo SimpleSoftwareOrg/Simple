@@ -1,0 +1,4 @@
+[module."//systems/trade/recipes/recipes_keep:kit"]
+callbacks = [
+    "ev_fold.fold",
+]

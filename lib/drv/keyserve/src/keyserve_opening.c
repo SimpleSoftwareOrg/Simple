@@ -33,7 +33,7 @@ static keyserve_step keyserve_compare(keyserve *driver, uint32_t number) {
     const keyserve_asks *asks = &driver->config.asks;
     keybook_fact facts;
     secrets_key_rc looked = secrets_key_facts(driver->config.store, number, &facts);
-    uint64_t known = driver->opening.missing_told ? 0 : asks->known(asks->context, number);
+    uint64_t known = driver->opening.missing_told ? 0 : asks->ops->known(asks->context, number);
     bool stored = looked == SECRETS_KEY_OK;
     if (looked != SECRETS_KEY_OK && looked != SECRETS_KEY_E_ABSENT) {
         keyserve_say(driver, 0, true, "no key was compared: the key store cannot be read");
@@ -47,7 +47,7 @@ static keyserve_step keyserve_compare(keyserve *driver, uint32_t number) {
 
 static bool keyserve_page_known(const keyserve *driver) {
     const keyserve_asks *asks = &driver->config.asks;
-    return core_str_eq(asks->page(asks->context), (core_str_t){.ptr = driver->address, .len = driver->address_len});
+    return core_str_eq(asks->ops->page(asks->context), (core_str_t){.ptr = driver->address, .len = driver->address_len});
 }
 
 static void keyserve_keys_step(keyserve *driver) {

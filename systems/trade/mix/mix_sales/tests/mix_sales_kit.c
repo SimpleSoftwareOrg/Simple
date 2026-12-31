@@ -20,7 +20,8 @@ void kit_fold_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t tim
     const ev_selector *selector = &mix_sales_module.selectors[0];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = time_us};
     for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) selector->folds[index].fold(&kit_state, &head, payload);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind == kind) fold->fold(&kit_state, &head, payload);
     }
 }
 

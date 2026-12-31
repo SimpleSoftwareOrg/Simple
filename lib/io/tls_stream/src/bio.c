@@ -53,7 +53,7 @@ static bool send_wait_or_fail(tls_obj_t *o, long n)
     return true;
 }
 
-int tls_bio_send(void *ctx, const unsigned char *buf, size_t len)
+static int bio_send(void *ctx, const unsigned char *buf, size_t len)
 {
     tls_obj_t *o = ctx;
     for (;;) {
@@ -84,7 +84,7 @@ static bool recv_wait_or_fail(tls_obj_t *o, long n)
     return true;
 }
 
-int tls_bio_recv(void *ctx, unsigned char *buf, size_t len)
+static int bio_recv(void *ctx, unsigned char *buf, size_t len)
 {
     tls_obj_t *o = ctx;
     for (;;) {
@@ -104,6 +104,11 @@ int tls_bio_recv(void *ctx, unsigned char *buf, size_t len)
             return MBEDTLS_ERR_NET_RECV_FAILED;
         }
     }
+}
+
+void tls_bio_bind(tls_obj_t *o)
+{
+    mbedtls_ssl_set_bio(&o->ssl, o, bio_send, bio_recv, NULL);
 }
 
 ports_stream_err_t tls_transport_connect(tls_obj_t *o, core_str_t host, uint16_t port)

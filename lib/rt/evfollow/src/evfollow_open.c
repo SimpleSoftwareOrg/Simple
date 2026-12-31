@@ -15,6 +15,7 @@ static bool name_fits(core_str_t name) {
 static evfollow_rc open_checks(const evfollow_args *args) {
     rawfile_cursor probe;
     if (args->files.ops == NULL || !name_fits(args->name)) return EVFOLLOW_ARG;
+    if (args->from != NULL && args->after != 0) return EVFOLLOW_ARG;
     if (args->buffer_bytes < EVFOLLOW_MIN_BUFFER_BYTES) return EVFOLLOW_ARG;
     if (!rawfile_cursor_init(&probe, args->buffer, args->buffer_bytes, 0)) return EVFOLLOW_ARG;
     return EVFOLLOW_OK;
@@ -69,13 +70,18 @@ static void init_follower(evfollow *follower, const evfollow_args *args, uint32_
     follower->window_bytes = 0;
 }
 
+static evfollow_rc open_place(evfollow *follower, const evfollow_args *args, uint64_t file_size) {
+    if (args->from != NULL) return evfollow_check_place(follower, args->from, file_size, EVFOLLOW_PLACE);
+    if (args->after == 0) return EVFOLLOW_OK;
+    follower->place.offset = args->after;
+    return evfollow_find_place(follower, &follower->place, file_size, EVFOLLOW_PLACE);
+}
+
 static evfollow_rc open_finish(evfollow *follower, const evfollow_args *args, uint64_t file_size) {
-    if (args->from != NULL) {
-        evfollow_rc result = evfollow_check_place(follower, args->from, file_size, EVFOLLOW_PLACE);
-        if (result != EVFOLLOW_OK) {
-            follower->file.open = false;
-            return result;
-        }
+    const evfollow_rc result = open_place(follower, args, file_size);
+    if (result != EVFOLLOW_OK) {
+        follower->file.open = false;
+        return result;
     }
     follower->file.synced_end = follower->place.offset;
     follower->file.next_group = follower->place.group == UINT64_MAX ? UINT64_MAX : follower->place.group + 1u;

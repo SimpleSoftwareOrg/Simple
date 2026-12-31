@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/mod/call/src/call_glue.h"
 #include "lib/mod/call/tests/call_bench.h"
 #include "lib/sim/testfit/testfit.h"
 
@@ -176,15 +177,16 @@ static void direct_commit(ev_out *out) {
     held->commits++;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit};
+
 void call_bench_run_direct(const call_bench_scene *scene, uint16_t number, const call_request *request,
                            call_bench_book *book) {
     call_starts own = {.value = scene->own_starts};
     ev_view_read read = {.state = &own, .bytes = scene->starts_part ? sizeof own : sizeof own + 1u};
     ev_view view = {.reads = &read, .read_count = 1, .tail = scene->tail, .tail_bytes = scene->tail_bytes,
                     .system = scene->system, .base = testfit_signed_u16(scene->scope * EV_SCOPE_KINDS + scene->base_shift)};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book};
-    unsigned char payload[CALL_REQUEST_BYTES];
+    ev_out out = {.ops = &direct_out_ops, .host = book};
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = 0, .seq = 1, .time_us = 1};
-    memcpy(payload, request, sizeof payload);
-    call_bench_module(number)->handlers[0].handle(&view, &head, payload, &out);
+    if (call_bench_module(number) == NULL) return;
+    call_on_request(&view, &head, request, &out);
 }

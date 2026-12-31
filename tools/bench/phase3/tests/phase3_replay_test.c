@@ -85,7 +85,7 @@ static size_t bytes_at(uint64_t offset) {
     ports_kfs_t port = simfs_port(&room.files);
     char byte = 0;
     size_t read = 0;
-    if (port.ops->read_at(port.ctx, phase3_file_name(), offset, &byte, 1, &read) != PORTS_KFS_OK) {
+    if (port.ops->read_at(port.ctx, phase3_file_name(), (ports_kfs_window_t){offset, &byte, 1}, &read) != PORTS_KFS_OK) {
         return SIZE_MAX;
     }
     return read;

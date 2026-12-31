@@ -112,12 +112,18 @@ static void die_here(void) {
     exit_die_at(1);
 }
 
-static void die_in_redelivery(const evhost_delivery *delivery) {
-    (void)delivery;
+void exit_reopen_before_delivery(void) {
     if (!exit_outlet.opening || exit_outlet.dead) return;
     death.seen++;
     if (death.seen == death.point) die_here();
 }
+
+static void die_in_redelivery(const evhost_delivery *delivery) {
+    (void)delivery;
+    exit_reopen_before_delivery();
+}
+
+static const exit_driver_hook die_in_redelivery_hook = {die_in_redelivery};
 
 uint32_t exit_redelivery_points(uint64_t first) {
     exit_twice_first(first);
@@ -127,10 +133,10 @@ uint32_t exit_redelivery_points(uint64_t first) {
 
 static void middle_dies_in_redelivery(uint32_t point, exit_die_mode mode, exit_reopen_findings *found) {
     death = (death_plan){.point = point, .seen = 0, .fsyncs = 0};
-    if (mode == EXIT_DIE_BEFORE_DELIVERY) exit_outlet.before = die_in_redelivery;
-    if (mode == EXIT_DIE_AFTER_PUSH) exit_outlet.inside = die_in_redelivery;
+    if (mode == EXIT_DIE_BEFORE_DELIVERY) exit_outlet.die_before = true;
+    if (mode == EXIT_DIE_AFTER_PUSH) exit_outlet.inside = &die_in_redelivery_hook;
     exit_middle_process(&found->middle);
-    exit_outlet.before = NULL;
+    exit_outlet.die_before = false;
     exit_outlet.inside = NULL;
     found->middle_pushed = exit_outlet.stand_in_count;
     found->second_fired = exit_simfs_dead();

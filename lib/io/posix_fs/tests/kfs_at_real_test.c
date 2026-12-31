@@ -23,7 +23,7 @@ static core_str_t nm(const char *s) { return (core_str_t){s, strlen(s)}; }
 
 static ports_kfs_err_t rep(const char *name, const void *p, size_t n) {
     ports_kfs_t k = posix_fs_port(&g_fs);
-    return k.ops->replace(k.ctx, nm(name), p, n, 0640u);
+    return k.ops->replace(k.ctx, nm(name), (ports_bytes_t){p, n}, 0640u);
 }
 
 static ports_kfs_err_t app(const char *name, const void *p, size_t n) {
@@ -33,7 +33,7 @@ static ports_kfs_err_t app(const char *name, const void *p, size_t n) {
 
 static ports_kfs_err_t rd(const char *name, size_t *n) {
     ports_kfs_t k = posix_fs_port(&g_fs);
-    return k.ops->read_all(k.ctx, nm(name), g_got, sizeof g_got, n);
+    return k.ops->read_all(k.ctx, nm(name), (ports_room_t){g_got, sizeof g_got}, n);
 }
 
 static ports_kfs_err_t tr(const char *name, uint64_t size) {
@@ -46,7 +46,7 @@ static ports_kfs_err_t at(const char *name, uint64_t off, size_t cap, size_t *n)
     ports_kfs_t k = posix_fs_port(&g_fs);
     memset(g_got, SENT, sizeof g_got);
     *n = 99u;
-    return k.ops->read_at(k.ctx, nm(name), off, g_got, cap, n);
+    return k.ops->read_at(k.ctx, nm(name), (ports_kfs_window_t){off, g_got, cap}, n);
 }
 
 static void begin(ctest_t *t) {
@@ -121,20 +121,20 @@ static void t_real_cap_zero_and_empty_file(ctest_t *t) {
     k = posix_fs_port(&g_fs);
     CHECK_EQ_I64(t, rep("k", g_src, 10), PORTS_KFS_OK);
     CHECK_EQ_I64(t, rep("e", "", 0), PORTS_KFS_OK);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), 0, NULL, 0, &n), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), (ports_kfs_window_t){0, NULL, 0}, &n), PORTS_KFS_OK);
     CHECK_EQ_U64(t, n, 0);
     n = 99u;
     memset(g_got, SENT, sizeof g_got);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), 3, g_got, 0, &n), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), (ports_kfs_window_t){3, g_got, 0}, &n), PORTS_KFS_OK);
     CHECK_EQ_U64(t, n, 0);
     CHECK_EQ_U64(t, g_got[0], SENT);
     n = 99u;
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), 500, NULL, 0, &n), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), (ports_kfs_window_t){500, NULL, 0}, &n), PORTS_KFS_OK);
     CHECK_EQ_U64(t, n, 0);
     n = 99u;
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("nope"), 0, NULL, 0, &n), PORTS_KFS_E_NOT_FOUND); /* still checks */
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("nope"), (ports_kfs_window_t){0, NULL, 0}, &n), PORTS_KFS_E_NOT_FOUND); /* still checks */
     CHECK_EQ_U64(t, n, 99u);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("a/b"), 0, NULL, 0, &n), PORTS_KFS_E_NAME);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("a/b"), (ports_kfs_window_t){0, NULL, 0}, &n), PORTS_KFS_E_NAME);
     window(t, "k", (win_req_t){0, 4, 4});
     window(t, "e", (win_req_t){0, 4, 0});
     window(t, "e", (win_req_t){7, 4, 0});
@@ -193,10 +193,10 @@ static void t_real_tail_window_of_a_file_over_1_mib(ctest_t *t) {
 static void check_read_at_bad_args(ctest_t *t, ports_kfs_t k) {
     size_t n = 99u;
     memset(g_got, SENT, sizeof g_got);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), 0, g_got, 4, NULL), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), 0, NULL, 4, &n), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), 50, NULL, 4, &n), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, k.ops->read_at(NULL, nm("k"), 0, g_got, 4, &n), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), (ports_kfs_window_t){0, g_got, 4}, NULL), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), (ports_kfs_window_t){0, NULL, 4}, &n), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm("k"), (ports_kfs_window_t){50, NULL, 4}, &n), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, k.ops->read_at(NULL, nm("k"), (ports_kfs_window_t){0, g_got, 4}, &n), PORTS_KFS_E_ARG);
     CHECK_EQ_U64(t, n, 99u);
     CHECK_EQ_U64(t, g_got[0], SENT);
 }

@@ -13,7 +13,7 @@ static void check_good_name_whole(ctest_t *test) {
     ports_kfs_t docs = simfs_port(&blobcopy_kit_world.sides[BLOBCOPY_KIT_COPY].disks[BLOBCOPY_KIT_DOCS]);
     ports_kfs_err_t said;
     blobcopy_kit_hex(hex, death_digest);
-    said = docs.ops->read_all(docs.ctx, core_str_from_cstr(hex), NULL, 0u, &size);
+    said = docs.ops->read_all(docs.ctx, core_str_from_cstr(hex), (ports_room_t){NULL, 0u}, &size);
     CHECK(test, said == PORTS_KFS_E_NOT_FOUND || (said == PORTS_KFS_E_TOO_BIG && size == 100000u));
 }
 

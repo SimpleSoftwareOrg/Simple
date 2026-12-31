@@ -73,12 +73,14 @@ static void two_projects(void) {
     add(SECOND, "Kettle");
 }
 
+static const ev_out_ops keep_out_ops = {.reserve = keep, .commit = done, .scratch = scratch_of};
+
 static void call_as(uint8_t caller, uint16_t tool, const char *arguments) {
     ev_view_read read = {.state = &book, .bytes = sizeof book};
     uint32_t bytes = strlen(arguments) & UINT32_MAX;
     ev_view view = {.reads = &read, .read_count = 1, .tail = (const unsigned char *)arguments, .tail_bytes = bytes};
     ev_head head = {.seq = SEQ};
-    ev_out out = {.reserve = keep, .commit = done, .scratch = scratch_of};
+    ev_out out = {.ops = &keep_out_ops};
     call_request event = {.ticket = {.conn = CONN, .person = PERSON, .tool = tool, .caller = caller}, .args_bytes = bytes};
     count = 0;
     projects_hold_on_call_asked(&view, &head, &event, &out);

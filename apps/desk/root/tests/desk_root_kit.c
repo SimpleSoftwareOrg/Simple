@@ -23,7 +23,7 @@ static simfs_t *desk_kit_place_fs(desk_root_kit *kit, uint8_t place) {
     return NULL;
 }
 
-static bool desk_kit_open_place(void *context, uint8_t place, core_str_t path, ports_kfs_t *out_files) {
+bool desk_kit_open_place(void *context, uint8_t place, core_str_t path, ports_kfs_t *out_files) {
     desk_root_kit *kit = context;
     simfs_t *sim;
     (void)path;
@@ -36,7 +36,7 @@ static bool desk_kit_open_place(void *context, uint8_t place, core_str_t path, p
     return true;
 }
 
-static void desk_kit_close_places(void *context) {
+void desk_kit_close_places(void *context) {
     (void)context;
 }
 
@@ -46,7 +46,7 @@ static void desk_kit_say(void *context, bool error, core_str_t line) {
     (void)line;
 }
 
-static bool desk_kit_stopping(void *context) {
+bool desk_kit_stopping(void *context) {
     (void)context;
     return true;
 }
@@ -120,14 +120,16 @@ static void desk_kit_init_settings(desk_root_kit *kit) {
     kit->settings.verifier_timeout_s = 3u;
 }
 
+static const desk_root_world_ops desk_kit_world_ops = {.open_place = desk_kit_open_place, .close_places = desk_kit_close_places,
+                                                       .say = desk_kit_say, .stopping = desk_kit_stopping};
+
+static const https_transport_ops desk_kit_transport_ops = {.exchange = desk_kit_https_exchange};
+
 static void desk_kit_bind_world(desk_root_kit *kit) {
     kit->world = (desk_root_world){
         .context = kit,
-        .open_place = desk_kit_open_place,
-        .close_places = desk_kit_close_places,
+        .ops = &desk_kit_world_ops,
         .shots_reader = simforeign_port(&kit->shots_folder),
-        .say = desk_kit_say,
-        .stopping = desk_kit_stopping,
         .lock = {.ops = &desk_kit_lock_ops, .ctx = kit},
         .lock_key = core_str_from_cstr("events.raw.lock"),
         .mono = simclock_port(&kit->clock),
@@ -136,7 +138,7 @@ static void desk_kit_bind_world(desk_root_kit *kit) {
         .qmp = {.ops = &desk_kit_qmp_ops, .context = kit},
         .console_stat = {.ops = &desk_kit_stat_ops, .context = kit},
         .ctl_stat = {.ops = &desk_kit_ctl_stat_ops, .context = kit},
-        .transport = {.context = kit, .exchange = desk_kit_https_exchange},
+        .transport = {.context = kit, .ops = &desk_kit_transport_ops},
         .sink = {.context = kit, .say = desk_kit_say},
     };
 }
@@ -176,8 +178,7 @@ void desk_kit_reset(desk_root_kit *kit, int64_t wall_utc_sec) {
 
 bool desk_kit_write_creds(desk_root_kit *kit, const char *text) {
     ports_kfs_t creds = simfs_port(&kit->creds_fs);
-    return creds.ops->replace(creds.ctx, core_str_from_cstr("desk.creds"),
-                              text, strlen(text), 0400u) == PORTS_KFS_OK;
+    return creds.ops->replace(creds.ctx, core_str_from_cstr("desk.creds"), (ports_bytes_t){text, strlen(text)}, 0400u) == PORTS_KFS_OK;
 }
 
 bool desk_kit_start(desk_root_kit *kit) {
@@ -436,7 +437,7 @@ uint32_t desk_kit_count_blobs(desk_root_kit *kit) {
     ports_kfs_t blobs = simfs_port(&kit->blob_fs);
     uint32_t count = 0u;
     bool more = false;
-    if (blobs.ops->list(blobs.ctx, core_str_from_cstr(""), desk_kit_blob_entries, 64u, &count, &more) != PORTS_KFS_OK) {
+    if (blobs.ops->list(blobs.ctx, core_str_from_cstr(""), (ports_kfs_page_t){desk_kit_blob_entries, 64u, &count, &more}) != PORTS_KFS_OK) {
         return 0u;
     }
     return count;
@@ -446,7 +447,7 @@ uint32_t desk_kit_count_media(desk_root_kit *kit) {
     ports_kfs_t media = simfs_port(&kit->media_fs);
     uint32_t count = 0u;
     bool more = false;
-    if (media.ops->list(media.ctx, core_str_from_cstr(""), desk_kit_blob_entries, 64u, &count, &more) != PORTS_KFS_OK) {
+    if (media.ops->list(media.ctx, core_str_from_cstr(""), (ports_kfs_page_t){desk_kit_blob_entries, 64u, &count, &more}) != PORTS_KFS_OK) {
         return 0u;
     }
     return count;

@@ -184,7 +184,7 @@ void measureprint_kit_flip(uint64_t place) {
     kit_require(simfs_read_all(&kit_files, core_str_from_cstr(kit_name), &read) == PORTS_KFS_OK);
     kit_require(place < size);
     kit_bytes[place] ^= 1u;
-    kit_require(port.ops->replace(port.ctx, core_str_from_cstr(kit_name), kit_bytes, size, RAWFILE_FILE_MODE) == PORTS_KFS_OK);
+    kit_require(port.ops->replace(port.ctx, core_str_from_cstr(kit_name), (ports_bytes_t){kit_bytes, size}, RAWFILE_FILE_MODE) == PORTS_KFS_OK);
 }
 
 void measureprint_kit_refuse(uint32_t write) {

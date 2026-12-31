@@ -23,7 +23,7 @@ static unsigned char g_got[BIG];
 
 static ports_kfs_err_t rep(const char *name, const void *p, size_t n, uint16_t mode) {
     ports_kfs_t k = posix_fs_port(&g_fs);
-    return k.ops->replace(k.ctx, (core_str_t){name, strlen(name)}, p, n, mode);
+    return k.ops->replace(k.ctx, (core_str_t){name, strlen(name)}, (ports_bytes_t){p, n}, mode);
 }
 
 static ports_kfs_err_t app(const char *name, const void *p, size_t n) {
@@ -33,7 +33,7 @@ static ports_kfs_err_t app(const char *name, const void *p, size_t n) {
 
 static ports_kfs_err_t rd(const char *name, void *buf, size_t cap, size_t *n) {
     ports_kfs_t k = posix_fs_port(&g_fs);
-    return k.ops->read_all(k.ctx, (core_str_t){name, strlen(name)}, buf, cap, n);
+    return k.ops->read_all(k.ctx, (core_str_t){name, strlen(name)}, (ports_room_t){buf, cap}, n);
 }
 
 static ports_kfs_err_t rm(const char *name) {
@@ -179,14 +179,14 @@ static void check_list_and_remove(ctest_t *t, ports_kfs_t k) {
     uint32_t cnt = 0;
     bool more = true;
     size_t n = 0;
-    CHECK_EQ_I64(t, k.ops->list(k.ctx, NM(""), ent, 4, &cnt, &more), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, k.ops->list(k.ctx, NM(""), (ports_kfs_page_t){ent, 4, &cnt, &more}), PORTS_KFS_OK);
     CHECK_EQ_U64(t, cnt, 2);
     CHECK(t, !more);
     CHECK_EQ_STR(t, ent[0].name, "audit");
     CHECK_EQ_U64(t, ent[0].size, 12);
     CHECK_EQ_STR(t, ent[1].name, "book");
     CHECK_EQ_U64(t, ent[1].size, 9);
-    CHECK_EQ_I64(t, k.ops->list(k.ctx, NM("audit"), ent, 1, &cnt, &more), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, k.ops->list(k.ctx, NM("audit"), (ports_kfs_page_t){ent, 1, &cnt, &more}), PORTS_KFS_OK);
     CHECK(t, cnt == 1u && !more && strcmp(ent[0].name, "book") == 0);
     CHECK_EQ_U64(t, kit_dir_count(g_dir), 2);
     CHECK_EQ_I64(t, rm("audit"), PORTS_KFS_OK);
@@ -270,7 +270,7 @@ static void t_real_leftover_temp_and_foreign_names(ctest_t *t) {
     CHECK(t, kit_dir_put(g_dir, ".other", "x", 1));
     CHECK(t, kit_dir_put(g_dir, "z", "zz", 2));
     ports_kfs_t k = posix_fs_port(&g_fs);
-    CHECK_EQ_I64(t, k.ops->list(k.ctx, NM(""), ent, 4, &cnt, &more), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, k.ops->list(k.ctx, NM(""), (ports_kfs_page_t){ent, 4, &cnt, &more}), PORTS_KFS_OK);
     CHECK(t, cnt == 1u && !more && strcmp(ent[0].name, "z") == 0);
     CHECK_EQ_I64(t, rep("a", "new", 3, 0600u), PORTS_KFS_OK);
     CHECK_EQ_U64(t, kit_dir_count(g_dir), 3); /* the temp was reused and renamed away; ".other" stays */
@@ -287,7 +287,7 @@ static void t_real_subdirectory_is_listed_and_not_clobbered(ctest_t *t) {
     (void)snprintf(g_path, sizeof g_path, "%s/sub", g_dir);
     CHECK_EQ_I64(t, mkdir(g_path, 0700), 0);
     ports_kfs_t k = posix_fs_port(&g_fs);
-    CHECK_EQ_I64(t, k.ops->list(k.ctx, NM(""), ent, 4, &cnt, &more), PORTS_KFS_OK); /* not filtered by type */
+    CHECK_EQ_I64(t, k.ops->list(k.ctx, NM(""), (ports_kfs_page_t){ent, 4, &cnt, &more}), PORTS_KFS_OK); /* not filtered by type */
     CHECK(t, cnt == 1u && strcmp(ent[0].name, "sub") == 0);
     CHECK_EQ_I64(t, rep("sub", "x", 1, 0600u), PORTS_KFS_E_IO);
     CHECK_EQ_U64(t, kit_dir_count(g_dir), 1); /* the temp file was unlinked again */
@@ -310,9 +310,9 @@ static void t_real_large_content_and_too_big(ctest_t *t) {
     n = 0;
     CHECK_EQ_I64(t, rd("big", g_got, 100, &n), PORTS_KFS_E_TOO_BIG);
     CHECK_EQ_U64(t, n, BIG + 100u);
-    CHECK_EQ_I64(t, posix_fs_port(&g_fs).ops->read_all(&g_fs, NM("big"), NULL, 0, &n), PORTS_KFS_E_TOO_BIG);
+    CHECK_EQ_I64(t, posix_fs_port(&g_fs).ops->read_all(&g_fs, NM("big"), (ports_room_t){NULL, 0}, &n), PORTS_KFS_E_TOO_BIG);
     CHECK_EQ_I64(t, rep("empty", NULL, 0, 0600u), PORTS_KFS_OK);
-    CHECK_EQ_I64(t, posix_fs_port(&g_fs).ops->read_all(&g_fs, NM("empty"), NULL, 0, &n), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, posix_fs_port(&g_fs).ops->read_all(&g_fs, NM("empty"), (ports_room_t){NULL, 0}, &n), PORTS_KFS_OK);
     CHECK_EQ_U64(t, n, 0);
     end(t, 2);
 }

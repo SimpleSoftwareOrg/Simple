@@ -65,7 +65,7 @@ static bool loopwork_box_has(loopstage_files *files, const char *name, const cha
     static char text[LOOPSTAGE_TEXT];
     const ports_kfs_t port = simfs_port(&files->files);
     size_t length = 0;
-    if (port.ops->read_all(port.ctx, core_str_from_cstr(name), text, sizeof text, &length) != PORTS_KFS_OK) return false;
+    if (port.ops->read_all(port.ctx, core_str_from_cstr(name), (ports_room_t){text, sizeof text}, &length) != PORTS_KFS_OK) return false;
     return looptext_has((core_str_t){text, length}, words);
 }
 

@@ -1,12 +1,14 @@
 # evcontract
 
-The module contract of the event runtime: the 32-byte event head, `ev_out`, `ev_view`, the inline calls a
-module makes, and the handler and fold function types. Header only, no dependencies.
+The module contract of the event runtime: the 32-byte event head, `ev_out`, `ev_view`, the contract calls a
+module makes, and the handler and fold function types.
 
 **This header is frozen.** It is a byte-for-byte copy of section 3.1 of `plan/wave5/runtime.md`, and every
 module of every system is written against it. Nothing may change it once it is merged; a new need gets a new
-header, never an edit of this one. One exception so far (#1564): `ev_head_version` was added and the 2 bytes `reserved`
-of the head got a meaning. Size, places and names of all fields stayed, so a module needs no change.
+header, never an edit of this one. Exceptions so far: (#1564) `ev_head_version` was added and the 2 bytes `reserved`
+of the head got a meaning (size, places and names of all fields stayed, so a module needs no change); and `ev_out`
+now points to a constant `ev_out_ops` table while `ev_reserve`, `ev_commit`, `ev_scratch` and `ev_view_blob` are
+ordinary functions defined in `src/evcontract.c`.
 
 ## The event head
 
@@ -62,7 +64,8 @@ of a program that gives its host no digests. The field keeps its name, because m
 | `ev_bytes` | a read-only byte range; used for the tail argument of typed folds |
 | `ev_view_read` | one declared read of the instance: the state object and its size |
 | `ev_view` | everything a handler may read besides the fixed part of its event: its reads, the tail of the event being handled, the blob window, its relocated slots, its system number (index + 1) and its scope base (`scope × 4096`). The runtime owns it; a handler gets it `const` |
-| `ev_out` | where a handler's outputs go; the runtime owns it |
+| `ev_out_ops` | constant function table for `reserve`, `commit` and `scratch` |
+| `ev_out` | where a handler's outputs go: a pointer to a constant `ev_out_ops` table and a host pointer; the runtime owns it |
 | `ev_handle_fn` | the common type of a handler row's thunk: `head` points to the runtime's local copy of the head, `payload` to the record's payload in the group area, read-only, `head->len` bytes |
 | `ev_fold_fn` | the common type of a fold row's thunk: `state` is the instance's state object plus the selector's offset |
 | `ev_reserve` | returns `len` zeroed payload bytes, 8-aligned, inside the host's area, or `NULL` once the step is refused. `kind` may be a slot (scope 14), relocated for the calling instance. Called only by glue emit functions |
@@ -87,11 +90,11 @@ back to its origin keeps `cause` 0.
 
 It is a header of its own because `evcontract.h` is frozen.
 
-## What the inline calls guarantee, and what they assume
+## What the contract calls guarantee, and what they assume
 
 | Call | Defined for | Assumes (the runtime's side of the contract) |
 |---|---|---|
-| `ev_reserve`, `ev_commit`, `ev_scratch` | every argument value; they pass `out`, `kind`, `len` and `bytes` through unchanged and return what the function returns | `out` and its three function pointers are valid; the runtime never hands a module an `ev_out` with a `NULL` function |
+| `ev_reserve`, `ev_commit`, `ev_scratch` | every argument value; they pass `out`, `kind`, `len` and `bytes` through unchanged and return what the function returns | `out`, `out->ops` and its three function pointers are valid; the runtime never hands a module an `ev_out` with a `NULL` table or function |
 | `ev_view_state` | every `index` and `bytes`: an index at or past `read_count` or a size that differs gives `NULL` without reading the table | `reads` has `read_count` rows |
 | `ev_view_tail` | every view | `bytes` is valid; `tail` is `NULL` exactly when `tail_bytes` is 0 |
 | `ev_view_blob` | every view: `*bytes` is 0 before anything else; with no blob function the result is `NULL` and the hash is not read | `bytes` is valid |
@@ -102,7 +105,7 @@ It is a header of its own because `evcontract.h` is frozen.
 
 - Never read or write an event through a typed pointer into byte storage. A thunk copies the fixed part into a
   local of the entry's type with `memcpy`; the tail is read in place as `const unsigned char *` and a length.
-- Call `ev_reserve`, `ev_view_state` and the other inline calls only from the module's glue
+- Call `ev_reserve`, `ev_view_state` and the other contract calls only from the module's glue
   (`src/<module>_glue.c`); module code uses the glue's typed emit functions and read accessors.
 - Every pointer from the view, from `ev_reserve`, from `ev_scratch`, and the `head` and `payload` arguments,
   is valid only during the call. A handler keeps none of them.
@@ -122,7 +125,7 @@ It is a header of its own because `evcontract.h` is frozen.
 | File | Proves |
 |---|---|
 | `tests/evcontract_head_test.c` | head size, field widths and offsets, byte image of a head, constants, the kind scheme, `ev_time_known`, `ev_head_version` |
-| `tests/evcontract_out_test.c` | `ev_reserve`, `ev_commit` and `ev_scratch` reach their function pointers with the right arguments and return their results |
+| `tests/evcontract_out_test.c` | `ev_reserve`, `ev_commit` and `ev_scratch` reach their `ev_out_ops` functions with the right arguments and return their results, including switching between two constant tables |
 | `tests/evcontract_view_test.c` | `ev_view_state` (index past the reads, wrong size, no reads), `ev_view_tail`, `ev_view_kind` (past the slots, no slots), `ev_view_base`, `ev_view_system` |
 | `tests/evcontract_blob_test.c` | `ev_view_blob` with and without a blob function |
 | `tests/evsource_test.c` | `ev_source_seq` is the head's `cause`, 0 included |

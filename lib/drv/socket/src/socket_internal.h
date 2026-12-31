@@ -55,7 +55,7 @@ __attribute__((warn_unused_result)) bool sock_keys_hold(sock *driver, uint32_t i
 void sock_serve_keys(sock *driver, uint32_t index, const drv_turn *turn);
 void sock_accept(sock *driver, const drv_turn *turn);
 __attribute__((warn_unused_result)) bool sock_can_accept(const sock *driver, const drv_turn *turn);
-void sock_wait(sock *driver, const drv_turn *turn, uint32_t timeout);
+__attribute__((warn_unused_result)) bool sock_wait(sock *driver, const drv_turn *turn, uint32_t timeout);
 
 void sock_take_send(sock *driver, const evhost_delivery *delivery);
 void sock_take_send_blob(sock *driver, const evhost_delivery *delivery);

@@ -20,6 +20,7 @@ static bool page_holds(const root_pages *pages) {
 }
 
 bool root_calm(const root_memory *memory) {
+    if (memory->pageline.in_call) return false;
     if (drv_inlet_holding(&memory->issuer_inlet) || drv_inlet_holding(&memory->keys.gone) || drv_inlet_holding(&memory->watch.inlet)) return false;
     if (evhost_searching(&memory->host) || root_settings_holding(memory) || drivers_hold(memory) || page_holds(&memory->pages)) return false;
     return !drvloop_is_busy(&memory->loop) && drvloop_calm(&memory->loop);

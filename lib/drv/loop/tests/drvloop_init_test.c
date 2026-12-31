@@ -70,6 +70,34 @@ static void t_a_bad_port_or_table_is_refused(ctest_t *test) {
     CHECK(test, !init_with(config));
 }
 
+static bool stub_take(void *self, const evhost_delivery *delivery) {
+    (void)self;
+    (void)delivery;
+    return true;
+}
+
+static uint32_t stub_idle(const void *self) {
+    (void)self;
+    return DRVLOOP_WAIT_MAX_MS;
+}
+
+static void stub_turn(void *self, const drv_turn *turn) {
+    (void)self;
+    (void)turn;
+}
+
+static bool stub_busy(const void *self) {
+    (void)self;
+    return false;
+}
+
+static const drv_ops missing_ops[4] = {
+    {.idle_ms = stub_idle, .turn = stub_turn, .busy = stub_busy},
+    {.take = stub_take, .turn = stub_turn, .busy = stub_busy},
+    {.take = stub_take, .idle_ms = stub_idle, .busy = stub_busy},
+    {.take = stub_take, .idle_ms = stub_idle, .turn = stub_turn},
+};
+
 static void t_a_driver_without_every_function_is_refused(ctest_t *test) {
     drvloop_config config;
     drv broken[1];
@@ -78,18 +106,12 @@ static void t_a_driver_without_every_function_is_refused(ctest_t *test) {
     config.drivers = broken;
     config.driver_count = 1;
     config.binding_count = 0;
-    broken[0] = fake_port(&fake_drivers[0]);
-    broken[0].take = NULL;
+    broken[0] = (drv){.self = &fake_drivers[0], .ops = NULL};
     CHECK(test, !init_with(config));
-    broken[0] = fake_port(&fake_drivers[0]);
-    broken[0].idle_ms = NULL;
-    CHECK(test, !init_with(config));
-    broken[0] = fake_port(&fake_drivers[0]);
-    broken[0].turn = NULL;
-    CHECK(test, !init_with(config));
-    broken[0] = fake_port(&fake_drivers[0]);
-    broken[0].busy = NULL;
-    CHECK(test, !init_with(config));
+    for (size_t index = 0; index < sizeof missing_ops / sizeof missing_ops[0]; index++) {
+        broken[0].ops = &missing_ops[index];
+        CHECK(test, !init_with(config));
+    }
     broken[0] = fake_port(&fake_drivers[0]);
     CHECK(test, init_with(config));
 }

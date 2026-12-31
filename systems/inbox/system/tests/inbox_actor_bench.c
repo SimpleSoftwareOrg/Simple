@@ -129,8 +129,7 @@ static const unsigned char *actor_blob_lookup(void *context, const unsigned char
     (void)context;
     if (hash == NULL || bytes == NULL) return NULL;
     actor_hex_name(hash, name);
-    if (files.ops->read_all(files.ctx, (core_str_t){name, 64}, actor_blob_read,
-                            sizeof actor_blob_read, &got) != PORTS_KFS_OK) {
+    if (files.ops->read_all(files.ctx, (core_str_t){name, 64}, (ports_room_t){actor_blob_read, sizeof actor_blob_read}, &got) != PORTS_KFS_OK) {
         return NULL;
     }
     *bytes = actor_u32_of_size(got);
@@ -159,7 +158,7 @@ static bool actor_pump_req_one(void) {
     delivery = (evhost_delivery){.head = slot->head, .system = slot->system,
                                  .again = slot->again, .payload = slot->bytes};
     delivery.head.seq = actor_delivery_seq;
-    return port.take(port.self, &delivery);
+    return port.ops->take(port.self, &delivery);
 }
 static bool actor_outlet_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
     uint16_t kind = delivery->head.kind;
@@ -174,10 +173,12 @@ static void actor_sink_say(void *context, bool error, core_str_t line) {
     (void)error;
     (void)line;
 }
+static const https_transport_ops actor_bench_transport_ops = {.exchange = actor_bench_exchange};
+
 static bool actor_open_drivers(void) {
     blobs_config blob_cfg = {.host = &actor_host, .files = simfs_port(&actor_blob_fs),
                              .kinds = actor_blob_kinds, .windows = &actor_windows, .kind_count = 1};
-    https_config http_cfg = {.host = &actor_host, .transport = {.exchange = actor_bench_exchange},
+    https_config http_cfg = {.host = &actor_host, .transport = {.ops = &actor_bench_transport_ops},
                              .sink = {.say = actor_sink_say}, .secrets = &actor_secrets, .blobs = &actor_blobs,
                              .mono = simclock_port(&actor_clock), .wall = simclock_wall_port(&actor_clock),
                              .kinds = actor_https_kinds, .kind_count = 1};
@@ -226,12 +227,12 @@ static bool actor_open_drivers_and_host(void) {
 static bool actor_pump_driver(drv *http_port, drv *blob_port) {
     drv_turn turn = {.starts = evhost_starts(&actor_host), .accept = true};
     if (actor_pump_req_one()) return true;
-    if (blob_port->busy(blob_port->self)) {
-        blob_port->turn(blob_port->self, &turn);
+    if (blob_port->ops->busy(blob_port->self)) {
+        blob_port->ops->turn(blob_port->self, &turn);
         return true;
     }
-    if (!actor_bench_twin()->pause_send && http_port->busy(http_port->self)) {
-        http_port->turn(http_port->self, &turn);
+    if (!actor_bench_twin()->pause_send && http_port->ops->busy(http_port->self)) {
+        http_port->ops->turn(http_port->self, &turn);
         return true;
     }
     return false;
@@ -263,8 +264,8 @@ static bool actor_load_creds(void) {
     ports_kfs_t sdir = simfs_port(&actor_secret_fs);
     core_buf_t why;
     if (!core_buf_init(&why, actor_why, sizeof actor_why)) return false;
-    if (sdir.ops->replace(sdir.ctx, core_str_from_cstr("credentials"), actor_creds_file,
-                          strlen(actor_creds_file), 0600) != PORTS_KFS_OK) return false;
+    if (sdir.ops->replace(sdir.ctx, core_str_from_cstr("credentials"),
+            (ports_bytes_t){actor_creds_file, strlen(actor_creds_file)}, 0600) != PORTS_KFS_OK) return false;
     return secrets_load(&actor_secrets, sdir, core_str_from_cstr("credentials"), &why) == SECRETS_OK;
 }
 static bool actor_take_key(void) {
@@ -391,8 +392,7 @@ bool actor_bench_log_lacks(const char *needle) {
     ports_kfs_t files = simfs_port(&actor_event_fs);
     size_t got = 0U;
     size_t need = strlen(needle);
-    if (files.ops->read_all(files.ctx, core_str_from_cstr("events"), actor_raw_scan,
-                            sizeof actor_raw_scan, &got) != PORTS_KFS_OK) {
+    if (files.ops->read_all(files.ctx, core_str_from_cstr("events"), (ports_room_t){actor_raw_scan, sizeof actor_raw_scan}, &got) != PORTS_KFS_OK) {
         return false;
     }
     if (need == 0U || need > got) return true;

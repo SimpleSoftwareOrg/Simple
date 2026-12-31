@@ -121,12 +121,13 @@ static void pageserve_stream_check(const pageserve_kit_client *client) {
     if (client->out_len > 0) pageserve_stream_require(pageserve_kit_says(client, "\r\nConnection: close\r\n\r\n"));
 }
 
+static const pageserve_presses_ops pageserve_stream_press_ops = {
+    .begin = pageserve_stream_press_begin, .step = pageserve_stream_press_step, .drop = pageserve_stream_press_drop};
+
 static void pageserve_stream_start(void) {
     if (runs_left == 0) {
         pageserve_stream_require(pageserve_kit_start());
-        pageserve_kit_driver.config.presses = (pageserve_presses){.begin = pageserve_stream_press_begin,
-                                                                  .step = pageserve_stream_press_step,
-                                                                  .drop = pageserve_stream_press_drop};
+        pageserve_kit_driver.config.presses = (pageserve_presses){.ops = &pageserve_stream_press_ops};
         runs_left = PAGE_REUSE;
     }
     press_begins = 0;

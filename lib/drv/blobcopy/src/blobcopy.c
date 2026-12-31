@@ -53,7 +53,7 @@ static bool folders_valid(const blobcopy_config *config) {
 }
 
 static bool config_valid(const blobcopy_config *config) {
-    if (config == NULL || config->send == NULL || config->tell == NULL || config->room == NULL) return false;
+    if (config == NULL || config->ops == NULL || config->ops->send == NULL || config->ops->tell == NULL || config->room == NULL) return false;
     if (config->room_bytes < BLOBCOPY_WINDOW_BYTES || config->room_bytes > BLOBCOPY_ROOM_MOST) return false;
     return lists_valid(config) && folders_valid(config) && rows_valid(config);
 }
@@ -78,7 +78,7 @@ void blobcopy_tell_once(blobcopy *copy, blobcopy_file *file, blobcopy_says what)
     const uint32_t bit = (uint32_t)what;
     if ((file->told & bit) != 0u) return;
     file->told |= bit;
-    copy->config.tell(copy->config.context, what, file);
+    copy->config.ops->tell(copy->config.context, what, file);
 }
 
 void blobcopy_end_transfers_of(blobcopy *copy, uint32_t list) {

@@ -115,6 +115,9 @@ static bool link_busy(const void *self) {
     return false;
 }
 
+static const drv_ops linelink_ops = {.take = link_take, .idle_ms = link_idle_ms,
+                                     .turn = link_turn, .busy = link_busy};
+
 drv linelink_driver(linelink *link) {
-    return (drv){.self = link, .take = link_take, .idle_ms = link_idle_ms, .turn = link_turn, .busy = link_busy};
+    return (drv){.self = link, .ops = &linelink_ops};
 }

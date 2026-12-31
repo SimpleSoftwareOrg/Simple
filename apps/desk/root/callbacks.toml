@@ -14,6 +14,10 @@ callbacks = [
 [module."//apps/desk/root:root"]
 callbacks = [
     "desk_ctl_stat_ops.probe",
+    "desk_root_world_ops.close_places",
+    "desk_root_world_ops.open_place",
+    "desk_root_world_ops.say",
+    "desk_root_world_ops.stopping",
     "ports_kfs_ops_t.read_all",
     "ports_wall_ops_t.now_utc",
     "posix_fs_sys_t.close",

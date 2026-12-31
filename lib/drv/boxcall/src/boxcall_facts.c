@@ -9,7 +9,7 @@ enum { BOXCALL_PATH_BYTES = 320, BOXCALL_ONE_TRY_MS = 1 };
 static ports_kfs_err_t boxcall_load(boxcall *call, const char *name, core_str_t *text) {
     size_t count = 0;
     ports_kfs_err_t result =
-        call->files.ops->read_all(call->files.ctx, core_str_from_cstr(name), call->scratch, sizeof call->scratch, &count);
+        call->files.ops->read_all(call->files.ctx, core_str_from_cstr(name), (ports_room_t){call->scratch, sizeof call->scratch}, &count);
     *text = (core_str_t){call->scratch, result == PORTS_KFS_OK ? count : 0u};
     return result;
 }

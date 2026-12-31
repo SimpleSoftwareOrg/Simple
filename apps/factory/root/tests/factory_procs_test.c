@@ -30,7 +30,7 @@ static bool key_file_holds(const char *text) {
     ports_kfs_t data = simfs_port(&files);
     core_str_t name = core_str_from_cstr("proc.key");
     core_str_t bytes = core_str_from_cstr(text);
-    return data.ops->replace(data.ctx, name, bytes.ptr, bytes.len, FACTORY_KEY_MODE) == PORTS_KFS_OK;
+    return data.ops->replace(data.ctx, name, (ports_bytes_t){bytes.ptr, bytes.len}, FACTORY_KEY_MODE) == PORTS_KFS_OK;
 }
 
 static void t_the_key_is_made_once_and_kept(ctest_t *test) {

@@ -75,10 +75,12 @@ static bool desk_app_init_guestmon(desk_app *app) {
     return guestmon_init(&app->guestmon_drv, &cfg);
 }
 
+static const framecheck_blob_ops desk_framecheck_blob_ops = {blobs_window};
+
 static bool desk_app_init_framecheck(desk_app *app) {
     framecheck_config cfg = {
         .host = &app->host,
-        .blob = blobs_window,
+        .blob = &desk_framecheck_blob_ops,
         .blob_context = &app->blobs_drv,
         .kinds = {
             .system = DESK_APP_SYSTEM,

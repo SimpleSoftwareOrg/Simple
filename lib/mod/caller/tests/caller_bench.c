@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/mod/caller/src/caller_glue.h"
 #include "lib/mod/caller/tests/caller_bench.h"
 #include "lib/sim/testfit/testfit.h"
 #include "lib/view/caller/caller.h"
@@ -111,7 +112,21 @@ evtest_rc caller_bench_fold_started(uint64_t starts) {
 
 void caller_bench_fold_directly(uint16_t row, const caller_bench_record *record, uint32_t head_bytes) {
     ev_head head = {.len = head_bytes, .seq = 1, .time_us = CALLER_BENCH_TIME};
-    caller_module.selectors[0].folds[row].fold(&bench_state.state, &head, record->bytes);
+    if (row == 0u) {
+        caller_known event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = record->bytes + fixed, .len = head.len - fixed};
+        memcpy(&event, record->bytes, sizeof event);
+        caller_emails_on_known(&bench_state.state.emails, &head, &event, tail);
+    } else if (row == 1u) {
+        caller_gone event;
+        memcpy(&event, record->bytes, sizeof event);
+        caller_emails_on_gone(&bench_state.state.emails, &head, &event);
+    } else if (row == 2u) {
+        ev_started event;
+        memcpy(&event, record->bytes, sizeof event);
+        caller_emails_on_started(&bench_state.state.emails, &head, &event);
+    }
 }
 
 static core_str_t entry_span(const caller_entry *entry) {

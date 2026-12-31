@@ -2,6 +2,7 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "evcontract",
+    srcs = ["src/evcontract.c"],
     headers = [
         "evcontract.h",
         "evsource.h",

@@ -161,4 +161,6 @@ static https_outcome serve(void *context, const https_exchange *call, https_repl
     return outcome;
 }
 
-hostsim_serve_fn new_outside_server(void) { return serve; }
+static const hostsim_serve_ops new_outside_serve_ops = {.serve = serve};
+
+const hostsim_serve_ops *new_outside_server(void) { return &new_outside_serve_ops; }

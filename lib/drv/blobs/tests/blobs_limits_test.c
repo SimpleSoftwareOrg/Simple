@@ -109,18 +109,18 @@ static void t_the_most_waiting_answers_and_one_more(ctest_t *test) {
     CHECK(test, start());
     port = fx_port();
     for (uint32_t index = 0; index < PAD_INBOX_INPUTS; index++) CHECK(test, fx_push_write(PAD, 500 + index, 1, 0));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
     for (uint64_t stream = 0; stream < BLOBS_ANSWERS + 2u; stream++) store_small(test, stream);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 0);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 0);
     fx_turn(true);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
     CHECK_EQ_U64(test, fx_count_files().finals, BLOBS_ANSWERS + 2u);
     CHECK(test, drained(BLOBS_ANSWERS + 1u));
     for (uint32_t turn = 0; turn < 4; turn++) fx_turn(false);
     CHECK(test, fx_run());
     CHECK_EQ_U64(test, fx_scribe[PAD].stored, BLOBS_ANSWERS + 1u);
     CHECK_EQ_U64(test, fx_scribe[PAD].last_stored.stream, BLOBS_ANSWERS);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
 }
 
 static void t_waiting_answers_go_in_the_order_they_were_given(ctest_t *test) {

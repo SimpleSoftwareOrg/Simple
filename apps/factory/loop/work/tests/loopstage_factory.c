@@ -42,7 +42,7 @@ void loopstage_keep_patch(loopstage *stage, const char *patch, char digest[65]) 
         digest[2u * index + 1u] = digits[bytes[index] % LOOPSTAGE_HEX];
     }
     digest[2u * SHA256_BYTES] = '\0';
-    (void)blobs.ops->replace(blobs.ctx, core_str_from_cstr(digest), patch, strlen(patch), 0600);
+    (void)blobs.ops->replace(blobs.ctx, core_str_from_cstr(digest), (ports_bytes_t){patch, strlen(patch)}, 0600);
 }
 
 static void loopstage_say_list(loopstage *stage, core_buf_t *into) {

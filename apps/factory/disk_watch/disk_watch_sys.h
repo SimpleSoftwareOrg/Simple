@@ -49,7 +49,7 @@ typedef struct disk_watch_statx_t {
 _Static_assert(sizeof(disk_watch_statx_t) == DISK_WATCH_SYS_STATX_SIZE, "statx size mismatch");
 
 typedef struct disk_watch_wrap_t {
-    disk_watch_tick_fn on_tick;
+    const disk_watch_tick_ops_t *tick_ops;
     disk_watch_state_t *tick_ctx;
     uint64_t walk_start_ms;
     uint64_t walk_limit_ms;

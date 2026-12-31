@@ -67,8 +67,7 @@ bool deskcrop_read_png(deskcrop_work *work, const char *path, deskcrop_error *er
         return deskcrop_fail(error, "cannot open PNG directory");
     }
     files = posix_fs_port(&directory);
-    status = files.ops->read_all(files.ctx, name, work->input, sizeof work->input,
-                                 &work->input_length);
+    status = files.ops->read_all(files.ctx, name, (ports_room_t){work->input, sizeof work->input}, &work->input_length);
     posix_fs_close(&directory);
     return deskcrop_read_status(status, error);
 }

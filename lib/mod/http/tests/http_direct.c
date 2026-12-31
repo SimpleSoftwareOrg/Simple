@@ -1,3 +1,4 @@
+#include "lib/mod/http/src/http_glue.h"
 #include "lib/mod/http/tests/http_direct.h"
 
 #include <string.h>
@@ -6,7 +7,6 @@
 #include "lib/sim/testfit/testfit.h"
 
 static _Alignas(16) unsigned char direct_scratch[sizeof(http_route_scratch) + 64];
-static _Alignas(8) unsigned char direct_payload[HTTP_RECEIVED_BYTES];
 
 static unsigned char *direct_reserve(ev_out *out, uint16_t kind, uint32_t len) {
     http_direct_book *book = out->host;
@@ -33,18 +33,26 @@ static void *direct_scratch_of(ev_out *out, uint32_t *bytes) {
     return direct_scratch;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_of};
+
 void http_direct_run(const http_direct_scene *scene, uint32_t handler, const void *event, http_direct_book *book) {
     static const declare_table owed_nothing;
     ev_view_read reads[2] = {{.state = scene->table, .bytes = scene->read_bytes},
                              {.state = scene->front != NULL ? scene->front : &owed_nothing, .bytes = sizeof(declare_table)}};
     ev_view view = {.reads = reads, .read_count = scene->table == NULL ? 0 : 2, .tail = scene->tail,
                     .tail_bytes = scene->tail_bytes, .system = 3, .base = 4096};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_of, .host = book};
+    ev_out out = {.ops = &direct_out_ops, .host = book};
     uint32_t fixed = handler == HTTP_DIRECT_RECEIVED ? HTTP_RECEIVED_BYTES : HTTP_REFUSED_BYTES;
     ev_head head = {.len = fixed + scene->tail_bytes, .kind = 0, .seq = 1, .time_us = scene->time_us};
-    memset(direct_payload, 0, sizeof direct_payload);
-    memcpy(direct_payload, event, fixed);
-    http_module.handlers[handler].handle(&view, &head, direct_payload, &out);
+    if (handler == HTTP_DIRECT_RECEIVED) {
+        http_received received;
+        memcpy(&received, event, sizeof received);
+        http_on_received(&view, &head, &received, &out);
+    } else {
+        http_refused refused;
+        memcpy(&refused, event, sizeof refused);
+        http_on_refused(&view, &head, &refused, &out);
+    }
 }
 
 bool http_direct_sent(const http_direct_book *book, uint64_t conn, const char *bytes) {

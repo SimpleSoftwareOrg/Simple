@@ -49,11 +49,35 @@ static void t_the_first_line_names_the_page(ctest_t *test) {
 static core_str_t send_title;
 static pageblocks_asks send_asks;
 
+static bool send_base_now(void *ctx, const pageblocks_ask *ask, pageblocks_moment *moment) {
+    return send_asks.ops->now(ctx, ask, moment);
+}
+
+static pageblocks_state send_base_read(void *ctx, const pageblocks_ask *ask, const pageblocks_source *src, pageblocks_answer *ans) {
+    return send_asks.ops->read(ctx, ask, src, ans);
+}
+
+static bool send_base_opened(void *ctx, const pageblocks_ask *ask, const pageblocks_source *src) {
+    return send_asks.ops->opened(ctx, ask, src);
+}
+
+static bool send_base_leads(void *ctx, const pageblocks_ask *ask, const pageaddress_row *page) {
+    return send_asks.ops->leads(ctx, ask, page);
+}
+
+static bool send_base_late(void *ctx) {
+    return send_asks.ops->late(ctx);
+}
+
 static pageblocks_found send_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
-    pageblocks_found found = send_asks.plan(context, address, ask, plan);
+    pageblocks_found found = send_asks.ops->plan(context, address, ask, plan);
     plan->page.title = send_title;
     return found;
 }
+
+static const pageblocks_asks_ops send_asks_ops = {
+    .now = send_base_now, .plan = send_plan, .read = send_base_read,
+    .opened = send_base_opened, .leads = send_base_leads, .late = send_base_late};
 
 static void send_titled(ctest_t *test, blocks_kit *kit, core_str_t title) {
     send_title = title;
@@ -65,7 +89,7 @@ static void t_the_title_of_the_first_line_is_cleaned(ctest_t *test) {
     static char letters[SEND_LETTERS];
     blocks_kit *kit = send_page();
     send_asks = kit->asks;
-    kit->asks.plan = send_plan;
+    kit->asks.ops = &send_asks_ops;
     send_titled(test, kit, core_str_from_cstr("Fri\xff 26"));
     CHECK(test, blocks_kit_says("\"title\":\"Fri? 26\",\"how\""));
     send_titled(test, kit, core_str_from_cstr("Fri\u202eday\n 26"));
@@ -89,6 +113,22 @@ static void t_the_same_page_again_only_sends_its_data(ctest_t *test) {
     kit->ask.holds = send_held("p1", "0000000000000000", "40.60.2000.900");
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_says("\"how\":\"new\",\"surface\":\"p2\"") && blocks_kit_says("\"drop\":[\"p1\"]}"));
+}
+
+static void t_every_answer_of_a_page_says_how_far_the_log_was_seen(ctest_t *test) {
+    blocks_kit *kit = send_page();
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, !blocks_kit_says("\"live\""));
+    kit->ask.live = UINT64_MAX;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("\"how\":\"new\"") && blocks_kit_says("\",\"live\":\"18446744073709551615\",\"weight\":["));
+    kit->ask.from = core_str_from_cstr("/");
+    kit->ask.holds = send_held("p1", send_stamp(), "40.60.2000.900");
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("\"how\":\"stay\"") && blocks_kit_count("\"live\":\"18446744073709551615\"") == 1);
+    kit->no_page = true;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("There is no such page for you.") && !blocks_kit_says("\"live\""));
 }
 
 static void t_a_page_under_the_shown_one_keeps_it_below(ctest_t *test) {
@@ -195,6 +235,7 @@ static void t_more_blocks_than_a_page_has_are_no_page(ctest_t *test) {
 CTEST_SUITE("pageblocks_send", {"the_first_line_names_the_page", t_the_first_line_names_the_page},
             {"the_title_of_the_first_line_is_cleaned", t_the_title_of_the_first_line_is_cleaned},
             {"the_same_page_again_only_sends_its_data", t_the_same_page_again_only_sends_its_data},
+            {"every_answer_of_a_page_says_how_far_the_log_was_seen", t_every_answer_of_a_page_says_how_far_the_log_was_seen},
             {"a_page_under_the_shown_one_keeps_it_below", t_a_page_under_the_shown_one_keeps_it_below},
             {"the_arrow_from_night_to_night_keeps_the_page_below", t_the_arrow_from_night_to_night_keeps_the_page_below},
             {"what_the_browser_says_it_holds_is_believed_only_when_whole", t_what_the_browser_says_it_holds_is_believed_only_when_whole},

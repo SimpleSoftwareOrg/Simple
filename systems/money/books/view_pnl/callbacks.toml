@@ -1,0 +1,4 @@
+[module."//systems/money/books/view_pnl:bench"]
+callbacks = [
+    "ev_fold.fold",
+]

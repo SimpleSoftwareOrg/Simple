@@ -256,7 +256,7 @@ static bool life_credentials(uint32_t has) {
                        life_line(has, CLUB_LIFE_HAS_FACEBOOK, club_life_facebook_keys),
                        life_line(has, CLUB_LIFE_HAS_HANDS, club_life_hands_keys), life_line(has, CLUB_LIFE_HAS_KEY, life_key));
     if (written <= 0 || (size_t)written >= sizeof life_text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), life_text, (size_t)written, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){life_text, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
 
 static int64_t life_wall_start_s = HOSTSIM_WALL_START;
@@ -266,9 +266,11 @@ static bool life_put_log(const hostsim_config *given, const club_life_log *log) 
     return given->data.ops->append_sync(given->data.ctx, core_str_from_cstr("events.raw"), log->bytes, log->count) == PORTS_KFS_OK;
 }
 
+static const hostsim_serve_ops life_serve_ops = {.serve = life_serve};
+
 bool club_life_start_on(const club_life_log *log, uint32_t has) {
     const root_config *root = club_sim_root(0);
-    hostsim_config given = {.root = root, .wall_start = log->wall_s, .serve = life_serve, .serve_context = &club_life_telegram,
+    hostsim_config given = {.root = root, .wall_start = log->wall_s, .serve = &life_serve_ops, .serve_context = &club_life_telegram,
                             .blobs = {life_blobs, sizeof life_blobs, hostsim_push_mark(root) + LIFE_BLOBS_ROOM}};
     life_wall_start_s = log->wall_s != 0 ? log->wall_s : HOSTSIM_WALL_START;
     memset(&club_life_telegram, 0, sizeof club_life_telegram);

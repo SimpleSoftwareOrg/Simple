@@ -134,16 +134,17 @@ static bool club_viber_write_creds(void) {
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr,
                            (int)reader.len, reader.ptr, club_viber_owner, club_viber_creds_extra);
     if (written <= 0 || (size_t)written >= sizeof club_viber_text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), club_viber_text,
-                              (size_t)written, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){club_viber_text, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
+
+static const hostsim_serve_ops club_viber_serve_ops = {.serve = club_viber_serve};
 
 static bool club_viber_start(void) {
     const root_config *root = club_sim_root(0);
     uint64_t mark = hostsim_push_mark(root);
     uint32_t blob_bytes = (uint32_t)mark + 16777216u;
     size_t blob_need = simfs_storage_bytes(HOSTSIM_BLOB_FILES, blob_bytes);
-    hostsim_config given = {.root = root, .serve = club_viber_serve, .serve_context = &club_viber_net,
+    hostsim_config given = {.root = root, .serve = &club_viber_serve_ops, .serve_context = &club_viber_net,
                             .blobs = {club_viber_blobs, sizeof club_viber_blobs, blob_bytes}};
     if (mark == 0u || blob_need == 0u || blob_need > sizeof club_viber_blobs) return false;
     memset(&club_viber_net, 0, sizeof club_viber_net);

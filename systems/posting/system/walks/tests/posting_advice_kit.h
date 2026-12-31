@@ -107,10 +107,18 @@ typedef void (*advice_report_fn)(ctest_t *test, const advice_context *context,
                                  uint8_t kind, const char *detail);
 typedef void (*advice_audit_report_fn)(uint32_t observed, uint32_t expected, bool is_count);
 
+typedef struct advice_report_ops {
+    advice_report_fn report;
+} advice_report_ops;
+
+typedef struct advice_audit_ops {
+    advice_audit_report_fn report;
+} advice_audit_ops;
+
 void advice_stats_reset(void);
 __attribute__((warn_unused_result)) const advice_stats *advice_stats_get(void);
-void advice_set_reporter(advice_report_fn reporter);
-void advice_set_audit_reporter(advice_audit_report_fn reporter);
+void advice_set_reporter(const advice_report_ops *reporter);
+void advice_set_audit_reporter(const advice_audit_ops *reporter);
 
 __attribute__((warn_unused_result)) bool advice_leads_match(const char *sentence);
 __attribute__((warn_unused_result)) const char *advice_unplay_reason(const char *way_text);

@@ -45,7 +45,7 @@ static bool loopwork_waits_says(const char *words) {
     static char text[LOOPSTAGE_NOTE];
     const ports_kfs_t home = simfs_port(&loopwork_waits_stage.home.files);
     size_t length = 0;
-    if (home.ops->read_all(home.ctx, core_str_from_cstr("alive.json"), text, sizeof text, &length) != PORTS_KFS_OK) return false;
+    if (home.ops->read_all(home.ctx, core_str_from_cstr("alive.json"), (ports_room_t){text, sizeof text}, &length) != PORTS_KFS_OK) return false;
     return core_str_find((core_str_t){text, length}, core_str_from_cstr(words)) != CORE_NPOS;
 }
 
@@ -445,7 +445,7 @@ static void a_patch_that_is_not_there_keeps_the_wait(ctest_t *test) {
     CHECK(test, loopwork_waits_run_waits(2) && loopwork_waits_read());
     CHECK_EQ_I64(test, files.ops->remove(files.ctx, core_str_from_cstr("patch")), PORTS_KFS_OK);
     loopwork_waits_unknown(test);
-    CHECK_EQ_I64(test, files.ops->replace(files.ctx, core_str_from_cstr("patch"), other, strlen(other), 0600), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, files.ops->replace(files.ctx, core_str_from_cstr("patch"), (ports_bytes_t){other, strlen(other)}, 0600), PORTS_KFS_OK);
     loopwork_waits_rounds(1);
     CHECK_EQ_I64(test, loopwork_waits_state(LOOPSTAGE_ISSUE + 1), LOOPBOOK_WORKS);
 }

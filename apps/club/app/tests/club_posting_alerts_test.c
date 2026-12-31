@@ -42,8 +42,7 @@ static bool club_alert_write_creds(void) {
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr,
                            (int)reader.len, reader.ptr, club_alert_owner, club_alert_creds_extra);
     if (written <= 0 || (size_t)written >= sizeof club_alert_text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), club_alert_text, (size_t)written,
-                              0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){club_alert_text, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
 
 static bool club_alert_start(void) {

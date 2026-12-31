@@ -13,7 +13,7 @@ typedef usage_gaps_rc (*usage_gaps_take_fn)(usage_gaps *gaps, core_str_t line);
 static usage_gaps_rc read_owners(usage_gaps *gaps) {
     static const core_str_t name = {"owners.tsv", 10};
     size_t length = 0;
-    ports_kfs_err_t read = gaps->state.ops->read_all(gaps->state.ctx, name, gaps->text, gaps->text_bytes, &length);
+    ports_kfs_err_t read = gaps->state.ops->read_all(gaps->state.ctx, name, (ports_room_t){gaps->text, gaps->text_bytes}, &length);
     usage_owners_rc result;
     if (read == PORTS_KFS_E_NOT_FOUND) length = 0;
     if (read != PORTS_KFS_OK && read != PORTS_KFS_E_NOT_FOUND) return USAGE_GAPS_TABLE;
@@ -58,8 +58,8 @@ static usage_gaps_rc fill_table(usage_gaps *gaps) {
 
 static usage_gaps_rc replace_table(usage_gaps *gaps) {
     static const core_str_t name = {"gaps.tsv", 8};
-    ports_kfs_err_t written = gaps->state.ops->replace(gaps->state.ctx, name, core_buf_cstr(&gaps->table),
-                                                       core_buf_len(&gaps->table), USAGE_GAPS_MODE);
+    ports_kfs_err_t written = gaps->state.ops->replace(gaps->state.ctx, name,
+            (ports_bytes_t){core_buf_cstr(&gaps->table), core_buf_len(&gaps->table)}, USAGE_GAPS_MODE);
     return written == PORTS_KFS_OK ? USAGE_GAPS_OK : USAGE_GAPS_OUTPUT;
 }
 

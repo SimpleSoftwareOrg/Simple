@@ -44,7 +44,7 @@ core_arena_t *loopwork_arena(loopwork *work, loopwork_store store) {
 
 bool loopwork_file(loopwork *work, const ports_kfs_t *files, const char *name, core_str_t *text) {
     size_t length = 0;
-    const ports_kfs_err_t error = files->ops->read_all(files->ctx, core_str_from_cstr(name), work->line, sizeof work->line, &length);
+    const ports_kfs_err_t error = files->ops->read_all(files->ctx, core_str_from_cstr(name), (ports_room_t){work->line, sizeof work->line}, &length);
     *text = (core_str_t){NULL, 0};
     if (error == PORTS_KFS_E_NOT_FOUND) return true;
     if (error != PORTS_KFS_OK) return loopwork_fail(work, "cannot read", core_str_from_cstr(name));
@@ -57,7 +57,7 @@ void loopwork_note_hold(loopwork *work) {
     core_buf_t into;
     char text[LOOPWORK_SAID];
     size_t length = 0;
-    const ports_kfs_err_t error = home->ops->read_all(home->ctx, core_str_from_cstr("STOP"), text, sizeof text, &length);
+    const ports_kfs_err_t error = home->ops->read_all(home->ctx, core_str_from_cstr("STOP"), (ports_room_t){text, sizeof text}, &length);
     CORE_BUF_START(&into, work->hold);
     if (error == PORTS_KFS_E_NOT_FOUND) return;
     if (error == PORTS_KFS_OK && looptext_whole((core_str_t){text, length})) core_buf_put_str(&into, core_str_trim((core_str_t){text, length}));

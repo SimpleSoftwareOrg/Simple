@@ -1,0 +1,4 @@
+[module."//systems/inbox/sources/reviews_answer:reviews_answer"]
+callbacks = [
+    "reviews_answer_sink_ops.sink",
+]

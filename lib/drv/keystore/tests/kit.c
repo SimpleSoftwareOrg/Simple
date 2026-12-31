@@ -202,7 +202,7 @@ void kit_forget_fetched(void) {
 void kit_turn(void) {
     drv port = keystore_driver(&kit_keystore);
     drv_turn turn = {.wait_ms = 0, .starts = evhost_starts(&kit_host), .accept = true};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
     for (uint32_t round = 0; round < RUN_MOST && evhost_run(&kit_host, NULL) == EVHOST_OK; round++) {}
 }
 
@@ -214,7 +214,7 @@ void kit_run_ms(uint64_t wait_ms) {
         uint32_t idle;
         kit_turn();
         now = keystore_kit_config().mono.ops->now_ms(&kit_clock);
-        idle = port.idle_ms(port.self);
+        idle = port.ops->idle_ms(port.self);
         if (now >= end) break;
         simclock_advance(&kit_clock, idle > end - now ? end - now : idle);
     }

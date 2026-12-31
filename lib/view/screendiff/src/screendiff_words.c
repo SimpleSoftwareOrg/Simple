@@ -80,11 +80,11 @@ void diff_say(diff_work *work, const char *form, const diff_said *said) {
     CORE_BUF_START(&out, line->words);
     core_buf_put_str(&out, core_str_from_cstr(work->prefix));
     words_form(work, &out, form, said);
-    line->bytes = core_buf_len(&out) & UINT16_MAX;
+    line->bytes = core_at_most_u16(core_buf_len(&out), UINT16_MAX);
     line->name_bytes = 0;
     if (!words_small(name)) return;
     memcpy(line->name, name.ptr, name.len);
-    line->name_bytes = name.len & UINT16_MAX;
+    line->name_bytes = core_at_most_u16(name.len, UINT16_MAX);
 }
 
 static bool words_alike(const screendiff_line *line, size_t begin, const screendiff_line *other) {

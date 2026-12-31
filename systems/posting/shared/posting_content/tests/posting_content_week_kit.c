@@ -1,3 +1,4 @@
+#include "systems/posting/shared/posting_content/src/posting_content_glue.h"
 #include "systems/posting/shared/posting_content/tests/posting_content_week_kit.h"
 
 #include <string.h>
@@ -200,21 +201,11 @@ void posting_content_week_build(posting_content_week_calendar *calendar, uint32_
     posting_content_week_schedule(calendar, late);
 }
 
-static void posting_content_week_call_fold(posting_content_state *state, const ev_head *head, const void *payload) {
-    const ev_selector *selector = &posting_content_module.selectors[0];
-    uint16_t index;
-    for (index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind != head->kind) continue;
-        selector->folds[index].fold(state, head, payload);
-        return;
-    }
-}
-
 void posting_content_week_tick(posting_content_state *state, int64_t time_utc) {
     const clock_tick tick = {0};
     const ev_head head = {.kind = EDITORIAL_CLOCK_TICK, .len = sizeof tick, .seq = 1,
                           .time_us = time_utc * 1000000};
-    posting_content_week_call_fold(state, &head, &tick);
+    posting_content_book_on_tick(state, &head, &tick);
 }
 
 static void posting_content_week_tell_core(posting_content_state *state, const posting_content_week_fact *fact) {
@@ -223,20 +214,18 @@ static void posting_content_week_tell_core(posting_content_state *state, const p
     const ev_head head = {.kind = POSTING_FOREIGN_CALENDAR_EVENT_SET, .len = sizeof event, .seq = 1,
                           .cause = fact->source_seq, .time_us = fact->time_utc * 1000000};
     posting_content_week_event_id(fact->event_number, event.event_id);
-    posting_content_week_call_fold(state, &head, &event);
+    posting_content_book_on_eset(state, &head, &event);
 }
 
 static void posting_content_week_tell_named(posting_content_state *state, const posting_content_week_fact *fact) {
-    unsigned char room[sizeof(calendar_put_name) + POSTING_CONTENT_WEEK_KIT_NAME_BYTES];
     calendar_put_name name = {.text_bytes = fact->name_len};
     ev_head head = {.kind = POSTING_FOREIGN_CALENDAR_EVENT_NAMED, .len = 0, .seq = 1,
                     .cause = fact->source_seq, .time_us = fact->time_utc * 1000000};
+    ev_bytes tail = {.bytes = (const unsigned char *)fact->name, .len = fact->name_len};
     if (fact->name_len > POSTING_CONTENT_WEEK_KIT_NAME_BYTES) return;
     posting_content_week_event_id(fact->event_number, name.event_id);
-    memcpy(room, &name, sizeof name);
-    memcpy(room + sizeof name, fact->name, fact->name_len);
     head.len = CALENDAR_TEXT_BYTES + (uint32_t)fact->name_len;
-    posting_content_week_call_fold(state, &head, room);
+    posting_content_book_on_ename(state, &head, &name, tail);
 }
 
 static void posting_content_week_tell_removed(posting_content_state *state,
@@ -245,7 +234,7 @@ static void posting_content_week_tell_removed(posting_content_state *state,
     const ev_head head = {.kind = POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, .len = sizeof event, .seq = 1,
                           .cause = fact->source_seq, .time_us = fact->time_utc * 1000000};
     posting_content_week_event_id(fact->event_number, event.event_id);
-    posting_content_week_call_fold(state, &head, &event);
+    posting_content_book_on_edrop(state, &head, &event);
 }
 
 void posting_content_week_tell(posting_content_state *state, const posting_content_week_fact *fact) {
@@ -280,7 +269,7 @@ void posting_content_week_night_tell_names(posting_content_state *state, const u
     if (state == NULL || post_id == NULL || event_ids == NULL || count > EDITORIAL_POST_NAMES_MOST) return;
     memcpy(names.post_id, post_id, EDITORIAL_ID_BYTES);
     memcpy(names.event_ids, event_ids, EDITORIAL_POST_NAMES_ID_BYTES);
-    posting_content_week_call_fold(state, &head, &names);
+    posting_content_book_on_names(state, &head, &names);
 }
 
 void posting_content_week_model_open(posting_content_week_model *model, uint32_t events, int64_t now_utc) {

@@ -40,9 +40,13 @@ typedef enum outstore_rc {
     OUTSTORE_ARGUMENT
 } outstore_rc;
 
+typedef struct outstore_opener_ops {
+    int64_t (*open_file)(void *context, outbook_place place, const char *name);
+} outstore_opener_ops;
+
 typedef struct outstore_opener {
     void *context;
-    int64_t (*open_file)(void *context, outbook_place place, const char *name);
+    const outstore_opener_ops *ops;
 } outstore_opener;
 
 typedef struct outstore_folders {

@@ -50,8 +50,54 @@ static void keyserve_no_page_without_a_random_run(ctest_t *test) {
     CHECK(test, !taken_with(draw));
     result = PORTS_RANDOM_E_FAIL;
     CHECK(test, !taken_with(draw));
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
     CHECK_EQ_U64(test, keyserve_spare.starts, 0);
+}
+
+static uint32_t init_known(const void *context, uint32_t number) {
+    (void)context;
+    (void)number;
+    return 0;
+}
+
+static core_str_t init_page(const void *context) {
+    (void)context;
+    return (core_str_t){NULL, 0};
+}
+
+static uint32_t init_changed(const keyserve_news *news, unsigned char *bytes, uint32_t capacity) {
+    (void)news;
+    (void)bytes;
+    (void)capacity;
+    return 0;
+}
+
+static uint32_t init_page_event(core_str_t address, unsigned char *bytes, uint32_t capacity) {
+    (void)address;
+    (void)bytes;
+    (void)capacity;
+    return 0;
+}
+
+static bool init_valid(uint16_t kind, const unsigned char *bytes, uint32_t len) {
+    (void)kind;
+    (void)bytes;
+    (void)len;
+    return false;
+}
+
+static const keyserve_asks_ops init_no_owner = {.known = init_known, .page = init_page};
+static const keyserve_events_ops init_no_changed = {.page = init_page_event, .valid = init_valid};
+static const keyserve_events_ops init_no_valid = {.changed = init_changed, .page = init_page_event};
+
+static void keyserve_check_missing_events(ctest_t *test) {
+    keyserve_setup = keyserve_kit_config();
+    keyserve_setup.events.ops = NULL;
+    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
+    keyserve_setup.events.ops = &init_no_changed;
+    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
+    keyserve_setup.events.ops = &init_no_valid;
+    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
 }
 
 static void keyserve_a_missing_part_does_not_start(ctest_t *test) {
@@ -65,17 +111,14 @@ static void keyserve_a_missing_part_does_not_start(ctest_t *test) {
     keyserve_setup.wall.ops = NULL;
     CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
     keyserve_setup = keyserve_kit_config();
-    keyserve_setup.asks.owner = NULL;
+    keyserve_setup.asks.ops = NULL;
+    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
+    keyserve_setup.asks.ops = &init_no_owner;
     CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
     keyserve_setup = keyserve_kit_config();
     keyserve_setup.signin.keys = NULL;
     CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
-    keyserve_setup = keyserve_kit_config();
-    keyserve_setup.events.changed = NULL;
-    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
-    keyserve_setup = keyserve_kit_config();
-    keyserve_setup.events.valid = NULL;
-    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
+    keyserve_check_missing_events(test);
 }
 
 static void keyserve_a_wrong_part_does_not_start(ctest_t *test) {
@@ -154,12 +197,12 @@ static void keyserve_the_longest_table_fits_one_answer(ctest_t *test) {
 static void keyserve_an_idle_driver_sleeps_and_a_waiting_one_does_not(ctest_t *test) {
     drv port = keyserve_driver(&keyserve_kit_driver);
     CHECK(test, keyserve_kit_boot());
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 10);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 10);
     CHECK(test, keyserve_kit_settle(6));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 50);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 50);
     CHECK(test, keyserve_kit_connect("G", 1) != NULL && keyserve_kit_settle(1));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 10);
-    CHECK(test, port.take(port.self, NULL) && !port.busy(port.self));
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 10);
+    CHECK(test, port.ops->take(port.self, NULL) && !port.ops->busy(port.self));
 }
 
 CTEST_SUITE("keyserve_init", {"a_whole_setup_starts", keyserve_a_whole_setup_starts},

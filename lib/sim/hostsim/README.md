@@ -157,6 +157,10 @@ port; `keys_port` is the bound one (0 without a page) and `keys_port_in_use` ref
 directory of `KEYS_DIR`. `hostsim_keylines_test`, `hostsim_keylost_test` and `hostsim_keypage_test` use both with a second system (`tests/vault.c`).
 `hostsim_client_pages`, `pages_port` and `pages_port_in_use` do the same for the pages (`PAGE_PORT`); `hostsim_pages_test` uses them with a
 stand-in page (`tests/pagestand.c`).
+A configuration with `line_port` (the number as text) starts the program with `--line-port`; a client that `hostsim_client_line` marks calls
+that port, and `line_port` of the simulation is the bound one. Such a client may stay open for as long as a test runs: it counts as something
+to wait for only until it is accepted and what it sent so far is read, so `hostsim_settle` ends with the line still open.
+`apps/club/clubd/tests/line_kit.c` uses it.
 
 `hostsim_files(sim, place)` gives the data, blob or credentials directory. The blob directory is a `simfs` of 8 MiB unless the configuration's `blobs` gives storage, its size and the data size (a place the storage cannot hold keeps the 8 MiB one): the blobs driver keeps the push mark free, so an application whose push mark is above 8 MiB (the club's is about 76 MB) stores no answer as a blob without it; the parity runner gives the push mark and 16 MiB. A configuration's `data_place` names the `simfs` behind its `data` port when the caller owns one: `hostsim_fault` arms it, its death is a crash and the next start revives it. `hostsim_fault` arms a `simfs` fault; a
 `DIE` that fires makes the process crash at the end of that turn (it never runs the exit path, as a power loss), and

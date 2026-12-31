@@ -211,6 +211,12 @@ static void facebook_module_refusal_t_unknown_or_duplicate_answer_is_ignored(cte
     CHECK_EQ_U64(test, bench_out_count(), 0);
 }
 
+static const ev_out_ops facebook_module_audit_out_ops = {
+    .reserve = facebook_module_audit_reserve,
+    .commit = facebook_module_audit_commit,
+    .scratch = facebook_module_audit_no_scratch,
+};
+
 static void facebook_module_refusal_t_null_scratch_refuses_over_limit(ctest_t *test) {
     outcall_go go_event = facebook_module_audit_make_go(4, 1, CHANNELS_STEP_SINGLE);
     unsigned char payload[sizeof(outcall_go)];
@@ -226,10 +232,7 @@ static void facebook_module_refusal_t_null_scratch_refuses_over_limit(ctest_t *t
     head.len = sizeof(outcall_go);
     head.seq = 55;
     memcpy(payload, &go_event, sizeof go_event);
-    memset(&out, 0, sizeof out);
-    out.reserve = facebook_module_audit_reserve;
-    out.commit = facebook_module_audit_commit;
-    out.scratch = facebook_module_audit_no_scratch;
+    out = (ev_out){.ops = &facebook_module_audit_out_ops};
     facebook_module.handlers[0].handle(&view, &head, payload, &out);
     CHECK_EQ_U64(test, module_refusal_output_kind, CHANNELS_OUTCALL_RESULT);
     CHECK_EQ_U64(test, module_refusal_output_len, sizeof(outcall_result));

@@ -39,10 +39,14 @@ typedef struct order_world_asked {
     core_str_t question;
 } order_world_asked;
 
-typedef struct order_world_port {
-    void *context;
+typedef struct order_world_ops {
     void (*run)(void *context, const order_world_started *started, order_world_end *end);
     void (*build)(void *context, const order_world_asked *asked, order_world_built *built);
+} order_world_ops;
+
+typedef struct order_world_port {
+    void *context;
+    const order_world_ops *ops;
 } order_world_port;
 
 typedef struct order_world_settings {

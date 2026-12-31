@@ -16,8 +16,10 @@ static void procs_ended(void *context) {
     simproc_parent_died(context);
 }
 
+static const hostsim_process_ops procs_ended_ops = {.ended = procs_ended};
+
 static bool serving_with_procs(void) {
-    hostsim_config config = {.root = &fix_root, .process_ended = procs_ended, .process_context = &procs};
+    hostsim_config config = {.root = &fix_root, .process_ended = &procs_ended_ops, .process_context = &procs};
     if (!fix_init_with(&config)) {
         return false;
     }

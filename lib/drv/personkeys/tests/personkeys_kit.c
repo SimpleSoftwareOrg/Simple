@@ -86,7 +86,7 @@ bool personkeys_kit_same(const personkeys_kit_image *left, const personkeys_kit_
 
 static bool put(const char *name, const uint8_t *bytes, size_t length) {
     ports_kfs_t port = simfs_port(&kit_disk);
-    return port.ops->replace(port.ctx, core_str_from_cstr(name), bytes, length, KIT_MODE) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes, length}, KIT_MODE) == PORTS_KFS_OK;
 }
 
 bool personkeys_kit_put_book(const uint8_t *bytes, size_t length) { return put(kit_book_name, bytes, length); }

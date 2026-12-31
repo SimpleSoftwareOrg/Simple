@@ -195,6 +195,8 @@ static bool dw_plan_found_cb(void *cb_ctx, const disk_watch_entry_t *entry) {
     return dw_plan_emit(state, &line);
 }
 
+static const disk_watch_entry_ops_t dw_plan_found_ops = {.handle = dw_plan_found_cb};
+
 static void dw_plan_run_found(disk_watch_state_t *state) {
     for (uint8_t ridx = 0u; (uint32_t)ridx < state->args->root_count; ridx++) {
         if (state->io_failed || state->byte_capped || state->found_stopped) {
@@ -204,7 +206,7 @@ static void dw_plan_run_found(disk_watch_state_t *state) {
             continue;
         }
         state->active_root = ridx;
-        disk_watch_list_req_t req = {&state->args->roots[ridx], state->roots[ridx].first_dev, dw_plan_found_cb, state};
+        disk_watch_list_req_t req = {&state->args->roots[ridx], state->roots[ridx].first_dev, &dw_plan_found_ops, state};
         if (!state->ops->list_folders(state->ctx, &req)) {
             dw_plan_check_root(state, ridx, false);
         }
@@ -281,10 +283,13 @@ static bool dw_plan_measure_valid(const disk_watch_state_t *state, uint8_t ridx,
     return !cut_by_life && !state->life_ended;
 }
 
+static const disk_watch_entry_ops_t dw_plan_find_ops = {.handle = dw_plan_find_cb};
+static const disk_watch_tick_ops_t dw_plan_tick_ops = {.on_tick = dw_plan_tick};
+
 static uint64_t dw_plan_run_measure(disk_watch_state_t *state, const disk_watch_item_t *item, uint64_t budget_ms, disk_result_t *res) {
     disk_watch_measure_req_t req = {
         &state->args->roots[item->root], state->roots[item->root].first_dev,
-        state->match_name, state->match_len, budget_ms, dw_plan_tick, state,
+        state->match_name, state->match_len, budget_ms, &dw_plan_tick_ops, state,
     };
     state->has_active_root = true;
     state->active_root_bad = false;
@@ -323,7 +328,7 @@ static bool dw_plan_lookup_item(disk_watch_state_t *state, const disk_watch_item
     state->match_number = item->number;
     state->match_found = false;
     const disk_watch_root_t *root = &state->args->roots[item->root];
-    disk_watch_list_req_t req = {root, state->roots[item->root].first_dev, dw_plan_find_cb, state};
+    disk_watch_list_req_t req = {root, state->roots[item->root].first_dev, &dw_plan_find_ops, state};
     bool listed = state->ops->list_folders(state->ctx, &req);
     if (!listed && !state->match_found) {
         dw_plan_check_root(state, item->root, false);

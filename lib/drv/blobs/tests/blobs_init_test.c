@@ -147,13 +147,13 @@ static void check_refuses_everything(ctest_t *test) {
     uint32_t bytes = 5;
     blobs_put_request put = {.system = INK, .source = IO_SOURCE_DRIVER, .bytes = content, .len = 4};
     evhost_delivery delivery = {.system = INK, .head = {.len = IO_BLOB_CLOSE_BYTES, .kind = KIND_CLOSE}, .payload = content};
-    CHECK(test, !port.take(port.self, &delivery));
+    CHECK(test, !port.ops->take(port.self, &delivery));
     CHECK(test, !blobs_put(&fx_store, &put, hash));
     CHECK(test, blobs_window(&fx_store, hash, &bytes) == NULL);
     CHECK_EQ_U64(test, bytes, 0);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
-    CHECK(test, !port.busy(port.self));
-    port.turn(port.self, &(drv_turn){.low_space = true});
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
+    CHECK(test, !port.ops->busy(port.self));
+    port.ops->turn(port.self, &(drv_turn){.low_space = true});
 }
 
 static void t_a_start_that_cannot_clear_its_staging_files_fails(ctest_t *test) {
@@ -177,16 +177,16 @@ static void t_a_store_never_started_refuses_everything(ctest_t *test) {
     uint32_t bytes = 5;
     fx_reset();
     check_refuses_everything(test);
-    CHECK(test, !port.take(port.self, NULL));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
-    CHECK(test, !port.busy(port.self));
-    port.turn(port.self, NULL);
+    CHECK(test, !port.ops->take(port.self, NULL));
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
+    CHECK(test, !port.ops->busy(port.self));
+    port.ops->turn(port.self, NULL);
     CHECK(test, blobs_window(NULL, content, &bytes) == NULL);
     CHECK_EQ_U64(test, bytes, 0);
     CHECK(test, fx_start());
     port = fx_port();
-    CHECK(test, port.take(port.self, &(evhost_delivery){.system = INK, .head = {.kind = KIND_PART}}));
-    CHECK(test, !port.take(port.self, NULL));
+    CHECK(test, port.ops->take(port.self, &(evhost_delivery){.system = INK, .head = {.kind = KIND_PART}}));
+    CHECK(test, !port.ops->take(port.self, NULL));
 }
 
 CTEST_SUITE("blobs_init",

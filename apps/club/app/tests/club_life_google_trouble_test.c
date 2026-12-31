@@ -49,7 +49,7 @@ static bool trouble_holds(const unsigned char *bytes, size_t length, const char 
 static void trouble_nothing_told(ctest_t *test) {
     ports_kfs_t files = hostsim_files(&club_sim_host, HOSTSIM_PLACE_DATA);
     size_t length = 0;
-    CHECK(test, files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), trouble_log, sizeof trouble_log, &length) ==
+    CHECK(test, files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), (ports_room_t){trouble_log, sizeof trouble_log}, &length) ==
                     PORTS_KFS_OK);
     CHECK(test, trouble_holds(trouble_log, length, "google_test"));
     for (uint32_t secret = 0; secret < 4u; secret++) {

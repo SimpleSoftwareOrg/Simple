@@ -106,7 +106,7 @@ static void kill_found(procd *driver, int64_t count) {
 
 static int64_t scan(procd *driver) {
     procd_sweep *sweep = &driver->sweep;
-    int64_t count = driver->config.scan(driver->config.sys_ctx, sweep->prefix, sweep->found, PROCD_ORPHANS_MAX);
+    int64_t count = driver->config.scan->scan(driver->config.sys_ctx, sweep->prefix, sweep->found, PROCD_ORPHANS_MAX);
     if (count < 0 || count > PROCD_ORPHANS_MAX) sweep->state = PROCD_SWEEP_FAILED;
     return count;
 }

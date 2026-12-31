@@ -18,6 +18,8 @@ static void watch_due(uint32_t turn) {
     if (due != 0) due_seen = due;
 }
 
+static const fx_turn_ops watch_due_ops = {.on_turn = watch_due};
+
 static void start_beat(void) {
     root_fx_reset();
     beat_use();
@@ -40,7 +42,7 @@ static void t_a_refusal_of_front_reaches_the_socket_and_the_clock(ctest_t *test)
     start_beat();
     beat_refuses = true;
     beat_client(REQUEST);
-    fx_on_turn = watch_due;
+    fx_on_turn = &watch_due_ops;
     CHECK_EQ_I64(test, fx_serve(12), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, beat_bound(EV_KIND_STEP_REFUSED, ROOT_SLOT_SOCKET), 1);
     CHECK_EQ_U64(test, beat_bound(EV_KIND_STEP_REFUSED, ROOT_SLOT_CLOCK), 1);
@@ -53,7 +55,7 @@ static void t_a_refusal_without_the_clock_binding_reaches_only_the_socket(ctest_
     fx_config.binding_count--;
     beat_refuses = true;
     beat_client(REQUEST);
-    fx_on_turn = watch_due;
+    fx_on_turn = &watch_due_ops;
     CHECK_EQ_I64(test, fx_serve(12), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, beat_bound(EV_KIND_STEP_REFUSED, ROOT_SLOT_CLOCK), 0);
     CHECK(test, strncmp(beat_client_answer.text, "HTTP/1.1 500", strlen("HTTP/1.1 500")) == 0);

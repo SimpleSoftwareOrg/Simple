@@ -15,13 +15,17 @@ enum { NODEKEEP_BEAT_MS = 2000, NODEKEEP_REPORT_MS = 60000 };
 
 typedef enum nodekeep_box { NODEKEEP_BOX_GONE = 0, NODEKEEP_BOX_STARTING, NODEKEEP_BOX_ALIVE } nodekeep_box;
 
-typedef struct nodekeep_boxes {
-    void *context;
+typedef struct nodekeep_boxes_ops {
     bool (*start)(void *context, const attemptfile_spec *spec);
     void (*stop)(void *context, const attemptfile_key *key);
     nodekeep_box (*state)(void *context, const attemptfile_key *key);
     uint32_t (*list)(void *context, attemptfile_key *keys, uint32_t capacity);
     bool (*forget)(void *context, const attemptfile_key *key);
+} nodekeep_boxes_ops;
+
+typedef struct nodekeep_boxes {
+    void *context;
+    const nodekeep_boxes_ops *ops;
 } nodekeep_boxes;
 
 typedef struct nodekeep_line {

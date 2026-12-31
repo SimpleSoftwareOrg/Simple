@@ -161,7 +161,7 @@ bool newkit_line_holds(uint32_t step, const char *needle) {
 size_t newkit_file_bytes(void) {
     ports_kfs_t files = simfs_port(&sim);
     size_t length = 0;
-    if (files.ops->read_all(files.ctx, e2e_file_name(), NULL, 0, &length) == PORTS_KFS_E_NOT_FOUND) {
+    if (files.ops->read_all(files.ctx, e2e_file_name(), (ports_room_t){NULL, 0}, &length) == PORTS_KFS_E_NOT_FOUND) {
         return 0;
     }
     return length;

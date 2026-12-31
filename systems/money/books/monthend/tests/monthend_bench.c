@@ -81,10 +81,12 @@ static const ev_handler *handler_of(uint16_t kind) {
     return NULL;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit};
+
 void monthend_bench_direct(const bench_request *request, const monthend_months *months, int64_t time_us, direct_sink *sink) {
     ev_view_read reads[1] = {{.state = months, .bytes = sizeof(monthend_months)}};
     ev_view view = {.reads = reads, .read_count = 1};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = sink};
+    ev_out out = {.ops = &direct_out_ops, .host = sink};
     ev_head head = {.len = request->length, .kind = request->kind, .seq = 1, .time_us = time_us};
     const ev_handler *handler = handler_of(request->kind);
     memset(sink, 0, sizeof *sink);

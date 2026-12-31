@@ -44,7 +44,7 @@ static core_str_t text_of(const char *text) {
 }
 
 static ports_kfs_err_t put(disk_t *disk, const char *name, const char *text, uint16_t mode) {
-    return disk->port.ops->replace(disk->port.ctx, text_of(name), text, strlen(text), mode);
+    return disk->port.ops->replace(disk->port.ctx, text_of(name), (ports_bytes_t){text, strlen(text)}, mode);
 }
 
 static ports_kfs_err_t add(disk_t *disk, const char *name, const char *text) {
@@ -97,7 +97,7 @@ static void snap_file(disk_t *disk, const ports_kfs_dirent_t *entry, snap_t *sna
     size_t size = 0;
     uint16_t mode = 0;
     core_str_t name = {entry->name, entry->name_len};
-    if (disk->port.ops->read_all(disk->port.ctx, name, g_content, sizeof g_content, &size) != PORTS_KFS_OK ||
+    if (disk->port.ops->read_all(disk->port.ctx, name, (ports_room_t){g_content, sizeof g_content}, &size) != PORTS_KFS_OK ||
         !simfs_mode(&disk->simfs, name, &mode)) {
         snap->broken = true;
         return;
@@ -112,7 +112,7 @@ static void take_snap(disk_t *disk, snap_t *snap) {
     uint32_t count = 0;
     bool more = true;
     memset(snap, 0, sizeof *snap);
-    if (disk->port.ops->list(disk->port.ctx, text_of(""), g_entries, FILE_SLOTS, &count, &more) != PORTS_KFS_OK ||
+    if (disk->port.ops->list(disk->port.ctx, text_of(""), (ports_kfs_page_t){g_entries, FILE_SLOTS, &count, &more}) != PORTS_KFS_OK ||
         more) {
         snap->broken = true;
         return;
@@ -179,7 +179,7 @@ static void t_die_at_each_remove_step_leaves_crash_state(ctest_t *test) {
 static void t_die_at_last_step_keeps_the_new_content(ctest_t *test) {
     size_t size = 0;
     check_one_step(test, OP_REPLACE_EXISTING, 4);
-    CHECK_EQ_I64(test, g_died.port.ops->read_all(g_died.port.ctx, text_of("data"), g_content, sizeof g_content, &size),
+    CHECK_EQ_I64(test, g_died.port.ops->read_all(g_died.port.ctx, text_of("data"), (ports_room_t){g_content, sizeof g_content}, &size),
                  PORTS_KFS_OK);
     CHECK_EQ_MEM(test, g_content, size, "new-content", strlen("new-content"));
 }
@@ -187,7 +187,7 @@ static void t_die_at_last_step_keeps_the_new_content(ctest_t *test) {
 static void t_die_before_last_step_keeps_the_old_content(ctest_t *test) {
     size_t size = 0;
     check_one_step(test, OP_REPLACE_EXISTING, 3);
-    CHECK_EQ_I64(test, g_died.port.ops->read_all(g_died.port.ctx, text_of("data"), g_content, sizeof g_content, &size),
+    CHECK_EQ_I64(test, g_died.port.ops->read_all(g_died.port.ctx, text_of("data"), (ports_room_t){g_content, sizeof g_content}, &size),
                  PORTS_KFS_OK);
     CHECK_EQ_MEM(test, g_content, size, "old-bytes", strlen("old-bytes"));
 }

@@ -125,7 +125,7 @@ bool fx_load(const char *credentials) {
     core_str_t name = {.ptr = CREDENTIALS, .len = sizeof CREDENTIALS - 1u};
     core_buf_t why;
     if (!core_buf_init(&why, why_storage, sizeof why_storage)) return false;
-    if (dir.ops->replace(dir.ctx, name, credentials, strlen(credentials), 0600) != PORTS_KFS_OK) return false;
+    if (dir.ops->replace(dir.ctx, name, (ports_bytes_t){credentials, strlen(credentials)}, 0600) != PORTS_KFS_OK) return false;
     return secrets_load(&fx_secrets, dir, name, &why) == SECRETS_OK;
 }
 
@@ -225,7 +225,7 @@ uint64_t https_fx_starts(void) {
 void https_fx_turn(void) {
     drv port = https_fx_port();
     drv_turn turn = {.wait_ms = 0, .away_ms = 0, .starts = https_fx_starts(), .accept = true, .low_space = false};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 uint32_t https_fx_queued(void) {
@@ -241,7 +241,7 @@ bool fx_take_bytes(uint16_t kind, const unsigned char *bytes, uint32_t len, bool
     delivery_seq++;
     delivery.head = (ev_head){.len = len, .kind = kind, .seq = delivery_seq, .time_us = 0};
     delivery.payload = bytes;
-    return port.take(port.self, &delivery);
+    return port.ops->take(port.self, &delivery);
 }
 
 uint32_t fx_blob_files(void) {
@@ -250,7 +250,7 @@ uint32_t fx_blob_files(void) {
     uint32_t count = 0;
     bool more = false;
     core_str_t from = {.ptr = "", .len = 0};
-    if (files.ops->list(files.ctx, from, listing, BLOB_FILES, &count, &more) != PORTS_KFS_OK) return UINT32_MAX;
+    if (files.ops->list(files.ctx, from, (ports_kfs_page_t){listing, BLOB_FILES, &count, &more}) != PORTS_KFS_OK) return UINT32_MAX;
     return count;
 }
 

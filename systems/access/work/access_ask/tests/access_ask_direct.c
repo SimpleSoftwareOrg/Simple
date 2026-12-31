@@ -48,8 +48,9 @@ static void fill_reads(ev_view_read reads[9], const access_ask_world *world, uin
 bool access_ask_bench_direct(const access_ask_scene *scene, const call_request *call, access_ask_book *book) {
     ev_view_read reads[9];
     ev_view view = {.reads = reads, .read_count = 9, .tail = scene->tail, .tail_bytes = scene->tail_bytes};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit,
-                  .scratch = scene->with_scratch ? direct_scratch : direct_no_scratch, .host = book};
+    static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+    static const ev_out_ops direct_no_scratch_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_no_scratch};
+    ev_out out = {.ops = scene->with_scratch ? &direct_out_ops : &direct_no_scratch_out_ops, .host = book};
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = ACCESS_KIND_CALL_ASKED,
                     .seq = scene->seq == 0u ? 1u : scene->seq, .time_us = scene->time_us};
     fill_reads(reads, access_ask_bench_world(), scene->missing);

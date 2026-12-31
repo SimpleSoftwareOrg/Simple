@@ -102,7 +102,7 @@ static bool fill(appjudge *judge, const ports_kfs_t *files, uint64_t offset) {
     size_t held = 0;
     judge->window_at = offset;
     judge->window_held = 0;
-    if (files->ops->read_at(files->ctx, name, offset, judge->window, sizeof judge->window, &held) != PORTS_KFS_OK) {
+    if (files->ops->read_at(files->ctx, name, (ports_kfs_window_t){offset, judge->window, sizeof judge->window}, &held) != PORTS_KFS_OK) {
         return false;
     }
     judge->window_held = held;

@@ -1,0 +1,9 @@
+[module."//lib/drv/framecheck:framecheck"]
+callbacks = [
+    "framecheck_blob_ops.blob",
+]
+
+[module."//lib/drv/framecheck:framecheck_kit"]
+callbacks = [
+    "drv_ops.take",
+]

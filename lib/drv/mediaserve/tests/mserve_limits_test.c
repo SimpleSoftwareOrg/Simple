@@ -158,7 +158,7 @@ static void t_a_wrong_configuration_is_refused(ctest_t *test) {
     config.kinds.serve_kind = config.kinds.answer_kind;
     CHECK(test, !mserve_init(&driver, &config));
     config = porter_config();
-    config.keys = NULL;
+    config.keys_ops = NULL;
     CHECK(test, !mserve_init(&driver, &config));
     config = porter_config();
     config.page.len = 0;

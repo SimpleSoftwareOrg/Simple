@@ -214,10 +214,12 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return NULL;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 void view_bench_direct(const people_answered *answered, const char *tail, uint32_t tail_bytes, view_bench_book *book) {
     ev_view_read reads[] = {{.state = &staged, .bytes = sizeof staged}, {.state = &no_owners, .bytes = sizeof no_owners}};
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = 2};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = book};
     ev_head head = {.len = PEOPLE_ANSWERED_BYTES + tail_bytes, .kind = PEOPLE_ANSWERED, .seq = 1, .time_us = 1};
     memset(book, 0, sizeof *book);
     people_view_on_people_answered(&view, &head, answered, &out);

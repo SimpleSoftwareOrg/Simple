@@ -86,13 +86,15 @@ static void t_disk_refuses_an_argument(ctest_t *test) {
     CHECK(test, run_tools_bench_says(2, 1, "unknown argument; this tool takes no arguments"));
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_fn};
+
 static void t_disk_without_state_says_not_watched(ctest_t *test) {
     static const char empty_args[] = "{}";
     call_request call = {.ticket = {.conn = 7, .person = 1, .tool = RUN_TOOLS_DISK, .caller = CALL_CALLER_PERSON},
                          .starts = 1, .args_bytes = 2};
     ev_head head = {.time_us = INT64_C(1700000000000000), .seq = 1, .len = CALL_REQUEST_BYTES + 2};
     ev_view view = {.tail = (const unsigned char *)empty_args, .tail_bytes = 2, .read_count = 5};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_fn};
+    ev_out out = {.ops = &direct_out_ops};
     call_reply fixed;
     core_buf_t text;
     direct_emits = 0u;

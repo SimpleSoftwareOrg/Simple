@@ -47,7 +47,7 @@ static void t_the_default_credentials_name_the_fixture_issuer(ctest_t *test) {
     core_str_t read;
     CHECK(test, fix_init());
     files = hostsim_files(&fix_sim, HOSTSIM_PLACE_SECRETS);
-    CHECK_EQ_I64(test, files.ops->read_at(files.ctx, core_str_from_cstr("credentials"), 0, text, sizeof text, &got),
+    CHECK_EQ_I64(test, files.ops->read_at(files.ctx, core_str_from_cstr("credentials"), (ports_kfs_window_t){0, text, sizeof text}, &got),
                  PORTS_KFS_OK);
     read = (core_str_t){text, got};
     CHECK(test, has(read, "ACCESS_ISSUER=https://sign-in.example.com\n"));

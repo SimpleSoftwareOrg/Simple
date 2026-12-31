@@ -246,12 +246,15 @@ static void t_boxes_of_another_cluster_or_epoch_are_left_alone(ctest_t *test) {
 
 static nodekeep_box ends_while_asked(void *context, const attemptfile_key *key) {
     world_advance(context, 2000);
-    return world_port(context).state(context, key);
+    return world_box_state(context, key);
 }
+
+static const nodekeep_boxes_ops ends_while_asked_ops = {
+    world_box_start, world_box_stop, ends_while_asked, world_box_list, world_box_forget};
 
 static void t_a_box_that_ends_while_it_is_asked_keeps_its_end(ctest_t *test) {
     CHECK(test, begin() && comes_to(SHORT_MS, NODEWORK_RUNNING, 0));
-    bench.node.setup.boxes.state = ends_while_asked;
+    bench.node.setup.boxes.ops = &ends_while_asked_ops;
     CHECK(test, order(NODEWORK_RUN) && comes_to(0, NODEWORK_ENDED, NODEWORK_CAUSE_EXIT));
 }
 

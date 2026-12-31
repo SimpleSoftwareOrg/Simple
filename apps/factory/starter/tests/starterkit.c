@@ -107,7 +107,7 @@ bool starterkit_put(const starterkit *kit, const char *shelf, const char *script
     (void)snprintf(path, sizeof path, "%s/%s", kit->folder, shelf);
     if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){path, 0700}) != PORTS_KFS_OK) return false;
     port = posix_fs_port(&files);
-    good = port.ops->replace(port.ctx, core_buf_str(&into), script, strlen(script), 0700) == PORTS_KFS_OK;
+    good = port.ops->replace(port.ctx, core_buf_str(&into), (ports_bytes_t){script, strlen(script)}, 0700) == PORTS_KFS_OK;
     posix_fs_close(&files);
     return good;
 }

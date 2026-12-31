@@ -122,7 +122,7 @@ static bool write_owner(void) {
     put_setting(&text, "ACCESS_MODE=", core_str_from_cstr("enforce"));
     put_setting(&text, "CLUB_OWNERS=", core_str_from_cstr("caller01@example.org"));
     if (core_buf_overflow(&text)) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), room, core_buf_len(&text), 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){room, core_buf_len(&text)}, 0600) == PORTS_KFS_OK;
 }
 
 static const log_name *name_at(core_str_t text) {

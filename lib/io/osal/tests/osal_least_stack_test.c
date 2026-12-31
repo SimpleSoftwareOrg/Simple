@@ -19,7 +19,8 @@ static void runs_on(ctest_t *test, unsigned char *stack, size_t bytes) {
     const ports_osal_t *system = osal_port();
     const int before = times_run;
     ports_thread_t thread;
-    const bool started = system->ops->thread_start(system->ctx, &thread, stack, bytes, count_run, &times_run) == PORTS_OS_OK;
+    const bool started = system->ops->thread_start(system->ctx, &thread, (ports_stack_t){stack, bytes},
+            (ports_thread_run_t){count_run, &times_run}) == PORTS_OS_OK;
     CHECK(test, started);
     if (!started) return;
     CHECK_EQ_I64(test, system->ops->thread_join(system->ctx, &thread), PORTS_OS_OK);

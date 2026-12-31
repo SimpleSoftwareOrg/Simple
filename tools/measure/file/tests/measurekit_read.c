@@ -12,6 +12,7 @@ typedef struct kit_reading {
     uint64_t last[MEASUREFILE_OWN + 1];
     uint64_t records;
     bool closed;
+    ports_kfs_dirent_t entry;
 } kit_reading;
 
 static kit_reading reading;
@@ -96,20 +97,25 @@ static void read_file(ports_kfs_t folder, core_str_t name) {
     reading.tally.groups += opened.groups;
 }
 
+static uint32_t next_name(ports_kfs_t folder, core_str_t after, ports_kfs_dirent_t *entry, bool *more) {
+    uint32_t count = 0;
+    ports_kfs_err_t result = folder.ops->list(folder.ctx, after, (ports_kfs_page_t){entry, 1, &count, more});
+    return result == PORTS_KFS_OK ? count : 0u;
+}
+
 measurekit_tally measurekit_read(ports_kfs_t folder, uint32_t start) {
-    ports_kfs_dirent_t entry = {.name = "m-", .name_len = 2};
     char last[PORTS_KFS_NAME_MAX];
-    uint32_t count = 1;
     bool more = true;
     memset(&reading, 0, sizeof reading);
+    reading.entry = (ports_kfs_dirent_t){.name = "m-", .name_len = 2};
     memset(kit_seen, 0, sizeof kit_seen);
     while (more) {
-        core_str_t after = {last, entry.name_len};
+        core_str_t after = {last, reading.entry.name_len};
         int64_t at_ms = 0;
         uint32_t found = 0;
-        memcpy(last, entry.name, entry.name_len);
-        if (folder.ops->list(folder.ctx, after, &entry, 1, &count, &more) != PORTS_KFS_OK || count == 0u) break;
-        after = (core_str_t){entry.name, entry.name_len};
+        memcpy(last, reading.entry.name, reading.entry.name_len);
+        if (next_name(folder, after, &reading.entry, &more) == 0u) break;
+        after = (core_str_t){reading.entry.name, reading.entry.name_len};
         if (measurefile_name_read(after, &at_ms, &found) && found == start) read_file(folder, after);
     }
     return reading.tally;

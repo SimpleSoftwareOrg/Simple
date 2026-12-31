@@ -1,0 +1,20 @@
+[module."//apps/club/face/tests/invented:families"]
+callbacks = [
+    "ev_fold.fold",
+]
+
+[module."//apps/club/face/tests/invented:invented_bar_kit"]
+callbacks = [
+    "ev_fold.fold",
+    "ev_handler.handle",
+]
+
+[module."//apps/club/face/tests/invented:invented_calendar_parts"]
+callbacks = [
+    "ev_fold.fold",
+]
+
+[module."//apps/club/face/tests/invented:invented_day_kit"]
+callbacks = [
+    "ev_fold.fold",
+]

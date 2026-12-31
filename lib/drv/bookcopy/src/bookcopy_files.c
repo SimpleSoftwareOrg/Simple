@@ -28,7 +28,7 @@ static void set_name(char out[PORTS_KFS_NAME_MAX + 1u], core_str_t base, const c
 
 static bool bookcopy_put(bookcopy_receiver *receiver, const char *name, const unsigned char *bytes, size_t count) {
     ports_kfs_t files = receiver->config.files;
-    return files.ops->replace(files.ctx, core_str_from_cstr(name), bytes, count, BOOKCOPY_FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes, count}, BOOKCOPY_FILE_MODE) == PORTS_KFS_OK;
 }
 
 static void bookcopy_drop(bookcopy_receiver *receiver, const char *name) {
@@ -39,7 +39,7 @@ static void bookcopy_drop(bookcopy_receiver *receiver, const char *name) {
 static bool bookcopy_is(bookcopy_receiver *receiver, const char *name, const bookcopy_book *book) {
     ports_kfs_t files = receiver->config.files;
     size_t count = 0;
-    if (files.ops->read_all(files.ctx, core_str_from_cstr(name), receiver->spare, sizeof receiver->spare, &count) !=
+    if (files.ops->read_all(files.ctx, core_str_from_cstr(name), (ports_room_t){receiver->spare, sizeof receiver->spare}, &count) !=
         PORTS_KFS_OK) {
         return false;
     }
@@ -56,7 +56,7 @@ static bool bookcopy_keep_old(bookcopy_receiver *receiver) {
     size_t count = 0;
     ports_kfs_t files = receiver->config.files;
     if (!receiver->has_file) return true;
-    if (files.ops->read_all(files.ctx, receiver->config.name, receiver->spare, sizeof receiver->spare, &count) !=
+    if (files.ops->read_all(files.ctx, receiver->config.name, (ports_room_t){receiver->spare, sizeof receiver->spare}, &count) !=
         PORTS_KFS_OK) {
         return false;
     }
@@ -101,7 +101,7 @@ static bool load_record(bookcopy_receiver *receiver, bookcopy_record *record) {
     ports_kfs_t files = receiver->config.files;
     size_t count = 0;
     core_str_t name = core_str_from_cstr(receiver->names[BOOKCOPY_FILE_NUMBER]);
-    ports_kfs_err_t said = files.ops->read_all(files.ctx, name, record, sizeof *record, &count);
+    ports_kfs_err_t said = files.ops->read_all(files.ctx, name, (ports_room_t){record, sizeof *record}, &count);
     if (said == PORTS_KFS_E_NOT_FOUND || said == PORTS_KFS_E_TOO_BIG) {
         memset(record, 0, sizeof *record);
         return true;
@@ -119,7 +119,7 @@ static bool load_book(bookcopy_receiver *receiver, const bookcopy_record *record
     ports_kfs_t files = receiver->config.files;
     size_t count = 0;
     ports_kfs_err_t said =
-        files.ops->read_all(files.ctx, receiver->config.name, receiver->bytes, sizeof receiver->bytes, &count);
+        files.ops->read_all(files.ctx, receiver->config.name, (ports_room_t){receiver->bytes, sizeof receiver->bytes}, &count);
     if (said == PORTS_KFS_E_NOT_FOUND) return true;
     if (said != PORTS_KFS_OK) return false;
     receiver->has_file = true;

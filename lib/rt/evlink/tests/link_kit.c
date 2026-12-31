@@ -49,14 +49,14 @@ static core_str_t kit_name(void) {
 uint64_t link_kit_file_size(void) {
     ports_kfs_t port = simfs_port(&g_fs);
     size_t size = 0;
-    ports_kfs_err_t err = port.ops->read_all(port.ctx, kit_name(), NULL, 0, &size);
+    ports_kfs_err_t err = port.ops->read_all(port.ctx, kit_name(), (ports_room_t){NULL, 0}, &size);
     return err == PORTS_KFS_OK || err == PORTS_KFS_E_TOO_BIG ? size : UINT64_MAX;
 }
 
 bool evlink_kit_read(uint64_t offset, unsigned char *into, uint32_t count) {
     ports_kfs_t port = simfs_port(&g_fs);
     size_t got = 0;
-    return port.ops->read_at(port.ctx, kit_name(), offset, into, count, &got) == PORTS_KFS_OK && got == count;
+    return port.ops->read_at(port.ctx, kit_name(), (ports_kfs_window_t){offset, into, count}, &got) == PORTS_KFS_OK && got == count;
 }
 
 bool kit_flip_file_byte(uint64_t offset) {
@@ -64,9 +64,9 @@ bool kit_flip_file_byte(uint64_t offset) {
     uint64_t size = link_kit_file_size();
     size_t got = 0;
     if (size > sizeof g_copy || offset >= size) return false;
-    if (port.ops->read_at(port.ctx, kit_name(), 0, g_copy, (size_t)size, &got) != PORTS_KFS_OK) return false;
+    if (port.ops->read_at(port.ctx, kit_name(), (ports_kfs_window_t){0, g_copy, (size_t)size}, &got) != PORTS_KFS_OK) return false;
     g_copy[offset] ^= 0x5Au;
-    return port.ops->replace(port.ctx, kit_name(), g_copy, (size_t)size, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, kit_name(), (ports_bytes_t){g_copy, (size_t)size}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 bool kit_truncate_file(uint64_t size) {
@@ -74,8 +74,8 @@ bool kit_truncate_file(uint64_t size) {
     uint64_t full = link_kit_file_size();
     size_t got = 0;
     if (full > sizeof g_copy || size > full) return false;
-    if (port.ops->read_at(port.ctx, kit_name(), 0, g_copy, (size_t)full, &got) != PORTS_KFS_OK) return false;
-    return port.ops->replace(port.ctx, kit_name(), g_copy, (size_t)size, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    if (port.ops->read_at(port.ctx, kit_name(), (ports_kfs_window_t){0, g_copy, (size_t)full}, &got) != PORTS_KFS_OK) return false;
+    return port.ops->replace(port.ctx, kit_name(), (ports_bytes_t){g_copy, (size_t)size}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 const evplan *kit_plan(uint16_t slot, const ev_application *application) {

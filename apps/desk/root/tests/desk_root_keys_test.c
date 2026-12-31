@@ -37,7 +37,7 @@ static void desk_keys_set_stat(const char *path, uint32_t uid, uint32_t mode) {
 
 static bool desk_keys_put_file(simfs_t *sim, const char *name, const char *text) {
     ports_kfs_t port = simfs_port(sim);
-    return port.ops->replace(port.ctx, core_str_from_cstr(name), text, strlen(text), 0600u) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, core_str_from_cstr(name), (ports_bytes_t){text, strlen(text)}, 0600u) == PORTS_KFS_OK;
 }
 
 static bool desk_keys_build_pb(const char *key_name) {

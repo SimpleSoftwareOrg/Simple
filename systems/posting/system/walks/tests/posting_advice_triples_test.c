@@ -14,6 +14,8 @@ static void advice_triples_log(ctest_t *test, const advice_context *context,
                   (unsigned)context->tool, detail);
 }
 
+static const advice_report_ops advice_triples_log_ops = {.report = advice_triples_log};
+
 typedef struct advice_triple_spec {
     const char *start;
     const char *case_name;
@@ -24,7 +26,7 @@ typedef struct advice_triple_spec {
 static void advice_triples_run(ctest_t *test, const advice_triple_spec *spec) {
     char history[16];
     advice_stats_reset();
-    advice_set_reporter(advice_triples_log);
+    advice_set_reporter(&advice_triples_log_ops);
     for (size_t third = 0u; ADVICE_TRIPLE_ACTS[third] != '\0'; third++) {
         (void)snprintf(history, sizeof history, "%s%c%c%c", spec->start,
                        ADVICE_TRIPLE_ACTS[spec->first_idx], ADVICE_TRIPLE_ACTS[spec->second_idx],

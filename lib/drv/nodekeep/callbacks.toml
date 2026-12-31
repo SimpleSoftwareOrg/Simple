@@ -1,6 +1,10 @@
 [module."//lib/drv/nodekeep:nodekeep"]
 callbacks = [
-    "nodekeep_boxes.start",
+    "nodekeep_boxes_ops.forget",
+    "nodekeep_boxes_ops.list",
+    "nodekeep_boxes_ops.start",
+    "nodekeep_boxes_ops.state",
+    "nodekeep_boxes_ops.stop",
     "nodekeep_line.send",
     "ports_kfs_ops_t.list",
     "ports_kfs_ops_t.read_all",

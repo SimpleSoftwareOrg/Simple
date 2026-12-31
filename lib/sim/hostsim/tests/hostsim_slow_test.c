@@ -92,7 +92,7 @@ static void t_the_split_of_a_turn_is_forgotten_with_the_next(ctest_t *test) {
 static size_t event_bytes(unsigned char *into) {
     ports_kfs_t files = hostsim_files(&fix_sim, HOSTSIM_PLACE_DATA);
     size_t got = 0;
-    if (files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), into, FILE_BYTES, &got) != PORTS_KFS_OK) return 0;
+    if (files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), (ports_room_t){into, FILE_BYTES}, &got) != PORTS_KFS_OK) return 0;
     return got;
 }
 

@@ -36,7 +36,7 @@ static core_str_t mark_name(void) {
 uint64_t replay_kit_file_size(void) {
     ports_kfs_t port = kit_port();
     size_t size = 0;
-    ports_kfs_err_t err = port.ops->read_all(port.ctx, evreplay_kit_name(), NULL, 0, &size);
+    ports_kfs_err_t err = port.ops->read_all(port.ctx, evreplay_kit_name(), (ports_room_t){NULL, 0}, &size);
     return err == PORTS_KFS_OK || err == PORTS_KFS_E_TOO_BIG ? size : 0;
 }
 
@@ -45,12 +45,12 @@ bool kit_file_bytes(unsigned char *into, uint64_t cap, uint64_t *size) {
     size_t got = 0;
     *size = replay_kit_file_size();
     if (*size > cap) return false;
-    return port.ops->read_at(port.ctx, evreplay_kit_name(), 0, into, (size_t)*size, &got) == PORTS_KFS_OK && got == *size;
+    return port.ops->read_at(port.ctx, evreplay_kit_name(), (ports_kfs_window_t){0, into, (size_t)*size}, &got) == PORTS_KFS_OK && got == *size;
 }
 
 bool kit_file_replace(const unsigned char *bytes, uint64_t size) {
     ports_kfs_t port = kit_port();
-    return port.ops->replace(port.ctx, evreplay_kit_name(), bytes, (size_t)size, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, evreplay_kit_name(), (ports_bytes_t){bytes, (size_t)size}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 bool kit_file_append(const unsigned char *bytes, uint64_t size) {
@@ -61,13 +61,13 @@ bool kit_file_append(const unsigned char *bytes, uint64_t size) {
 bool kit_mark_poison(void) {
     ports_kfs_t port = kit_port();
     static const char content[] = "64\n";
-    return port.ops->replace(port.ctx, mark_name(), content, sizeof content - 1u, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, mark_name(), (ports_bytes_t){content, sizeof content - 1u}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 bool kit_mark_exists(void) {
     ports_kfs_t port = kit_port();
     size_t size = 0;
-    ports_kfs_err_t err = port.ops->read_all(port.ctx, mark_name(), NULL, 0, &size);
+    ports_kfs_err_t err = port.ops->read_all(port.ctx, mark_name(), (ports_room_t){NULL, 0}, &size);
     return err == PORTS_KFS_OK || err == PORTS_KFS_E_TOO_BIG;
 }
 

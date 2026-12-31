@@ -75,10 +75,10 @@ static uint32_t each_blob(bool damage) {
     ports_kfs_t files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_BLOBS);
     uint32_t count = 0;
     bool more = false;
-    if (files.ops->list(files.ctx, core_str_from_cstr(""), listing, LIST_CAP, &count, &more) != PORTS_KFS_OK) return 0;
+    if (files.ops->list(files.ctx, core_str_from_cstr(""), (ports_kfs_page_t){listing, LIST_CAP, &count, &more}) != PORTS_KFS_OK) return 0;
     for (uint32_t index = 0; index < count; index++) {
         core_str_t name = {.ptr = listing[index].name, .len = listing[index].name_len};
-        if (damage) (void)files.ops->replace(files.ctx, name, "damaged", 7, 0600);
+        if (damage) (void)files.ops->replace(files.ctx, name, (ports_bytes_t){"damaged", 7}, 0600);
         if (!damage) (void)files.ops->remove(files.ctx, name);
     }
     return count;

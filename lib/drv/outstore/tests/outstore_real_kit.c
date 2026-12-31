@@ -84,12 +84,14 @@ static bool open_common(outstore_real *real) {
     return outindex_open(&real->index, &ports) == OUTINDEX_OK;
 }
 
+static const outstore_opener_ops real_opener_ops = {outstore_open_real};
+
 static bool finish_store(outstore_real *real, uint64_t memory_limit, uint64_t disk_limit) {
     real->folders.paths[OUTBOOK_MEMORY] = core_str_from_cstr(sub_folders[0]);
     real->folders.paths[OUTBOOK_DISK] = core_str_from_cstr(sub_folders[1]);
     const outstore_config config = {
         .folders = {posix_fs_port(&real->memory), posix_fs_port(&real->disk)},
-        .opener = {&real->folders, outstore_open_real},
+        .opener = {&real->folders, &real_opener_ops},
         .index = &real->index,
         .limits = {memory_limit, disk_limit},
         .start_s = START_S,

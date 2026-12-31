@@ -27,7 +27,7 @@ static outindex_rc write_anew(outindex *index) {
     const uint64_t generation = next_generation(index);
     const uint64_t rows = OUTINDEX_FIXED_ROWS + index->count;
     index->rows[0] = outindex_head(generation);
-    const outindex_rc said = outindex_said(files.ops->replace(files.ctx, file_name(), index->rows, rows * ROW_BYTES, FILE_MODE));
+    const outindex_rc said = outindex_said(files.ops->replace(files.ctx, file_name(), (ports_bytes_t){index->rows, rows * ROW_BYTES}, FILE_MODE));
     if (said != OUTINDEX_OK) return said;
     index->generation = generation;
     index->file_rows = rows;
@@ -55,7 +55,7 @@ static outindex_rc read_rows(outindex *index) {
     while (whole == OUTINDEX_WINDOW) {
         size_t bytes = 0;
         const uint64_t offset = index->file_rows * ROW_BYTES;
-        const ports_kfs_err_t said = files.ops->read_at(files.ctx, file_name(), offset, index->window, sizeof index->window, &bytes);
+        const ports_kfs_err_t said = files.ops->read_at(files.ctx, file_name(), (ports_kfs_window_t){offset, index->window, sizeof index->window}, &bytes);
         if (said != PORTS_KFS_OK) return outindex_said(said);
         whole = bytes / ROW_BYTES;
         if (take_rows(index, whole) < whole) return write_without_the_rest(index);
@@ -68,7 +68,7 @@ outindex_rc outindex_catch_up(outindex *index) {
     const ports_kfs_t files = index->ports.files;
     outindex_row head = {0};
     size_t bytes = 0;
-    const ports_kfs_err_t said = files.ops->read_at(files.ctx, file_name(), 0, &head, sizeof head, &bytes);
+    const ports_kfs_err_t said = files.ops->read_at(files.ctx, file_name(), (ports_kfs_window_t){0, &head, sizeof head}, &bytes);
     if (said != PORTS_KFS_OK && said != PORTS_KFS_E_NOT_FOUND) return outindex_said(said);
     const bool begun = bytes == sizeof head && outindex_is_head(&head);
     if (!begun || head.first != index->generation) outindex_table_clear(index);

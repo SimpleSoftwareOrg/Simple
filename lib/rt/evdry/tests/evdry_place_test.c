@@ -162,6 +162,8 @@ static evdry_need_args place_need_args;
 static evdry_need_bytes place_need;
 static rawfile_record place_made[4];
 
+static const evdry_twin_ops place_twin_ops = {.begin = evdry_kit_begin, .forget = evdry_kit_forget};
+
 static void prepare_place(evdry_kit_room *room, const ev_system *target, const ev_application *application,
                           uint16_t system) {
     memset(room, 0, sizeof *room);
@@ -171,8 +173,8 @@ static void prepare_place(evdry_kit_room *room, const ev_system *target, const e
         .system = target,
         .application = application,
         .system_index = system,
-        .twin = {.true_base = room->twin.true_bytes, .view_bytes = EVDRY_KIT_VIEW_BYTES, .begin = evdry_kit_begin,
-                 .forget = evdry_kit_forget, .context = &room->twin},
+        .twin = {.true_base = room->twin.true_bytes, .view_bytes = EVDRY_KIT_VIEW_BYTES, .ops = &place_twin_ops,
+                 .context = &room->twin},
         .true_tables = {room->true_kinds, EVDRY_KIT_KINDS_CAP, room->true_refs, EVDRY_KIT_REFS_CAP, room->true_instances,
                         EVDRY_KIT_INST_CAP},
         .trial_tables = {room->trial_kinds, EVDRY_KIT_KINDS_CAP, room->trial_refs, EVDRY_KIT_REFS_CAP, room->trial_instances,

@@ -91,7 +91,7 @@ static bool take_book(core_str_t rest, verstore_book *book) {
 verstore_rc verstore_book_read(verstore *store) {
     const ports_kfs_t files = store->files;
     size_t bytes = 0;
-    const ports_kfs_err_t said = files.ops->read_all(files.ctx, verstore_book_name(), store->work, VERSTORE_FILE_BYTES, &bytes);
+    const ports_kfs_err_t said = files.ops->read_all(files.ctx, verstore_book_name(), (ports_room_t){store->work, VERSTORE_FILE_BYTES}, &bytes);
     memset(&store->next, 0, sizeof store->next);
     if (said == PORTS_KFS_E_NOT_FOUND) return VERSTORE_OK;
     if (said == PORTS_KFS_E_TOO_BIG) return VERSTORE_DAMAGED_TABLE;
@@ -154,7 +154,7 @@ bool verstore_book_stands(verstore *store) {
 
 verstore_rc verstore_book_store(verstore *store, const char *bytes, size_t count) {
     const ports_kfs_t files = store->files;
-    return verstore_said(files.ops->replace(files.ctx, verstore_book_name(), bytes, count, BOOK_MODE));
+    return verstore_said(files.ops->replace(files.ctx, verstore_book_name(), (ports_bytes_t){bytes, count}, BOOK_MODE));
 }
 
 const verstore_version *verstore_book_find(const verstore_book *book, const uint8_t digest[SHA256_BYTES]) {

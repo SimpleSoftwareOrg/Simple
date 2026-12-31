@@ -39,6 +39,10 @@ typedef struct pageread_question {
 
 typedef void (*pageread_fill_fn)(void *context, const evhost_delivery *event, pageread_question *question);
 
+typedef struct pageread_fill_ops {
+    pageread_fill_fn fill;
+} pageread_fill_ops;
+
 typedef struct pageread_config {
     evhost *host;
     ports_clock_t mono;
@@ -46,7 +50,7 @@ typedef struct pageread_config {
     void *sys_context;
     core_str_t socket_path;
     pageread_kinds kinds;
-    pageread_fill_fn fill;
+    const pageread_fill_ops *fill;
     void *fill_context;
     uint32_t limit_ms;
     uint32_t reserved;

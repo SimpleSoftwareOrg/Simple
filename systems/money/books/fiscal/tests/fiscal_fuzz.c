@@ -56,10 +56,12 @@ static void module_fold(uint16_t kind, const unsigned char *bytes, uint32_t leng
     }
 }
 
+static const ev_out_ops sink_out_ops = {.reserve = sink_reserve, .commit = sink_commit};
+
 static void module_handle(const fuzz_record *input) {
     ev_view_read reads[1] = {{.state = &module_book, .bytes = sizeof module_book}};
     ev_view view = {.reads = reads, .read_count = 1, .system = BENCH_SYSTEM};
-    ev_out out = {.reserve = sink_reserve, .commit = sink_commit};
+    ev_out out = {.ops = &sink_out_ops};
     ev_head head = {.len = input->length, .kind = input->kind, .seq = 1, .time_us = bench_now_us()};
     memset(&sink, 0, sizeof sink);
     for (uint32_t index = 0; index < fiscal_module.handler_count; index++) {

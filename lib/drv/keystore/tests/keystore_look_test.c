@@ -303,8 +303,8 @@ static void t_without_a_store_nothing_runs(ctest_t *test) {
         kit_turn();
         simclock_advance(&kit_clock, 60000);
     }
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
-    CHECK(test, !port.busy(port.self));
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
+    CHECK(test, !port.ops->busy(port.self));
     CHECK(test, !keystore_serves(&kit_keystore, core_str_from_cstr("MADE_UP_BOT")));
     CHECK_EQ_I64(test, kit_fetch("MADE_UP_BOT", "one.example"), KEYSTORE_ABSENT);
     CHECK_EQ_I64(test, keystore_state_of(&kit_keystore), KEYSTORE_NOT_KNOWN);

@@ -50,17 +50,21 @@ typedef struct drv_inlet {
     uint8_t reserved[2];
 } drv_inlet;
 
-typedef struct drv {
-    void *self;
+typedef struct drv_ops {
     bool (*take)(void *self, const evhost_delivery *delivery);
     uint32_t (*idle_ms)(const void *self);
     void (*turn)(void *self, const drv_turn *turn);
     bool (*busy)(const void *self);
-    drv_inlet *inlet;
     drv_report_fn report;
-    uint32_t watch_max;
     bool (*rests)(const void *self);
     bool (*calm)(const void *self);
+} drv_ops;
+
+typedef struct drv {
+    void *self;
+    const drv_ops *ops;
+    drv_inlet *inlet;
+    uint32_t watch_max;
 } drv;
 
 typedef struct drv_open {

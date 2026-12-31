@@ -69,11 +69,11 @@ static void pageread_keep(pageread *driver, const evhost_delivery *delivery) {
 
 static void pageread_take_wanted(pageread *driver, const evhost_delivery *delivery) {
     evhost_delivery question = *delivery;
-    if (driver->config.fill == NULL) {
+    if (driver->config.fill == NULL || driver->config.fill->fill == NULL) {
         pageread_keep(driver, delivery);
         return;
     }
-    driver->config.fill(driver->config.fill_context, delivery, &driver->filled);
+    driver->config.fill->fill(driver->config.fill_context, delivery, &driver->filled);
     question.payload = driver->filled.bytes;
     question.head.len = driver->filled.len;
     pageread_keep(driver, &question);
@@ -121,9 +121,11 @@ static bool pageread_busy(const void *self) {
     return false;
 }
 
+static const drv_ops pageread_ops = {.take = pageread_take, .idle_ms = pageread_idle_ms,
+                                     .turn = pageread_turn, .busy = pageread_busy};
+
 drv pageread_driver(pageread *driver) {
-    return (drv){.self = driver, .take = pageread_take, .idle_ms = pageread_idle_ms, .turn = pageread_turn,
-                 .busy = pageread_busy, .inlet = &driver->inlet};
+    return (drv){.self = driver, .ops = &pageread_ops, .inlet = &driver->inlet};
 }
 
 bool pageread_asking(const pageread *driver) {

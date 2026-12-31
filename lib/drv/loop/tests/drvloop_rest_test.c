@@ -6,16 +6,36 @@
 #include "lib/drv/loop/tests/fixture.h"
 
 static bool resting;
+static const drv_ops *saved_ops;
 
 static bool open_quiet(void) {
     loop_fx_reset();
     return fx_open();
 }
 
+static bool rest_take(void *self, const evhost_delivery *delivery) {
+    return saved_ops->take(self, delivery);
+}
+
+static uint32_t rest_idle(const void *self) {
+    return saved_ops->idle_ms(self);
+}
+
+static void rest_turn(void *self, const drv_turn *turn) {
+    saved_ops->turn(self, turn);
+}
+
+static bool rest_busy(const void *self) {
+    return saved_ops->busy(self);
+}
+
 static bool as_told(const void *self) {
     (void)self;
     return resting;
 }
+
+static const drv_ops rest_ops = {.take = rest_take, .idle_ms = rest_idle, .turn = rest_turn,
+                                 .busy = rest_busy, .rests = as_told};
 
 static void t_a_shut_loop_lets_no_driver_accept_until_it_is_open_again(ctest_t *test) {
     CHECK(test, open_quiet());
@@ -68,7 +88,8 @@ static void t_an_input_that_waits_is_no_rest(ctest_t *test) {
 static void t_a_driver_may_say_that_it_does_not_rest(ctest_t *test) {
     CHECK(test, open_quiet());
     CHECK(test, drain_quiet(8));
-    fx_loop.drivers[0].rests = as_told;
+    saved_ops = fx_loop.drivers[0].ops;
+    fx_loop.drivers[0].ops = &rest_ops;
     resting = false;
     CHECK(test, !drvloop_rests(&fx_loop));
     resting = true;

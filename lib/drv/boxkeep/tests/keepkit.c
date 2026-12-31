@@ -134,7 +134,7 @@ core_str_t keepkit_flood(void) {
 
 void keepkit_put(const char *name, const void *bytes, size_t count) {
     ports_kfs_t disk = simfs_port(&kit.disk);
-    (void)disk.ops->replace(disk.ctx, core_str_from_cstr(name), bytes, count, 0600);
+    (void)disk.ops->replace(disk.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes, count}, 0600);
 }
 
 void keepkit_remove(const char *name) {

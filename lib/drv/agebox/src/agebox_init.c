@@ -25,7 +25,7 @@ static bool agebox_config_good(const agebox_config *config) {
     if (config->sys == NULL || config->sys->open == NULL || config->sys->read == NULL || config->sys->close == NULL) {
         return false;
     }
-    return config->clock.ops != NULL && config->clock.ops->now_ms != NULL && config->pause != NULL;
+    return config->clock.ops != NULL && config->clock.ops->now_ms != NULL && config->pause != NULL && config->pause->pause != NULL;
 }
 
 static bool agebox_same_digest(const uint8_t left[AGEBOX_DIGEST_BYTES], const uint8_t right[AGEBOX_DIGEST_BYTES]) {

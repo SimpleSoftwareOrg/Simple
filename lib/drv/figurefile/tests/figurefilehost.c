@@ -164,8 +164,11 @@ static void board_reset(void) {
     inlet = (drv_inlet){.host = &board_host, .bytes = held, .capacity = sizeof held};
 }
 
+static const drv_ops scribe_ops = {.take = scribe_take, .idle_ms = scribe_idle,
+                                   .turn = scribe_turn, .busy = scribe_busy};
+
 static bool board_loop_ready(bool with_figures) {
-    drv drivers[2] = {{.self = &inlet, .take = scribe_take, .idle_ms = scribe_idle, .turn = scribe_turn, .busy = scribe_busy},
+    drv drivers[2] = {{.self = &inlet, .ops = &scribe_ops},
                       figurefile_driver(&figurefilekit_files)};
     drvloop_config loop = {.host = &board_host, .mono = simclock_port(&board_clock), .drivers = drivers};
     loop.driver_count = with_figures ? 2 : 1;
@@ -180,7 +183,8 @@ static bool board_open(void) {
 static uint64_t board_file(unsigned char *into) {
     ports_kfs_t files = simfs_port(&event_files);
     size_t got = 0;
-    if (files.ops->read_all(files.ctx, (core_str_t){.ptr = "events", .len = 6}, into, FIGUREFILEHOST_FILE_BYTES, &got) != PORTS_KFS_OK) return 0;
+    if (files.ops->read_all(files.ctx, (core_str_t){.ptr = "events", .len = 6},
+            (ports_room_t){into, FIGUREFILEHOST_FILE_BYTES}, &got) != PORTS_KFS_OK) return 0;
     return got;
 }
 

@@ -92,14 +92,14 @@ bool kit_said_error(const char *text) {
 bool kit_data_put(const char *name, const char *text) {
     ports_kfs_t files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA);
     core_str_t file = core_str_from_cstr(name);
-    return files.ops->replace(files.ctx, file, text, strlen(text), 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, file, (ports_bytes_t){text, strlen(text)}, 0600) == PORTS_KFS_OK;
 }
 
 bool kit_data_has(const char *name) {
     ports_kfs_t files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA);
     size_t size = 0;
     char byte[1];
-    ports_kfs_err_t result = files.ops->read_all(files.ctx, core_str_from_cstr(name), byte, sizeof byte, &size);
+    ports_kfs_err_t result = files.ops->read_all(files.ctx, core_str_from_cstr(name), (ports_room_t){byte, sizeof byte}, &size);
     return result == PORTS_KFS_OK || result == PORTS_KFS_E_TOO_BIG;
 }
 

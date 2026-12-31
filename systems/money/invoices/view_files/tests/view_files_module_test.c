@@ -35,6 +35,8 @@ static void *counting_scratch(ev_out *out, uint32_t *bytes) {
     return list_scratch;
 }
 
+static const ev_out_ops counting_out_ops = {.reserve = counting_reserve, .commit = counting_commit, .scratch = counting_scratch};
+
 static uint32_t replies_of(const ev_module *module, const void *payload, uint32_t payload_bytes) {
     static counting_run run;
     ev_view_read reads[4] = {{.state = vfb_invoices(), .bytes = sizeof(money_invoices_slice)},
@@ -42,7 +44,7 @@ static uint32_t replies_of(const ev_module *module, const void *payload, uint32_
                              {.state = vfb_bank(), .bytes = sizeof(money_bank_bank)},
                              {.state = vfb_venue(), .bytes = sizeof(money_venue_venue)}};
     ev_view view = {.tail = NULL, .tail_bytes = 0, .reads = reads, .read_count = 4};
-    ev_out out = {.reserve = counting_reserve, .commit = counting_commit, .host = &run, .scratch = counting_scratch};
+    ev_out out = {.ops = &counting_out_ops, .host = &run};
     ev_head head = {.len = payload_bytes, .kind = module->handlers[0].kind, .seq = 1, .time_us = 0};
     memset(&run, 0, sizeof run);
     module->handlers[0].handle(&view, &head, payload, &out);

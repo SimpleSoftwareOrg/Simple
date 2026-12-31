@@ -35,7 +35,7 @@ static bool arm(simfs_fault_kind_t kind, uint64_t arg) {
 }
 
 static ports_kfs_err_t put(const char *name, const char *text) {
-    return g_port.ops->replace(g_port.ctx, text_of(name), text, strlen(text), 0644);
+    return g_port.ops->replace(g_port.ctx, text_of(name), (ports_bytes_t){text, strlen(text)}, 0644);
 }
 
 static ports_kfs_err_t add(const char *name, const char *text) {
@@ -49,7 +49,7 @@ static ports_kfs_err_t cut(const char *name, uint64_t size) {
 static bool content_is(const char *name, const char *want) {
     char buf[BUF_BYTES];
     size_t size = 0;
-    return g_port.ops->read_all(g_port.ctx, text_of(name), buf, sizeof buf, &size) == PORTS_KFS_OK &&
+    return g_port.ops->read_all(g_port.ctx, text_of(name), (ports_room_t){buf, sizeof buf}, &size) == PORTS_KFS_OK &&
            size == strlen(want) && memcmp(buf, want, size) == 0;
 }
 
@@ -60,16 +60,16 @@ static bool start_dead(void) {
 
 static bool is_dead(void) {
     size_t size = 0;
-    return g_port.ops->read_all(g_port.ctx, text_of("data"), NULL, 0, &size) == PORTS_KFS_E_IO;
+    return g_port.ops->read_all(g_port.ctx, text_of("data"), (ports_room_t){NULL, 0}, &size) == PORTS_KFS_E_IO;
 }
 
 static void check_reads_fail(ctest_t *test) {
     unsigned char buf[BUF_BYTES];
     size_t size = SENTINEL;
     memset(buf, SENTINEL, sizeof buf);
-    CHECK_EQ_I64(test, g_port.ops->read_all(g_port.ctx, text_of("data"), buf, sizeof buf, &size), PORTS_KFS_E_IO);
-    CHECK_EQ_I64(test, g_port.ops->read_at(g_port.ctx, text_of("data"), 0, buf, sizeof buf, &size), PORTS_KFS_E_IO);
-    CHECK_EQ_I64(test, g_port.ops->read_all(g_port.ctx, text_of("absent"), buf, sizeof buf, &size), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(test, g_port.ops->read_all(g_port.ctx, text_of("data"), (ports_room_t){buf, sizeof buf}, &size), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(test, g_port.ops->read_at(g_port.ctx, text_of("data"), (ports_kfs_window_t){0, buf, sizeof buf}, &size), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(test, g_port.ops->read_all(g_port.ctx, text_of("absent"), (ports_room_t){buf, sizeof buf}, &size), PORTS_KFS_E_IO);
     CHECK_EQ_U64(test, size, SENTINEL);
     CHECK_EQ_U64(test, buf[0], SENTINEL);
 }
@@ -79,7 +79,7 @@ static void check_listing_and_space_fail(ctest_t *test) {
     uint32_t count = SENTINEL;
     bool more = true;
     uint64_t free_bytes = SENTINEL;
-    CHECK_EQ_I64(test, g_port.ops->list(g_port.ctx, text_of(""), entries, LIST_CAP, &count, &more), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(test, g_port.ops->list(g_port.ctx, text_of(""), (ports_kfs_page_t){entries, LIST_CAP, &count, &more}), PORTS_KFS_E_IO);
     CHECK_EQ_I64(test, g_port.ops->free_bytes(g_port.ctx, &free_bytes), PORTS_KFS_E_IO);
     CHECK_EQ_U64(test, count, SENTINEL);
     CHECK(test, more);
@@ -108,19 +108,19 @@ static void t_every_call_after_die_fails_with_no_effect_and_no_steps(ctest_t *te
     CHECK_EQ_U64(test, simfs_fsyncs(&g_fs), fsyncs);
     CHECK(test, simfs_revive(&g_fs));
     CHECK(test, content_is("data", "old-bytes"));
-    CHECK_EQ_I64(test, g_port.ops->read_all(g_port.ctx, text_of("other"), NULL, 0, &(size_t){0}), PORTS_KFS_E_NOT_FOUND);
+    CHECK_EQ_I64(test, g_port.ops->read_all(g_port.ctx, text_of("other"), (ports_room_t){NULL, 0}, &(size_t){0}), PORTS_KFS_E_NOT_FOUND);
 }
 
 static void t_calls_with_bad_arguments_after_die_also_fail_with_io(ctest_t *test) {
     uint32_t count = 0;
     bool more = false;
     CHECK(test, start_dead());
-    CHECK_EQ_I64(test, g_port.ops->read_all(g_port.ctx, text_of("data"), NULL, 0, NULL), PORTS_KFS_E_IO);
-    CHECK_EQ_I64(test, g_port.ops->read_at(g_port.ctx, text_of("data"), 0, NULL, 0, NULL), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(test, g_port.ops->read_all(g_port.ctx, text_of("data"), (ports_room_t){NULL, 0}, NULL), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(test, g_port.ops->read_at(g_port.ctx, text_of("data"), (ports_kfs_window_t){0, NULL, 0}, NULL), PORTS_KFS_E_IO);
     CHECK_EQ_I64(test, put(".hidden", "x-bytes"), PORTS_KFS_E_IO);
     CHECK_EQ_I64(test, cut("data", 1000), PORTS_KFS_E_IO);
     CHECK_EQ_I64(test, cut("absent", 0), PORTS_KFS_E_IO);
-    CHECK_EQ_I64(test, g_port.ops->list(g_port.ctx, text_of(""), NULL, 0, &count, &more), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(test, g_port.ops->list(g_port.ctx, text_of(""), (ports_kfs_page_t){NULL, 0, &count, &more}), PORTS_KFS_E_IO);
     CHECK_EQ_I64(test, g_port.ops->free_bytes(g_port.ctx, NULL), PORTS_KFS_E_IO);
 }
 

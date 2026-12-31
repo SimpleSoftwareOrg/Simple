@@ -11,7 +11,7 @@ static uint64_t now_ms(const https *driver) {
 }
 
 static bool start_by_passed(const https *driver, const https_slot *slot) {
-    uint32_t waited = (now_ms(driver) - slot->used) & UINT32_MAX;
+    uint32_t waited = core_low_u32(now_ms(driver) - slot->used);
     return waited >= HTTPS_START_BY_MS;
 }
 
@@ -67,13 +67,13 @@ static bool read_slot_request(const https_slot *slot, https_request *request) {
 __attribute__((noinline)) static bool transport_has(const https_transport *transport, const https_request *request) {
     const https_wire wire = {.method = request->method, .host = request->host, .path = request->path, .content_type = request->type,
                              .authorization = request->auth, .body = request->body};
-    return transport->at_hand(transport->context, &wire);
+    return transport->ops->at_hand(transport->context, &wire);
 }
 
 bool https_at_hand(const https *driver, const https_slot *slot) {
     const https_transport *transport = &driver->config.transport;
     https_request request;
-    if (transport->at_hand == NULL || slot->len == 0 || slot_mode(slot) != HTTPS_REQUEST_PLAIN) return false;
+    if (transport->ops == NULL || transport->ops->at_hand == NULL || slot->len == 0 || slot_mode(slot) != HTTPS_REQUEST_PLAIN) return false;
     return https_request_read(slot->bytes, slot->len, &request) && transport_has(transport, &request);
 }
 

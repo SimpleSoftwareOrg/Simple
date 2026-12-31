@@ -150,16 +150,17 @@ static bool club_psetup_write_creds(void) {
                            (int)reader.len, reader.ptr, club_psetup_owner,
                            club_psetup_creds_extra);
     if (written <= 0 || (size_t)written >= sizeof club_psetup_text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"),
-                              club_psetup_text, (size_t)written, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){club_psetup_text, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
+
+static const hostsim_serve_ops club_psetup_serve_ops = {.serve = club_psetup_serve};
 
 static bool club_psetup_start(void) {
     const root_config *root = club_sim_root(0);
     uint64_t mark = hostsim_push_mark(root);
     uint32_t blob_bytes = (uint32_t)mark + 16777216u;
     size_t blob_need = simfs_storage_bytes(HOSTSIM_BLOB_FILES, blob_bytes);
-    hostsim_config given = {.root = root, .serve = club_psetup_serve, .serve_context = &club_psetup_net,
+    hostsim_config given = {.root = root, .serve = &club_psetup_serve_ops, .serve_context = &club_psetup_net,
                             .blobs = {club_psetup_blobs, sizeof club_psetup_blobs, blob_bytes}};
     if (mark == 0u || blob_need == 0u || blob_need > sizeof club_psetup_blobs) return false;
     memset(&club_psetup_net, 0, sizeof club_psetup_net);

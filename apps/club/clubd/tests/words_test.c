@@ -31,13 +31,15 @@ static void count_line(void *context, clubd_line *line) {
     said_errors += line->error ? 1u : 0u;
 }
 
+static const clubd_status_sink_ops count_sink_ops = {count_line};
+
 static bool look(folder *seen) {
     ports_kfs_t files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA);
     bool more = false;
     memset(seen, 0, sizeof *seen);
-    if (files.ops->list(files.ctx, core_str_from_cstr(""), seen->names, NAMES_MAX, &seen->count, &more) != PORTS_KFS_OK) return false;
+    if (files.ops->list(files.ctx, core_str_from_cstr(""), (ports_kfs_page_t){seen->names, NAMES_MAX, &seen->count, &more}) != PORTS_KFS_OK) return false;
     if (more || seen->count == 0) return false;
-    return files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), seen->events, FILE_ROOM, &seen->events_bytes) == PORTS_KFS_OK;
+    return files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), (ports_room_t){seen->events, FILE_ROOM}, &seen->events_bytes) == PORTS_KFS_OK;
 }
 
 static bool count_names(void *context, const char *text, size_t length) {
@@ -66,7 +68,7 @@ static void t_fill_leaves_a_folder_it_could_write_as_it_was(ctest_t *test) {
     CHECK(test, before.events_bytes > 0);
     said_lines = 0;
     said_errors = 0;
-    CHECK_EQ_I64(test, fill_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, count_line}, &report), FILL_OK);
+    CHECK_EQ_I64(test, fill_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, &count_sink_ops}, &report), FILL_OK);
     CHECK_EQ_U64(test, said_errors, 0);
     CHECK(test, said_lines > 1);
     CHECK(test, look(&after));

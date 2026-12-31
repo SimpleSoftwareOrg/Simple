@@ -208,7 +208,7 @@ ports_kfs_err_t fleetsweep_end_file(fleetsweep_world *world, const fleetsweep_tr
     size_t len = 0;
     ports_kfs_err_t said;
     if (!attemptfile_name_write(name, &key, ATTEMPTFILE_END) || !attemptfile_end_write(own, &row->end)) return PORTS_KFS_E_NAME;
-    said = disk.ops->read_all(disk.ctx, core_str_from_cstr(name), bytes, sizeof bytes, &len);
+    said = disk.ops->read_all(disk.ctx, core_str_from_cstr(name), (ports_room_t){bytes, sizeof bytes}, &len);
     if (said != PORTS_KFS_OK) return said;
     return len == sizeof own && memcmp(bytes, own, sizeof own) == 0 ? PORTS_KFS_OK : PORTS_KFS_E_NOT_FOUND;
 }

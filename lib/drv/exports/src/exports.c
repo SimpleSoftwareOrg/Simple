@@ -14,7 +14,7 @@ static bool kinds_apart(const exports_kinds *kinds) {
 
 static bool config_valid(const exports_config *config) {
     if (config == NULL || config->host == NULL || config->store == NULL) return false;
-    if (config->source.make == NULL || config->mono.ops == NULL) return false;
+    if (config->source.ops == NULL || config->source.ops->make == NULL || config->mono.ops == NULL) return false;
     if (config->store->ready && config->store->config.part_bytes < EXPORT_BYTES_LIMIT) return false;
     return kinds_apart(&config->kinds);
 }
@@ -76,6 +76,9 @@ static bool exports_busy(const void *self) {
     return false;
 }
 
+static const drv_ops exports_ops = {.take = exports_take, .idle_ms = exports_idle,
+                                    .turn = exports_turn, .busy = exports_busy};
+
 drv exports_driver(exports *driver) {
-    return (drv){.self = driver, .take = exports_take, .idle_ms = exports_idle, .turn = exports_turn, .busy = exports_busy};
+    return (drv){.self = driver, .ops = &exports_ops};
 }

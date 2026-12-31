@@ -181,9 +181,10 @@ static void fake_turn(void *self, const drv_turn *turn) {
     if (driver->last_push == DRV_PUSHED && driver->script_next == driver->script_count) flood(driver);
 }
 
+static const drv_ops fake_ops = {.take = fake_take, .idle_ms = fake_idle, .turn = fake_turn, .busy = fake_busy};
+
 drv fake_port(fake_driver *driver) {
-    drv port = {.self = driver, .take = fake_take, .idle_ms = fake_idle, .turn = fake_turn, .busy = fake_busy,
-                .inlet = driver->offer_first ? &driver->inlet : NULL};
+    drv port = {.self = driver, .ops = &fake_ops, .inlet = driver->offer_first ? &driver->inlet : NULL};
     return port;
 }
 

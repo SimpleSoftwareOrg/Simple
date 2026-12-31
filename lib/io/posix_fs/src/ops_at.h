@@ -25,8 +25,8 @@ void posix_fs_c_take_back(const posix_fs_t *f, const char *nm);
 void posix_fs_c_close(const posix_fs_t *f, int32_t fd);
 __attribute__((warn_unused_result)) int64_t posix_fs_c_unlinkat(const posix_fs_t *f, const char *nm);
 __attribute__((warn_unused_result)) ports_kfs_err_t posix_fs_write_all(const posix_fs_t *f, int32_t fd, posix_fs_cbytes_t src, size_t *done);
-__attribute__((warn_unused_result)) ports_kfs_err_t posix_fs_op_replace(void *c, core_str_t name, const void *p, size_t n, uint16_t mode);
-__attribute__((warn_unused_result)) ports_kfs_err_t posix_fs_op_read_at(void *ctx, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *n);
+__attribute__((warn_unused_result)) ports_kfs_err_t posix_fs_op_replace(void *c, core_str_t name, ports_bytes_t content, uint16_t mode);
+__attribute__((warn_unused_result)) ports_kfs_err_t posix_fs_op_read_at(void *ctx, core_str_t name, ports_kfs_window_t window, size_t *n);
 __attribute__((warn_unused_result)) ports_kfs_err_t posix_fs_op_truncate(void *ctx, core_str_t name, uint64_t size);
 
 #endif

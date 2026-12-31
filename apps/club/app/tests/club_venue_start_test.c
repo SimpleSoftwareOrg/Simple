@@ -91,10 +91,12 @@ static bool write_file(const char *keys) {
                            "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\nACCESS_MODE=enforce\n%s",
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr, (int)reader.len, reader.ptr, keys);
     if (written <= 0 || (size_t)written >= sizeof file_text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), file_text, (size_t)written, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){file_text, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
 
-static bool venue_start_begin(const char *keys, hostsim_serve_fn serve) {
+static const hostsim_serve_ops venue_start_serve_ops = {.serve = venue_start_serve};
+
+static bool venue_start_begin(const char *keys, const hostsim_serve_ops *serve) {
     static _Alignas(16) unsigned char pictures[PICTURE_BLOB_BYTES];
     uint32_t held = (uint32_t)hostsim_push_mark(club_sim_root(0)) + PICTURE_HELD_BYTES;
     hostsim_config given = {.root = club_sim_root(0), .serve = serve, .blobs = {pictures, sizeof pictures, held}};
@@ -274,7 +276,7 @@ static void t_an_invalid_image_base_stops_the_start(ctest_t *test) {
 static void t_a_content_row_with_an_image_path_puts_the_full_address(ctest_t *test) {
     static seen_pictures seen;
     memset(&seen, 0, sizeof seen);
-    CHECK(test, venue_start_begin(pictured, venue_start_serve));
+    CHECK(test, venue_start_begin(pictured, &venue_start_serve_ops));
     CHECK_EQ_I64(test, hostsim_run_for(&club_sim_host, PICTURE_RUN_MS), HOSTSIM_RUNNING);
     CHECK(test, club_sim_stopped());
     CHECK_EQ_I64(test, hostsim_records(&club_sim_host, venue_start_keep_picture, &seen), RAWFILE_OK);

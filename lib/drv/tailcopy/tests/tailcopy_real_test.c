@@ -182,9 +182,11 @@ static void way_tell(void *context, tailcopy_says what, core_str_t name, uint32_
     if (what == TAILCOPY_SAYS_DROPPED && machine == 1u && name.len > 0u) way_dropped++;
 }
 
+static const tailcopy_ops way_ops = {way_send, way_tell};
+
 static void way_drop(ctest_t *test) {
     tailcopy_set set = {.name = core_str_from_cstr("sessions")};
-    tailcopy_config cfg = {.send = way_send, .tell = way_tell, .sys = &tailcopy_sys_libc, .sets = &set, .set_count = 1u, .machine = 1u};
+    tailcopy_config cfg = {.ops = &way_ops, .sys = &tailcopy_sys_libc, .sets = &set, .set_count = 1u, .machine = 1u};
     (void)snprintf(file_path, sizeof file_path, "%s/set", root_dir);
     set.folder = open(file_path, O_RDONLY | __O_DIRECTORY | __O_CLOEXEC);
     (void)snprintf(file_path, sizeof file_path, "%s/copies", root_dir);

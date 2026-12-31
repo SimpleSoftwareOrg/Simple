@@ -9,7 +9,7 @@ _Static_assert((int)PAGEBLOCKS_MARK_BYTES == (int)SHA256_BYTES, "a mark of a rec
 pageblocks_time pageblocks_moment_take(pageblocks *look, bool planned) {
     pageblocks_moment now = {0};
     pageblocks_own *own = &look->own;
-    if (!own->asks.now(own->asks.context, &own->ask, &now)) return PAGEBLOCKS_TIME_OVER;
+    if (!own->asks.ops->now(own->asks.context, &own->ask, &now)) return PAGEBLOCKS_TIME_OVER;
     bool rights = !planned || pageblocks_same_person(&own->moment.person, own->moment.now_s, &now.person, now.now_s);
     bool same = rights && (!planned || now.store == own->moment.store || own->anew >= PAGEBLOCKS_ANEW);
     own->moment = now;
@@ -20,7 +20,7 @@ pageblocks_time pageblocks_moment_take(pageblocks *look, bool planned) {
 bool pageblocks_own_change(pageblocks *look) {
     pageblocks_moment after = {0};
     pageblocks_own *own = &look->own;
-    if (!own->asks.now(own->asks.context, &own->ask, &after)) return false;
+    if (!own->asks.ops->now(own->asks.context, &own->ask, &after)) return false;
     own->moment.store = after.store;
     return true;
 }
@@ -47,10 +47,10 @@ static bool moment_opened(const pageblocks_own *own, const uint8_t mark[PAGEBLOC
 bool pageblocks_record(pageblocks *look, const pageblocks_source *source) {
     uint8_t mark[PAGEBLOCKS_MARK_BYTES];
     pageblocks_own *own = &look->own;
-    if (own->asks.opened == NULL) return false;
+    if (own->asks.ops == NULL || own->asks.ops->opened == NULL) return false;
     bool marked = moment_mark(look, source, mark);
     if (marked && moment_opened(own, mark)) return true;
-    if (!own->asks.opened(own->asks.context, &own->ask, source)) return false;
+    if (!own->asks.ops->opened(own->asks.context, &own->ask, source)) return false;
     if (!pageblocks_own_change(look)) return false;
     if (!marked || own->opened_count == PAGEBLOCKS_SOURCES) return true;
     memcpy(own->opened[own->opened_count], mark, sizeof mark);

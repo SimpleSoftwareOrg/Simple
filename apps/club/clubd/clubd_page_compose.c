@@ -30,21 +30,21 @@ static void compose_told(const root_memory *memory) {
     const root_pages *pages = &memory->pages;
     const root_page_facts facts = {.ports = &pages->ports, .links = pages->links, .link_count = pages->link_count, .note = pages->note};
     clubd_blocks_page.told(compose_asks()->context, &facts);
-    compose_asks()->turn_to(compose_asks()->context, 0);
+    compose_asks()->ops->turn_to(compose_asks()->context, 0);
 }
 
 static bool compose_begin(const club_page_wish *wish) {
     const pageserve_asks *asks = compose_asks();
-    pageserve_ask ask = {.address = wish->address, .email = wish->email, .person = asks->person(asks->context, wish->email),
+    pageserve_ask ask = {.address = wish->address, .email = wish->email, .person = asks->ops->person(asks->context, wish->email),
                          .wide = wish->wide, .line = wish->line, .now_utc = wish->now_utc};
-    return asks->begin(asks->context, &ask);
+    return asks->ops->begin(asks->context, &ask);
 }
 
 static bool compose_run(core_buf_t *lines) {
     const pageserve_asks *asks = compose_asks();
     pageserve_step step = PAGESERVE_MORE;
-    for (uint32_t count = 0; count < COMPOSE_STEPS && step == PAGESERVE_MORE; count++) step = asks->step(asks->context, lines);
-    asks->drop(asks->context);
+    for (uint32_t count = 0; count < COMPOSE_STEPS && step == PAGESERVE_MORE; count++) step = asks->ops->step(asks->context, lines);
+    asks->ops->drop(asks->context);
     return step == PAGESERVE_DONE && !core_buf_overflow(lines);
 }
 
@@ -59,7 +59,7 @@ bool club_page_compose(const root_memory *memory, const club_page_wish *wish, co
     compose_told(memory);
     reads = clubd_blocks_reads();
     whole = compose_begin(wish) && compose_run(lines);
-    slowest = asks->slowest_read(asks->context);
+    slowest = asks->ops->slowest_read(asks->context);
     *size = (club_page_size){.parts = compose_parts(core_buf_str(lines)), .bytes = core_buf_len(lines), .slowest = slowest.name,
                              .slowest_micros = slowest.micros, .reads = clubd_blocks_reads() - reads,
                              .whole_micros = core_at_most_u32((compose_now(memory) - since) * COMPOSE_MICROS, UINT32_MAX)};

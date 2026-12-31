@@ -82,7 +82,7 @@ static bool secrets_draft_write(secrets_keys *keys) {
     size_t len = 0;
     ports_kfs_err_t written = PORTS_KFS_E_ARG;
     if (keybook_write(&keys->draft, keys->file, sizeof keys->file, &len) == KEYBOOK_OK) {
-        written = dir->ops->replace(dir->ctx, keys->config.file, keys->file, len, SECRETS_BOOK_MODE);
+        written = dir->ops->replace(dir->ctx, keys->config.file, (ports_bytes_t){keys->file, len}, SECRETS_BOOK_MODE);
     }
     secrets_wipe(keys->file, sizeof keys->file);
     return written == PORTS_KFS_OK;

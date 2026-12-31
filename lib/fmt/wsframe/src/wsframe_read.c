@@ -178,6 +178,7 @@ static wsframe_read_rc finish_data(wsframe_reader *reader, wsframe_event *event)
     reader->state = WSFRAME_STATE_HEAD_FIRST;
     if ((reader->flags & WSFRAME_FLAG_FIN) == 0u) {
         reader->flags = core_at_most_u8((uint64_t)reader->flags | WSFRAME_FLAG_IN_MESSAGE, UINT8_MAX);
+        reader->fragments++;
         return WSFRAME_READ_NEED_MORE;
     }
     reader->flags = core_at_most_u8((uint64_t)reader->flags & (UINT8_MAX ^ WSFRAME_FLAG_IN_MESSAGE), UINT8_MAX);

@@ -84,7 +84,7 @@ static void tally_hour(money_sales_hour *hour, const money_sales_shared_kept *ke
     int64_t delta = (refund ? -direction : direction) * income;
     if (!refund && direction > 0 && hour->receipts < UINT16_MAX) hour->receipts++;
     if (!refund && direction < 0 && hour->receipts > 0) hour->receipts--;
-    hour->cents = (int32_t)((uint32_t)hour->cents + (uint32_t)delta);
+    hour->cents = (int32_t)((uint32_t)hour->cents + core_low_u32((uint64_t)delta));
 }
 
 static void tally_time(money_sales_shared_night *night, const money_sales_shared_kept *kept, int64_t direction) {

@@ -39,7 +39,7 @@ void desk_scene_set_stat(desk_scene *scene, const char *path, desk_ctl_stat_rc r
 
 bool desk_scene_put_file(simfs_t *sim, const char *name, core_str_t bytes, uint16_t mode) {
     ports_kfs_t port = simfs_port(sim);
-    return port.ops->replace(port.ctx, core_str_from_cstr(name), bytes.ptr, bytes.len, mode) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes.ptr, bytes.len}, mode) == PORTS_KFS_OK;
 }
 
 static simfs_t *desk_scene_place_fs(desk_scene *scene, uint8_t place) {
@@ -318,14 +318,20 @@ static void desk_scene_init_settings(desk_scene *scene) {
     scene->settings.has_owner_uid = 1u;
 }
 
+static const desk_root_world_ops desk_scene_world_ops = {
+    .open_place = desk_scene_open_place,
+    .close_places = desk_scene_close_places,
+    .say = desk_scene_say,
+    .stopping = desk_scene_stopping,
+};
+
+static const https_transport_ops desk_scene_transport_ops = {.exchange = desk_scene_exchange};
+
 static void desk_scene_bind_world(desk_scene *scene) {
     scene->world = (desk_root_world){
         .context = scene,
-        .open_place = desk_scene_open_place,
-        .close_places = desk_scene_close_places,
+        .ops = &desk_scene_world_ops,
         .shots_reader = simforeign_port(&scene->shots_folder),
-        .say = desk_scene_say,
-        .stopping = desk_scene_stopping,
         .lock = {.ops = &desk_scene_lock_ops, .ctx = scene},
         .lock_key = core_str_from_cstr("events.raw.lock"),
         .mono = simclock_port(&scene->clock),
@@ -334,7 +340,7 @@ static void desk_scene_bind_world(desk_scene *scene) {
         .qmp = {.ops = &desk_scene_qmp_ops, .context = scene},
         .console_stat = {.ops = &desk_scene_stat_ops, .context = scene},
         .ctl_stat = {.ops = &desk_scene_ctl_stat_ops, .context = scene},
-        .transport = {.context = scene, .exchange = desk_scene_exchange},
+        .transport = {.context = scene, .ops = &desk_scene_transport_ops},
         .sink = {.context = scene, .say = desk_scene_say},
     };
 }

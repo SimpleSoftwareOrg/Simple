@@ -42,7 +42,7 @@ static void figurefile_give(figurefile *files, uint32_t file) {
     table->file = file;
     table->name = core_str_from_cstr(slot->name);
     table->written_ms = slot->written_ms;
-    files->config.take(files->config.take_context, table);
+    files->config.take->take(files->config.take_context, table);
 }
 
 static void figurefile_judge(figurefile *files, uint32_t file, core_str_t text) {

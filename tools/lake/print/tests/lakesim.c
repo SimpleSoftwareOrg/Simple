@@ -143,7 +143,7 @@ uint32_t lakesim_crc_at(uint64_t offset) {
     unsigned char crc[4];
     size_t got = 0;
     ports_kfs_t port = lakesim_port();
-    if (port.ops->read_at(port.ctx, lakesim_name(), offset, crc, sizeof crc, &got) != PORTS_KFS_OK || got != 4) return 0;
+    if (port.ops->read_at(port.ctx, lakesim_name(), (ports_kfs_window_t){offset, crc, sizeof crc}, &got) != PORTS_KFS_OK || got != 4) return 0;
     return (uint32_t)crc[0] | ((uint32_t)crc[1] << 8) | ((uint32_t)crc[2] << 16) | ((uint32_t)crc[3] << 24);
 }
 
@@ -182,7 +182,7 @@ bool lakesim_printed(const lakesim_view *view) {
 bool lakesim_exists(const char *name) {
     size_t size = 0;
     ports_kfs_t port = lakesim_port();
-    ports_kfs_err_t found = port.ops->read_all(port.ctx, core_str_from_cstr(name), NULL, 0, &size);
+    ports_kfs_err_t found = port.ops->read_all(port.ctx, core_str_from_cstr(name), (ports_room_t){NULL, 0}, &size);
     return found != PORTS_KFS_E_NOT_FOUND;
 }
 
@@ -193,5 +193,5 @@ bool lakesim_remove(void) {
 
 bool lakesim_file_bytes(unsigned char *into, size_t cap, size_t *length) {
     ports_kfs_t port = lakesim_port();
-    return port.ops->read_all(port.ctx, lakesim_name(), into, cap, length) == PORTS_KFS_OK;
+    return port.ops->read_all(port.ctx, lakesim_name(), (ports_room_t){into, cap}, length) == PORTS_KFS_OK;
 }

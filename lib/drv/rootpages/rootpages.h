@@ -9,7 +9,7 @@
 #include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 
-enum { ROOT_PAGES_OTHER_PORTS = 4, ROOT_PAGES_OTHER_ORIGINS = ROOT_ORIGINS + 2, ROOT_PAGES_OTHER_AUDIENCES = 2 };
+enum { ROOT_PAGES_OTHER_PORTS = 5, ROOT_PAGES_OTHER_ORIGINS = ROOT_ORIGINS + 2, ROOT_PAGES_OTHER_AUDIENCES = 2 };
 
 extern const char root_pages_off[];
 extern const char root_pages_need[];
@@ -62,6 +62,7 @@ __attribute__((warn_unused_result)) root_pages_choice root_pages_chosen(core_str
 __attribute__((warn_unused_result)) bool root_pages_note_sound(core_str_t note);
 __attribute__((warn_unused_result)) bool root_pages_viewer_sound(core_str_t viewer, core_str_t reader, core_str_t desk, core_str_t inbox);
 
+__attribute__((warn_unused_result)) webhead_site root_pages_site(const root_memory *memory);
 void root_pages_take(const root_crew *crew, const root_club_page *page);
 void root_pages_seat(const root_crew *crew, const root_driver_spec *drivers, uint8_t count);
 void root_pages_start(const root_crew *crew, const signin_store *(*signin_keys)(void *context));
