@@ -28,7 +28,7 @@ ok() { passed=$((passed + 1)); }
 bad() { failed=$((failed + 1)); printf 'FAIL: %s: %s\n' "$current" "$1" >&2; }
 skip() { skipped=$((skipped + 1)); printf 'SKIP: %s: %s\n' "$current" "$1"; }
 box_gone() { # a box test where no box can be opened: red with a clear word, or skipped with --no-box
-    if [ "$no_box" -eq 1 ]; then skip "a user may not make namespaces here (--no-box)"; else bad "a user may not make namespaces here"; fi
+    if [ "$no_box" -eq 1 ]; then skip "no pivot_root here, or a user may not make namespaces (--no-box)"; else bad "no pivot_root here, or a user may not make namespaces"; fi
 }
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/startcopy-test.XXXXXX")"
@@ -155,7 +155,9 @@ wait_for() { # wait_for DESCRIPTION CMD...: polls CMD (with trailing args) until
     bad "did not happen: $description"; return 1
 }
 
-real_box() { unshare --user --map-root-user --net true >/dev/null 2>&1; }
+real_box() {
+    [ -n "$(PATH="$PATH:/usr/sbin:/sbin" type -P pivot_root)" ] && unshare --user --map-root-user --net true >/dev/null 2>&1
+}
 
 # ---- the cases, in the order of the old test ----
 
@@ -188,11 +190,11 @@ mkfifo hold; read -r _ <> hold'
 a_missing_program_is_named_at_the_start() {
     local name few="$room/few"
     mkdir "$few"
-    for name in bash env readlink dirname unshare mount setpriv; do ln -s "$(type -P "$name")" "$few/$name"; done
+    for name in bash env readlink dirname mount setpriv; do ln -s "$(type -P "$name")" "$few/$name"; done
     write_settings '^events '
     tool_output="$(STARTCOPY_BOXGATE="$BOXGATE" PATH="$few" "$tool" "$room/settings" 2>&1)"
     tool_rc=$?
-    if [ "$tool_rc" -eq 2 ] && [ "$tool_output" = "startcopy: no program pivot_root on this machine" ]; then ok; else bad "rc=$tool_rc: $tool_output"; fi
+    if [ "$tool_rc" -eq 2 ] && [ "$tool_output" = "startcopy: no program unshare on this machine" ]; then ok; else bad "rc=$tool_rc: $tool_output"; fi
 }
 
 test_a_bad_end_fails() {
@@ -339,6 +341,7 @@ EOF
 
 test_an_open_box_starts_nothing() {
     if ! real_box; then box_gone; return; fi
+    no_stand_in
     local real_unshare; real_unshare="$(command -v unshare)"
     local left_out words
     for left_out in --net --pid; do

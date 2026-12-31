@@ -242,7 +242,6 @@ enter() { # the first process of the box: mounts, detaches the old root, then dr
     local folder="" root="" name="" interfaces=""
     folder="$1"
     root="$folder/root"
-    export PATH="$PATH:/usr/sbin:/sbin"
     mkdir "$root"
     mount -t tmpfs -o size=64m tmpfs "$root"
     mkdir "$root"/usr "$root"/proc "$root"/dev "$root"/work "$root"/tmp
@@ -469,6 +468,7 @@ main() {
     boxgate_path="${STARTCOPY_BOXGATE:-}"
     if [[ -z "$boxgate_path" ]]; then boxgate_path="$(dirname "$script_path")/boxgate"; fi
     boxgate_path="$(readlink -f "$boxgate_path")"
+    export PATH="$PATH:/usr/sbin:/sbin" # a timer may have neither
     for tool in unshare mount pivot_root setpriv; do
         [[ -n "$(type -P "$tool")" ]] || { printf 'startcopy: no program %s on this machine\n' "$tool" >&2; return $USAGE; }
     done
