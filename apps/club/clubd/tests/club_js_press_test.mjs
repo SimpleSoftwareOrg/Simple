@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 
+import { makePressLine } from "../page/press.js";
+
 const scriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/club.js");
 const scriptSource = fs.readFileSync(scriptPath, "utf8");
 const pressScriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/press.js");
@@ -874,6 +876,525 @@ async function testAServerThatDoesNotKnowChartsIsAskedWithout(source) {
   assert.ok(asked.length === 2 && asked[0].includes("&charts=1") && !asked[1].includes("&charts="), `${asked}`);
 }
 
+function makeCountedStorage() {
+  const data = new Map();
+  let getCount = 0;
+  let setCount = 0;
+  let failSet = false;
+  return {
+    data,
+    get stats() { return { getCount, setCount }; },
+    resetStats() { getCount = 0; setCount = 0; },
+    setFailSet(on) { failSet = on; },
+    get length() { return data.size; },
+    key(index) { return [...data.keys()][index]; },
+    getItem(key) { getCount++; return data.get(key) ?? null; },
+    setItem(key, value) {
+      setCount++;
+      if (failSet) throw new Error("quota");
+      data.set(key, String(value));
+    },
+    removeItem(key) { data.delete(key); },
+  };
+}
+
+function makeQuickTap(index, thing = String(index), tap = "knowhow.read") {
+  return {
+    name: "_press",
+    context: { tap, thing, seen: "1", named: true },
+    metadata: { extensions: { org_simplesoftware_jui_press: `0123456789abcdef-${index}` } },
+  };
+}
+
+async function testBusy409And503AndRetryAfterClampAndPauseHolds(source) {
+  for (const [status, body, after, expectedWords] of [
+    [409, '{"outcome":"busy","words":"One moment, the first is still running."}', 1, ""],
+    [503, '{"outcome":"busy","words":"One moment."}', 1, ""],
+    [503, '{"outcome":"busy","words":"No press can be taken just now."}', 60, "No press can be taken just now."],
+  ]) {
+    const clock = { now: 1000000 };
+    const storage = makeCountedStorage();
+    const harness = makeHarness(source, { Date: { now: () => clock.now }, localStorage: storage });
+    await harness.flush();
+    let busy = true;
+    harness.setFetch(async (target) => (target === "/press"
+      ? (busy ? retryResponse(status, body, after) : okResponse(200, '{"outcome":"done"}'))
+      : lookResponse("/posts", "p1", "1111111111111111", "12:00")));
+    harness.sendAction(makeQuickTap(1));
+    await harness.flush();
+    const saved = JSON.parse(storage.getItem("was.0123456789abcdef0000000000000001"));
+    assert.ok(saved.q, `${status} keeps q`);
+    assert.equal(saved.o, undefined);
+    assert.equal(harness.elements.get("notice-text").textContent.replace(/^Loading$/, ""), expectedWords);
+    busy = false;
+    clock.now += after * 1000;
+    harness.timers.filter((timer) => !timer.cleared && timer.delay === after * 1000).at(-1).callback();
+    await harness.flush();
+    assert.equal(harness.presses.length, 2);
+    assert.equal(harness.presses[0].number, harness.presses[1].number);
+    assert.equal(storage.getItem("was.0123456789abcdef0000000000000001"), null);
+  }
+
+  const clock = { now: 1000000 };
+  const harness = makeHarness(source, { Date: { now: () => clock.now }, localStorage: makeCountedStorage() });
+  await harness.flush();
+  let count = 0;
+  harness.setFetch(async (target) => (target === "/press" ? (++count <= 4 ? okResponse(503, '{"words":"Busy."}') : okResponse(200, '{"outcome":"done"}')) : lookResponse("/posts", "p1", "1111111111111111", "12:00")));
+  harness.sendAction(makeQuickTap(1));
+  await harness.flush();
+  for (const delay of [1000, 2000, 5000, 10000]) {
+    const timer = harness.timers.filter((one) => !one.cleared && one.delay === delay).at(-1);
+    assert.ok(timer, `expected backoff ${delay}`);
+    clock.now += delay;
+    timer.callback();
+    await harness.flush();
+  }
+  assert.equal(harness.presses.length, 5);
+
+  const clamped = makeHarness(source, { localStorage: makeCountedStorage() });
+  await clamped.flush();
+  clamped.setFetch(async (target) => (target === "/press" ? retryResponse(429, "", 3000000) : lookResponse("/posts", "p1", "1111111111111111", "12:00")));
+  clamped.sendAction(makeQuickTap(1));
+  await clamped.flush();
+  assert.ok(clamped.timers.some((timer) => !timer.cleared && timer.delay === 60000));
+  assert.ok(!clamped.timers.some((timer) => timer.delay > 60000));
+  clamped.online();
+  clamped.hide(true);
+  clamped.hide(false);
+  await clamped.flush();
+  assert.equal(clamped.presses.length, 1, "resume does not cut clamped server pause short");
+}
+
+async function testThrowsAndHungLookOrFeedNeverStallLine(source) {
+  const sent = [];
+  let failSend = true;
+  const line = makePressLine({
+    keep: () => true, forget() {}, mine: () => [], parsed: (text) => JSON.parse(text),
+    noted() {}, fail() {}, refused() {}, tell() {}, plan() {}, release() {}, bar() {}, felt() {},
+    look: async () => false, top: () => ({ at: "/posts", surface: "p1" }), goal: () => ({ at: "/posts" }),
+    me: () => "aa", asking: () => false, cannot: () => false, signedOut: () => false, setBusy() {},
+    send: async (item) => {
+      if (failSend) { failSend = false; throw new Error("boom"); }
+      sent.push(item.sent.number);
+      return { status: 200, text: '{"outcome":"done"}', after: 0 };
+    },
+    onDone() {}, lineMs: 1000, longMs: 20, busyWords: "busy", noNote: "no", noButton: "no", unsent: "unsent",
+  });
+  line.add({ tap: "t", thing: "1", seen: "1", number: "n1" }, null, { at: "/posts", surface: "p1" }, { t: Date.now(), m: "aa", p: "/posts", n: "", s: "1" });
+  await new Promise((resolve) => setImmediate(resolve));
+  line.add({ tap: "t", thing: "2", seen: "1", number: "n2" }, null, { at: "/posts", surface: "p1" }, { t: Date.now(), m: "aa", p: "/posts", n: "", s: "1" });
+  line.resume();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(sent, ["n1", "n2"]);
+
+  for (const mode of ["throw", "hang"]) {
+    const savedNow = Date.now;
+    let fakeNow = 1000;
+    Date.now = () => fakeNow;
+    try {
+      const gates = [deferred(), deferred(), deferred()];
+      let index = 0;
+      const seen = [];
+      const line2 = makePressLine({
+        keep: () => true, forget() {}, mine: () => [], parsed: (text) => JSON.parse(text),
+        noted() {}, fail() {}, refused() {}, tell() {}, plan() {}, release() {}, bar() {}, felt() {},
+        look: mode === "throw" ? async () => { throw new Error("look boom"); } : () => deferred().promise,
+        top: () => ({ at: "/posts", surface: "p1" }), goal: () => ({ at: "/posts" }),
+        me: () => "aa", asking: () => false, cannot: () => false, signedOut: () => false, setBusy() {},
+        send: async (item) => { seen.push(item.sent.number); return gates[index++].promise; },
+        onDone() {}, lineMs: 1000, longMs: 20, busyWords: "busy", noNote: "no", noButton: "no", unsent: "unsent",
+      });
+      line2.add({ tap: "t", thing: "1", seen: "1", number: "n1" }, "t1", { at: "/posts", surface: "p1" }, { t: 1000, m: "aa", p: "/posts", n: "", s: "1" });
+      line2.add({ tap: "t", thing: "2", seen: "1", number: "n2" }, "t2", { at: "/posts", surface: "p1" }, { t: 1000, m: "aa", p: "/posts", n: "", s: "1" });
+      line2.add({ tap: "t", thing: "3", seen: "1", number: "n3" }, "t3", { at: "/posts", surface: "p1" }, { t: 1000, m: "aa", p: "/posts", n: "", s: "1" });
+      gates[0].resolve({ status: 200, text: '{"outcome":"done"}', after: 0 });
+      await new Promise((resolve) => setImmediate(resolve));
+      fakeNow += 2000;
+      gates[1].resolve({ status: 200, text: '{"outcome":"done"}', after: 0 });
+      await new Promise((resolve) => setTimeout(resolve, mode === "hang" ? 50 : 10));
+      assert.deepEqual(seen, ["n1", "n2", "n3"], mode);
+    } finally {
+      Date.now = savedNow;
+    }
+  }
+
+  const feedHarness = makeHarness(source, { localStorage: makeCountedStorage() });
+  await feedHarness.flush();
+  feedHarness.holdFeed(true);
+  feedHarness.setFetch(async (target) => (target === "/press" ? okResponse(200, '{"outcome":"done"}') : lookResponse("/posts", "p2", "2222222222222222", "12:00")));
+  feedHarness.sendAction(makeQuickTap(1));
+  feedHarness.sendAction(makeQuickTap(2));
+  await feedHarness.flush(4);
+  const feedTimer = feedHarness.timers.filter((timer) => !timer.cleared && timer.delay === 10000).at(-1);
+  assert.ok(feedTimer, "feed has LONG_MS timeout");
+  feedTimer.callback();
+  await feedHarness.flush();
+  assert.deepEqual(feedHarness.presses.map((one) => one.thing), ["1", "2"]);
+}
+
+async function testAgeLimitsUnsent60sAndUnsure120sHidden(source) {
+  const clock = { now: 1000000 };
+  const storage = makeCountedStorage();
+  const harness = makeHarness(source, { Date: { now: () => clock.now }, localStorage: storage });
+  await harness.flush();
+  let offline = true;
+  harness.setFetch(async (target) => (target === "/press"
+    ? (offline ? okResponse(0, "") : okResponse(200, '{"outcome":"done"}'))
+    : lookResponse("/nights", "p2", "2222222222222222", "12:00")));
+  harness.sendAction(makeQuickTap(1));
+  harness.sendAction(makeQuickTap(2));
+  await harness.flush();
+  assert.equal(harness.presses.length, 1);
+  harness.hide(true);
+  clock.now += 30000;
+  harness.timers.filter((timer) => !timer.cleared && timer.delay === 2000).at(-1)?.callback();
+  await harness.flush();
+  assert.equal(harness.presses.length, 1, "does not retry status 0 while hidden");
+  clock.now += 3 * 3600 * 1000;
+  offline = false;
+  harness.hide(false);
+  await harness.flush();
+  assert.equal(harness.presses.length, 1, "neither >120s unsure nor >60s unsent is sent");
+  const n2 = JSON.parse(storage.getItem("was.0123456789abcdef0000000000000002"));
+  assert.equal(n2.o, "unsent");
+  assert.equal(n2.w, "Not sent. It waited too long.");
+  harness.sendAction({ name: "_go./nights", context: {} });
+  await harness.flush();
+  assert.equal(harness.elements.get("notice-link").textContent, "Open");
+
+  const c2 = { now: 1000000 };
+  const h2 = makeHarness(source, { Date: { now: () => c2.now }, localStorage: makeCountedStorage() });
+  await h2.flush();
+  h2.setFetch(async () => okResponse(0, ""));
+  h2.sendAction(makeQuickTap(1, "7", "posting.approve"));
+  await h2.flush();
+  c2.now += 125000;
+  h2.timers.filter((timer) => !timer.cleared && timer.delay === 2000).at(-1)?.callback();
+  await h2.flush();
+  assert.equal(h2.presses.length, 1, "stops retrying status 0 past 120 s");
+  assert.equal(h2.elements.get("notice-text").textContent, "Not known whether it was done. Look at the page.");
+}
+
+async function testChecksStorageBeforeTryAndNeverOverwritesNewerNote(source) {
+  const storage = makeCountedStorage();
+  const clock = { now: 1000000 };
+  const harness = makeHarness(source, { Date: { now: () => clock.now }, localStorage: storage });
+  await harness.flush();
+  let learned = false;
+  harness.setFetch(async (target) => {
+    if (target === "/press") return okResponse(0, "");
+    const was = learned ? [{ number: "0123456789abcdef0000000000000001", outcome: "refused", words: "Version changed." }] : [];
+    return lookResponse("/posts", "p1", "1111111111111111", "12:00", { me: "aaaaaaaaaaaaaaaa", ...(was.length ? { was } : {}) });
+  });
+  harness.sendAction({ name: "_again" });
+  await harness.flush();
+  harness.sendAction(makeQuickTap(1));
+  await harness.flush();
+  learned = true;
+  clock.now += 5000;
+  harness.timers.filter((timer) => !timer.cleared && timer.callback.name === "ask").at(-1).callback();
+  await harness.flush();
+  assert.equal(JSON.parse(storage.getItem("was.0123456789abcdef0000000000000001")).o, "refused");
+  harness.timers.filter((timer) => !timer.cleared && timer.delay === 2000).at(-1)?.callback();
+  await harness.flush();
+  assert.equal(harness.presses.length, 1);
+  assert.equal(JSON.parse(storage.getItem("was.0123456789abcdef0000000000000001")).o, "refused");
+}
+
+async function testTwoTabsAdoptOnceAndDropTakenOverPress(source) {
+  const storage = makeCountedStorage();
+  const clock = { now: 1000000 };
+  const makeFetch = (handler) => async (target, init) => {
+    if (target === "/press") return handler(JSON.parse(init.body));
+    return lookResponse("/posts", "p1", "1111111111111111", "12:00", { me: "aaaaaaaaaaaaaaaa" });
+  };
+  const aGate = deferred();
+  const a = makeHarness(source, { Date: { now: () => clock.now }, localStorage: storage });
+  a.setFetch(makeFetch(() => aGate.promise));
+  a.sendAction({ name: "_again" });
+  await a.flush();
+  a.sendAction(makeQuickTap(1));
+  a.sendAction(makeQuickTap(2));
+  await a.flush(2);
+  const b = makeHarness(source, { Date: { now: () => clock.now }, localStorage: storage });
+  b.setFetch(makeFetch(() => okResponse(200, '{"outcome":"done"}')));
+  await b.flush();
+  assert.deepEqual(b.presses.map((one) => one.thing), ["2"]);
+  aGate.resolve(okResponse(200, '{"outcome":"done"}'));
+  await a.flush();
+  assert.deepEqual(a.presses.map((one) => one.thing), ["1"], "Tab A drops press taken over by Tab B");
+  assert.equal(a.elements.get("notice-text").textContent.replace(/^Loading$/, ""), "");
+
+  const p3 = "was.0123456789abcdef0000000000000003";
+  storage.setItem(p3, JSON.stringify({ t: clock.now, m: "aaaaaaaaaaaaaaaa", p: "/posts", n: "Article", s: "3", q: { tap: "knowhow.read", thing: "3", seen: "1" } }));
+  b.storage({ key: p3 });
+  b.online();
+  await b.flush();
+  assert.deepEqual(b.presses.map((one) => one.thing), ["2"], "Tab B does not adopt new q notes after first look");
+
+  const s2 = makeCountedStorage();
+  const c2 = { now: 1000000 };
+  let limited = true;
+  const t1 = makeHarness(source, { Date: { now: () => c2.now }, localStorage: s2 });
+  t1.setFetch(makeFetch(() => (limited ? retryResponse(429, "", 10) : okResponse(200, '{"outcome":"done"}'))));
+  t1.sendAction({ name: "_again" });
+  await t1.flush();
+  t1.sendAction(makeQuickTap(4));
+  await t1.flush();
+  c2.now += 61000;
+  const t2 = makeHarness(source, { Date: { now: () => c2.now }, localStorage: s2 });
+  t2.setFetch(makeFetch(() => okResponse(200, '{"outcome":"done"}')));
+  await t2.flush();
+  assert.equal(t2.elements.get("notice-text").textContent, "Not sent. It waited too long.");
+  limited = false;
+  t1.timers.filter((timer) => !timer.cleared && timer.delay === 10000).at(-1).callback();
+  await t1.flush();
+  assert.equal(t1.presses.length, 1, "Tab A does not send press Tab B marked unsent");
+}
+
+async function testOtherPersonDropsEmptyM(source) {
+  const storage = makeCountedStorage();
+  let lookMe = null;
+  let lookStatus = 500;
+  const harness = makeHarness(source, { localStorage: storage });
+  await harness.flush();
+  const gate = deferred();
+  let calls = 0;
+  harness.setFetch(async (target) => {
+    if (target === "/press") return (++calls === 1 ? gate.promise : okResponse(200, '{"outcome":"done"}'));
+    if (lookStatus !== 200) return okResponse(lookStatus, "");
+    return lookResponse("/posts", "p1", "1111111111111111", "12:00", { me: lookMe });
+  });
+  harness.sendAction(makeQuickTap(1));
+  harness.sendAction(makeQuickTap(2));
+  await harness.flush(2);
+  assert.equal(JSON.parse(storage.getItem("was.0123456789abcdef0000000000000002")).m, "");
+  lookStatus = 200;
+  lookMe = "bbbbbbbbbbbbbbbb";
+  harness.hide(true);
+  harness.hide(false);
+  await harness.flush();
+  gate.resolve(okResponse(200, '{"outcome":"done"}'));
+  await harness.flush();
+  assert.equal(harness.presses.length, 1, "empty-m queued press dropped for other user");
+}
+
+async function testHasOnIncludesActiveAndReleaseReplayed(source) {
+  const storage = makeCountedStorage();
+  const h1 = makeHarness(source, { localStorage: storage });
+  await h1.flush();
+  h1.events.length = 0;
+  const gate = deferred();
+  h1.setFetch(async (target) => (target === "/press" ? gate.promise : lookResponse("/posts", "p1", "1111111111111111", "12:00")));
+  h1.sendAction(makeQuickTap(1, "7", "knowhow.read"));
+  await h1.flush(2);
+  storage.setFailSet(true);
+  h1.sendAction(makeQuickTap(2, "8", "posting.approve"));
+  await h1.flush(2);
+  assert.equal(h1.parsedLines().filter((line) => line.updateDataModel?.path === "/answers").length, 0);
+
+  const h2 = makeHarness(source, { localStorage: makeCountedStorage() });
+  await h2.flush();
+  h2.events.length = 0;
+  const pressGate = deferred();
+  const lookGate = deferred();
+  h2.setFetch(async (target) => (target === "/press" ? pressGate.promise : lookGate.promise));
+  h2.sendAction(makeQuickTap(1));
+  await h2.flush(2);
+  h2.sendAction({ name: "_again" });
+  await h2.flush(2);
+  pressGate.resolve(okResponse(403, ""));
+  await h2.flush(2);
+  lookGate.resolve(okResponse(500, ""));
+  await h2.flush();
+  assert.equal(h2.parsedLines().filter((line) => line.updateDataModel?.path === "/answers").length, 1);
+  assert.equal(h2.parsedLines().filter((line) => line.juiAnswered).length, 1);
+
+  const h3 = makeHarness(source, { localStorage: makeCountedStorage() });
+  await h3.flush();
+  h3.events.length = 0;
+  const gates = [deferred(), deferred()];
+  let index = 0;
+  h3.setFetch(async (target) => (target === "/press" ? gates[index++].promise : okResponse(500, "")));
+  h3.sendAction({ name: "_press", context: { tap: "knowhow.read", thing: "1", seen: "1", named: true } });
+  h3.sendAction({ name: "_press", context: { tap: "knowhow.read", thing: "2", seen: "1", named: true } });
+  await h3.flush(2);
+  gates[0].resolve(okResponse(200, '{"outcome":"refused","words":"No."}'));
+  await h3.flush(2);
+  gates[1].resolve(okResponse(200, '{"outcome":"done"}'));
+  await h3.flush();
+  assert.equal(h3.parsedLines().filter((line) => line.updateDataModel?.path === "/answers").length, 1);
+}
+
+async function testShutCodesUnknown200OutcomeAndEmptyWords(source) {
+  for (const status of [400, 405, 413, 415]) {
+    const storage = makeCountedStorage();
+    const harness = makeHarness(source, { localStorage: storage });
+    await harness.flush();
+    harness.setFetch(async () => okResponse(status, "{}"));
+    harness.sendAction(makeQuickTap(1));
+    await harness.flush();
+    assert.equal(JSON.parse(storage.getItem("was.0123456789abcdef0000000000000001")).o, "not_done");
+    assert.equal(harness.elements.get("notice-text").textContent, "This button does not work now. Look at the page.");
+    assert.equal(harness.elements.get("notice-link").textContent, "Load again");
+  }
+  const s2 = makeCountedStorage();
+  const h2 = makeHarness(source, { localStorage: s2 });
+  await h2.flush();
+  h2.setFetch(async () => okResponse(200, '{"outcome":"ask","words":"Approve first."}'));
+  h2.sendAction(makeQuickTap(1, "7", "posting.approve"));
+  await h2.flush();
+  assert.equal(JSON.parse(s2.getItem("was.0123456789abcdef0000000000000001")).o, "not_done");
+  assert.equal(h2.elements.get("notice-text").textContent, "Approve first.");
+
+  const s3 = makeCountedStorage();
+  const h3 = makeHarness(source, { localStorage: s3 });
+  await h3.flush();
+  h3.setFetch(async () => okResponse(200, '{"outcome":"unknown","words":"x"}'));
+  h3.sendAction(makeQuickTap(1));
+  await h3.flush();
+  assert.equal(JSON.parse(s3.getItem("was.0123456789abcdef0000000000000001")).o, undefined);
+  assert.equal(h3.elements.get("notice-text").textContent, "Not known yet. Asking again.");
+
+  const s4 = makeCountedStorage();
+  const h4 = makeHarness(source, { localStorage: s4 });
+  await h4.flush();
+  h4.setFetch(async () => okResponse(200, '{"outcome":"refused","words":""}'));
+  h4.sendAction(makeQuickTap(1));
+  await h4.flush();
+  assert.equal(h4.elements.get("notice-text").textContent, "Not known whether it was done. Look at the page.");
+  assert.equal(h4.elements.get("notice-link").textContent, "OK");
+}
+
+async function testSpareWinsOverStaleStorageAndOnDoneSparesQ(source) {
+  const storage = makeCountedStorage();
+  const harness = makeHarness(source, { localStorage: storage });
+  await harness.flush();
+  const gate1 = deferred();
+  const gate2 = deferred();
+  let calls = 0;
+  harness.setFetch(async (target) => (target === "/press" ? (++calls === 1 ? gate1 : gate2).promise : lookResponse("/posts", "p1", "1111111111111111", "12:00")));
+  harness.sendAction(makeQuickTap(1, "7", "knowhow.read"));
+  harness.sendAction(makeQuickTap(2, "8", "knowhow.read"));
+  await harness.flush(2);
+  storage.setFailSet(true);
+  gate1.resolve(okResponse(200, '{"outcome":"done"}'));
+  await harness.flush(4);
+  gate2.resolve(okResponse(0, ""));
+  await harness.flush(4);
+  assert.ok(JSON.parse(storage.getItem("was.0123456789abcdef0000000000000002")).q);
+  assert.equal(harness.elements.get("notice-text").textContent, "Not known whether it was done. Look at the page.");
+  harness.clickNotice();
+  await harness.flush();
+  assert.equal(harness.elements.get("notice-text").textContent, "Not known yet. Asking again.");
+
+  const s2 = makeCountedStorage();
+  const h2 = makeHarness(source, { localStorage: s2 });
+  await h2.flush();
+  const g1 = deferred();
+  const g2 = deferred();
+  let c = 0;
+  h2.setFetch(async (target) => (target === "/press" ? (++c === 1 ? g1 : g2).promise : lookResponse("/posts", "p1", "1111111111111111", "12:00", { me: "aaaaaaaaaaaaaaaa" })));
+  h2.sendAction({ name: "_again" });
+  await h2.flush();
+  h2.sendAction(makeQuickTap(1, "7", "knowhow.read"));
+  await h2.flush(2);
+  h2.sendAction(makeQuickTap(2, "7", "knowhow.read"));
+  await h2.flush(2);
+  const k3 = "was.0123456789abcdef0000000000000003";
+  s2.setItem(k3, JSON.stringify({ t: Date.now(), m: "aaaaaaaaaaaaaaaa", p: "/posts", n: "Article", s: "7", q: { tap: "knowhow.read", thing: "7", seen: "1" } }));
+  h2.storage({ key: k3 });
+  g1.resolve(okResponse(200, '{"outcome":"done"}'));
+  await h2.flush(2);
+  assert.equal(s2.data.has(k3), true, "onDone spares queued notes");
+}
+
+async function testPauseClearsWaitedRunsOwedLookAndResumeTellsExpired(source) {
+  const clock = { now: 1000000 };
+  const harness = makeHarness(source, { Date: { now: () => clock.now }, localStorage: makeCountedStorage() });
+  await harness.flush();
+  let calls = 0;
+  harness.setFetch(async (target) => {
+    if (target === "/press") return (++calls === 1 ? okResponse(200, '{"outcome":"done"}') : okResponse(0, ""));
+    return lookResponse("/nights", "p2", "2222222222222222", "12:01");
+  });
+  harness.sendAction(makeQuickTap(1));
+  harness.sendAction(makeQuickTap(2));
+  await harness.flush();
+  harness.sendAction({ name: "_go./nights", context: {} });
+  await harness.flush();
+  assert.notEqual(harness.elements.get("notice-text").textContent, "Article: Not known yet. Asking again.");
+
+  const s2 = makeCountedStorage();
+  const c2 = { now: 1000000 };
+  const h2 = makeHarness(source, {
+    Date: { now: () => c2.now },
+    localStorage: s2,
+    fetch: async () => lookResponse("/posts", "p1", "1111111111111111", "12:00", { me: "aaaaaaaaaaaaaaaa" }),
+  });
+  await h2.flush();
+  const oldKey = "was.0123456789abcdef000000000000000a";
+  s2.setItem(oldKey, JSON.stringify({ t: c2.now - 70000, m: "aaaaaaaaaaaaaaaa", p: "/posts", n: "Article", s: "10", q: { tap: "knowhow.read", thing: "10", seen: "1" } }));
+  h2.storage({ key: oldKey });
+  h2.online();
+  await h2.flush();
+  assert.equal(JSON.parse(s2.getItem(oldKey)).o, "unsent");
+  assert.equal(h2.elements.get("notice-text").textContent, "Not sent. It waited too long.");
+
+  const s3 = makeCountedStorage();
+  const c3 = { now: 1000000 };
+  const h3 = makeHarness(source, { Date: { now: () => c3.now }, localStorage: s3 });
+  await h3.flush();
+  h3.looks.length = 0;
+  let step = 0;
+  h3.setFetch(async (target) => {
+    if (target === "/press") return (++step === 1 ? okResponse(200, '{"outcome":"done"}') : retryResponse(429, "", 1));
+    h3.looks.push(String(target));
+    return lookResponse("/posts", "p2", "2222222222222222", "12:02");
+  });
+  h3.sendAction(makeQuickTap(1));
+  h3.sendAction(makeQuickTap(2));
+  await h3.flush();
+  const k2 = "was.0123456789abcdef0000000000000002";
+  const taken = JSON.parse(s3.getItem(k2));
+  delete taken.q;
+  s3.setItem(k2, JSON.stringify(taken));
+  h3.storage({ key: k2 });
+  assert.equal(h3.looks.length, 0);
+  c3.now += 1000;
+  h3.timers.filter((timer) => !timer.cleared && timer.delay === 1000).at(-1).callback();
+  await h3.flush();
+  assert.equal(h3.looks.length, 1, "owed look runs when pause ends even if next press was dropped");
+}
+
+async function testDraining50PressesUsesAtMost200GetItems(source) {
+  const clock = { now: 1000000 };
+  const storage = makeCountedStorage();
+  const harness = makeHarness(source, { Date: { now: () => clock.now }, localStorage: storage });
+  await harness.flush();
+  const gates = [];
+  harness.setFetch(async (target) => {
+    if (target === "/press") {
+      const gate = deferred();
+      gates.push(gate);
+      return gate.promise;
+    }
+    return lookResponse("/posts", "p2", "2222222222222222", "12:00");
+  });
+  for (let index = 1; index <= 50; index++) {
+    clock.now += 10;
+    harness.sendAction(makeQuickTap(index));
+  }
+  await harness.flush(2);
+  storage.resetStats();
+  for (let index = 0; index < 50; index++) {
+    clock.now += 10;
+    gates[index].resolve(okResponse(200, '{"outcome":"done"}'));
+    await harness.flush(2);
+  }
+  assert.ok(storage.stats.getCount <= 200, `expected <= 200 getItem, got ${storage.stats.getCount}`);
+}
+
 export async function runAll(source = scriptSource) {
   await testValidNumbers(source);
   await testInvalidNumbersFallBackToHex(source);
@@ -896,9 +1417,20 @@ export async function runAll(source = scriptSource) {
   await testAListOfATryStaysInTheTry(source);
   await testChartsThatDoNotLoadComeAsText(source);
   await testAServerThatDoesNotKnowChartsIsAskedWithout(source);
+  await testBusy409And503AndRetryAfterClampAndPauseHolds(source);
+  await testThrowsAndHungLookOrFeedNeverStallLine(source);
+  await testAgeLimitsUnsent60sAndUnsure120sHidden(source);
+  await testChecksStorageBeforeTryAndNeverOverwritesNewerNote(source);
+  await testTwoTabsAdoptOnceAndDropTakenOverPress(source);
+  await testOtherPersonDropsEmptyM(source);
+  await testHasOnIncludesActiveAndReleaseReplayed(source);
+  await testShutCodesUnknown200OutcomeAndEmptyWords(source);
+  await testSpareWinsOverStaleStorageAndOnDoneSparesQ(source);
+  await testPauseClearsWaitedRunsOwedLookAndResumeTellsExpired(source);
+  await testDraining50PressesUsesAtMost200GetItems(source);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await runAll();
-  console.log("club_js_press_test: all 22 checks passed");
+  console.log("club_js_press_test: all 32 checks passed");
 }
