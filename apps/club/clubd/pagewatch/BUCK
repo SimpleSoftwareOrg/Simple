@@ -128,5 +128,7 @@ c_test(
         "//apps/club/screens:screens",
         "//lib/base/core:core",
         "//lib/rt/evfollow:evfollow",
+        "//lib/view/words:words",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
 )

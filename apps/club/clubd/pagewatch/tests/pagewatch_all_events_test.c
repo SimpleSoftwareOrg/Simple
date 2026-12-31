@@ -392,29 +392,29 @@ static void all_count_false(uint16_t page_index) {
     }
 }
 
-static bool all_check_page(const all_op *operation, size_t page_slot, uint64_t since) {
+static bool all_check_mode(const all_op *operation, size_t page_slot, uint64_t since, bool by_minute) {
     const char *address = all_address_of(&all_pages[page_slot]);
     uint16_t page_index = 0;
-    clubd_pagewatch_ask ask = {.host = &clubd_kit_sim.memory.host,
-                               .ports = &clubd_kit_sim.memory.pages.ports,
-                               .address = core_str_from_cstr(address),
-                               .since = since,
-                               .now_utc = all_now,
-                               .person = ALL_OWNER_PERSON};
+    clubd_pagewatch_ask ask = {.host = &clubd_kit_sim.memory.host, .ports = &clubd_kit_sim.memory.pages.ports,
+                               .address = core_str_from_cstr(address), .since = since, .now_utc = all_now,
+                               .person = ALL_OWNER_PERSON, .by_minute = by_minute};
     clubd_pagewatch_verdict verdict;
-    bool differs;
-    if (!all_draw(address, all_after)) return false;
+    bool differs = strcmp(all_before[page_slot], all_after) != 0;
     if (!clubd_pagewatch_page_index(&all_watch, core_str_from_cstr(address), &page_index)) return false;
     verdict = clubd_pagewatch_state(&all_watch, &ask);
-    differs = strcmp(all_before[page_slot], all_after) != 0;
     if (differs && verdict != CLUBD_PAGEWATCH_CHANGED) {
         all_diff_failed = true;
-        (void)snprintf(all_first_fail, sizeof all_first_fail, "%s:%s:%s",
-                       operation->name, all_pages[page_slot].name, clubd_pagewatch_verdict_name(verdict));
+        (void)snprintf(all_first_fail, sizeof all_first_fail, "%s:%s:%s:m=%d", operation->name,
+                       all_pages[page_slot].name, clubd_pagewatch_verdict_name(verdict), by_minute ? 1 : 0);
         return false;
     }
-    if (!differs && verdict == CLUBD_PAGEWATCH_CHANGED) all_count_false(page_index);
+    if (!differs && verdict == CLUBD_PAGEWATCH_CHANGED && by_minute) all_count_false(page_index);
     return true;
+}
+
+static bool all_check_page(const all_op *operation, size_t page_slot, uint64_t since) {
+    if (!all_draw(all_address_of(&all_pages[page_slot]), all_after)) return false;
+    return all_check_mode(operation, page_slot, since, true) && all_check_mode(operation, page_slot, since, false);
 }
 
 static bool all_run_op(const all_op *operation) {

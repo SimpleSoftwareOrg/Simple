@@ -17,6 +17,8 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/rt/evfollow/evfollow.h"
+#include "lib/view/words/words.h"
+#include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 enum {
     TIME_PAGES = 17,
@@ -24,6 +26,8 @@ enum {
     TIME_ADDRESS_BYTES = 96,
     TIME_ARGS_BYTES = 256,
     TIME_STEPS_DRAW = 256,
+    TIME_STEP_KINDS_MAX = 64,
+    TIME_EVENT_COUNT = 3,
     TIME_OWNER_PERSON = 1,
     TIME_OFF_SYSTEM_ON = 1u << CLUBD_PLAN_SYSTEM_ON,
     TIME_WIDE = 412,
@@ -273,7 +277,7 @@ static bool time_check_step(uint64_t since) {
         const char *address = time_address_of(&time_pages[page]);
         clubd_pagewatch_ask ask = {.host = &clubd_kit_sim.memory.host, .ports = &clubd_kit_sim.memory.pages.ports,
                                    .address = core_str_from_cstr(address), .since = since,
-                                   .now_utc = time_now, .person = TIME_OWNER_PERSON};
+                                   .now_utc = time_now, .person = TIME_OWNER_PERSON, .by_minute = true};
         clubd_pagewatch_verdict verdict;
         bool differs;
         if (!time_draw(address, time_after)) return false;
@@ -331,5 +335,149 @@ static void t_twenty_six_hours_never_say_same_after_change(ctest_t *test) {
     time_check_all_diffed(test);
 }
 
+typedef struct time_event_kind {
+    uint16_t system;
+    uint16_t kind;
+} time_event_kind;
+
+static uint64_t time_prev_seq[CLUB_SYSTEMS];
+static time_event_kind time_event_kinds[TIME_STEP_KINDS_MAX];
+static uint32_t time_event_kind_count;
+static uint64_t time_last_sys_mark;
+static uint32_t time_sys_mark_moves;
+static uint32_t time_false_events_ok;
+static uint32_t time_now_advanced;
+static uint32_t time_non_sys_idle_changes;
+
+static bool time_scan_event(void *context, const rawfile_record *record) {
+    uint16_t system;
+    (void)context;
+    if (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED) return true;
+    if (record->system == 0) return true;
+    system = ev_system_place(record->system);
+    if (system >= CLUB_SYSTEMS || record->head.seq < time_prev_seq[system]) return true;
+    if (time_event_kind_count < TIME_STEP_KINDS_MAX) {
+        time_event_kinds[time_event_kind_count++] = (time_event_kind){system, record->head.kind};
+    }
+    return true;
+}
+
+static bool time_event_touches_page(uint16_t page_index) {
+    for (uint32_t idx = 0; idx < time_event_kind_count; idx++) {
+        if (clubd_pagewatch_kind_touches_page(&time_watch, time_event_kinds[idx].system, time_event_kinds[idx].kind, page_index)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool time_fire_event(uint32_t slot) {
+    if (slot == 0) return keys_kit_call("caller01", "pos", "\"action\":\"update_product\",\"product_id\":\"104\",\"price_cents\":777");
+    if (slot == 1) return keys_kit_call("caller01", "recipes", "\"action\":\"set\",\"product\":\"101\",\"components\":[{\"stock\":\"501\",\"amount\":55}]");
+    return keys_kit_call("caller01", "knowhow", "\"action\":\"create\",\"title\":\"Timed Note\",\"body\":\"Wipe.\"");
+}
+
+static bool time_check_event(uint64_t since, uint32_t slot) {
+    clubd_pagewatch_world world = time_world();
+    for (uint16_t system = 0; system < CLUB_SYSTEMS; system++) time_prev_seq[system] = evhost_next_seq(&clubd_kit_sim.memory.host, system);
+    if (!time_fire_event(slot)) return false;
+    time_event_kind_count = 0;
+    if (evhost_scan(&clubd_kit_sim.memory.host, time_scan_event, NULL) != EVHOST_OK || time_event_kind_count == 0) return false;
+    if (!clubd_pagewatch_sync(&time_watch, &world)) return false;
+    for (size_t page = 0; page < TIME_PAGES; page++) {
+        const char *address = time_address_of(&time_pages[page]);
+        uint16_t page_index = 0;
+        clubd_pagewatch_ask ask = {.host = &clubd_kit_sim.memory.host, .ports = &clubd_kit_sim.memory.pages.ports,
+                                   .address = core_str_from_cstr(address), .since = since,
+                                   .now_utc = time_now, .person = TIME_OWNER_PERSON, .by_minute = false};
+        clubd_pagewatch_verdict want;
+        clubd_pagewatch_verdict got;
+        if (!clubd_pagewatch_page_index(&time_watch, core_str_from_cstr(address), &page_index)) return false;
+        want = time_event_touches_page(page_index) ? CLUBD_PAGEWATCH_CHANGED : CLUBD_PAGEWATCH_SAME;
+        got = clubd_pagewatch_state(&time_watch, &ask);
+        if (got != want) {
+            (void)snprintf(time_first_fail, sizeof time_first_fail, "ev%u %s got=%s want=%s", slot, address,
+                           clubd_pagewatch_verdict_name(got), clubd_pagewatch_verdict_name(want));
+            time_failed = true;
+            return false;
+        }
+    }
+    time_false_events_ok += 1u;
+    return true;
+}
+
+static bool time_check_idle_step(uint64_t since, int32_t club_day_at_since) {
+    int32_t club_day_now = words_shown_day(time_now, VENUE_CALENDAR_UTC_OFFSET_S);
+    bool crossed_day = club_day_now != club_day_at_since;
+    bool sys_moved = time_watch.system_mark_version > since;
+    if (time_watch.last_system_mark != time_last_sys_mark) {
+        fprintf(stderr, "pagewatch false: system_mark changed at now=%lld (utc_hour=%lld) old=%llu new=%llu\n",
+                (long long)time_now, (long long)(time_now / TIME_HOUR_S),
+                (unsigned long long)time_last_sys_mark, (unsigned long long)time_watch.last_system_mark);
+        time_last_sys_mark = time_watch.last_system_mark;
+        time_sys_mark_moves += 1u;
+    }
+    for (size_t page = 0; page < TIME_PAGES; page++) {
+        const char *address = time_address_of(&time_pages[page]);
+        clubd_pagewatch_ask ask = {.host = &clubd_kit_sim.memory.host, .ports = &clubd_kit_sim.memory.pages.ports,
+                                   .address = core_str_from_cstr(address), .since = since,
+                                   .now_utc = time_now, .person = TIME_OWNER_PERSON, .by_minute = false};
+        clubd_pagewatch_verdict got = clubd_pagewatch_state(&time_watch, &ask);
+        clubd_pagewatch_verdict want = crossed_day ? CLUBD_PAGEWATCH_CHANGED : CLUBD_PAGEWATCH_SAME;
+        bool is_sys = strcmp(time_pages[page].name, "system") == 0;
+        if (got != want && (!is_sys || !sys_moved)) {
+            if (!is_sys) time_non_sys_idle_changes += 1u;
+            (void)snprintf(time_first_fail, sizeof time_first_fail, "idle %s at %lld got=%s want=%s",
+                           address, (long long)time_now, clubd_pagewatch_verdict_name(got), clubd_pagewatch_verdict_name(want));
+            time_failed = true;
+            return false;
+        }
+    }
+    return true;
+}
+
+static void t_twenty_six_hours_by_minute_false(ctest_t *test) {
+    uint64_t since;
+    int32_t club_day;
+    uint32_t steps = 0;
+    uint32_t day_changes = 0;
+    uint32_t next_event = 0;
+    time_sys_mark_moves = 0;
+    time_false_events_ok = 0;
+    time_now_advanced = 0;
+    time_non_sys_idle_changes = 0;
+    CHECK(test, time_setup());
+    since = clubd_pagewatch_now(&time_watch);
+    time_last_sys_mark = time_watch.last_system_mark;
+    club_day = words_shown_day(time_now, VENUE_CALENDAR_UTC_OFFSET_S);
+    while (time_now < time_start + TIME_SPAN_S) {
+        clubd_pagewatch_world world;
+        time_now = time_next_step(time_now);
+        world = time_world();
+        CHECK(test, clubd_pagewatch_sync(&time_watch, &world));
+        if (clubd_pagewatch_now(&time_watch) > since) time_now_advanced += 1u;
+        steps += 1u;
+        if (!time_check_idle_step(since, club_day)) break;
+        if (time_watch.system_mark_version > since) {
+            since = clubd_pagewatch_now(&time_watch);
+        }
+        if (words_shown_day(time_now, VENUE_CALENDAR_UTC_OFFSET_S) != club_day) {
+            day_changes += 1u;
+            since = clubd_pagewatch_now(&time_watch);
+            club_day = words_shown_day(time_now, VENUE_CALENDAR_UTC_OFFSET_S);
+        } else if (next_event < TIME_EVENT_COUNT && steps == 10u + next_event * 30u) {
+            if (!time_check_event(since, next_event)) break;
+            next_event += 1u;
+            since = clubd_pagewatch_now(&time_watch);
+        }
+    }
+    fprintf(stderr, "pagewatch time false: steps=%u now_advanced=%u day_changes=%u events_ok=%u sys_mark_moves=%u non_sys_idle=%u\n",
+            steps, time_now_advanced, day_changes, time_false_events_ok, time_sys_mark_moves, time_non_sys_idle_changes);
+    CHECK_EQ_STR(test, time_first_fail, "");
+    CHECK(test, !time_failed && time_now_advanced > 0 && day_changes == 1u && time_false_events_ok == TIME_EVENT_COUNT);
+    CHECK_EQ_U64(test, time_non_sys_idle_changes, 0);
+}
+
 CTEST_SUITE("clubd_pagewatch_time",
-            {"twenty_six_hours_never_say_same_after_change", t_twenty_six_hours_never_say_same_after_change})
+            {"twenty_six_hours_never_say_same_after_change", t_twenty_six_hours_never_say_same_after_change},
+            {"twenty_six_hours_by_minute_false", t_twenty_six_hours_by_minute_false})

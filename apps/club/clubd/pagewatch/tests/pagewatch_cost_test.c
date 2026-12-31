@@ -61,7 +61,8 @@ static uint64_t cost_measure_idle(ctest_t *test, int32_t counter, const char *ad
                                .address = core_str_from_cstr(address),
                                .since = since,
                                .now_utc = now_utc,
-                               .person = 1};
+                               .person = 1,
+                               .by_minute = true};
     for (uint32_t turn = 0; turn < COST_TURNS; turn++) {
         uint64_t counted = 0;
         clubd_pagewatch_verdict verdict = CLUBD_PAGEWATCH_CHANGED;

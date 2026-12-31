@@ -58,7 +58,8 @@ static clubd_pagewatch_world test_world(int64_t now_utc, uint64_t off_bits, uint
 
 static clubd_pagewatch_ask test_ask(uint32_t person, const char *address, uint64_t since, int64_t now_utc) {
     return (clubd_pagewatch_ask){.host = &clubd_kit_sim.memory.host, .ports = &clubd_kit_sim.memory.pages.ports,
-                                 .address = core_str_from_cstr(address), .since = since, .now_utc = now_utc, .person = person};
+                                 .address = core_str_from_cstr(address), .since = since, .now_utc = now_utc,
+                                 .person = person, .by_minute = true};
 }
 
 static bool test_open_follow(void) {
@@ -128,29 +129,19 @@ static void t_tables_derived_and_room_fits(ctest_t *test) {
 }
 
 static void t_idle_and_layout_ignored(ctest_t *test) {
-    uint64_t since;
-    clubd_pagewatch_ask ask;
-    CHECK(test, test_club());
-    since = clubd_pagewatch_now(&test_watch);
-    CHECK(test, since != 0);
+    uint64_t since; clubd_pagewatch_ask ask;
+    CHECK(test, test_club()); since = clubd_pagewatch_now(&test_watch); CHECK(test, since != 0);
     ask = test_ask(TEST_OWNER_PERSON, "/bar/101", since, test_now);
     CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_SAME);
-    ask.address = core_str_from_cstr("/bar/101?wide=412&line=38");
-    CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_SAME);
+    ask.address = core_str_from_cstr("/bar/101?wide=412&line=38"); CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_SAME);
     ask.address = core_str_from_cstr("/bar/101?wide=1440&line=60&charts=1&ground=1&emoji=1");
     CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_SAME);
-    ask.address = core_str_from_cstr("/bar/104?retry=1");
-    CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_SAME);
-    ask.address = core_str_from_cstr("/bar/101?try=1");
-    CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
-    ask.address = core_str_from_cstr("/bar/101?wide=412&try=5");
-    CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
-    ask.address = core_str_from_cstr("/no/such/page");
-    CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_GONE);
-    ask.address = core_str_from_cstr("/night/not-a-day");
-    CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_GONE);
-    ask.address = core_str_from_cstr("/money/not-a-month");
-    CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_GONE);
+    ask.address = core_str_from_cstr("/bar/104?retry=1"); CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_SAME);
+    ask.address = core_str_from_cstr("/bar/101?try=1"); CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
+    ask.address = core_str_from_cstr("/bar/101?wide=412&try=5"); CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
+    ask.address = core_str_from_cstr("/no/such/page"); CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_GONE);
+    ask.address = core_str_from_cstr("/night/not-a-day"); CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_GONE);
+    ask.address = core_str_from_cstr("/money/not-a-month"); CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_GONE);
 }
 
 typedef struct test_expect {
@@ -193,10 +184,8 @@ static void test_restore_times(void) {
 static void t_clock_and_pos_selectors(ctest_t *test) {
     static const char *const pos_hit[] = {"/bar", "/bar/group/10", "/bar/101", NULL};
     static const char *const pos_miss[] = {"/nights", "/shifts", "/menu", "/knowhow", NULL};
-    clubd_pagewatch_world world;
-    uint64_t since;
-    CHECK(test, test_club());
-    test_setup_fake_times();
+    clubd_pagewatch_world world; uint64_t since;
+    CHECK(test, test_club()); test_setup_fake_times();
     world = test_world(test_now, TEST_OFF_SYSTEM_ON, 0);
     CHECK(test, clubd_pagewatch_sync(&test_watch, &world));
     since = clubd_pagewatch_now(&test_watch);
@@ -209,8 +198,7 @@ static void t_clock_and_pos_selectors(ctest_t *test) {
     (void)snprintf(test_args, sizeof test_args, "\"action\":\"update_product\",\"product_id\":\"104\",\"price_cents\":%u", 500u + test_seq);
     CHECK(test, keys_kit_call("caller01", "pos", test_args));
     CHECK(test, clubd_pagewatch_sync(&test_watch, &world));
-    check_owner_list(test, pos_hit, since, CLUBD_PAGEWATCH_CHANGED);
-    check_owner_list(test, pos_miss, since, CLUBD_PAGEWATCH_SAME);
+    check_owner_list(test, pos_hit, since, CLUBD_PAGEWATCH_CHANGED); check_owner_list(test, pos_miss, since, CLUBD_PAGEWATCH_SAME);
     test_restore_times();
 }
 
@@ -219,20 +207,15 @@ static void t_recipe_and_knowhow_selectors(ctest_t *test) {
     static const char *const rec_miss[] = {"/night/2027-01-13", "/bar", "/nights", NULL};
     static const char *const know_hit[] = {"/knowhow", "/", NULL};
     static const char *const know_miss[] = {"/bar", "/nights", NULL};
-    clubd_pagewatch_world world;
-    uint64_t since;
-    CHECK(test, test_club());
-    world = test_world(test_now, TEST_OFF_SYSTEM_ON, 0);
-    since = clubd_pagewatch_now(&test_watch);
+    clubd_pagewatch_world world; uint64_t since;
+    CHECK(test, test_club()); world = test_world(test_now, TEST_OFF_SYSTEM_ON, 0); since = clubd_pagewatch_now(&test_watch);
     CHECK(test, keys_kit_call("caller01", "recipes", "\"action\":\"set\",\"product\":\"101\",\"components\":[{\"stock\":\"501\",\"amount\":55}]"));
     CHECK(test, clubd_pagewatch_sync(&test_watch, &world));
-    check_owner_list(test, rec_hit, since, CLUBD_PAGEWATCH_CHANGED);
-    check_owner_list(test, rec_miss, since, CLUBD_PAGEWATCH_SAME);
+    check_owner_list(test, rec_hit, since, CLUBD_PAGEWATCH_CHANGED); check_owner_list(test, rec_miss, since, CLUBD_PAGEWATCH_SAME);
     since = clubd_pagewatch_now(&test_watch);
     CHECK(test, keys_kit_call("caller01", "knowhow", "\"action\":\"create\",\"title\":\"Check\",\"body\":\"Clean.\""));
     CHECK(test, clubd_pagewatch_sync(&test_watch, &world));
-    check_owner_list(test, know_hit, since, CLUBD_PAGEWATCH_CHANGED);
-    check_owner_list(test, know_miss, since, CLUBD_PAGEWATCH_SAME);
+    check_owner_list(test, know_hit, since, CLUBD_PAGEWATCH_CHANGED); check_owner_list(test, know_miss, since, CLUBD_PAGEWATCH_SAME);
 }
 
 static void t_rights_taken_away(ctest_t *test) {
@@ -324,6 +307,8 @@ static void check_club_day_edge(ctest_t *test, int64_t before_s, int64_t after_s
     CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_SAME);
     ask.now_utc = after_s;
     CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
+    ask.by_minute = false;
+    CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
     world.now_utc = after_s;
     CHECK(test, clubd_pagewatch_sync(&test_watch, &world));
     check_verdict(test, &(test_expect){TEST_OWNER_PERSON, "/bar", CLUBD_PAGEWATCH_CHANGED}, since);
@@ -331,31 +316,44 @@ static void check_club_day_edge(ctest_t *test, int64_t before_s, int64_t after_s
     CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_SAME);
 }
 
+static void check_by_minute_false_holds(ctest_t *test, int64_t start_s) {
+    static const char *const checked[] = {"/", "/bar", "/system", NULL};
+    clubd_pagewatch_ask ask = test_ask(TEST_OWNER_PERSON, "/", clubd_pagewatch_now(&test_watch), start_s);
+    ask.by_minute = false;
+    for (int step = 1; step <= 3; step++) {
+        int64_t later = start_s + step * TEST_FULL_MINUTE_S;
+        clubd_pagewatch_world world = test_world(later, TEST_OFF_SYSTEM_ON, 0);
+        CHECK(test, clubd_pagewatch_sync(&test_watch, &world));
+        CHECK(test, clubd_pagewatch_now(&test_watch) > ask.since);
+        ask.now_utc = later;
+        for (size_t idx = 0; checked[idx] != NULL; idx++) {
+            ask.address = core_str_from_cstr(checked[idx]);
+            CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_SAME);
+        }
+    }
+    ask.now_utc = start_s - TEST_FULL_MINUTE_S;
+    CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
+}
+
 static void t_time_of_day_minute_and_club_day(ctest_t *test) {
-    clubd_pagewatch_world world;
-    clubd_pagewatch_ask ask;
-    uint64_t since;
-    CHECK(test, test_club());
-    since = clubd_pagewatch_now(&test_watch);
+    clubd_pagewatch_world world; clubd_pagewatch_ask ask; uint64_t since;
+    CHECK(test, test_club()); since = clubd_pagewatch_now(&test_watch);
     ask = test_ask(TEST_OWNER_PERSON, "/", since, test_now + TEST_HALF_MINUTE_S);
     CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_SAME);
     ask.now_utc = test_now + TEST_FULL_MINUTE_S;
     CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
-    ask.address = core_str_from_cstr("/system");
-    CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
-    ask.address = core_str_from_cstr("/bar");
-    CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
-    ask.address = core_str_from_cstr("/");
-    ask.now_utc = test_now - TEST_FULL_MINUTE_S;
+    ask.address = core_str_from_cstr("/system"); CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
+    ask.address = core_str_from_cstr("/bar"); CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
+    ask.address = core_str_from_cstr("/"); ask.now_utc = test_now - TEST_FULL_MINUTE_S;
     CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
     world = test_world(test_now + TEST_FULL_MINUTE_S, TEST_OFF_SYSTEM_ON, 0);
     CHECK(test, clubd_pagewatch_sync(&test_watch, &world));
-    ask.now_utc = test_now + TEST_FULL_MINUTE_S;
-    ask.since = clubd_pagewatch_now(&test_watch);
+    ask.now_utc = test_now + TEST_FULL_MINUTE_S; ask.since = clubd_pagewatch_now(&test_watch);
     CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_SAME);
     check_club_day_edge(test, TEST_DAY_BEFORE_S, TEST_DAY_AFTER_S);
     check_club_day_edge(test, TEST_DST_SPRING_BEFORE_S, TEST_DST_SPRING_AFTER_S);
     check_club_day_edge(test, TEST_DST_FALL_BEFORE_S, TEST_DST_FALL_AFTER_S);
+    check_by_minute_false_holds(test, TEST_DST_FALL_AFTER_S);
 }
 
 static _Alignas(16) unsigned char test_swap_arena[TEST_SWAP_ARENA_BYTES];
