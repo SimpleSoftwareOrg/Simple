@@ -153,18 +153,19 @@ export function open(host) {
   const stateMsg = () => ({ ...ws, blocked: [...ws.blocked], opened: [...ws.opened] });
   const stopRenew = () => { clearTimeout(renewTimer); renewTimer = 0; };
   const settleLook = (r) => { const w = lookWait; lookWait = null; w?.res(r); };
-  const isOld = (p) => !!(p?.old || (p?.fetchedAt && Date.now() - p.fetchedAt > STALE_MS));
+  const isOld = (p) => !(ws.live && p?.fresh && Date.now() - p.fetchedAt <= 18e5) && !!(p?.old || (p?.mark !== undefined && sn().activeMark !== undefined && p.mark !== sn().activeMark) || (p?.fetchedAt && Date.now() - p.fetchedAt > STALE_MS));
+  const setLive = (on) => { ws.live = !!on; host.event("live", ws.live); const c = top(); if (!on && c?.fresh) { c.fresh = 0; c.stale = 1; c.old = isOld(c); } };
 
   function felt(step, ...given) { try { return taps?.[step](...given); } catch { taps = null; return null; } }
   const clearJudge = () => { judgeCache.clear(); judgeGen++; };
   const quiet = (st) => st === 429 || (sn().shown && (st === 503 || st === 409));
-  const wipe = (stop) => { ws.me = null; ws.opened.clear(); ws.blocked.clear(); clearJudge(); pendingMenu = null; stopRenew(); if (stop) ws.stopped = true; };
+  const wipe = (stop) => { setLive(false); ws.me = null; ws.opened.clear(); ws.blocked.clear(); clearJudge(); pendingMenu = null; stopRenew(); if (stop) ws.stopped = true; };
   const fits = (r, x) => Boolean(x.here.me && r?.me === x.here.me && !r.notAllowed && !r.ended && r.how !== "over" && matchPress(r.comp, x.sent, r.mod ? [r.mod] : []));
   function scheduleRenew(p) {
     stopRenew();
     const at = p?.at, m = sn().activeMark;
     if (!at || sn().stopped || (p.mark !== undefined && m !== undefined && p.mark === m && Date.now() - (p.fetchedAt || 0) < FRESH_MS)) return;
-    renewTimer = setTimeout(() => { renewTimer = 0; const s = sn(); if (!s.stopped && !s.hidden && !s.userLook && top()?.at === at) host.renew(at); }, RENEW_MS);
+    renewTimer = setTimeout(() => { renewTimer = 0; const s = sn(), c = top(); if (!s.stopped && !s.hidden && !s.userLook && c?.at === at && !(ws.live && c.fresh && !c.stale)) host.renew(at); }, RENEW_MS);
   }
   async function judge(x) {
     stopRenew();
@@ -173,7 +174,7 @@ export function open(host) {
     let src, fg = 0, began = Date.now();
     if (top()?.at === at && s.goalAt === at) {
       fg = 1;
-      if (!s.userLook && !top().stale && top().mark === s.activeMark && began - top().fetchedAt < FRESH_MS) src = top();
+      if (!s.userLook && !top().stale && ((ws.live && top().fresh && began - top().fetchedAt <= 18e5) || (top().mark === s.activeMark && began - top().fetchedAt < FRESH_MS))) src = top();
       else {
         if (!s.userLook) {
           const ms = rt.waitMs(true, false);
@@ -223,9 +224,19 @@ export function open(host) {
     else if (m.event === "unblocked") ws.blocked.delete(m.at);
     else if (m.event === "aheadOff") ws.aheadOk = false;
     else if (m.event === "limited") rt.note(m.after, m.status);
+    else if (m.event === "live") {
+      const c = top();
+      if ("open" in m) setLive(m.open);
+      else if (c?.at === m.at) {
+        c.fresh = !!m.fresh;
+        if (m.fresh) c.stale = c.old = 0;
+        else if (m.renew) { c.stale = 1; const s = sn(); if (s.pressing || s.userLook || s.hidden || s.down) wSend("setState", { due: m.at }); else host.renew(m.at); }
+      }
+    }
   }
 
   const dropWorker = () => {
+    setLive(false);
     const old = worker; worker = null; try { old?.terminate(); } catch {}
     const list = [...pending.values()]; pending.clear(); list.forEach((e) => { e.cleanup(); e.resolve(e.fallback); });
     if (++restarts > MAX_RESTARTS) dead = true; else if (!ws.stopped) spawnWorker();
@@ -279,17 +290,19 @@ export function open(host) {
     const cached = await Promise.race([wCall("getPage", { at, layout: host.layout(), held: held() }, null, LONG_MS), new Promise((r) => (kt = setTimeout(r, 400, null)))]);
     clearTimeout(kt);
     if (!cached) return null;
-    const { page, fetchedAt, stale, mark } = cached;
-    return { page: { ...page, how: "other", stale: true, fetchedAt, old: stale, mark }, age: stale };
+    const { page, fetchedAt, mark, freshLive } = cached, fresh = !!(ws.live && freshLive && cached.ageMs <= 18e5);
+    const old = !fresh && (cached.stale || (!!freshLive && (cached.ageMs > STALE_MS || mark !== sn().activeMark)));
+    return { page: { ...page, how: "other", stale: !fresh, fetchedAt, old, mark, fresh }, age: old };
   }
   const ask = (a, s) => (!dead && spawnWorker() ? wCall("request", a.parse ? { ...a, held: held() } : a, false, a.timeoutMs, s) : null);
 
   function state(kind, data) {
     if (kind === "flags") {
       if (data.activeMark !== undefined && data.activeMark !== ws.activeMark) clearJudge();
-      Object.assign(ws, data); wSend("setState", data);
+      Object.assign(ws, data); wSend("setState", data.activeAt ? { ...data, fetchedAt: top()?.fetchedAt } : data);
       if (data.forceMark) wSend("schedulePrefetch", { at: top()?.at ?? "", layout: host.layout(), mark: data.activeMark, force: true });
-    } else if (kind === "opened") { ws.opened.set(data, Date.now()); wSend("noteOpened", { at: data }); }
+    } else if (kind === "woke" || kind === "doubt") wSend(kind);
+    else if (kind === "opened") { ws.opened.set(data, Date.now()); wSend("noteOpened", { at: data }); }
     else if (kind === "renew") scheduleRenew(data);
     else if (kind === "changed") { const [h, fg] = Array.isArray(data) ? data : [data]; if (!fg && h?.at && top()?.at === h.at && !sn().userLook) host.renew(h.at); host.noted("refused", CHANGED); }
     else if (kind === "age") return isOld(data) ? ageText(data.fetchedAt, " Updating.") : "";
@@ -299,6 +312,7 @@ export function open(host) {
     } else if (kind === "tint") tint(FRAMES);
     else if (kind === "taken") {
       const p = data.page; ws.opened.set(p.at, Date.now());
+      if (p.at) wSend("setState", { activeAt: p.at, fetchedAt: p.fetchedAt });
       for (const k of [...judgeCache.keys()]) if (k.startsWith(`${p.at}\n`)) judgeCache.delete(k);
       if (lookWait) settleLook(lookWait.at === p.at ? { page: p } : { retryNow: true });
       if (p.stamp && p.me && !p.ended) offerMenu({ at: p.at, layout: data.layout, mark: data.mark, sent: true, ...(data.menu ? { addresses: data.menu } : { lines: p.lines }) });

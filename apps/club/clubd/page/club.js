@@ -32,7 +32,7 @@ const notes = {}, troubles = new Set(), told = new Set(), feeding = new Map(), t
 const defer = [], stuck = new Set();
 let ready, pages = [], goal, shown, asking, leaving, fresh, again, clock = "", slow = [], failed = 0, tries = 0, retry = 0, hidden = 0, tags = 0, busy = 0, me = null;
 let emoji = null, quietSince = 0, quietTimer = 0;
-let older, nag = 0, mark, behind, trial, navSeq = 0, keptSeq = 0, down, numbered, gone = 0, charts = "&charts=1", later, askTag, pressTag, pressFrom = "", laterLost = 0;
+let older, nag = 0, mark, behind, trial, navSeq = 0, keptSeq = 0, down, numbered, gone = 0, charts = "&charts=1", later, askTag, pressTag, pressFrom = "", laterLost = 0, live = 0, markAt = 0;
 
 const byId = (n) => document.getElementById(n), coarse = () => matchMedia("(pointer:coarse)").matches, reload = () => location.reload();
 const top = () => pages.at(-1), plain = (at) => at.split("?")[0], known = (at) => at.length <= AT_BYTES && ADDRESS.test(at);
@@ -217,7 +217,7 @@ function laid(p) {
   const c = top();
   if (p.how === "stay" && c) {
     const base = c.base ?? c.lines, nx = p.merged ?? [...base, ...p.lines], eq = nx.join() === c.lines.join();
-    pages = [...pages.slice(0, -1), { ...c, ...p, surface: c.surface, clock: p.clock || c.clock, lines: nx, base: p.merged ? undefined : base, stale: false, old: false }];
+    pages = [...pages.slice(0, -1), { ...c, ...p, surface: c.surface, clock: p.clock || c.clock, lines: nx, base: p.merged ? undefined : base, stale: !!p.stale, old: false }];
     return eq ? [] : p.lines;
   }
   const rep = p.how === "new" && (goal.revalidate || c?.at === p.at), ids = p.drop ?? [], kp = pages.filter((x) =>
@@ -332,13 +332,13 @@ async function look(next, tag) {
     felt("ended", tag, "failed"); refused(answer.status, answer.after); flushDeferred(); clear("failed", answer); return settle(sent, began);
   }
   answered(asked);
-  if (!tag && goal.revalidate) tag = askTag;
+  if (!tag) tag = askTag;
   try { await take(answer, sent, began, tag, sentLayout, seq); if (!later) loadLater(); return !!tag; }
   catch { felt("ended", tag, "failed"); refused(200); flushDeferred(); clear("failed", { status: 0 }); }
 }
 
 function reveal(push, tag) {
-  navSeq++; stopNav();
+  ls("doubt"); navSeq++; stopNav();
   const gone = pages.pop();
   felt("turns", tag);
   if (push) history.pushState({ from: gone.at }, "", top().at);
@@ -356,6 +356,7 @@ async function go(text, tag, turn, noPush) {
   hush("left");
   if (!known(at) || bad() || (goal.at === at && asking)) return answerTag(tag);
   if (top() && !top().stamp) return void location.assign(at);
+  ls("doubt");
   if (top()?.at === at) return look({ at }, tag);
   if (pages.at(-2)?.at === at) return reveal(true, tag);
   if (later && !turn) {
@@ -401,11 +402,12 @@ function listed(name, { list, source, after }, tag) {
 }
 
 async function watched() {
-  if (hid() || busy || bad()) return;
+  if (hid() || busy || bad() || (live && nowMs() - markAt < 3e5)) return;
+  markAt = nowMs();
   const now = /\d+/.exec((await request("/look?mark")).text)?.[0];
   if (mark === undefined && now) { mark = now; flags({ activeMark: mark }); return; }
   if (!now || now === mark || asking) return;
-  mark = now; look(); flags({ activeMark: mark, forceMark: true });
+  mark = now; live || look(); flags({ activeMark: mark, forceMark: !live });
 }
 
 async function anew() {
@@ -515,6 +517,7 @@ async function loadLater() {
       event: (n, v) => {
         if (n === "unauthorized") notes.over || refused(401);
         else if (n === "person" && otherWho(v, true)) leave();
+        else if (n === "live") live = v;
       },
     });
   } catch { laterLost++; }
@@ -558,7 +561,7 @@ function flushReceipts() {
 function turned() {
   flags({ hidden: hid() });
   if (hid()) return (hidden = nowMs(), flushReceipts());
-  back(); pressLine.resume(); rate.ready();
+  ls("woke"); back(); pressLine.resume(); rate.ready();
   return notes.away || nowMs() - hidden > AWAY_MS ? look() : ((top()?.stale || ls("age", top())) && ls("renew", top()), ask());
 }
 
@@ -574,7 +577,7 @@ on(document, "visibilitychange", turned);
 addEventListener("pagehide", flushReceipts);
 addEventListener("popstate", came);
 addEventListener("storage", renew);
-addEventListener("online", () => { if (notes.away) look(); pressLine.resume(); });
-addEventListener("pageshow", ({ persisted }) => persisted && look());
+addEventListener("online", () => { ls("woke"); if (notes.away) look(); pressLine.resume(); });
+addEventListener("pageshow", ({ persisted }) => { ls("woke"); persisted && look(); });
 say("wait", LOADING); waits(SLOW, SLOW_MS); setInterval(watched, LONG_MS); waits(SLOWER, DRAW_MS);
 ready = start(); ready.catch(cannot); watched(); look();

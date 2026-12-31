@@ -8,7 +8,7 @@ const mapOf=(l)=>new Map(l.map((e)=>[e.at,e.mark]));
 const pack=(l)=>[...new Map(l.filter((e)=>obj(e)&&okAt(e.at)&&mrk(e.mark)).map((e)=>[e.at,e.mark]))].slice(0,12).map(([at,mark])=>({at,mark}));
 const urlOf=(l)=>!obj(l)||!str(l.host)||!l.host||/[\s/?#@]/.test(l.host)?"":
  l.protocol==="https:"?`wss://${l.host}/live`:l.protocol==="http:"?`ws://${l.host}/live`:"";
-export function makeLine({open,now,after,random=()=>0,location,onChanged=noop,onGone=noop,onOver=noop,onState=noop}){
+export function makeLine({open,now,after,random=()=>0,location,onChanged=noop,onGone=noop,onOver=noop,onState=noop,onTold=noop}){
  const url=urlOf(location),sent=[],timers={};
  let mode="idle",sock=null,gen=0,step=0,next=0,seen=null,good=null,opened=null,heldAt=null,mark="0",want=[],server=new Map();
  const isOpen=()=>mode==="open",isDone=()=>mode==="stop"||mode==="block";
@@ -39,7 +39,7 @@ export function makeLine({open,now,after,random=()=>0,location,onChanged=noop,on
   if(!isOpen()||same())return off("held");
   const t=now(),w=Math.max(heldAt===null?0:250-(t-heldAt),waitRoom(50,t)); // Leave 9 slots under 59/min.
   if(w>0)return timers.held||arm("held",w,flush);
-  if(send({held:want},50)===true){heldAt=t;server=mapOf(want);}
+  if(send({held:want},50)===true){heldAt=t;server=mapOf(want);onTold();}
  };
  const read=(raw)=>{
   if((mode!=="greet"&&!isOpen())||!str(raw))return fail(4007);
@@ -51,7 +51,7 @@ export function makeLine({open,now,after,random=()=>0,location,onChanged=noop,on
   if(mode==="greet"){
    const h=m.hello;
    if(!obj(h)||h.v!==1||!mrk(h.mark)||(has(h,"every")&&!num(h.every)))return fail(4007);
-   off("greet");mode="open";good=seen=t;next=2;arm("quiet",45000,renew);onState(true);return flush();
+   off("greet");mode="open";good=seen=t;next=2;arm("quiet",45000,renew);onState(true);onTold();return flush();
   }
   if(has(m,"hello"))return fail(4007);
   const ch=has(m,"changed"),gn=has(m,"gone"),al=has(m,"alive");
@@ -96,5 +96,6 @@ export function makeLine({open,now,after,random=()=>0,location,onChanged=noop,on
   doubt(){if(isOpen()&&seen!==null&&now()-seen>20000)ask();},
   hold(list,m){set(m);if(mode!=="stop"&&Array.isArray(list)){want=pack(list);flush();}},
   state:isOpen,
+  told:(a,m)=>isOpen()&&server.get(a)===m,
  };
 }
