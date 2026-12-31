@@ -105,25 +105,33 @@ static root_crew crew_now(void) {
     return (root_crew){.world = &world, .memory = &memory, .program = "demo"};
 }
 
+static bool strays_still_deferred(void) {
+    return memory.media.strays_due && look_calls == 0 && stray_lines == 0;
+}
+
+static bool strays_reported_once(void) {
+    return !memory.media.strays_due && look_calls == 1u && stray_lines == 1u;
+}
+
 static void t_strays_wait_until_shut_is_cleared(ctest_t *test) {
     const root_crew crew = crew_now();
     CHECK(test, setup_media(true));
     root_media_listen(&crew);
-    CHECK(test, memory.media.strays_due && look_calls == 0 && stray_lines == 0);
+    CHECK(test, strays_still_deferred());
     root_media_note(&crew);
-    CHECK(test, memory.media.strays_due && look_calls == 0 && stray_lines == 0);
+    CHECK(test, strays_still_deferred());
     memory.shut = false;
     root_media_note(&crew);
-    CHECK(test, !memory.media.strays_due && look_calls == 1u && stray_lines == 1u);
+    CHECK(test, strays_reported_once());
     root_media_note(&crew);
-    CHECK(test, look_calls == 1u && stray_lines == 1u);
+    CHECK(test, strays_reported_once());
 }
 
 static void t_strays_are_said_at_once_when_open(ctest_t *test) {
     const root_crew crew = crew_now();
     CHECK(test, setup_media(false));
     root_media_listen(&crew);
-    CHECK(test, !memory.media.strays_due && look_calls == 1u && stray_lines == 1u);
+    CHECK(test, strays_reported_once());
 }
 
 CTEST_SUITE("rootserve_media",
