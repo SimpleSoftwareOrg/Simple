@@ -10,10 +10,10 @@
 | the caller's memory | VLA, a frame over 512 bytes | -Wvla, -Wframe-larger-than=512 |
 | a loop | recursion | ratchet recursion |
 | call the function that exists, or static | a second external function of one name | ratchet duplicate-definition |
-| functions of 20 lines, 4 parameters, nesting 3, complexity 10 | longer ones | tools/evlimits.py (paths in tools/evscopes.toml) |
-| names of 3 letters or more, no comments, no macros | i, n, //, #define | tools/evlimits.py (same paths) |
-| files of 500 lines, packages of 2000 code lines | larger | tools/evlimits.py, tools/evborders.py |
+| functions of 20 lines, 4 parameters, nesting 3, complexity 10 | longer ones | tools/debtcheck.sh |
+| names of 3 letters or more, no comments, no macros | i, n, //, #define | tools/debtcheck.sh (paths in tools/evscopes.toml) |
+| files of 500 lines, packages of 2000 code lines | larger | tools/debtcheck.sh, tools/evborders.py |
 | the libraries evscopes.toml lets your kind of code use | any other lib/ dependency | tools/evborders.py |
-| tagged typedef struct name | untagged struct or union typedef | tools/tagtypedefs.py --check |
+| tagged typedef struct name | untagged struct or union typedef | tools/house.sh |
 
 AGENTS.md also requires: no allocation ever (rule 1), and only events between the modules of a system (rule 4).

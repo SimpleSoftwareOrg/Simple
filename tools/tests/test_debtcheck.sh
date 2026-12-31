@@ -148,10 +148,10 @@ test_an_untouched_tree_passes_at_once() {
   debt_assert_contains "no package touched"
 }
 
-test_files_outside_packages_and_outside_the_three_roots_touch_nothing() {
+test_files_outside_packages_and_outside_the_four_roots_touch_nothing() {
   finder_setup
   local rel
-  for rel in README.md lib/loose.c tools/other/tool.c docs/new.md; do
+  for rel in README.md lib/loose.c tools/other/tool.py docs/other/tool.c docs/new.md; do
     debt_write "$DEBT_ROOT" "$rel" $'changed\n'
   done
   debt_run_no_tc "$DEBT_ROOT" base
@@ -715,7 +715,7 @@ test_dup_a_duplicate_after_a_buck_change_still_fails() {
 trap debt_clean_repo EXIT
 CASES=(
   test_an_untouched_tree_passes_at_once
-  test_files_outside_packages_and_outside_the_three_roots_touch_nothing
+  test_files_outside_packages_and_outside_the_four_roots_touch_nothing
   test_an_uncommitted_edit_and_an_untracked_file_touch_their_packages
   test_a_committed_change_counts_and_a_later_base_hides_it
   test_a_name_with_letters_beyond_ascii_touches_its_package

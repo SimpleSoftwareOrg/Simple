@@ -23,9 +23,10 @@ check:evlock-lint	house	old_logs	always	-	Every catalog of events is written in 
 check:evlock-check	house	old_logs	always	-	Lock files fit their catalogs, so old logs stay readable.
 check:evlock-grows	house	old_logs	always	-	A locked event is never changed or taken away.
 check:evborders	house	security	always	-	Modules, drivers and systems use only what they may use.
-check:evlimits	house	none	always	-	Size and style limits of C files.
+check:evlimits	house	none	removed	635be65aadd690c1dcd1b733790f5b3e73e9218f5f0852b2df7f096bd28ac676	Size and style limits of C files.
+check:house	house	none	always	-	New C files have rules, and every struct has a tag.
 check:debtcheck	house	security	always	-	Findings of the gate beyond the list of old ones are refused.
-check:tagtypedefs	house	none	always	-	Every struct has a tag, so the gate can tell types apart.
+check:tagtypedefs	house	none	removed	635be65aadd690c1dcd1b733790f5b3e73e9218f5f0852b2df7f096bd28ac676	Every struct has a tag, so the gate can tell types apart.
 *:*	test	none	always	-	One module does what its README says.
 *:*_fuzz	random	none	always	-	Random input breaks no rule and no memory.
 lib/drv/blobs:blobs_rows_fuzz	stored	incident	always	-	Stored inputs that once found a planted fault.

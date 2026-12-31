@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# .github/ci/debt-tests.sh: the tests of tools/debtcheck.sh and tools/debtpolicy.sh with the gate and the compiler that debt-tools.sh fetched
-# (RIGOR_GATE_DIR, RIGOR_CLANG, RIGOR_SYSROOT, RIGOR_MBEDTLS). tool-tests.sh runs them too, but in a job without a compiler: 25 of their 59 cases
+# .github/ci/debt-tests.sh: the tests of tools/debtcheck.sh, tools/debtpolicy.sh and tools/house.sh with the gate and the compiler that debt-tools.sh fetched
+# (RIGOR_GATE_DIR, RIGOR_CLANG, RIGOR_SYSROOT, RIGOR_MBEDTLS). tool-tests.sh runs them too, but in a job without a compiler: 27 of their 71 cases
 # say "skipped" there. So here a skipped case is red: a test is green only when it ends with 0 and its last line is "test_x: N passed, 0 failed".
-# Both run side by side. Run from the root of Simple.
+# They run side by side. Run from the root of Simple.
 set -euo pipefail
 work="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/debt-tests.XXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
-tests=(test_debtcheck test_debtpolicy) running=() red=0
+tests=(test_debtcheck test_debtpolicy test_house) running=() red=0
 for name in "${tests[@]}"; do
   timeout -k 10 600 bash "tools/tests/$name.sh" > "$work/$name" 2>&1 < /dev/null &
   running+=("$!")

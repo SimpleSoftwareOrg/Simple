@@ -1,9 +1,10 @@
-# Shared helpers for tools/tests/test_debtcheck.sh, test_debtlists.sh and test_debtpolicy.sh.
+# Shared helpers for tools/tests/test_debtcheck.sh, test_debtlists.sh, test_debtpolicy.sh and test_house.sh.
 
 TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 TOOLS_DIR="$(cd "$TESTS_DIR/.." && pwd -P)"
 DEBTCHECK_SCRIPT="$TOOLS_DIR/debtcheck.sh"
 DEBTPOLICY_SCRIPT="$TOOLS_DIR/debtpolicy.sh"
+HOUSE_SCRIPT="$TOOLS_DIR/house.sh"
 
 GATE_DIR="${RIGOR_GATE_DIR:-/data/simple-cache/gate-debt}"
 CLANG_BIN="${RIGOR_CLANG:-/data/simple-cache/gate-tc/llvm/bin/clang-19}"
@@ -72,6 +73,11 @@ debt_new_repo() {
   DEBT_SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/debt-test.XXXXXX")"
   DEBT_ROOT="$DEBT_SCRATCH/repo"
   mkdir -p "$DEBT_ROOT"
+  debt_scopes apps lib
+}
+
+debt_scopes() { # debt_scopes CHECKED EXEMPT: the folders of the rules of the house, one of each
+  debt_write "$DEBT_ROOT" "tools/evscopes.toml" $'[limits]\nchecked = ["'"$1"$'"]\nexempt = ["'"$2"$'"]\n'
 }
 
 debt_commit_base() {

@@ -1,0 +1,62 @@
+# old check	case	its finding	now found by	as
+evlimits	body_21_lines.c as sample_case.c	function-length	tools/debtcheck.sh	function-length
+evlimits	test_body_31_lines.c as sample_case_test.c	function-length	tools/debtcheck.sh	function-length
+evlimits	suite as sample_case_test.c	function-length	tools/house.sh check	suite-length
+evlimits	statements_21.c as sample_case.c	statement-count	tools/debtcheck.sh	statement-count
+evlimits	test_statements_31.c as sample_case_test.c	statement-count	tools/debtcheck.sh	statement-count
+evlimits	parameters_5.c as sample_case.c	parameter-count	tools/debtcheck.sh	parameter-count
+evlimits	nesting_4.c as sample_case.c	nesting-depth	tools/debtcheck.sh	nesting-depth
+evlimits	cyclomatic_11.c as sample_case.c	cyclomatic-complexity	tools/debtcheck.sh	cyclomatic-complexity
+evlimits	file_501_lines.c as sample_case.c	file-length	tools/debtcheck.sh	file-length
+evlimits	line_161.c as sample_case.c	line-length	tools/debtcheck.sh	line-length
+evlimits	comment_line.c as sample_case.c	comment	tools/debtcheck.sh	comment
+evlimits	comment_block.c as sample_case.c	comment	tools/debtcheck.sh	comment
+evlimits	comment_line.c as evcat_case.c	comment	tools/debtcheck.sh	comment
+evlimits	second_define.h as sample_case.h	macro	tools/debtcheck.sh	macro-in-source
+evlimits	pragma_once.h as sample_case.h	macro	tools/debtcheck.sh	macro-in-source
+evlimits	function_like_macro.c as sample_case.c	macro	tools/debtcheck.sh	macro-in-source
+evlimits	conditional.c as sample_case.c	macro	tools/debtcheck.sh	unit-not-scanned
+evlimits	guard_in_source.c as sample_case.c	macro	tools/debtcheck.sh	macro-in-source
+evlimits	ctest_defined_in_test.c as sample_case_test.c	macro	tools/debtcheck.sh	macro-in-source
+evlimits	ctest_used_in_product.c as sample_case.c	macro	tools/house.sh check	ctest-outside-tests
+evlimits	short_parameter.c as sample_case.c	short-name	tools/debtcheck.sh	short-name
+evlimits	short_local.c as sample_case.c	short-name	tools/debtcheck.sh	short-name
+evlimits	short_loop_index.c as sample_case.c	short-name	tools/debtcheck.sh	short-name
+evlimits	short_field.c as sample_case.c	short-name	tools/debtcheck.sh	short-name
+evlimits	short_function.c as sample_case.c	short-name	tools/debtcheck.sh	short-name
+evlimits	short_type.c as sample_case.c	short-name	tools/debtcheck.sh	short-name
+evlimits	short_tag.c as sample_case.c	short-name	tools/debtcheck.sh	short-name
+evlimits	short_enum_constant.c as sample_case.c	short-name	tools/debtcheck.sh	short-name
+evlimits	short_label.c as sample_case.c	short-name	tools/debtcheck.sh	short-name
+evlimits	fixed_parameter_moved.c as sample_case.c	short-name	tools/debtcheck.sh	short-name
+evlimits	clean_source.c as thing.c	file-without-limits-scope	tools/house.sh check	file-without-limits-scope
+evlimits	clean_source.c as evx.c	file-without-limits-scope	tools/house.sh check	file-without-limits-scope
+evlimits	guard_header.h as sample_case.h	file-without-limits-scope	tools/house.sh check	file-without-limits-scope
+evlimits	body_20_lines.c as sample_case.c	none	-	none
+evlimits	test_body_30_lines.c as sample_case_test.c	none	-	none
+evlimits	body_21_lines.c as sample_case_test.c	none	-	none
+evlimits	suite as sample_case_test.c	none	-	none
+evlimits	statements_20.c as sample_case.c	none	-	none
+evlimits	test_statements_30.c as sample_case_test.c	none	-	none
+evlimits	statements_21.c as sample_case_test.c	none	-	none
+evlimits	parameters_4.c as sample_case.c	none	-	none
+evlimits	nesting_3.c as sample_case.c	none	-	none
+evlimits	cyclomatic_10.c as sample_case.c	none	-	none
+evlimits	file_500_lines.c as sample_case.c	none	-	none
+evlimits	line_160.c as sample_case.c	none	-	none
+evlimits	comment_lookalikes.c as sample_case.c	none	-	none
+evlimits	guard_header.h as sample_case.h	none	-	none
+evlimits	ctest_used_in_test.c as sample_case_test.c	none	-	none
+evlimits	three_letter_names.c as sample_case.c	none	-	none
+evlimits	fixed_parameter.c as sample_case.c	none	-	none
+evlimits	tricky_lexing.c as sample_case.c	none	-	none
+evlimits	else_if_chain.c as sample_case.c	none	-	none
+evlimits	decisions.c as sample_case.c	none	-	none
+evlimits	nested_switch.c as sample_case.c	none	-	none
+evlimits	comment_line.c as ev_more.c	none	-	none
+evlimits	comment_block.c as legacy.c	none	-	none
+evlimits	clean_source.c as demo_app.c	none	-	none
+tagtypedefs	typedef struct {	untagged	tools/house.sh check	untagged
+tagtypedefs	typedef union {	untagged	tools/house.sh check	untagged
+tagtypedefs	typedef struct { ... } *name;	pointer-or-array	tools/house.sh check	untagged
+tagtypedefs	typedef unsigned char digest[32];	array-typedef	tools/house.sh check	array-typedef

@@ -1,7 +1,7 @@
 # kind	file	count
 calls	.github/ci/checks-only-test.sh	1
 calls	.github/ci/checks-steps-test.sh	1
-calls	.github/ci/checks-steps.tsv	2
+calls	.github/ci/checks-steps.tsv	1
 calls	.github/ci/deploy-test.sh	1
 calls	.github/ci/fuzz-passed-test.sh	9
 calls	.github/ci/fuzz-test.sh	1
@@ -13,7 +13,7 @@ calls	.github/ci/tool-tests.sh	2
 calls	.github/ci/way-test.sh	1
 calls	.github/ci/when-test.sh	1
 calls	.github/ci/width-test.sh	1
-calls	.github/workflows/ci.yml	3
+calls	.github/workflows/ci.yml	1
 calls	apps/factory/agent_replay/tests/data/recorded.jsonl	12
 calls	apps/factory/image/tests/image_test.sh	1
 calls	apps/factory/image/tests/simple_test.sh	1
@@ -50,7 +50,7 @@ calls	tools/lake/parquet/lake.sh	1
 calls	tools/lake/straywork/tests/straylook_test.c	1
 calls	tools/landfit/tests/real_git.sh	3
 calls	tools/mcp-conformance.sh	1
-calls	tools/wave5-check.sh	7
+calls	tools/wave5-check.sh	5
 lines	apps/factory/image/factory-downloads	198
 lines	apps/factory/image/tests/stub_way.py	29
 lines	apps/factory/image/tests/test_downloads.py	218
@@ -71,7 +71,6 @@ lines	tools/desk/test/stopped.py	47
 lines	tools/desk/viewer/test/check.py	524
 lines	tools/desk/viewer/viewer.py	489
 lines	tools/evborders.py	1235
-lines	tools/evlimits.py	1051
 lines	tools/evlock.py	1185
 lines	tools/evshape.py	418
 lines	tools/farcopy/farcopy	329
@@ -82,12 +81,9 @@ lines	tools/lake/parquet/merge.py	119
 lines	tools/lake/parquet/tests/test_lake.py	337
 lines	tools/lake/print/tests/test_rdeps.py	67
 lines	tools/screenblocks.py	324
-lines	tools/tagtypedefs.py	340
 lines	tools/tests/fixturetree.py	129
 lines	tools/tests/test_evborders.py	1016
-lines	tools/tests/test_evlimits.py	543
 lines	tools/tests/test_evlock.py	588
 lines	tools/tests/test_evshape.py	182
 lines	tools/tests/test_screenblocks.py	283
-lines	tools/tests/test_tagtypedefs.py	244
-lines	tools/tests/test_wave5_check.py	234
+lines	tools/tests/test_wave5_check.py	231
