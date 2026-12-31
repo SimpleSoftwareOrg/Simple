@@ -3,8 +3,8 @@ calls	.github/ci/checks-only-test.sh	1
 calls	.github/ci/checks-steps-test.sh	1
 calls	.github/ci/checks-steps.tsv	1
 calls	.github/ci/deploy-test.sh	1
-calls	.github/ci/fuzz-passed-test.sh	10
-calls	.github/ci/fuzz-test.sh	2
+calls	.github/ci/fuzz-passed-test.sh	9
+calls	.github/ci/fuzz-test.sh	1
 calls	.github/ci/fuzz.sh	1
 calls	.github/ci/main-red-test.sh	2
 calls	.github/ci/needs-check.sh	5
@@ -51,7 +51,6 @@ calls	tools/lake/straywork/tests/straylook_test.c	1
 calls	tools/landfit/tests/real_git.sh	3
 calls	tools/mcp-conformance.sh	1
 calls	tools/wave5-check.sh	5
-lines	.github/ci/gate-record	735
 lines	apps/factory/image/factory-downloads	198
 lines	apps/factory/image/tests/stub_way.py	29
 lines	apps/factory/image/tests/test_downloads.py	218
