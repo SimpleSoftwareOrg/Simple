@@ -814,7 +814,12 @@ function makeFaulted(law) {
     notesSource: notesSource.replace("return Math.max(left(), gap, opens || room >= 1 ? 0 : Math.ceil((1 - room) * eachMs));", "return 0;"),
     pagesSource: pagesSource.replace("if (waitMs > 0) return", "if (false) return"),
   };
-  if (law === "e") return { laterSource: laterSource.replace('if ("open" in m) setLive(m.open);', 'if ("open" in m) { setLive(m.open); if (!m.open) host.noted("refused", "Live line lost."); }') };
+  if (law === "e") return {
+    laterSource: laterSource.replace(
+      'if ("open" in message) {\n      setLive(message.open);\n      return;\n    }',
+      'if ("open" in message) {\n      setLive(message.open);\n      if (!message.open) host.noted("refused", "Live line lost.");\n      return;\n    }',
+    ),
+  };
   if (law === "f") return { clubSource: clubSource.replace("if (tag) { lines.push(answeredTo(tag)); if (askTag === tag) askTag = null; }", "if (tag) { if (askTag === tag) askTag = null; }") };
   return {};
 }
