@@ -17,6 +17,7 @@ extern char order_kit_folder[];
 extern char order_kit_hex[];
 
 __attribute__((warn_unused_result)) bool order_kit_put(const char *name, const void *bytes, size_t size);
+__attribute__((warn_unused_result)) void *order_kit_shared(const char *name, size_t size);
 __attribute__((warn_unused_result)) bool order_kit_give(order_kit_file wanted);
 __attribute__((warn_unused_result)) bool order_kit_give_without_file(order_kit_file wanted);
 

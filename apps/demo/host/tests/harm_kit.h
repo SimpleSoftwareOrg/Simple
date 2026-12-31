@@ -23,6 +23,7 @@ __attribute__((warn_unused_result)) bool harm_lay_more(void);
 __attribute__((warn_unused_result)) bool harm_lay_late(void);
 __attribute__((warn_unused_result)) bool harm_lay_settled(void);
 __attribute__((warn_unused_result)) bool harm_client_begins(void);
+__attribute__((warn_unused_result)) bool harm_client_answers(uint32_t times_answered);
 __attribute__((warn_unused_result)) bool harm_client_ends(void);
 __attribute__((warn_unused_result)) bool harm_holds(bool carried_out);
 __attribute__((warn_unused_result)) const char *harm_problem(void);

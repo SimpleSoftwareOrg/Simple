@@ -75,11 +75,12 @@ c_library(name = "life_kit", headers = ["tests/life.h"])
 
 c_test(
     name = "together_test",
-    srcs = ["tests/life.c", "tests/together_test.c"],
+    srcs = ["tests/life.c", "tests/steps.c", "tests/together_test.c"],
     deps = [
         ":life_kit",
         ":order_kit",
         ":rooms",
+        ":steps_kit",
         "//apps/demo/file:demo_a_so_bytes",
         "//apps/demo/file:demo_b_so_bytes",
     ],
@@ -233,11 +234,12 @@ c_test(
 
 c_test(
     name = "wait_test",
-    srcs = ["tests/life.c", "tests/wait_test.c"],
+    srcs = ["tests/life.c", "tests/steps.c", "tests/wait_test.c"],
     deps = [
         ":life_kit",
         ":order_kit",
         ":rooms",
+        ":steps_kit",
         "//apps/demo/file:demo_a_so_bytes",
         "//lib/drv/rootload:rootload",
         "//lib/drv/rootsetup:rootsetup",
