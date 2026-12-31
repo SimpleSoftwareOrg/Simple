@@ -92,8 +92,8 @@ static bool time_begun(const char *address) {
     pageserve_ask ask = {.address = core_str_from_cstr(address), .email = core_str_from_cstr("caller02@example.org"),
                          .person = {.number = TIME_BAR_PERSON, .standing = PAGESERVE_KNOWN}, .wide = 412, .line = 38,
                          .now_utc = hostsim_wall_ms(&clubd_kit_sim) / 1000};
-    time_asks()->turn_to(time_asks()->context, 0);
-    return time_asks()->begin(time_asks()->context, &ask);
+    time_asks()->ops->turn_to(time_asks()->context, 0);
+    return time_asks()->ops->begin(time_asks()->context, &ask);
 }
 
 static pageserve_step time_stepped(uint32_t steps) {
@@ -101,8 +101,8 @@ static pageserve_step time_stepped(uint32_t steps) {
     pageserve_step step = PAGESERVE_MORE;
     memset(time_lines, 0, sizeof time_lines);
     if (!core_buf_init(&lines, time_lines, sizeof time_lines - 1u)) return PAGESERVE_FAILED;
-    time_asks()->turn_to(time_asks()->context, 0);
-    for (uint32_t count = 0; count < steps && step == PAGESERVE_MORE; count++) step = time_asks()->step(time_asks()->context, &lines);
+    time_asks()->ops->turn_to(time_asks()->context, 0);
+    for (uint32_t count = 0; count < steps && step == PAGESERVE_MORE; count++) step = time_asks()->ops->step(time_asks()->context, &lines);
     return step;
 }
 

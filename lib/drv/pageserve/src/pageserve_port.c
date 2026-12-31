@@ -12,15 +12,16 @@ static const char PAGESERVE_SCHEME[] = "https://";
 static bool pageserve_ports_sound(const pageserve_config *config) {
     if (config->host == NULL || config->listener == NULL) return false;
     if (config->mono.ops == NULL || config->mono.ops->now_ms == NULL) return false;
-    if (config->sink.say == NULL) return false;
+    if (config->sink.ops == NULL || config->sink.ops->say == NULL) return false;
     if (config->base_offset_s < -PAGESERVE_OFFSET_MOST_S || config->base_offset_s > PAGESERVE_OFFSET_MOST_S) return false;
     return config->wall.ops != NULL && config->wall.ops->now_utc != NULL;
 }
 
 static bool pageserve_asks_sound(const pageserve_asks *asks) {
-    if (asks->person == NULL || asks->begin == NULL || asks->step == NULL) return false;
-    if (asks->places > PAGESERVE_CONNECTIONS || (asks->turn_to == NULL ? asks->places > 1 : asks->places == 0)) return false;
-    return asks->drop != NULL && asks->page_name != NULL;
+    const pageserve_asks_ops *ops = asks->ops;
+    if (ops == NULL || ops->person == NULL || ops->begin == NULL || ops->step == NULL) return false;
+    if (asks->places > PAGESERVE_CONNECTIONS || (ops->turn_to == NULL ? asks->places > 1 : asks->places == 0)) return false;
+    return ops->drop != NULL && ops->page_name != NULL;
 }
 
 core_str_t pageserve_host_of(core_str_t origin) {

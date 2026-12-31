@@ -169,8 +169,9 @@ pageserve_config pageserve_kit_config(void) {
     config.signin.site.token.audience = hostsim_setting("page_audience");
     config.signin.context = &pageserve_kit_keys;
     config.signin.keys = pageserve_kit_signin;
+    static const pageserve_sink_ops kit_sink_ops = {.say = pageserve_kit_say};
     config.asks = pageserve_kit_asks();
-    config.sink.say = pageserve_kit_say;
+    config.sink.ops = &kit_sink_ops;
     config.shell = (pageserve_text){.bytes = SHELL, .len = sizeof SHELL - 1u};
     return config;
 }

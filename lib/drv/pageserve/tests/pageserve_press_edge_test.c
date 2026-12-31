@@ -83,14 +83,13 @@ static void press_edge_reset(void) {
     press_edge_taker.ends = PAGESERVE_DONE;
 }
 
+static const pageserve_presses_ops press_edge_ops = {
+    .begin = press_edge_begin, .step = press_edge_step, .drop = press_edge_drop};
+
 static bool press_edge_start(void) {
     press_edge_reset();
     if (!pageserve_kit_start()) return false;
-    pageserve_kit_driver.config.presses = (pageserve_presses){
-        .context = &press_edge_taker,
-        .begin = press_edge_begin,
-        .step = press_edge_step,
-        .drop = press_edge_drop};
+    pageserve_kit_driver.config.presses = (pageserve_presses){.context = &press_edge_taker, .ops = &press_edge_ops};
     return true;
 }
 

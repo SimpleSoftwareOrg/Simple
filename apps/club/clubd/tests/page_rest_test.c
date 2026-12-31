@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/clubd_page.h"
+#include "apps/club/clubd/clubd_page_desk.h"
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
 
@@ -36,11 +37,19 @@ static pageserve_step rest_step_never_ends(void *context, core_buf_t *lines) {
     return PAGESERVE_MORE;
 }
 
-static bool rest_started(pageserve_step (*step)(void *context, core_buf_t *lines), const char *more) {
+static const pageserve_asks_ops rest_fails_ops = {
+    .person = clubd_page_person, .begin = clubd_page_begin, .step = rest_step_fails,
+    .drop = clubd_page_drop, .page_name = clubd_page_name, .slowest_read = clubd_page_slowest};
+
+static const pageserve_asks_ops rest_never_ops = {
+    .person = clubd_page_person, .begin = clubd_page_begin, .step = rest_step_never_ends,
+    .drop = clubd_page_drop, .page_name = clubd_page_name, .slowest_read = clubd_page_slowest};
+
+static bool rest_started(const pageserve_asks_ops *ops, const char *more) {
     rest_root = clubd_root_config;
     rest_page = clubd_app_page;
     rest_steps = 0;
-    if (step != NULL) rest_page.asks.step = step;
+    if (ops != NULL) rest_page.asks.ops = ops;
     rest_root.club_page = &rest_page;
     return page_kit_start_root(&rest_root, more) && page_kit_club();
 }
@@ -103,7 +112,7 @@ static void t_a_failing_page_leaves_no_trace_and_holds_up_no_call(ctest_t *test)
     static page_kit_record with;
     CHECK(test, rest_started(NULL, ""));
     rest_run(test, 0, 503, &without);
-    CHECK(test, rest_started(rest_step_fails, ""));
+    CHECK(test, rest_started(&rest_fails_ops, ""));
     rest_run(test, REST_LOOKS, 503, &with);
     CHECK_EQ_U64(test, rest_steps, REST_CALLS * REST_LOOKS);
     rest_check_same(test, &with, &without);
@@ -120,7 +129,7 @@ static bool rest_stuck(void) {
 }
 
 static void t_a_stuck_page_is_given_up_and_the_calls_go_on(ctest_t *test) {
-    CHECK(test, rest_started(rest_step_never_ends, ""));
+    CHECK(test, rest_started(&rest_never_ops, ""));
     for (uint32_t call = 0; call < 10; call++) {
         uint32_t answered;
         clubd_kit_sim.client_count = 0;
@@ -136,7 +145,7 @@ static void t_a_stuck_page_is_given_up_and_the_calls_go_on(ctest_t *test) {
 }
 
 static void t_a_post_goes_out_with_stuck_browsers_and_a_stuck_page(ctest_t *test) {
-    CHECK(test, rest_started(rest_step_never_ends, keys_kit_lines));
+    CHECK(test, rest_started(&rest_never_ops, keys_kit_lines));
     CHECK(test, keys_kit_channel_ready());
     CHECK_EQ_U64(test, keys_kit_change("PUT", "", keys_kit_first), 200);
     CHECK(test, keys_kit_schedule_due(1));

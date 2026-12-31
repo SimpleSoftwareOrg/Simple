@@ -20,6 +20,8 @@ static void root_pages_say(void *context, bool error, core_str_t text) {
     root_line_say(crew, &line, error);
 }
 
+static const pageserve_sink_ops root_pages_sink_ops = {.say = root_pages_say};
+
 static webhead_site root_pages_site(const root_memory *memory) {
     const root_pages *pages = &memory->pages;
     return (webhead_site){.origin = pages->origin,
@@ -39,7 +41,7 @@ static pageserve_config root_pages_config(const root_crew *crew, const signin_st
                                          .keys = signin_keys},
                               .asks = page->asks,
                               .presses = memory->pages.press != 0 ? page->presses : (pageserve_presses){0},
-                              .sink = {.context = &memory->crew, .say = root_pages_say},
+                              .sink = {.context = &memory->crew, .ops = &root_pages_sink_ops},
                               .shell = page->shell,
                               .files = page->files,
                               .file_count = page->file_count,

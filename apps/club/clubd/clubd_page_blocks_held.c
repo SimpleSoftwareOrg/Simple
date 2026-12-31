@@ -16,17 +16,15 @@ static void held_told(void *context, const root_page_facts *facts) {
     clubd_blocks_told(desk, facts);
 }
 
+static const pageserve_asks_ops held_blocks_asks_ops = {.person = clubd_blocks_person, .begin = clubd_blocks_begin, .step = clubd_blocks_step,
+    .drop = clubd_blocks_drop, .page_name = clubd_blocks_name, .slowest_read = clubd_blocks_slowest, .turn_to = clubd_blocks_turn_to};
+static const pageserve_presses_ops held_presses_ops = {.begin = clubd_press_desk_begin, .step = clubd_press_desk_step, .drop = clubd_press_desk_drop};
+
 const root_club_page clubd_blocks_page = {
-    .asks = {.context = &held_blocks, .person = clubd_blocks_person, .begin = clubd_blocks_begin, .step = clubd_blocks_step, .drop = clubd_blocks_drop,
-             .page_name = clubd_blocks_name, .slowest_read = clubd_blocks_slowest, .turn_to = clubd_blocks_turn_to,
-             .marks = true, .places = PAGESERVE_CONNECTIONS},
-    .told = held_told,
-    .owned = clubd_blocks_owned,
-    .need_of = clubd_page_need_of,
-    .read_off = clubd_switch_off,
-    .off_note = clubd_switch_off_note,
-    .read_press = clubd_switch_press,
-    .presses = {.context = &held_blocks.press, .begin = clubd_press_desk_begin, .step = clubd_press_desk_step, .drop = clubd_press_desk_drop},
+    .asks = {.context = &held_blocks, .ops = &held_blocks_asks_ops, .marks = true, .places = PAGESERVE_CONNECTIONS},
+    .told = held_told, .owned = clubd_blocks_owned, .need_of = clubd_page_need_of,
+    .read_off = clubd_switch_off, .off_note = clubd_switch_off_note, .read_press = clubd_switch_press,
+    .presses = {.context = &held_blocks.press, .ops = &held_presses_ops},
     .shell = {.bytes = clubd_club_page, .len = CLUBD_CLUB_SHELL_BYTES},
     .files = clubd_blocks_files,
     .file_count = CLUBD_BLOCKS_FILES,
@@ -40,9 +38,11 @@ static bool held_check(void *context, char *problem, uint32_t capacity) {
     return clubd_blocks_check(SIZE_MAX, problem, capacity);
 }
 
+static const pageserve_asks_ops held_first_asks_ops = {.person = clubd_page_person, .begin = clubd_page_begin, .step = clubd_page_step, .drop = clubd_page_drop,
+    .page_name = clubd_page_name, .slowest_read = clubd_page_slowest};
+
 const root_club_page clubd_app_page = {
-    .asks = {.context = &held_first, .person = clubd_page_person, .begin = clubd_page_begin, .step = clubd_page_step,
-             .drop = clubd_page_drop, .page_name = clubd_page_name, .slowest_read = clubd_page_slowest},
+    .asks = {.context = &held_first, .ops = &held_first_asks_ops},
     .told = clubd_page_told,
     .owned = clubd_page_owned,
     .need_of = clubd_page_need_of,
