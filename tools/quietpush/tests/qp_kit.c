@@ -10,7 +10,7 @@
 #include <unistd.h>
 
 #include "lib/io/posix_listen/posix_listen.h"
-#include "tools/quietpush/tests/standin.h"
+#include "tools/quietpush/standin.h"
 
 qp_state qp_kit_state;
 static plis_t kit_listener;
