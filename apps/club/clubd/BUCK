@@ -859,6 +859,12 @@ c_test(
 )
 
 c_test(
+    name = "page_event_whole_test",
+    srcs = ["tests/page_event_whole_test.c", "tests/page_screens_kit.c"],
+    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+)
+
+c_test(
     name = "page_screens_same_test",
     srcs = ["tests/page_screens_same_test.c", "tests/page_screens_kit.c"],
     deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
