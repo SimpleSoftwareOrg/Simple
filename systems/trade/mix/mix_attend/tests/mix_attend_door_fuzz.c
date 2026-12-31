@@ -166,6 +166,14 @@ static void build_free(fuzz_reader *reader) {
     free_book.nights[0].people = (uint16_t)(next_byte(reader) % (MIX_FREE_PEOPLE_MAX + 1u));
 }
 
+static void build_rows(fuzz_reader *reader, uint32_t count, bool door_and_bar) {
+    memset(book.rows, 0, ROWS_MOST * sizeof book.rows[0]);
+    for (uint32_t index = 0; index < count; index++) build_row(reader, &book.rows[index]);
+    for (uint32_t index = 0; index < count; index++) {
+        if (door_and_bar && book.rows[index].reg != MIX_REG_BAR) book.rows[index].reg = MIX_REG_DOOR;
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static mix_attend_door_read read;
     fuzz_reader reader = {.data = data, .size = size};
@@ -179,11 +187,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     build_rules(&reader);
     build_lines(&reader);
     build_free(&reader);
-    memset(book.rows, 0, ROWS_MOST * sizeof book.rows[0]);
-    for (uint32_t index = 0; index < count; index++) build_row(&reader, &book.rows[index]);
-    for (uint32_t index = 0; index < count; index++) {
-        if (door_and_bar && book.rows[index].reg != MIX_REG_BAR) book.rows[index].reg = MIX_REG_DOOR;
-    }
+    build_rows(&reader, count, door_and_bar);
     if (!mix_attend_door_collect(&read, tail, sizeof tail, &bytes)) abort();
     check_sum(bytes, door_cents);
     check_against_the_tool(door_and_bar);
