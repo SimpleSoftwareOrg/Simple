@@ -274,7 +274,7 @@ A run is skipped as `passed before (run N)` only when its key is in that file; e
 The job `fuzz-passed` fetches a fresh old list and writes the next one from shard reports after `ci green` and `fuzz` succeed,
 with no code under test and no write token (14 days; `merge_group`, or `push`/`inputs.full` on `main`); a pull request cannot reach it.
 A missing, broken, expired or untrusted list is passed over; without a usable one, with an empty or mismatched image id, or after a change to `fuzz.sh`, everything runs; the nightly never reads or writes it.
-Only full-try passes enter, used entries refresh, entries unused for 14 days drop, `fuzz-seconds.tsv` keeps skipped targets' seconds (mix mismatch replaces), and `fuzz-cut.sh`/`fuzz-split.sh` still plan as if every program ran.
+A pass with fewer or shared tries enters too, and only a run with the same seed and as many tries finds it; used entries refresh, entries unused for 14 days drop, `fuzz-seconds.tsv` keeps skipped targets' seconds (mix mismatch replaces), and `fuzz-cut.sh`/`fuzz-split.sh` still plan as if every program ran.
 
 In a test, take the number of rows from the table (`POSTING_KEYS_ROWS`) and do not write it by hand: a new row then also moves the test.
 
