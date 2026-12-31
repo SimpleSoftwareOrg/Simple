@@ -3,6 +3,7 @@
 set -euo pipefail
 
 tool="$1" guard="$2"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo="$TMPDIR/repo.git"
 zero40="0000000000000000000000000000000000000000"
 qhex="0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
@@ -507,7 +508,7 @@ asks "a plain change" nobody "$plain"
 
 # a guard that answers and then goes on for more than 60 s: asked beside all that follows, looked at in the end
 mkdir "$TMPDIR/late"
-printf '#!/bin/sh\nprintf "answer\\tnobody\\t0 protected of 2 changed\\n"\nexec sleep 66\n' > "$TMPDIR/late/guard"
+printf '#!/usr/bin/env bash\nprintf "answer\\tnobody\\t0 protected of 2 changed\\n"\n. "%s/../../testtime/until.sh"\nTESTTIME_HANG_TRIES=1400 testtime_hang\n' "$here" > "$TMPDIR/late/guard"
 chmod 755 "$TMPDIR/late/guard"
 write_order "$TMPDIR/late/order" "$guarded" trees 11 0 "$plain"
 TMPDIR="$TMPDIR/late" "$tool" --guard "$TMPDIR/late/guard" "$TMPDIR/late/order" > "$TMPDIR/late/answer" &
