@@ -68,19 +68,29 @@ static bool place_ready(notice_keep_job *job) {
     return true;
 }
 
-static bool open_new(notice_keep_job *job, const entry_wish *wish, uint32_t since_s) {
+typedef enum entry_step { ENTRY_DONE, ENTRY_FULL, ENTRY_NEW, ENTRY_KNOWN } entry_step;
+
+static void emit_new_entry(notice_keep_job *job, const entry_wish *wish, uint32_t since_s) {
     notice_kept kept = {.number = job->book->last_number + 1, .since_s = since_s, .change = 1, .level = wish->level,
                         .step = wish->first, .raise = *wish->raise};
-    if (!place_ready(job)) return false;
     say_kept(job, &kept, wish->tail);
+}
+
+static bool open_new(notice_keep_job *job, const entry_wish *wish, uint32_t since_s) {
+    if (!place_ready(job)) return false;
+    emit_new_entry(job, wish, since_s);
     return true;
+}
+
+static void close_old(notice_keep_job *job, uint64_t number) {
+    notice_closed closed = {.number = number, .how = NOTICE_HOW_OLD};
+    say_closed(job, &closed);
 }
 
 static bool follow_on(notice_keep_job *job, uint32_t place, const entry_wish *wish) {
     const notice_kept *last = &job->book->rows[place].kept;
-    notice_closed closed = {.number = last->number, .how = NOTICE_HOW_OLD};
     uint32_t since_s = last->since_s;
-    say_closed(job, &closed);
+    close_old(job, last->number);
     return open_new(job, wish, since_s);
 }
 
@@ -104,14 +114,44 @@ static bool keep_known(notice_keep_job *job, uint32_t place, const entry_wish *w
     return number_left && open_new(job, wish, job->now_s);
 }
 
+static void record_known(notice_keep_job *job, uint32_t place, const entry_wish *wish) {
+    const notice_row *row = &job->book->rows[place];
+    if (row->how == 0 && row->kept.change == UINT16_MAX) {
+        uint32_t since_s = row->kept.since_s;
+        if (job->book->last_number == UINT32_MAX) return;
+        close_old(job, row->kept.number);
+        if (place_ready(job)) emit_new_entry(job, wish, since_s);
+    } else if (row->how == 0 || comes_back(job, row)) {
+        change(job, place, wish);
+    } else if (job->book->last_number < UINT32_MAX && place_ready(job)) {
+        emit_new_entry(job, wish, job->now_s);
+    }
+}
+
+static entry_step entry_plan(const notice_keep_job *job, const entry_wish *wish, uint32_t place) {
+    bool is_open = place != NOTICE_BOOK_NONE && job->book->rows[place].how == 0;
+    if (is_open && same_content(job, place, wish)) return ENTRY_DONE;
+    if (!is_open && wish->again) return ENTRY_DONE;
+    if (!has_room(job, place, wish)) return ENTRY_FULL;
+    return place != NOTICE_BOOK_NONE ? ENTRY_KNOWN : ENTRY_NEW;
+}
+
 static bool keep_entry(notice_keep_job *job, const entry_wish *wish) {
     uint32_t place = notice_book_by_cause(job->book, wish->raise->kind, wish->raise->subject);
-    bool is_open = place != NOTICE_BOOK_NONE && job->book->rows[place].how == 0;
-    if (is_open && same_content(job, place, wish)) return true;
-    if (!is_open && wish->again) return true;
-    if (!has_room(job, place, wish)) return false;
-    if (place != NOTICE_BOOK_NONE) return keep_known(job, place, wish);
+    entry_step step = entry_plan(job, wish, place);
+    if (step == ENTRY_DONE) return true;
+    if (step == ENTRY_FULL) return false;
+    if (step == ENTRY_KNOWN) return keep_known(job, place, wish);
     return job->book->last_number < UINT32_MAX && open_new(job, wish, job->now_s);
+}
+
+static void record_entry(notice_keep_job *job, const entry_wish *wish) {
+    uint32_t place = notice_book_by_cause(job->book, wish->raise->kind, wish->raise->subject);
+    entry_step step = entry_plan(job, wish, place);
+    if (step == ENTRY_KNOWN) record_known(job, place, wish);
+    else if (step == ENTRY_NEW && job->book->last_number < UINT32_MAX && place_ready(job)) {
+        emit_new_entry(job, wish, job->now_s);
+    }
 }
 
 static void report_full(notice_keep_job *job) {
@@ -126,7 +166,7 @@ static void report_full(notice_keep_job *job) {
     memcpy(text + sizeof full_title - 1, full_words, sizeof full_words - 1);
     wish.level = noticerule_level(rule, 0, 0) & UINT8_MAX;
     wish.first = rule->first & UINT8_MAX;
-    (void)keep_entry(job, &wish);
+    record_entry(job, &wish);
 }
 
 static bool needs_answer(const noticerule_row *rule, const notice_raise *raise) {
