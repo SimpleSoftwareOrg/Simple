@@ -86,6 +86,8 @@ static void kit_take(void *context, const figurefile_table *table) {
     if (first.len > 0 && first.len < sizeof last->first) memcpy(last->first, first.ptr, first.len);
 }
 
+static const figurefile_take_ops kit_take_ops = {kit_take};
+
 void figurefilekit_reset(void) {
     memset(files, 0, sizeof files);
     memset(&figurefilekit_last, 0, sizeof figurefilekit_last);
@@ -103,7 +105,7 @@ figurefile_config figurefilekit_config(uint32_t count) {
         places[file] = (figurefile_place){core_str_from_cstr(kit_names[file]), core_str_from_cstr(addresses[file])};
     }
     return (figurefile_config){.sys = &kit_sys, .sys_context = files, .mono = simclock_port(&clock_now), .wall = simclock_wall_port(&clock_now),
-                               .places = places, .count = count, .take = kit_take, .take_context = &figurefilekit_last};
+                               .places = places, .count = count, .take = &kit_take_ops, .take_context = &figurefilekit_last};
 }
 
 bool figurefilekit_begin(uint32_t count) {

@@ -16,7 +16,7 @@ int64_t figurefile_ms(int64_t seconds, int64_t milliseconds) {
 }
 
 static bool figurefile_ports_fit(const figurefile_config *config) {
-    if (config->sys == NULL || config->sys->see == NULL || config->sys->read == NULL || config->take == NULL) return false;
+    if (config->sys == NULL || config->sys->see == NULL || config->sys->read == NULL || config->take == NULL || config->take->take == NULL) return false;
     if (config->mono.ops == NULL || config->mono.ops->now_ms == NULL) return false;
     return config->wall.ops != NULL && config->wall.ops->now_utc != NULL;
 }
