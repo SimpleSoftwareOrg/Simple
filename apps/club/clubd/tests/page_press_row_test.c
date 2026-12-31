@@ -187,26 +187,110 @@ static bool row_stage(void) {
            page_screens_try("page", "money_night", ROW_PAGE) && page_screens_keep(2);
 }
 
-static void t_night_set_cost_is_checked_bound_drawn_and_saved(ctest_t *test) {
+static bool row_key_matches_form(const char *reply) {
+    char form_path[ROW_COLUMNS_MAX];
+    char fault_path[ROW_COLUMNS_MAX];
+    const char *save = strstr(reply, "__save\"");
+    if (save == NULL) return false;
+    const char *start = save;
+    while (start > reply && start[-1] != '"') start--;
+    core_str_t key = {.ptr = start, .len = (size_t)(save - start)};
+    core_buf_t out;
+    CORE_BUF_START(&out, form_path);
+    core_buf_put_char(&out, '/');
+    core_buf_put_str(&out, key);
+    core_buf_put_str(&out, core_str_from_cstr("/form/line\""));
+    if (core_buf_overflow(&out) || strstr(reply, core_buf_cstr(&out)) == NULL) return false;
+    CORE_BUF_START(&out, fault_path);
+    core_buf_put_char(&out, '/');
+    core_buf_put_str(&out, key);
+    core_buf_put_str(&out, core_str_from_cstr("/form/faults/line\""));
+    return key.len > 0 && !core_buf_overflow(&out) && strstr(reply, core_buf_cstr(&out)) != NULL;
+}
+
+static bool row_bind_many(const char *document, const rows_table *table, const char *many) {
+    static const face_argument face_args[] = {{.name = "night", .kind = FACE_ARGUMENT_NIGHT, .required = true}};
+    const pageblocks_words words[] = {{.name = "Costs", .area = "the money", .calm = "No costs.", .one = "One.", .many = many}};
+    const face_look look = {.read = "money.night_costs", .thing = table, .arguments = face_args, .argument_count = 1,
+                            .way = FACE_COLLECT, .class = FACE_QUIET};
+    const face_source source = {.name = "costs", .look = &look};
+    const screenblock_drawn drawn = {.name = "night_set_cost", .document = document, .sources = &source, .number = 1, .source_count = 1};
+    const pageblocks_part part = {.drawn = &drawn, .words = words};
+    uint32_t read_index = row_read_index("money.night_costs");
+    if (read_index == club_documents.read_count) return false;
+    screendoc_read read = club_documents.reads[read_index];
+    read.table = table;
+    screendoc_rules rules = club_documents;
+    rules.reads = &read;
+    rules.read_count = 1;
+    core_arena_t arena;
+    CORE_ARENA_START(&arena, row_check_arena);
+    return pageblocks_bind(&row_bound, &part, &rules, &arena);
+}
+
+static bool row_bind_with_rights(const char *document, uint8_t need_kind) {
+    static const screenblock_read_need reads[] = {{.read = "money.night_costs", .need = {.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL}}};
+    static const face_argument face_args[] = {{.name = "night", .kind = FACE_ARGUMENT_NIGHT, .required = true}};
+    static const pageblocks_words words[] = {{.name = "Costs", .area = "the money", .calm = "No costs."}};
+    static char reasons[SCREENDOC_REASONS_BYTES];
+    const screenblock_rights rights = {.reads = reads, .classes = club_class_needs, .read_count = 1, .class_count = SCREENBLOCK_CLASSES};
+    const face_look look = {.read = "money.night_costs", .thing = &view_costs_sheet_night_table, .arguments = face_args, .argument_count = 1,
+                            .way = FACE_COLLECT, .class = FACE_QUIET};
+    const face_source source = {.name = "costs", .look = &look};
+    const screenblock_drawn drawn = {.name = "night_set_cost", .document = document, .sources = &source, .number = 1, .source_count = 1};
+    const pageblocks_part part = {.drawn = &drawn, .words = words};
+    const screenblock_need need = {.kind = need_kind, .rule = SCREENBLOCK_ALL};
+    core_arena_t arena;
+    core_buf_t why;
+    CORE_BUF_START(&why, reasons);
+    const pageblocks_binding binding = {.documents = &club_documents, .rights = &rights, .arena = &arena, .why = &why};
+    return core_arena_init(&arena, row_check_arena, sizeof row_check_arena) && pageblocks_bind_why(&row_bound, &part, &need, &binding);
+}
+
+static void row_check_saved(ctest_t *test) {
+    const costs_entry *entry = costs_entered(row_book(), &(costs_place){.line = 1, .day = ROW_NIGHT_DAY});
+    CHECK(test, entry != NULL);
+    if (entry == NULL) return;
+    CHECK_EQ_I64(test, entry->said.amount_cents, ROW_AMOUNT_CENTS);
+    CHECK_EQ_U64(test, entry->said.paid, MONEY_COSTS_PAID_CASH);
+    CHECK_EQ_U64(test, entry->said.vat, 0);
+    CHECK(test, core_str_eq((core_str_t){entry->reason, entry->said.reason_bytes}, core_str_from_cstr("Mop and soap")));
+}
+
+static void t_night_set_cost_is_checked_bound_and_drawn(ctest_t *test) {
+    uint64_t found[SCREENDOC_SOURCES_MAX] = {UINT64_MAX};
     const char *document = row_build_document(row_get(row_root(), "document"));
     CHECK_EQ_STR(test, row_judged(document), "");
-    CHECK(test, row_bind_table(document, &view_costs_sheet_night_table) && !row_bound.sources[0].pressed);
+    screendoc_found(&row_doc, NULL, core_str_from_cstr("money.night_costs"), found);
+    CHECK_EQ_U64(test, found[0], 0);
+    CHECK(test, row_bind_table(document, &view_costs_sheet_night_table));
+    CHECK(test, !row_bound.sources[0].pressed);
     CHECK(test, row_stage());
     clubd_kit_sim.client_count = 0;
     CHECK_EQ_U64(test, page_kit_get(ROW_LOOK_ADDRESS, "page01"), 200);
-    CHECK(test, page_kit_says("\"name\":\"money.set_cost\"") && page_kit_says("\"date\":{\"@path\":\"night_day\"}"));
-    CHECK(test, page_kit_says("/form/line\"") && page_kit_says("\"night_day\":\"2027-01-13\"") && page_kit_says("Save the cost"));
+    CHECK(test, page_kit_says("\"name\":\"money.set_cost\""));
+    CHECK(test, page_kit_says("\"date\":{\"@path\":\"night_day\"}"));
+    CHECK(test, row_key_matches_form(page_kit_reply));
+    CHECK(test, page_kit_says("\"night_day\":\"2027-01-13\""));
+    CHECK(test, page_kit_says("Save the cost"));
+}
+
+static void t_night_set_cost_is_asked_and_saved(ctest_t *test) {
+    CHECK(test, row_stage());
     CHECK_EQ_U64(test, page_ask_send(row_press(row_valid), "page01"), 200);
-    CHECK(test, page_kit_says("\"title\":\"Save the cost?\"") && page_kit_says("\"Date: 2027-01-13\""));
-    CHECK(test, page_kit_says("\"Line: Cleaning\"") && page_kit_says("\"Amount: 60.00 euro\"") && page_kit_says("\"Paid: cash\""));
-    CHECK(test, page_kit_says("\"Reason: Mop and soap\"") && page_kit_says("\"yes\":\"Save the cost\"") && row_nothing_written());
+    CHECK(test, page_kit_says("\"title\":\"Save the cost?\""));
+    CHECK(test, page_kit_says("\"Date: 2027-01-13\""));
+    CHECK(test, page_kit_says("\"Line: Cleaning\""));
+    CHECK(test, page_kit_says("\"Amount: 60.00 euro\""));
+    CHECK(test, page_kit_says("\"Paid: cash\""));
+    CHECK(test, page_kit_says("\"Reason: Mop and soap\""));
+    CHECK(test, page_kit_says("\"yes\":\"Save the cost\""));
+    CHECK(test, row_nothing_written());
     CHECK(test, page_ask_read_number(page_ask_number));
     page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
-    const costs_entry *entry = costs_entered(row_book(), &(costs_place){.line = 1, .day = ROW_NIGHT_DAY});
-    CHECK(test, entry != NULL && entry->said.amount_cents == ROW_AMOUNT_CENTS && entry->said.paid == MONEY_COSTS_PAID_CASH && entry->said.vat == 0);
-    CHECK(test, entry != NULL && core_str_eq((core_str_t){entry->reason, entry->said.reason_bytes}, core_str_from_cstr("Mop and soap")));
+    row_check_saved(test);
 }
 
 static void t_missing_amount_or_unknown_line_or_non_owner_changes_nothing(ctest_t *test) {
@@ -243,7 +327,35 @@ static void t_a_night_changed_in_the_browser_stays_unchecked_input(ctest_t *test
     CHECK(test, row_nothing_written());
 }
 
-static void t_at_once_or_optional_column_in_same_place_is_refused(ctest_t *test) {
+static void t_missing_or_null_night_gives_a_date_fault(ctest_t *test) {
+    static const row_field null_night[ROW_FIELDS] = {
+        {"night_day", "null"}, {"/form/line", "\"Cleaning\""}, {"/form/amount", "6000"},
+        {"/form/paid", "\"cash\""}, {"/form/reason", "\"Empty\""}};
+    static const char no_date[] =
+        "{\"tap\":\"money.set_cost\",\"fields\":{\"line\":\"Cleaning\",\"amount\":6000,\"vat\":\"0\"},"
+        "\"number\":\"dddddddddddddddddddddddddddddddd\"}";
+    CHECK(test, row_stage());
+    CHECK_EQ_U64(test, page_ask_send(row_press(null_night), "page01"), 200);
+    CHECK(test, page_kit_says("\"outcome\":\"faults\"") && page_kit_says("\"faults\":{\"date\":\""));
+    CHECK_EQ_U64(test, page_ask_send(no_date, "page01"), 200);
+    CHECK(test, page_kit_says("\"outcome\":\"faults\"") && page_kit_says("\"faults\":{\"date\":\""));
+    CHECK(test, row_nothing_written());
+}
+
+static void row_check_bad_columns(ctest_t *test, const char *document, rows_table *table, rows_field *columns) {
+    columns[1].rank = ROWS_RANK_WIDE;
+    CHECK(test, !row_bind_table(document, table));
+    columns[1].rank = ROWS_RANK_THING;
+    CHECK(test, !row_bind_table(document, table));
+    columns[1].rank = ROWS_RANK_ALWAYS;
+    columns[1].kind = ROWS_COLUMN_NUMBER;
+    CHECK(test, !row_bind_table(document, table));
+    columns[1].kind = ROWS_COLUMN_DAY;
+    columns[1].class = ROWS_CLASS_SIGNIN;
+    CHECK(test, !row_bind_table(document, table));
+}
+
+static void t_at_once_or_bad_day_column_in_same_place_is_refused(ctest_t *test) {
     static rows_field columns[ROW_COLUMNS_MAX];
     const char *document = row_build_document(row_get(row_root(), "document"));
     const char *at_once = row_replaced(document, "\"name\":\"money.set_cost\"", "\"name\":\"knowhow.read\"");
@@ -255,14 +367,46 @@ static void t_at_once_or_optional_column_in_same_place_is_refused(ctest_t *test)
     CHECK(test, row_judged(at_once)[0] != '\0');
     CHECK(test, !row_bind_table(at_once, &view_costs_sheet_night_table));
     CHECK(test, !row_bind_table(id_col, &view_costs_sheet_night_table));
-    columns[1].rank = ROWS_RANK_WIDE;
-    CHECK(test, !row_bind_table(document, &table));
-    columns[1].rank = ROWS_RANK_THING;
-    CHECK(test, !row_bind_table(document, &table));
+    row_check_bad_columns(test, document, &table, columns);
+}
+
+static const char *row_build_income(const char *document) {
+    static const char income_context[] =
+        "\"context\":{\"date\":{\"@path\":\"night_day\"},\"bar\":{\"@path\":\"/form/amount\"},"
+        "\"door\":{\"@path\":\"/form/amount\"},\"visitors\":\"1\"";
+    static const char cost_context[] =
+        "\"context\":{\"date\":{\"@path\":\"night_day\"},\"line\":{\"@path\":\"/form/line\"},"
+        "\"amount\":{\"@path\":\"/form/amount\"},\"vat\":\"0\",\"paid\":{\"@path\":\"/form/paid\"},\"reason\":{\"@path\":\"/form/reason\"";
+    static char first[ROW_TEXT_BYTES];
+    static char second[ROW_TEXT_BYTES];
+    const char *step = row_replaced(document, "\"name\":\"money.set_cost\"", "\"name\":\"money.set_income\"");
+    if (step[0] == '\0' || strlen(step) >= sizeof first) return "";
+    memcpy(first, step, strlen(step) + 1);
+    step = row_replaced(first, cost_context, income_context);
+    if (step[0] == '\0' || strlen(step) >= sizeof second) return "";
+    memcpy(second, step, strlen(step) + 1);
+    return row_replaced(second, "\"text\":\"Save the cost\"", "\"text\":\"Save the income\"");
+}
+
+static void t_rights_income_and_rows_count_are_checked(ctest_t *test) {
+    const char *document = row_build_document(row_get(row_root(), "document"));
+    const char *two_rows = row_replaced(document, "\"rows\":1", "\"rows\":2");
+    const char *income = row_build_income(document);
+    CHECK(test, !row_bind_with_rights(document, SCREENBLOCK_BASIC));
+    CHECK(test, row_bind_with_rights(document, SCREENBLOCK_OWNER));
+    CHECK(test, row_judged(income)[0] == '\0');
+    CHECK(test, row_bind_table(income, &view_costs_sheet_night_table));
+    CHECK(test, !row_bound.sources[0].pressed);
+    CHECK(test, !row_bind_many(two_rows, &view_costs_sheet_night_table, NULL));
+    CHECK(test, row_bind_many(two_rows, &view_costs_sheet_night_table, "Many."));
+    CHECK(test, !row_bound.sources[0].pressed);
 }
 
 CTEST_SUITE("page_press_row",
-            {"night_set_cost_is_checked_bound_drawn_and_saved", t_night_set_cost_is_checked_bound_drawn_and_saved},
+            {"night_set_cost_is_checked_bound_and_drawn", t_night_set_cost_is_checked_bound_and_drawn},
+            {"night_set_cost_is_asked_and_saved", t_night_set_cost_is_asked_and_saved},
             {"missing_amount_or_unknown_line_or_non_owner_changes_nothing", t_missing_amount_or_unknown_line_or_non_owner_changes_nothing},
             {"a_night_changed_in_the_browser_stays_unchecked_input", t_a_night_changed_in_the_browser_stays_unchecked_input},
-            {"at_once_or_optional_column_in_same_place_is_refused", t_at_once_or_optional_column_in_same_place_is_refused})
+            {"missing_or_null_night_gives_a_date_fault", t_missing_or_null_night_gives_a_date_fault},
+            {"at_once_or_bad_day_column_in_same_place_is_refused", t_at_once_or_bad_day_column_in_same_place_is_refused},
+            {"rights_income_and_rows_count_are_checked", t_rights_income_and_rows_count_are_checked})

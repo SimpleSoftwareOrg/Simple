@@ -139,6 +139,7 @@ written here, a column of the row, or `{"@path": "/form/<name>"}`, the field of 
 - Put each input in a `FormItem`. It has a label, and its `error` is the text at `/form/faults/<name>` of the input inside, never of another one: there the
   server's words appear.
 - The button says exactly the word of the action.
+- `screendoc_check` alone (and `pageblocks` when the row already sends an open `id`) accepts any non-list, non-picture, non-link column of the row in a form button's context; `pageblocks` restricts it to always-filled day columns only when the table cannot send open ids.
 - An action that is done at once takes no fields from a document at all, see the next section.
 - `form` is therefore no name of a source.
 
