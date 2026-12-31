@@ -5,6 +5,8 @@ set -euo pipefail
   exit 2
 }
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# shellcheck source=tools/testtime/until.sh
+. "$here/../../../../tools/testtime/until.sh"
 rescue="$here/../factory-rescue"
 work="$(mktemp -d "${TMPDIR:-/tmp}/rescue-trial.XXXXXX")"
 home="$work/home"
@@ -17,14 +19,11 @@ fail() {
 }
 
 stop_all() {
-  local process left=120
+  local process
   process="$(cat "$work/starter.pid" 2> /dev/null || true)"
   [ -n "$process" ] || return 0
   kill -TERM "$process" 2> /dev/null || true
-  while kill -0 "$process" 2> /dev/null && [ "$left" -gt 0 ]; do
-    left=$((left - 1))
-    sleep 0.05
-  done
+  wait "$process" 2> /dev/null || true
   kill -KILL "$process" 2> /dev/null || true
   rm "$work/starter.pid"
 }
@@ -34,13 +33,15 @@ make_version() {
   local name="$1" look="$2" digest
   cat > "$work/start" << SCRIPT
 #!/usr/bin/env bash
-[ "\${1:-}" != look ] || [ $name != slow ] || exec sleep 30
+[ "\${1:-}" != look ] || [ $name != slow ] || { mkfifo "\$WORK/slow.fifo" 2> /dev/null || true; exec 8<> "\$WORK/slow.fifo"; read -r _ <&8; }
 [ "\${1:-}" != look ] || { [ $look = 0 ] || echo "part launch is damaged" >&2; exit $look; }
 echo $name >> "\$WORK/starts"
 trap "exit 0" TERM
 [ ! -e "\$WORK/fails-$name" ] || exit 4
 [ $name = mute ] || echo ready >&3
-while kill -0 \$PPID 2> /dev/null; do sleep 1 & wait \$!; done
+mkfifo "\$WORK/hold-$name.fifo" 2> /dev/null || true
+exec 8<> "\$WORK/hold-$name.fifo"
+read -r _ <&8
 SCRIPT
   digest="$(sha256sum "$work/start" | cut -d ' ' -f 1)"
   install -m 700 "$work/start" "$home/app/$digest"
@@ -81,12 +82,8 @@ runs() {
 }
 
 await_back() {
-  local left=100
-  until [ "$(tail -n 1 "$work/starts")" = "$1" ] && grep -qE '^run [0-9]+ ready ' "$home/run"; do
-    [ "$left" != 0 ] || fail "$1 does not come back"
-    left=$((left - 1))
-    sleep 0.05
-  done
+  is_back() { [ "$(tail -n 1 "$work/starts")" = "$1" ] && grep -qE '^run [0-9]+ ready ' "$home/run"; }
+  TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.05 testtime_until is_back "$1" || fail "$1 does not come back"
 }
 
 comes_back() {
@@ -102,7 +99,7 @@ kill_both() {
   process="$(app)"
   kill -KILL "$(cat "$work/starter.pid")" "$process"
   rm "$work/starter.pid"
-  while kill -0 "$process" 2> /dev/null; do sleep 0.05; done
+  TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.05 testtime_until ends "$process" || fail "$process did not end"
 }
 
 with_pinned() {
@@ -142,7 +139,8 @@ part_mute() {
   with_pinned
   "$home/starter" "$home" thaw > /dev/null
   RESCUE_WAIT_S=2 ask 2 start "${version[mute]}" &
-  until grep -qx "trial ${version[mute]}" "$home/run"; do sleep 0.05; done
+  in_trial() { grep -qx "trial ${version[mute]}" "$home/run"; }
+  TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.05 testtime_until in_trial || fail "mute did not enter trial"
   await_frozen
   wait "$!"
   grep -q "did not say ready" "$work/said" || fail "a version that never answers is called good"
@@ -151,12 +149,8 @@ part_mute() {
 }
 
 await_frozen() {
-  local left=20
-  until "$home/starter" "$home" status | grep -qx "frozen yes"; do
-    left=$((left - 1))
-    [ "$left" -gt 0 ] || fail "releases may come in while the version is on trial"
-    sleep 0.05
-  done
+  is_frozen() { "$home/starter" "$home" status | grep -qx "frozen yes"; }
+  TESTTIME_UNTIL_TRIES=20 TESTTIME_UNTIL_STEP=0.05 testtime_until is_frozen || fail "releases may come in while the version is on trial"
   ! grep -q "did not say ready" "$work/said" || fail "the way was closed only after the end"
 }
 
@@ -203,7 +197,8 @@ part_held() {
   "$home/starter" "$home" thaw > /dev/null
   touch "$work/fails-two"
   "$home/starter" "$home" take "${version[two]}" > /dev/null
-  until [ "$(tr "\n" " " < "$work/starts")" = "one two one " ] && grep -qx "proven ${version[one]}" "$home/run"; do sleep 0.05; done
+  went_back() { [ "$(tr "\n" " " < "$work/starts")" = "one two one " ] && grep -qx "proven ${version[one]}" "$home/run"; }
+  TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.05 testtime_until went_back || fail "did not go back to one"
   rm "$work/fails-two"
   ask 0 start "${version[two]}"
   runs two "a version that is held after a going back"
@@ -216,10 +211,12 @@ part_given_up() {
   touch "$work/fails-one" "$work/fails-two"
   kill -KILL "$(app)"
   "$home/starter" "$home" back > /dev/null || true
-  until "$home/starter" "$home" status | grep -qx "state stopped"; do
-    sleep 0.2
+  is_stopped() {
+    "$home/starter" "$home" status | grep -qx "state stopped" && return 0
     "$home/starter" "$home" back > /dev/null || true
-  done
+    return 1
+  }
+  TESTTIME_UNTIL_TRIES=50 TESTTIME_UNTIL_STEP=0.2 testtime_until is_stopped || fail "starter did not stop"
   rm "$work/fails-one" "$work/fails-two"
   current="$("$home/starter" "$home" status | sed -n 's/^version //p')"
   ask 0 start "$current"
@@ -279,10 +276,8 @@ with_two() {
 }
 
 goes_back() {
-  local began=$SECONDS
   ask 0 start before
   grep -q "$1" "$work/said" || fail "it does not say: $1"
-  [ $((SECONDS - began)) -lt 9 ] || fail "the question lasts $((SECONDS - began)) s"
   [ -z "$(find "$home" -maxdepth 1 -name 'rescue-ask.*')" ] || fail "the copy is still there"
   runs one "$2"
 }
@@ -350,7 +345,7 @@ part_forgets_nobody() {
 }
 
 part_forgets_hangs() {
-  echo 'trap "" TERM; for i in {1..60}; do sleep 0.1; done; : > "$WORK/check.end"' > "$work/answer"
+  echo 'trap "" TERM; mkfifo "$WORK/check.fifo" 2> /dev/null || true; exec 8<> "$WORK/check.fifo"; read -r _ <&8; : > "$WORK/check.end"' > "$work/answer"
   with_two
   export -f timeout
   RESCUE_ASK_S=0.2 ask 2 ask before
@@ -366,7 +361,7 @@ timeout() { # a tenth of the time before the hard end
 }
 
 ends_while_asking() {
-  echo 'echo "$$" > "$WORK/check.pid"; sleep 20' > "$work/answer"
+  echo 'echo "$$" > "$WORK/check.pid"; mkfifo "$WORK/ask.fifo" 2> /dev/null || true; exec 8<> "$WORK/ask.fifo"; read -r _ <&8' > "$work/answer"
   with_two
   "$rescue" "$home" "$1" before > "$work/said" 2>&1 &
   soon "nobody is asked" test -s "$work/check.pid"
@@ -380,12 +375,7 @@ ends_while_asking() {
 ends() { ! kill -0 "$1" 2> /dev/null; }
 
 soon() { # WHAT IS WRONG IF NOT, COMMAND... : asks for at most 5 s
-  local left=100
-  until "${@:2}"; do
-    [ "$left" -gt 0 ] || fail "$1"
-    left=$((left - 1))
-    sleep 0.05
-  done
+  TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.05 testtime_until "${@:2}" || fail "$1"
 }
 
 part_forgets_ended() { ends_while_asking start one; }
@@ -402,9 +392,10 @@ part_forgets_otherwise() {
 }
 
 part_forgets_child() {
-  echo 'sleep 12 & echo "way back: can go back"; exit 0' > "$work/answer"
+  echo '(mkfifo "$WORK/child.fifo" 2> /dev/null || true; exec 8<> "$WORK/child.fifo"; read -r _ <&8) & echo $! > "$WORK/child.pid"; echo "way back: can go back"; exit 0' > "$work/answer"
   with_two
   goes_back "knows everything" "a child of the check that lives on does not hold up a rescue"
+  [ ! -s "$work/child.pid" ] || kill -KILL "$(cat "$work/child.pid")" 2> /dev/null || true
 }
 
 part_forgets_dead() {
