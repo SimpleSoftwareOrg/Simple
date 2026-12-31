@@ -1,4 +1,5 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/press/src/press_glue.h"
 #include "lib/mod/press/tests/press_bench.h"
 
 #include <stddef.h>
@@ -256,7 +257,7 @@ void press_bench_direct_asked(const press_state *state, const press_asked *event
     memset(&press_bench_direct, 0, sizeof press_bench_direct);
     memcpy(press_bench_wire_buf, event, sizeof *event);
     if (tail_bytes > 0u && tail != NULL) memcpy(press_bench_wire_buf + sizeof *event, tail, tail_bytes);
-    press_module.handlers[0].handle(&view, &head, press_bench_wire_buf, &out);
+    press_on_asked(&view, &head, event, &out);
 }
 
 const press_direct_out *press_bench_direct_result(void) {
