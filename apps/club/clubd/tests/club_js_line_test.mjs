@@ -9,6 +9,11 @@ const DEFAULT_LOCATION = { protocol: "https:", host: "club.example.org" };
 const MAX_MARK = "18446744073709551615";
 const BIG_BASE = 9007199254740992n;
 
+// What a browser does: a page may name 1000 or 3000 to 4999, any other number throws and the socket stays open.
+function checkCloseCode(code) {
+  if (code !== undefined && code !== 1000 && !(code >= 3000 && code <= 4999)) throw new Error(`InvalidAccessError: close(${code})`);
+}
+
 function makeClock(start = 0) {
   let current = start;
   let nextId = 1;
@@ -86,6 +91,7 @@ function makeRig(options = {}) {
           this.sent.push(text);
         },
         close(code) {
+          checkCloseCode(code);
           this.closed = true;
           this.closeCodes.push(code);
         },
@@ -509,7 +515,7 @@ function rule7_marks64Bit() {
   assert.equal(typeof rig.changed[0].mark, "string");
   sock.fireJson({ n: 3, changed: ["/big"], mark: "18446744073709551616" });
   assert.equal(sock.closed, true);
-  assert.deepEqual(sock.closeCodes, [1007]);
+  assert.deepEqual(sock.closeCodes, [4007]);
   rig.line.stop();
 }
 
@@ -591,7 +597,7 @@ function rule9_malformedAndThrown() {
     const sock = rig.connectAndGreet("1");
     sock.fireMessage(payload);
     assert.equal(sock.closed, true, `expected close for ${String(payload)}`);
-    assert.deepEqual(sock.closeCodes, [1007], `expected 1007 for ${String(payload)}`);
+    assert.deepEqual(sock.closeCodes, [4007], `expected 4007 for ${String(payload)}`);
     assert.equal(rig.changed.length, 0, `no callback on bad message ${String(payload)}`);
     rig.clock.advance(250);
     assert.equal(rig.sockets.length, 2);
@@ -609,7 +615,7 @@ function rule9_malformedAndThrown() {
     const sock = rig.sockets[0];
     sock.fireOpen();
     sock.fireMessage(badHello);
-    assert.deepEqual(sock.closeCodes, [1007]);
+    assert.deepEqual(sock.closeCodes, [4007]);
     rig.line.stop();
   }
 
@@ -622,7 +628,7 @@ function rule9_malformedAndThrown() {
         throw new Error("boom open");
       }
       const sock = { address, sent: [], closed: false, closeCodes: [], onopen: null, onmessage: null, onclose: null, onerror: null,
-        send(text) { this.sent.push(text); }, close(code) { this.closed = true; this.closeCodes.push(code); } };
+        send(text) { this.sent.push(text); }, close(code) { checkCloseCode(code); this.closed = true; this.closeCodes.push(code); } };
       sockets.push(sock);
       return sock;
     },
@@ -875,7 +881,8 @@ function runSimulation(lineFactory, seedCount, options = {}) {
           const delay = goodMode ? 10 + Math.floor(rng() * 30) : 5 + Math.floor(rng() * 250);
           scheduleDelivery(delay, () => handlePhoneMessage(slot, text));
         },
-        close() {
+        close(code) {
+          checkCloseCode(code);
           if (slot.clientClosed) return;
           slot.clientClosed = true;
           slot.closedByServer = true;
@@ -1066,7 +1073,7 @@ function checkStopLeavesNoTimers(lineFactory, seedCount) {
             onclose: null,
             onerror: null,
             send(text) { this.sent.push(text); },
-            close() {},
+            close: checkCloseCode,
           };
           sockets.push(sock);
           return sock;
@@ -1160,7 +1167,7 @@ async function verifyPlantedFaultsCatchEveryLaw() {
       law: "thrown",
       run: async () => {
         const mutated = await loadMutated([
-          ["try{m=JSON.parse(raw);}catch{return fail(1007);}", "m=JSON.parse(raw);"],
+          ["try{m=JSON.parse(raw);}catch{return fail(4007);}", "m=JSON.parse(raw);"],
         ]);
         return runSimulation(mutated, 80);
       },

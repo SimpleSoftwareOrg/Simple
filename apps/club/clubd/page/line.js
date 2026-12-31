@@ -2,6 +2,7 @@ const WAIT=[250,1000,3000,5000,15000],MAX="18446744073709551615",MRK=/^(?:0|[1-9
 const has=Object.hasOwn,str=(v)=>typeof v==="string",num=(v)=>Number.isSafeInteger(v)&&v>0,noop=()=>{};
 const obj=(v)=>!!v&&typeof v==="object"&&!Array.isArray(v),arr=(v)=>Array.isArray(v)&&v.every((x)=>str(x)&&!!x);
 const mrk=(v)=>str(v)&&MRK.test(v)&&(v.length<20||v<=MAX),enc=new TextEncoder();
+// A page may close with 1000 or 3000 to 4999 only; any other code throws and leaves the line open.
 const okAt=(a)=>str(a)&&a[0]==="/"&&enc.encode(a).length<=128&&!/[\x00-\x1f\x7f]/.test(a);
 const mapOf=(l)=>new Map(l.map((e)=>[e.at,e.mark]));
 const pack=(l)=>[...new Map(l.filter((e)=>obj(e)&&okAt(e.at)&&mrk(e.mark)).map((e)=>[e.at,e.mark]))].slice(0,12).map(([at,mark])=>({at,mark}));
@@ -41,20 +42,20 @@ export function makeLine({open,now,after,random=()=>0,location,onChanged=noop,on
   if(send({held:want},50)===true){heldAt=t;server=mapOf(want);}
  };
  const read=(raw)=>{
-  if((mode!=="greet"&&!isOpen())||!str(raw))return fail(1007);
-  let m;try{m=JSON.parse(raw);}catch{return fail(1007);}
-  if(!obj(m)||!has(m,"n")||!num(m.n))return fail(1007);
-  if(m.n!==next)return fail(1002);
-  if(has(m,"over"))return str(m.over)?block(m.over):fail(1007); // May arrive before hello.
+  if((mode!=="greet"&&!isOpen())||!str(raw))return fail(4007);
+  let m;try{m=JSON.parse(raw);}catch{return fail(4007);}
+  if(!obj(m)||!has(m,"n")||!num(m.n))return fail(4007);
+  if(m.n!==next)return fail(4002);
+  if(has(m,"over"))return str(m.over)?block(m.over):fail(4007); // May arrive before hello.
   const t=now();
   if(mode==="greet"){
    const h=m.hello;
-   if(!obj(h)||h.v!==1||!mrk(h.mark)||(has(h,"every")&&!num(h.every)))return fail(1007);
+   if(!obj(h)||h.v!==1||!mrk(h.mark)||(has(h,"every")&&!num(h.every)))return fail(4007);
    off("greet");mode="open";good=seen=t;next=2;arm("quiet",45000,renew);onState(true);return flush();
   }
-  if(has(m,"hello"))return fail(1007);
+  if(has(m,"hello"))return fail(4007);
   const ch=has(m,"changed"),gn=has(m,"gone"),al=has(m,"alive");
-  if((ch&&(!arr(m.changed)||!mrk(m.mark)))||(gn&&!arr(m.gone))||(al&&(m.alive!==true||(has(m,"mark")&&!mrk(m.mark)))))return fail(1007);
+  if((ch&&(!arr(m.changed)||!mrk(m.mark)))||(gn&&!arr(m.gone))||(al&&(m.alive!==true||(has(m,"mark")&&!mrk(m.mark)))))return fail(4007);
   next=m.n+1;seen=t;off("ask");arm("quiet",45000,renew);
   if(al)send({alive:m.n},59);
   const gone=gn?[...new Set(m.gone)]:[];
