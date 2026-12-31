@@ -102,6 +102,6 @@ which must hold the file's largest group plus 40 bytes. The program gives `LAKEP
 - `lakeprint_marks_fuzz`: the marks parser on raw bytes and on generated near-valid texts; accepted text must write
   back byte for byte and read back to the same marks. Run:
   `setarch -R <bin> -seed=1 -runs=200000 -reload=0 -artifact_prefix=<dir>/`.
-- `tests/test_rdeps.py`: only `tools/lake` and the tests of `tools/e2e/app` depend on it, and no other `BUCK` names it. Run by hand from
-  the repository root: `python3 -I -B -m unittest discover -s tools/lake/print/tests`.
+- `tests/rdeps_test.sh`: only `tools/lake` and the tests of `tools/e2e/app` depend on it, and no other `BUCK` names it. It needs Buck2, so it is
+  run by hand: `bash tools/lake/print/tests/rdeps_test.sh`.
 - `lakegen` writes a small raw file with every row shape for the script's tests: `lakegen <dir>/<file> <groups>`.
