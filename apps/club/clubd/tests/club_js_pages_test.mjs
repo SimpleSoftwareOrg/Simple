@@ -334,7 +334,7 @@ async function workerStartsAfterFirstPictureAndReceiptStaysMain() {
   assert.ok(fetches.some((f) => f.target === "/receipt" && f.keepalive === true), "pagehide receipt stays main");
 }
 
-const fireRenew = (page) => page.timers.filter((t) => !t.cleared && t.delay === 300).at(-1)?.callback();
+const fireRenew = (page) => page.timers.filter((t) => !t.cleared && t.delay === 600).at(-1)?.callback();
 
 async function aKeptPageTapMakesNoRequestBeforeThePicture() {
   const clock = { now: 1000 };
@@ -360,10 +360,10 @@ async function aKeptPageTapMakesNoRequestBeforeThePicture() {
   const lines = page.parsedLines();
   assert.ok(lines.some((line) => line.createSurface?.surfaceId === "p2"), "kept page drawn while revalidation waits");
   assert.ok(lines.some((line) => line.juiAnswered?.press === RAW(5)), "juiAnswered sent with kept page");
-  assert.equal(server.looks.length, 0, "no renewal before 300 ms");
+  assert.equal(server.looks.length, 0, "no renewal before 600 ms");
   fireRenew(page);
   await page.flush();
-  assert.equal(server.looks.length, 1, "revalidation starts after 300 ms");
+  assert.equal(server.looks.length, 1, "revalidation starts after 600 ms");
   assert.ok(server.looks[0].includes("&from=/nights&holds=p2.1111111111111111."), "kept renewal sends from and holds");
   server.waits.resolve();
   await page.flush();
@@ -2393,7 +2393,7 @@ async function R7_F6_watchdogFailsRequestAtLimitPlus5sDespitePing() {
   clock.advance(6000);
   page.sendAction({ name: "_go./nights", context: {} });
   await page.flush(3);
-  clock.advance(300);
+  clock.advance(600);
   await page.flush(3);
   clock.advance(23000);
   await page.flush(3);
@@ -2920,7 +2920,7 @@ function openCalmPage(fetchFn, opts = {}) {
 
 async function calm_sixtyFourTaps200msAnd500msNoNotice() {
   const addrs = ["/a", "/b", "/c", "/d"];
-  for (const [stepMs, maxLooks] of [[200, 3], [500, 20]]) {
+  for (const [stepMs, maxLooks] of [[200, 3], [500, 3]]) {
     const clock = makeCalmClock(), looks = [];
     const p = openCalmPage(async (t) => {
       const u = String(t);
@@ -2953,7 +2953,7 @@ async function calm_429OnKeptAndUnkeptSilentRetryAfter() {
   await p.flush(); await p.draw(); await clock.advance(6000, p.flush);
   real.length = 0; p.noticeLog().length = 0; mode = 429;
   p.act({ name: "_go./b", context: {} });
-  await clock.advance(400, p.flush);
+  await clock.advance(700, p.flush);
   assert.equal(real.length, 1);
   assert.ok(p.noticeLog().every((s) => s === ""), "kept 429 is silent");
   const t0 = clock.now();
@@ -3032,6 +3032,25 @@ async function calm_twoPressesOnTwoPagesKeepOrder() {
   assert.deepEqual(sent, ["1", "2"], "strict tap order kept");
 }
 
+async function calm_aFreshCheckIsGoodForOneMinute() {
+  const clock = makeCalmClock(), tried = [];
+  let changed = false;
+  const p = openCalmPage(async (t) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (t === "/press") { tried.push(clock.now()); return calmRetryResponse(429, "", 20); }
+    return calmLook(new URLSearchParams(u.slice(6)).get("at"), "p1", "1111111111111111", [calmBtn("7", changed ? "2" : "1"), ...navComponents(["/a", "/b"])]);
+  }, { clock, startAt: "/a" });
+  await p.flush(); await p.draw(); await clock.advance(2000, p.flush);
+  p.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "7", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(1) } } });
+  await clock.advance(90000, p.flush);
+  assert.ok(tried.length >= 4, "judged again after a minute, still the same thing, tried again");
+  changed = true; const at = clock.now();
+  await clock.advance(200000, p.flush);
+  assert.ok(tried.every((t) => t < at + 61000), "a thing that changed later is never pressed on an old check");
+  assert.equal(p.notice(), "The page has changed. Tap again.");
+}
+
 async function calm_offline90sElevenMinutesAnd401() {
   const clock1 = makeCalmClock(), sent1 = [];
   let offline1 = false;
@@ -3098,6 +3117,7 @@ const checks = [
   calm_429OnKeptAndUnkeptSilentRetryAfter,
   calm_pressThenMenuTapFreshAndChanged,
   calm_twoPressesOnTwoPagesKeepOrder,
+  calm_aFreshCheckIsGoodForOneMinute,
   calm_offline90sElevenMinutesAnd401,
   R8_P1_pressDropsStoreAndFetchesOnlyFirstThreeMenuPages,
   R8_P2_failedRenewalShowsChangedNoticeAfterRetryClearsAway,

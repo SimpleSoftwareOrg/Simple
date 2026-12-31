@@ -1,6 +1,6 @@
 const AGAIN_MS = 60000;
 const IDLE_MS = 200, LONG_MS = 10000, READ_MS = 20000, WATCH_SLACK_MS = 3000, PING_MS = 2000;
-const RENEW_MS = 300, FRESH_MS = 5000, MAX_RESTARTS = 2, TAPS_KEPT = 8, TAPS_SENT = 4;
+const RENEW_MS = 600, FRESH_MS = 5000, MAX_RESTARTS = 2, TAPS_KEPT = 8, TAPS_SENT = 4;
 const CHANGED = "The page has changed. Tap again.";
 const TAP_MS = 3600000, FRAMES = 60, STALE_MS = 300000;
 const TAP_END = { drawn: 1, failed: 2, left: 3, hidden: 4 };
@@ -171,7 +171,7 @@ export function open(host) {
     if (s.stopped) return 401;
     let r;
     if (top()?.at === at && s.goalAt === at) {
-      if (!s.userLook && !top().stale && top().fetchedAt >= x.waitSince) r = top();
+      if (!s.userLook && !top().stale && Date.now() - top().fetchedAt < FRESH_MS) r = top();
       else {
         if (!s.userLook) { if (rt.left() > 0) return { st: 429, ms: rt.left() }; host.renew(at); if (!sn().userLook) return { st: 0 }; }
         const w = await new Promise((res) => { lookWait = { at, res }; });

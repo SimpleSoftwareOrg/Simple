@@ -84,7 +84,7 @@ export function makePressLine(t) {
     if (x.unsure && t.hidden?.()) { clearDirty(1); hold(x); paused = true; return -1; }
     if (x.unsure && age > sureMs) return giveUp(x);
     if (!x.unsure && age > KEEP_MS) { save(x.id, base, "unsent", t.unsent); drop(x, 1); return notify(); }
-    if (!x.unsure && ((x.check && !x.ok) || (age > QUEUE_MS && !x.rechecked))) return 2;
+    if (!x.unsure && Date.now() - x.okAt > QUEUE_MS) return 2;
     const { q: _, ...next } = base;
     x.note = next; t.keep(x.id, next);
     return 1;
@@ -98,7 +98,7 @@ export function makePressLine(t) {
     if (x.dropped) return;
     if (r === 401 || r?.status === 401) { hold(x); paused = true; return t.refused(401); }
     if (!r || (!r.ok && r.ok !== false && !r.retryNow && Date.now() - x.note.t > KEEP_MS)) return expire(x);
-    if (r.ok) { x.ok = x.rechecked = true; tries = bt = until = 0; q.unshift(x); return clear(); }
+    if (r.ok) { x.okAt = Date.now(); tries = bt = until = 0; q.unshift(x); return clear(); }
     if (r.ok === false) { endCheck(x, 1); return safe(t.changed, x.here, r.fg); }
     if (r.retryNow) { q.unshift(x); return clear(); }
     const st = r.st, ms = r.ms || (st === 429 ? MANY_MS : st ? BUSY_MS[bt] : TRIES_MS[tries]);
@@ -157,12 +157,12 @@ export function makePressLine(t) {
     const { tap, thing, seen } = sent;
     note.q = { tap, thing, seen };
     if (!t.keep(sent.number, note) && !note.s) { t.forget(sent.number); t.fail("refused", t.noNote); return free(); }
-    q.push({ id: sent.number, sent, tag, here, note, source, check: Boolean(needCheck), ok: !needCheck, waitSince: Date.now() });
+    q.push({ id: sent.number, sent, tag, here, note, source, okAt: needCheck ? 0 : Date.now() });
     pump();
   }
   function dropChecks() {
-    for (let i = q.length - 1; i >= 0; i--) if (q[i].check && !q[i].ok) endCheck(q.splice(i, 1)[0]);
-    if (active?.check && !active.ok) { active.dropped = 1; endCheck(active, 1); }
+    for (let i = q.length - 1; i >= 0; i--) if (!q[i].okAt) endCheck(q.splice(i, 1)[0]);
+    if (active && !active.okAt) { active.dropped = 1; endCheck(active, 1); }
   }
   function resume(fromLook = false) {
     if (fromLook) owed = false;
