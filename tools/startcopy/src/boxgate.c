@@ -33,12 +33,12 @@ const struct sock_filter boxgate_filter[BOXGATE_FILTER_LEN] = {
     BPF_STMT(BPF_RET, SECCOMP_RET_ALLOW),
 };
 
-static int refused(const char *message) {
+static int32_t refused(const char *message) {
     fprintf(stderr, "boxgate: %s\n", message);
     return BOXGATE_EXIT_ERROR;
 }
 
-int boxgate_run(int count, char *words[]) {
+int32_t boxgate_run(int32_t count, char *words[]) {
     struct sock_filter filters[BOXGATE_FILTER_LEN];
     struct sock_fprog program;
     if (count < 2) return refused("no words to run");

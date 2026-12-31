@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # startcopy with an invented program. A stand-in makes the box where a user may not make namespaces; the tests of
-# the box itself need a real one. Usage: test_startcopy.sh BOXGATE KEYS
+# the box itself need a real one. Usage: test_startcopy.sh [--no-box] BOXGATE KEYS
 set -uo pipefail
 
+no_box=0
+while [ "$#" -gt 0 ] && [ "${1:-}" = "--no-box" ]; do
+    no_box=1
+    shift
+done
 if [ "$#" -ne 2 ]; then
-    echo "usage: test_startcopy.sh BOXGATE KEYS" >&2
+    echo "usage: test_startcopy.sh [--no-box] BOXGATE KEYS" >&2
     exit 2
 fi
 BOXGATE="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
@@ -20,6 +25,9 @@ passed=0 failed=0 skipped=0 current="" number=0
 ok() { passed=$((passed + 1)); }
 bad() { failed=$((failed + 1)); printf 'FAIL: %s: %s\n' "$current" "$1" >&2; }
 skip() { skipped=$((skipped + 1)); printf 'SKIP: %s: %s\n' "$current" "$1"; }
+box_gone() { # a box test where no box can be opened: red with a clear word, or skipped with --no-box
+    if [ "$no_box" -eq 1 ]; then skip "a user may not make namespaces here (--no-box)"; else bad "a user may not make namespaces here"; fi
+}
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/startcopy-test.XXXXXX")"
 trap 'chmod -R u+rwX -- "$work" 2>/dev/null || true; rm -rf -- "$work"' EXIT
@@ -90,12 +98,19 @@ state_copy() { # state_copy [REST] [DIGEST] [BLOBS]
     printf 'ok good=2026-01-01T00:00:00Z events=1 blobs=%s new_blobs=0 held=2 proof=same skipped=0 digest=%s\n' "$blobs" "$digest" > "$room/copy/STATUS"
 }
 
-stand_in() {
-    cat > "$bin/unshare" <<'EOF'
-#!/usr/bin/env bash
+stand_in() { # stand_in [END_SECONDS]: a box that is not closed; how long it waits for the end of the program
+    printf '#!/usr/bin/env bash\nend_seconds=%s\n' "${1:-100}" > "$bin/unshare"
+    cat >> "$bin/unshare" <<'EOF'
 folder="${@: -1}"
 cd "$folder/work" || exit 1
-STARTCOPY_BOX_OPEN=1 ./startcopy inside
+awk -v end_seconds="$end_seconds" '
+    { sub(/END_SECONDS=100/, "END_SECONDS=" end_seconds) }
+    /^closed_check\(\) \{/ { print "closed_check() { :; }"; skip=1; next }
+    skip && /^\}/ { skip=0; next }
+    !skip { print }
+' ./startcopy > ./startcopy.open
+chmod +x ./startcopy.open
+exec ./startcopy.open inside
 EOF
     chmod +x "$bin/unshare"
 }
@@ -255,7 +270,7 @@ test_wrong_settings_are_refused() {
 }
 
 test_the_box_shows_no_way_out_and_nothing_of_the_machine() {
-    if ! real_box; then skip "a user may not make namespaces here"; return; fi
+    if ! real_box; then box_gone; return; fi
     rm -f "$bin/unshare"
     write_settings '^home False$|^others False$|^ways lo$|^names HOME LANG( LC_CTYPE)? PATH( PWD)?( SHLVL)?( _)?$'
     local output; output="$(STARTCOPY_BOXGATE="$BOXGATE" "$tool" "$room/settings" 2>"$room/stderr")"
@@ -265,7 +280,7 @@ test_the_box_shows_no_way_out_and_nothing_of_the_machine() {
 }
 
 test_the_program_has_no_rights_and_no_keys() {
-    if ! real_box; then skip "a user may not make namespaces here"; return; fi
+    if ! real_box; then box_gone; return; fi
     rm -f "$bin/unshare"
     cat > "$room/program" <<'EOF'
 #!/usr/bin/env bash
@@ -289,7 +304,7 @@ EOF
 }
 
 test_an_open_box_starts_nothing() {
-    if ! real_box; then skip "a user may not make namespaces here"; return; fi
+    if ! real_box; then box_gone; return; fi
     local real_unshare; real_unshare="$(command -v unshare)"
     local left_out words
     for left_out in --net --pid; do
@@ -308,7 +323,7 @@ EOF
 }
 
 test_a_box_that_shows_the_machine_starts_nothing() {
-    if ! real_box; then skip "a user may not make namespaces here"; return; fi
+    if ! real_box; then box_gone; return; fi
     rm -f "$bin/unshare"
     local output rc
     output="$(unshare --user --map-root-user --net "$tool" inside 2>&1)"
@@ -329,6 +344,7 @@ a_settings_line_that_is_wrong() {
 }
 
 a_program_that_ignores_TERM() {
+    stand_in 1
     write_program 'trap "" TERM'
     local output; run_tool '^events '; output="$tool_output"
     if [ "$tool_rc" -ne 1 ] || [[ "$output" != *"no end"* ]]; then bad "rc=$tool_rc: $output"; else ok; fi
@@ -336,15 +352,19 @@ a_program_that_ignores_TERM() {
 }
 
 two_trials_at_once() {
-    ( flock 9; sleep 0.5 ) 9>"$room/trials/startcopy.lock" &
-    local holder=$!
-    local rc1 rc2
-    STARTCOPY_BOXGATE="$BOXGATE" PATH="$bin:$PATH" "$tool" "$room/settings" >/dev/null 2>&1 & local p1=$!
-    STARTCOPY_BOXGATE="$BOXGATE" PATH="$bin:$PATH" "$tool" "$room/settings" >/dev/null 2>&1 & local p2=$!
-    wait "$p1"; rc1=$?
-    wait "$p2"; rc2=$?
-    wait "$holder" 2>/dev/null || true
-    if [ "$rc1" -eq 3 ] && [ "$rc2" -eq 3 ]; then ok; else bad "rc1=$rc1 rc2=$rc2"; fi
+    local first_rc second_rc first_pid second_pid lock_fd
+    exec {lock_fd}>"$room/trials/startcopy.lock"
+    flock "$lock_fd"
+    STARTCOPY_BOXGATE="$BOXGATE" PATH="$bin:$PATH" "$tool" "$room/settings" {lock_fd}>&- >/dev/null 2>&1 &
+    first_pid=$!
+    STARTCOPY_BOXGATE="$BOXGATE" PATH="$bin:$PATH" "$tool" "$room/settings" {lock_fd}>&- >/dev/null 2>&1 &
+    second_pid=$!
+    wait "$first_pid"
+    first_rc=$?
+    wait "$second_pid"
+    second_rc=$?
+    exec {lock_fd}>&-
+    if [ "$first_rc" -eq 3 ] && [ "$second_rc" -eq 3 ]; then ok; else bad "first $first_rc, second $second_rc"; fi
 }
 
 a_missing_boxgate() {
@@ -356,7 +376,7 @@ a_missing_boxgate() {
 }
 
 each_refused_system_call_tried_from_inside_the_box() {
-    if ! real_box; then skip "a user may not make namespaces here"; return; fi
+    if ! real_box; then box_gone; return; fi
     rm -f "$bin/unshare"
     cat > "$room/program" <<'EOF'
 #!/usr/bin/env bash
@@ -373,6 +393,102 @@ EOF
     tool_rc=$?
     if [ "$tool_rc" -ne 0 ]; then bad "rc=$tool_rc: $(cat "$room/stderr")"; return; fi
     [[ "$output" == *"lines=3 "* ]] && ok || bad "not lines=3: $output"
+}
+
+the_program_in_the_box_holds_no_lock_descriptor() {
+    if ! real_box; then box_gone; return; fi
+    rm -f "$bin/unshare"
+    cat > "$room/program" <<'EOF'
+#!/usr/bin/env bash
+state=state
+end() { printf 'ended\n' >> "$state/events.raw"; exit 0; }
+trap end TERM
+locks=$(ls -l /proc/$$/fd 2>/dev/null | grep -c 'lock' || true)
+printf 'locks %s\n' "$locks" > "$state/answer"
+while :; do sleep 0.05; done
+EOF
+    chmod +x "$room/program"
+    write_settings '^locks 0$'
+    local output
+    output="$(STARTCOPY_BOXGATE="$BOXGATE" "$tool" "$room/settings" 2>"$room/stderr")"
+    tool_rc=$?
+    if [ "$tool_rc" -ne 0 ]; then bad "rc=$tool_rc: $(cat "$room/stderr")"; return; fi
+    [[ "$output" == *"lines=1 "* ]] && ok || bad "not lines=1: $output"
+}
+
+an_open_pipe_makes_the_box_refuse() { # the closing of descriptors is taken out: the check in the box is the second line
+    if ! real_box; then box_gone; return; fi
+    rm -f "$bin/unshare"
+    write_settings '^events '
+    sed 's/^close_fds() {.*/close_fds() { return 0/' "$tool" > "$room/leaky"
+    chmod +x "$room/leaky"
+    local output rc
+    output="$(STARTCOPY_BOXGATE="$BOXGATE" "$room/leaky" "$room/settings" 7> >(cat >/dev/null) 2>"$room/stderr")"
+    rc=$?
+    if [ "$rc" -eq 1 ] && [[ "$output" == *"it has open descriptors:"*" 7"* ]]; then ok; else bad "rc=$rc: $output"; fi
+}
+
+a_box_that_ends_without_a_line_reports_its_true_code() {
+    cat > "$bin/unshare" <<'EOF'
+#!/usr/bin/env bash
+exit 42
+EOF
+    chmod +x "$bin/unshare"
+    run_tool '^events '
+    if [ "$tool_rc" -ne 1 ] || [[ "$tool_output" != *"the box ended with 42"* ]]; then
+        bad "wanted 'the box ended with 42', got rc=$tool_rc: $tool_output"
+    else ok; fi
+}
+
+a_want_that_begins_with_a_dash_is_read_as_a_pattern() {
+    cat > "$room/program" <<'EOF'
+#!/usr/bin/env bash
+state=state
+end() { printf 'ended\n' >> "$state/events.raw"; exit 0; }
+trap end TERM
+printf -- '-marker\n' > "$state/answer"
+while :; do sleep 0.05; done
+EOF
+    chmod +x "$room/program"
+    run_tool '-marker'
+    if [ "$tool_rc" -ne 0 ]; then bad "rc=$tool_rc: $tool_output"; return; fi
+    [[ "$tool_output" == *"lines=1 "* ]] && ok || bad "not lines=1: $tool_output"
+}
+
+a_want_that_is_not_a_posix_expression_is_refused() {
+    write_settings '\d+'
+    local output
+    output="$(STARTCOPY_BOXGATE="$BOXGATE" PATH="$bin:$PATH" "$tool" "$room/settings" 2>"$room/stderr")"
+    tool_rc=$?
+    if [ "$tool_rc" -eq 2 ] && grep -q "uses a word this pattern does not know" "$room/stderr"; then
+        ok
+    else
+        bad "rc=$tool_rc: $(cat "$room/stderr")"
+    fi
+}
+
+a_signal_before_the_group_is_made_still_ends_the_box() {
+    local real_setsid
+    real_setsid="$(command -v setsid)"
+    cat > "$bin/setsid" <<EOF
+#!/usr/bin/env bash
+folder="\${@: -1}"
+echo \$\$ > "\$folder/../slowpid"
+sleep 60
+exec "$real_setsid" "\$@"
+EOF
+    chmod +x "$bin/setsid"
+    write_settings '^events '
+    STARTCOPY_BOXGATE="$BOXGATE" PATH="$bin:$PATH" "$tool" "$room/settings" > "$room/out" 2>/dev/null &
+    local tool_pid=$!
+    wait_for "the slow setsid started" test -e "$room/trials/slowpid"
+    kill -TERM "$tool_pid" 2>/dev/null
+    wait "$tool_pid" 2>/dev/null
+    [[ "$(cat "$room/out")" == "FAIL at="*" ended by SIGTERM" ]] && ok || bad "not by signal: $(cat "$room/out")"
+    [ ! -e "$room/trials/startcopy.trial" ] && ok || bad "the trial is left"
+    local slowpid
+    slowpid="$(cat "$room/trials/slowpid")"
+    wait_for "the slow setsid ends" test ! -e "/proc/$slowpid/stat"
 }
 
 # ---- run them in order ----
@@ -402,6 +518,12 @@ for case_name in \
     two_trials_at_once \
     a_missing_boxgate \
     each_refused_system_call_tried_from_inside_the_box \
+    the_program_in_the_box_holds_no_lock_descriptor \
+    an_open_pipe_makes_the_box_refuse \
+    a_box_that_ends_without_a_line_reports_its_true_code \
+    a_want_that_begins_with_a_dash_is_read_as_a_pattern \
+    a_want_that_is_not_a_posix_expression_is_refused \
+    a_signal_before_the_group_is_made_still_ends_the_box \
     ; do
     new_room
     current="$case_name"

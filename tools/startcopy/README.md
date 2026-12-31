@@ -42,7 +42,7 @@ Words on a line as in a shell; `#` begins a comment.
 | `write FILE LINE` | adds a line to a file below `/work`; `{secret}` in it is a random word, new in each trial and the same in all lines |
 | `start COMMAND...` | the program, with paths in the box; the state is `/work/state` |
 | `ask COMMAND...` | the question, also in the box |
-| `want PATTERN` | a line of the right answer, in quotes when it has spaces; the record says how many there were |
+| `want PATTERN` | a line of the right answer, in quotes when it has spaces; the record says how many there were. It is a POSIX extended regular expression, the kind `grep -E` takes, not a Python one: a `\d`, a `(?:` group, a lazy `*?` and the like are refused at reading, not matched |
 | `prove COMMAND...` | the program of `eventcopy --prove`, outside of the box |
 | `seconds N` | the longest wait for the answer |
 | `record FILE` | gets the line of every trial |
