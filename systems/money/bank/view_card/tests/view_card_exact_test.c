@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/bank/view_card/tests/view_card_bench.h"
 
-enum { SALES = 150, PAYEES = 128, WALLETS = 8, BUDGET = 24000, RESERVE = 128, FILLER = 43, PAD_MAX = 6, DIGITS_MAX = 6 };
+enum { SALES = 320, PAYEES = 128, WALLETS = 8, BUDGET = 24000, RESERVE = 128, FILLER = 43, PAD_MAX = 6, DIGITS_MAX = 6 };
 
 static size_t count_of(const char *text, const char *needle) {
     size_t count = 0;
@@ -63,7 +63,7 @@ static void t_a_page_filled_to_the_last_byte_lists_its_last_payment(ctest_t *tes
     CHECK(test, seed_sales(extra));
     text = card_text(&answered, &is_error);
     CHECK_EQ_U64(test, room_without(text, card_text_length(), " more not shown; call again"), 0);
-    CHECK_EQ_U64(test, count_of(text, " payment ") - count_of(text, " for the payment at "), listed);
+    CHECK_EQ_U64(test, count_of(text, " EUR terminal "), listed);
 }
 
 static void name_payee(uint32_t slot, uint32_t friendly_pad, uint32_t name_pad) {

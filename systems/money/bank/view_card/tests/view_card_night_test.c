@@ -12,14 +12,13 @@ static const char card_example[] =
     "Viva card: 912.40 EUR in 71 payments.\n"
     "Receipts paid by card: 897.40 EUR; tips on the receipts: 64.00 EUR.\n"
     "Difference: Viva has 15.00 EUR more than the receipts.\n"
-    "Matched one to one: 70 (69 within 10 minutes, 1 within an hour).\n"
+    "Matched one to one: 70 (69 within 10 minutes, 1 within an hour, 0 later in the night).\n"
     "Viva payments without a receipt: 1, 15.00 EUR.\n"
     "- 2026-11-29 01:12 15.00 EUR terminal 7001 payment 0c5e7a10-1d2b-4c3d-9e4f-5a6b7c8d9e0f\n"
     "Receipts paid by card without a Viva payment: 0, 0.00 EUR.\n"
     "Suggested lines to ring up on the bar till (a receipt rung up now carries today's date; night 2026-11-28 keeps "
     "its own record):\n"
-    "- 15.00 EUR for the payment at 2026-11-29 01:12: if it was a tip, one tip line of 15.00 EUR paid by card; if "
-    "drinks were sold, the drinks at their menu prices, once the owner says what was sold.\n";
+    "- 1 payment of 15.00 EUR, at 01:12.\n";
 
 static const char sunday_head[] =
     "Night 2026-11-29 (Sunday): not final: Viva read up to 2026-11-29 18:00, receipts taken in up to 2026-11-29 "
@@ -30,7 +29,7 @@ static const char sunday_head[] =
     "Not counted: 1 Viva row, 5.00 EUR (failed, pending, refunded, cancelled, disputed or not a card charge).\n"
     "Receipts paid by card: 7.00 EUR; tips on the receipts: 0.00 EUR.\n"
     "Difference: Viva has 15.00 EUR more than the receipts.\n"
-    "Matched one to one: 0 (0 within 10 minutes, 0 within an hour).\n"
+    "Matched one to one: 0 (0 within 10 minutes, 0 within an hour, 0 later in the night).\n"
     "Viva payments without a receipt: 1, 22.00 EUR.\n";
 
 static bool paired_night(void) {
@@ -74,7 +73,7 @@ static void t_one_night_shows_every_viva_figure_that_is_not_zero(ctest_t *test) 
     CHECK_EQ_STR(test, card_line(text, 12),
                  "Suggested lines to ring up on the bar till (a receipt rung up now carries today's date; night "
                  "2026-11-29 keeps its own record) (the night is not final; this may change):");
-    CHECK(test, strncmp(card_line(text, 13), "- 22.00 EUR for the payment at 2026-11-29 21:00: if it was a tip,", 65) == 0);
+    CHECK_EQ_STR(test, card_line(text, 13), "- 1 payment of 22.00 EUR, at 21:00.");
     CHECK_EQ_U64(test, card_lines(text), 14);
 }
 
@@ -114,10 +113,46 @@ static void t_summer_and_winter_times_are_local(ctest_t *test) {
     CHECK(test, strncmp(card_line(card_text(&winter, &is_error), 6), "- 2026-01-10 23:30 10.00 EUR terminal 7001 payment ", 51) == 0);
 }
 
+static void t_late_batch_and_grouped_suggestions(ctest_t *test) {
+    enum { DOOR_PAYMENTS = 10, DOOR_CENTS = 500, BATCH_RECEIPTS = 4, BATCH_DELAY_S = 18000 };
+    bank_answered_card answered = card_night("2026-11-28");
+    bool is_error = true;
+    const char *text;
+    CHECK(test, card_open());
+    for (uint32_t index = 0; index < DOOR_PAYMENTS; index++) {
+        CHECK(test, card_sale(100u + index, card_local("2026-11-28", 19, 12) + (int64_t)index * STEP_S, DOOR_CENTS));
+    }
+    for (uint32_t index = 0; index < BATCH_RECEIPTS; index++) {
+        CHECK(test, card_receipt(100u + index, card_local("2026-11-28", 19, 12) + BATCH_DELAY_S + (int64_t)index,
+                                 DOOR_CENTS, 0));
+    }
+    text = card_text(&answered, &is_error);
+    CHECK(test, !is_error);
+    CHECK(test, strstr(text, "Matched one to one: 4 (0 within 10 minutes, 0 within an hour, 4 later in the night).\n") != NULL);
+    CHECK(test, strstr(text, "Viva payments without a receipt: 6, 30.00 EUR.\n") != NULL);
+    CHECK(test, strstr(text, "- 6 payments of 5.00 EUR, at 19:32, 19:37, 19:42, 19:47, 19:52, 19:57.\n") != NULL);
+}
+
+static void t_more_than_eight_grouped_times_end_with_ellipsis(ctest_t *test) {
+    enum { DOOR_PAYMENTS = 10, DOOR_CENTS = 500 };
+    bank_answered_card answered = card_night("2026-11-28");
+    bool is_error = true;
+    const char *text;
+    CHECK(test, card_open());
+    for (uint32_t index = 0; index < DOOR_PAYMENTS; index++) {
+        CHECK(test, card_sale(200u + index, card_local("2026-11-28", 19, 12) + (int64_t)index * STEP_S, DOOR_CENTS));
+    }
+    text = card_text(&answered, &is_error);
+    CHECK(test, !is_error);
+    CHECK(test, strstr(text, "- 10 payments of 5.00 EUR, at 19:12, 19:17, 19:22, 19:27, 19:32, 19:37, 19:42, 19:47, ...\n") != NULL);
+}
+
 CTEST_SUITE("view_card_night",
             {"the_card_income_example_is_exact", t_the_card_income_example_is_exact},
             {"one_night_shows_every_viva_figure_that_is_not_zero", t_one_night_shows_every_viva_figure_that_is_not_zero},
             {"a_night_without_records_and_a_future_night", t_a_night_without_records_and_a_future_night},
             {"a_side_never_read_says_so", t_a_side_never_read_says_so},
             {"a_night_with_a_record_after_tonight_is_not_started", t_a_night_with_a_record_after_tonight_is_not_started},
-            {"summer_and_winter_times_are_local", t_summer_and_winter_times_are_local})
+            {"summer_and_winter_times_are_local", t_summer_and_winter_times_are_local},
+            {"late_batch_and_grouped_suggestions", t_late_batch_and_grouped_suggestions},
+            {"more_than_eight_grouped_times_end_with_ellipsis", t_more_than_eight_grouped_times_end_with_ellipsis})

@@ -90,12 +90,15 @@ static bool view_card_put_matching(rows *builder, const cardpay_match *match) {
         return false;
     }
     rows_literal(builder, "Matched one to one: ");
-    rows_unsigned(builder, VIEW_CARD_KEY_NUMBER, (uint64_t)match->matched_near + match->matched_far);
+    rows_unsigned(builder, VIEW_CARD_KEY_NUMBER,
+                  (uint64_t)match->matched_near + match->matched_far + match->matched_late);
     rows_literal(builder, " (");
     rows_unsigned(builder, VIEW_CARD_KEY_NUMBER, match->matched_near);
     rows_literal(builder, " within 10 minutes, ");
     rows_unsigned(builder, VIEW_CARD_KEY_NUMBER, match->matched_far);
-    rows_literal(builder, " within an hour).\n");
+    rows_literal(builder, " within an hour, ");
+    rows_unsigned(builder, VIEW_CARD_KEY_NUMBER, match->matched_late);
+    rows_literal(builder, " later in the night).\n");
     if (match->truncated != 0) rows_literal(builder, "Only the first 1024 payments of each side were matched.\n");
     return true;
 }

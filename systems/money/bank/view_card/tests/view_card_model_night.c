@@ -82,12 +82,14 @@ static bool put_matching(const cardpay_match *match) {
         return false;
     }
     view_card_model_put("Matched one to one: ");
-    model_u64((uint64_t)match->matched_near + match->matched_far);
+    model_u64((uint64_t)match->matched_near + match->matched_far + match->matched_late);
     view_card_model_put(" (");
     model_u64(match->matched_near);
     view_card_model_put(" within 10 minutes, ");
     model_u64(match->matched_far);
-    view_card_model_put(" within an hour).\n");
+    view_card_model_put(" within an hour, ");
+    model_u64(match->matched_late);
+    view_card_model_put(" later in the night).\n");
     if (match->truncated != 0) view_card_model_put("Only the first 1024 payments of each side were matched.\n");
     return true;
 }

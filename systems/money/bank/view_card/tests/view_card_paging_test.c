@@ -39,7 +39,8 @@ static void t_a_night_older_than_the_kept_window_shows_totals_only(ctest_t *test
                  "totals only.");
     CHECK_EQ_STR(test, matching_line("2026-06-02"),
                  "Payments cannot be matched one by one: the night is older than the kept receipts; totals only.");
-    CHECK_EQ_STR(test, matching_line("2026-06-03"), "Matched one to one: 0 (0 within 10 minutes, 0 within an hour).");
+    CHECK_EQ_STR(test, matching_line("2026-06-03"),
+                 "Matched one to one: 0 (0 within 10 minutes, 0 within an hour, 0 later in the night).");
     CHECK_EQ_U64(test, card_lines(card_text(&second, &is_error)), 5);
 }
 
@@ -83,7 +84,7 @@ static void t_a_long_night_pages_within_the_text_budget(ctest_t *test) {
         CHECK(test, card_text_length() <= BUDGET);
         CHECK(test, strstr(text, "Only the first 1024 payments of each side were matched.\n") != NULL);
         payments += count_prefixed(text, " terminal 7001 payment ");
-        suggestions += count_prefixed(text, " for the payment at ");
+        suggestions += count_prefixed(text, " payment of ");
         answered.offset = next_offset(text);
         pages++;
     } while (answered.offset != 0 && pages < PAGE_GUARD);
