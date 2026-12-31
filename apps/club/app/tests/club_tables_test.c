@@ -247,12 +247,12 @@ static void t_the_club_takes_320_tools_and_names_the_limit_at_321(ctest_t *test)
 }
 
 static void t_the_start_line_counts_the_declared_rows(ctest_t *test) {
-    static const char start[] = "tools 247 of 320, actions 247 of 320, families 23 of 32, list bytes ";
+    static const char start[] = "tools 248 of 320, actions 248 of 320, families 23 of 32, list bytes ";
     char text[128] = "";
     club_counts(NULL, text, sizeof text);
     CHECK_EQ_MEM(test, text, sizeof start - 1u, start, sizeof start - 1u);
     CHECK(test, strstr(text, " of 196608") != NULL);
-    CHECK_EQ_U64(test, club_tools(), 247);
+    CHECK_EQ_U64(test, club_tools(), 248);
 }
 
 enum { EXTRA_FAMILIES = 10 };
@@ -273,7 +273,7 @@ static void t_the_33rd_family_stops_the_check(ctest_t *test) {
     CHECK(test, club_check(&list, problem, sizeof problem));
     more.family_count = EXTRA_FAMILIES;
     CHECK(test, !club_check(&list, problem, sizeof problem));
-    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 247 of 320, actions 247 of 320, families 33 of 32, tables 24 of 80");
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 248 of 320, actions 248 of 320, families 33 of 32, tables 24 of 80");
 }
 
 static void t_a_table_of_161_tools_stops_the_check(ctest_t *test) {
