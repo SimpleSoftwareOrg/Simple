@@ -199,6 +199,8 @@ static pageblocks_state we_read(void *context, const pageblocks_ask *ask, const 
     return PAGEBLOCKS_READ;
 }
 
+static const pageblocks_asks_ops we_asks_ops = {.now = we_now, .plan = we_plan, .read = we_read};
+
 static we_state *we_setup(ctest_t *test, uint32_t count) {
     static const char *const names[WE_COUNT_TWELVE] = {"i0", "i1", "i2", "i3", "i4", "i5", "i6", "i7", "i8", "i9", "i10", "i11"};
     static const char *const block_keys[WE_COUNT_TWELVE] = {"b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8", "b9", "b10", "b11", "b12"};
@@ -213,7 +215,7 @@ static we_state *we_setup(ctest_t *test, uint32_t count) {
     state->ask = (pageblocks_ask){.asking = &state->asking, .address = core_str_from_cstr("/"), .now_utc = WE_NOW, .wide = 900};
     state->rules = (pageblocks_rules){.addresses = we_addresses, .address_count = 1, .documents = &we_docs, .needs = &we_needs,
                                       .classes = we_classes, .class_words = we_class_words, .base_offset_s = 7200};
-    state->asks = (pageblocks_asks){.context = state, .rules = &state->rules, .now = we_now, .plan = we_plan, .read = we_read};
+    state->asks = (pageblocks_asks){.context = state, .ops = &we_asks_ops, .rules = &state->rules};
     state->block_count = count;
     (void)core_arena_init(&arena, we_arena, sizeof we_arena);
     for (uint16_t index = 0; index < count; index++) {

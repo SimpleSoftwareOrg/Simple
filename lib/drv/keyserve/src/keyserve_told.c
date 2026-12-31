@@ -20,7 +20,8 @@ bool keyserve_news_of(const keybook_fact *facts, uint32_t number, keyserve_actio
 }
 
 static bool keyserve_event_valid(const keyserve *driver, uint16_t kind, const unsigned char *bytes, uint32_t len) {
-    return len > 0 && len <= KEYSERVE_EVENT_BYTES && driver->config.events.valid(kind, bytes, len);
+    const keyserve_events *events = &driver->config.events;
+    return len > 0 && len <= KEYSERVE_EVENT_BYTES && events->ops->valid(kind, bytes, len);
 }
 
 static bool keyserve_push(keyserve *driver, uint16_t kind, const unsigned char *bytes, uint32_t len) {
@@ -30,9 +31,10 @@ static bool keyserve_push(keyserve *driver, uint16_t kind, const unsigned char *
 }
 
 bool keyserve_prepare(keyserve *driver, const keyserve_news *news) {
+    const keyserve_events *events = &driver->config.events;
     memset(driver->event, 0, sizeof driver->event);
-    driver->event_len = driver->config.events.changed(news, driver->event, sizeof driver->event);
-    return keyserve_event_valid(driver, driver->config.events.changed_kind, driver->event, driver->event_len);
+    driver->event_len = events->ops->changed(news, driver->event, sizeof driver->event);
+    return keyserve_event_valid(driver, events->changed_kind, driver->event, driver->event_len);
 }
 
 bool keyserve_tell_prepared(keyserve *driver) {
@@ -44,10 +46,11 @@ bool keyserve_tell(keyserve *driver, const keyserve_news *news) {
 }
 
 bool keyserve_tell_page(keyserve *driver) {
+    const keyserve_events *events = &driver->config.events;
     unsigned char bytes[KEYSERVE_EVENT_BYTES];
     core_str_t address = {.ptr = driver->address, .len = driver->address_len};
     uint32_t len;
     memset(bytes, 0, sizeof bytes);
-    len = driver->config.events.page(address, bytes, sizeof bytes);
-    return keyserve_push(driver, driver->config.events.page_kind, bytes, len);
+    len = events->ops->page(address, bytes, sizeof bytes);
+    return keyserve_push(driver, events->page_kind, bytes, len);
 }

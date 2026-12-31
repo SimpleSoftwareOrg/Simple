@@ -49,11 +49,35 @@ static void t_the_first_line_names_the_page(ctest_t *test) {
 static core_str_t send_title;
 static pageblocks_asks send_asks;
 
+static bool send_base_now(void *ctx, const pageblocks_ask *ask, pageblocks_moment *moment) {
+    return send_asks.ops->now(ctx, ask, moment);
+}
+
+static pageblocks_state send_base_read(void *ctx, const pageblocks_ask *ask, const pageblocks_source *src, pageblocks_answer *ans) {
+    return send_asks.ops->read(ctx, ask, src, ans);
+}
+
+static bool send_base_opened(void *ctx, const pageblocks_ask *ask, const pageblocks_source *src) {
+    return send_asks.ops->opened(ctx, ask, src);
+}
+
+static bool send_base_leads(void *ctx, const pageblocks_ask *ask, const pageaddress_row *page) {
+    return send_asks.ops->leads(ctx, ask, page);
+}
+
+static bool send_base_late(void *ctx) {
+    return send_asks.ops->late(ctx);
+}
+
 static pageblocks_found send_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
-    pageblocks_found found = send_asks.plan(context, address, ask, plan);
+    pageblocks_found found = send_asks.ops->plan(context, address, ask, plan);
     plan->page.title = send_title;
     return found;
 }
+
+static const pageblocks_asks_ops send_asks_ops = {
+    .now = send_base_now, .plan = send_plan, .read = send_base_read,
+    .opened = send_base_opened, .leads = send_base_leads, .late = send_base_late};
 
 static void send_titled(ctest_t *test, blocks_kit *kit, core_str_t title) {
     send_title = title;
@@ -65,7 +89,7 @@ static void t_the_title_of_the_first_line_is_cleaned(ctest_t *test) {
     static char letters[SEND_LETTERS];
     blocks_kit *kit = send_page();
     send_asks = kit->asks;
-    kit->asks.plan = send_plan;
+    kit->asks.ops = &send_asks_ops;
     send_titled(test, kit, core_str_from_cstr("Fri\xff 26"));
     CHECK(test, blocks_kit_says("\"title\":\"Fri? 26\",\"how\""));
     send_titled(test, kit, core_str_from_cstr("Fri\u202eday\n 26"));

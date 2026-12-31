@@ -173,10 +173,12 @@ static void actor_sink_say(void *context, bool error, core_str_t line) {
     (void)error;
     (void)line;
 }
+static const https_transport_ops actor_bench_transport_ops = {.exchange = actor_bench_exchange};
+
 static bool actor_open_drivers(void) {
     blobs_config blob_cfg = {.host = &actor_host, .files = simfs_port(&actor_blob_fs),
                              .kinds = actor_blob_kinds, .windows = &actor_windows, .kind_count = 1};
-    https_config http_cfg = {.host = &actor_host, .transport = {.exchange = actor_bench_exchange},
+    https_config http_cfg = {.host = &actor_host, .transport = {.ops = &actor_bench_transport_ops},
                              .sink = {.say = actor_sink_say}, .secrets = &actor_secrets, .blobs = &actor_blobs,
                              .mono = simclock_port(&actor_clock), .wall = simclock_wall_port(&actor_clock),
                              .kinds = actor_https_kinds, .kind_count = 1};

@@ -108,6 +108,37 @@ static void t_one_thing_and_the_whole_list_are_two_questions(ctest_t *test) {
     CHECK_EQ_U64(test, blocks_kit_count("Lantern Book"), 3);
 }
 
+static const pageblocks_asks_ops *read_base_ops;
+
+static bool read_base_now(void *ctx, const pageblocks_ask *ask, pageblocks_moment *moment) {
+    return read_base_ops->now(ctx, ask, moment);
+}
+
+static pageblocks_found read_base_plan(void *ctx, const pageaddress *addr, const pageblocks_ask *ask, pageblocks_plan *plan) {
+    return read_base_ops->plan(ctx, addr, ask, plan);
+}
+
+static pageblocks_state read_base_read(void *ctx, const pageblocks_ask *ask, const pageblocks_source *src, pageblocks_answer *ans) {
+    return read_base_ops->read(ctx, ask, src, ans);
+}
+
+static bool read_base_opened(void *ctx, const pageblocks_ask *ask, const pageblocks_source *src) {
+    return read_base_ops->opened(ctx, ask, src);
+}
+
+static bool read_base_leads(void *ctx, const pageblocks_ask *ask, const pageaddress_row *page) {
+    return read_base_ops->leads(ctx, ask, page);
+}
+
+static bool read_base_late(void *ctx) {
+    return read_base_ops->late(ctx);
+}
+
+static const pageblocks_asks_ops read_no_opened_ops = {
+    .now = read_base_now, .plan = read_base_plan, .read = read_base_read, .leads = read_base_leads, .late = read_base_late};
+static const pageblocks_asks_ops read_no_late_ops = {
+    .now = read_base_now, .plan = read_base_plan, .read = read_base_read, .opened = read_base_opened, .leads = read_base_leads};
+
 static void t_a_stored_look_is_read_only_after_it_is_written_down(ctest_t *test) {
     blocks_kit *kit = read_page(PART_CASE);
     kit->thing = core_str_from_cstr("1");
@@ -121,7 +152,8 @@ static void t_a_stored_look_is_read_only_after_it_is_written_down(ctest_t *test)
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK_EQ_U64(test, kit->reads[BLOCKS_CASE].calls, 0);
     CHECK(test, blocks_kit_says("The case could not be read just now.") && blocks_kit_says("Lantern Book"));
-    kit->asks.opened = NULL;
+    read_base_ops = kit->asks.ops;
+    kit->asks.ops = &read_no_opened_ops;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK_EQ_U64(test, kit->reads[BLOCKS_CASE].calls, 0);
 }
@@ -152,7 +184,8 @@ static void t_an_answer_that_never_comes_ends_with_the_time(ctest_t *test) {
     CHECK(test, blocks_kit_says("The day could not be read just now.") && blocks_kit_says("Lantern Book"));
     kit = read_page(PART_TEAM);
     kit->reads[BLOCKS_DAYS].later = BLOCKS_STEPS_MAX;
-    kit->asks.late = NULL;
+    read_base_ops = kit->asks.ops;
+    kit->asks.ops = &read_no_late_ops;
     kit->wait_ms = 250;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK_EQ_U64(test, kit->now_ms, 1001);

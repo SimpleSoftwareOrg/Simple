@@ -1,5 +1,6 @@
 [module."//lib/drv/exports:exports"]
 callbacks = [
+    "exports_source_ops.make",
     "ports_clock_ops_t.now_ms",
 ]
 

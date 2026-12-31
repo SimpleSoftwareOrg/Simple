@@ -31,12 +31,12 @@ static void blocks_edit(const fuzz_blocks *raw, pageblocks_answer *answer) {
 
 static pageblocks_found blocks_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     const fuzz_blocks *raw = context;
-    return raw->whole.plan(raw->whole.context, address, ask, plan);
+    return raw->whole.ops->plan(raw->whole.context, address, ask, plan);
 }
 
 static bool blocks_now(void *context, const pageblocks_ask *ask, pageblocks_moment *moment) {
     const fuzz_blocks *raw = context;
-    return raw->whole.now(raw->whole.context, ask, moment);
+    return raw->whole.ops->now(raw->whole.context, ask, moment);
 }
 
 static pageblocks_state blocks_read(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
@@ -46,7 +46,7 @@ static pageblocks_state blocks_read(void *context, const pageblocks_ask *ask, co
         answer->bytes = (uint32_t)raw->size;
         return PAGEBLOCKS_READ;
     }
-    pageblocks_state state = raw->whole.read(raw->whole.context, ask, source, answer);
+    pageblocks_state state = raw->whole.ops->read(raw->whole.context, ask, source, answer);
     if (raw->way == FUZZ_EDITED) blocks_edit(raw, answer);
     return state;
 }
@@ -187,6 +187,9 @@ static void fuzz_whole_init(void) {
 
 static fuzz_whole_ctx fuzz_whole_state;
 
+static const pageblocks_asks_ops fuzz_whole_ops = {.now = fuzz_whole_now, .plan = fuzz_whole_plan, .read = fuzz_whole_read};
+static const pageblocks_asks_ops fuzz_blocks_ops = {.now = blocks_now, .plan = blocks_plan, .read = blocks_read};
+
 static void fuzz_whole_run(const uint8_t *data, size_t size) {
     fuzz_whole_ctx *ctx = &fuzz_whole_state;
     core_buf_t lines;
@@ -200,7 +203,7 @@ static void fuzz_whole_run(const uint8_t *data, size_t size) {
                                     .needs = &fuzz_whole_needs, .classes = fuzz_whole_classes, .class_words = fuzz_whole_class_words,
                                     .base_offset_s = 7200};
     pageblocks_ask ask = {.asking = &ctx->asking, .address = core_str_from_cstr("/"), .now_utc = FUZZ_WHOLE_NOW, .wide = 900};
-    pageblocks_asks asks = {.context = ctx, .rules = &ctx->rules, .now = fuzz_whole_now, .plan = fuzz_whole_plan, .read = fuzz_whole_read};
+    pageblocks_asks asks = {.context = ctx, .ops = &fuzz_whole_ops, .rules = &ctx->rules};
     memset(fuzz_whole_lines, 0, sizeof fuzz_whole_lines);
     blocks_require(core_buf_init(&lines, fuzz_whole_lines, sizeof fuzz_whole_lines));
     blocks_require(pageblocks_open(&fuzz_whole_look, fuzz_whole_arena, sizeof fuzz_whole_arena));
@@ -333,7 +336,7 @@ static void fuzz_whole_drawn_run(const uint8_t *data, size_t size) {
                                     .needs = &fuzz_whole_needs, .classes = fuzz_whole_classes, .class_words = fuzz_whole_class_words,
                                     .letters = &fuzz_whole_letters, .drawn = bundle, .base_offset_s = 7200};
     fuzz_whole_ask = (pageblocks_ask){.asking = &ctx->asking, .address = core_str_from_cstr("/"), .now_utc = FUZZ_WHOLE_NOW, .wide = 900};
-    fuzz_whole_asks = (pageblocks_asks){.context = ctx, .rules = &ctx->rules, .now = fuzz_whole_now, .plan = fuzz_whole_plan, .read = fuzz_whole_read};
+    fuzz_whole_asks = (pageblocks_asks){.context = ctx, .ops = &fuzz_whole_ops, .rules = &ctx->rules};
     bool slot_changed = fuzz_whole_drawn_drive(&fuzz_whole_ask, &fuzz_whole_asks);
     fuzz_whole_drawn_check_places(&fuzz_whole_letters, bundle);
     blocks_require(slot_changed == fuzz_whole_drawn_expect(ctx->body, &fuzz_whole_letters, bundle));
@@ -356,7 +359,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     kit->ask.from = kit->ask.address;
     if (raw.way == FUZZ_HOLDS) kit->ask.holds = text;
     if (raw.way == FUZZ_ADDRESS) kit->ask.from = text;
-    kit->asks = (pageblocks_asks){.context = &raw, .rules = &kit->rules, .now = blocks_now, .plan = blocks_plan, .read = blocks_read};
+    kit->asks = (pageblocks_asks){.context = &raw, .ops = &fuzz_blocks_ops, .rules = &kit->rules};
     blocks_require(blocks_kit_run(kit) == PAGEBLOCKS_DONE);
     blocks_require(blocks_kit_sound() && blocks_kit_clean());
     blocks_require(!blocks_kit_says("\"secret\":") && !blocks_kit_says("\"fee\":"));

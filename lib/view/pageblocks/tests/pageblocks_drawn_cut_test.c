@@ -164,11 +164,13 @@ static void pbcut_prepare(size_t prefix_len, const char *sign, size_t sign_len) 
     };
 }
 
+static const pageblocks_asks_ops pbcut_asks_ops = {.now = pbcut_now, .plan = pbcut_plan, .read = pbcut_read};
+
 static bool pbcut_run(size_t prefix_len, const char *sign, size_t sign_len) {
     core_buf_t lines;
     pbcut_prepare(prefix_len, sign, sign_len);
     pageblocks_ask ask = {.asking = &pbcut_one.asking, .address = core_str_from_cstr("/"), .now_utc = PBCUT_NOW, .wide = 900};
-    pageblocks_asks asks = {.context = &pbcut_one, .rules = &pbcut_one.rules, .now = pbcut_now, .plan = pbcut_plan, .read = pbcut_read};
+    pageblocks_asks asks = {.context = &pbcut_one, .ops = &pbcut_asks_ops, .rules = &pbcut_one.rules};
     memset(pbcut_lines, 0, sizeof pbcut_lines);
     if (!core_buf_init(&lines, pbcut_lines, sizeof pbcut_lines)) return false;
     if (!pageblocks_open(&pbcut_look, pbcut_arena, sizeof pbcut_arena)) return false;
@@ -264,7 +266,7 @@ static bool pbcut_run_text(core_str_t body, const screenframe_letters *letters, 
     core_buf_t lines;
     pbcut_prepare_text(body, letters);
     pageblocks_ask ask = {.asking = &pbcut_one.asking, .address = core_str_from_cstr("/"), .now_utc = PBCUT_NOW, .wide = 900};
-    pageblocks_asks asks = {.context = &pbcut_one, .rules = &pbcut_one.rules, .now = pbcut_now, .plan = pbcut_plan, .read = pbcut_read};
+    pageblocks_asks asks = {.context = &pbcut_one, .ops = &pbcut_asks_ops, .rules = &pbcut_one.rules};
     memset(pbcut_lines, 0, sizeof pbcut_lines);
     if (!core_buf_init(&lines, pbcut_lines, sizeof pbcut_lines)) return false;
     if (!pageblocks_open(&pbcut_look, pbcut_arena, sizeof pbcut_arena)) return false;

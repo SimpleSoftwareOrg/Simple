@@ -150,16 +150,20 @@ static evhost_config keyserve_kit_host_config(void) {
     return config;
 }
 
+static const keyserve_asks_ops keyserve_kit_asks_ops = {
+    .owner = keyserve_kit_owner, .known = keyserve_kit_known, .page = keyserve_kit_page};
+
+static const keyserve_events_ops keyserve_kit_events_ops = {
+    .changed = keyserve_kit_write_changed, .page = keyserve_kit_write_page, .valid = keyserve_kit_valid};
+
 keyserve_config keyserve_kit_config(void) {
     keyserve_config config = {.host = &keyserve_kit_host, .listener = &listener, .store = &keyserve_kit_store, .rules = RULES,
                               .rule_count = KEYSERVE_KIT_RULES, .mono = simclock_port(&ticks), .wall = {.ops = &wall_ops},
                               .random = simrng_port(&rng)};
     config.signin = (keyserve_signin){.site = keyserve_kit_site(), .context = NULL, .keys = keyserve_kit_signin};
-    config.asks = (keyserve_asks){.context = &keyserve_kit_book, .owner = keyserve_kit_owner, .known = keyserve_kit_known,
-                                  .page = keyserve_kit_page};
+    config.asks = (keyserve_asks){.context = &keyserve_kit_book, .ops = &keyserve_kit_asks_ops};
     config.events = (keyserve_events){.system = 0, .changed_kind = KEYSERVE_KIT_CHANGED, .page_kind = KEYSERVE_KIT_PAGE,
-                                      .changed = keyserve_kit_write_changed, .page = keyserve_kit_write_page,
-                                      .valid = keyserve_kit_valid};
+                                      .ops = &keyserve_kit_events_ops};
     config.sink = (keyserve_sink){.context = NULL, .say = keyserve_kit_say};
     config.page = (keyserve_text){.bytes = PAGE, .len = sizeof PAGE - 1u};
     config.script = (keyserve_text){.bytes = SCRIPT, .len = sizeof SCRIPT - 1u};

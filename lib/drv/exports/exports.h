@@ -22,9 +22,13 @@ typedef struct exports_text {
     uint32_t len;
 } exports_text;
 
+typedef struct exports_source_ops {
+    uint8_t (*make)(const void *context, const exports_ask *ask, exports_text *text);
+} exports_source_ops;
+
 typedef struct exports_source {
     const void *context;
-    uint8_t (*make)(const void *context, const exports_ask *ask, exports_text *text);
+    const exports_source_ops *ops;
 } exports_source;
 
 typedef struct exports_kinds {

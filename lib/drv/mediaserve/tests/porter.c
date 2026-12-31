@@ -126,9 +126,11 @@ static uint32_t fate_of(const void *context, const unsigned char *hash) {
     return memcmp(porter_erased.hash, hash, UPLOAD_HASH_BYTES) == 0 ? MSERVE_FATE_ERASED : MSERVE_FATE_UNKNOWN;
 }
 
+static const mserve_keys_ops porter_keys_ops = {.keys = keys_of};
+
 mserve_config porter_config(void) {
     mserve_config config = {.host = &porter_host, .listener = &listener, .mono = simclock_port(&ticks), .wall = {.ops = &wall_ops},
-                            .keys = keys_of, .media = &mediakit_store, .exports = &exports};
+                            .keys_ops = &porter_keys_ops, .media = &mediakit_store, .exports = &exports};
     config.site = *mediakit_site();
     config.kinds = (mserve_kinds){.system = 0, .asked_kind = KIND_ASKED, .sent_kind = KIND_SENT, .answer_kind = KIND_ANSWER,
                                   .serve_kind = KIND_SERVE, .revoked_kind = KIND_REVOKED,

@@ -45,9 +45,11 @@ static uint8_t make(const void *context, const exports_ask *ask, exports_text *t
     return desk_outcome;
 }
 
+static const exports_source_ops desk_source_ops = {.make = make};
+
 exports_source desk_source(void) {
     static const uint32_t lost_case = DESK_LOST_CASE;
-    return (exports_source){.context = &lost_case, .make = make};
+    return (exports_source){.context = &lost_case, .ops = &desk_source_ops};
 }
 
 static void digest(const unsigned char *bytes, size_t len, uint8_t *hash) {

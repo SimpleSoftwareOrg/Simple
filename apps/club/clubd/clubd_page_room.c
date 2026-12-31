@@ -115,17 +115,17 @@ bool clubd_page_room_check(void *room, char *problem, uint32_t capacity) {
     return fits;
 }
 
+static const pageserve_asks_ops room_blocks_asks_ops = {.person = clubd_blocks_person, .begin = clubd_blocks_begin, .step = clubd_blocks_step,
+    .drop = clubd_blocks_drop, .page_name = clubd_blocks_name, .slowest_read = clubd_blocks_slowest, .turn_to = clubd_blocks_turn_to};
+static const pageserve_presses_ops room_presses_ops = {.begin = room_press_begin, .step = room_press_step, .drop = room_press_drop};
+static const pageserve_asks_ops room_first_asks_ops = {.person = room_first_person, .begin = room_first_begin, .step = room_first_step,
+    .drop = room_first_drop, .page_name = room_first_name, .slowest_read = room_first_slowest};
+
 const root_club_page clubd_room_blocks_page = {
-    .asks = {.person = clubd_blocks_person, .begin = clubd_blocks_begin, .step = clubd_blocks_step, .drop = clubd_blocks_drop,
-             .page_name = clubd_blocks_name, .slowest_read = clubd_blocks_slowest, .turn_to = clubd_blocks_turn_to,
-             .marks = true, .places = PAGESERVE_CONNECTIONS},
-    .told = room_blocks_told,
-    .owned = clubd_blocks_owned,
-    .need_of = clubd_page_need_of,
-    .read_off = clubd_switch_off,
-    .off_note = clubd_switch_off_note,
-    .read_press = clubd_switch_press,
-    .presses = {.begin = room_press_begin, .step = room_press_step, .drop = room_press_drop},
+    .asks = {.ops = &room_blocks_asks_ops, .marks = true, .places = PAGESERVE_CONNECTIONS},
+    .told = room_blocks_told, .owned = clubd_blocks_owned, .need_of = clubd_page_need_of,
+    .read_off = clubd_switch_off, .off_note = clubd_switch_off_note, .read_press = clubd_switch_press,
+    .presses = {.ops = &room_presses_ops},
     .shell = {.bytes = clubd_club_page, .len = CLUBD_CLUB_SHELL_BYTES},
     .files = clubd_blocks_files,
     .file_count = CLUBD_BLOCKS_FILES,
@@ -138,8 +138,7 @@ const root_club_page clubd_room_blocks_page = {
 };
 
 const root_club_page clubd_room_page = {
-    .asks = {.person = room_first_person, .begin = room_first_begin, .step = room_first_step,
-             .drop = room_first_drop, .page_name = room_first_name, .slowest_read = room_first_slowest},
+    .asks = {.ops = &room_first_asks_ops},
     .told = room_first_told,
     .owned = room_first_owned,
     .need_of = clubd_page_need_of,

@@ -110,13 +110,17 @@ static bool desk_app_base_ports_ok(const desk_app_config *cfg) {
     return cfg->lock.ops->acquire != NULL && cfg->lock.ops->release != NULL;
 }
 
+static bool desk_app_transport_ok(const https_transport *transport) {
+    return transport->ops != NULL && transport->ops->exchange != NULL;
+}
+
 static bool desk_app_ports_ok(const desk_app_config *cfg) {
     if (!desk_app_base_ports_ok(cfg) || cfg->mono.ops == NULL || cfg->wall.ops == NULL) {
         return false;
     }
     if (cfg->mono.ops->now_ms == NULL || cfg->wall.ops->now_utc == NULL) return false;
     if (cfg->random.ops == NULL || cfg->random.ops->fill == NULL) return false;
-    return cfg->qmp.ops != NULL && cfg->console_stat.ops != NULL && cfg->transport.exchange != NULL;
+    return cfg->qmp.ops != NULL && cfg->console_stat.ops != NULL && desk_app_transport_ok(&cfg->transport);
 }
 
 static bool desk_app_secrets_names_ok(const desk_app_config *cfg) {

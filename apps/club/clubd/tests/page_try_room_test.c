@@ -57,21 +57,21 @@ static bool try_begin(const pageserve_asks *asks, uint32_t person, const char *a
                                .now_utc = hostsim_wall_ms(&clubd_kit_sim) / 1000};
     memset(seat->lines, 0, sizeof seat->lines);
     seat->step = PAGESERVE_MORE;
-    if (asks->turn_to != NULL) asks->turn_to(asks->context, person);
-    return core_buf_init(&seat->out, seat->lines, sizeof seat->lines - 1u) && asks->begin(asks->context, &ask);
+    if (asks->ops->turn_to != NULL) asks->ops->turn_to(asks->context, person);
+    return core_buf_init(&seat->out, seat->lines, sizeof seat->lines - 1u) && asks->ops->begin(asks->context, &ask);
 }
 
 static void try_step(const pageserve_asks *asks, uint32_t person) {
     try_seat *seat = &try_seats[person];
     if (seat->step != PAGESERVE_MORE) return;
-    if (asks->turn_to != NULL) asks->turn_to(asks->context, person);
-    seat->step = asks->step(asks->context, &seat->out);
+    if (asks->ops->turn_to != NULL) asks->ops->turn_to(asks->context, person);
+    seat->step = asks->ops->step(asks->context, &seat->out);
 }
 
 static bool try_whole(const pageserve_asks *asks, uint32_t person, const char *address) {
     if (!try_begin(asks, person, address)) return false;
     for (uint32_t count = 0; count < TRY_STEPS; count++) try_step(asks, person);
-    if (try_seats[person].step != PAGESERVE_DONE) asks->drop(asks->context);
+    if (try_seats[person].step != PAGESERVE_DONE) asks->ops->drop(asks->context);
     return try_seats[person].step == PAGESERVE_DONE;
 }
 

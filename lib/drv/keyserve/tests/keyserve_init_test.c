@@ -54,6 +54,52 @@ static void keyserve_no_page_without_a_random_run(ctest_t *test) {
     CHECK_EQ_U64(test, keyserve_spare.starts, 0);
 }
 
+static uint32_t init_known(const void *context, uint32_t number) {
+    (void)context;
+    (void)number;
+    return 0;
+}
+
+static core_str_t init_page(const void *context) {
+    (void)context;
+    return (core_str_t){NULL, 0};
+}
+
+static uint32_t init_changed(const keyserve_news *news, unsigned char *bytes, uint32_t capacity) {
+    (void)news;
+    (void)bytes;
+    (void)capacity;
+    return 0;
+}
+
+static uint32_t init_page_event(core_str_t address, unsigned char *bytes, uint32_t capacity) {
+    (void)address;
+    (void)bytes;
+    (void)capacity;
+    return 0;
+}
+
+static bool init_valid(uint16_t kind, const unsigned char *bytes, uint32_t len) {
+    (void)kind;
+    (void)bytes;
+    (void)len;
+    return false;
+}
+
+static const keyserve_asks_ops init_no_owner = {.known = init_known, .page = init_page};
+static const keyserve_events_ops init_no_changed = {.page = init_page_event, .valid = init_valid};
+static const keyserve_events_ops init_no_valid = {.changed = init_changed, .page = init_page_event};
+
+static void keyserve_check_missing_events(ctest_t *test) {
+    keyserve_setup = keyserve_kit_config();
+    keyserve_setup.events.ops = NULL;
+    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
+    keyserve_setup.events.ops = &init_no_changed;
+    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
+    keyserve_setup.events.ops = &init_no_valid;
+    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
+}
+
 static void keyserve_a_missing_part_does_not_start(ctest_t *test) {
     keyserve_setup = keyserve_kit_config();
     keyserve_setup.host = NULL;
@@ -65,17 +111,14 @@ static void keyserve_a_missing_part_does_not_start(ctest_t *test) {
     keyserve_setup.wall.ops = NULL;
     CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
     keyserve_setup = keyserve_kit_config();
-    keyserve_setup.asks.owner = NULL;
+    keyserve_setup.asks.ops = NULL;
+    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
+    keyserve_setup.asks.ops = &init_no_owner;
     CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
     keyserve_setup = keyserve_kit_config();
     keyserve_setup.signin.keys = NULL;
     CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
-    keyserve_setup = keyserve_kit_config();
-    keyserve_setup.events.changed = NULL;
-    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
-    keyserve_setup = keyserve_kit_config();
-    keyserve_setup.events.valid = NULL;
-    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
+    keyserve_check_missing_events(test);
 }
 
 static void keyserve_a_wrong_part_does_not_start(ctest_t *test) {

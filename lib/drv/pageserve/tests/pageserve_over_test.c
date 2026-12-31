@@ -141,12 +141,14 @@ static void over_press_drop(void *context, const pageserve_press_handle *handle)
     (void)handle;
 }
 
+static const pageserve_presses_ops over_press_ops = {
+    .begin = over_press_begin, .step = over_press_step, .drop = over_press_drop};
+
 static void over_press_enable(uint32_t needed) {
     over_press_begins = 0;
     over_press_steps = 0;
     over_press_needed = needed;
-    pageserve_kit_driver.config.presses = (pageserve_presses){.context = &over_press_begins, .begin = over_press_begin,
-                                                              .step = over_press_step, .drop = over_press_drop};
+    pageserve_kit_driver.config.presses = (pageserve_presses){.context = &over_press_begins, .ops = &over_press_ops};
 }
 
 static size_t over_build_press(void) {

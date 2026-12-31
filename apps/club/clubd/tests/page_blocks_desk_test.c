@@ -40,8 +40,8 @@ static bool desk_begin(uint32_t place, const desk_look *look) {
                          .now_utc = hostsim_wall_ms(&clubd_kit_sim) / 1000};
     memset(desk_bytes[place], 0, sizeof desk_bytes[place]);
     desk_steps[place] = PAGESERVE_MORE;
-    desk_asks()->turn_to(desk_asks()->context, place);
-    return core_buf_init(&desk_lines[place], desk_bytes[place], sizeof desk_bytes[place] - 1u) && desk_asks()->begin(desk_asks()->context, &ask);
+    desk_asks()->ops->turn_to(desk_asks()->context, place);
+    return core_buf_init(&desk_lines[place], desk_bytes[place], sizeof desk_bytes[place] - 1u) && desk_asks()->ops->begin(desk_asks()->context, &ask);
 }
 
 static bool desk_begin_viewer(const char *address) {
@@ -49,14 +49,14 @@ static bool desk_begin_viewer(const char *address) {
                          .now_utc = hostsim_wall_ms(&clubd_kit_sim) / 1000};
     memset(desk_bytes[4], 0, sizeof desk_bytes[4]);
     desk_steps[4] = PAGESERVE_MORE;
-    desk_asks()->turn_to(desk_asks()->context, 4);
-    return core_buf_init(&desk_lines[4], desk_bytes[4], sizeof desk_bytes[4] - 1u) && desk_asks()->begin(desk_asks()->context, &ask);
+    desk_asks()->ops->turn_to(desk_asks()->context, 4);
+    return core_buf_init(&desk_lines[4], desk_bytes[4], sizeof desk_bytes[4] - 1u) && desk_asks()->ops->begin(desk_asks()->context, &ask);
 }
 
 static pageserve_step desk_step(uint32_t place) {
     if (desk_steps[place] != PAGESERVE_MORE && desk_steps[place] != PAGESERVE_WAITS) return desk_steps[place];
-    desk_asks()->turn_to(desk_asks()->context, place);
-    desk_steps[place] = desk_asks()->step(desk_asks()->context, &desk_lines[place]);
+    desk_asks()->ops->turn_to(desk_asks()->context, place);
+    desk_steps[place] = desk_asks()->ops->step(desk_asks()->context, &desk_lines[place]);
     return desk_steps[place];
 }
 
@@ -99,9 +99,9 @@ static void t_a_second_reader_of_the_first_page_waits_for_the_first(ctest_t *tes
 static void t_a_look_that_is_dropped_makes_room(ctest_t *test) {
     CHECK(test, desk_club() && desk_begin(3, &DESK_LOOKS[2]) && desk_begin(5, &DESK_LOOKS[4]));
     CHECK_EQ_U64(test, desk_step(3), PAGESERVE_MORE);
-    desk_asks()->turn_to(desk_asks()->context, 3);
-    desk_asks()->drop(desk_asks()->context);
-    CHECK_EQ_U64(test, desk_asks()->step(desk_asks()->context, &desk_lines[3]), PAGESERVE_FAILED);
+    desk_asks()->ops->turn_to(desk_asks()->context, 3);
+    desk_asks()->ops->drop(desk_asks()->context);
+    CHECK_EQ_U64(test, desk_asks()->ops->step(desk_asks()->context, &desk_lines[3]), PAGESERVE_FAILED);
     CHECK_EQ_U64(test, desk_finish(5), PAGESERVE_DONE);
     CHECK(test, desk_begin(3, &DESK_LOOKS[1]));
     CHECK_EQ_U64(test, desk_finish(3), PAGESERVE_DONE);

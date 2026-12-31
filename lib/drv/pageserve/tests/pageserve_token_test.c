@@ -177,10 +177,12 @@ static void token_press_drop(void *context, const pageserve_press_handle *handle
     (void)handle;
 }
 
+static const pageserve_presses_ops token_press_ops = {
+    .begin = token_press_begin, .step = token_press_step, .drop = token_press_drop};
+
 static void token_press_enable(void) {
     token_press_begins = 0;
-    pageserve_kit_driver.config.presses = (pageserve_presses){.context = &token_press_begins, .begin = token_press_begin,
-                                                              .step = token_press_step, .drop = token_press_drop};
+    pageserve_kit_driver.config.presses = (pageserve_presses){.context = &token_press_begins, .ops = &token_press_ops};
 }
 
 static const signin_store *token_no_keys(void *context) {

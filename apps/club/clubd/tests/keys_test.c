@@ -35,7 +35,7 @@ static void t_every_action_becomes_an_event_the_catalog_takes(ctest_t *test) {
     for (uint32_t index = 0; index < 5; index++) {
         keyserve_news news = news_of(actions[index]);
         channels_key_changed event;
-        CHECK_EQ_U64(test, clubd_key_page.events.changed(&news, room, sizeof room), 32);
+        CHECK_EQ_U64(test, clubd_key_page.events.ops->changed(&news, room, sizeof room), 32);
         memcpy(&event, room, sizeof event);
         CHECK_EQ_U64(test, event.action, numbers[index]);
         CHECK_EQ_U64(test, event.key, 1);
@@ -43,12 +43,12 @@ static void t_every_action_becomes_an_event_the_catalog_takes(ctest_t *test) {
         CHECK_EQ_U64(test, event.person, news.person);
         CHECK_EQ_I64(test, event.at_utc, 1800000000);
         CHECK(test, memcmp(event.fingerprint, news.fingerprint, 8) == 0);
-        CHECK(test, clubd_key_page.events.valid(KEYS_CHANGED, room, 32));
+        CHECK(test, clubd_key_page.events.ops->valid(KEYS_CHANGED, room, 32));
     }
 }
 
 static void refused(ctest_t *test, const keyserve_news *news) {
-    CHECK_EQ_U64(test, clubd_key_page.events.changed(news, room, sizeof room), 0);
+    CHECK_EQ_U64(test, clubd_key_page.events.ops->changed(news, room, sizeof room), 0);
 }
 
 static void t_an_event_that_breaks_a_rule_is_not_written(ctest_t *test) {
@@ -65,7 +65,7 @@ static void t_an_event_that_breaks_a_rule_is_not_written(ctest_t *test) {
     news.action = (keyserve_action)7;
     refused(test, &news);
     news = news_of(KEYSERVE_ACTION_SET);
-    CHECK_EQ_U64(test, clubd_key_page.events.changed(&news, room, 31), 0);
+    CHECK_EQ_U64(test, clubd_key_page.events.ops->changed(&news, room, 31), 0);
 }
 
 static void t_a_key_number_fits_the_event_or_is_refused(ctest_t *test) {
@@ -79,7 +79,7 @@ static void t_a_key_number_fits_the_event_or_is_refused(ctest_t *test) {
     news.number = 257;
     refused(test, &news);
     news.number = 32;
-    CHECK_EQ_U64(test, clubd_key_page.events.changed(&news, room, sizeof room), 32);
+    CHECK_EQ_U64(test, clubd_key_page.events.ops->changed(&news, room, sizeof room), 32);
     rules = clubd_key_page.rules(&count);
     CHECK_EQ_U64(test, count, 3);
     for (size_t index = 0; index < count; index++) {
@@ -90,31 +90,31 @@ static void t_a_key_number_fits_the_event_or_is_refused(ctest_t *test) {
 static void t_an_address_becomes_an_event_and_so_does_none(ctest_t *test) {
     static const char address[] = "https://keys.example.org/keys";
     static char longest[258];
-    CHECK_EQ_U64(test, clubd_key_page.events.page(core_str_from_cstr(address), room, sizeof room), 8 + sizeof address - 1u);
-    CHECK(test, clubd_key_page.events.valid(KEYS_PAGE_KIND, room, 8 + sizeof address - 1u));
+    CHECK_EQ_U64(test, clubd_key_page.events.ops->page(core_str_from_cstr(address), room, sizeof room), 8 + sizeof address - 1u);
+    CHECK(test, clubd_key_page.events.ops->valid(KEYS_PAGE_KIND, room, 8 + sizeof address - 1u));
     CHECK(test, memcmp(room + 8, address, sizeof address - 1u) == 0);
-    CHECK_EQ_U64(test, clubd_key_page.events.page(core_str_from_cstr(""), room, sizeof room), 8);
-    CHECK(test, clubd_key_page.events.valid(KEYS_PAGE_KIND, room, 8));
+    CHECK_EQ_U64(test, clubd_key_page.events.ops->page(core_str_from_cstr(""), room, sizeof room), 8);
+    CHECK(test, clubd_key_page.events.ops->valid(KEYS_PAGE_KIND, room, 8));
     memset(longest, 'a', 257);
-    CHECK_EQ_U64(test, clubd_key_page.events.page(core_str_from_cstr(longest), room, sizeof room), 0);
+    CHECK_EQ_U64(test, clubd_key_page.events.ops->page(core_str_from_cstr(longest), room, sizeof room), 0);
     longest[256] = '\0';
-    CHECK_EQ_U64(test, clubd_key_page.events.page(core_str_from_cstr(longest), room, sizeof room), 264);
-    CHECK(test, clubd_key_page.events.valid(KEYS_PAGE_KIND, room, 264));
-    CHECK_EQ_U64(test, clubd_key_page.events.page(core_str_from_cstr("a b"), room, sizeof room), 0);
-    CHECK_EQ_U64(test, clubd_key_page.events.page(core_str_from_cstr(address), room, 8), 0);
+    CHECK_EQ_U64(test, clubd_key_page.events.ops->page(core_str_from_cstr(longest), room, sizeof room), 264);
+    CHECK(test, clubd_key_page.events.ops->valid(KEYS_PAGE_KIND, room, 264));
+    CHECK_EQ_U64(test, clubd_key_page.events.ops->page(core_str_from_cstr("a b"), room, sizeof room), 0);
+    CHECK_EQ_U64(test, clubd_key_page.events.ops->page(core_str_from_cstr(address), room, 8), 0);
 }
 
 static void t_bytes_the_catalog_refuses_are_not_valid(ctest_t *test) {
     keyserve_news news = news_of(KEYSERVE_ACTION_SET);
-    CHECK_EQ_U64(test, clubd_key_page.events.changed(&news, room, sizeof room), 32);
-    CHECK(test, !clubd_key_page.events.valid(KEYS_CHANGED, room, 31));
-    CHECK(test, !clubd_key_page.events.valid(KEYS_PAGE_KIND, room, 32));
-    CHECK(test, !clubd_key_page.events.valid(0, room, 32));
+    CHECK_EQ_U64(test, clubd_key_page.events.ops->changed(&news, room, sizeof room), 32);
+    CHECK(test, !clubd_key_page.events.ops->valid(KEYS_CHANGED, room, 31));
+    CHECK(test, !clubd_key_page.events.ops->valid(KEYS_PAGE_KIND, room, 32));
+    CHECK(test, !clubd_key_page.events.ops->valid(0, room, 32));
     room[24] = 33;
-    CHECK(test, !clubd_key_page.events.valid(KEYS_CHANGED, room, 32));
+    CHECK(test, !clubd_key_page.events.ops->valid(KEYS_CHANGED, room, 32));
     room[24] = 1;
     room[31] = 1;
-    CHECK(test, !clubd_key_page.events.valid(KEYS_CHANGED, room, 32));
+    CHECK(test, !clubd_key_page.events.ops->valid(KEYS_CHANGED, room, 32));
 }
 
 static void t_the_three_page_files_are_served_whole(ctest_t *test) {
