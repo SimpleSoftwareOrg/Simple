@@ -8,7 +8,10 @@ c_library(
     name = "trialkit",
     srcs = ["tests/trialkit.c"],
     headers = ["tests/trialkit.h"],
-    deps = ["//apps/factory/starter:app"],
+    deps = [
+        "//apps/factory/starter:app",
+        "//tools/testtime:until",
+    ],
 )
 
 c_test(

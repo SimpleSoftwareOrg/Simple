@@ -6,6 +6,7 @@
 #include "lib/sim/testfit/testfit.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 #include "systems/trade/mix/mix_attend/mix_attend.h"
+#include "systems/trade/mix/mix_free/mix_free.h"
 #include "systems/trade/mix/mix_scheme/mix_scheme.h"
 #include "systems/trade/mix/mix_views/tests/mix_views_bench.h"
 
@@ -20,6 +21,7 @@ static uint32_t stage_asked;
 static const mix_sales_book *stage_book;
 static mix_attend_book stage_entries;
 static mix_scheme_book stage_schemes;
+static mix_free_book stage_free;
 static costs_book stage_costs;
 static money_venue_venue stage_venue;
 
@@ -122,6 +124,7 @@ static const void *stage_sold_state(const char *name, size_t bytes) {
     if (strcmp(name, "mix.book") == 0 && bytes == sizeof(mix_sales_book)) return stage_book;
     if (strcmp(name, "mix.entries") == 0 && bytes == sizeof(mix_attend_book)) return &stage_entries;
     if (strcmp(name, "mix.schemes") == 0 && bytes == sizeof(mix_scheme_book)) return &stage_schemes;
+    if (strcmp(name, "mix.free") == 0 && bytes == sizeof(mix_free_book)) return &stage_free;
     return NULL;
 }
 

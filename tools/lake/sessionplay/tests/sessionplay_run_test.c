@@ -1,11 +1,10 @@
 #include <string.h>
-#include <time.h>
 
 #include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
 #include "tools/lake/sessionplay/sessionplay.h"
 
-enum { OUT_CAP = 8192, LIMIT_S = 20 };
+enum { OUT_CAP = 8192, STEPS_PER_JOB = 12 };
 
 static const char *const PROFILES_HEAD =
     "account\twindow_s\tleft_ppm\tfresh_ppm\thour_ppm\tkind\trest_ms\trest_cpu_milli\trest_memory_kib\trest_space_kib\t"
@@ -253,28 +252,35 @@ static void t_a_run_longer_than_a_window_still_ends(ctest_t *test) {
     CHECK(test, g_first.rows[0].slower_percent > SESSIONPLAY_SLOWER_MAX_PERCENT);
 }
 
+static uint64_t total_jobs(const sessionplay_summary *summary, uint32_t per_session) {
+    uint64_t total = 0;
+    for (uint32_t index = 0; index < SESSIONPLAY_LEVELS; index++) {
+        total += (uint64_t)summary->rows[index].sessions * summary->rows[index].waves * per_session;
+    }
+    return total;
+}
+
 static void t_a_full_farm_ends_within_the_time_limit(ctest_t *test) {
     const char *farm =
         "first\t16000\t1000\t67108864\t1048576000\t\t\t0\n"
         "other\t16000\t1000\t67108864\t1048576000\t\t\t0\n";
-    clock_t begun = clock();
     run_rows(test, farm,
              "one\t18000\t1000000\t1000000\t10000\t0\t1800000\t200\t2097152\t1048576\t6291456\t6291456\t4\t60000\t6\t"
              "120000\t8000\t12582912\t1048576\n");
     CHECK(test, g_first.rows[5].slower_percent > 100);
     CHECK(test, g_first.rows[5].waves > 1);
+    CHECK(test, g_work.sim_steps <= total_jobs(&g_first, 7) * STEPS_PER_JOB);
     run_rows(test, farm,
              "one\t18000\t1000000\t1000000\t10000\t0\t300000\t200\t1048576\t1048576\t4194304\t4194304\t4\t10000\t4\t"
              "30000\t8000\t8388608\t1048576\n");
     CHECK(test, g_first.rows[5].slower_percent > 100);
     CHECK_EQ_U64(test, g_first.rows[5].not_ended, 0);
-    CHECK(test, (uint64_t)(clock() - begun) < (uint64_t)LIMIT_S * (uint64_t)CLOCKS_PER_SEC);
+    CHECK(test, g_work.sim_steps <= total_jobs(&g_first, 5) * STEPS_PER_JOB);
 }
 
 static void t_tight_accounts_on_a_fast_machine_end_within_the_time_limit(ctest_t *test) {
     static char rows[OUT_CAP];
     core_buf_t buf;
-    clock_t begun = clock();
     (void)core_buf_init(&buf, rows, sizeof rows);
     for (uint32_t index = 0; index < 25; index++) {
         core_buf_put_u64(&buf, index);
@@ -284,7 +290,7 @@ static void t_tight_accounts_on_a_fast_machine_end_within_the_time_limit(ctest_t
     run_rows(test, "fast\t64000\t2000\t1000000000\t1000000000\t\t\t0\n", core_buf_cstr(&buf));
     CHECK_EQ_U64(test, g_first.rows[5].first_full, PLACESIM_DIM_ACCOUNT);
     CHECK_EQ_U64(test, g_first.rows[5].not_ended, 0);
-    CHECK(test, (uint64_t)(clock() - begun) < (uint64_t)LIMIT_S * (uint64_t)CLOCKS_PER_SEC);
+    CHECK(test, g_work.sim_steps <= total_jobs(&g_first, 17) * STEPS_PER_JOB);
 }
 
 static void t_the_account_goes_on_from_wave_to_wave(ctest_t *test) {

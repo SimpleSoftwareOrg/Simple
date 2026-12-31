@@ -1,7 +1,6 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
 
 #include "ctest/ctest.h"
 #include "lib/io/rs256/rs256.h"
@@ -106,23 +105,17 @@ static void t_an_unaligned_work_buffer_loses_only_its_skew(ctest_t *t) {
     }
 }
 
-static double milliseconds_per_call(ctest_t *t, vec_key_id_t id) {
+static void verify_many(ctest_t *t, vec_key_id_t id) {
     const vec_sig_t *vec = jws_by(id);
-    struct timespec start;
-    struct timespec end;
     size_t call;
-    CHECK_EQ_I64(t, timespec_get(&start, TIME_UTC), TIME_UTC);
     for (call = 0; call < TIMED_CALLS; call++) {
         CHECK_EQ_I64(t, fixture_verify_vec(vec), RS256_OK);
     }
-    CHECK_EQ_I64(t, timespec_get(&end, TIME_UTC), TIME_UTC);
-    return ((double)(end.tv_sec - start.tv_sec) * 1e3 + (double)(end.tv_nsec - start.tv_nsec) / 1e6) / (double)TIMED_CALLS;
 }
 
 static void t_two_hundred_calls_per_key_size_verify(ctest_t *t) {
-    double ms_2048 = milliseconds_per_call(t, VEC_KEY_2048);
-    double ms_4096 = milliseconds_per_call(t, VEC_KEY_4096);
-    fprintf(stderr, "verify time: 2048 %.4f ms, 4096 %.4f ms per call\n", ms_2048, ms_4096);
+    verify_many(t, VEC_KEY_2048);
+    verify_many(t, VEC_KEY_4096);
 }
 
 CTEST_SUITE("rs256_work",

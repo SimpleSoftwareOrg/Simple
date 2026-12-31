@@ -8,11 +8,14 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-enum { SCRIPTBOX_PATH = 512, SCRIPTBOX_NAME = 64, SCRIPTBOX_OWNER = 0700, SCRIPTBOX_WORDS = 6, SCRIPTBOX_NO_SHELL = 127 };
+#include "tools/testtime/until.h"
+
+enum { SCRIPTBOX_PATH = 512, SCRIPTBOX_ENV = 544, SCRIPTBOX_NAME = 64, SCRIPTBOX_OWNER = 0700, SCRIPTBOX_WORDS = 7, SCRIPTBOX_NO_SHELL = 127 };
 
 static char scriptbox_top[SCRIPTBOX_PATH];
 static char scriptbox_path[SCRIPTBOX_PATH];
 static char scriptbox_setting[SCRIPTBOX_PATH];
+static char scriptbox_until[SCRIPTBOX_ENV];
 static char scriptbox_part[SCRIPTBOX_NAME];
 
 static bool scriptbox_name(const char *name) {
@@ -32,14 +35,18 @@ static bool scriptbox_begin(void) {
     int size = snprintf(scriptbox_top, sizeof scriptbox_top, "%s/scriptbox_%ld", base != NULL && base[0] == '/' ? base : "/tmp", (long)getpid());
     if (size <= 0 || size >= SCRIPTBOX_PATH || mkdir(scriptbox_top, SCRIPTBOX_OWNER) != 0) return false;
     size = snprintf(scriptbox_setting, sizeof scriptbox_setting, "TMPDIR=%s", scriptbox_top);
-    return size > 0 && size < SCRIPTBOX_PATH;
+    if (size <= 0 || size >= SCRIPTBOX_PATH) return false;
+    size = snprintf(scriptbox_until, sizeof scriptbox_until, "TESTTIME_UNTIL=%s/until.sh", scriptbox_top);
+    return size > 0 && size < SCRIPTBOX_ENV;
 }
 
 static bool scriptbox_lay(const scriptbox *box) {
+    const scriptbox_file helper = {"until.sh", testtime_until_script, testtime_until_script_len};
     if (!scriptbox_begin()) return false;
     for (size_t index = 0; index < box->folder_count; index++) {
         if (!scriptbox_name(box->folders[index]) || mkdir(scriptbox_path, SCRIPTBOX_OWNER) != 0) return false;
     }
+    if (!scriptbox_lay_file(&helper)) return false;
     for (size_t index = 0; index < box->file_count; index++) {
         if (!scriptbox_lay_file(&box->files[index])) return false;
     }
@@ -49,7 +56,7 @@ static bool scriptbox_lay(const scriptbox *box) {
 static scriptbox_end scriptbox_start(const char *part) {
     char with[] = "env";
     char shell[] = "bash";
-    char *words[SCRIPTBOX_WORDS] = {with, scriptbox_setting, shell, scriptbox_path, scriptbox_part, NULL};
+    char *words[SCRIPTBOX_WORDS] = {with, scriptbox_setting, scriptbox_until, shell, scriptbox_path, scriptbox_part, NULL};
     int status = -1;
     pid_t process;
     if (strlen(part) >= sizeof scriptbox_part) return SCRIPTBOX_NOT_RUN;
@@ -66,6 +73,7 @@ static scriptbox_end scriptbox_start(const char *part) {
 static bool scriptbox_drop(const scriptbox *box) {
     bool gone = true;
     for (size_t index = 0; index < box->file_count; index++) gone = scriptbox_name(box->files[index].name) && unlink(scriptbox_path) == 0 && gone;
+    gone = scriptbox_name("until.sh") && unlink(scriptbox_path) == 0 && gone;
     for (size_t index = box->folder_count; index > 0; index--) gone = scriptbox_name(box->folders[index - 1u]) && rmdir(scriptbox_path) == 0 && gone;
     return rmdir(scriptbox_top) == 0 && gone;
 }

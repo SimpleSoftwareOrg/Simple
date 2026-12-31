@@ -4,6 +4,7 @@
 set -euo pipefail
 export LC_ALL=C
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export TESTTIME_UNTIL="$here/../../tools/testtime/until.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 n=0 bad=0
@@ -12,7 +13,7 @@ fail() { n=$((n + 1)); bad=1; printf 'fuzz-passed-test: %s\n' "$1"; }
 is() { if [ "$2" = "$3" ]; then ok; else fail "$1: got '$3', want '$2'"; fi; }
 ne() { if [ "$2" != "$3" ]; then ok; else fail "$1: values stayed equal ('$2')"; fi; }
 
-now="$(date -u +%s)"
+now=1767225600
 old_stamp=$((now - 15 * 86400))
 fresh_stamp=$((now - 2 * 86400))
 future_stamp=$((now + 2 * 86400))
@@ -149,6 +150,16 @@ esac
 GH
 chmod +x "$work/bin/gh" "$work/bin/timeout" "$work/bin/unzip"
 cp "$work/bin/gh" "$work/bin/gh-art"
+real_date="$(command -v date)"
+cat > "$work/bin/date" << DT
+#!/usr/bin/env bash
+if [ "\$*" = "-u +%s" ]; then
+  echo "$now"
+  exit 0
+fi
+exec "$real_date" "\$@"
+DT
+chmod +x "$work/bin/date"
 export PATH="$work/bin:$PATH" GITHUB_REPOSITORY=o/r HUB="$work/hub" TO_LOG="$work/to.log"
 : > "$TO_LOG"
 zip_list() { python3 -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w").writestr("fuzz-passed.tsv", open(sys.argv[2]).read())' "$work/hub/$1" "$2"; }
@@ -280,7 +291,8 @@ open(p, "w").write(s)
 } | jq -s '{artifacts: .}' > "$work/hub/artifacts"
 cat > "$work/bin/gh-slow" << 'GH'
 #!/usr/bin/env bash
-sleep 5
+. "$TESTTIME_UNTIL"
+testtime_hang
 touch "$HUB/gh-finished"
 jq -r "$4" "$HUB/artifacts"
 GH

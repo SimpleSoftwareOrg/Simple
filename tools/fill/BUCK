@@ -57,6 +57,7 @@ c_library(
         "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/editorial/week_batch:week_batch",
         "//systems/posting/shared/posting_content:posting_content",
+        "//systems/trade/mix/mix_free:mix_free",
         "//systems/trade/mix/mix_sales:mix_sales",
         "//systems/trade/mix/mix_scheme:mix_scheme",
         "//systems/trade/mix/mix_sold:mix_sold",

@@ -17,6 +17,7 @@ static void mix_attend_entries_thunk_entries_set(void *state, const ev_head *hea
 
 static const ev_emit mix_attend_call_asked_emits[] = {
     {.kind = MIX_ENTRIES_SET, .most = 1, .entry = &mix_entries_set_entry},
+    {.kind = MIX_FREE_SET, .most = 1, .entry = &mix_free_set_entry},
     {.kind = MIX_CALL_REPLY, .most = 1, .entry = &call_reply_entry},
 };
 
@@ -40,6 +41,7 @@ static const ev_read mix_attend_reads[] = {
     {.selector = "mix.entries", .bytes = sizeof(mix_attend_book)},
     {.selector = "mix.book", .bytes = sizeof(mix_sales_book)},
     {.selector = "mix.schemes", .bytes = sizeof(mix_scheme_book)},
+    {.selector = "mix.free", .bytes = sizeof(mix_free_book)},
 };
 
 const ev_module mix_attend_module = {
@@ -67,12 +69,24 @@ const mix_scheme_book *mix_attend_read_schemes(const ev_view *view) {
     return ev_view_state(view, row, sizeof(mix_scheme_book));
 }
 
+const mix_free_book *mix_attend_read_free(const ev_view *view) {
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(mix_free_book));
+}
+
 bool mix_attend_emit_entries_set(ev_out *out, const mix_entries_set *event) {
     unsigned char *payload = ev_reserve(out, MIX_ENTRIES_SET, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
     return true;
+}
+
+unsigned char *mix_attend_emit_free_set(ev_out *out, const mix_free_set *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, MIX_FREE_SET, MIX_FREE_SET_BYTES + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
 }
 
 unsigned char *mix_attend_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

@@ -50,23 +50,33 @@ static void put_span(rows *builder, int64_t least_milli, int64_t most_milli) {
     mix_attend_put_quantity(builder, most_milli);
 }
 
+static int64_t least_visitors(const mix_attend_sums *sums) {
+    return sums->paid_milli + sums->comps_milli + sums->hand_free_milli;
+}
+
 static int64_t most_visitors(const mix_attend_sums *sums) {
-    return sums->paid_most_milli + sums->comps_most_milli;
+    return sums->paid_most_milli + sums->comps_most_milli + sums->hand_free_milli;
 }
 
 void mix_attend_put_visitors(rows *builder, const mix_attend_sums *sums) {
     int64_t most = most_visitors(sums);
-    put_span(builder, sums->paid_milli + sums->comps_milli, most);
+    put_span(builder, least_visitors(sums), most);
     rows_literal(builder, most == MILLI_PER_UNIT ? " visitor (" : " visitors (");
     put_span(builder, sums->paid_milli, sums->paid_most_milli);
     rows_literal(builder, " paid, ");
     put_span(builder, sums->comps_milli, sums->comps_most_milli);
-    rows_literal(builder, sums->comps_most_milli == MILLI_PER_UNIT ? " comp)" : " comps)");
+    rows_literal(builder, sums->comps_most_milli == MILLI_PER_UNIT ? " comp" : " comps");
+    if (sums->hand_free_milli > 0) {
+        rows_literal(builder, ", ");
+        mix_attend_put_quantity(builder, sums->hand_free_milli);
+        rows_literal(builder, " free entered by hand");
+    }
+    rows_literal(builder, ")");
 }
 
 static void put_share(rows *builder, const mix_attend_sums *sums, int64_t cents) {
     int64_t least = cents * MILLI_PER_UNIT / most_visitors(sums);
-    int64_t most = cents * MILLI_PER_UNIT / (sums->paid_milli + sums->comps_milli);
+    int64_t most = cents * MILLI_PER_UNIT / least_visitors(sums);
     if (least != most) {
         words_put_euro(builder, MIX_ATTEND_KEY_CENTS, least);
         rows_literal(builder, " to ");
@@ -76,7 +86,7 @@ static void put_share(rows *builder, const mix_attend_sums *sums, int64_t cents)
 
 static void put_per_visitor(rows *builder, const mix_attend_sums *sums, bool with_receipts) {
     int64_t receipts = sums->receipts * (int64_t)HUNDREDTHS_MILLI;
-    int64_t visitors = sums->paid_milli + sums->comps_milli;
+    int64_t visitors = least_visitors(sums);
     if (visitors <= 0 || most_visitors(sums) <= 0) {
         rows_literal(builder, "no visitors");
         return;

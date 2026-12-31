@@ -49,4 +49,8 @@ range field from_night 0 47481
 range field count 0 8
 range record price_cents -1 100000
 range record visitors 1 10
-head 10 0c5029435fc5229e85141fab564f7ba14946ae07049623eb8f7a9a1bb4eeed24
+10 mix.free_set aa2b5828b7b288471d4d94ba6db476653cecf32e0919f3048f43e636a2d51d71
+range field night 10957 47481
+range field people 0 2000
+range field reason_bytes 0 200
+head 11 8be65871647044092a5e79ff4f0c586ce522f12f345d8d2832dba7566dec6a41

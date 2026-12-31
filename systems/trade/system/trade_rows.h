@@ -10,6 +10,7 @@
 #include "systems/trade/mix/catalog/mix_catalog.h"
 #include "systems/trade/mix/mix_attend/mix_attend.h"
 #include "systems/trade/mix/mix_backfill/mix_backfill.h"
+#include "systems/trade/mix/mix_free/mix_free.h"
 #include "systems/trade/mix/mix_sales/mix_sales.h"
 #include "systems/trade/mix/mix_scheme/mix_scheme.h"
 #include "systems/trade/mix/mix_sold/mix_sold.h"
@@ -46,6 +47,7 @@ static const ev_instance trade_mix_instances[TRADE_MIX_INSTANCES] = {
     {.module = &mix_backfill_module, .state = TRADE_LINKED ? &trade_memory.mix_backfill : NULL, .state_bytes = sizeof(mix_backfill_state)},
     {.module = &mix_attend_module, .state = TRADE_LINKED ? &trade_memory.mix_attend : NULL, .state_bytes = sizeof(mix_attend_state)},
     {.module = &mix_scheme_module, .state = TRADE_LINKED ? &trade_memory.mix_scheme : NULL, .state_bytes = sizeof(mix_scheme_state)},
+    {.module = &mix_free_module, .state = TRADE_LINKED ? &trade_memory.mix_free : NULL, .state_bytes = sizeof(mix_free_state)},
 };
 
 static const declare_state trade_recipes_declare_initial = {

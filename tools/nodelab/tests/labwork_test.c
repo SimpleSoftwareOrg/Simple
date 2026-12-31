@@ -14,6 +14,7 @@
 #include "tools/nodelab/labwork.h"
 
 extern int32_t kill(pid_t process, int32_t number);
+extern pid_t wait4(pid_t process, int32_t *status, int32_t options, struct rusage *usage);
 
 enum { KIT_TRIES = 800 };
 
@@ -36,6 +37,12 @@ static pid_t start(char **words, int32_t count, const char *key) {
     if (child != 0) return child;
     if (freopen("output", "ab", stdout) == NULL) _exit(99);
     _exit(labwork_run(count, words, core_str_from_cstr(key), 2));
+}
+
+static int32_t code_of_used(ctest_t *test, pid_t child, struct rusage *used) {
+    int32_t status = 0;
+    CHECK_EQ_I64(test, wait4(child, &status, 0, used), child);
+    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
 static int32_t code_of(ctest_t *test, pid_t child) {
@@ -121,8 +128,7 @@ static void t_labwork_does_what_its_words_say(ctest_t *test) {
     core_buf_t into;
     struct rusage used;
     enter(test);
-    CHECK_EQ_I64(test, code_of(test, start(words, 8, "1-1-2")), 77);
-    CHECK_EQ_I64(test, getrusage(RUSAGE_CHILDREN, &used), 0);
+    CHECK_EQ_I64(test, code_of_used(test, start(words, 8, "1-1-2"), &used), 77);
     CHECK(test, used.ru_maxrss >= 200 * 1024);
     read_whole("output");
     CHECK_EQ_STR(test, noted, "job 1 try 1-1-2\n");

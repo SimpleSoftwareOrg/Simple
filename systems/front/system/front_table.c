@@ -460,6 +460,7 @@ const declare_action front_actions[FRONT_ACTIONS] = {
 #include "systems/front/shared/front_screens/front_actions_screens.h"
     {.family = "money", .name = "set_night_costs", .tool = "set_night_costs",
      .summary = "Several costs of one night at once (owners)."},
+    {.family = "sales", .name = "set_free", .summary = "Set free entrances entered by hand for a night.", .tool = "set_free_entrances"},
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {
