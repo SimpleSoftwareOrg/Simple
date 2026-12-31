@@ -40,7 +40,7 @@ async function open({ numbers = true, able = true, source, laterSource, press = 
   };
   const page = makeHarness(source ?? SOURCE, {
     withLater: true, laterSource, OffscreenCanvas: Canvas,
-    performance: { timeOrigin: ORIGIN, now: () => clock.now }, fetch, ...given,
+    performance: { timeOrigin: ORIGIN, now: () => clock.now }, Date: { now: () => ORIGIN + clock.now }, fetch, ...given,
   });
   await page.flush();
   page.elements.get("stage").querySelector = (q) => (q === "[data-id]" ? {} : null);
@@ -395,6 +395,7 @@ async function eightWaitTheRestIsCountedAndFourGoAtOnce() {
   for (let input = 2; input < 13; input++) await page.tap(`_go./p/a${input}`, input);
   assert.ok(page.asked.every(({ felt }) => felt === undefined), "nothing is told before JUI has shown that it measures");
   page.drawn(12);
+  page.clock.now += 24_000; // eleven pages at once used up the room for refreshes
   const looks = [await page.nextLook(), await page.nextLook()].map((text) => text.split(","));
   assert.deepEqual(looks.map((taps) => taps.length), [4, 4]);
   assert.ok(looks.flat().every((one) => /^(?:\d+\.){10}0$/.test(one)));

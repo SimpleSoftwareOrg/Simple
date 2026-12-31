@@ -29,7 +29,7 @@ const FIELDS = /^text_input\.js:/;
 const TAP = { _press: 1, _go: 2, _back: 3, _next: 4, _first: 4 };
 
 const notes = {}, troubles = new Set(), told = new Set(), feeding = new Map(), things = new Map(), drawn = new Set(), vain = new Set(), eased = new Set();
-const defer = [], stuck = new Set(), seenPages = new Set();
+const defer = [], stuck = new Set();
 let ready, pages = [], goal, shown, asking, leaving, fresh, again, clock = "", slow = [], failed = 0, tries = 0, retry = 0, hidden = 0, tags = 0, busy = 0, me = null;
 let emoji = null, quietSince = 0, quietTimer = 0;
 let older, nag = 0, mark, behind, trial, navSeq = 0, keptSeq = 0, down, numbered, gone = 0, charts = "&charts=1", later, askTag, pressTag, pressFrom = "", laterLost = 0;
@@ -259,13 +259,13 @@ async function take(ans, sent, began, tag, layout, seq) {
 const againAt = (w) => { stopT(retry); retry = after(() => hid() || look(), w); };
 const away = (w, sec) => { hush("refused"); if (sec > 0) rate.note(sec); say("away", w + seen(), "Try now", look); if (tries < TRIES_MS.length) againAt(TRIES_MS[tries++] + Math.random() * CHANCE_MS); };
 
-const hold429 = (sec, st, firstVisit) => (
-  rate.hold(goal, top(), firstVisit), sec !== undefined && rate.note(sec, st), !shown || goal.at !== top()?.at ? bar(!!shown) : 0
+const hold429 = (sec, st) => (
+  rate.hold(goal, top()), sec !== undefined && rate.note(sec, st), !shown || goal.at !== top()?.at ? bar(!!shown) : 0
 );
 const waitQuiet = (sec, st) => {
   hush("refused");
   if (!quietSince) { quietSince = nowMs(); quietTimer = after(showQuietAway, 30000); }
-  hold429(sec, st, false);
+  hold429(sec, st);
   if (nowMs() - quietSince >= 30000) showQuietAway();
 };
 function refused(st, sec) {
@@ -275,7 +275,7 @@ function refused(st, sec) {
     stored().forEach((n, k) => keep(k, { ...n, n: "" }));
     return say("over", OVER, "Sign in again", reload);
   }
-  if (st === 429) { hush("refused"); return hold429(sec, 429, false); }
+  if (st === 429) { hush("refused"); return hold429(sec, 429); }
   if (st === 503 || st === 409) return shown ? waitQuiet(sec, st) : st === 503 ? away(AWAY, sec) : fail("refused", REFUSED);
   if (!st && !navigator.onLine) return away(OFFLINE);
   if (!st || st >= 500) return away(AWAY, sec);
@@ -306,10 +306,9 @@ async function look(next, tag) {
   }
   const seq = navSeq;
   goal = next ?? goal;
-  const renew = Boolean(goal.revalidate), firstVisit = !renew && !seenPages.has(goal.at);
-  if (rate.waitMs(renew, firstVisit) > 0) return hold429(undefined, undefined, firstVisit);
+  const renew = Boolean(goal.revalidate);
+  if (rate.waitMs(renew, goal.at !== top()?.at) > 0) return hold429();
   rate.noteLook(renew);
-  seenPages.add(goal.at);
   settled();
   const stop = asking = new AbortController();
   ls("menu", null); flags({ userLook: true });
