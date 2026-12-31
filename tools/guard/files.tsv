@@ -47,6 +47,7 @@ tools/guard/src	sealed
 .github/ci/chain.sh	sealed
 .github/ci/checks-only-test.sh	sealed
 .github/ci/checks-steps-test.sh	sealed
+.github/ci/checks-steps.jq	sealed
 .github/ci/checks-steps.tsv	sealed
 .github/ci/debt-tools.sh	sealed
 .github/ci/deploy-fetch.sh	sealed
@@ -65,6 +66,7 @@ tools/guard/src	sealed
 .github/ci/image.sh	sealed
 .github/ci/in-image.sh	sealed
 .github/ci/labels.sh	sealed
+.github/ci/needs-check.jq	sealed
 .github/ci/needs-check.sh	sealed
 .github/ci/needs.sh	sealed
 .github/ci/plan.sh	sealed
@@ -90,6 +92,7 @@ tools/guard/src	sealed
 .github/ci/tool-tests-test.sh	sealed
 .github/ci/tool-tests-not-run.txt	lines_open
 .github/ci/way.sh	sealed
+.github/ci/way-test.jq	sealed
 .github/ci/way-test.sh	sealed
 .github/ci/when.sh	sealed
 .github/ci/when-test.sh	sealed
