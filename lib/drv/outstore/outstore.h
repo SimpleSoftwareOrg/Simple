@@ -110,6 +110,8 @@ typedef struct outstore {
     uint32_t entry_count;
     uint32_t memory_count;
     uint32_t gone_count;
+    uint32_t going_count;
+    uint32_t unpin_failed;
     bool tight;
     outbook book;
     outbook_memory book_memory;
