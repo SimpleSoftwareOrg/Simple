@@ -266,6 +266,32 @@ static void t_a_file_in_use_near_the_maps_limit_says_in_use(ctest_t *test) {
     CHECK_EQ_I64(test, munmap(room, bytes), 0);
 }
 
+static bool write_min_over_new_pointer(void *place) {
+    pdl_parts parts;
+    unsigned char bytes[sizeof(uintptr_t)];
+    if (!pdl_parts_of(&next_kit.files[1].file, &parts)) return false;
+    memcpy(bytes, &parts.spans[0].start, sizeof bytes);
+    bytes[0] = 'm';
+    bytes[1] = 'i';
+    bytes[2] = 'n';
+    memcpy(place, bytes, sizeof bytes);
+    return true;
+}
+
+static void t_min_over_new_pointer_closes_old_file_but_real_address_keeps_it(ctest_t *test) {
+    unsigned char *slot = (unsigned char *)demo_rooms[1].memory.bytes + IN_THE_MIDDLE;
+    uintptr_t before = 0;
+    CHECK(test, exchanged());
+    pown_mark();
+    memcpy(&before, slot, sizeof before);
+    CHECK(test, put_address(slot, INSIDE) && !rootload_leave_now(&next_kit));
+    CHECK_EQ_U64(test, next_kit.search.where, pown_address(slot));
+    CHECK(test, write_min_over_new_pointer(slot));
+    CHECK(test, rootload_leave_now(&next_kit));
+    CHECK(test, next_kit.files[0].file.handle == NULL && next_kit.left == ROOTLOAD_ALONE);
+    memcpy(slot, &before, sizeof before);
+}
+
 CTEST_SUITE("leave",
             {"an_address_in_the_room_of_the_new_one_keeps_the_old_file", t_an_address_in_the_room_of_the_new_one_keeps_the_old_file},
             {"an_address_in_the_root_keeps_the_old_file", t_an_address_in_the_root_keeps_the_old_file},
@@ -278,4 +304,5 @@ CTEST_SUITE("leave",
             {"an_address_on_the_heap_keeps_the_old_file", t_an_address_on_the_heap_keeps_the_old_file},
             {"a_file_that_stays_refuses_the_next_order", t_a_file_that_stays_refuses_the_next_order},
             {"a_maps_list_near_its_limit_waits_for_a_start", t_a_maps_list_near_its_limit_waits_for_a_start},
-            {"a_file_in_use_near_the_maps_limit_says_in_use", t_a_file_in_use_near_the_maps_limit_says_in_use})
+            {"a_file_in_use_near_the_maps_limit_says_in_use", t_a_file_in_use_near_the_maps_limit_says_in_use},
+            {"min_over_new_pointer_closes_old_file_but_real_address_keeps_it", t_min_over_new_pointer_closes_old_file_but_real_address_keeps_it})
