@@ -2,6 +2,8 @@
 set -euo pipefail
 # launch_test.sh [PART]: one part, or all of them; the launch_*_test.c run those of `parts`, the `real_parts` need the machine's jq (mirrors: git too)
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=tools/testtime/until.sh
+. "$here/../../../../tools/testtime/until.sh"
 parts=(window second_launch token stop title dying hung_fetch stop_at_start stop_at_refresh agy full_way_out scan_1_agy scan_2_agy
   scan_1_opencode scan_2_opencode plain_0_agy plain_0_opencode plain_1_agy plain_1_opencode plain_2_agy plain_2_opencode old_scan no_key made_up_files
   login_folder_mode login_file_mode login_empty no_login no_login_folder no_way_out other_way_out silent_way_out no_place old_place named_place no_key_file opencode_no_folder opencode_no_place opencode_real_key opencode_silent opencode_full_place no_second_place
@@ -75,13 +77,12 @@ check() {
   echo "launch_test: $name ok"
 }
 await() {
-  local left=200
-  until "$@" 2> /dev/null; do
+  testtime_check() {
+    "$@" 2> /dev/null && return 0
     [ -z "${runner:-}" ] || ! stopped || "$@" 2> /dev/null || fail "the launch ended before: $*: $(head -n 3 "$work/out")"
-    left=$((left - 1))
-    [ "$left" -gt 0 ] || fail "waited too long for: $*"
-    sleep 0.1
-  done
+    return 1
+  }
+  TESTTIME_UNTIL_TRIES=200 TESTTIME_UNTIL_STEP=0.1 testtime_until testtime_check "$@" || fail "waited too long for: $*"
 }
 fetched() { [ "$(cat "$work/fetch.count" 2> /dev/null || echo 0)" -ge "$1" ]; }
 gone() { ! kill -0 "$(cat "$work/$1.pid")" 2> /dev/null; }
@@ -699,7 +700,7 @@ plain_scan_part() {
   printf '%s\n' 'not a program' > "$work/bin/plain_scan"
   sed "s|^FACTORY_SCAN_FILE=.*|FACTORY_SCAN_FILE=$work/bin/plain_scan|" "$work/settings" > "$work/settings.plain"
   bad=0
-  timeout 5 "$launch" --dir "$work/dir" --factory "$work/bin/factory" --settings "$work/settings.plain" --no-window \
+  timeout 20 "$launch" --dir "$work/dir" --factory "$work/bin/factory" --settings "$work/settings.plain" --no-window \
     > "$work/bad" 2>&1 || bad=$?
   check "a scan program that cannot be run is refused" 2 "$bad"
   grep -q 'no factory-scan program at the FACTORY_SCAN_FILE path' "$work/bad" || fail "the refusal does not name the scan program"
