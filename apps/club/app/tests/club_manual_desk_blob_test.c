@@ -257,8 +257,7 @@ static void club_mdb_check_manual_flow(ctest_t *test) {
                    pub_hex);
     CHECK(test, club_mdb_refused("caller02", "posting", club_mdb_args));
     CHECK(test, club_mdb_ok("caller01", "posting", club_mdb_args));
-    CHECK(test, club_mdb_ok("caller01", "posting",
-                            "\"action\":\"where\",\"event_id\":\"e2000000000000000000000000000009\""));
+    CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"where\",\"event_id\":\"e2000000000000000000000000000009\""));
     CHECK(test, strstr(club_mdb_reply, "state=live") != NULL);
     CHECK(test, strstr(club_mdb_reply, "https://board.example/posts/77") != NULL);
 }
@@ -449,8 +448,7 @@ static void club_mdb_t_manual_skip_through_endpoint(ctest_t *test) {
                    "\"action\":\"manual_skip\",\"pub_id\":\"%s\",\"close_reason\":2", pub_hex);
     CHECK(test, club_mdb_refused("caller02", "posting", club_mdb_args));
     CHECK(test, club_mdb_ok("caller01", "posting", club_mdb_args));
-    CHECK(test, club_mdb_ok("caller01", "posting",
-                            "\"action\":\"where\",\"event_id\":\"e2000000000000000000000000000009\""));
+    CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"where\",\"event_id\":\"e2000000000000000000000000000009\""));
     CHECK(test, strstr(club_mdb_reply, "state=failed") != NULL);
     CHECK(test, club_sim_stopped());
 }
