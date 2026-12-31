@@ -26,7 +26,7 @@ The copy is only read.
 The box has a network with nothing but itself, its own processes, `/usr` for reading, the folder of the trial as `/work`, and four devices. No home, no
 `/run`, no `/etc`, so no login, no key, no socket of another program. Its environment is `PATH`, `HOME` and `LANG`.
 The program has no right to mount or to change the box, and the calls for keys that the kernel keeps for the user are refused. Before it starts, the first
-process in the box looks at the network, the folders and its rights. When something else is there, nothing starts.
+process in the box looks at its open files, the network, the folders and its rights. When something else is there, nothing starts.
 
 The program can write down that it could not reach something. It does so in the trial's folder, which goes.
 
@@ -71,4 +71,5 @@ This tool never moves anything: a person decides, and only when the first machin
 4. Start it as on the first machine, and ask it what `ask` asks.
 5. Point the copy at the new machine before the old one is switched on again.
 
-Tests: `bash tools/startcopy/tests/test_startcopy.sh /path/to/boxgate /path/to/keys`.
+Tests: `bash tools/startcopy/tests/test_startcopy.sh BOXGATE KEYS`, with the two programs built by Buck2. `checks-git` runs them with a real box
+(`tests/real_git.sh`). `--no-box` leaves out the cases that need one.

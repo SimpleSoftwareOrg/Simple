@@ -55,4 +55,3 @@ tools/farcopy/**
 tools/findticket/**
 tools/nightfind/**
 tools/screenparts/parts.json
-tools/startcopy/**
