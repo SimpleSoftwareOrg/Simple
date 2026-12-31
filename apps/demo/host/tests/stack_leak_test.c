@@ -1,4 +1,3 @@
-#define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -97,11 +96,22 @@ static uint64_t count_in_span(const uintptr_t *words, uint32_t count, pdl_span s
     return hits;
 }
 
+static bool read_mem_exact(uintptr_t start, void *into, size_t bytes) {
+    size_t done = 0;
+    if (lseek(mem_fd, (off_t)start, SEEK_SET) != (off_t)start) return false;
+    while (done < bytes) {
+        const ssize_t chunk = read(mem_fd, (unsigned char *)into + done, bytes - done);
+        if (chunk <= 0) return false;
+        done += (size_t)chunk;
+    }
+    return true;
+}
+
 static uint64_t scan_below(uintptr_t top, const pdl_span *span) {
     const uintptr_t start = top - HOST_SCAN_BYTES;
     uint64_t hits = 0;
     if (mem_fd < 0 || top <= HOST_SCAN_BYTES || span->start >= span->end) return 0;
-    if (pread(mem_fd, stack_buf, sizeof stack_buf, (off_t)start) != (ssize_t)sizeof stack_buf) return 0;
+    if (!read_mem_exact(start, stack_buf, sizeof stack_buf)) return 0;
     for (uint32_t index = 0; index < HOST_SCAN_BYTES / sizeof(uintptr_t); index++) {
         const uintptr_t value = stack_buf[index];
         if (value >= span->start && value < span->end) hits++;
@@ -259,7 +269,7 @@ static bool load_initial(const rootload_host *host) {
     child_report.stage = 1;
     if (!prepare_folders()) return false;
     child_report.stage = 2;
-    mem_fd = open("/proc/self/mem", O_RDONLY | O_CLOEXEC);
+    mem_fd = open("/proc/self/mem", O_RDONLY);
     if (mem_fd < 0 || !pown_open()) return false;
     child_report.stage = 3;
     if (posix_fs_open(&data_fs, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){data_dir, FOLDER_MODE}) != PORTS_KFS_OK) return false;
@@ -283,7 +293,7 @@ static void write_and_exit(int32_t out_fd, int32_t code) {
     _exit(wrote == (ssize_t)sizeof child_report ? code : 6);
 }
 
-static void run_child(int32_t out_fd, bool back_mode) {
+static const rootload_host *probe_host(void) {
     static const rootload_pages probe_page_rooms[DEMO_ROOMS] = {
         {page_slots[0].bytes, DEMO_PROBE_PAGE_ROOM_BYTES},
         {page_slots[1].bytes, DEMO_PROBE_PAGE_ROOM_BYTES},
@@ -292,6 +302,10 @@ static void run_child(int32_t out_fd, bool back_mode) {
         .program = "demo_host", .rooms = demo_rooms, .pages = demo_room_pages,
         .page_rooms = probe_page_rooms, .own_folder_allowed = true, .local_allowed = true,
     };
+    return &host;
+}
+
+static void run_child(int32_t out_fd, bool back_mode) {
     static char word_program[] = "demo_host";
     static char word_serve[] = "serve";
     static char word_dir[] = "--dir";
@@ -301,7 +315,7 @@ static void run_child(int32_t out_fd, bool back_mode) {
     const root_words words = {.count = WORD_COUNT, .words = word_list};
     rootswap_port port;
     child_report = (leak_report){.back_mode = back_mode};
-    if (!load_initial(&host)) write_and_exit(out_fd, 2);
+    if (!load_initial(probe_host())) write_and_exit(out_fd, 2);
     child_report.stage = 7;
     inner_port = rootload_next_port(&loader);
     port = inner_port;
