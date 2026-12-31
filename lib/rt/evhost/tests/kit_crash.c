@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/rt/evhost/tests/crash.h"
+#include "rt/require.h"
 
 typedef struct crash_input {
     uint16_t system;
@@ -24,26 +25,51 @@ static const crash_input SECOND_INPUTS[] = {
     {FRONT, ACT_ORDER, 9}, {FRONT, ACT_EFFECT, 10}, {BACK, 0, 11}, {FRONT, ACT_REPLY, 12},
 };
 
+static bool is_fault(evhost_rc rc) {
+    return rc == EVHOST_IO || rc == EVHOST_POISONED || rc == EVHOST_UNSAVED;
+}
+
+static void require_open(evhost_rc rc) {
+    rigor_require(rc == EVHOST_OK || is_fault(rc));
+}
+
+static void require_push(bool was_open, evhost_rc rc) {
+    rigor_require(was_open ? rc == EVHOST_OK : rc == EVHOST_NOT_OPEN);
+}
+
+static void require_drain(bool was_open, evhost_rc rc) {
+    rigor_require(was_open ? (rc == EVHOST_IDLE || is_fault(rc)) : rc == EVHOST_NOT_OPEN);
+}
+
+static void require_run(bool was_open, evhost_rc rc) {
+    rigor_require(was_open ? (rc == EVHOST_OK || is_fault(rc)) : rc == EVHOST_NOT_OPEN);
+}
+
 static void push_all(const crash_input *inputs, uint32_t count) {
     for (uint32_t index = 0; index < count; index++) {
         const crash_input *input = &inputs[index];
-        if (input->system == BACK) (void)kit_job(input->value);
-        if (input->system == FRONT) (void)kit_ask(input->value, input->act);
+        bool was_open = kit_host.open;
+        if (input->system == BACK) require_push(was_open, kit_job(input->value));
+        if (input->system == FRONT) require_push(was_open, kit_ask(input->value, input->act));
     }
 }
 
 void crash_first_process(void) {
+    bool was_open;
     crash_config = evhost_kit_config(&pair_application);
     kit_outlet.push_unknown = true;
-    (void)kit_open(&crash_config, NULL);
+    require_open(kit_open(&crash_config, NULL));
     push_all(FIRST_INPUTS, sizeof FIRST_INPUTS / sizeof FIRST_INPUTS[0]);
-    (void)kit_drain(NULL);
+    was_open = kit_host.open;
+    require_drain(was_open, kit_drain(NULL));
     push_all(LAST_INPUTS, sizeof LAST_INPUTS / sizeof LAST_INPUTS[0]);
-    (void)evhost_run(&kit_host, NULL);
+    was_open = kit_host.open;
+    require_run(was_open, evhost_run(&kit_host, NULL));
     evhost_close(&kit_host);
-    (void)kit_open(&crash_config, NULL);
+    require_open(kit_open(&crash_config, NULL));
     push_all(SECOND_INPUTS, sizeof SECOND_INPUTS / sizeof SECOND_INPUTS[0]);
-    (void)kit_drain(NULL);
+    was_open = kit_host.open;
+    require_drain(was_open, kit_drain(NULL));
     evhost_close(&kit_host);
 }
 
