@@ -44,7 +44,7 @@ changed one the owner.
 | `tools/evscopes.toml` | more in `checked` is stricter; more in `exempt`, `fragments`, `roots` or a list of `[libraries]` is looser; `application` is free; a change of `limits.allow` asks the owner |
 | `tools/debt/baseline.tsv`, `tools/debt/newer.tsv` | a finding more, or a higher number, is looser |
 | `tools/checks/known.tsv`, `corners.tsv` | a line less is looser, also a new line `removed` or `trial`; the sentence, and `here` or `gone`, count for nothing |
-| `tools/checks/stage.tsv`, `gone.tsv`, `known.py` | every change asks the owner |
+| `tools/checks/stage.tsv`, `gone.tsv`, `known.sh` | every change asks the owner |
 | `tools/realgit` | every change asks the owner: it alone says whether the tests with the real git were green |
 | `.github/ci/quarantine.txt`, `checks-only.txt`, `tool-tests-not-run.txt` | a test set aside, or a file that starts no test, is looser |
 | scripts and workflows of the CI, its image, and the six files of `tools/wave5-check.sh` | every change asks the owner |

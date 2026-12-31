@@ -1,18 +1,18 @@
 # tools/checks
 
 Four tables say which checks are protected, in which stage we are, which part of the tree a path belongs to, and how many checks may go at once.
-`known.py` finds what is wrong in them and prints them for the book of checks. Only Python's standard library is used.
+`known.sh` finds what is wrong in them and prints them for the book of checks. It uses bash, awk, git and sha256sum.
 
 ```
-python3 -I -B tools/checks/known.py check [--before OLDER-corners.tsv]
-python3 -I -B tools/checks/known.py rows FILE
-python3 -I -B tools/checks/known.py list [--versions FILE]
+bash tools/checks/known.sh check [--before OLDER-corners.tsv]
+bash tools/checks/known.sh rows FILE
+bash tools/checks/known.sh list [--versions FILE]
 ```
 
 Exit 0: good. Exit 1: `check` found something, one line each. Exit 2: usage, or something cannot be read; then one line on standard error and
 nothing else. `--root DIR` in front takes another tree. The job `checks` of the CI runs
 `check --before` with `corners.tsv` of the base, so a new folder two levels deep brings its line in the same change.
-Tests, by hand: `python3 -B tools/checks/tests/test_known.py -v`.
+Tests, by hand: `bash tools/checks/tests/test_known.sh`.
 
 ## `known.tsv` (tabs between the columns)
 

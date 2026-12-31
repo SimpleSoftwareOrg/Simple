@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -uo pipefail
+case "$(cat -- "$1")" in
+  closed) exit 0 ;;
+  open) exit 1 ;;
+  *) exit 4 ;;
+esac
