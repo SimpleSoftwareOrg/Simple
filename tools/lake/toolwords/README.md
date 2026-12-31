@@ -6,9 +6,9 @@ Turns `called` and `answered` events from a copy of a worktree event log into th
 
 ```
 toolwords-rows 3 1009 1010 COPY > ROWS
-python3 -I -B tools/lake/toolwords/toolwords.py CONFIG import ROWS
-python3 -I -B tools/lake/toolwords/toolwords.py CONFIG report 2026-01-20
 ```
+
+`toolwords.py`, `toolwords.sql`, `report.sql`, and `tests/test_toolwords.py`: removed on 31 December 2026, last in 63113b7d2.
 
 The three numbers are those of the program that wrote the log; the ones here are invented. `COPY` is a copy of the event file, never the live file.
 
@@ -62,4 +62,3 @@ An error is not judged when its own end is not known, or when no second try is p
 - `toolwords_run_test`: invented log rows, answers in another order than their calls, privacy, foreign records, torn end, open-call limit, read-only file.
 - `toolwords_kind_test`: command kinds and our eight `ws` words.
 - `toolwords_kind_fuzz`: allowed characters, length, and `ws` word checks on arbitrary bytes.
-- `test_toolwords.py`: import, report, retries, week edges, no argument of the invented commands in the Parquet file, and refusal of rows that do not have the form of `toolwords-rows`.
