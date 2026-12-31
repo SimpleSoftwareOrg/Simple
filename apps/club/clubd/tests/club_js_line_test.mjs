@@ -348,7 +348,7 @@ function rule11_placeTaken() {
 // A greeting for another person does not open the line.
 function rule12_anotherPerson() {
   const heard = [];
-  const rig = makeRig({ isOther: (hello) => { heard.push(hello.me); if (hello.me === "bob") rig.line.stop(); return hello.me === "bob"; } });
+  const rig = makeRig({ isOther: (hello) => { heard.push(hello.me); return hello.me === "bob"; } });
   rig.line.start("1");
   rig.connectAndGreet("1", { me: "alice" });
   assert.equal(rig.line.state(), true);
@@ -358,6 +358,10 @@ function rule12_anotherPerson() {
   rig.clock.advance(3600000);
   assert.deepEqual([heard, rig.sockets.length, rig.clock.activeCount()], [["alice", "bob"], 2, 0]);
   assert.deepEqual(rig.states.map((one) => one.value), [true, false]);
+  rig.line.woke();
+  rig.connectAndGreet("1", { me: "alice" });
+  assert.deepEqual([rig.sockets.length, rig.line.state()], [3, true], "tried again when the tab comes into sight");
+  rig.line.stop();
 }
 
 function rule3_aliveAndSilence() {

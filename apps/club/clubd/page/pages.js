@@ -443,6 +443,13 @@ function makePagesCore(onEvent, lineEnv) {
     tellShown();
   }
 
+  // Only a look decides who the person is: a greeting that names another one asks for it.
+  function raiseDoubt(hello) {
+    const isOther = currentMe !== null && hasMe(hello) && hello.me !== currentMe;
+    if (isOther) onEvent({ event: "doubt" });
+    return isOther;
+  }
+
   function openLine() {
     if (!lineEnv?.open) return null;
     try {
@@ -455,7 +462,7 @@ function makePagesCore(onEvent, lineEnv) {
         },
         onState: onLineState,
         onTold: () => tellShown(),
-        isOther: (hello) => hasMe(hello) && wrongPerson(hello),
+        isOther: raiseDoubt,
       });
     } catch {
       return null;

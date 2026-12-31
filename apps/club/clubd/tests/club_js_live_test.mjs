@@ -238,7 +238,7 @@ function makeLiveServer(clock, rng, opts = {}) {
           const reply = () => {
             if (slot.closed || server.blackhole) return;
             slot.lastSent = clock.now;
-            sock.serverJson({ n: ++slot.n, hello: { v: 1, mark: String(server.liveMark), every: 20, me: server.who } });
+            sock.serverJson({ n: ++slot.n, hello: { v: 1, mark: String(server.liveMark), every: 20, me: server.greets ?? server.who } });
             clock.setTimeout(() => server.scanSlot(slot), 250);
             server.makeRoom();
           };
@@ -1289,7 +1289,7 @@ async function check27_theLineTellsOfAnotherPerson() {
   server.who = "bob";
   server.slots.at(-1).sock.serverClose(1001);
   await clock.advance(1000);
-  assert.deepEqual([server.sockets.length, tab.events.reloads], [3, 1], "another person: as when a look finds it");
+  assert.deepEqual([server.sockets.length, tab.events.reloads], [3, 1], "another person: one look finds it");
   assert.equal(server.sockets.at(-1).closed, true);
   const drawn = tab.events.drawn.length;
   tab.tapGo("/b"); await clock.advance(5000);
@@ -1345,6 +1345,40 @@ async function check31_anAnswerFromBeforeTheTabWasAwayTellsNothing() {
   tab.close();
 }
 
+async function check32_aGreetingAloneNeverLoadsThePageAgain() {
+  const { clock, server, tab } = await openLiveTab({ enforceRate: true });
+  tab.tapGo("/b"); await clock.advance(1000);
+  tab.tapGo("/a"); await clock.advance(3000);
+  const counts = () => [server.sockets.length, server.looks.length], since = ([lines, looks]) => [server.sockets.length - lines, server.looks.length - looks];
+  let said = tab.events.notices.length, from = counts();
+  server.greets = "carol"; server.lookMs = 3000;
+  server.slots.at(-1).sock.serverClose(1001);
+  await clock.advance(3000);
+  assert.deepEqual([tab.dbg().asking, tab.events.busy], [true, false], "one look, and it is silent");
+  await clock.advance(5000);
+  server.lookMs = 0;
+  assert.deepEqual([...since(from), Boolean(tab.dbg().live), Boolean(tab.dbg().top.stale), tab.events.reloads], [1, 1, false, false, 0], "the look says the same person");
+  await clock.advance(3600000);
+  assert.deepEqual([...since(from), tab.events.notices.length], [1, 1, said], "nothing more in an hour");
+  server.change("/a", "seen"); await clock.advance(30000);
+  assert.equal(versionOfPage(tab.dbg().top), 2, "ordinary looks go on");
+  tab.tapGo("/c"); await clock.advance(3000);
+  tab.tapGo("/a"); await clock.advance(3000);
+  assert.equal(since(from)[0], 1, "and none of them asks for a line");
+  from = counts(); said = tab.events.notices.length;
+  for (let round = 0; round < 20; round++) { tab.setHidden(true); await clock.advance(5000); tab.setHidden(false); await clock.advance(5000); }
+  await clock.advance(3600000);
+  const [lines, looks] = since(from);
+  assert.equal(lines, 20, "one try each time it comes into sight");
+  assert.ok(looks >= 20 && looks <= 40, `${looks} looks for 20 returns`);
+  assert.deepEqual([tab.events.reloads, tab.events.notices.length, tab.events.consoles.length], [0, said, 0]);
+  assert.ok(server.looks.every((one) => one.status === 200), "none refused");
+  server.greets = undefined;
+  tab.setHidden(true); await clock.advance(1000); tab.setHidden(false); await clock.advance(5000);
+  assert.deepEqual([Boolean(tab.dbg().live), Boolean(tab.dbg().top.fresh)], [true, true], "the line is back when the signs agree");
+  tab.close();
+}
+
 async function check30_nobodyAskedForThatLookSoItIsSilent() {
   const { clock, server, tab } = await openLiveTab();
   const said = tab.events.notices.length;
@@ -1388,6 +1422,7 @@ const checks = [
   check29_aTapBeforeThatLookDoesNotLoseIt,
   check30_nobodyAskedForThatLookSoItIsSilent,
   check31_anAnswerFromBeforeTheTabWasAwayTellsNothing,
+  check32_aGreetingAloneNeverLoadsThePageAgain,
 ];
 
 const only = process.env.ONLY;

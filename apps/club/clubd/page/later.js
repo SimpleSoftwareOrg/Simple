@@ -146,7 +146,7 @@ const pagesUrl = typeof import.meta?.url === "string" ? new URL("./pages.js", im
 export function open(host) {
   const pending = new Map(), judgeCache = new Map(), judgeInFlight = new Map();
   const ws = { aheadOk: true, blocked: new Set(), opened: new Map() };
-  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, renewTimer = 0, lookWait = null, judgeGen = 0, returns = 0, quietPage = null;
+  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, renewTimer = 0, lookWait = null, judgeGen = 0, doubts = 0, quietPage = null;
   const sn = host.snap, rt = host.rate;
   let taps = tapWatch(sn().numbered);
   const top = () => host.pages().at(-1);
@@ -257,11 +257,7 @@ export function open(host) {
     }
     const current = top();
     if (current?.at !== message.at) return;
-    if (message.fresh) {
-      if (current.behind) return;
-      Object.assign(current, { fresh: 1, stale: 0, old: 0 });
-      return;
-    }
+    if (message.fresh) return void (current.behind || Object.assign(current, { fresh: 1, stale: 0, old: 0 }));
     if (current.fresh) loseFresh(current);
     if (!message.renew) return;
     current.stale = 1;
@@ -277,6 +273,7 @@ export function open(host) {
     else if (m.event === "aheadOff") ws.aheadOk = false;
     else if (m.event === "limited") rt.note(m.after, m.status);
     else if (m.event === "live") handleLiveEvent(m);
+    else if (m.event === "doubt") { doubt(1); scheduleRenew(top()); }
   }
 
   const dropWorker = () => {
@@ -344,17 +341,17 @@ export function open(host) {
     const { unsure } = ws, sent = wCall("request", a.parse ? { ...a, held: held() } : a, false, a.timeoutMs, s);
     return !a.parse ? sent : sent.then((r) => { if (r?.status === 200 && ws.unsure === unsure) ws.unsure = 0; return r; });
   }
-  // Another person may have signed in while the tab was away: one look tells.
-  function comeBack() {
+  // Another person may have signed in: a look tells.
+  function doubt(quiet) {
     const page = top();
-    ws.unsure = ++returns; quietPage = page?.stale ? null : page;
+    ws.unsure = ++doubts; quietPage = !quiet && page?.stale ? null : page;
     if (page) page.stale = 1;
   }
 
   function state(kind, data) {
     if (kind === "flags") {
       if (data.activeMark !== undefined && data.activeMark !== ws.activeMark) clearJudge();
-      if (ws.hidden && data.hidden === false) comeBack();
+      if (ws.hidden && data.hidden === false) doubt();
       Object.assign(ws, data); wSend("setState", data.activeAt ? { ...data, shownLive: top()?.live } : data);
       if (data.forceMark) wSend("schedulePrefetch", { at: top()?.at ?? "", layout: host.layout(), mark: data.activeMark, force: true });
     } else if (kind === "woke" || kind === "doubt") wSend(kind);

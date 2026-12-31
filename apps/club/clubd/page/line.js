@@ -235,7 +235,7 @@ export function makeLine({
     if (!isObject(hello) || hello.v !== PROTOCOL_VERSION || !isLineMark(hello.mark) || (hasOwn(hello, "every") && !isPositiveInt(hello.every))) {
       return failSocket(CLOSE_BAD_MESSAGE);
     }
-    if (isOther(hello)) return undefined;
+    if (isOther(hello)) return closeSocket(CLOSE_NORMAL, "wait");
     clearTimer("greet");
     mode = "open";
     greetedAt = time;
