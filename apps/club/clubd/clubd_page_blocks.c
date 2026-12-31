@@ -13,7 +13,7 @@
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style_wide.h"
 #include "apps/club/clubd/club_try.h"
-#include "apps/club/clubd/clubd_page_keys.h"
+#include "apps/club/clubd/page_keys/clubd_page_keys.h"
 #include "apps/club/clubd/clubd_page_switches.h"
 #include "apps/club/face/face_collect_bar.h"
 #include "apps/club/face/face_collect_keys.h"
@@ -366,9 +366,8 @@ static bool blocks_begin_own(clubd_blocks_desk *desk, const pageserve_ask *ask) 
     bool viewer = ask->person.standing == PAGESERVE_VIEWER;
     may_asking asking = {.person = viewer ? NULL : &person, .now_s = ask->now_utc, .caller = viewer ? MAY_CALLER_VIEWER : CALL_CALLER_PERSON,
                          .door = MAY_DOOR_PAGE};
-    pageblocks_ask own = {.asking = &asking, .address = ask->address, .from = ask->from, .holds = ask->holds, .now_utc = ask->now_utc,
-                          .wide = ask->wide < CLUBD_BLOCKS_WIDEST ? ask->wide : CLUBD_BLOCKS_WIDEST, .charts = ask->charts,
-                          .live = blocks_live(desk, ask->address)};
+    pageblocks_ask own = {.asking = &asking, .address = ask->address, .from = ask->from, .holds = ask->holds, .now_utc = ask->now_utc, .charts = ask->charts,
+                          .wide = ask->wide < CLUBD_BLOCKS_WIDEST ? ask->wide : CLUBD_BLOCKS_WIDEST, .live = blocks_live(desk, ask->address)};
     if (!viewer && !clubd_page_rights(desk->facts.ports, ask->person.number, &person)) return false;
     if (clubd_blocks_none(desk, CLUBD_SEAT_BLOCKS)) screenshelf_make_room(&desk->shelf);
     seat->person = viewer ? 0 : ask->person.number;

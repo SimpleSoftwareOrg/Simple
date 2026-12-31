@@ -8,7 +8,7 @@
 #include "apps/club/clubd/clubd_page_blocks.h"
 #include "apps/club/clubd/clubd_page_desk.h"
 #include "apps/club/clubd/clubd_page_kept.h"
-#include "apps/club/clubd/clubd_page_live.h"
+#include "apps/club/clubd/live/clubd_page_live.h"
 #include "apps/club/clubd/system/clubd_page_system.h"
 #include "apps/club/clubd/plan/clubd_page_plan_desk.h"
 #include "apps/club/clubd/press/clubd_press_desk.h"

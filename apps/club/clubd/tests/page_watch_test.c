@@ -5,7 +5,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/clubd_page_blocks.h"
-#include "apps/club/clubd/clubd_page_keys.h"
+#include "apps/club/clubd/page_keys/clubd_page_keys.h"
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/plan/clubd_page_store.h"

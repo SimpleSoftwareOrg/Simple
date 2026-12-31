@@ -138,7 +138,7 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
 - **`/menu`** lists every page of the menu that this person may open, as buttons, at every width (`lists_pages`), above the links to other sites. The other pages
   do not. `page_menu_test` holds the bytes of the other four.
 - **Desk** (`clubd_page_blocks_desk.h`, handed in with every call; the linked program keeps its one desk in `clubd_page_blocks_held.c`): one place for each of the eight connections, and one arena for all, because a call of the page server ends before the next begins.
-- **Open line** (`clubd_page_live.c`): with `--line-port` and the new pages (`PAGE_BLOCKS=on`) the first line of an answer of `/look` has `live`, the mark of the
+- **Open line** (`live/`): with `--line-port` and the new pages (`PAGE_BLOCKS=on`) the first line of an answer of `/look` has `live`, the mark of the
   watcher (`pagewatch/README.md`) from before the page was read, so it is never newer than what the page shows. The line asks the same function
   (`clubd_blocks_line.mark`), and `state` gives `changed`, `gone` or the same for a page; passing minutes are no change. No `live`: no line in this program, an
   address with `try=`, a page that is not there or not for this person, or a watcher that is not sure. A log that cannot be read ends the marks; the watcher

@@ -2,7 +2,7 @@
 
 Club module answering whether a page seen by a person at mark `since` is
 `CLUBD_PAGEWATCH_SAME`, `CLUBD_PAGEWATCH_CHANGED`, or `CLUBD_PAGEWATCH_GONE`.
-`clubd_page_live.c` in the page of the club drives it, for `/look` and for the open
+`apps/club/clubd/live` drives it, for `/look` and for the open
 line; it lives in the room of the page, so each application of an exchange has its own.
 It sees the program only through `root_page_ports` (`events`, `log`, `times`): the
 plan and the versions are read, the event log is a file that can only be read.

@@ -8,42 +8,26 @@
 #include "apps/club/clubd/clubd_page_blocks_desk.h"
 #include "apps/club/clubd/tests/line_kit.h"
 #include "ctest/ctest.h"
+#include "lib/sim/simfs/simfs.h"
 
-enum { COST_TURNS = 5, COST_IDLE_MARK = 12000, COST_IDLE_STATE = 20000, COST_BEGIN = 40000000 };
+enum { COST_TURNS = 5, COST_IDLE_MARK = 12000, COST_IDLE_STATE = 20000, COST_BEGIN = 40000000, COST_BEGIN_CALLS = 16, COST_BEGIN_SHARE = 10 };
 
 extern int64_t syscall(int64_t number, ...);
 
-typedef struct cost_reads {
-    ports_kfs_t files;
-    uint32_t calls;
-    uint64_t bytes;
-} cost_reads;
-
-static cost_reads counted;
+static simfs_t *cost_disk;
+static simfs_watch cost_calls;
+static uint64_t cost_bytes_before;
 static char cost_mark[LINE_KIT_MARK_BYTES];
 
-static ports_kfs_err_t cost_read_all(void *context, core_str_t name, void *buffer, size_t capacity, size_t *bytes) {
-    const cost_reads *reads = context;
-    return reads->files.ops->read_all(reads->files.ctx, name, buffer, capacity, bytes);
+static bool cost_ready(void) {
+    return line_kit_start(&clubd_root_config, "PAGE_BLOCKS=on\nPAGE_OFF=system-on\n") && line_kit_look("/bar", "page01", cost_mark);
 }
 
-static ports_kfs_err_t cost_read_at(void *context, core_str_t name, uint64_t offset, void *buffer, size_t capacity, size_t *bytes) {
-    cost_reads *reads = context;
-    const ports_kfs_err_t result = reads->files.ops->read_at(reads->files.ctx, name, offset, buffer, capacity, bytes);
-    reads->calls++;
-    reads->bytes += *bytes;
-    return result;
-}
-
-static const ports_kfs_ops_t cost_ops = {.read_all = cost_read_all, .read_at = cost_read_at};
-
-static root_page_log (*cost_log_below)(void *context);
-
-static root_page_log cost_log(void *context) {
-    root_page_log log = cost_log_below(context);
-    counted.files = log.files;
-    if (log.plan != NULL) log.files = (ports_kfs_t){.ops = &cost_ops, .ctx = &counted};
-    return log;
+static void cost_count(void) {
+    cost_disk = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA).ctx;
+    cost_calls = (simfs_watch){.fail_kind = SIMFS_WATCH_ANY};
+    cost_bytes_before = simfs_bytes_read(cost_disk);
+    simfs_watch_set(cost_disk, &cost_calls);
 }
 
 static int32_t cost_counter(void) {
@@ -81,9 +65,8 @@ static uint64_t cost_since(void) {
 }
 
 static void t_a_question_with_nothing_new_costs_nearly_nothing(ctest_t *test) {
-    CHECK(test, line_kit_start(&clubd_root_config, "PAGE_BLOCKS=on\nPAGE_OFF=system-on\n") && line_kit_look("/bar", "page01", cost_mark));
-    cost_log_below = clubd_kit_sim.memory.pages.ports.log;
-    clubd_kit_sim.memory.pages.ports.log = cost_log;
+    CHECK(test, cost_ready());
+    cost_count();
     const int32_t counter = cost_counter();
     const root_line_ask ask = {.ports = &clubd_kit_sim.memory.pages.ports, .address = core_str_from_cstr("/bar"), .since_mark = cost_since(),
                                .person = {.number = 1, .standing = PAGELINE_KNOWN}};
@@ -91,24 +74,21 @@ static void t_a_question_with_nothing_new_costs_nearly_nothing(ctest_t *test) {
     const uint64_t state = cost_least(counter, &ask);
     fprintf(stderr, "line idle: mark %llu, state %llu instructions\n", (unsigned long long)mark, (unsigned long long)state);
     CHECK(test, mark <= COST_IDLE_MARK && state <= COST_IDLE_STATE);
-    CHECK_EQ_U64(test, counted.calls, 0);
+    CHECK_EQ_U64(test, cost_calls.seen, 0);
 }
 
 static void t_a_beginning_reads_the_head_and_the_last_group_only(ctest_t *test) {
-    CHECK(test, line_kit_start(&clubd_root_config, "PAGE_BLOCKS=on\nPAGE_OFF=system-on\n") && line_kit_look("/bar", "page01", cost_mark));
-    const root_club_page *page = clubd_kit_sim.memory.pages.page;
-    clubd_blocks_desk *desk = page->asks.context;
-    cost_log_below = clubd_kit_sim.memory.pages.ports.log;
-    clubd_kit_sim.memory.pages.ports.log = cost_log;
-    memset(&counted, 0, sizeof counted);
+    CHECK(test, cost_ready());
+    clubd_blocks_desk *desk = clubd_kit_sim.memory.pages.page->asks.context;
     clubd_page_live_told(&desk->live);
-    const int32_t counter = cost_counter();
-    const uint64_t cost = cost_ask(counter, NULL);
+    cost_count();
+    const uint64_t cost = cost_ask(cost_counter(), NULL);
+    const uint64_t bytes = simfs_bytes_read(cost_disk) - cost_bytes_before;
     const uint64_t whole = evhost_synced_end(&clubd_kit_sim.memory.host);
-    fprintf(stderr, "line begins: %llu instructions, %u reads, %llu of %llu bytes\n", (unsigned long long)cost, counted.calls,
-            (unsigned long long)counted.bytes, (unsigned long long)whole);
+    fprintf(stderr, "line begins: %llu instructions, %u calls, %llu of %llu bytes\n", (unsigned long long)cost, cost_calls.seen,
+            (unsigned long long)bytes, (unsigned long long)whole);
     CHECK(test, cost <= COST_BEGIN);
-    CHECK(test, counted.calls > 0 && counted.calls <= 16 && counted.bytes < whole / 10u);
+    CHECK(test, bytes > 0 && cost_calls.seen <= COST_BEGIN_CALLS && bytes < whole / COST_BEGIN_SHARE);
 }
 
 CTEST_SUITE("page_line_cost", {"a_question_with_nothing_new_costs_nearly_nothing", t_a_question_with_nothing_new_costs_nearly_nothing},

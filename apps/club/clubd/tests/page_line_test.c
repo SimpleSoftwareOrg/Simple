@@ -39,23 +39,33 @@ static bool line_ready(const char *token) {
            !line_kit_hears("changed") && line_kit_listen(LINE_KIT_WAIT_MS) && !line_kit_hears("changed") && !line_kit_hears("gone");
 }
 
+static bool line_hears_only_the_article(void) {
+    return line_kit_hears("\"changed\":[\"/knowhow\"],\"mark\":\"") && !line_kit_hears("/bar") && !line_kit_hears("/nights") && !line_kit_hears("gone");
+}
+
+static bool line_quiet(uint64_t millis) {
+    return line_kit_listen(millis) && !line_kit_hears("changed") && !line_kit_hears("gone") && !line_kit_hears("closed");
+}
+
+static bool line_later_than(const char *mark) {
+    return strlen(line_later) == strlen(mark) && strcmp(line_later, mark) > 0;
+}
+
 static void t_a_page_says_its_mark_and_the_line_names_what_changed(ctest_t *test) {
     CHECK(test, line_ready("page02"));
     CHECK(test, keys_kit_call("caller01", "knowhow", line_create));
     CHECK(test, line_kit_listen(LINE_KIT_WAIT_MS));
-    CHECK(test, line_kit_hears("\"changed\":[\"/knowhow\"],\"mark\":\""));
-    CHECK(test, !line_kit_hears("/bar") && !line_kit_hears("/nights") && !line_kit_hears("gone"));
+    CHECK(test, line_hears_only_the_article());
     CHECK(test, line_kit_look("/knowhow", "page02", line_later));
-    CHECK(test, strcmp(line_later, line_marks[2]) > 0 && strlen(line_later) == strlen(line_marks[2]));
-    CHECK(test, line_kit_listen(LINE_KIT_WAIT_MS) && !line_kit_hears("changed"));
+    CHECK(test, line_later_than(line_marks[2]));
+    CHECK(test, line_quiet(LINE_KIT_WAIT_MS));
 }
 
 static void t_minutes_that_pass_change_nothing(ctest_t *test) {
     CHECK(test, line_ready("page02"));
     for (uint32_t part = 0; part < LINE_PARTS; part++) {
-        CHECK(test, line_kit_say("{\"ask\":true}") && line_kit_listen(LINE_MINUTE_MS / 2));
+        CHECK(test, line_kit_say("{\"ask\":true}") && line_quiet(LINE_MINUTE_MS / 2));
         CHECK(test, line_kit_hears("\"alive\":true"));
-        CHECK(test, !line_kit_hears("changed") && !line_kit_hears("gone") && !line_kit_hears("closed"));
     }
 }
 
@@ -110,16 +120,19 @@ static bool line_spoil_the_end(void) {
     return files.ops->replace(files.ctx, name, line_file, len, 0600) == PORTS_KFS_OK;
 }
 
+static bool line_bar_has_no_mark(void) {
+    return page_kit_get("/look?at=/bar&wide=412&line=38", "page02") == 200 && !line_kit_live(line_later);
+}
+
 static void t_a_file_with_a_damaged_end_ends_the_marks_until_it_is_sound_again(ctest_t *test) {
     CHECK(test, line_ready("page02"));
     CHECK(test, line_spoil_the_end());
     CHECK(test, keys_kit_call("caller01", "knowhow", line_create));
     CHECK(test, line_kit_listen(LINE_KIT_WAIT_MS));
     CHECK(test, line_kit_hears("\"changed\":[\"/bar\",\"/nights\",\"/knowhow\"],\"mark\":\"0\""));
-    CHECK(test, page_kit_get("/look?at=/bar&wide=412&line=38", "page02") == 200 && !line_kit_live(line_later));
+    CHECK(test, line_bar_has_no_mark());
     CHECK(test, line_kit_listen(LINE_MINUTE_MS));
-    CHECK(test, line_kit_look("/bar", "page02", line_later));
-    CHECK(test, strcmp(line_later, line_marks[0]) > 0);
+    CHECK(test, line_kit_look("/bar", "page02", line_later) && line_later_than(line_marks[0]));
 }
 
 static void t_an_address_with_a_try_or_of_no_page_has_no_mark(ctest_t *test) {

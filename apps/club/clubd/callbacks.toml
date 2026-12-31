@@ -24,10 +24,7 @@ callbacks = [
 [module."//apps/club/clubd:page"]
 callbacks = [
     "ports_clock_ops_t.now_ms",
-    "ports_wall_ops_t.now_utc",
     "root_page_ports.has_line",
-    "root_page_ports.log",
-    "root_page_ports.store_serves",
     "root_page_ports.system",
 ]
 

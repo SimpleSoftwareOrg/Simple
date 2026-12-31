@@ -205,17 +205,9 @@ static const root_club_page stand_page = {
     .owned = stand_owned,
     .shell = {.bytes = STAND_SHELL_BYTES, .len = sizeof STAND_SHELL_BYTES - 1u},
     .files = STAND_FILES,
-    .file_count = 1,
-    .files_mark = "000000000000",
+    .file_count = 1, .files_mark = "000000000000",
     .viewers = true};
-static const root_club_page page_without_line = {
-    .asks = {.person = stand_person, .begin = stand_begin, .step = stand_step, .drop = stand_drop, .page_name = stand_page_name},
-    .owned = stand_owned,
-    .shell = {.bytes = STAND_SHELL_BYTES, .len = sizeof STAND_SHELL_BYTES - 1u},
-    .files = STAND_FILES,
-    .file_count = 1,
-    .files_mark = "000000000000",
-    .viewers = true};
+static root_club_page served_page;
 
 static bool load_keys(void) {
     static unsigned char scratch[KEYSET_SCRATCH_BYTES];
@@ -257,7 +249,9 @@ static bool prepare(bool with_page, bool with_line) {
     if (!plis_init(&line_listener, line_net_table(), NULL) || !fx_listener_init(&page_listener)) return false;
     fx_world.line_listener = &line_listener;
     fx_world.pages_listener = &page_listener;
-    fx_config.club_page = with_line ? &stand_page : &page_without_line;
+    served_page = stand_page;
+    if (!with_line) served_page.line = NULL;
+    fx_config.club_page = &served_page;
     return true;
 }
 

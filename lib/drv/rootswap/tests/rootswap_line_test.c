@@ -97,10 +97,7 @@ static void t_the_log_that_a_page_gets_can_only_be_read(ctest_t *test) {
     CHECK(test, sw_seen_a.has_line && sw_seen_a.log.end > 0);
     CHECK_EQ_I64(test, files.ops->read_at(files.ctx, name, 0, &byte, sizeof byte, &len), PORTS_KFS_OK);
     CHECK_EQ_U64(test, len, sizeof byte);
-    CHECK_EQ_I64(test, files.ops->append_sync(files.ctx, name, &byte, sizeof byte), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(test, files.ops->replace(files.ctx, name, &byte, sizeof byte, 0600), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(test, files.ops->truncate(files.ctx, name, 0), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(test, files.ops->remove(files.ctx, name), PORTS_KFS_E_ARG);
+    CHECK(test, files.ops->append_sync == NULL && files.ops->replace == NULL && files.ops->truncate == NULL && files.ops->remove == NULL);
 }
 
 static size_t sw_line_fragment(uint8_t first_byte, const char *text, unsigned char *out) {

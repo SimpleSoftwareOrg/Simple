@@ -1,8 +1,8 @@
-#include "apps/club/clubd/clubd_page_live.h"
+#include "apps/club/clubd/live/clubd_page_live.h"
 
 #include <string.h>
 
-#include "apps/club/clubd/clubd_page_keys.h"
+#include "apps/club/clubd/page_keys/clubd_page_keys.h"
 
 enum { LIVE_SECONDS_IN_MINUTE = 60 };
 
