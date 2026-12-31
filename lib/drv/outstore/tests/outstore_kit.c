@@ -31,7 +31,7 @@ typedef struct kit_hook {
     size_t program;
     uint32_t target;
     uint32_t seen;
-    outstore_kit_hook_fn hook_fn;
+    const outstore_kit_hook_ops *hook_ops;
     void *context;
 } kit_hook;
 
@@ -63,13 +63,13 @@ static uint64_t tell_time(void *context) {
 }
 
 static void fire_hook(kit_hook *hook) {
-    outstore_kit_hook_fn hook_fn = hook->hook_fn;
+    const outstore_kit_hook_ops *hook_ops = hook->hook_ops;
     void *context = hook->context;
     hook->armed = false;
-    hook->hook_fn = NULL;
+    hook->hook_ops = NULL;
     hook->context = NULL;
     hook_ran = true;
-    hook_fn(context);
+    hook_ops->run(context);
 }
 
 static void maybe_hook(kit_hook *hook, size_t program) {
@@ -216,6 +216,8 @@ static int64_t kit_open_file(void *context, outbook_place place, const char *nam
 static const ports_clock_ops_t clock_ops = {.now_ms = tell_time};
 static const ports_lock_ops_t lock_ops = {.acquire = lock_acquire, .release = lock_release, .held = lock_held};
 
+static const outstore_opener_ops kit_opener_ops = {kit_open_file};
+
 static ports_kfs_t port_for(uint32_t folder) {
     return (ports_kfs_t){&wrap_ops, &disks[folder]};
 }
@@ -271,7 +273,7 @@ bool outstore_kit_init_store(size_t program, uint64_t memory_limit, uint64_t dis
     opener_ctxs[program].program = program;
     const outstore_config config = {
         {port_for(OUTBOOK_MEMORY), port_for(OUTBOOK_DISK)},
-        {&opener_ctxs[program], kit_open_file},
+        {&opener_ctxs[program], &kit_opener_ops},
         &indexes[program],
         {memory_limit, disk_limit},
         (uint64_t)OUTSTORE_KIT_HOUR * HOUR_S,
@@ -326,14 +328,14 @@ bool outstore_kit_fault(uint32_t folder, simfs_fault_kind_t kind, uint64_t arg) 
 }
 
 
-void outstore_kit_hook_io(size_t program, uint32_t call_number, outstore_kit_hook_fn hook_fn, void *context) {
+void outstore_kit_hook_io(size_t program, uint32_t call_number, const outstore_kit_hook_ops *hook_ops, void *context) {
     hook_ran = false;
-    io_hook = (kit_hook){hook_fn != NULL, program, call_number, 0u, hook_fn, context};
+    io_hook = (kit_hook){hook_ops != NULL && hook_ops->run != NULL, program, call_number, 0u, hook_ops, context};
 }
 
-void outstore_kit_hook_lock(size_t program, uint32_t call_number, outstore_kit_hook_fn hook_fn, void *context) {
+void outstore_kit_hook_lock(size_t program, uint32_t call_number, const outstore_kit_hook_ops *hook_ops, void *context) {
     hook_ran = false;
-    lock_hook = (kit_hook){hook_fn != NULL, program, call_number, 0u, hook_fn, context};
+    lock_hook = (kit_hook){hook_ops != NULL && hook_ops->run != NULL, program, call_number, 0u, hook_ops, context};
 }
 
 outindex_digest outstore_kit_digest(const void *bytes, size_t len) {

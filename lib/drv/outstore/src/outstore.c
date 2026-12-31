@@ -61,7 +61,7 @@ bool outstore_has_any(const outstore *store, core_str_t name, size_t size) {
 
 static bool valid_config(const outstore_config *config) {
     if (config == NULL || config->index == NULL || config->room == NULL || config->room_bytes == 0u) return false;
-    if (config->opener.open_file == NULL) return false;
+    if (config->opener.ops == NULL || config->opener.ops->open_file == NULL) return false;
     return config->folders[OUTBOOK_MEMORY].ops != NULL && config->folders[OUTBOOK_DISK].ops != NULL;
 }
 

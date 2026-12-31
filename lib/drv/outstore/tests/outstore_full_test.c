@@ -116,7 +116,7 @@ static void t_rows_that_cannot_go_wait(ctest_t *test) {
 }
 
 typedef struct next_hook {
-    outstore_kit_hook_fn hook_fn;
+    const outstore_kit_hook_ops *hook_ops;
 } next_hook;
 
 static void clear_index_fault(void *context) {
@@ -142,17 +142,25 @@ static void block_index_rewrite(void *context) {
     (void)outstore_kit_fault(OUTSTORE_KIT_INDEX, SIMFS_FAULT_NO_SPACE, 0u);
 }
 
+static const outstore_kit_hook_ops clear_index_fault_ops = {clear_index_fault};
+static const outstore_kit_hook_ops fail_index_fsync_ops = {fail_index_fsync};
+static const outstore_kit_hook_ops hold_other_lock_ops = {hold_other_lock};
+static const outstore_kit_hook_ops block_index_rewrite_ops = {block_index_rewrite};
+
 static void block_then_hook_note(void *context) {
     const next_hook *next = context;
     block_index_rewrite(NULL);
-    outstore_kit_hook_lock(0, 2u, next->hook_fn, NULL);
+    outstore_kit_hook_lock(0, 2u, next->hook_ops, NULL);
 }
 
 static void block_first_note_then_busy(void *context) {
     (void)context;
     (void)outstore_kit_fault(OUTSTORE_KIT_INDEX, SIMFS_FAULT_NO_SPACE, 0u);
-    outstore_kit_hook_lock(0, 2u, hold_other_lock, NULL);
+    outstore_kit_hook_lock(0, 2u, &hold_other_lock_ops, NULL);
 }
+
+static const outstore_kit_hook_ops block_then_hook_note_ops = {block_then_hook_note};
+static const outstore_kit_hook_ops block_first_note_then_busy_ops = {block_first_note_then_busy};
 
 static bool put_many_files(size_t program, uint32_t count) {
     char word[16];
@@ -167,7 +175,7 @@ static bool put_many_files(size_t program, uint32_t count) {
 
 static void check_first_settle_no_room(ctest_t *test, const outstore_round *round) {
     outstore_report report;
-    outstore_kit_hook_lock(0, 1u, block_index_rewrite, NULL);
+    outstore_kit_hook_lock(0, 1u, &block_index_rewrite_ops, NULL);
     CHECK_EQ_I64(test, outstore_settle(outstore_kit_store(0), round, &report), OUTSTORE_NO_ROOM);
     CHECK(test, outstore_kit_hooked());
     CHECK_EQ_U64(test, report.turns, 0u);
@@ -208,12 +216,12 @@ static void t_a_settle_writes_its_last_note_and_keeps_no_room(ctest_t *test) {
     outindex_result found;
     outstore_report report;
     static next_hook clear_next;
-    clear_next = (next_hook){clear_index_fault};
+    clear_next = (next_hook){&clear_index_fault_ops};
     const outstore_round round = {.now_s = start_s, .ended = NULL, .ended_count = 0u};
     outstore_kit_reset();
     CHECK(test, outstore_kit_seed_abc() && outstore_kit_init_store(0, 50u, 100u));
     CHECK_EQ_I64(test, put_d(0, &d_digest), OUTSTORE_OK);
-    outstore_kit_hook_lock(0, 1u, block_then_hook_note, &clear_next);
+    outstore_kit_hook_lock(0, 1u, &block_then_hook_note_ops, &clear_next);
     CHECK_EQ_I64(test, outstore_settle(outstore_kit_store(0), &round, &report), OUTSTORE_NO_ROOM);
     CHECK(test, outstore_kit_hooked() && report.turns == 0u && report.moved == 0u);
     CHECK(test, outstore_kit_row_found(1, &d_digest, &found));
@@ -226,7 +234,7 @@ static void check_turn_no_room(ctest_t *test, uint32_t fail_turn, uint32_t want_
     outstore_kit_reset();
     CHECK(test, outstore_kit_init_store(0, 100000u, 100000u) && put_many_files(0, THREE_TURN_FILES));
     CHECK(test, outstore_kit_init_store(1, 0u, 100000u));
-    outstore_kit_hook_lock(1, fail_turn, block_index_rewrite, NULL);
+    outstore_kit_hook_lock(1, fail_turn, &block_index_rewrite_ops, NULL);
     CHECK_EQ_I64(test, outstore_settle(outstore_kit_store(1), &round, &report), OUTSTORE_NO_ROOM);
     CHECK(test, outstore_kit_hooked() && report.turns == want_turns && report.moved == want_moved);
     CHECK(test, outstore_kit_fault(OUTSTORE_KIT_INDEX, SIMFS_FAULT_NONE, 0u));
@@ -248,12 +256,12 @@ static void check_note_busy_vs_no_room(ctest_t *test) {
     outindex_digest d_digest;
     outstore_report report;
     static next_hook busy_next;
-    busy_next = (next_hook){hold_other_lock};
+    busy_next = (next_hook){&hold_other_lock_ops};
     const outstore_round round = {.now_s = start_s, .ended = NULL, .ended_count = 0u};
     outstore_kit_reset();
     CHECK(test, outstore_kit_seed_abc() && outstore_kit_init_store(0, 50u, 100u));
     CHECK_EQ_I64(test, put_d(0, &d_digest), OUTSTORE_OK);
-    outstore_kit_hook_lock(0, 1u, block_then_hook_note, &busy_next);
+    outstore_kit_hook_lock(0, 1u, &block_then_hook_note_ops, &busy_next);
     CHECK_EQ_I64(test, outstore_settle(outstore_kit_store(0), &round, &report), OUTSTORE_NO_ROOM);
     CHECK(test, outstore_kit_hooked() && report.turns == 0u && report.moved == 0u);
     outindex_release(outstore_kit_index(1));
@@ -264,12 +272,12 @@ static void check_note_failed_vs_no_room(ctest_t *test) {
     outindex_digest d_digest;
     outstore_report report;
     static next_hook fail_next;
-    fail_next = (next_hook){fail_index_fsync};
+    fail_next = (next_hook){&fail_index_fsync_ops};
     const outstore_round round = {.now_s = start_s, .ended = NULL, .ended_count = 0u};
     outstore_kit_reset();
     CHECK(test, outstore_kit_seed_abc() && outstore_kit_init_store(0, 50u, 100u));
     CHECK_EQ_I64(test, put_d(0, &d_digest), OUTSTORE_OK);
-    outstore_kit_hook_lock(0, 1u, block_then_hook_note, &fail_next);
+    outstore_kit_hook_lock(0, 1u, &block_then_hook_note_ops, &fail_next);
     CHECK_EQ_I64(test, outstore_settle(outstore_kit_store(0), &round, &report), OUTSTORE_FAILED);
     CHECK(test, outstore_kit_hooked() && report.turns == 0u && report.moved == 0u);
     CHECK(test, outstore_kit_lock_free(1));
@@ -282,7 +290,7 @@ static void check_note_busy_vs_ok(ctest_t *test) {
     outstore_kit_reset();
     CHECK(test, outstore_kit_seed_abc() && outstore_kit_init_store(0, 1000u, 1000u));
     CHECK_EQ_I64(test, put_d(0, &d_digest), OUTSTORE_OK);
-    outstore_kit_hook_lock(0, 1u, block_first_note_then_busy, NULL);
+    outstore_kit_hook_lock(0, 1u, &block_first_note_then_busy_ops, NULL);
     CHECK_EQ_I64(test, outstore_settle(outstore_kit_store(0), &round, &report), OUTSTORE_BUSY);
     CHECK(test, outstore_kit_hooked() && report.turns == 1u);
     outindex_release(outstore_kit_index(1));
@@ -306,17 +314,23 @@ static void watch_and_release_other(void *context) {
     outindex_release(outstore_kit_index(1));
 }
 
+static const outstore_kit_hook_ops watch_and_release_other_ops = {watch_and_release_other};
+
 static void hold_other_then_watch_note(void *context) {
     busy_stop *stop = context;
     stop->turn_entered = true;
     hold_other_lock(NULL);
-    outstore_kit_hook_lock(0, 1u, watch_and_release_other, stop);
+    outstore_kit_hook_lock(0, 1u, &watch_and_release_other_ops, stop);
 }
+
+static const outstore_kit_hook_ops hold_other_then_watch_note_ops = {hold_other_then_watch_note};
 
 static void block_note_then_busy_turn(void *context) {
     (void)outstore_kit_fault(OUTSTORE_KIT_INDEX, SIMFS_FAULT_NO_SPACE, 0u);
-    outstore_kit_hook_lock(0, 1u, hold_other_then_watch_note, context);
+    outstore_kit_hook_lock(0, 1u, &hold_other_then_watch_note_ops, context);
 }
+
+static const outstore_kit_hook_ops block_note_then_busy_turn_ops = {block_note_then_busy_turn};
 
 static void t_a_busy_turn_stops_without_the_last_note(ctest_t *test) {
     outindex_digest d_digest;
@@ -328,7 +342,7 @@ static void t_a_busy_turn_stops_without_the_last_note(ctest_t *test) {
     outstore_kit_reset();
     CHECK(test, outstore_kit_seed_abc() && outstore_kit_init_store(0, 50u, 100u));
     CHECK_EQ_I64(test, put_d(0, &d_digest), OUTSTORE_OK);
-    outstore_kit_hook_lock(0, 1u, block_note_then_busy_turn, &stop);
+    outstore_kit_hook_lock(0, 1u, &block_note_then_busy_turn_ops, &stop);
     CHECK_EQ_I64(test, outstore_settle(outstore_kit_store(0), &round, &report), OUTSTORE_BUSY);
     CHECK(test, stop.turn_entered && !stop.note_entered);
     CHECK(test, report.turns == 0u && report.moved == 0u);
