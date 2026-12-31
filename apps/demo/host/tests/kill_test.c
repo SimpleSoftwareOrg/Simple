@@ -243,7 +243,7 @@ static void t_steps_354(ctest_t *test) { check_steps(test, 354); } static void t
 static void t_steps_356(ctest_t *test) { check_steps(test, 356); } static void t_steps_357(ctest_t *test) { check_steps(test, 357); }
 static void t_steps_358(ctest_t *test) { check_steps(test, 358); } static void t_steps_359(ctest_t *test) { check_steps(test, 359); }
 
-CTEST_SUITE("kill",
+static const ctest_case_t cases[] = {
             {"a_kill_at_a_random_call", t_a_kill_at_a_random_call},
             {"a_kill_while_the_file_is_read", t_a_kill_while_the_file_is_read},
             {"a_kill_at_a_random_moment", t_a_kill_at_a_random_moment},
@@ -337,4 +337,8 @@ CTEST_SUITE("kill",
             {"steps_344", t_steps_344}, {"steps_345", t_steps_345}, {"steps_346", t_steps_346}, {"steps_347", t_steps_347},
             {"steps_348", t_steps_348}, {"steps_349", t_steps_349}, {"steps_350", t_steps_350}, {"steps_351", t_steps_351},
             {"steps_352", t_steps_352}, {"steps_353", t_steps_353}, {"steps_354", t_steps_354}, {"steps_355", t_steps_355},
-            {"steps_356", t_steps_356}, {"steps_357", t_steps_357}, {"steps_358", t_steps_358}, {"steps_359", t_steps_359})
+            {"steps_356", t_steps_356}, {"steps_357", t_steps_357}, {"steps_358", t_steps_358}, {"steps_359", t_steps_359}};
+
+int main(int count, char **words) {
+    return ctest_run(count, words, "kill", cases, sizeof cases / sizeof cases[0]);
+}

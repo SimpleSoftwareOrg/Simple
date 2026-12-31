@@ -66,16 +66,16 @@ static void arm_at_begins(void) {
 }
 
 static bool watch_begins(void *context, const rootswap_sight *sight, const rawfile_place *place) {
-    bool ok;
+    bool started;
     if (arm_begins_room) fx_data_room(room_size);
     if (use_plan) {
         rootanswer_place begun = {.offset = place->offset, .group = place->group, .crc = place->crc};
         memcpy(begun.digest, DIG_TWO, ROOTANSWER_HEX_BYTES);
         if (!rootplan_begins(&plan, sight->data, &begun)) return false;
     }
-    ok = inner_port.begins(context, sight, place);
+    started = inner_port.begins(context, sight, place);
     arm_at_begins();
-    return ok;
+    return started;
 }
 
 static bool watch_settled(void *context, const rootswap_sight *sight, const rootswap_ended *how) {

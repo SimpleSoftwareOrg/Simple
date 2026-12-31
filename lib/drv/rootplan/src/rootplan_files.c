@@ -92,11 +92,11 @@ static bool settle_ended(rootplan *plan, const ports_kfs_t *data, const rootplan
 
 bool rootplan_settles(rootplan *plan, const ports_kfs_t *data, const rootplan_ended *how) {
     static rootplan before;
-    bool ok;
+    bool settled;
     before = *plan;
-    ok = how != NULL && how->end == ROOTPLAN_UNBLAMED ? settle_unblamed(plan, data, how) : settle_ended(plan, data, how);
-    if (!ok) *plan = before;
-    return ok;
+    settled = how != NULL && how->end == ROOTPLAN_UNBLAMED ? settle_unblamed(plan, data, how) : settle_ended(plan, data, how);
+    if (!settled) *plan = before;
+    return settled;
 }
 
 static rootplan_wrote write_mark(const rootplan *plan, const ports_kfs_t *data) {

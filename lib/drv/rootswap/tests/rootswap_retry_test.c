@@ -163,7 +163,7 @@ static rootswap_found watch_look(void *context, const rootswap_sight *sight, con
 static bool watch_begins(void *context, const rootswap_sight *sight, const rawfile_place *place) {
     rootanswer_place begun = {.offset = place->offset, .group = place->group, .crc = place->crc};
     const bool fail_here = fault_active && active_place == RETRY_PLACE_BEGINS;
-    bool ok;
+    bool saved;
     held_count++;
     memcpy(begun.digest, order_digest, ROOTANSWER_HEX_BYTES);
     if (fail_here) {
@@ -171,9 +171,9 @@ static bool watch_begins(void *context, const rootswap_sight *sight, const rawfi
         fx_data_room(ROOM_BEGINS);
         if (fault_once) fault_active = false;
     }
-    ok = rootplan_begins(&plan, sight->data, &begun);
+    saved = rootplan_begins(&plan, sight->data, &begun);
     if (fail_here) fx_data_room_back();
-    return ok && inner_port.begins(context, sight, place);
+    return saved && inner_port.begins(context, sight, place);
 }
 
 static void arm_settled_fault(const rootswap_ended *how) {
@@ -199,11 +199,11 @@ static rootplan_end plan_end_of(const rootswap_ended *how) {
 
 static bool watch_settled(void *context, const rootswap_sight *sight, const rootswap_ended *how) {
     rootplan_ended ended = {.end = plan_end_of(how), .digest = order_digest, .sentence = how->sentence};
-    bool ok;
+    bool settled;
     arm_settled_fault(how);
-    ok = rootplan_settles(&plan, sight->data, &ended);
-    if (how->end != ROOTSWAP_SWITCHED || (!ok && active_place == RETRY_PLACE_SETTLED_LONG)) fx_data_room_back();
-    return ok && inner_port.settled(context, sight, how);
+    settled = rootplan_settles(&plan, sight->data, &ended);
+    if (how->end != ROOTSWAP_SWITCHED || (!settled && active_place == RETRY_PLACE_SETTLED_LONG)) fx_data_room_back();
+    return settled && inner_port.settled(context, sight, how);
 }
 
 static void arm_prepare_fault(void) {

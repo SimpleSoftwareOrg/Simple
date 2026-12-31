@@ -1,7 +1,8 @@
-#define _GNU_SOURCE
+#include <fcntl.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <unistd.h>
 
 #include "apps/demo/file/demo_a_so_bytes.h"
 #include "apps/demo/file/demo_b_so_bytes.h"
@@ -213,11 +214,21 @@ static void t_an_order_that_changes_while_it_is_read_is_refused(ctest_t *test) {
 }
 
 static bool grow_maps_near_limit(unsigned char **base, size_t *bytes) {
-    enum { PAGE = 4096, MAP_PAGES = 4400 };
-    unsigned char *room = mmap(NULL, (size_t)MAP_PAGES * PAGE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    enum { PAGE = 4096, MAP_PAGES = 2500 };
+    const size_t total = (size_t)MAP_PAGES * PAGE;
+    const int zero = open("/dev/zero", O_RDONLY);
+    unsigned char *room;
+    int closed;
+    if (zero < 0) return false;
+    room = mmap(NULL, total, PROT_NONE, MAP_PRIVATE, zero, 0);
+    closed = close(zero);
     if (room == MAP_FAILED) return false;
+    if (closed != 0) {
+        munmap(room, total);
+        return false;
+    }
     *base = room;
-    *bytes = (size_t)MAP_PAGES * PAGE;
+    *bytes = total;
     for (size_t page = 0; page < MAP_PAGES; page += 2u) {
         if (mprotect(room + page * PAGE, PAGE, PROT_READ) != 0) return false;
     }

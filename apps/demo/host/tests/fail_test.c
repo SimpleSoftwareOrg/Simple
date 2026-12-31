@@ -168,7 +168,7 @@ static void t_back_90(ctest_t *test) { check_back(test, 90); } static void t_bac
 static void t_back_92(ctest_t *test) { check_back(test, 92); } static void t_back_93(ctest_t *test) { check_back(test, 93); }
 static void t_back_94(ctest_t *test) { check_back(test, 94); } static void t_back_95(ctest_t *test) { check_back(test, 95); }
 
-CTEST_SUITE("fail",
+static const ctest_case_t cases[] = {
             {"back_00", t_back_00}, {"back_01", t_back_01}, {"back_02", t_back_02}, {"back_03", t_back_03}, {"back_04", t_back_04}, {"back_05", t_back_05},
             {"back_06", t_back_06}, {"back_07", t_back_07}, {"back_08", t_back_08}, {"back_09", t_back_09}, {"back_10", t_back_10}, {"back_11", t_back_11},
             {"back_12", t_back_12}, {"back_13", t_back_13}, {"back_14", t_back_14}, {"back_15", t_back_15}, {"back_16", t_back_16}, {"back_17", t_back_17},
@@ -216,4 +216,8 @@ CTEST_SUITE("fail",
             {"full_72", t_full_72}, {"full_73", t_full_73}, {"full_74", t_full_74}, {"full_75", t_full_75}, {"full_76", t_full_76}, {"full_77", t_full_77},
             {"full_78", t_full_78}, {"full_79", t_full_79}, {"full_80", t_full_80}, {"full_81", t_full_81}, {"full_82", t_full_82}, {"full_83", t_full_83},
             {"full_84", t_full_84}, {"full_85", t_full_85}, {"full_86", t_full_86}, {"full_87", t_full_87}, {"full_88", t_full_88}, {"full_89", t_full_89},
-            {"full_90", t_full_90}, {"full_91", t_full_91}, {"full_92", t_full_92}, {"full_93", t_full_93}, {"full_94", t_full_94}, {"full_95", t_full_95})
+            {"full_90", t_full_90}, {"full_91", t_full_91}, {"full_92", t_full_92}, {"full_93", t_full_93}, {"full_94", t_full_94}, {"full_95", t_full_95}};
+
+int main(int count, char **words) {
+    return ctest_run(count, words, "fail", cases, sizeof cases / sizeof cases[0]);
+}

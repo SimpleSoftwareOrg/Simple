@@ -192,7 +192,7 @@ static void t_stop_354(ctest_t *test) { check_stop(test, 354); } static void t_s
 static void t_stop_356(ctest_t *test) { check_stop(test, 356); } static void t_stop_357(ctest_t *test) { check_stop(test, 357); }
 static void t_stop_358(ctest_t *test) { check_stop(test, 358); } static void t_stop_359(ctest_t *test) { check_stop(test, 359); }
 
-CTEST_SUITE("stop",
+static const ctest_case_t cases[] = {
             {"stop_000", t_stop_000}, {"stop_001", t_stop_001}, {"stop_002", t_stop_002}, {"stop_003", t_stop_003},
             {"stop_004", t_stop_004}, {"stop_005", t_stop_005}, {"stop_006", t_stop_006}, {"stop_007", t_stop_007},
             {"stop_008", t_stop_008}, {"stop_009", t_stop_009}, {"stop_010", t_stop_010}, {"stop_011", t_stop_011},
@@ -282,4 +282,8 @@ CTEST_SUITE("stop",
             {"stop_344", t_stop_344}, {"stop_345", t_stop_345}, {"stop_346", t_stop_346}, {"stop_347", t_stop_347},
             {"stop_348", t_stop_348}, {"stop_349", t_stop_349}, {"stop_350", t_stop_350}, {"stop_351", t_stop_351},
             {"stop_352", t_stop_352}, {"stop_353", t_stop_353}, {"stop_354", t_stop_354}, {"stop_355", t_stop_355},
-            {"stop_356", t_stop_356}, {"stop_357", t_stop_357}, {"stop_358", t_stop_358}, {"stop_359", t_stop_359})
+            {"stop_356", t_stop_356}, {"stop_357", t_stop_357}, {"stop_358", t_stop_358}, {"stop_359", t_stop_359}};
+
+int main(int count, char **words) {
+    return ctest_run(count, words, "stop", cases, sizeof cases / sizeof cases[0]);
+}
