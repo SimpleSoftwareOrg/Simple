@@ -2,7 +2,7 @@
 # .github/ci/main-red-test.sh: the full runs of main and their issue, with a stand-in gh that keeps issues in a folder, on a small repository with merges:
 # when full-run.sh starts a run; what main-red.sh writes, also of hostile titles and tests, and which issue it opens, updates, closes or leaves;
 # which merges main-red-reach.sh names, with a stand-in Buck2; what the fuzz jobs leave (fuzz-report.sh, fuzz-seconds.sh); and that ci.yml and
-# main-full.yml use them as docs/ci.md says. Run by the `checks` job. Needs bash, git, jq, python3 (yaml).
+# main-full.yml use them as docs/ci.md says. Run by the `checks` job. Needs bash, git and jq.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d)"
@@ -316,7 +316,7 @@ is "matching mix headers blend half old, half new" "$(echo "# mix ordinary=15000
   "$("$here/fuzz-seconds.sh" join "$work/newmix" "$work/blended" "$work/mm3" > /dev/null; cat "$work/blended")"
 echo "# mix ordinary=15000 long=2000" > "$work/hdr_only"
 is "a header-only file is left out" "exit 1" "$("$here/fuzz-seconds.sh" join "$work/table" "$work/never" "$work/hdr_only" > /dev/null || echo "exit $?")"
-zip() { python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w").writestr("fuzz-seconds.tsv", sys.stdin.read())' "$HUB/$1"; }
+zip() { "$here/zip-one.sh" "$HUB/$1" fuzz-seconds.tsv; }
 artifact() { echo "{\"expired\": $4, \"archive_download_url\": \"https://zip/$1\", \"workflow_run\": {\"head_branch\": \"$2\", \"repository_id\": 1, \"head_repository_id\": $3}}"; }
 fetched() { table; "$here/fuzz-seconds.sh" fetch "$work/table" > "$work/said"; cat "$work/table"; }
 same="$(row simple//a:x 10; row simple//a:gone 7)"
@@ -335,48 +335,40 @@ cp "$work/newmix" "$work/table"
 is "fetch skips legacy artifact when table already has mix header" "$(cat "$work/newmix")" "$(cat "$work/table")"
 
 # --- the workflows
-python3 - "$here/../workflows" << 'PY' || bad=1
-import pathlib, sys, yaml
-folder = pathlib.Path(sys.argv[1])
-ci, clock = (yaml.safe_load((folder / name).read_text()) for name in ("ci.yml", "main-full.yml"))
-jobs, bad = ci["jobs"], []
-def want(right, words):
-    if not right:
-        bad.append(words)
-FULL = "github.event_name == 'schedule' || inputs.full"
-red = jobs["main-red"]
-want(red["if"] == "${{ !cancelled() && (" + FULL + ") }}", "main red must run after the nightly and a full run only, never after a pull request, a merge group or a push")
-want(red["needs"] == "ci-green", "main red must judge by ci green")
-want(red["permissions"] == {"contents": "read", "actions": "read", "issues": "write"}, "main red needs these permissions and no other")
-want("ref" not in red["steps"][0]["with"] and red["steps"][0]["with"]["persist-credentials"] is False, "main red must check out the commit of its run, without the token")
-want([".github/ci/main-red.sh" in step.get("run", "") for step in red["steps"]] == ["GH_TOKEN" in step.get("env", {}) for step in red["steps"]] and "GH_TOKEN" not in red["env"],
-     "only main-red.sh gets the token")
-want("main-red" not in jobs["ci-green"]["needs"], "ci green must not wait for main red")
-writers = {name for name, job in jobs.items() if (job.get("permissions") or {}).get("issues") == "write"}
-want(writers == {"main-red", "deploy", "deploy-again", "deploy-fallback"} and ci["permissions"] == {"contents": "read"}, f"only main red and the deploy jobs may write issues, not {writers}")
-want("&& 'full run' ||" in ci["run-name"], "a full run must be named full run (full-runs.sh)")
-want("inputs.full && format('full-{0}', github.ref)" in ci["concurrency"]["group"] and ci["concurrency"]["cancel-in-progress"] == "${{ github.event_name == 'pull_request' }}",
-     "one full run of a branch at a time, and none cancels another")
-for step in jobs["release"]["steps"]:
-    if "attest" in step.get("uses", "") or "upload-artifact" in step.get("uses", "") or "sigstore" in step.get("run", ""):
-        want(step.get("if") == "${{ !inputs.full }}", "a full run must neither attest nor publish clubd")
-for name in ("promote", "deploy", "deploy-fallback"):
-    want("github.event_name == 'push' && github.ref == 'refs/heads/main'" in jobs[name]["if"], f"{name} must run on a push to main only")
-want("inputs.full" in jobs["timings"]["if"], "a full run must refresh the times")
-seeds = [str(step["env"][key]) for name, key in (("fuzz-plan", "NIGHTLY"), ("fuzz", "FUZZ_NAMES_ONLY")) for step in jobs[name]["steps"] if key in step.get("env", {})]
-want(len(seeds) == 2 and not any("full" in value for value in seeds), "a full run must use seed 1 and show its reports")
-want(ci[True]["schedule"] == [{"cron": "37 2 * * *"}], "ci.yml has one schedule, the nightly")
-due = clock["jobs"]["due"]
-want(due["if"] == "github.ref == 'refs/heads/main' && (vars.CI_FULL_ON_MAIN == 'on' || github.event_name == 'workflow_dispatch')", "the clock must wait for CI_FULL_ON_MAIN=on, but for a run by hand")
-want(set(clock[True]) == {"push", "schedule", "workflow_dispatch"} and clock[True]["push"] == {"branches": ["main"]}, "the clock must ask on a push to main, by schedule and by hand")
-want(all(not line["cron"].startswith("0 ") for line in clock[True]["schedule"]), "the clock must not tick at the full hour")
-want(due["permissions"] == {"contents": "read", "actions": "write", "issues": "read"} and list(clock["jobs"]) == ["due"], "the clock has one job, which may start runs and write nothing else")
-want(due["steps"][1].get("run") == ".github/ci/guard.sh" and due["steps"][-1]["run"] == ".github/ci/full-run.sh", "the clock must begin with guard.sh and run full-run.sh")
-for name, job in (("main red", red), ("the clock", due)):
-    want(job["concurrency"]["group"].startswith("rb-pr-"), f"{name} must take a place of the pull requests")
-for line in bad:
-    print("main-red-test: " + line)
-sys.exit(1 if bad else 0)
-PY
+for name in ci main-full; do awk -f "$here/yaml.awk" "$here/../workflows/$name.yml" > "$work/$name.json" || bad=1; done
+cat > "$work/rules.jq" << 'JQ'
+def want($right; $words): if $right then empty else "main-red-test: \($words)" end;
+def full: "github.event_name == 'schedule' || inputs.full";
+.jobs as $jobs | $jobs["main-red"] as $red | $clock[0].jobs.due as $due | . as $ci |
+want($red.if == "${{ !cancelled() && (" + full + ") }}"; "main red must run after the nightly and a full run only, never after a pull request, a merge group or a push"),
+want($red.needs == "ci-green"; "main red must judge by ci green"),
+want($red.permissions == {contents: "read", actions: "read", issues: "write"}; "main red needs these permissions and no other"),
+want(($red.steps[0].with | has("ref") | not) and $red.steps[0].with["persist-credentials"] == false; "main red must check out the commit of its run, without the token"),
+want(([$red.steps[] | .run // "" | contains(".github/ci/main-red.sh")] == [$red.steps[] | .env // {} | has("GH_TOKEN")]) and ($red.env | has("GH_TOKEN") | not);
+  "only main-red.sh gets the token"),
+want($jobs["ci-green"].needs | index("main-red") | not; "ci green must not wait for main red"),
+([$jobs | to_entries[] | select((.value.permissions // {}).issues == "write") | .key] | sort) as $writers |
+want($writers == ["deploy", "deploy-again", "deploy-fallback", "main-red"] and .permissions == {contents: "read"}; "only main red and the deploy jobs may write issues, not \($writers)"),
+want($ci["run-name"] | contains("&& 'full run' ||"); "a full run must be named full run (full-runs.sh)"),
+want(($ci.concurrency.group | contains("inputs.full && format('full-{0}', github.ref)")) and $ci.concurrency["cancel-in-progress"] == "${{ github.event_name == 'pull_request' }}";
+  "one full run of a branch at a time, and none cancels another"),
+($jobs.release.steps[] | select((.uses // "" | contains("attest") or contains("upload-artifact")) or (.run // "" | contains("sigstore")))
+  | want(.if == "${{ !inputs.full }}"; "a full run must neither attest nor publish clubd")),
+("promote", "deploy", "deploy-fallback" | . as $name
+  | want($jobs[$name].if | contains("github.event_name == 'push' && github.ref == 'refs/heads/main'"); "\($name) must run on a push to main only")),
+want($jobs.timings.if | contains("inputs.full"); "a full run must refresh the times"),
+([($jobs["fuzz-plan"].steps[].env // {} | select(has("NIGHTLY")) | .NIGHTLY), ($jobs.fuzz.steps[].env // {} | select(has("FUZZ_NAMES_ONLY")) | .FUZZ_NAMES_ONLY)] | map(tostring)) as $seeds |
+want(($seeds | length) == 2 and ($seeds | any(contains("full")) | not); "a full run must use seed 1 and show its reports"),
+want($ci.on.schedule == [{cron: "37 2 * * *"}]; "ci.yml has one schedule, the nightly"),
+want($due.if == "github.ref == 'refs/heads/main' && (vars.CI_FULL_ON_MAIN == 'on' || github.event_name == 'workflow_dispatch')";
+  "the clock must wait for CI_FULL_ON_MAIN=on, but for a run by hand"),
+want(($clock[0].on | keys) == ["push", "schedule", "workflow_dispatch"] and $clock[0].on.push == {branches: ["main"]}; "the clock must ask on a push to main, by schedule and by hand"),
+want($clock[0].on.schedule | all(.cron | startswith("0 ") | not); "the clock must not tick at the full hour"),
+want($due.permissions == {contents: "read", actions: "write", issues: "read"} and ($clock[0].jobs | keys) == ["due"]; "the clock has one job, which may start runs and write nothing else"),
+want($due.steps[1].run == ".github/ci/guard.sh" and $due.steps[-1].run == ".github/ci/full-run.sh"; "the clock must begin with guard.sh and run full-run.sh"),
+(["main red", $red], ["the clock", $due] | .[0] as $name | want(.[1].concurrency.group | startswith("rb-pr-"); "\($name) must take a place of the pull requests"))
+JQ
+jq -r --slurpfile clock "$work/main-full.json" -f "$work/rules.jq" "$work/ci.json" > "$work/wrong" || bad=1
+if [ -s "$work/wrong" ]; then cat "$work/wrong"; bad=1; fi
 [ "$bad" = 0 ] || exit 1
 echo "main-red-test: $n of $n cases and the workflows ok"

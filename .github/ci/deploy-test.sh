@@ -299,27 +299,18 @@ rm -rf "$work/clubd/app"; mv "$work/signed" "$work/clubd/app"
 echo more >> "$work/clubd/app/club.so"
 try "club.so is not what its sha256 says" yes "on-up" "1, 0, 1, 0"
 
-python3 - "$here/../workflows/ci.yml" << 'PY' || bad=1
-import sys, yaml
-jobs = yaml.safe_load(open(sys.argv[1]))["jobs"]
-first, again = jobs["deploy"], jobs["deploy-again"]
-def plain(job):
-    steps = [{k: v for k, v in s.items() if k not in ("id", "name")} for s in job["steps"]]
-    for s in steps:
-        if "env" in s: s["env"] = {k: v for k, v in s["env"].items() if k != "AGAIN"}
-    return {**{k: v for k, v in job.items() if k not in ("if", "needs", "outputs", "steps")}, "steps": steps}
-bad = []
-if plain(first) != plain(again): bad.append("deploy-again must be the same job as deploy")
-if again.get("if") != "needs.deploy.outputs.unreachable == 'true'" or sorted(again.get("needs")) != ["deploy", "promote"]: bad.append("deploy-again must run only when deploy handed over")
-users = [name for name, job in jobs.items() if any("AGAIN" in s.get("env", {}) for s in job["steps"])]
-if users != ["deploy"]: bad.append(f"only deploy may hand over, not {users}")
-# no deploy waits for the job that signs the program and the application: when that one fails, a deploy would be skipped and nobody would hear of it
-for name in ("deploy", "deploy-again", "deploy-fallback"):
-    needs = jobs[name]["needs"]
-    if "club-app-main" in ([needs] if isinstance(needs, str) else needs): bad.append(f"{name} must not need club-app-main: deploy.sh waits for it itself")
-    if jobs[name]["permissions"].get("actions") != "read": bad.append(f"{name} must be able to read the files of the run")
-for line in bad: print("deploy-test: " + line)
-sys.exit(1 if bad else 0)
-PY
+awk -f "$here/yaml.awk" "$here/../workflows/ci.yml" | jq -r '.jobs as $jobs
+  | def plain: del(.if, .needs, .outputs) | .steps[] |= (del(.id, .name) | if has("env") then del(.env.AGAIN) else . end);
+    def needs: if type == "string" then [.] else . end;
+  (select(($jobs.deploy | plain) != ($jobs["deploy-again"] | plain)) | "deploy-again must be the same job as deploy"),
+  (select($jobs["deploy-again"].if != "needs.deploy.outputs.unreachable == \u0027true\u0027" or ($jobs["deploy-again"].needs | sort) != ["deploy", "promote"])
+    | "deploy-again must run only when deploy handed over"),
+  ([$jobs | to_entries[] | select(any(.value.steps[]; .env // {} | has("AGAIN"))) | .key] | select(. != ["deploy"]) | "only deploy may hand over, not \(.)"),
+  # no deploy waits for the job that signs the program and the application: when that one fails, a deploy would be skipped and nobody would hear of it
+  ("deploy", "deploy-again", "deploy-fallback" | . as $name | $jobs[$name]
+    | (select(.needs | needs | index("club-app-main")) | "\($name) must not need club-app-main: deploy.sh waits for it itself"),
+      (select(.permissions.actions != "read") | "\($name) must be able to read the files of the run"))
+  | "deploy-test: \(.)"' > "$work/wrong" || bad=1
+if [ -s "$work/wrong" ]; then cat "$work/wrong"; bad=1; fi
 [ "$bad" = 0 ] || exit 1
 echo "deploy-test: $n of $n cases and the job deploy-again ok"
