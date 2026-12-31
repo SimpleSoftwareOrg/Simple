@@ -270,8 +270,7 @@ typedef struct ports_lock_t {
  * caller's: the types below are fixed-size, aligned, opaque byte blocks big enough for the largest
  * supported host's native type (checked by a static assert in the osal adapter). They contain no pointer
  * the caller may use. A zero-filled object is NOT initialised; always call *_init. */
-#define PORTS_MUTEX_SIZE 64u
-#define PORTS_COND_SIZE 64u
+enum { PORTS_MUTEX_SIZE = 64, PORTS_COND_SIZE = 64 };
 #define PORTS_THREAD_SIZE 32u
 
 typedef struct ports_mutex_t {
