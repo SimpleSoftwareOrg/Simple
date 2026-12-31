@@ -1,15 +1,18 @@
 # `pagewatch`: did anything that a page shows change since mark N?
 
-Pure club module answering whether a page seen by a person at mark `since` is
+Club module answering whether a page seen by a person at mark `since` is
 `CLUBD_PAGEWATCH_SAME`, `CLUBD_PAGEWATCH_CHANGED`, or `CLUBD_PAGEWATCH_GONE`.
-Nothing here is wired into root or `lib/drv`.
+`clubd_page_live.c` in the page of the club drives it, for `/look` and for the open
+line; it lives in the room of the page, so each application of an exchange has its own.
+It sees the program only through `root_page_ports` (`events`, `log`, `times`): the
+plan and the versions are read, the event log is a file that can only be read.
 
 ## Tables derived from declarations
 
 At `clubd_pagewatch_init` (and after a screenbook change, `off_bits` change, log
 rollback, follower fault, or running application exchange):
 
-- **Event kind to selectors**: walked from `host->plan` (`evplan_kind.folds` and
+- **Event kind to selectors**: walked from the plan of `ports.log` (`evplan_kind.folds` and
   `evplan_ref.selector`) across every system and scope. Each `(system, selector)`
   gets a flat index `system_first_selector[system] + selector`.
 - **Page to selectors**: walked from `plan->pages` (`clubd_plan_document`,
@@ -36,9 +39,19 @@ rollback, follower fault, or running application exchange):
 - On `clubd_pagewatch_init` (when `follower != NULL`) and after a restart or
   follower error, the watcher drains `follower` to the end and records
   `follow_place = evfollow_at(follower)`.
-- On `clubd_pagewatch_sync`, when no system's `evhost_next_seq` grew past
+- On `clubd_pagewatch_sync`, when no system's number of events (`ports.events`) grew past
   `seen_seq` (and `follower` is still open at `follow_place`), no file call is
-  made at all (0 `read_all`, 0 `read_at`, 0 bytes).
+  made at all (0 `read_all`, 0 `read_at`, 0 bytes). Rights stand until something
+  is new, and the mark of the system page is worked out again only when the request
+  times, the days unread or the minute moved. `page_line_cost_test` holds the idle
+  question under 12,000 instructions for a mark and 20,000 for a page (measured
+  4,327 and 17,197).
+- A beginning opens the follower with `evfollow_args.after` at the end of the log, so
+  it reads the header and the last group and nothing else, and has marks of a new
+  epoch: every page is looked at again once. Reading a whole log would hold the
+  program for as long as the log is; a log of 623 MB took 5,981,679,380 instructions,
+  the beginning at its end 4,943 and 464 bytes. The tables cost about 20 million
+  instructions, once in a start.
 - When K new events were committed, `clubd_pagewatch_sync` calls `evfollow_read`
   from `follow_place`, reading only the previous group check plus the new groups
   (O(K + last group), independent of log length N).
@@ -61,9 +74,8 @@ Every page drawn by `clubd_blocks_page` receives `page->as_of` (`As of HH:MM`,
 `blockpage_own.c:179`), and `page->today` (07:00 club day, `pageblocks_plan.c:92`).
 Because `as_of`, `again`, and `page.now` change every minute on all 17 pages,
 and several pages also change content at arbitrary seconds or midnight, every
-page carries `CLUBD_PAGEWATCH_TIME_MINUTE` (and `pagewatch_read_rights` skips
-the cached `flags` array for `SCREENBLOCK_AREA` needs so `may_right.until_s` is
-checked against `now_s`).
+page carries `CLUBD_PAGEWATCH_TIME_MINUTE`. `clubd_pagewatch_state` asks for the
+rights of the person each time, so `may_right.until_s` is checked against `now_s`.
 
 | Page | What depends on the present time (content + header) | Fineness |
 | --- | --- | --- |

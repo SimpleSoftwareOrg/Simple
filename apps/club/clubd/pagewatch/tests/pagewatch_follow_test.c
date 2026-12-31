@@ -133,7 +133,7 @@ static bool disk_heal(void) {
 }
 
 static clubd_pagewatch_world follow_world(uint64_t press_bits) {
-    return (clubd_pagewatch_world){.host = &clubd_kit_sim.memory.host, .follower = &follow_reader,
+    return (clubd_pagewatch_world){.follower = &follow_reader,
                                    .plan = clubd_plan_held(), .ports = &clubd_kit_sim.memory.pages.ports,
                                    .keys = &follow_keys, .now_utc = follow_now,
                                    .off_bits = FOLLOW_OFF_SYSTEM_ON, .press_bits = press_bits, .has_keys = true};
@@ -250,8 +250,7 @@ static bool follow_grow_log(uint64_t min_events, uint64_t min_bytes) {
 
 static void check_all_pages_changed(ctest_t *test, uint64_t since) {
     for (size_t index = 0; index < FOLLOW_PAGES; index++) {
-        clubd_pagewatch_ask ask = {.host = &clubd_kit_sim.memory.host,
-                                   .ports = &clubd_kit_sim.memory.pages.ports,
+        clubd_pagewatch_ask ask = {.ports = &clubd_kit_sim.memory.pages.ports,
                                    .address = core_str_from_cstr(follow_addresses[index]),
                                    .since = since, .now_utc = follow_now, .person = FOLLOW_OWNER_PERSON};
         CHECK_EQ_U64(test, clubd_pagewatch_state(&follow_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
@@ -359,7 +358,7 @@ static void check_fault_and_recovery(ctest_t *test, const follow_case *given) {
     uint64_t after = clubd_pagewatch_now(&follow_watch);
     CHECK(test, after > before);
     check_all_pages_changed(test, before);
-    clubd_pagewatch_ask after_ask = {.host = &clubd_kit_sim.memory.host, .ports = &clubd_kit_sim.memory.pages.ports,
+    clubd_pagewatch_ask after_ask = {.ports = &clubd_kit_sim.memory.pages.ports,
                                      .address = core_str_from_cstr("/bar"), .since = after,
                                      .now_utc = follow_now, .person = FOLLOW_OWNER_PERSON};
     CHECK_EQ_U64(test, clubd_pagewatch_state(&follow_watch, &after_ask), CLUBD_PAGEWATCH_SAME);

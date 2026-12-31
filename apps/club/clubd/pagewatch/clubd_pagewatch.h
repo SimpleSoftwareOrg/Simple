@@ -10,10 +10,9 @@
 #include "apps/club/clubd/system/clubd_page_system.h"
 #include "apps/club/face/keycard/keycard.h"
 #include "lib/base/core/str.h"
-#include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/rt/evfollow/evfollow.h"
-#include "lib/rt/evhost/evhost.h"
 #include "lib/view/pageaddress/pageaddress.h"
 #include "lib/view/screenblock/screenblock.h"
 #include "systems/venue/people/catalog/people_catalog.h"
@@ -77,7 +76,6 @@ typedef struct clubd_pagewatch_counts {
 } clubd_pagewatch_counts;
 
 typedef struct clubd_pagewatch_world {
-    evhost *host;
     evfollow *follower;
     clubd_plan_desk *plan;
     const root_page_ports *ports;
@@ -90,7 +88,6 @@ typedef struct clubd_pagewatch_world {
 } clubd_pagewatch_world;
 
 typedef struct clubd_pagewatch_ask {
-    const evhost *host;
     const root_page_ports *ports;
     core_str_t address;
     uint64_t since;
@@ -100,6 +97,15 @@ typedef struct clubd_pagewatch_ask {
     bool by_minute;
     uint8_t reserved[2];
 } clubd_pagewatch_ask;
+
+typedef struct clubd_pagewatch_times {
+    const timesums *sums;
+    int64_t minute;
+    int64_t days_unread;
+    uint32_t requests;
+    bool known;
+    uint8_t reserved[3];
+} clubd_pagewatch_times;
 
 typedef struct clubd_pagewatch {
     const ev_application *application;
@@ -112,6 +118,7 @@ typedef struct clubd_pagewatch {
     uint64_t minute_version;
     uint64_t day_version;
     uint64_t last_system_mark;
+    clubd_pagewatch_times seen_times;
     uint64_t last_store_mark;
     uint64_t off_bits;
     uint64_t press_bits;
@@ -183,6 +190,7 @@ void clubd_pagewatch_note_system_mark(clubd_pagewatch *watch, uint64_t mark);
 void clubd_pagewatch_note_store_mark(clubd_pagewatch *watch, uint64_t mark);
 __attribute__((warn_unused_result)) clubd_pagewatch_verdict clubd_pagewatch_state(const clubd_pagewatch *watch,
                                                                                   const clubd_pagewatch_ask *ask);
+__attribute__((warn_unused_result)) bool clubd_pagewatch_has_try(core_str_t address);
 __attribute__((warn_unused_result)) uint64_t clubd_pagewatch_now(const clubd_pagewatch *watch);
 __attribute__((warn_unused_result)) clubd_pagewatch_counts clubd_pagewatch_get_counts(const clubd_pagewatch *watch);
 __attribute__((warn_unused_result)) uint64_t clubd_pagewatch_selector_touched(const clubd_pagewatch *watch, uint16_t system,

@@ -51,13 +51,13 @@ static ev_selector test_swap_selectors[EV_MAX_SELECTORS]; static const ev_system
 static ev_application test_swap_application;
 
 static clubd_pagewatch_world test_world(int64_t now_utc, uint64_t off_bits, uint64_t press_bits) {
-    return (clubd_pagewatch_world){.host = &clubd_kit_sim.memory.host, .follower = &test_follower, .plan = clubd_plan_held(),
+    return (clubd_pagewatch_world){.follower = &test_follower, .plan = clubd_plan_held(),
                                    .ports = &clubd_kit_sim.memory.pages.ports, .keys = &test_keys,
                                    .now_utc = now_utc, .off_bits = off_bits, .press_bits = press_bits, .has_keys = test_have_keys};
 }
 
 static clubd_pagewatch_ask test_ask(uint32_t person, const char *address, uint64_t since, int64_t now_utc) {
-    return (clubd_pagewatch_ask){.host = &clubd_kit_sim.memory.host, .ports = &clubd_kit_sim.memory.pages.ports,
+    return (clubd_pagewatch_ask){.ports = &clubd_kit_sim.memory.pages.ports,
                                  .address = core_str_from_cstr(address), .since = since, .now_utc = now_utc,
                                  .person = person, .by_minute = true};
 }

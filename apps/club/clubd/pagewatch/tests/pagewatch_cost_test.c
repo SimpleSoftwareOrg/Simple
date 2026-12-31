@@ -43,8 +43,7 @@ static bool cost_setup(int64_t now_utc) {
     cost_keys.entries[0] = "telegram-bot-token-test";
     cost_keys.held[0] = KEYCARD_HELD_THERE;
     if (!till_kit_club("PAGE_BLOCKS=on\nPAGE_OFF=system-on\n")) return false;
-    world = (clubd_pagewatch_world){.host = &clubd_kit_sim.memory.host,
-                                    .plan = clubd_plan_held(),
+    world = (clubd_pagewatch_world){.plan = clubd_plan_held(),
                                     .ports = &clubd_kit_sim.memory.pages.ports,
                                     .keys = &cost_keys,
                                     .now_utc = now_utc,
@@ -56,8 +55,7 @@ static bool cost_setup(int64_t now_utc) {
 static uint64_t cost_measure_idle(ctest_t *test, int32_t counter, const char *address, int64_t now_utc) {
     uint64_t least = UINT64_MAX;
     uint64_t since = clubd_pagewatch_now(&cost_watch);
-    clubd_pagewatch_ask ask = {.host = &clubd_kit_sim.memory.host,
-                               .ports = &clubd_kit_sim.memory.pages.ports,
+    clubd_pagewatch_ask ask = {.ports = &clubd_kit_sim.memory.pages.ports,
                                .address = core_str_from_cstr(address),
                                .since = since,
                                .now_utc = now_utc,

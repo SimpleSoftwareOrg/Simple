@@ -217,7 +217,7 @@ __attribute__((noinline)) static bool pagewatch_build_page(clubd_pagewatch *watc
     uint8_t state = 0;
     size_t mark = core_arena_mark(desk->room);
     const screenfile_page *document;
-    const pagewatch_page_ctx ctx = {.watch = watch, .plan = &world->host->plan, .desk = desk, .choice = &choice, .page_index = index};
+    const pagewatch_page_ctx ctx = {.watch = watch, .plan = pagewatch_log(world->ports).plan, .desk = desk, .choice = &choice, .page_index = index};
     if (!pagewatch_init_page_row(watch, index, row)) return false;
     document = clubd_plan_document(desk, &choice, core_str_from_cstr(row->name), &state);
     if (document == NULL) watch->pages[index].flags |= CLUBD_PAGEWATCH_UNSURE;
@@ -228,25 +228,27 @@ __attribute__((noinline)) static bool pagewatch_build_page(clubd_pagewatch *watc
     return core_arena_reset_to(desk->room, mark);
 }
 
-static void pagewatch_record_host(clubd_pagewatch *watch, const evhost *host) {
-    watch->application = host->plan.application;
+static void pagewatch_record_host(clubd_pagewatch *watch, const root_page_ports *ports) {
+    const root_page_log log = pagewatch_log(ports);
+    watch->application = log.plan->application;
     for (uint16_t system = 0; system < watch->system_count; system++) {
-        watch->versions[system] = host->versions[system].index;
-        watch->seen_seq[system] = evhost_next_seq(host, system);
+        watch->versions[system] = log.versions[system].index;
+        watch->seen_seq[system] = pagewatch_next_seq(ports, system);
     }
 }
 
 static bool pagewatch_build_pages(clubd_pagewatch *watch, const clubd_pagewatch_world *world) {
     const clubd_pages *pages = world->plan->pages;
+    const evplan *plan = pagewatch_log(world->ports).plan;
     core_arena_t room;
     core_arena_t scratch;
     screenfile_desk desk;
     if (pages == NULL || !pages->made || pages->count == 0 || pages->count > CLUBD_PAGEWATCH_PAGES_MAX) return false;
     watch->page_count = pages->count;
     watch->plan_changes = pages->changes;
-    watch->global_people_selector = pagewatch_flat_selector(watch, &world->host->plan, PAGEWATCH_PEOPLE_STATE);
-    watch->global_owners_selector = pagewatch_flat_selector(watch, &world->host->plan, PAGEWATCH_OWNERS_STATE);
-    watch->global_book_selector = pagewatch_flat_selector(watch, &world->host->plan, PAGEWATCH_BOOK_STATE);
+    watch->global_people_selector = pagewatch_flat_selector(watch, plan, PAGEWATCH_PEOPLE_STATE);
+    watch->global_owners_selector = pagewatch_flat_selector(watch, plan, PAGEWATCH_OWNERS_STATE);
+    watch->global_book_selector = pagewatch_flat_selector(watch, plan, PAGEWATCH_BOOK_STATE);
     clubd_screens_desk_in(world->plan->screens, &desk, &room, &scratch);
     for (uint16_t index = 0; index < watch->page_count; index++) {
         if (!pagewatch_build_page(watch, world, &desk, index)) return false;
@@ -343,11 +345,11 @@ static bool pagewatch_prepare_plan(clubd_pagewatch *watch, const clubd_pagewatch
 bool pagewatch_build_tables(clubd_pagewatch *watch, const clubd_pagewatch_world *world) {
     pagewatch_clear_tables(watch);
     if (!pagewatch_prepare_plan(watch, world)) return false;
-    if (!pagewatch_build_events(watch, &world->host->plan)) return false;
+    if (!pagewatch_build_events(watch, pagewatch_log(world->ports).plan)) return false;
     if (!pagewatch_build_pages(watch, world)) return false;
     pagewatch_index_routes(watch);
     pagewatch_refresh_rights(watch, world->ports);
-    pagewatch_record_host(watch, world->host);
+    pagewatch_record_host(watch, world->ports);
     watch->needs_rebuild = false;
     watch->built = true;
     return true;

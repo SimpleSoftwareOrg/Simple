@@ -263,7 +263,7 @@ static bool all_seed(void) {
 }
 
 static clubd_pagewatch_world all_world(void) {
-    return (clubd_pagewatch_world){.host = &clubd_kit_sim.memory.host, .follower = &all_follower,
+    return (clubd_pagewatch_world){.follower = &all_follower,
                                    .plan = clubd_plan_held(), .ports = &clubd_kit_sim.memory.pages.ports,
                                    .keys = &all_keys, .now_utc = all_now,
                                    .off_bits = ALL_OFF_SYSTEM_ON, .has_keys = true};
@@ -395,7 +395,7 @@ static void all_count_false(uint16_t page_index) {
 static bool all_check_mode(const all_op *operation, size_t page_slot, uint64_t since, bool by_minute) {
     const char *address = all_address_of(&all_pages[page_slot]);
     uint16_t page_index = 0;
-    clubd_pagewatch_ask ask = {.host = &clubd_kit_sim.memory.host, .ports = &clubd_kit_sim.memory.pages.ports,
+    clubd_pagewatch_ask ask = {.ports = &clubd_kit_sim.memory.pages.ports,
                                .address = core_str_from_cstr(address), .since = since, .now_utc = all_now,
                                .person = ALL_OWNER_PERSON, .by_minute = by_minute};
     clubd_pagewatch_verdict verdict;

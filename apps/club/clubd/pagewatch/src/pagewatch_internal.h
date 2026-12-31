@@ -17,6 +17,8 @@ static const uint64_t PAGEWATCH_VERSION_MASK = UINT64_C(0xFFFFFFFF);
 
 __attribute__((warn_unused_result)) int64_t pagewatch_minute_of(int64_t now_utc);
 __attribute__((warn_unused_result)) int32_t pagewatch_club_day_of(int64_t now_utc);
+__attribute__((warn_unused_result)) root_page_log pagewatch_log(const root_page_ports *ports);
+__attribute__((warn_unused_result)) uint64_t pagewatch_next_seq(const root_page_ports *ports, uint16_t system);
 __attribute__((warn_unused_result)) uint64_t pagewatch_next_version(clubd_pagewatch *watch);
 void pagewatch_bump_all(clubd_pagewatch *watch);
 __attribute__((warn_unused_result)) uint32_t pagewatch_kind_row(const clubd_pagewatch *watch, uint16_t system, uint16_t kind);

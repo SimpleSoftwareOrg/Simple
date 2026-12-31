@@ -170,7 +170,7 @@ static bool time_seed_posts_and_knowhow(void) {
 }
 
 static clubd_pagewatch_world time_world(void) {
-    return (clubd_pagewatch_world){.host = &clubd_kit_sim.memory.host, .follower = &time_follower,
+    return (clubd_pagewatch_world){.follower = &time_follower,
                                    .plan = clubd_plan_held(), .ports = &clubd_kit_sim.memory.pages.ports,
                                    .keys = &time_keys, .now_utc = time_now,
                                    .off_bits = TIME_OFF_SYSTEM_ON, .has_keys = true};
@@ -275,7 +275,7 @@ static bool time_body_differs(const char *before, const char *after) {
 static bool time_check_step(uint64_t since) {
     for (size_t page = 0; page < TIME_PAGES; page++) {
         const char *address = time_address_of(&time_pages[page]);
-        clubd_pagewatch_ask ask = {.host = &clubd_kit_sim.memory.host, .ports = &clubd_kit_sim.memory.pages.ports,
+        clubd_pagewatch_ask ask = {.ports = &clubd_kit_sim.memory.pages.ports,
                                    .address = core_str_from_cstr(address), .since = since,
                                    .now_utc = time_now, .person = TIME_OWNER_PERSON, .by_minute = true};
         clubd_pagewatch_verdict verdict;
@@ -387,7 +387,7 @@ static bool time_check_event(uint64_t since, uint32_t slot) {
     for (size_t page = 0; page < TIME_PAGES; page++) {
         const char *address = time_address_of(&time_pages[page]);
         uint16_t page_index = 0;
-        clubd_pagewatch_ask ask = {.host = &clubd_kit_sim.memory.host, .ports = &clubd_kit_sim.memory.pages.ports,
+        clubd_pagewatch_ask ask = {.ports = &clubd_kit_sim.memory.pages.ports,
                                    .address = core_str_from_cstr(address), .since = since,
                                    .now_utc = time_now, .person = TIME_OWNER_PERSON, .by_minute = false};
         clubd_pagewatch_verdict want;
@@ -419,7 +419,7 @@ static bool time_check_idle_step(uint64_t since, int32_t club_day_at_since) {
     }
     for (size_t page = 0; page < TIME_PAGES; page++) {
         const char *address = time_address_of(&time_pages[page]);
-        clubd_pagewatch_ask ask = {.host = &clubd_kit_sim.memory.host, .ports = &clubd_kit_sim.memory.pages.ports,
+        clubd_pagewatch_ask ask = {.ports = &clubd_kit_sim.memory.pages.ports,
                                    .address = core_str_from_cstr(address), .since = since,
                                    .now_utc = time_now, .person = TIME_OWNER_PERSON, .by_minute = false};
         clubd_pagewatch_verdict got = clubd_pagewatch_state(&time_watch, &ask);

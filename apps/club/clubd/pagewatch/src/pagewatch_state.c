@@ -96,14 +96,13 @@ bool pagewatch_valid_date_param(const pageaddress *parsed) {
     return true;
 }
 
-static bool pagewatch_host_current(const clubd_pagewatch *watch, const evhost *host) {
-    uint64_t starts;
-    if (host == NULL || !evhost_is_open(host) || host->plan.application != watch->application) return false;
-    starts = evhost_starts(host);
-    if (starts != 0 && starts != watch->start_epoch) return false;
+static bool pagewatch_host_current(const clubd_pagewatch *watch, const root_page_ports *ports) {
+    const root_page_log log = pagewatch_log(ports);
+    if (log.plan == NULL || log.plan->application != watch->application) return false;
+    if (log.starts != 0 && log.starts != watch->start_epoch) return false;
     for (uint16_t system = 0; system < watch->system_count; system++) {
-        if (host->versions[system].index != watch->versions[system]) return false;
-        if (evhost_next_seq(host, system) != watch->seen_seq[system]) return false;
+        if (log.versions[system].index != watch->versions[system]) return false;
+        if (pagewatch_next_seq(ports, system) != watch->seen_seq[system]) return false;
     }
     return true;
 }
@@ -113,16 +112,6 @@ typedef struct pagewatch_access {
     bool host_current;
     bool is_owner;
 } pagewatch_access;
-
-static bool pagewatch_read_rights(const clubd_pagewatch *watch, const clubd_pagewatch_ask *ask,
-                                  const pagewatch_access *access, may_person *rights) {
-    bool cacheable = watch->pages[access->page_index].need.kind != SCREENBLOCK_AREA;
-    if (access->host_current && cacheable && watch->rights_cached && ask->person >= 1 && ask->person <= PEOPLE_CAP) {
-        *rights = (may_person){.person = ask->person, .flags = watch->person_rights[ask->person]};
-        return (rights->flags & MAY_IS_ACTIVE) != 0;
-    }
-    return clubd_page_rights(ask->ports, ask->person, rights);
-}
 
 static bool pagewatch_person_sees(const clubd_pagewatch_ask *ask, const clubd_pagewatch_page *page, const may_person *rights) {
     may_asking asking = {.person = rights, .now_s = ask->now_utc, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
@@ -166,7 +155,7 @@ static bool pagewatch_since_moved(const clubd_pagewatch *watch, const clubd_page
 
 static bool pagewatch_watch_ready(const clubd_pagewatch *watch, const clubd_pagewatch_ask *ask) {
     if (watch == NULL || ask == NULL || !watch->built || watch->unsure || watch->needs_rebuild) return false;
-    return ask->ports != NULL && ask->host != NULL;
+    return ask->ports != NULL;
 }
 
 static clubd_pagewatch_verdict pagewatch_parse_ask(const clubd_pagewatch *watch, core_str_t address, uint16_t *page_index) {
@@ -182,7 +171,7 @@ static clubd_pagewatch_verdict pagewatch_parse_ask(const clubd_pagewatch *watch,
 
 static bool pagewatch_check_access(const clubd_pagewatch *watch, const clubd_pagewatch_ask *ask, pagewatch_access *access) {
     may_person rights = {0};
-    bool has_rights = ask->viewer || pagewatch_read_rights(watch, ask, access, &rights);
+    bool has_rights = ask->viewer || clubd_page_rights(ask->ports, ask->person, &rights);
     if (!has_rights || !pagewatch_person_sees(ask, &watch->pages[access->page_index], &rights)) return false;
     access->is_owner = !ask->viewer && (rights.flags & MAY_IS_OWNER) != 0;
     return true;
@@ -194,10 +183,16 @@ clubd_pagewatch_verdict clubd_pagewatch_state(const clubd_pagewatch *watch, cons
     if (!pagewatch_watch_ready(watch, ask)) return CLUBD_PAGEWATCH_CHANGED;
     parsed = pagewatch_parse_ask(watch, ask->address, &access.page_index);
     if (parsed != CLUBD_PAGEWATCH_SAME) return parsed;
-    access.host_current = pagewatch_host_current(watch, ask->host);
+    access.host_current = pagewatch_host_current(watch, ask->ports);
     if (!pagewatch_check_access(watch, ask, &access)) return CLUBD_PAGEWATCH_GONE;
     if (!access.host_current) return CLUBD_PAGEWATCH_CHANGED;
     return pagewatch_since_moved(watch, ask, access.page_index, access.is_owner) ? CLUBD_PAGEWATCH_CHANGED : CLUBD_PAGEWATCH_SAME;
+}
+
+bool clubd_pagewatch_has_try(core_str_t address) {
+    core_str_t path = {0};
+    core_str_t query = {0};
+    return core_str_split_once(address, core_str_from_cstr("?"), &path, &query) && pagewatch_address_has_try(query);
 }
 
 uint64_t clubd_pagewatch_now(const clubd_pagewatch *watch) {

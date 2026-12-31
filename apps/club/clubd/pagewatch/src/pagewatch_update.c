@@ -9,6 +9,15 @@
 #include "lib/view/words/words.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
+root_page_log pagewatch_log(const root_page_ports *ports) {
+    if (ports == NULL || ports->log == NULL) return (root_page_log){0};
+    return ports->log(ports->context);
+}
+
+uint64_t pagewatch_next_seq(const root_page_ports *ports, uint16_t system) {
+    return ports->events(ports->context, system);
+}
+
 int64_t pagewatch_minute_of(int64_t now_utc) {
     int64_t quotient = now_utc / PAGEWATCH_SECONDS_IN_MINUTE;
     int64_t remainder = now_utc % PAGEWATCH_SECONDS_IN_MINUTE;
@@ -154,6 +163,7 @@ bool clubd_pagewatch_note(clubd_pagewatch *watch, uint16_t system, uint16_t kind
 void clubd_pagewatch_mark_gap(clubd_pagewatch *watch) {
     if (watch == NULL) return;
     watch->gapped = true;
+    watch->rights_cached = false;
     pagewatch_bump_all(watch);
 }
 
@@ -220,15 +230,27 @@ void clubd_pagewatch_note_store_mark(clubd_pagewatch *watch, uint64_t mark) {
     }
 }
 
+static bool pagewatch_times_same(const clubd_pagewatch_times *first, const clubd_pagewatch_times *second) {
+    return first->sums == second->sums && first->minute == second->minute && first->days_unread == second->days_unread &&
+           first->requests == second->requests && first->known == second->known;
+}
+
+static void pagewatch_refresh_system(clubd_pagewatch *watch, const clubd_pagewatch_world *world) {
+    if (world->ports == NULL || world->ports->times == NULL) {
+        watch->system_mark_unsure = true;
+        return;
+    }
+    const root_page_times times = world->ports->times(world->ports->context);
+    const clubd_pagewatch_times seen = {.sums = times.sums, .minute = pagewatch_minute_of(world->now_utc), .days_unread = times.days_unread,
+                                        .requests = times.sums == NULL ? 0 : times.sums->requests, .known = times.known};
+    if (watch->have_system_mark && !watch->system_mark_unsure && pagewatch_times_same(&watch->seen_times, &seen)) return;
+    watch->seen_times = seen;
+    clubd_pagewatch_note_system_mark(watch, clubd_page_system_mark(&watch->system, world->ports, world->now_utc));
+}
+
 bool pagewatch_refresh_non_events(clubd_pagewatch *watch, const clubd_pagewatch_world *world) {
     clubd_pagewatch_note_time(watch, world->now_utc);
-    if (watch->system_page_present) {
-        if (world->ports != NULL && world->ports->times != NULL) {
-            clubd_pagewatch_note_system_mark(watch, clubd_page_system_mark(&watch->system, world->ports, world->now_utc));
-        } else {
-            watch->system_mark_unsure = true;
-        }
-    }
+    if (watch->system_page_present) pagewatch_refresh_system(watch, world);
     if (watch->keys_page_present) {
         if (world->has_keys && world->keys != NULL) {
             clubd_pagewatch_note_store_mark(watch, clubd_page_store_mark(world->keys));
@@ -239,14 +261,13 @@ bool pagewatch_refresh_non_events(clubd_pagewatch *watch, const clubd_pagewatch_
     return true;
 }
 
-static uint64_t pagewatch_epoch_of(const evhost *host) {
-    uint64_t starts = evhost_starts(host);
+static uint64_t pagewatch_epoch_of(uint64_t starts) {
     if (starts == 0) return 1u;
     return starts < PAGEWATCH_VERSION_MASK ? starts : PAGEWATCH_VERSION_MASK;
 }
 
 static bool pagewatch_world_ready(const clubd_pagewatch_world *world) {
-    return world != NULL && world->host != NULL && world->plan != NULL && evhost_is_open(world->host);
+    return world != NULL && world->plan != NULL && pagewatch_log(world->ports).plan != NULL;
 }
 
 static bool pagewatch_same_place(evfollow_place first, evfollow_place second) {
@@ -261,9 +282,9 @@ static bool pagewatch_follow_result_ok(evfollow_rc result) {
     return result == EVFOLLOW_NONE;
 }
 
-static bool pagewatch_has_new_events(const clubd_pagewatch *watch, const evhost *host) {
+static bool pagewatch_has_new_events(const clubd_pagewatch *watch, const root_page_ports *ports) {
     for (uint16_t system = 0; system < watch->system_count; system++) {
-        if (evhost_next_seq(host, system) > watch->seen_seq[system]) return true;
+        if (pagewatch_next_seq(ports, system) > watch->seen_seq[system]) return true;
     }
     return false;
 }
@@ -275,7 +296,7 @@ static bool pagewatch_follow_aligned(const clubd_pagewatch *watch, const evfollo
 
 static bool pagewatch_follow_needs_drain(const clubd_pagewatch *watch, const clubd_pagewatch_world *world) {
     if (watch->follow_unsure || !pagewatch_follow_aligned(watch, world->follower)) return true;
-    return pagewatch_has_new_events(watch, world->host);
+    return pagewatch_has_new_events(watch, world->ports);
 }
 
 static bool pagewatch_fail_follow(clubd_pagewatch *watch) {
@@ -331,11 +352,11 @@ bool clubd_pagewatch_init(clubd_pagewatch *watch, const clubd_pagewatch_world *w
     uint64_t epoch;
     if (watch == NULL) return false;
     memset(watch, 0, sizeof *watch);
-    if (!pagewatch_world_ready(world) || evhost_starts(world->host) >= PAGEWATCH_VERSION_MASK) {
+    if (!pagewatch_world_ready(world) || pagewatch_log(world->ports).starts >= PAGEWATCH_VERSION_MASK) {
         watch->unsure = true;
         return false;
     }
-    epoch = pagewatch_epoch_of(world->host);
+    epoch = pagewatch_epoch_of(pagewatch_log(world->ports).starts);
     watch->start_epoch = epoch;
     watch->version = (epoch << PAGEWATCH_VERSION_SHIFT) | 1u;
     return pagewatch_rebuild(watch, world, watch->version, world->follower != NULL);
@@ -366,13 +387,13 @@ static bool pagewatch_follow_visit(void *context, const rawfile_record *record) 
     return true;
 }
 
-static bool pagewatch_host_matches_build(const clubd_pagewatch *watch, const evhost *host) {
-    uint64_t starts = evhost_starts(host);
-    if (starts != 0 && starts != watch->start_epoch) return false;
-    if (host->plan.application != watch->application) return false;
+static bool pagewatch_host_matches_build(const clubd_pagewatch *watch, const root_page_ports *ports) {
+    const root_page_log log = pagewatch_log(ports);
+    if (log.starts != 0 && log.starts != watch->start_epoch) return false;
+    if (log.plan->application != watch->application) return false;
     for (uint16_t system = 0; system < watch->system_count; system++) {
-        if (host->versions[system].index != watch->versions[system]) return false;
-        if (evhost_next_seq(host, system) < watch->seen_seq[system]) return false;
+        if (log.versions[system].index != watch->versions[system]) return false;
+        if (pagewatch_next_seq(ports, system) < watch->seen_seq[system]) return false;
     }
     return true;
 }
@@ -386,13 +407,13 @@ static bool pagewatch_plan_matches_build(const clubd_pagewatch *watch, const clu
 
 static bool pagewatch_needs_rebuild(const clubd_pagewatch *watch, const clubd_pagewatch_world *world) {
     if (!watch->built || watch->needs_rebuild || watch->unsure) return true;
-    return !pagewatch_host_matches_build(watch, world->host) || !pagewatch_plan_matches_build(watch, world);
+    return !pagewatch_host_matches_build(watch, world->ports) || !pagewatch_plan_matches_build(watch, world);
 }
 
-static bool pagewatch_align_after_scan(clubd_pagewatch *watch, const evhost *host) {
+static bool pagewatch_align_after_scan(clubd_pagewatch *watch, const root_page_ports *ports) {
     bool matched = true;
     for (uint16_t system = 0; system < watch->system_count; system++) {
-        uint64_t next = evhost_next_seq(host, system);
+        uint64_t next = pagewatch_next_seq(ports, system);
         if (watch->seen_seq[system] == next) continue;
         watch->seen_seq[system] = next;
         matched = false;
@@ -406,18 +427,19 @@ static bool pagewatch_catch_up(clubd_pagewatch *watch, const clubd_pagewatch_wor
     const evfollow_visit visit = {.call = pagewatch_follow_visit, .context = &ctx};
     evfollow_rc read_rc;
     if (!pagewatch_follow_aligned(watch, world->follower)) return pagewatch_fail_follow(watch);
-    if (!pagewatch_has_new_events(watch, world->host)) return true;
+    if (!pagewatch_has_new_events(watch, world->ports)) return true;
     read_rc = evfollow_read(world->follower, NULL, visit, NULL);
     if (!pagewatch_follow_result_ok(read_rc)) return pagewatch_fail_follow(watch);
     watch->follow_place = evfollow_at(world->follower);
     watch->follow_unsure = false;
     if (watch->needs_rebuild) return pagewatch_rebuild(watch, world, pagewatch_next_version(watch), false);
-    return pagewatch_align_after_scan(watch, world->host) && ctx.healthy;
+    return pagewatch_align_after_scan(watch, world->ports) && ctx.healthy;
 }
 
 static bool pagewatch_sync_epoch(clubd_pagewatch *watch, const clubd_pagewatch_world *world) {
-    uint64_t epoch = pagewatch_epoch_of(world->host);
-    if (evhost_starts(world->host) >= PAGEWATCH_VERSION_MASK) {
+    const uint64_t starts = pagewatch_log(world->ports).starts;
+    const uint64_t epoch = pagewatch_epoch_of(starts);
+    if (starts >= PAGEWATCH_VERSION_MASK) {
         watch->unsure = true;
         return false;
     }
@@ -431,7 +453,8 @@ bool clubd_pagewatch_sync(clubd_pagewatch *watch, const clubd_pagewatch_world *w
         if (watch != NULL) watch->unsure = true;
         return false;
     }
-    if (pagewatch_epoch_of(world->host) != watch->start_epoch && evhost_starts(world->host) != 0) {
+    const uint64_t starts = pagewatch_log(world->ports).starts;
+    if (starts != 0 && pagewatch_epoch_of(starts) != watch->start_epoch) {
         return pagewatch_sync_epoch(watch, world);
     }
     if (pagewatch_needs_rebuild(watch, world)) {
@@ -439,6 +462,6 @@ bool clubd_pagewatch_sync(clubd_pagewatch *watch, const clubd_pagewatch_world *w
     }
     if (world->press_bits != watch->press_bits) clubd_pagewatch_note_config(watch, world->off_bits, world->press_bits);
     if (!pagewatch_catch_up(watch, world)) return false;
-    pagewatch_refresh_rights(watch, world->ports);
+    if (!watch->rights_cached) pagewatch_refresh_rights(watch, world->ports);
     return pagewatch_refresh_non_events(watch, world);
 }
