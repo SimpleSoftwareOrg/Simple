@@ -345,7 +345,7 @@ static void t_keys_dir_is_closed_when_the_next_has_no_keys(ctest_t *test) {
 static bool driver_bytes_zero(const root_memory *memory) {
     const unsigned char *marks[] = {memory->sockets.held, memory->calls.held, memory->media.server.told,
                                     memory->hooks.server.key_bytes, (const unsigned char *)memory->keys.server.run,
-                                    (const unsigned char *)memory->pages.server.line};
+                                    (const unsigned char *)memory->pages.server.line, memory->pageline.server.head_buf};
     for (size_t index = 0; index < sizeof marks / sizeof marks[0]; index++) {
         if (*marks[index] != 0) return false;
     }
@@ -359,6 +359,7 @@ static void mark_driver_bytes(root_memory *memory) {
     memory->hooks.server.key_bytes[0] = 0x5A;
     memory->keys.server.run[0] = 0x5A;
     memory->pages.server.line[0] = 0x5A;
+    memory->pageline.server.head_buf[0] = 0x5A;
 }
 
 static void t_driver_buffers_are_wiped_when_the_old_one_gives_way(ctest_t *test) {

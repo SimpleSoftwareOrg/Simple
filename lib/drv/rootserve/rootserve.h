@@ -13,6 +13,7 @@ typedef struct root_ports {
     drv_open hooks;
     drv_open keys;
     drv_open pages;
+    drv_open line;
     root_held held;
 } root_ports;
 
@@ -36,6 +37,16 @@ __attribute__((warn_unused_result)) bool root_media_init(const root_crew *crew);
 __attribute__((warn_unused_result)) bool root_hooks_init(const root_crew *crew);
 __attribute__((warn_unused_result)) bool root_wire_hooks(root_wiring *wiring, const ev_system *system, const root_wish *wish);
 void root_hooks_listen(const root_crew *crew);
+__attribute__((warn_unused_result)) int32_t root_line_take(const root_crew *crew, const root_line *line);
+__attribute__((warn_unused_result)) int32_t root_line_seat(const root_crew *crew, const root_driver_spec *drivers, uint8_t count);
+__attribute__((warn_unused_result)) bool root_line_init(const root_crew *crew);
+void root_line_listen(const root_crew *crew);
+void root_line_park(const root_memory *memory, root_line_parked *parked);
+void root_line_restore(root_memory *memory, root_line_parked *parked);
+void root_line_close_all(const root_crew *crew, root_line_parked *parked);
+void root_line_end(const root_crew *crew);
+__attribute__((warn_unused_result)) bool root_line_calm(const void *self);
+__attribute__((warn_unused_result)) bool root_line_rests(const void *self);
 __attribute__((warn_unused_result)) bool root_exports_init(const root_crew *crew);
 void root_media_listen(const root_crew *crew);
 void root_media_note(const root_crew *crew);

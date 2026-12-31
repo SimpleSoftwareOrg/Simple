@@ -24,6 +24,7 @@ static const part parts[] = {
     {offsetof(root_memory, hooks), sizeof rootswap_memories->hooks, "the hooks driver"},
     {offsetof(root_memory, keys), sizeof rootswap_memories->keys, "the key page driver"},
     {offsetof(root_memory, pages), sizeof rootswap_memories->pages, "the pages driver"},
+    {offsetof(root_memory, pageline), sizeof rootswap_memories->pageline, "the line driver"},
     {offsetof(root_memory, times), sizeof rootswap_memories->times, "the request times"},
     {offsetof(root_memory, access), sizeof rootswap_memories->access, "the access table"},
     {offsetof(root_memory, wiring), sizeof rootswap_memories->wiring, "the wiring"},

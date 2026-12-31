@@ -69,7 +69,7 @@ int32_t root_access_check(root_job *job) {
     if (code != ROOT_GOING) return code;
     if (job->config->key_page != NULL) root_keys_take(&crew, job->config->key_page, job->config->host->application);
     root_pages_take(&crew, job->config->club_page);
-    return code;
+    return root_line_take(&crew, job->config->line);
 }
 
 static int32_t settings_check(root_job *job) {
@@ -137,6 +137,15 @@ static int32_t begin(root_job *job, const root_words *words) {
 
 int32_t root_begin(root_job *job, const root_words *words) {
     memset(job->memory, 0, sizeof *job->memory);
+    if (config_sound(job->config)) return begin(job, words);
+    root_said said = {.line = core_str_from_cstr("root: the root configuration is invalid"), .error = true};
+    root_say(job->world, &said);
+    return ROOT_EXIT_FAILED;
+}
+
+int32_t root_begin_next(root_job *job, const root_words *words) {
+    memset(job->memory, 0, sizeof *job->memory);
+    job->memory->pageline.allow_missing = true;
     if (config_sound(job->config)) return begin(job, words);
     root_said said = {.line = core_str_from_cstr("root: the root configuration is invalid"), .error = true};
     root_say(job->world, &said);

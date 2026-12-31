@@ -110,6 +110,7 @@ typedef struct rootswap {
     root_words words;
     evhost_beside beside;
     sock parked;
+    root_line_parked parked_line;
     root_ports ports;
     rootswap_step step;
     uint32_t rows_waited;

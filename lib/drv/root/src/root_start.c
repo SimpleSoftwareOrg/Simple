@@ -127,6 +127,8 @@ static int32_t take_drivers(root_job *job) {
     code = root_store_seat(&crew, drivers, count);
     drivers = root_active_drivers(job->memory, &count);
     root_pages_seat(&crew, drivers, count);
+    drivers = root_active_drivers(job->memory, &count);
+    if (code == ROOT_GOING) code = root_line_seat(&crew, drivers, count);
     return code;
 }
 

@@ -230,14 +230,14 @@ static void t_a_mode_nobody_knows_is_refused(ctest_t *test) {
 }
 
 static bool opens(root_memory *memory, uint32_t which) {
-    uint16_t *const ports[] = {&memory->args.media_port, &memory->args.hooks_port, &memory->keys.port};
+    uint16_t *const ports[] = {&memory->args.media_port, &memory->args.hooks_port, &memory->args.line_port, &memory->keys.port};
     if (which >= sizeof ports / sizeof ports[0]) return false;
     *ports[which] = 1;
     return true;
 }
 
 static void t_media_hooks_and_the_key_page_need_keys_in_every_mode(ctest_t *test) {
-    for (uint32_t which = 0; which < 3; which++) {
+    for (uint32_t which = 0; which < 4; which++) {
         CHECK(test, serves_and_falls_silent("ACCESS_MODE=log\n"));
         CHECK(test, opens(rootswap_one.running.memory, which) && is_kept_waiting());
         CHECK(test, serves_and_falls_silent("ACCESS_MODE=log\n"));
