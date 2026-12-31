@@ -34,7 +34,7 @@ async function run(answers, presses, action = ACTION, lines) {
     } } },
     setTimeout: (told) => waits.push(told),
   };
-  const head = "const { document, setTimeout } = globalThis.formDevice;\n";
+  const head = "const device = globalThis.formDevice, document = device.document, setTimeout = device.setTimeout;\n";
   const { fill } = await import(`data:text/javascript,${encodeURIComponent(`${head}${source}\n//${++loaded}`)}`);
   await fill(action, {
     request: async (target, stop, full, body) => {
@@ -117,7 +117,7 @@ for (const doubleAction of [
     document: { createElement: (name) => new Fake(name), body: { append() {} } },
     setTimeout: () => {},
   };
-  const head = "const { document, setTimeout } = globalThis.formDevice;\n";
+  const head = "const device = globalThis.formDevice, document = device.document, setTimeout = device.setTimeout;\n";
   const { fill } = await import(`data:text/javascript,${encodeURIComponent(`${head}${source}\n//${++loaded}`)}`);
   const tools = {
     request: async (target, stop, full, body) => {

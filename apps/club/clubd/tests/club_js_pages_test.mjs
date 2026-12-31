@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 
-import { deferred, loadLaterIn, lookResponse, makeHarness, makePressAction, okResponse, patchPagesSource, startPagesWorker } from "./club_js_press_test.mjs";
+import { deferred, loadLaterIn, lookResponse, makeHarness, makePressAction, okResponse, patchPagesSource, startPagesWorker, TEST_NOW, withTestTime } from "./club_js_press_test.mjs";
 
 const ME = "aaaaaaaaaaaaaaaa";
 const OTHER = "bbbbbbbbbbbbbbbb";
@@ -174,7 +174,7 @@ function makeFakeWorkerClass(fetchFn, nowFn, controls = { workers: [] }) {
       this.self = selfObj;
       startPagesWorker(selfObj, {
         fetch: fetchFn,
-        Date: { now: nowFn ?? (() => Date.now()) },
+        Date: { now: nowFn ?? (() => TEST_NOW) },
         ...(controls.setTimeoutFn ? { setTimeout: controls.setTimeoutFn } : {}),
         ...(controls.clearTimeoutFn ? { clearTimeout: controls.clearTimeoutFn } : {}),
       });
@@ -1763,8 +1763,8 @@ async function R3_F6_sameAddressNewVersionKeepsFormSurfaceAndRemapsPut() {
       marks: [1],
       location: { pathname: "/money", search: "", origin: "https://club.example.org", reload() {}, assign() {} },
       loadForm: async () => {
-        globalThis.formDevice = { document: { createElement: () => ({}), body: { append() {} } }, setTimeout };
-        return import(`data:text/javascript,${encodeURIComponent(`const { document, setTimeout } = globalThis.formDevice;\n${formSrc}\n//${++loaded}`)}`);
+        globalThis.formDevice = { document: { createElement: () => ({}), body: { append() {} } }, setTimeout: () => 0 };
+        return import(`data:text/javascript,${encodeURIComponent(`const device = globalThis.formDevice, document = device.document, setTimeout = device.setTimeout;\n${formSrc}\n//${++loaded}`)}`);
       },
     });
     await page.flush(); await drawFirst(page);
@@ -3253,9 +3253,7 @@ async function review4_checkLeavesOtherTabDoneNoteAlone() {
   const clock = makeCalmClock();
   const saved = new Map();
   let release = null;
-  const origNow = Date.now, origSet = globalThis.setTimeout, origClear = globalThis.clearTimeout;
-  Date.now = clock.now; globalThis.setTimeout = clock.setTimeout; globalThis.clearTimeout = clock.clearTimeout;
-  try {
+  await withTestTime(clock, async () => {
     for (const [verdict, advanceMs] of [[{ ok: false }, 0], [{ st: 0 }, 601000]]) {
       saved.clear();
       const pl = makePressLine({
@@ -3277,7 +3275,7 @@ async function review4_checkLeavesOtherTabDoneNoteAlone() {
       await tick(6);
       assert.deepEqual(saved.get("id1")?.o, "done", "done note from another tab kept untouched");
     }
-  } finally { Date.now = origNow; globalThis.setTimeout = origSet; globalThis.clearTimeout = origClear; }
+  });
 }
 
 async function review5_oldKeptPageRenewsAfterShortHide() {
@@ -3404,9 +3402,7 @@ async function review9_workerCrashOrNullJudgeIsFailedTryNotUnsent() {
   const clock = makeCalmClock();
   const saved = new Map();
   let tries = 0, sent = 0;
-  const origNow = Date.now, origSet = globalThis.setTimeout, origClear = globalThis.clearTimeout;
-  Date.now = clock.now; globalThis.setTimeout = clock.setTimeout; globalThis.clearTimeout = clock.clearTimeout;
-  try {
+  await withTestTime(clock, async () => {
     const pl = makePressLine({
       keep: (id, n) => { saved.set(id, { ...n }); return true; },
       forget: (id) => saved.delete(id),
@@ -3426,7 +3422,7 @@ async function review9_workerCrashOrNullJudgeIsFailedTryNotUnsent() {
     await clock.advance(2500);
     await tick(6);
     assert.equal(sent, 1, "retried judge sends press once worker recovers");
-  } finally { Date.now = origNow; globalThis.setTimeout = origSet; globalThis.clearTimeout = origClear; }
+  });
 }
 
 async function review10_oneRateGateAndSharedJudgeAndRetryAfterAll() {
@@ -3480,9 +3476,7 @@ async function review10_oneRateGateAndSharedJudgeAndRetryAfterAll() {
 async function review11_smallOnesAndWaitMax60s() {
   const { makeRate } = await import("../page/notes.js");
   const clock = makeCalmClock();
-  const origNow = Date.now;
-  Date.now = clock.now;
-  try {
+  await withTestTime({ now: clock.now }, async () => {
     let calls = 0, hidden = true;
     const timers = [];
     const rt = makeRate(10000, (fn, ms) => { const t = { id: timers.length + 1, fn, ms, cleared: false }; timers.push(t); return t.id; }, (id) => { const t = timers.find((x) => x.id === id); if (t) t.cleared = true; }, (g) => (g ? calls++ : !hidden));
@@ -3499,7 +3493,7 @@ async function review11_smallOnesAndWaitMax60s() {
     assert.ok(retry, "early rate timer re-arms for remaining 1ms");
     retry.fn();
     assert.equal(calls, 1, "re-armed rate timer fires cleanly");
-  } finally { Date.now = origNow; }
+  });
 
   const w = makeDirectWorker(async () => lookResponse("/a", "p1", "1111111111111111", "12:00", { me: OTHER }), () => 1000);
   await w.ask("judge", { at: "/a", layout: LAYOUT, source: "btn" });
