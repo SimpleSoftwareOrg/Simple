@@ -59,15 +59,21 @@ static struct sockaddr here(uint16_t wanted) {
     return plain;
 }
 
-uint16_t life_free_port(void) {
+static uint16_t port_of(int32_t descriptor) {
     struct sockaddr plain = here(0);
     struct sockaddr_in place;
     socklen_t size = sizeof plain;
-    int descriptor = socket(AF_INET, SOCK_STREAM, 0);
-    bool found = descriptor >= 0 && bind(descriptor, &plain, sizeof plain) == 0 && getsockname(descriptor, &plain, &size) == 0;
-    if (descriptor >= 0) (void)close(descriptor);
+    if (descriptor < 0 || getsockname(descriptor, &plain, &size) != 0) return 0;
     memcpy(&place, &plain, sizeof place);
-    return found ? ntohs(place.sin_port) : 0;
+    return ntohs(place.sin_port);
+}
+
+uint16_t life_free_port(void) {
+    const struct sockaddr place = here(0);
+    const int32_t shares = 1;
+    const int32_t kept = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (kept < 0 || bind(kept, &place, sizeof place) != 0) return 0;
+    return setsockopt(kept, SOL_SOCKET, SO_REUSEADDR, &shares, sizeof shares) == 0 ? port_of(kept) : 0;
 }
 
 static bool take_port(void) {
