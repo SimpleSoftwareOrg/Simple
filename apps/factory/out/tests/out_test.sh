@@ -192,7 +192,7 @@ exec 7>&-
 echo "out_test: a connection that says nothing is closed ok"
 begin="$SECONDS"
 mkfifo "$work/body_in.fifo"
-{ printf '%b' "${start}Content-Length: 100\r\n\r\n"; . "$TESTTIME_UNTIL"; testtime_hang; } > "$work/body_in.fifo" &
+{ printf '%b' "${start}Content-Length: 100\r\n\r\n"; . "$TESTTIME_UNTIL"; TESTTIME_HANG_TRIES=1700 testtime_hang; } > "$work/body_in.fifo" &
 body_writer=$!
 body_code="$(timeout 80 openssl s_client -quiet -connect 127.0.0.1:443 -servername "$sign" -CAfile "$dir/box/ca.crt" \
   < "$work/body_in.fifo" 2> /dev/null | head -n 1 | cut -d' ' -f2 || true)"
