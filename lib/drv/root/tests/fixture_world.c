@@ -20,7 +20,7 @@ bool fx_port_in_use;
 uint32_t fx_opens;
 uint32_t fx_turns;
 uint32_t fx_turns_left;
-fx_turn_fn fx_on_turn;
+const fx_turn_ops *fx_on_turn;
 bool fx_store_loaded_while_running;
 
 static fx_line lines[FX_LINES];
@@ -188,7 +188,7 @@ bool fx_stopping(void *context) {
     (void)context;
     fx_turns++;
     if (store_loaded()) fx_store_loaded_while_running = true;
-    if (fx_on_turn != NULL) fx_on_turn(fx_turns);
+    if (fx_on_turn != NULL && fx_on_turn->on_turn != NULL) fx_on_turn->on_turn(fx_turns);
     if (fx_turns_left == 0) return true;
     fx_turns_left--;
     return false;

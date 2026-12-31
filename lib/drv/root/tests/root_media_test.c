@@ -51,6 +51,8 @@ static void ask_once(uint32_t turn) {
     asked = posts ? porter_post(target, "{\"kind\":\"image\",\"scope\":\"case\",\"case\":7,\"bytes\":9}") : porter_get(target, NULL);
 }
 
+static const fx_turn_ops ask_once_ops = {.on_turn = ask_once};
+
 static bool prepare(void) {
     root_fx_reset();
     if (!porter_start()) return false;
@@ -66,7 +68,7 @@ static bool prepare(void) {
     asked = NULL;
     posts = false;
     target = "/media/1";
-    fx_on_turn = ask_once;
+    fx_on_turn = &ask_once_ops;
     fx_world.media_listener = &media_listener;
     return plis_init(&media_listener, porter_net(), NULL) && same_credentials();
 }

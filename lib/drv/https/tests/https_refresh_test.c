@@ -42,6 +42,8 @@ static void record_answer(uint8_t subsystem, const unsigned char *payload, uint3
     seen_used += len;
 }
 
+static const fx_answer_ops record_answer_ops = {.seen = record_answer};
+
 static bool token_absent(const char *secret, const char *lines) {
     core_str_t needle = https_fx_text(secret);
     if (fx_logged(needle) || fx_driver_holds(needle)) return false;
@@ -141,7 +143,7 @@ static void t_expiry_refresh_and_retry_carry_the_new_token_without_leaking(ctest
     const char *lines;
     CHECK(test, fx_start_with(CREDENTIALS));
     record_reset();
-    fx_on_answer = record_answer;
+    fx_on_answer = &record_answer_ops;
     fx_lines_begin();
     CHECK_EQ_I64(test, secrets_take(&fx_secrets, https_fx_text("access_token"), https_fx_text("token.example"),
                                     https_fx_text(OLD_TOKEN)), 0);
@@ -177,7 +179,7 @@ static void t_failed_refresh_reports_host_only_and_does_not_loop(ctest_t *test) 
     const char *lines;
     CHECK(test, fx_start_with(CREDENTIALS));
     record_reset();
-    fx_on_answer = record_answer;
+    fx_on_answer = &record_answer_ops;
     fx_lines_begin();
     CHECK(test, send_refresh(10, 400, "{\"error\":\"invalid_grant\"}"));
     lines = fx_lines_end();
@@ -214,7 +216,7 @@ static void t_failed_refresh_keeps_prior_token_and_blocks_echoed_error(ctest_t *
     const char *lines;
     CHECK(test, fx_start_with(CREDENTIALS));
     record_reset();
-    fx_on_answer = record_answer;
+    fx_on_answer = &record_answer_ops;
     CHECK_EQ_I64(test, secrets_take(&fx_secrets, https_fx_text("access_token"), https_fx_text("token.example"),
                                     https_fx_text(OLD_TOKEN)), 0);
     fx_lines_begin();
