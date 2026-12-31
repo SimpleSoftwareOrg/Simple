@@ -85,11 +85,12 @@ c_test(
 c_test(
     name = "mix_attend_door_test",
     srcs = ["tests/mix_attend_door_test.c"],
-    deps = [":bench", "//lib/fmt/jw:jw"],
+    deps = [":bench", "//lib/fmt/jw:jw", "//lib/sim/testfit:testfit"],
 )
 
 c_fuzz(
     name = "mix_attend_door_fuzz",
     srcs = ["tests/mix_attend_door_fuzz.c"],
-    deps = [":mix_attend", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw", "//lib/rt/evcontract:evcontract", "//lib/view/args:args"],
+    deps = [":mix_attend", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw", "//lib/rt/evcontract:evcontract", "//lib/sim/testfit:testfit",
+            "//lib/view/args:args"],
 )

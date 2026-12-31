@@ -22,5 +22,6 @@ c_test(
         ":mix_free",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evtest:evtest",
+        "//lib/sim/testfit:testfit",
     ],
 )

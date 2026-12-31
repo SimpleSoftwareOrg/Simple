@@ -5,6 +5,7 @@
 
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/fmt/jw/jw.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
 #include "systems/trade/mix/mix_attend/src/mix_attend_part.h"
 
@@ -163,7 +164,7 @@ static void build_free(fuzz_reader *reader) {
     memset(&free_book, 0, sizeof free_book);
     free_book.count = next_byte(reader) % 2u;
     free_book.nights[0].night = NIGHT;
-    free_book.nights[0].people = (uint16_t)(next_byte(reader) % (MIX_FREE_PEOPLE_MAX + 1u));
+    free_book.nights[0].people = testfit_u16(next_byte(reader));
 }
 
 static void build_rows(fuzz_reader *reader, uint32_t count, bool door_and_bar) {

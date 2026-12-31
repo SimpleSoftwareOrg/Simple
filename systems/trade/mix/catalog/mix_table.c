@@ -108,8 +108,9 @@ const declare_tool mix_rows[MIX_TOOLS] = {
      .title = "Set free entrances entered by hand for a night",
      .description = "Sets how many people came in free on a past or running night (date, YYYY-MM-DD) when the till does not "
                     "know them (people, 0 to 2000; 0 takes the entry back), with an optional reason (at most 200 bytes). "
-                    "Shows what stood before, what stands now and the visitors of the night with it. Entering the same "
-                    "number again writes no new event. It changes no sales figure, only the visitors counted.",
+                    "Shows what stood before, what stands now and the visitors of the night with it. The same "
+                    "number again writes nothing, unless the reason is another one. It changes no sales figure, only the "
+                    "visitors counted.",
      .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"the night, "
                "YYYY-MM-DD\"},\"people\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":2000,\"description\":\"free "
                "entrances, 0 takes the entry back\"},\"reason\":{\"type\":\"string\",\"maxLength\":200,\"description\":"

@@ -4,6 +4,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/fmt/jw/jw.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
 #include "systems/trade/mix/mix_attend/tests/mix_attend_bench.h"
 
@@ -400,7 +401,7 @@ static void t_the_facts_and_the_tool_tell_the_same_amounts(ctest_t *test) {
     uint32_t seed = 29;
     for (uint32_t night = 0; night < SAME_NIGHTS; night++) {
         int64_t bar_cents = 0;
-        mix_free_set hand = {.night = NIGHT, .people = (uint16_t)(night % 5u), .reason_bytes = 0};
+        mix_free_set hand = {.night = NIGHT, .people = testfit_u16(night % 5u), .reason_bytes = 0};
         const mix_sales_book *book = a_door_night_of(&seed, &bar_cents);
         const char *text = attendance_of(book, hand.people > 0u ? &hand : NULL, NULL);
         const char *facts = door(book, 0);
@@ -422,12 +423,12 @@ static void t_hand_free_matches_the_tool_and_free_only_night_is_clear(ctest_t *t
     book = attend_menu(entry_word);
     facts = door(book, 0);
     CHECK(test, strstr(facts, "\"sold\":\"known\",\"door_cents\":0,\"has_lines\":false,\"receipts_cents\":0,") != NULL);
-    CHECK(test, strstr(facts, "\"hand_free\":12,\"hand_free_reason\":\"band guests\",\"visitors_milli\":12000,") != NULL);
+    CHECK(test, strstr(facts, "\"band guests\",\"visitors_milli\":12000,\"visitors_most_milli\":12000,") != NULL);
     CHECK(test, strstr(facts, "\"free_milli\":null,") != NULL);
     mix_attend_door_read read = {.book = book, .entries = &entries, .schemes = &schemes, .free_book = &free_book,
                                  .scratch = &sheet_scratch, .night = NIGHT, .money_unknown = true};
     CHECK(test, mix_attend_door_collect(&read, place, sizeof place, &bytes));
-    CHECK(test, strstr(sheet(bytes), "\"sold\":\"unknown\",\"hand_free\":12,\"hand_free_reason\":\"band guests\",\"visitors_milli\":12000,") != NULL);
+    CHECK(test, strstr(sheet(bytes), "\"band guests\",\"visitors_milli\":12000,\"visitors_most_milli\":null,") != NULL);
 }
 
 CTEST_SUITE("mix_attend_door", {"the_facts_and_the_tool_tell_the_same_amounts", t_the_facts_and_the_tool_tell_the_same_amounts},

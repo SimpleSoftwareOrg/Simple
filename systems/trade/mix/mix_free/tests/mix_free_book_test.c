@@ -3,6 +3,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/rt/evtest/evtest.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/trade/mix/mix_free/mix_free.h"
 
 enum {
@@ -49,7 +50,7 @@ static bool fold_free(const mix_free_set *event, const char *reason, int64_t tim
     unsigned char payload[LONG_TAIL] = {0};
     memcpy(payload, event, sizeof *event);
     if (reason != NULL && event->reason_bytes > 0u) memcpy(payload + sizeof *event, reason, event->reason_bytes);
-    return fold_raw(payload, (uint32_t)(sizeof *event + event->reason_bytes), time_us);
+    return fold_raw(payload, testfit_u32(sizeof *event + event->reason_bytes), time_us);
 }
 
 static bool tail_is_zero(const char *reason, size_t used) {
@@ -71,8 +72,8 @@ static void t_the_book_layout_is_pinned(ctest_t *test) {
 static void t_a_night_is_set_replaced_and_taken_back(ctest_t *test) {
     const char note[] = "band guests";
     const char short_note[] = "ok";
-    mix_free_set first = {.night = SAMPLE_NIGHT, .people = SAMPLE_PEOPLE, .reason_bytes = (uint8_t)(sizeof note - 1u)};
-    mix_free_set shorter = {.night = SAMPLE_NIGHT, .people = OTHER_PEOPLE, .reason_bytes = (uint8_t)(sizeof short_note - 1u)};
+    mix_free_set first = {.night = SAMPLE_NIGHT, .people = SAMPLE_PEOPLE, .reason_bytes = testfit_u8(sizeof note - 1u)};
+    mix_free_set shorter = {.night = SAMPLE_NIGHT, .people = OTHER_PEOPLE, .reason_bytes = testfit_u8(sizeof short_note - 1u)};
     mix_free_set zero = {.night = SAMPLE_NIGHT, .people = 0, .reason_bytes = 0};
     const mix_free_night *found = NULL;
     CHECK(test, reset_bench() && fold_free(&first, note, 100));
@@ -143,7 +144,7 @@ static void t_a_two_hundred_byte_reason_and_utf8_fit(ctest_t *test) {
     char long_note[MIX_FREE_REASON_MAX + 1];
     const char utf8_note[] = "guest \xc3\xa9";
     mix_free_set full = {.night = SAMPLE_NIGHT, .people = 3, .reason_bytes = MIX_FREE_REASON_MAX};
-    mix_free_set utf8 = {.night = SAMPLE_NIGHT + FULL_CHECK_OFFSET, .people = 2, .reason_bytes = (uint8_t)(sizeof utf8_note - 1u)};
+    mix_free_set utf8 = {.night = SAMPLE_NIGHT + FULL_CHECK_OFFSET, .people = 2, .reason_bytes = testfit_u8(sizeof utf8_note - 1u)};
     const mix_free_night *found = NULL;
     CHECK(test, reset_bench());
     memset(long_note, 'a', MIX_FREE_REASON_MAX);

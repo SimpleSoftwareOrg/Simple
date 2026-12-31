@@ -51,7 +51,8 @@ static mix_free_night *claim(mix_free_book *book, int32_t night) {
         if (book->nights[index].night == night) return &book->nights[index];
     }
     if (book->count < MIX_FREE_NIGHTS) {
-        slot = &book->nights[book->count++];
+        slot = &book->nights[book->count];
+        book->count++;
     } else if (find_oldest_zero(book, &zero_index)) {
         slot = &book->nights[zero_index];
     } else {

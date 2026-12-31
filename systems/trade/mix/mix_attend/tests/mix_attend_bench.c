@@ -156,7 +156,7 @@ bool attend_fold_free(const mix_free_set *event, const char *reason, int64_t tim
     unsigned char payload[MIX_FREE_SET_BYTES + MIX_FREE_REASON_MAX + 1] = {0};
     memcpy(payload, event, sizeof *event);
     if (reason != NULL && event->reason_bytes > 0u) memcpy(payload + sizeof *event, reason, event->reason_bytes);
-    return attend_fold(MIX_FREE_SET, payload, (uint32_t)(sizeof *event + event->reason_bytes), time_us);
+    return attend_fold(MIX_FREE_SET, payload, testfit_u32(sizeof *event + event->reason_bytes), time_us);
 }
 
 bool attend_event(uint8_t event, uint8_t series, int32_t night, const char *name) {
