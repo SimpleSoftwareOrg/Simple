@@ -82,11 +82,29 @@ static const char *view_card_older_side(const cardpay_match *match) {
     return match->viva_whole == 0 ? "Viva payments" : "receipts";
 }
 
-static bool view_card_put_matching(rows *builder, const cardpay_match *match) {
-    if (match->viva_whole == 0 || match->fiscal_whole == 0) {
-        rows_literal(builder, "Payments cannot be matched one by one: the night is older than the kept ");
+static bool view_card_totals_only(const view_card_subject *subject, int32_t night) {
+    const money_sales_shared_night *fiscal = money_sales_shared_night_of(subject->sales, night);
+    return fiscal != NULL && fiscal->source == MONEY_SOURCE_TOTALS;
+}
+
+static void view_card_put_cannot_match(rows *builder, const cardpay_match *match, bool totals_only) {
+    rows_literal(builder, "Payments cannot be matched one by one: ");
+    if (!totals_only) {
+        rows_literal(builder, "the night is older than the kept ");
         rows_literal(builder, view_card_older_side(match));
         rows_literal(builder, "; totals only.\n");
+        return;
+    }
+    if (match->viva_whole == 0) {
+        rows_literal(builder, "the night is older than the kept Viva payments and only totals are kept.\n");
+        return;
+    }
+    rows_literal(builder, "only totals are kept.\n");
+}
+
+static bool view_card_put_matching(rows *builder, const view_card_subject *subject, const cardpay_match *match) {
+    if (match->viva_whole == 0 || match->fiscal_whole == 0) {
+        view_card_put_cannot_match(builder, match, view_card_totals_only(subject, match->night));
         return false;
     }
     rows_literal(builder, "Matched one to one: ");
@@ -125,7 +143,7 @@ void view_card_fill_night(rows *builder, const view_card_subject *subject) {
     view_card_put_state(builder, subject, match);
     rows_begin(builder, VIEW_CARD_SHAPE_LINE);
     view_card_put_totals(builder, subject, match);
-    if (view_card_put_matching(builder, match)) view_card_put_unmatched(builder, subject, start);
+    if (view_card_put_matching(builder, subject, match)) view_card_put_unmatched(builder, subject, start);
 }
 
 void view_card_fill_card(rows *builder, const void *subject) {

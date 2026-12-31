@@ -84,11 +84,12 @@ static void view_card_put_receipt(rows *builder, const money_sales_shared_kept *
     rows_literal(builder, "\n");
 }
 
-static void view_card_put_heading(rows *builder, const cardpay_match *match) {
+static void view_card_put_heading(rows *builder, const cardpay_match *match, bool page_only) {
     rows_begin(builder, VIEW_CARD_SHAPE_HEAD);
     rows_literal(builder, "Suggested lines to ring up on the bar till (a receipt rung up now carries today's date; night ");
     words_put_date(builder, VIEW_CARD_KEY_DATE, match->night);
     rows_literal(builder, " keeps its own record)");
+    if (page_only) rows_literal(builder, " (for this page only)");
     if (match->viva_final == 0 || match->fiscal_final == 0) {
         rows_literal(builder, " (the night is not final; this may change)");
     }
@@ -139,12 +140,11 @@ static uint32_t view_card_left_bytes(rows *builder, const cardpay_match *match) 
     return bytes;
 }
 
-static uint32_t view_card_heading_bytes(rows *builder, const cardpay_match *match) {
+static uint32_t view_card_heading_bytes(rows *builder, const cardpay_match *match, bool page_only) {
     rows mark = *builder;
     uint32_t before = rows_shown(builder);
     uint32_t bytes;
-    if (match->viva_left == 0) return 0;
-    view_card_put_heading(builder, match);
+    view_card_put_heading(builder, match, page_only);
     bytes = rows_shown(builder) - before;
     rows_restore(builder, &mark);
     return bytes;
@@ -163,6 +163,11 @@ static void view_card_undo_group(view_card_groups *groups, view_card_group *exis
     if (groups->count > 0) groups->count--;
 }
 
+static bool view_card_payment_fits(const view_card_plan_state *state, uint32_t payment_bytes, uint32_t next_suggestions) {
+    if (state->page->listed == 0) return true;
+    return (uint64_t)state->base_used + payment_bytes + next_suggestions <= state->page->limit;
+}
+
 static void view_card_commit_payment(view_card_plan_state *state, view_card_group *updated, uint32_t new_bytes,
                                      uint32_t payment_bytes) {
     updated->line_bytes = new_bytes;
@@ -176,27 +181,25 @@ static bool view_card_try_payment(rows *builder, const cardpay_match *match, uin
     uint32_t payment_bytes = view_card_payment_bytes(builder, sale);
     view_card_group *existing = view_card_groups_find(state->groups, sale->amount_cents);
     view_card_group saved = existing != NULL ? *existing : (view_card_group){0};
-    uint32_t old_bytes = existing != NULL ? existing->line_bytes : 0;
     view_card_group *updated = view_card_groups_add(state->groups, sale->amount_cents, sale->ins_utc, position);
-    uint32_t new_bytes;
-    uint32_t next_suggestions;
     if (updated == NULL) return false;
-    new_bytes = view_card_suggestion_bytes(builder, match, updated);
-    next_suggestions = view_card_next_suggestions(state->page->suggestions_bytes, old_bytes, new_bytes);
-    if ((uint64_t)state->base_used + payment_bytes + next_suggestions > state->page->limit) {
+    uint32_t new_bytes = view_card_suggestion_bytes(builder, match, updated);
+    uint32_t next = view_card_next_suggestions(state->page->suggestions_bytes, saved.line_bytes, new_bytes);
+    if (!view_card_payment_fits(state, payment_bytes, next)) {
         view_card_undo_group(state->groups, existing, &saved);
         return false;
     }
-    state->page->suggestions_bytes = next_suggestions;
+    state->page->suggestions_bytes = next;
     view_card_commit_payment(state, updated, new_bytes, payment_bytes);
     return true;
 }
 
 static void view_card_plan_page(rows *builder, const view_card_subject *subject, view_card_page *page) {
     const cardpay_match *match = &subject->scratch->match;
-    uint32_t overhead = rows_shown(builder) + view_card_left_bytes(builder, match) + view_card_heading_bytes(builder, match);
-    view_card_plan_state state = {.groups = &subject->scratch->groups, .page = page, .base_used = overhead};
     uint32_t sales = view_card_sales_of(match);
+    uint32_t heading = page->first < sales ? view_card_heading_bytes(builder, match, true) : 0;
+    uint32_t overhead = rows_shown(builder) + view_card_left_bytes(builder, match) + heading;
+    view_card_plan_state state = {.groups = &subject->scratch->groups, .page = page, .base_used = overhead};
     view_card_groups_reset(state.groups);
     for (uint32_t position = page->first; position < sales; position = view_card_next_unpaired(match, position + 1u)) {
         if (!view_card_try_payment(builder, match, position, &state)) break;
@@ -242,14 +245,14 @@ void view_card_put_unmatched(rows *builder, const view_card_subject *subject, ui
     const cardpay_match *match = &subject->scratch->match;
     uint32_t offset = subject->answered->offset;
     view_card_page page = {.first = view_card_skip_unpaired(match, offset), .limit = bank_lines_limit(start)};
-    uint32_t heading = 0;
     view_card_put_left(builder, "Viva payments without a receipt: ", match->viva_left, match->viva_left_cents);
     view_card_plan_page(builder, subject, &page);
     view_card_put_payments(builder, match, &page);
-    heading = view_card_heading_bytes(builder, match);
+    bool page_only = offset > 0 || page.listed < match->viva_left;
+    uint32_t heading = page.listed > 0 ? view_card_heading_bytes(builder, match, page_only) : 0;
     view_card_put_receipts(builder, match, view_card_budget_after(page.limit, page.suggestions_bytes, heading));
-    if (match->viva_left > 0) {
-        view_card_put_heading(builder, match);
+    if (page.listed > 0) {
+        view_card_put_heading(builder, match, page_only);
         view_card_put_suggestions(builder, match, &subject->scratch->groups);
     }
     if ((uint64_t)offset + page.listed < match->viva_left) {

@@ -83,6 +83,7 @@ static void t_a_long_night_pages_within_the_text_budget(ctest_t *test) {
         const char *text = card_text(&answered, &is_error);
         CHECK(test, card_text_length() <= BUDGET);
         CHECK(test, strstr(text, "Only the first 1024 payments of each side were matched.\n") != NULL);
+        CHECK(test, strstr(text, " (for this page only)") != NULL);
         payments += count_prefixed(text, " terminal 7001 payment ");
         suggestions += count_prefixed(text, " payment of ");
         answered.offset = next_offset(text);
@@ -127,6 +128,7 @@ static void t_the_budget_line_appears_at_the_old_place(ctest_t *test) {
     answered.offset = 5000;
     text = card_text(&answered, &is_error);
     CHECK(test, strstr(text, " more not shown;") == NULL);
+    CHECK(test, strstr(text, "Suggested lines to ring up") == NULL);
     CHECK_EQ_U64(test, count_prefixed(text, " terminal 7001 payment "), 0);
 }
 

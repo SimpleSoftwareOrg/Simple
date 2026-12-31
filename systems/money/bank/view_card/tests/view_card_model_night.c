@@ -71,14 +71,32 @@ static void put_totals(const model_state *state, const cardpay_match *match) {
     view_card_model_put(".\n");
 }
 
-static bool put_matching(const cardpay_match *match) {
+static bool fiscal_totals_only(const model_state *state, int32_t night) {
+    const money_sales_shared_night *fiscal = money_sales_shared_night_of(state->sales, night);
+    return fiscal != NULL && fiscal->source == MONEY_SOURCE_TOTALS;
+}
+
+static void put_cannot_match(const cardpay_match *match, bool totals_only) {
     const char *older = match->viva_whole == 0 && match->fiscal_whole == 0 ? "Viva payments and receipts"
                         : match->viva_whole == 0                          ? "Viva payments"
                                                                            : "receipts";
-    if (match->viva_whole == 0 || match->fiscal_whole == 0) {
-        view_card_model_put("Payments cannot be matched one by one: the night is older than the kept ");
+    view_card_model_put("Payments cannot be matched one by one: ");
+    if (!totals_only) {
+        view_card_model_put("the night is older than the kept ");
         view_card_model_put(older);
         view_card_model_put("; totals only.\n");
+        return;
+    }
+    if (match->viva_whole == 0) {
+        view_card_model_put("the night is older than the kept Viva payments and only totals are kept.\n");
+        return;
+    }
+    view_card_model_put("only totals are kept.\n");
+}
+
+static bool put_matching(const model_state *state, const cardpay_match *match) {
+    if (match->viva_whole == 0 || match->fiscal_whole == 0) {
+        put_cannot_match(match, fiscal_totals_only(state, match->night));
         return false;
     }
     view_card_model_put("Matched one to one: ");
@@ -109,5 +127,5 @@ void model_night(const model_state *state, int32_t night, uint32_t offset) {
     }
     put_state(state, &match);
     put_totals(state, &match);
-    if (put_matching(&match)) model_unmatched(&match, offset, start);
+    if (put_matching(state, &match)) model_unmatched(&match, offset, start);
 }

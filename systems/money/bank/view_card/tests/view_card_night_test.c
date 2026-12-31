@@ -147,6 +147,88 @@ static void t_more_than_eight_grouped_times_end_with_ellipsis(ctest_t *test) {
     CHECK(test, strstr(text, "- 10 payments of 5.00 EUR, at 19:12, 19:17, 19:22, 19:27, 19:32, 19:37, 19:42, 19:47, ...\n") != NULL);
 }
 
+static void t_nine_grouped_times_show_eight_and_ellipsis(ctest_t *test) {
+    enum { DOOR_PAYMENTS = 9, DOOR_CENTS = 500 };
+    bank_answered_card answered = card_night("2026-11-28");
+    bool is_error = true;
+    const char *text;
+    CHECK(test, card_open());
+    for (uint32_t index = 0; index < DOOR_PAYMENTS; index++) {
+        CHECK(test, card_sale(250u + index, card_local("2026-11-28", 19, 12) + (int64_t)index * STEP_S, DOOR_CENTS));
+    }
+    text = card_text(&answered, &is_error);
+    CHECK(test, !is_error);
+    CHECK(test, strstr(text, "- 9 payments of 5.00 EUR, at 19:12, 19:17, 19:22, 19:27, 19:32, 19:37, 19:42, 19:47, ...\n") != NULL);
+}
+
+static void t_suggestion_groups_sort_by_sum_then_amount(ctest_t *test) {
+    bank_answered_card answered = card_night("2026-11-28");
+    int64_t base = card_local("2026-11-28", 20, 0);
+    bool is_error = true;
+    CHECK(test, card_open() && card_sale(1, base, 1000) && card_sale(2, base + 60, 500) && card_sale(3, base + 120, 500));
+    CHECK(test, card_sale(4, base + 180, -500) && card_sale(5, base + 240, 400) && card_sale(6, base + 300, 400));
+    CHECK(test, card_sale(7, base + 360, 400));
+    const char *text = card_text(&answered, &is_error);
+    const char *s400 = strstr(text, "- 3 payments of 4.00 EUR,");
+    const char *s1000 = strstr(text, "- 1 payment of 10.00 EUR,");
+    const char *s500 = strstr(text, "- 2 payments of 5.00 EUR,");
+    const char *sneg = strstr(text, "- 1 payment of -5.00 EUR,");
+    CHECK(test, !is_error && s400 != NULL && s1000 != NULL && s500 != NULL && sneg != NULL);
+    CHECK(test, s400 < s1000 && s1000 < s500 && s500 < sneg);
+}
+
+static void t_totals_only_night_says_only_totals_and_lists_no_missing(ctest_t *test) {
+    enum { PAYMENTS = 5, AMOUNT = 500 };
+    bank_answered_card answered = card_night("2026-11-28");
+    bool is_error = true;
+    CHECK(test, card_open());
+    for (uint32_t index = 0; index < PAYMENTS; index++) {
+        CHECK(test, card_sale(300u + index, card_local("2026-11-28", 20, 0) + (int64_t)index * STEP_S, AMOUNT));
+    }
+    card_sales()->nights[0] = (money_sales_shared_night){.night = card_day("2026-11-28"), .source = MONEY_SOURCE_TOTALS};
+    card_sales()->n_nights = 1;
+    const char *text = card_text(&answered, &is_error);
+    CHECK(test, !is_error && strstr(text, "Payments cannot be matched one by one: only totals are kept.\n") != NULL);
+    CHECK(test, strstr(text, "Viva payments without a receipt") == NULL);
+    card_bank()->frozen_up_to_night = card_day("2026-11-28");
+    text = card_text(&answered, &is_error);
+    CHECK(test, strstr(text, "older than the kept Viva payments and only totals are kept.\n") != NULL);
+}
+
+static bool seed_wednesday(void) {
+    enum { NEAR = 14, BATCH = 5, DELAY_S = 10800, GROUP_A = 700, GROUP_B = 1100 };
+    int64_t base = card_local("2026-11-25", 19, 0);
+    if (!card_open()) return false;
+    for (uint32_t i = 0; i < NEAR; i++) {
+        if (!card_sale(10u + i, base + (int64_t)i * 60, 1500 + (int32_t)i * 100)) return false;
+        if (!card_receipt(10u + i, base + (int64_t)i * 60 + 60, 1500 + (int32_t)i * 100, 0)) return false;
+    }
+    for (uint32_t i = 0; i < 13u; i++) {
+        if (!card_sale(100u + i, base + 1200 + (int64_t)i * 60, GROUP_A)) return false;
+    }
+    for (uint32_t i = 0; i < 10u; i++) {
+        if (!card_sale(200u + i, base + 2400 + (int64_t)i * 60, GROUP_B)) return false;
+    }
+    for (uint32_t i = 0; i < BATCH; i++) {
+        if (!card_receipt(100u + i, base + 1200 + DELAY_S + (int64_t)i * 10, GROUP_A, 0)) return false;
+        if (!card_receipt(200u + i, base + 2400 + DELAY_S + 600 + (int64_t)i * 10, GROUP_B, 0)) return false;
+    }
+    return card_viva_up_to(card_local("2026-11-26", 18, 0)) && card_receipts_up_to(card_local("2026-11-26", 18, 0));
+}
+
+static void t_wednesday_night_names_only_the_thirteen_missing_payments(ctest_t *test) {
+    bank_answered_card answered = card_night("2026-11-25");
+    bool is_error = true;
+    CHECK(test, seed_wednesday());
+    const char *text = card_text(&answered, &is_error);
+    CHECK(test, !is_error && strstr(text, "Night 2026-11-25 (Wednesday): final on both sides.\n") != NULL);
+    CHECK(test, strstr(text, "Matched one to one: 24 (14 within 10 minutes, 0 within an hour, 10 later in the night).\n") != NULL);
+    CHECK(test, strstr(text, "Viva payments without a receipt: 13, 111.00 EUR.\n") != NULL);
+    CHECK(test, strstr(text, "- 8 payments of 7.00 EUR, at ") != NULL);
+    CHECK(test, strstr(text, "- 5 payments of 11.00 EUR, at ") != NULL);
+    CHECK(test, strstr(text, "Receipts paid by card without a Viva payment: 0, 0.00 EUR.\n") != NULL);
+}
+
 CTEST_SUITE("view_card_night",
             {"the_card_income_example_is_exact", t_the_card_income_example_is_exact},
             {"one_night_shows_every_viva_figure_that_is_not_zero", t_one_night_shows_every_viva_figure_that_is_not_zero},
@@ -155,4 +237,8 @@ CTEST_SUITE("view_card_night",
             {"a_night_with_a_record_after_tonight_is_not_started", t_a_night_with_a_record_after_tonight_is_not_started},
             {"summer_and_winter_times_are_local", t_summer_and_winter_times_are_local},
             {"late_batch_and_grouped_suggestions", t_late_batch_and_grouped_suggestions},
-            {"more_than_eight_grouped_times_end_with_ellipsis", t_more_than_eight_grouped_times_end_with_ellipsis})
+            {"more_than_eight_grouped_times_end_with_ellipsis", t_more_than_eight_grouped_times_end_with_ellipsis},
+            {"nine_grouped_times_show_eight_and_ellipsis", t_nine_grouped_times_show_eight_and_ellipsis},
+            {"suggestion_groups_sort_by_sum_then_amount", t_suggestion_groups_sort_by_sum_then_amount},
+            {"totals_only_night_says_only_totals_and_lists_no_missing", t_totals_only_night_says_only_totals_and_lists_no_missing},
+            {"wednesday_night_names_only_the_thirteen_missing_payments", t_wednesday_night_names_only_the_thirteen_missing_payments})
