@@ -53,16 +53,30 @@ static bool in_path(unsigned char byte) {
     return true;
 }
 
-static size_t word_bytes(core_str_t line, size_t place) {
+static void count_read(size_t *reads) {
+    if (reads != NULL) (*reads)++;
+}
+
+static size_t word_bytes_in(core_str_t line, size_t place, size_t *reads) {
     size_t end = place;
-    while (end < line.len && in_word(byte_at(line, end))) end++;
+    while (end < line.len && in_word(byte_at(line, end))) {
+        count_read(reads);
+        end++;
+    }
+    return end - place;
+}
+
+static size_t path_bytes_in(core_str_t line, size_t place, size_t *reads) {
+    size_t end = place;
+    while (end < line.len && in_path(byte_at(line, end))) {
+        count_read(reads);
+        end++;
+    }
     return end - place;
 }
 
 static size_t path_bytes(core_str_t line, size_t place) {
-    size_t end = place;
-    while (end < line.len && in_path(byte_at(line, end))) end++;
-    return end - place;
+    return path_bytes_in(line, place, NULL);
 }
 
 static bool is_mixed(core_str_t word) {
@@ -223,23 +237,38 @@ static bool is_machine_path(core_str_t line, size_t place, size_t slashes, core_
     return stars && is_machine_root(name);
 }
 
-static size_t hidden_path(core_str_t line, size_t place) {
+static size_t skip_slashes(core_str_t line, size_t place, size_t *reads) {
     size_t root = place;
+    while (root < line.len && byte_at(line, root) == '/') {
+        count_read(reads);
+        root++;
+    }
+    return root;
+}
+
+static size_t hidden_path_in(core_str_t line, size_t place, size_t *reads) {
+    size_t root;
     core_str_t name;
+    count_read(reads);
     if (byte_at(line, place) != '/' || inside_slashes(line, place)) return 0;
-    while (root < line.len && byte_at(line, root) == '/') root++;
+    root = skip_slashes(line, place, reads);
     if (root >= line.len || is_digit(byte_at(line, root))) return 0;
     name = root_name(line, root);
     if (name.len == 0u || is_open_root(name) || !is_machine_path(line, place, root - place, name)) return 0;
-    return path_bytes(line, place);
+    return path_bytes_in(line, place, reads);
 }
-size_t hide_bytes(core_str_t line, size_t place) {
+
+static size_t hide_bytes_in(core_str_t line, size_t place, size_t *reads) {
     size_t length;
     if (line.ptr == NULL || place >= line.len) return 0;
     if (assigned(line, place) || paired(line, place)) return value_bytes(line, place);
-    length = word_bytes(line, place);
+    length = word_bytes_in(line, place, reads);
     if (length > 0u) return is_key((core_str_t){.ptr = line.ptr + place, .len = length}) ? length : 0;
-    return hidden_path(line, place);
+    return hidden_path_in(line, place, reads);
+}
+
+size_t hide_bytes(core_str_t line, size_t place) {
+    return hide_bytes_in(line, place, NULL);
 }
 
 static void put_hidden(core_buf_t *text, size_t count) {
@@ -252,20 +281,28 @@ static void put_shown(core_buf_t *text, core_str_t part) {
     else core_buf_put_str(text, part);
 }
 
-size_t hide_step(core_str_t line, size_t place, bool *hide) {
-    size_t hidden = hide_bytes(line, place);
-    size_t shown = hidden > 0u ? hidden : word_bytes(line, place);
+static size_t hide_step_in(core_str_t line, size_t place, bool *hide, size_t *reads) {
+    size_t hidden = hide_bytes_in(line, place, reads);
+    size_t shown = hidden > 0u ? hidden : word_bytes_in(line, place, reads);
     *hide = hidden > 0u;
     return shown > 0u ? shown : 1u;
 }
 
-void hide_put_line(core_buf_t *text, core_str_t line) {
+size_t hide_step(core_str_t line, size_t place, bool *hide) {
+    return hide_step_in(line, place, hide, NULL);
+}
+
+void hide_put_line_counted(core_buf_t *text, core_str_t line, size_t *reads) {
     size_t place = 0;
     while (place < line.len) {
         bool hide = false;
-        size_t step = hide_step(line, place, &hide);
+        size_t step = hide_step_in(line, place, &hide, reads);
         if (hide) put_hidden(text, step);
         else put_shown(text, (core_str_t){.ptr = line.ptr + place, .len = step});
         place += step;
     }
+}
+
+void hide_put_line(core_buf_t *text, core_str_t line) {
+    hide_put_line_counted(text, line, NULL);
 }
