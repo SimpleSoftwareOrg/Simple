@@ -108,7 +108,7 @@ another kind, is refused with the name. The value itself never stands in the doc
 
 With `screendoc_rules.moves` a button may also start one of five moves: `_go` with `{"to":{"@path":"open"}}`, where the column is a link of the
 row (`ROWS_COLUMN_LINK`), or with `{"to":"link:staff"}`, a name of `screendoc_rules.links` (at most 8, 24 bytes each) for a page outside, and `_back`, `_again`, `_next`, `_first` without a context. No action of the caller may have one of these names.
-`_press` takes `tap`, `thing` and `seen` from the row and may carry `named` or `kind`, what the browser may call the page of the press; which button may have which, `tools/screenblocks.py` decides.
+`_press` takes `tap`, `thing` and `seen` from the row and may carry `named` or `kind`, what the browser may call the page of the press; which button may have which, `tools/screenblocks.sh` decides.
 A column that is a link is never shown as text.
 Without parameters and without `moves` a document is judged as before.
 

@@ -30,7 +30,8 @@ tools/graphask/tests/test_*.sh
 tools/house.sh
 tools/lake/**/*.py
 tools/nightfind/**
-tools/screenblocks.py
+tools/screenblocks.jq
+tools/screenblocks.sh
 tools/tests/**
 tools/wave5-check.sh
 **/callbacks.toml
@@ -41,7 +42,7 @@ tools/librarysheet/write-this.md
 tools/librarysheet/README.md
 tools/librarysheet/tests/librarysheet_test.sh
 
-# Read by `checks`: the sources of the club's screens (tools/screenblocks.py writes the C tables from them, its `check` compares both), the
+# Read by `checks`: the sources of the club's screens (tools/screenblocks.sh writes the C tables from them, its `check` compares both), the
 # tests of the page script in node, and the tests with the real git (tools/realgit/run.sh).
 apps/club/face/blocks/*.json
 apps/club/face/standard/*.json

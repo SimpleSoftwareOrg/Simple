@@ -27,7 +27,7 @@ checks	reads	timeout 300 apps/factory/launch/tests/launch_test.sh
 checks	untested	timeout 300 apps/factory/clone_rows/tests/sparse_test.sh
 checks	untested	timeout 300 apps/factory/clone_rows/tests/follow_git_test.sh
 checks	untested	for name in press was emoji; do timeout 60 node "apps/club/clubd/tests/club_js_${name}_test.mjs"; done
-checks	untested	python3 -I -B tools/screenblocks.py check
+checks	untested	bash tools/screenblocks.sh check
 every	always	.github/ci/tested.sh "$EVENT" "$REF" "$SHA" "$BEFORE"
 every	always	.github/ci/base.sh "$EVENT" "$BEFORE"
 checks	untested	.github/ci/shape-test.sh

@@ -15,7 +15,7 @@ The pages of the club: what their blocks are built from.
   treat them as staff (`page_people_test` holds this).
 - `screens.list`: the lock, that is, the numbers and names of blocks, pages, settings and sources that are kept for ever.
 - `blocks/`: one file for each built-in block.
-- `screens.texts`: names the files that become part of the program, as text by kind and name; `tools/screenblocks.py write` keeps it.
+- `screens.texts`: names the files that become part of the program, as text by kind and name; `tools/screenblocks.sh write` keeps it.
 - `tests/screens.list.held`: the second copy of the lock that the test compares with.
 - `tests/lockrules.*`: the reader and checker of the lock, used by the test only.
 - `tests/invented/`: the invented club of the tests: people, words and family files.
@@ -44,11 +44,11 @@ number is 121.
 The limit of 24 bytes for a source name may be raised, never lowered. An instruction reads up to 48 bytes; a longer name finds no
 source.
 
-`tools/screenblocks.py write` adds the lines, the same in `screens.list` and in `tests/screens.list.held`. It never changes or removes one.
+`tools/screenblocks.sh write` adds the lines, the same in `screens.list` and in `tests/screens.list.held`. It never changes or removes one.
 
 ## One source file for each block
 
-| By hand | Written by `tools/screenblocks.py write`, never by hand |
+| By hand | Written by `tools/screenblocks.sh write`, never by hand |
 |---|---|
 | `blocks/<name>.json`, `standard/<page>.json` | new lines at the end of the lock and its held copy |
 | `gone.json`: renamed and removed blocks, when there are some | `screens.texts`: the list of the files; `../screens/clubd_screens_places.h`: the lengths of its lines, one row for each |
@@ -56,7 +56,7 @@ source.
 No C is written for a block or a page. The program holds the files as text and reads them with the same reader as a kept one (`lib/view/screenfile`),
 at each look. So the file of a built-in block is also a valid document for `try`.
 
-`tools/screenblocks.py check` says which files would change; the job `checks` of the CI runs it on every change.
+`tools/screenblocks.sh check` says which files would change; the job `checks` of the CI runs it on every change.
 
 - **A block** has `name`, `title` (40 bytes), `says` (80 bytes), `family`, `need` (`["basic"]`, `["own"]`, `["owner"]`, or up to three such as
   `"stock 1"`, with `"any": true` when one is enough), `pages`, `needs_place`, `self_titled`, `quiet`, `settings`, `sources`; when it is one, `card` (the block is one card of its page, with everything of it inside),
