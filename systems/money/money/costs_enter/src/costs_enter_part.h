@@ -44,6 +44,7 @@ typedef struct costs_enter_room {
 
 typedef struct costs_enter_night_row {
     money_costs_entry_set said;
+    core_str_t event_given;
     const costs_entry *old;
     costs_source before;
     costs_source after;

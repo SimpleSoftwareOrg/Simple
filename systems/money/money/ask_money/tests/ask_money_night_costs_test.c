@@ -163,13 +163,15 @@ static void t_two_events_refuse_per_event_and_name_set_cost(ctest_t *test) {
                       "{\"line\":\"DJ\",\"amount\":50,\"vat\":0},"
                       "{\"line\":\"Ushers\",\"amount\":40,\"vat\":0}],\"confirm\":true,\"seen\":4";
     const char *one = "\"date\":\"2026-11-06\",\"costs\":[{\"line\":\"Ushers\",\"amount\":40,\"vat\":0}]";
+    const char *one_yes = "\"date\":\"2026-11-06\",\"costs\":[{\"line\":\"Ushers\",\"event\":\"11111111\",\"amount\":40,\"vat\":0}]";
     const char *none = "\"date\":\"2026-11-13\",\"costs\":[{\"line\":\"Ushers\",\"amount\":40,\"vat\":0}]";
     CHECK(test, setup_base());
     CHECK(test, answers(NIGHT, two, MONEY_OUTCOME_REFUSED, "use set_cost for it."));
     CHECK(test, strstr(said, "\"Ushers\": is per person and event and that night has more than one event") != NULL);
     CHECK(test, answers(NIGHT, none, MONEY_OUTCOME_REFUSED, "use set_cost for it."));
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 0);
-    CHECK(test, done(NIGHT, one, 4));
+    CHECK(test, answers(NIGHT, one, MONEY_OUTCOME_READ, "\"Ushers\", event \"Gala\" (11111111):"));
+    CHECK(test, done(NIGHT, one_yes, 4));
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 1);
 }
 

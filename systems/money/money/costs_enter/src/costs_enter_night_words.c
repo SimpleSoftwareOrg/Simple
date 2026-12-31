@@ -29,6 +29,7 @@ static void put_source_short(core_buf_t *text, const costs_source *source) {
         costs_enter_entry_name(text, source->fact);
         costs_words_text(text, ")");
     }
+    if (!source->counted) costs_words_text(text, ", not counted on a night that does not take place");
 }
 
 static void put_after_short(core_buf_t *text, const costs_enter_night_row *row) {
@@ -61,11 +62,28 @@ static void put_row_delta(core_buf_t *text, const costs_enter_night_row *row, ni
     costs_words_text(text, " EUR)");
 }
 
+static void put_row_event(core_buf_t *text, const money_venue_venue *venue,
+                          const uint8_t event[MONEY_COSTS_ID_BYTES]) {
+    const money_venue_event *known = money_venue_event_of(venue, event);
+    costs_words_text(text, ", event ");
+    if (known != NULL) {
+        costs_words_text(text, "\"");
+        core_buf_put_str(text, costs_words_stored(known->name, MONEY_VENUE_TEXT));
+        costs_words_text(text, "\" (");
+    } else {
+        costs_words_text(text, "no longer in the calendar (");
+    }
+    costs_enter_digits(text, event);
+    costs_words_text(text, ")");
+}
+
 static void put_row(costs_enter_night_call *call, const costs_enter_night_row *row, night_totals *totals) {
     core_buf_t *text = call->work.text;
     costs_words_text(text, "\n\"");
     core_buf_put_str(text, costs_words_name(call->work.input->book, row->line));
-    costs_words_text(text, "\": ");
+    costs_words_text(text, "\"");
+    if (row->how == MONEY_COSTS_PER_PERSON_EVENT) put_row_event(text, call->work.input->venue, row->said.event);
+    costs_words_text(text, ": ");
     put_source_short(text, &row->before);
     if (row->unchanged) {
         costs_words_text(text, " (unchanged).");
@@ -97,7 +115,7 @@ static void put_totals(core_buf_t *text, const night_totals *totals) {
         if (totals->cents > 0) costs_words_text(text, "+");
         costs_enter_amount(text, totals->cents);
         costs_words_text(text, " EUR without VAT.");
-        put_unknown_note(text, totals->unknown, " not known before.)");
+        put_unknown_note(text, totals->unknown, " not known before).");
     }
     if (totals->investments == 0) return;
     costs_words_text(text, "\nInvestments not in total: ");
@@ -139,10 +157,18 @@ static void newest_facts(const costs_enter_night_call *call, uint32_t *max_line,
     }
 }
 
+static bool has_event_row(const costs_enter_night_call *call) {
+    for (uint32_t index = 0; index < call->count; index++) {
+        if (call->state->rows[index].how == MONEY_COSTS_PER_PERSON_EVENT) return true;
+    }
+    return false;
+}
+
 static void look(costs_enter_night_call *call, int64_t seen) {
     call->work.plan->outcome = MONEY_OUTCOME_READ;
     costs_words_text(call->work.text, "\nNothing is changed yet. To do it, call again with confirm true and seen ");
     costs_words_number(call->work.text, (uint64_t)seen);
+    if (has_event_row(call)) costs_words_text(call->work.text, " and event digits for each per-event row");
     costs_words_text(call->work.text, ".");
 }
 
@@ -189,6 +215,27 @@ static void write_entries(costs_enter_night_call *call) {
     costs_words_text(call->work.text, ".");
 }
 
+static bool refuse_row_event(costs_enter_night_call *call, const costs_enter_night_row *row) {
+    costs_enter_call *sub = &call->state->scratch_call;
+    sub->work = call->work;
+    sub->line = row->line;
+    costs_ask_refuse(&call->work, "\"");
+    core_buf_put_str(call->work.text, costs_words_name(call->work.input->book, row->line));
+    costs_words_text(call->work.text, "\": confirm needs event, the 8 digits the look before gave. There is now:");
+    costs_enter_choice(sub, row->said.event);
+    costs_words_text(call->work.text, "\nLook again without confirm. Nothing changed.");
+    return false;
+}
+
+static bool rows_sure(costs_enter_night_call *call) {
+    for (uint32_t index = 0; index < call->count; index++) {
+        const costs_enter_night_row *row = &call->state->rows[index];
+        if (row->how != MONEY_COSTS_PER_PERSON_EVENT) continue;
+        if (!costs_enter_digits_are(row->said.event, row->event_given)) return refuse_row_event(call, row);
+    }
+    return true;
+}
+
 void costs_enter_night_settle(costs_enter_night_call *call) {
     uint32_t max_line = 0;
     uint32_t max_entry = 0;
@@ -201,7 +248,7 @@ void costs_enter_night_settle(costs_enter_night_call *call) {
         costs_ask_refuse(&call->work, "confirm needs seen, the number the look before gave. Nothing changed.");
     } else if (call->work.seen != seen) {
         newer(call, max_line, max_entry);
-    } else {
+    } else if (rows_sure(call)) {
         write_entries(call);
     }
 }

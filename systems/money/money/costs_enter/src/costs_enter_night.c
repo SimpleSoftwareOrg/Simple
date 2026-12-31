@@ -83,26 +83,34 @@ static bool read_row_figures(costs_enter_call *sub, bool *has_vat) {
 static costs_enter_call *row_call(costs_enter_night_call *call, costs_enter_night_row *row) {
     costs_enter_call *sub = &call->state->scratch_call;
     *sub = (costs_enter_call){.work = call->work, .room = &call->state->room, .old = row->old, .said = row->said,
-                              .reason = call->reason, .night = call->night, .line = row->line, .how = row->how,
-                              .has_amount = true};
+                              .reason = call->reason, .event_given = row->event_given, .night = call->night,
+                              .line = row->line, .how = row->how, .has_amount = true};
     return sub;
 }
 
 static bool pick_stored_event(costs_enter_night_call *call, costs_enter_call *sub) {
     costs_enter_found found = costs_enter_search(sub, call->night);
+    const char *missing = sub->event_given.len != 0
+                              ? "is per person and event and that night has no such event; use set_cost for it."
+                              : "is per person and event and that night has no event; use set_cost for it.";
     if (found.count == 1) {
         memcpy(sub->said.event, found.found->said.event, MONEY_COSTS_ID_BYTES);
         return true;
     }
-    return refuse_row(call, sub->line, found.count == 0
-                                           ? "is per person and event and that night has no event; use set_cost for it."
-                                           : "is per person and event and that night has more than one event; use set_cost for it.");
+    return refuse_row(call, sub->line,
+                      found.count == 0
+                          ? missing
+                          : "is per person and event and that night has more than one event; use set_cost for it.");
 }
 
 static bool pick_event(costs_enter_night_call *call, costs_enter_call *sub) {
     costs_enter_fitting found;
     uint32_t count;
-    if (sub->how != MONEY_COSTS_PER_PERSON_EVENT) return true;
+    if (sub->how != MONEY_COSTS_PER_PERSON_EVENT) {
+        if (sub->event_given.len != 0)
+            return refuse_row(call, sub->line, costs_enter_why_words(COSTS_ENTRY_EVENT_UNWANTED));
+        return true;
+    }
     found = costs_enter_events_that_fit(sub);
     count = found.n_live != 0 ? found.n_live : found.n_cancelled;
     if (count > 1) {
@@ -180,17 +188,23 @@ static bool settle_row(costs_enter_night_call *call, costs_enter_night_row *row)
     return true;
 }
 
+static bool read_row_event(costs_enter_call *sub) {
+    if (args_value(sub->work.input->reader, "event") == NULL) return true;
+    return costs_ask_string(&sub->work, "event", &sub->event_given, NULL);
+}
+
 static bool read_one_fields(costs_enter_call *sub, bool *has_vat, costs_enter_night_call *call) {
-    static const char *const names[] = {"line", "amount", "vat", "paid", "estimated"};
+    static const char *const names[] = {"line", "amount", "vat", "paid", "estimated", "event"};
     if (!costs_ask_known(&sub->work, names, sizeof names / sizeof names[0])) return false;
     sub->line = costs_ask_line(&sub->work, "line");
     if (sub->line == 0 || !line_allowed(call, sub->line)) return false;
-    return read_row_figures(sub, has_vat);
+    return read_row_event(sub) && read_row_figures(sub, has_vat);
 }
 
 static void save_row_fields(costs_enter_night_call *call, costs_enter_night_row *row, const costs_enter_call *sub) {
     row->line = sub->line;
     row->how = call->work.input->book->line[sub->line - 1].how;
+    row->event_given = sub->event_given;
     row->said = sub->said;
     row->said.line = row->line;
     row->said.day = call->night;
