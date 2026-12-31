@@ -91,6 +91,8 @@ if "fuzz-plan" not in jobs["fuzz"].get("needs", []) or "always()" in str(jobs["f
 for name in ("test", "fuzz"):
     if jobs[name]["strategy"].get("fail-fast") != "${{ github.event_name == 'merge_group' }}":
         bad.append(f"{name} must cancel its other legs on a failure in merge groups only")
+    if jobs[name].get("timeout-minutes") != "${{ github.event_name == 'merge_group' && needs.plan.outputs.switch == 'on' && 30 || 45 }}":
+        bad.append(f"{name} must end after 30 minutes in a merge group that is cut by time, for all behind it wait, and after 45 elsewhere")
 outside = {"supersede", "timings", "fuzz-passed", "ci-green", "promote", "deploy", "deploy-again", "deploy-fallback", "club-app", "club-app-main", "club-app-missing", "main-red"} | {name for name in jobs if name.startswith("stop-")}
 if set(jobs) - outside != set(jobs["ci-green"]["needs"]):
     bad.append(f"ci green must need every job but {' '.join(sorted(outside))}: {' '.join(sorted((set(jobs) - outside) ^ set(jobs['ci-green']['needs'])))}")
@@ -292,8 +294,9 @@ for event, switch in ((event, switch) for switch in ("", "on") for event in ("me
     most = sum(int(width[part].split("/")[1]) for part in ("tests", "fuzz"))
     if range(int(width["from"]), int(width["from"]) + many) != (QUEUE if event in ("merge_group", "push") else OTHERS)[switch]:
         bad.append(f"{event} runs must keep to their own places (switch '{switch}')")
-    if width["lent"] != ("0/41/20" if (event, switch) == ("pull_request", "on") else ""):
-        bad.append(f"{event} runs (switch '{switch}') may take places of the queue: {width['lent']}; only a pull request may, while 20 stay free")
+    lent = {("pull_request", "on"): "0/41/20", ("merge_group", "on"): "41/22/8", ("push", "on"): "41/22/8"}.get((event, switch), "")
+    if width["lent"] != lent:
+        bad.append(f"{event} runs (switch '{switch}') take places of others by '{width['lent']}', not '{lent}': a pull request those of the queue while 20 stay free, the queue those of pull requests while 8 do")
     if full > many or most > many:
         bad.append(f"a {event} run (switch '{switch}') has up to {full} jobs, of a selection up to {most}: more than its {many} places, so it would wait for itself")
     if math.gcd(int(width["step"]), many) != 1 or not 0.3 < min(int(width["step"]), many - int(width["step"])) / many < 0.45:

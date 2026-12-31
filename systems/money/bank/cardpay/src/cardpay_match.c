@@ -4,11 +4,17 @@
 
 #include "systems/money/bank/cardpay/src/cardpay_glue.h"
 
+static bool fiscal_is_whole(const money_sales_shared_sales *sales, int32_t night) {
+    const money_sales_shared_night *fiscal = money_sales_shared_night_of(sales, night);
+    if (fiscal != NULL && fiscal->source == MONEY_SOURCE_TOTALS) return false;
+    return night > money_sales_shared_frozen_up_to(sales);
+}
+
 static void set_flags(const money_bank_bank *bank, const money_sales_shared_sales *sales, cardpay_match *match) {
     match->viva_final = money_bank_night_final(bank, match->night) ? 1u : 0u;
     match->fiscal_final = money_sales_shared_night_final(sales, match->night) ? 1u : 0u;
     match->viva_whole = match->night > money_bank_frozen_up_to(bank) ? 1u : 0u;
-    match->fiscal_whole = match->night > money_sales_shared_frozen_up_to(sales) ? 1u : 0u;
+    match->fiscal_whole = fiscal_is_whole(sales, match->night) ? 1u : 0u;
 }
 
 static void set_viva_totals(const money_bank_night *viva, cardpay_match *match) {

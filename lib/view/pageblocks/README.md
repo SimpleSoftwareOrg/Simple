@@ -95,8 +95,10 @@ more is a line in its place.
 
 A column of the kind link holds `<thing>:<id>` and names in the table the one thing it leads to. A button takes it: `_go` with `to`.
 
-- A button in rows that only leads (`_go`) sends nothing, so a table whose rows cannot all send their `id` takes it too. Any
-  other button there needs the `id` of its row and of each row around it.
+- A button in rows that only leads (`_go`) sends nothing, so a table whose rows cannot all send their `id` takes it too. A button whose action takes named fields
+  and is asked first (`screendoc_press.fields` without `at_once`, never `_press`) is also taken there when every row column in its context (beside `/form/<name>`
+  fields and written values) is of its own row, has rank `ROWS_RANK_ALWAYS`, and matches the field's kind (`ROWS_COLUMN_DAY` for a field in `screendoc_press.days`);
+  it leaves `pressed` false and the server still checks rights, fields and the question as before. Any other button there needs the `id` of its row and of each row around it.
 - `leads(context, ask, page)` says whether this person may open that page. It is asked **once for each page a block links to**, never for a row, in the
   look's own steps; when the page begins anew it is asked again. Without `leads` nothing is a link.
 - Open: the cell becomes the address of the page row with that `thing`, whose pattern has exactly one value.
@@ -181,6 +183,7 @@ Twelve blocks of long lists need less than 400,000 bytes of the arena.
 | `pageblocks_list_test` | the next rows of a first, a second and a joined list |
 | `pageblocks_setting_test` | values of a block and of the page, `given` of a joined block, links out |
 | `pageblocks_bind_test` | what a block must have |
+| `pageblocks_bind_form_test` | asked form buttons in rows with always-filled matching columns, and refused cases |
 | `pageblocks_change_test` | texts freed, rights taken or ended, a person gone, a row gone, between any two steps; two times anew; the longest plan |
 | `pageblocks_life_test` | nothing stays after a drop at any step, memory, 1,000 values, 12 open sources |
 | `pageblocks_viewer_test` | the viewer: only quiet looks and opened classes, no note, no name, also with late answers and when the page begins anew at any step |

@@ -152,11 +152,8 @@ verdict() { # verdict TARGET KIND SEED TRIES DIR: notes what the run left in DIR
     word="fail rc=0 (no new input kept)"
   fi
   printf '%s\t%s\t%s\t%s\t%s\n' "$target" "$seed" "$word" "$kind" "$asked" >> "$out.verdicts"
-  if [ "$word" = pass ] && [ -n "$key_mode" ]; then
-    local full_tries="$FUZZ_RUNS"
-    [ "$kind" != long ] || full_tries="$long_runs"
-    [ "$asked" != "$full_tries" ] || [ -z "${run_key["$target|$kind|$seed"]:-}" ] ||
-      printf 'new\t%s\t%s\t%s\n' "${run_key["$target|$kind|$seed"]}" "$target" "${GITHUB_RUN_ID:-0}" >> "$out.passed"
+  if [ "$word" = pass ] && [ -n "$key_mode" ] && [ -n "${run_key["$target|$kind|$seed"]:-}" ]; then # the tries are part of the key
+    printf 'new\t%s\t%s\t%s\n' "${run_key["$target|$kind|$seed"]}" "$target" "${GITHUB_RUN_ID:-0}" >> "$out.passed"
   fi
   [ "$word" != pass ] || return 0
   keep="$(kept "$target" "$kind" "$seed")"

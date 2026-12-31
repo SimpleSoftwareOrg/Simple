@@ -6,6 +6,8 @@
 
 enum { NO_RECEIPT = CARDPAY_NIGHT_RECEIPTS_MAX };
 
+static const uint64_t cardpay_match_night_s = UINT64_MAX;
+
 static void list_viva(const money_bank_bank *bank, cardpay_match *match) {
     money_bank_sale_list list = {.out = match->viva, .cap = CARDPAY_NIGHT_SALES_MAX, .found = 0};
     size_t listed = money_bank_till_sales(bank, match->night, &list);
@@ -86,11 +88,17 @@ static void count_fiscal_left(cardpay_match *match) {
     }
 }
 
+static bool pairs_remain(const cardpay_match *match) {
+    uint32_t paired = match->matched_near + match->matched_far;
+    return paired < match->viva_sales && paired < match->fiscal_receipts;
+}
+
 void cardpay_pair_whole_night(const money_bank_bank *bank, const money_sales_shared_sales *sales, cardpay_match *match) {
     list_viva(bank, match);
     list_fiscal(sales, match);
     match->matched_near = pair_round(match, CARDPAY_MATCH_NEAR_S);
     match->matched_far = pair_round(match, CARDPAY_MATCH_FAR_S);
+    if (pairs_remain(match)) match->matched_late = pair_round(match, cardpay_match_night_s);
     count_viva_left(match);
     count_fiscal_left(match);
 }
