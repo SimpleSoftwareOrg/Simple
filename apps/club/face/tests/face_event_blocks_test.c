@@ -40,4 +40,12 @@ static void t_the_result_of_a_night_is_drawn_for_owners(ctest_t *test) {
     check_is_for_owners(test, "night_result", "\"Result\"", says);
 }
 
-CTEST_SUITE("face_event_blocks", {"the_result_of_a_night_is_drawn_for_owners", t_the_result_of_a_night_is_drawn_for_owners})
+static void t_what_came_in_is_drawn_for_owners(ctest_t *test) {
+    static const char *const says[2] = {"\"bar_cents\":290500,", "What was sold"};
+    check_is_drawn(test, "night_income", says);
+    check_is_for_owners(test, "night_income", "\"Bar, door and tips\"", says);
+}
+
+CTEST_SUITE("face_event_blocks",
+            {"the_result_of_a_night_is_drawn_for_owners", t_the_result_of_a_night_is_drawn_for_owners},
+            {"what_came_in_is_drawn_for_owners", t_what_came_in_is_drawn_for_owners})
