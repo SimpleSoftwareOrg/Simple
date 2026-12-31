@@ -90,6 +90,11 @@ static bool blobs_busy(const void *self) {
     return false;
 }
 
+static bool blobs_rest(const void *self) {
+    const blobs *store = self;
+    return store == NULL || !store->ready || (store->pending_count == 0 && !drv_inlet_holding(&store->inlet));
+}
+
 drv blobs_driver(blobs *store) {
-    return (drv){.self = store, .take = blobs_take, .idle_ms = blobs_idle, .turn = blobs_turn, .busy = blobs_busy};
+    return (drv){.self = store, .rests = blobs_rest, .take = blobs_take, .idle_ms = blobs_idle, .turn = blobs_turn, .busy = blobs_busy};
 }

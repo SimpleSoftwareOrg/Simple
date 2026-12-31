@@ -207,7 +207,8 @@ static bool actor_finish_host(evhost_config *host_cfg) {
 }
 
 static bool actor_open_drivers_and_host(void) {
-    evhost_config host_cfg = {.application = &actor_wire.application, .files = simfs_port(&actor_event_fs),
+    static evhost_config host_cfg;
+    host_cfg = (evhost_config){.application = &actor_wire.application, .files = simfs_port(&actor_event_fs),
                               .file_name = core_str_from_cstr("events"), .lock = {.ops = &actor_lock_ops},
                               .lock_key = core_str_from_cstr("events.lock"), .wall = simclock_wall_port(&actor_clock),
                               .random = {.ops = &actor_rand_ops}, .outlet = {.deliver = actor_outlet_deliver},

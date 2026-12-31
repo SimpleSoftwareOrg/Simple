@@ -6,6 +6,7 @@
 #include "lib/io/posix_dl/posix_dl.h"
 
 __attribute__((warn_unused_result)) pdl_result pdl_step_copy(pdl_file *file, const pdl_order *order);
+__attribute__((warn_unused_result)) pdl_result pdl_step_hash(pdl_file *file);
 __attribute__((warn_unused_result)) pdl_result pdl_step_load(pdl_file *file, const pdl_order *order);
 __attribute__((warn_unused_result)) pdl_result pdl_step_end(pdl_file *file, pdl_result result);
 __attribute__((warn_unused_result)) pdl_result pdl_steps(pdl_file *file, const pdl_order *order, bool has_loader);

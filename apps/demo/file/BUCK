@@ -1,6 +1,7 @@
 load("@gate//rules:c.bzl", "c_library", "c_shared")
 
 _DEPS = [
+    ":settings",
     "//apps/demo/app:sizes",
     "//apps/demo/app:wires",
     "//lib/drv/rootapp:export",
@@ -10,6 +11,20 @@ _DEPS = [
     "//systems/demo_tally/system:served_file",
 ]
 
+# What an application sets at each start. The ones that follow want another value than the ones before, so an exchange writes it.
+c_library(
+    name = "settings",
+    srcs = ["demo_settings.c"],
+    headers = ["demo_settings.h"],
+    deps = [
+        "//apps/demo/app:head",
+        "//lib/mod/signin/catalog:catalog",
+        "//systems/demo_front/mcp/catalog:catalog",
+    ],
+    exported_deps = ["//lib/drv/root:config"],
+    visibility = ["//apps/demo/..."],
+)
+
 c_library(name = "file_a", srcs = ["demo_file_a.c"], deps = _DEPS, visibility = ["//apps/demo/..."])
 
 c_library(name = "file_b", srcs = ["demo_file_b.c"], deps = _DEPS, visibility = ["//apps/demo/..."])
@@ -17,6 +32,88 @@ c_library(name = "file_b", srcs = ["demo_file_b.c"], deps = _DEPS, visibility = 
 c_shared(name = "demo_a_so", deps = [":file_a"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
 
 c_shared(name = "demo_b_so", deps = [":file_b"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
+# One with a system more than the others, and a route from it into a system that they have.
+c_library(name = "file_more", srcs = ["demo_file_more.c"], deps = _DEPS + ["//systems/demo_tally/system:file"])
+
+c_shared(name = "demo_more_so", deps = [":file_more"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
+# One that fails in an exchange after the old one closed: it cannot say who signs in.
+c_library(
+    name = "parts",
+    srcs = ["demo_parts.c"],
+    headers = ["demo_parts.h"],
+    deps = [
+        "//apps/demo/app:sizes",
+        "//apps/demo/app:wires",
+        "//systems/demo_front/system:file",
+        "//systems/demo_kiosk/system:file",
+        "//systems/demo_tally/system:served_file",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
+)
+
+c_library(name = "file_late", srcs = ["demo_file_late.c"], deps = [
+    ":parts",
+    ":settings",
+    "//apps/demo/app:sizes",
+    "//apps/demo/app:wires",
+    "//lib/drv/rootapp:export",
+])
+
+c_shared(name = "demo_late_so", deps = [":file_late"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
+# Two that serve pages on a listener of their own.
+c_library(
+    name = "page",
+    srcs = ["demo_page.c"],
+    headers = ["demo_page.h"],
+    exported_deps = ["//lib/drv/root:root"],
+)
+
+c_library(name = "page_one", srcs = ["demo_page_one.c"], deps = _DEPS + [":page"])
+
+c_library(name = "page_two", srcs = ["demo_page_two.c"], deps = [
+    ":page",
+    ":parts",
+    "//apps/demo/app:sizes",
+    "//apps/demo/app:wires",
+    "//lib/drv/rootapp:export",
+    "//systems/demo_front/mcp/catalog:catalog",
+])
+
+c_shared(name = "demo_page_one_so", deps = [":page_one"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
+c_shared(name = "demo_page_two_so", deps = [":page_two"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
+c_library(
+    name = "probe",
+    srcs = ["demo_probe.c"],
+    headers = ["demo_probe.h"],
+    deps = ["//apps/demo/app:head", "//lib/mod/endpoints/catalog:catalog"],
+    exported_deps = ["//lib/drv/root:root"],
+    visibility = ["//apps/demo/..."],
+)
+
+c_library(name = "probe_one", srcs = ["demo_probe_one.c"], deps = _DEPS + [":probe"])
+
+c_library(name = "probe_two", srcs = ["demo_probe_two.c"], deps = _DEPS + [":probe"])
+
+c_shared(name = "demo_probe_one_so", deps = [":probe_one"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
+c_shared(name = "demo_probe_two_so", deps = [":probe_two"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
+# One whose event file has larger groups than the others can read.
+c_library(name = "file_wide", srcs = ["demo_file_wide.c"], deps = [
+    ":parts",
+    ":settings",
+    "//apps/demo/app:sizes",
+    "//apps/demo/app:wires",
+    "//lib/drv/rootapp:export",
+    "//systems/demo_front/mcp/catalog:catalog",
+])
+
+c_shared(name = "demo_wide_so", deps = [":file_wide"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
 
 # An application of the next boundary, which the program has to refuse.
 c_library(name = "file_other", srcs = ["demo_file_other.c"], deps = ["//lib/drv/rootapp:export"])

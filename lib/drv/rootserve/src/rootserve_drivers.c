@@ -28,7 +28,9 @@ static bool init_stores(const root_crew *crew) {
     blobs_config config = {.host = &memory->host, .files = memory->blob_files, .kinds = memory->wiring.stores,
                            .windows = &memory->windows, .keep_free_bytes = memory->push_mark,
                            .kind_count = memory->wiring.store_count};
-    return memory->wiring.store_count == 0 || blobs_init(&memory->stores, &config);
+    if (memory->wiring.store_count == 0 || blobs_init(&memory->stores, &config)) return true;
+    if (memory->stores.inlet.host != NULL) memory->disk_failed = true;
+    return false;
 }
 
 static void https_say(void *context, bool error, core_str_t text) {
@@ -268,7 +270,8 @@ int32_t root_drivers_init(const root_crew *crew) {
     for (uint8_t index = 0; index < count; index++) {
         const root_driver_spec *spec = &drivers[index];
         if (spec->start != NULL && !spec->start(crew)) {
-            return root_fail(crew, spec->failure != NULL ? spec->failure : "cannot start: a driver did not initialise");
+            const int32_t code = root_fail(crew, spec->failure != NULL ? spec->failure : "cannot start: a driver did not initialise");
+            return crew->memory->disk_failed ? ROOT_EXIT_HOST : code;
         }
     }
     if (!root_loop_init(crew)) return root_fail(crew, "cannot start: the driver loop did not initialise");

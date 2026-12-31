@@ -7,7 +7,6 @@
 #include "apps/demo/host/demo_rooms.h"
 #include "apps/demo/host/tests/order_kit.h"
 #include "apps/demo/host/tests/served_run.h"
-#include "apps/demo/root/demo_root.h"
 #include "ctest/ctest.h"
 #include "lib/drv/rootload/rootload.h"
 
@@ -37,7 +36,7 @@ static const char *seat(uint16_t slot) {
 }
 
 static void t_the_file_does_what_the_linked_application_does(ctest_t *test) {
-    CHECK_EQ_STR(test, served_run_take(&linked, &demo_root_config), "served");
+    CHECK_EQ_STR(test, served_run_take(&linked, served_run_linked()), "served");
     CHECK_EQ_STR(test, load(0, file_a()), "loaded");
     CHECK_EQ_STR(test, seat(0), "ready");
     CHECK(test, strncmp(loads[0].label, "app-", 4) == 0 && strncmp(loads[0].label + 4, order_kit_hex, 12) == 0);
@@ -75,7 +74,7 @@ static void t_a_file_with_other_bytes_than_ordered_is_refused(ctest_t *test) {
 
 static void t_a_file_of_another_boundary_is_refused(ctest_t *test) {
     order_kit_file other = {.bytes = demo_other_so_bytes, .size = demo_other_so_bytes_len, .number = 3};
-    CHECK_EQ_STR(test, load(0, other), "the application is refused: it was built for another version of the program");
+    CHECK_EQ_STR(test, load(0, other), "the application is refused: it was built for the boundary 2, this program has 1");
     CHECK(test, loads[0].exported == NULL);
 }
 
@@ -90,7 +89,17 @@ static void t_a_file_that_needs_more_room_is_refused_with_both_numbers(ctest_t *
     CHECK(test, rootload_close(&loads[0]));
 }
 
+static void t_a_turn_reads_only_a_part_of_the_file(ctest_t *test) {
+    const rootload_place place = {.folder = order_kit_folder, .own_allowed = true};
+    uint32_t turns = 1;
+    CHECK(test, order_kit_give(file_a()) && rootload_begin(&loads[0], &place));
+    while (rootload_turn(&loads[0]) == ROOTAPP_GOING) turns++;
+    CHECK_EQ_U64(test, turns, (demo_a_so_bytes_len + PDL_TURN_BYTES - 1u) / PDL_TURN_BYTES + 1u);
+    CHECK(test, loads[0].exported != NULL && rootload_close(&loads[0]));
+}
+
 CTEST_SUITE("loaded",
+            {"a_turn_reads_only_a_part_of_the_file", t_a_turn_reads_only_a_part_of_the_file},
             {"the_file_does_what_the_linked_application_does", t_the_file_does_what_the_linked_application_does},
             {"two_files_are_loaded_beside_each_other_and_answer_differently",
              t_two_files_are_loaded_beside_each_other_and_answer_differently},

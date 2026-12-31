@@ -49,7 +49,7 @@ void evhost_wait_hold(evhost *host, const evhost_input *input) {
 bool evhost_wait_ready(const evhost *host, uint16_t system, bool late) {
     const evhost_waits *waits = &host->waits[system];
     if (!waits->held) return false;
-    return late || host->flushing || waits->due;
+    return late || host->flushing || host->hurried || waits->due;
 }
 
 static bool waited(int64_t stamp_us, int64_t now_us) {
@@ -68,7 +68,7 @@ bool evhost_waits_due(evhost *host) {
         if (!waits->held || evinbox_count(&host->inboxes[system]) > 0) continue;
         if (!read) now_us = evhost_wall_stamp(host);
         read = true;
-        waits->due = waited(waits->stamp_us, now_us);
+        waits->due = host->hurried || waited(waits->stamp_us, now_us);
         any = any || waits->due;
     }
     return any;

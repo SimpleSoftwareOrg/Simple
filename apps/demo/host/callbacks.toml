@@ -1,0 +1,12 @@
+[module."//apps/demo/host:next_kit"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+    "rootswap_port.begins",
+    "rootswap_port.ended",
+    "rootswap_port.instead",
+    "rootswap_port.look",
+    "rootswap_port.settled",
+    "rootswap_port.starts",
+    "rootswap_port.stopped",
+    "rootswap_port.wants_back",
+]

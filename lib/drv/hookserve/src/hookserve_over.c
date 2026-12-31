@@ -1,0 +1,52 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "lib/drv/hookserve/src/hookserve_internal.h"
+
+bool hookserve_is_fresh(const hookserve_slot_t *slot) {
+    return slot->phase == HOOKSERVE_PHASE_HEAD && slot->head_len == 0;
+}
+
+static bool hookserve_slot_rests(const hookserve_slot_t *slot) {
+    return slot->phase == HOOKSERVE_PHASE_FREE || hookserve_is_fresh(slot);
+}
+
+static bool hookserve_slot_calm(const hookserve_slot_t *slot) {
+    if (slot->phase == HOOKSERVE_PHASE_HEAD) return slot->head_len == 0;
+    return slot->phase != HOOKSERVE_PHASE_BODY && !(slot->phase == HOOKSERVE_PHASE_SENDING && slot->blocked);
+}
+
+bool hookserve_calm(const void *self) {
+    const hookserve *driver = self;
+    if (driver == NULL) return true;
+    for (uint32_t index = 0; index < HOOKSERVE_CONNECTIONS; index++) {
+        if (!hookserve_slot_calm(&driver->slots[index])) return false;
+    }
+    return true;
+}
+
+bool hookserve_rests(const void *self) {
+    const hookserve *driver = self;
+    if (driver == NULL) return true;
+    for (uint32_t index = 0; index < HOOKSERVE_CONNECTIONS; index++) {
+        if (!hookserve_slot_rests(&driver->slots[index])) return false;
+    }
+    return true;
+}
+
+drv_open hookserve_still_open(const hookserve *driver) {
+    drv_open open = {.fresh = 0};
+    for (uint32_t index = 0; driver != NULL && index < HOOKSERVE_CONNECTIONS; index++) {
+        if (hookserve_is_fresh(&driver->slots[index])) open.fresh |= 1u << index;
+    }
+    return open;
+}
+
+void hookserve_take_over(hookserve *driver, drv_open left) {
+    if (driver == NULL || driver->config.host == NULL) return;
+    if (driver->starts == 0) hookserve_restart(driver, evhost_starts(driver->config.host));
+    for (uint32_t index = 0; index < HOOKSERVE_CONNECTIONS; index++) {
+        if ((left.fresh >> index & 1u) != 0 && !hookserve_open_slot(driver, index)) return;
+    }
+}

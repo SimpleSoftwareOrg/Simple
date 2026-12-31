@@ -231,6 +231,7 @@ typedef struct desk_app_memory {
     _Alignas(8) evplan_instance instances[DESK_APP_PLAN_INSTANCES];
     blobs_windows windows;
     desk_pages pages;
+    drv loop_drivers[DESK_APP_LOOP_DRIVERS];
     desk_app_config open_config;
     desk_system_binding sys_binding;
     const ev_system *bound_systems[1];

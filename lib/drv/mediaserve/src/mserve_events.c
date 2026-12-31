@@ -114,11 +114,11 @@ static bool push_asked(mserve *driver, mserve_flight *flight) {
     return true;
 }
 
-void mserve_push_waiting(mserve *driver) {
+void mserve_push_waiting(mserve *driver, bool accept) {
     mserve_flight *flight = free_flight(driver);
     while (flight != NULL && push_sent(driver, flight)) flight = free_flight(driver);
     while (flight != NULL && push_told(driver, flight)) flight = free_flight(driver);
-    while (flight != NULL && push_asked(driver, flight)) flight = free_flight(driver);
+    while (accept && flight != NULL && push_asked(driver, flight)) flight = free_flight(driver);
 }
 
 static mserve_flight *flight_of(mserve *driver, uint16_t kind, uint64_t conn) {

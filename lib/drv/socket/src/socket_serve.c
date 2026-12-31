@@ -59,6 +59,7 @@ static void serve_draining(sock *driver, uint32_t index) {
 
 static void finish(sock *driver, uint32_t index) {
     sock_connection *slot = &driver->connections[index];
+    if (driver->answered_ms == 0) driver->answered_ms = sock_now(driver);
     if (sock_has(slot, SOCK_DRAIN_AFTER) && !sock_has(slot, SOCK_PEER_DONE)) {
         sock_set_state(slot, SOCK_PHASE_DRAINING);
         slot->deadline_ms = sock_later(sock_now(driver), SOCK_DRAIN_MS);
