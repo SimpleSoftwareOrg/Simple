@@ -201,7 +201,8 @@ one seed. Its long run stays one seed of 2,000 tries. What only a longer row of 
 The record of a run: `.github/ci/gate-record` keeps, after each `test` and `fuzz` leg, which actions ran and how each ended, the failed tests
 with their reasons, and the lines around each place that a message names, in the folder `gate-spool` of the artifact `report-<leg>` (of a failed
 fuzz leg `fuzz-failed-<n>`). It judges and prints nothing, cannot change the outcome of a step and stops after two minutes. Of the nightly fuzz, whose reports are hidden,
-it keeps the exit alone. The repository variable `GATE_RECORD=0` switches it off.
+it keeps the exit alone. The repository variable `GATE_RECORD=0` switches it off. It is bash and `jq` (`gate-record.jq` makes the rows and masks
+keys, passwords and addresses first); `.github/ci/gate-record-test.sh` holds it, called by `fuzz-passed-test.sh`.
 
 Every job of the CI starts with `.github/ci/guard.sh`, after the checkout: it fails unless the runner is a standard GitHub-hosted one
 (environment `github-hosted`, name `GitHub Actions <n>`, 4 processors) and the repository is public, so a billed runner stops at once.

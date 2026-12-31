@@ -335,16 +335,9 @@ run_ "$work/collide" simple//a-b:x=1@2000+long simple//a_b:x=1@2000+long || code
 [ "$code" = 1 ] || { echo "fuzz-test: colliding names gave exit $code, want 1"; fail=1; }
 grep -q '^simple//a-b:x	1	fail rc=77	long	2000$' "$work/collide.verdicts" || { echo "fuzz-test: a-b:x lost its verdict"; fail=1; }
 grep -q '^simple//a_b:x	1	pass	long	2000$' "$work/collide.verdicts" || { echo "fuzz-test: a_b:x lost its verdict"; fail=1; }
-python3 -I - "$here/gate-record" "$work/collide.verdicts" << 'GRPY' || { echo "fuzz-test: gate-record read wrong report for colliding names"; fail=1; }
-import importlib.machinery, importlib.util, sys
-loader = importlib.machinery.SourceFileLoader("gate_record", sys.argv[1])
-spec = importlib.util.spec_from_loader("gate_record", loader)
-mod = importlib.util.module_from_spec(spec)
-loader.exec_module(mod)
-rows = {row["target"]: row for _, row in mod.ci_verdicts(sys.argv[2])}
-assert "report of a-b" in rows["simple//a-b:x"]["report"], rows["simple//a-b:x"]
-assert "report" not in rows["simple//a_b:x"]
-GRPY
+GATE_RECORD=1 GATE_RECORD_SPOOL="$work/collide.spool" GATE_RECORD_MIN_FREE_GB=0 "$here/gate-record" --exit 1 --verdicts "$work/collide.verdicts"
+gzip -dc "$work"/collide.spool/rec-*/verdicts.jsonl.gz | jq -se 'map({(.target): .report}) | add | (.["simple//a-b:x"] | contains("report of a-b")) and .["simple//a_b:x"] == null' > /dev/null ||
+  { echo "fuzz-test: gate-record read wrong report for colliding names"; fail=1; }
 # M15 + stale .work: missing symbolizer with stale pass verdict in .work must fail closed (even when run.sh ignores $sym)
 target_ nosym_t pass
 given_ nosym_t
