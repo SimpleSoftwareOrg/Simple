@@ -188,6 +188,8 @@ static void t_new_app_without_line_block_closes_with_1001(ctest_t *test) {
     CHECK_EQ_U64(test, count_closed_1001(), SW_CLIENTS);
     CHECK(test, !sw_net_state.listener_open);
     CHECK(test, !rootswap_one.running.memory->pageline.listening);
+    CHECK(test, fx_said_error("--line-port needs a line handler"));
+    CHECK_EQ_U64(test, fx_said_count("--line-port needs a line handler"), 1);
 }
 
 static void t_new_host_without_line_port_closes_with_1001(ctest_t *test) {

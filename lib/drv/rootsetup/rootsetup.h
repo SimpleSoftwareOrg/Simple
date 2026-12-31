@@ -244,8 +244,7 @@ typedef struct root_pageline {
     bool planned;
     bool listening;
     bool in_call;
-    bool allow_missing;
-    uint8_t reserved[3];
+    uint8_t reserved[4];
 } root_pageline;
 
 typedef struct root_line_parked {

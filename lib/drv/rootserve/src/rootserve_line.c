@@ -12,8 +12,8 @@ enum {
     LINE_WS_FLAG_IN_MESSAGE = 2
 };
 
-static const char LINE_NO_HANDLER[] = "cannot start: --line-port needs a line handler in the application";
-static const char LINE_NO_SITE[] = "cannot start: --line-port needs PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE";
+static const char LINE_NO_HANDLER[] = "--line-port needs a line handler in the application; going on without it";
+static const char LINE_NO_SITE[] = "--line-port needs PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE; going on without it";
 static const char LINE_NO_SEAT[] = "cannot start: the program has no place for the line driver";
 static const char LINE_NO_PORT[] = "cannot listen for line on 127.0.0.1; going on without it";
 
@@ -27,8 +27,14 @@ int32_t root_line_take(const root_crew *crew, const root_line *line) {
     lines->line = NULL;
     lines->planned = false;
     if (memory->args.line_port == 0) return ROOT_GOING;
-    if (!line_sound(line)) return lines->allow_missing ? ROOT_GOING : root_fail(crew, LINE_NO_HANDLER);
-    if (!memory->pages.planned) return lines->allow_missing ? ROOT_GOING : root_fail(crew, LINE_NO_SITE);
+    if (!line_sound(line)) {
+        root_warn(crew, LINE_NO_HANDLER);
+        return ROOT_GOING;
+    }
+    if (!memory->pages.planned) {
+        root_warn(crew, LINE_NO_SITE);
+        return ROOT_GOING;
+    }
     lines->line = line;
     lines->planned = true;
     return ROOT_GOING;
@@ -180,9 +186,7 @@ int32_t root_line_seat(const root_crew *crew, const root_driver_spec *drivers, u
         return ROOT_GOING;
     }
     lines->planned = false;
-    if (!lines->allow_missing) return root_fail(crew, LINE_NO_SEAT);
-    root_warn(crew, LINE_NO_SEAT);
-    return ROOT_GOING;
+    return root_fail(crew, LINE_NO_SEAT);
 }
 
 static pageline_person line_person_of(pageserve_person found) {

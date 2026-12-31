@@ -375,19 +375,20 @@ static void t_without_flag_opens_no_listener_and_adds_no_row(ctest_t *test) {
     CHECK(test, !fx_said("serving line"));
 }
 
-static void t_refused_without_line_block_or_page_site(ctest_t *test) {
-    CHECK(test, prepare(true, false));
+static void check_missing_line_case(ctest_t *test, bool with_page, bool with_line, const char *warning) {
+    CHECK(test, prepare(with_page, with_line));
     fx_turns_left = 4;
-    CHECK_EQ_I64(test, fx_run_words(WITH_FLAG, (int32_t)(sizeof WITH_FLAG / sizeof WITH_FLAG[0])), ROOT_EXIT_FAILED);
-    CHECK(test, fx_said_error("--line-port needs a line handler"));
-    CHECK_EQ_U64(test, fx_opens, 1);
-    CHECK_EQ_U64(test, fx_lock_acquires, 0);
-    CHECK(test, prepare(false, true));
-    fx_turns_left = 4;
-    CHECK_EQ_I64(test, fx_run_words(WITH_FLAG, (int32_t)(sizeof WITH_FLAG / sizeof WITH_FLAG[0])), ROOT_EXIT_FAILED);
-    CHECK(test, fx_said_error("--line-port needs PAGE_PORT"));
-    CHECK_EQ_U64(test, fx_opens, 1);
-    CHECK_EQ_U64(test, fx_lock_acquires, 0);
+    CHECK_EQ_I64(test, fx_run_words(WITH_FLAG, (int32_t)(sizeof WITH_FLAG / sizeof WITH_FLAG[0])), ROOT_EXIT_OK);
+    CHECK(test, fx_said_error(warning));
+    CHECK_EQ_U64(test, fx_said_count(warning), 1);
+    CHECK_EQ_U64(test, net_state.listens, 0);
+    CHECK_EQ_U64(test, fx_memory.pageline.table_count, 0);
+    CHECK(test, !fx_said("serving line"));
+}
+
+static void t_warns_without_line_block_or_page_site(ctest_t *test) {
+    check_missing_line_case(test, true, false, "--line-port needs a line handler");
+    check_missing_line_case(test, false, true, "--line-port needs PAGE_PORT");
 }
 
 static void check_client_hello(ctest_t *test, const line_test_client *client) {
@@ -492,7 +493,7 @@ static void t_wrong_signin_is_refused(ctest_t *test) {
 
 CTEST_SUITE("root_line",
             {"without_flag_opens_no_listener_and_adds_no_row", t_without_flag_opens_no_listener_and_adds_no_row},
-            {"refused_without_line_block_or_page_site", t_refused_without_line_block_or_page_site},
+            {"warns_without_line_block_or_page_site", t_warns_without_line_block_or_page_site},
             {"greet_changed_gone_and_stop_1001", t_greet_changed_gone_and_stop_1001},
             {"two_persons_get_separate_answers", t_two_persons_get_separate_answers},
             {"wrong_signin_is_refused", t_wrong_signin_is_refused})
