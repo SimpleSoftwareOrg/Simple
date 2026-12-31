@@ -77,8 +77,9 @@ case listed
  \\u000a- list_costs (list_costs): Lines, rates, crews, VAT. Arguments: line, skip_rows.
  \\u000a- set_salaried_person (set_salaried_person): Monthly pay, who (owners). Arguments: person (required), from (required), monthly (required), replaces, confirm, seen.
  \\u000a- set_cost (set_cost): What a cost was, by night or month (owners). Arguments: line (required), date, month, event, amount, number, vat, paid, estimated, part, reason, moved_from, moved_event, take_back, confirm, seen.
- ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["get","list","set_forecast","set_income","add_cost_line","rename_cost_line","set_cost_position","set_cost_rate","set_usual_crew","set_income_vat","list_costs","set_salaried_person","set_cost"],"description":"What to do: one of the actions in the tool description."},
- "date":{"type":"string","description":"get, set_forecast, set_income: The night as YYYY-MM-DD, the local date it starts. set_cost: The night, YYYY-MM-DD."},
+ \\u000a- set_night_costs (set_night_costs): Several costs of one night at once (owners). Arguments: date (required), costs (required), reason, confirm, seen.
+ ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["get","list","set_forecast","set_income","add_cost_line","rename_cost_line","set_cost_position","set_cost_rate","set_usual_crew","set_income_vat","list_costs","set_salaried_person","set_cost","set_night_costs"],"description":"What to do: one of the actions in the tool description."},
+ "date":{"type":"string","description":"get, set_forecast, set_income: The night as YYYY-MM-DD, the local date it starts. set_cost, set_night_costs: The night, YYYY-MM-DD."},
  "event_id":{"type":"string","description":"get: UUID of a calendar event; its night is used."},
  "from_date":{"type":"string","description":"list: First night, YYYY-MM-DD."},
  "to_date":{"type":"string","description":"list: Last night, YYYY-MM-DD, at most 61 days after from_date."},
@@ -92,8 +93,8 @@ case listed
  "name":{"type":"string","description":"add_cost_line: Name of the line, at most 48 bytes. rename_cost_line: The new name."},
  "how":{"type":"string","enum":["per_person_night","per_person_event","per_hour","per_night","per_month","share_of_door"],"description":"add_cost_line: What a rate of this line is for."},
  "result":{"type":"string","enum":["cost","set_aside","investment","once"],"description":"add_cost_line: cost (default): comes again. set_aside: counts, not spent. investment: below the result. once: comes once."},
- "confirm":{"type":"boolean","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person, set_cost: True to write it; leave out to look first."},
- "seen":{"type":"integer","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person, set_cost: The number the look before gave."},
+ "confirm":{"type":"boolean","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person, set_cost: True to write it; leave out to look first. set_night_costs: True to write them; leave out to look first."},
+ "seen":{"type":"integer","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person, set_cost, set_night_costs: The number the look before gave."},
  "line":{"type":"string","description":"rename_cost_line, set_cost_position, set_cost_rate: The line, by its name. set_usual_crew: The line, only with take_back. list_costs: One line by its name: all that is stored of it. set_cost: The cost line, by its name."},
  "position":{"type":"string","description":"set_cost_position: The position of the shift list, by its name."},
  "from":{"type":"string","description":"set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person: From which day it holds, YYYY-MM-DD."},
@@ -104,7 +105,7 @@ case listed
  "about":{"type":"boolean","description":"set_cost_rate: True: about, until the bill is here."},
  "vat":{"type":"number","description":"set_cost_rate: Percent of VAT contained in the amount, 0 for none; required with an amount. set_cost: Percent inside the amount."},
  "paid":{"type":"string","enum":["cash","bank"],"description":"set_cost_rate: How it is paid. set_cost: How it was paid; leave out if not known."},
- "reason":{"type":"string","description":"set_cost_rate: Why, at most 200 bytes. set_cost: Why; stays for ever."},
+ "reason":{"type":"string","description":"set_cost_rate: Why, at most 200 bytes. set_cost: Why; stays for ever. set_night_costs: Why, for all rows; stays for ever."},
  "days":{"type":"string","description":"set_cost_rate, set_usual_crew: all (default) or a list such as fri,sat."},
  "kind":{"type":"string","description":"set_cost_rate, set_usual_crew: One kind of night, named by an event of its series or by the first 8 digits of the series id; all or left out: every kind."},
  "take_back":{"type":"boolean","description":"set_cost_rate: True: take back what was said with this line, from and kind; give no new value. set_usual_crew: True: take back what was said with this line, from, days and kind; give no new value. set_income_vat: True: take back what was said with this from; give no new value. set_cost: True: take the entry there away."},
@@ -125,7 +126,15 @@ case listed
  "estimated":{"type":"boolean","description":"set_cost: True: the figure is an estimate."},
  "part":{"type":"integer","minimum":0,"maximum":255,"description":"set_cost: 0 the line; 1, 2: another payee or credit."},
  "moved_from":{"type":"string","description":"set_cost: The night or month it was entered for by mistake."},
- "moved_event":{"type":"string","description":"set_cost: Line per person and event: the event there, like event."}},
+ "moved_event":{"type":"string","description":"set_cost: Line per person and event: the event there, like event."},
+ "costs":{"type":"array","minItems":1,"maxItems":12,"items":{"type":"object","properties":{"line":{"type":"string"},
+ "event":{"type":"string"},
+ "amount":{"type":"number"},
+ "vat":{"type":"number","minimum":0,"maximum":100},
+ "paid":{"type":"string","enum":["cash","bank"]},
+ "estimated":{"type":"boolean"}},
+ "required":["line","amount"],"additionalProperties":false},
+ "description":"set_night_costs: The cost rows of the night, 1 to 12 distinct lines."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true}},
  {"name":"pos","title":"Point of sale","description":"The bar and door menu on the point-of-sale system (POS): products and categories. Changes wait until the POS accepts them.
