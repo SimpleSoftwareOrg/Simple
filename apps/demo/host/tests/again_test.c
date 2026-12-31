@@ -9,7 +9,7 @@
 #include "lib/drv/rootanswer/rootanswer.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 
-enum { SHARES = 8, KILLS_LEAST = 20, WRITES_LEAST = 3, CALLS_AFTER = 8 };
+enum { STOPS = 8, END_SHARES = 24, FULL_SHARES = 8, KILLS_LEAST = 20, WRITES_LEAST = 3, CALLS_AFTER = 8 };
 enum { ENDS_WITHIN = 5000, RESTS_MOST = 50, PATH_BYTES = 2000, FULL_AT = 40, FULL_ENDS = 4 };
 
 static life_answer said;
@@ -41,7 +41,7 @@ static bool goes_on_with_the_new_one(void) {
 
 static void t_every_stop_goes_on_with_the_new_one(ctest_t *test) {
     CHECK(test, harm_lay_settled());
-    for (uint32_t again = 0; again < SHARES; again++) {
+    for (uint32_t again = 0; again < STOPS; again++) {
         CHECK(test, goes_on_with_the_new_one());
         CHECK_EQ_I64(test, life_stop(), 0);
     }
@@ -121,19 +121,19 @@ static void t_a_full_disk_is_no_verdict_on_the_new_one(ctest_t *test) {
 static void check_start(ctest_t *test, harm_share kind) {
     const steps_order order = {.harm = kind.order.harm, .runs_on = kind.order.runs_on, .rests_on = RESTS_MOST,
                                .after_exchange = CALLS_AFTER, .until_ready = true};
-    CHECK_EQ_STR(test, harm_over((harm_share){.order = order, .settled = true, .first = kind.first, .shares = SHARES, .least = kind.least}), "right");
+    CHECK_EQ_STR(test, harm_over((harm_share){.order = order, .settled = true, .first = kind.first, .shares = kind.shares, .least = kind.least}), "right");
 }
 
 static void check_kill(ctest_t *test, uint32_t first) {
-    check_start(test, (harm_share){.order = {.harm = STEPS_KILL}, .first = first, .least = KILLS_LEAST});
+    check_start(test, (harm_share){.order = {.harm = STEPS_KILL}, .first = first, .shares = END_SHARES, .least = KILLS_LEAST});
 }
 
 static void check_stop(ctest_t *test, uint32_t first) {
-    check_start(test, (harm_share){.order = {.harm = STEPS_STOP, .runs_on = ENDS_WITHIN}, .first = first, .least = KILLS_LEAST});
+    check_start(test, (harm_share){.order = {.harm = STEPS_STOP, .runs_on = ENDS_WITHIN}, .first = first, .shares = END_SHARES, .least = KILLS_LEAST});
 }
 
 static void check_full(ctest_t *test, uint32_t first) {
-    check_start(test, (harm_share){.order = {.harm = STEPS_FULL, .runs_on = ENDS_WITHIN}, .first = first, .least = WRITES_LEAST});
+    check_start(test, (harm_share){.order = {.harm = STEPS_FULL, .runs_on = ENDS_WITHIN}, .first = first, .shares = FULL_SHARES, .least = WRITES_LEAST});
 }
 
 static void t_kill_00(ctest_t *test) { check_kill(test, 0); }
@@ -144,6 +144,22 @@ static void t_kill_04(ctest_t *test) { check_kill(test, 4); }
 static void t_kill_05(ctest_t *test) { check_kill(test, 5); }
 static void t_kill_06(ctest_t *test) { check_kill(test, 6); }
 static void t_kill_07(ctest_t *test) { check_kill(test, 7); }
+static void t_kill_08(ctest_t *test) { check_kill(test, 8); }
+static void t_kill_09(ctest_t *test) { check_kill(test, 9); }
+static void t_kill_10(ctest_t *test) { check_kill(test, 10); }
+static void t_kill_11(ctest_t *test) { check_kill(test, 11); }
+static void t_kill_12(ctest_t *test) { check_kill(test, 12); }
+static void t_kill_13(ctest_t *test) { check_kill(test, 13); }
+static void t_kill_14(ctest_t *test) { check_kill(test, 14); }
+static void t_kill_15(ctest_t *test) { check_kill(test, 15); }
+static void t_kill_16(ctest_t *test) { check_kill(test, 16); }
+static void t_kill_17(ctest_t *test) { check_kill(test, 17); }
+static void t_kill_18(ctest_t *test) { check_kill(test, 18); }
+static void t_kill_19(ctest_t *test) { check_kill(test, 19); }
+static void t_kill_20(ctest_t *test) { check_kill(test, 20); }
+static void t_kill_21(ctest_t *test) { check_kill(test, 21); }
+static void t_kill_22(ctest_t *test) { check_kill(test, 22); }
+static void t_kill_23(ctest_t *test) { check_kill(test, 23); }
 static void t_stop_00(ctest_t *test) { check_stop(test, 0); }
 static void t_stop_01(ctest_t *test) { check_stop(test, 1); }
 static void t_stop_02(ctest_t *test) { check_stop(test, 2); }
@@ -152,6 +168,22 @@ static void t_stop_04(ctest_t *test) { check_stop(test, 4); }
 static void t_stop_05(ctest_t *test) { check_stop(test, 5); }
 static void t_stop_06(ctest_t *test) { check_stop(test, 6); }
 static void t_stop_07(ctest_t *test) { check_stop(test, 7); }
+static void t_stop_08(ctest_t *test) { check_stop(test, 8); }
+static void t_stop_09(ctest_t *test) { check_stop(test, 9); }
+static void t_stop_10(ctest_t *test) { check_stop(test, 10); }
+static void t_stop_11(ctest_t *test) { check_stop(test, 11); }
+static void t_stop_12(ctest_t *test) { check_stop(test, 12); }
+static void t_stop_13(ctest_t *test) { check_stop(test, 13); }
+static void t_stop_14(ctest_t *test) { check_stop(test, 14); }
+static void t_stop_15(ctest_t *test) { check_stop(test, 15); }
+static void t_stop_16(ctest_t *test) { check_stop(test, 16); }
+static void t_stop_17(ctest_t *test) { check_stop(test, 17); }
+static void t_stop_18(ctest_t *test) { check_stop(test, 18); }
+static void t_stop_19(ctest_t *test) { check_stop(test, 19); }
+static void t_stop_20(ctest_t *test) { check_stop(test, 20); }
+static void t_stop_21(ctest_t *test) { check_stop(test, 21); }
+static void t_stop_22(ctest_t *test) { check_stop(test, 22); }
+static void t_stop_23(ctest_t *test) { check_stop(test, 23); }
 static void t_full_00(ctest_t *test) { check_full(test, 0); }
 static void t_full_01(ctest_t *test) { check_full(test, 1); }
 static void t_full_02(ctest_t *test) { check_full(test, 2); }
@@ -161,15 +193,70 @@ static void t_full_05(ctest_t *test) { check_full(test, 5); }
 static void t_full_06(ctest_t *test) { check_full(test, 6); }
 static void t_full_07(ctest_t *test) { check_full(test, 7); }
 
-CTEST_SUITE("again",
+static const ctest_case_t cases[] = {
             {"every_stop_goes_on_with_the_new_one", t_every_stop_goes_on_with_the_new_one},
             {"after_two_kills_the_one_before_says_what_it_skips", t_after_two_kills_the_one_before_says_what_it_skips},
             {"a_taken_port_is_no_verdict_on_the_new_one", t_a_taken_port_is_no_verdict_on_the_new_one},
             {"a_way_back_without_its_file_changes_nothing", t_a_way_back_without_its_file_changes_nothing},
             {"a_full_disk_is_no_verdict_on_the_new_one", t_a_full_disk_is_no_verdict_on_the_new_one},
-            {"kill_00", t_kill_00}, {"kill_01", t_kill_01}, {"kill_02", t_kill_02}, {"kill_03", t_kill_03},
-            {"kill_04", t_kill_04}, {"kill_05", t_kill_05}, {"kill_06", t_kill_06}, {"kill_07", t_kill_07},
-            {"stop_00", t_stop_00}, {"stop_01", t_stop_01}, {"stop_02", t_stop_02}, {"stop_03", t_stop_03},
-            {"stop_04", t_stop_04}, {"stop_05", t_stop_05}, {"stop_06", t_stop_06}, {"stop_07", t_stop_07},
-            {"full_00", t_full_00}, {"full_01", t_full_01}, {"full_02", t_full_02}, {"full_03", t_full_03},
-            {"full_04", t_full_04}, {"full_05", t_full_05}, {"full_06", t_full_06}, {"full_07", t_full_07})
+            {"kill_00", t_kill_00},
+            {"kill_01", t_kill_01},
+            {"kill_02", t_kill_02},
+            {"kill_03", t_kill_03},
+            {"kill_04", t_kill_04},
+            {"kill_05", t_kill_05},
+            {"kill_06", t_kill_06},
+            {"kill_07", t_kill_07},
+            {"kill_08", t_kill_08},
+            {"kill_09", t_kill_09},
+            {"kill_10", t_kill_10},
+            {"kill_11", t_kill_11},
+            {"kill_12", t_kill_12},
+            {"kill_13", t_kill_13},
+            {"kill_14", t_kill_14},
+            {"kill_15", t_kill_15},
+            {"kill_16", t_kill_16},
+            {"kill_17", t_kill_17},
+            {"kill_18", t_kill_18},
+            {"kill_19", t_kill_19},
+            {"kill_20", t_kill_20},
+            {"kill_21", t_kill_21},
+            {"kill_22", t_kill_22},
+            {"kill_23", t_kill_23},
+            {"stop_00", t_stop_00},
+            {"stop_01", t_stop_01},
+            {"stop_02", t_stop_02},
+            {"stop_03", t_stop_03},
+            {"stop_04", t_stop_04},
+            {"stop_05", t_stop_05},
+            {"stop_06", t_stop_06},
+            {"stop_07", t_stop_07},
+            {"stop_08", t_stop_08},
+            {"stop_09", t_stop_09},
+            {"stop_10", t_stop_10},
+            {"stop_11", t_stop_11},
+            {"stop_12", t_stop_12},
+            {"stop_13", t_stop_13},
+            {"stop_14", t_stop_14},
+            {"stop_15", t_stop_15},
+            {"stop_16", t_stop_16},
+            {"stop_17", t_stop_17},
+            {"stop_18", t_stop_18},
+            {"stop_19", t_stop_19},
+            {"stop_20", t_stop_20},
+            {"stop_21", t_stop_21},
+            {"stop_22", t_stop_22},
+            {"stop_23", t_stop_23},
+            {"full_00", t_full_00},
+            {"full_01", t_full_01},
+            {"full_02", t_full_02},
+            {"full_03", t_full_03},
+            {"full_04", t_full_04},
+            {"full_05", t_full_05},
+            {"full_06", t_full_06},
+            {"full_07", t_full_07},
+};
+
+int main(int count, char **words) {
+    return ctest_run(count, words, "again", cases, sizeof cases / sizeof cases[0]);
+}

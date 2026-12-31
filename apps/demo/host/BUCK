@@ -200,20 +200,108 @@ c_test(
     ],
 )
 
+c_library(
+    name = "harm_shares",
+    srcs = ["tests/harm_shares.c"],
+    headers = ["tests/harm_shares.h"],
+    deps = [":harm_kit"],
+)
+
 c_test(
-    name = "fail_test",
-    srcs = ["tests/fail_test.c"],
+    name = "kill_a_test",
+    srcs = ["tests/kill_a_test.c"],
     deps = [
-        ":harm_kit",
+        ":harm_shares",
         ":rooms",
     ],
 )
 
 c_test(
-    name = "stop_test",
-    srcs = ["tests/stop_test.c"],
+    name = "kill_b_test",
+    srcs = ["tests/kill_b_test.c"],
     deps = [
-        ":harm_kit",
+        ":harm_shares",
+        ":rooms",
+    ],
+)
+
+c_test(
+    name = "kill_c_test",
+    srcs = ["tests/kill_c_test.c"],
+    deps = [
+        ":harm_shares",
+        ":rooms",
+    ],
+)
+
+c_test(
+    name = "kill_d_test",
+    srcs = ["tests/kill_d_test.c"],
+    deps = [
+        ":harm_shares",
+        ":rooms",
+    ],
+)
+
+c_test(
+    name = "stop_a_test",
+    srcs = ["tests/stop_a_test.c"],
+    deps = [
+        ":harm_shares",
+        ":rooms",
+    ],
+)
+
+c_test(
+    name = "stop_b_test",
+    srcs = ["tests/stop_b_test.c"],
+    deps = [
+        ":harm_shares",
+        ":rooms",
+    ],
+)
+
+c_test(
+    name = "stop_c_test",
+    srcs = ["tests/stop_c_test.c"],
+    deps = [
+        ":harm_shares",
+        ":rooms",
+    ],
+)
+
+c_test(
+    name = "stop_d_test",
+    srcs = ["tests/stop_d_test.c"],
+    deps = [
+        ":harm_shares",
+        ":rooms",
+    ],
+)
+
+c_test(
+    name = "fail_a_test",
+    srcs = ["tests/fail_a_test.c"],
+    deps = [
+        ":harm_shares",
+        ":rooms",
+    ],
+)
+
+c_test(
+    name = "fail_b_test",
+    srcs = ["tests/fail_b_test.c"],
+    deps = [
+        ":harm_shares",
+        ":rooms",
+    ],
+)
+
+c_test(
+    name = "fail_c_test",
+    srcs = ["tests/fail_c_test.c"],
+    deps = [
+        ":harm_shares",
         ":rooms",
     ],
 )
