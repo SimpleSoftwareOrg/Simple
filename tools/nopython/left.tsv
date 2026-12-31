@@ -60,8 +60,6 @@ lines	apps/factory/image/tests/test_keep_compiler.py	232
 lines	apps/factory/leaks/tests/test_rules.py	49
 lines	apps/factory/out/tests/far_side.py	81
 lines	apps/factory/out/tests/flood.py	31
-lines	tools/checks/known.py	430
-lines	tools/checks/tests/test_known.py	491
 lines	tools/desk/filter/refusals.py	195
 lines	tools/desk/guest/power.py	44
 lines	tools/desk/guest/reader.py	710

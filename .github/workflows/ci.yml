@@ -483,11 +483,11 @@ jobs:
       - name: Gate
         if: env.TESTED != 'true'
         run: .github/ci/setup.sh
-      - name: The tables of the checks, and no corner lost its number or path (tools/checks/known.py)
+      - name: The tables of the checks, and no corner lost its number or path (tools/checks/known.sh)
         if: env.TESTED != 'true'
         run: |
           git show "$BASE:tools/checks/corners.tsv" > "$RUNNER_TEMP/corners.before.tsv"
-          python3 -I -B tools/checks/known.py check --before "$RUNNER_TEMP/corners.before.tsv"
+          bash tools/checks/known.sh check --before "$RUNNER_TEMP/corners.before.tsv"
       - name: No new Python files or python/uv/pip calls (tools/nopython/check.sh)
         run: tools/nopython/check.sh --base "$BASE"
       - name: The cases of the no-Python check, when it changes (tools/nopython/check-test.sh)
