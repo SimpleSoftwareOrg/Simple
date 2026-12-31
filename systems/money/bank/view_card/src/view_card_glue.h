@@ -81,6 +81,14 @@ void view_card_fill_internal(rows *builder, const void *subject);
 void view_card_fill_broken(rows *builder, const void *subject);
 void view_card_fill_night(rows *builder, const view_card_subject *subject);
 void view_card_fill_list(rows *builder, const view_card_subject *subject);
+void view_card_groups_reset(view_card_groups *groups);
+__attribute__((warn_unused_result)) view_card_group *view_card_groups_find(view_card_groups *groups, int32_t cents);
+__attribute__((warn_unused_result)) view_card_group *view_card_groups_add(view_card_groups *groups, int32_t cents,
+                                                                          int64_t utc, uint32_t index);
+void view_card_groups_sort(view_card_groups *groups);
+void view_card_groups_from_missing(view_card_groups *groups, const cardpay_match *match);
+void view_card_groups_from_extra(view_card_groups *groups, const cardpay_match *match);
+
 void view_card_put_unmatched(rows *builder, const view_card_subject *subject, uint32_t start);
 void view_card_put_txns(rows *builder, const view_card_subject *subject, size_t wallet_count);
 __attribute__((warn_unused_result)) uint16_t view_card_currency_of(const view_card_subject *subject, size_t wallet_count, uint64_t wallet);

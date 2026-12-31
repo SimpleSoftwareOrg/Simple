@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/bank/view_card/tests/view_card_bench.h"
 
-enum { SALES = 150, PAYEES = 128, WALLETS = 8, BUDGET = 24000, RESERVE = 128, FILLER = 43, PAD_MAX = 6, DIGITS_MAX = 6 };
+enum { SALES = 320, PAYEES = 128, WALLETS = 8, BUDGET = 24000, RESERVE = 128, FILLER = 43, PAD_MAX = 6, DIGITS_MAX = 6 };
 
 static size_t count_of(const char *text, const char *needle) {
     size_t count = 0;
@@ -63,7 +63,7 @@ static void t_a_page_filled_to_the_last_byte_lists_its_last_payment(ctest_t *tes
     CHECK(test, seed_sales(extra));
     text = card_text(&answered, &is_error);
     CHECK_EQ_U64(test, room_without(text, card_text_length(), " more not shown; call again"), 0);
-    CHECK_EQ_U64(test, count_of(text, " payment ") - count_of(text, " for the payment at "), listed);
+    CHECK_EQ_U64(test, count_of(text, " EUR terminal "), listed);
 }
 
 static void name_payee(uint32_t slot, uint32_t friendly_pad, uint32_t name_pad) {
@@ -160,7 +160,102 @@ static void t_a_receipt_ending_on_the_last_byte_is_listed(ctest_t *test) {
     CHECK_EQ_U64(test, receipts_room(text, card_text_length()), 0);
 }
 
+static bool seed_amounts(const uint32_t *extra, const int32_t *amounts, uint32_t count) {
+    if (!card_open()) return false;
+    for (uint32_t slot = 0; slot < count; slot++) {
+        bank_cardpay_sale sale = card_sale_of(10u + slot, card_local("2026-11-20", 13, 0) + slot * 60, amounts[slot]);
+        sale.terminal = terminal_with(extra[slot]);
+        if (!card_put_sale(&sale)) return false;
+    }
+    return true;
+}
+
+static size_t pad_payments(uint32_t *extra, size_t listed, size_t room) {
+    for (size_t slot = 0; slot < listed && room > 0; slot++) {
+        uint32_t take = room < DIGITS_MAX ? (uint32_t)room : DIGITS_MAX;
+        extra[slot] = take;
+        room -= take;
+    }
+    return room;
+}
+
+static bool bump_one_digit(uint32_t *extra, size_t listed) {
+    for (size_t slot = 0; slot < listed; slot++) {
+        if (extra[slot] >= DIGITS_MAX) continue;
+        extra[slot]++;
+        return true;
+    }
+    return false;
+}
+
+static void t_last_payment_adding_a_new_group_fits_or_undoes_at_the_byte(ctest_t *test) {
+    static uint32_t extra[SALES];
+    static int32_t amounts[SALES];
+    bank_answered_card answered = card_night("2026-11-20");
+    bool is_error = true;
+    memset(extra, 0, sizeof extra);
+    for (uint32_t slot = 0; slot < SALES; slot++) amounts[slot] = 1000 + (int32_t)slot;
+    CHECK(test, seed_amounts(extra, amounts, SALES));
+    const char *text = card_text(&answered, &is_error);
+    size_t listed = count_of(text, " EUR terminal ");
+    size_t room = room_without(text, card_text_length(), " more not shown; call again");
+    CHECK(test, listed > 20 && pad_payments(extra, listed, room) == 0);
+    CHECK(test, seed_amounts(extra, amounts, SALES));
+    text = card_text(&answered, &is_error);
+    CHECK_EQ_U64(test, room_without(text, card_text_length(), " more not shown; call again"), 0);
+    CHECK_EQ_U64(test, count_of(text, " EUR terminal "), listed);
+    CHECK(test, bump_one_digit(extra, listed) && seed_amounts(extra, amounts, SALES));
+    CHECK_EQ_U64(test, count_of(card_text(&answered, &is_error), " EUR terminal "), listed - 1u);
+}
+
+static size_t prepare_group_boundary(uint32_t *extra, int32_t *amounts, uint32_t group_len) {
+    bank_answered_card answered = card_night("2026-11-20");
+    bool is_error = true;
+    memset(extra, 0, SALES * sizeof extra[0]);
+    for (uint32_t slot = 0; slot < SALES; slot++) amounts[slot] = slot < group_len - 1u ? 500 : 1000 + (int32_t)slot;
+    if (!seed_amounts(extra, amounts, SALES)) return 0;
+    size_t listed = count_of(card_text(&answered, &is_error), " EUR terminal ");
+    if (listed <= group_len) return 0;
+    amounts[listed - 1u] = 500;
+    if (!seed_amounts(extra, amounts, (uint32_t)listed + 1u)) return 0;
+    const char *text = card_text(&answered, &is_error);
+    size_t room = room_without(text, card_text_length(), " more not shown; call again");
+    return pad_payments(extra, listed, room) == 0 ? listed : 0;
+}
+
+static void t_last_payment_crossing_eight_to_nine_fits_or_undoes(ctest_t *test) {
+    static uint32_t extra[SALES];
+    static int32_t amounts[SALES];
+    bank_answered_card answered = card_night("2026-11-20");
+    bool is_error = true;
+    size_t listed = prepare_group_boundary(extra, amounts, 9);
+    CHECK(test, listed > 9 && seed_amounts(extra, amounts, (uint32_t)listed + 1u));
+    const char *text = card_text(&answered, &is_error);
+    CHECK_EQ_U64(test, room_without(text, card_text_length(), " more not shown; call again"), 0);
+    CHECK(test, strstr(text, "- 9 payments of 5.00 EUR,") != NULL && strstr(text, ", ...\n") != NULL);
+    CHECK(test, bump_one_digit(extra, listed) && seed_amounts(extra, amounts, (uint32_t)listed + 1u));
+    text = card_text(&answered, &is_error);
+    CHECK(test, strstr(text, "- 8 payments of 5.00 EUR,") != NULL && strstr(text, ", ...\n") == NULL);
+}
+
+static void t_last_payment_crossing_nine_to_ten_fits_or_undoes(ctest_t *test) {
+    static uint32_t extra[SALES];
+    static int32_t amounts[SALES];
+    bank_answered_card answered = card_night("2026-11-20");
+    bool is_error = true;
+    size_t listed = prepare_group_boundary(extra, amounts, 10);
+    CHECK(test, listed > 10 && seed_amounts(extra, amounts, (uint32_t)listed + 1u));
+    const char *text = card_text(&answered, &is_error);
+    CHECK_EQ_U64(test, room_without(text, card_text_length(), " more not shown; call again"), 0);
+    CHECK(test, strstr(text, "- 10 payments of 5.00 EUR,") != NULL);
+    CHECK(test, bump_one_digit(extra, listed) && seed_amounts(extra, amounts, (uint32_t)listed + 1u));
+    CHECK(test, strstr(card_text(&answered, &is_error), "- 9 payments of 5.00 EUR,") != NULL);
+}
+
 CTEST_SUITE("view_card_exact",
             {"a_page_filled_to_the_last_byte_lists_its_last_payment", t_a_page_filled_to_the_last_byte_lists_its_last_payment},
             {"a_receipt_ending_on_the_last_byte_is_listed", t_a_receipt_ending_on_the_last_byte_is_listed},
-            {"a_beneficiary_ending_on_the_last_byte_is_listed", t_a_beneficiary_ending_on_the_last_byte_is_listed})
+            {"a_beneficiary_ending_on_the_last_byte_is_listed", t_a_beneficiary_ending_on_the_last_byte_is_listed},
+            {"last_payment_adding_a_new_group_fits_or_undoes_at_the_byte", t_last_payment_adding_a_new_group_fits_or_undoes_at_the_byte},
+            {"last_payment_crossing_eight_to_nine_fits_or_undoes", t_last_payment_crossing_eight_to_nine_fits_or_undoes},
+            {"last_payment_crossing_nine_to_ten_fits_or_undoes", t_last_payment_crossing_nine_to_ten_fits_or_undoes})
