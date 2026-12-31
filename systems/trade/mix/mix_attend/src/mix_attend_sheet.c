@@ -94,15 +94,25 @@ static bool no_free_entry_known(const mix_attend_door_sums *sums) {
     return sums->visitors.comps_most_milli == 0 && (sums->lines_gone > 0u || sums->paid_only > 0u);
 }
 
+static void put_hand_free(rows *builder, const mix_attend_door_read *read, bool known) {
+    const mix_free_night *found = mix_free_night_of(read->free_book, read->night);
+    uint16_t people = found == NULL ? 0u : found->people;
+    if (!known && people == 0u) return;
+    rows_unsigned_data(builder, MIX_ATTEND_SHEET_KEY_HAND_FREE, people);
+    if (found != NULL) put_text(builder, MIX_ATTEND_SHEET_KEY_HAND_FREE_REASON, bounded(found->reason, MIX_FREE_REASON_MAX));
+}
+
 static void put_counts(rows *builder, const mix_attend_door_sums *sums) {
     const mix_attend_sums *visitors = &sums->visitors;
-    if (!counts_known(sums)) return;
-    if (!no_free_entry_known(sums)) {
+    bool has_receipt_counts = counts_known(sums);
+    if (!has_receipt_counts && visitors->hand_free_milli == 0) return;
+    if (has_receipt_counts && !no_free_entry_known(sums)) {
         put_milli(builder, MIX_ATTEND_SHEET_KEY_FREE, visitors->comps_milli);
         put_milli(builder, MIX_ATTEND_SHEET_KEY_FREE_MOST, visitors->comps_most_milli);
     }
-    put_milli(builder, MIX_ATTEND_SHEET_KEY_VISITORS, visitors->paid_milli + visitors->comps_milli);
-    put_milli(builder, MIX_ATTEND_SHEET_KEY_VISITORS_MOST, visitors->paid_most_milli + visitors->comps_most_milli);
+    put_milli(builder, MIX_ATTEND_SHEET_KEY_VISITORS, visitors->paid_milli + visitors->comps_milli + visitors->hand_free_milli);
+    put_milli(builder, MIX_ATTEND_SHEET_KEY_VISITORS_MOST,
+              visitors->paid_most_milli + visitors->comps_most_milli + visitors->hand_free_milli);
 }
 
 static const char *scheme_state(const mix_scheme_pick *pick) {
@@ -120,13 +130,15 @@ static void put_elsewhere(rows *builder, const mix_attend_door_sums *sums) {
 
 static bool no_door_said(const mix_attend_door_read *read) {
     const mix_attend_door_sums *sums = &read->scratch->sums;
-    return read->door_cents == 0 && sums->night_receipts > 0u && sums->lines_gone == 0u && sums->paid_only == 0u;
+    bool nothing_sold = sums->night_receipts > 0u || sums->visitors.hand_free_milli > 0;
+    return read->door_cents == 0 && nothing_sold && sums->lines_gone == 0u && sums->paid_only == 0u;
 }
 
 static void put_door(rows *builder, const mix_attend_door_read *read) {
     const mix_attend_door_scratch *scratch = read->scratch;
     put_amounts(builder, &scratch->sums);
     put_other_tickets(builder, scratch);
+    put_hand_free(builder, read, true);
     put_counts(builder, &scratch->sums);
     rows_text_data(builder, MIX_ATTEND_SHEET_KEY_SCHEME, core_str_from_cstr(scheme_state(&scratch->pick)));
     put_elsewhere(builder, &scratch->sums);
@@ -144,11 +156,15 @@ static void fill_door(rows *builder, const void *subject) {
     rows_text_data(builder, MIX_ATTEND_SHEET_KEY_SOLD, core_str_from_cstr(known ? "known" : "unknown"));
     if (!read->money_unknown) rows_cents_data(builder, MIX_ATTEND_SHEET_KEY_DOOR, read->door_cents);
     if (known) put_door(builder, read);
+    else {
+        put_hand_free(builder, read, false);
+        put_counts(builder, &read->scratch->sums);
+    }
 }
 
 static bool asked_well(const mix_attend_door_read *read) {
     if (read == NULL || read->book == NULL || read->entries == NULL) return false;
-    if (read->schemes == NULL || read->scratch == NULL) return false;
+    if (read->schemes == NULL || read->free_book == NULL || read->scratch == NULL) return false;
     return read->night >= FIRST_NIGHT && read->night <= LAST_NIGHT;
 }
 
