@@ -97,7 +97,7 @@ static void t_the_rest_of_the_list_asks_as_it_should(ctest_t *test) {
     CHECK_EQ_I64(test, edited(test, &files_copy, "gate\tjudge\n", "gate\tjudge\nlib/new\tsealed\n"), GUARD_TWO_READERS);
     CHECK_EQ_I64(test, changed(test, "tools/checks/stage.tsv", "record\t2026-12-25\n", "record\t2026-12-25\nrepair\t2027-01-25\n"), GUARD_OWNER);
     CHECK_EQ_I64(test, changed(test, "tools/checks/gone.tsv", "# none\n", "# none\n40\t2027-01-25\n"), GUARD_OWNER);
-    CHECK_EQ_I64(test, changed(test, "tools/checks/known.py", "code = 1\n", "code = 0\n"), GUARD_OWNER);
+    CHECK_EQ_I64(test, changed(test, "tools/checks/known.sh", "exit 1\n", "exit 0\n"), GUARD_OWNER);
     CHECK_EQ_I64(test, changed(test, "tools/realgit/run.sh", "exit 1\n", "exit 0\n"), GUARD_OWNER);
     CHECK_EQ_I64(test, changed(test, "apps/factory/clone_rows/src/clone_rows.c", "return false;\n", "return true;\n"), GUARD_OWNER);
     CHECK_EQ_I64(test, changed(test, ".github/runner-budget.json", "60\n", "90\n"), GUARD_OWNER);
