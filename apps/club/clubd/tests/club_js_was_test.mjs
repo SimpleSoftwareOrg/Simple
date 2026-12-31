@@ -295,13 +295,14 @@ async function anOlderServerEndsTheAsking() {
 async function aPageWithoutAMarkKeepsItsNote() {
   const server = makeServer();
   const page = await open(server, makeStorage());
+  const before = surfaces(page);
   server.me = undefined;
   page.sendAction({ name: "_go./nights", context: {} });
   await page.flush();
-  server.press = async () => okResponse(200, '{"outcome":"refused","words":"Not marked."}');
+  assert.equal(page.events.filter((event) => event === "reload").length, 1);
+  assert.equal(surfaces(page), before);
   await page.press();
-  assert.equal(server.presses[0].who, undefined);
-  assert.equal(page.words(), "Not marked.");
+  assert.equal(server.presses.length, 0);
 }
 
 const surfaces = (page) => page.parsedLines().filter((line) => line.createSurface).length;
@@ -321,9 +322,10 @@ async function theMarkBelongsToThePageThatIsDrawn() {
   page.hide(true);
   page.hide(false);
   await page.flush();
-  assert.equal(surfaces(page), before + 1);
+  assert.equal(page.events.filter((event) => event === "reload").length, 1);
+  assert.equal(surfaces(page), before);
   await page.press("0123456789abcdef-3");
-  assert.equal(server.presses.at(-1).who, OTHER);
+  assert.equal(server.presses.length, 2);
 }
 
 async function whatWasNotDoneStaysUntilPressed() {

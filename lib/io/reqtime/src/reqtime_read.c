@@ -57,10 +57,39 @@ static size_t place_of(core_str_t text, core_str_t wanted) {
     return text.len;
 }
 
-timerow_kind reqtime_page_kind(core_str_t lead) {
+enum { AHEAD_WAIT = 0, AHEAD_MATCH = 1, AHEAD_END = 8, AHEAD_FOUND = 9, AHEAD_SKIP = 10, AHEAD_DONE = 11 };
+
+static uint8_t ahead_step_query(uint8_t phase, uint8_t code) {
+    static const char FLAG[] = "ahead=1";
+    if (phase == AHEAD_WAIT) return code == '?' ? AHEAD_MATCH : AHEAD_WAIT;
+    if (phase == AHEAD_END) return code == '&' ? AHEAD_FOUND : AHEAD_SKIP;
+    if (phase == AHEAD_SKIP) return code == '&' ? AHEAD_MATCH : AHEAD_SKIP;
+    if (small_letter(code) == (uint8_t)FLAG[phase - AHEAD_MATCH]) return (uint8_t)(phase + 1u);
+    return code == '&' ? AHEAD_MATCH : AHEAD_SKIP;
+}
+
+void reqtime_ahead_add(reqtime_conn *conn, core_str_t bytes) {
+    for (size_t index = 0; index < bytes.len; index++) {
+        uint8_t code = code_at(bytes, index);
+        if (conn->ahead_phase == AHEAD_FOUND || conn->ahead_phase == AHEAD_DONE) return;
+        if (conn->ahead_spaces == 0) {
+            if (code == ' ') conn->ahead_spaces = 1;
+        } else if (code == ' ' || code == '\r' || code == '\n') {
+            conn->ahead_phase = conn->ahead_phase == AHEAD_END ? AHEAD_FOUND : AHEAD_DONE;
+        } else {
+            conn->ahead_phase = ahead_step_query(conn->ahead_phase, code);
+        }
+    }
+}
+
+timerow_kind reqtime_conn_kind(const reqtime_conn *conn) {
+    core_str_t lead = {conn->lead, conn->lead_bytes};
     size_t path = place_of(lead, core_str_from_cstr(" /")) + 1u;
+    bool is_ahead = conn->ahead_phase == AHEAD_FOUND || conn->ahead_phase == AHEAD_END;
     for (size_t index = 0; index < sizeof ROUTES / sizeof ROUTES[0]; index++) {
-        if (stands_at(lead, path, core_str_from_cstr(ROUTES[index].begins))) return ROUTES[index].kind;
+        if (!stands_at(lead, path, core_str_from_cstr(ROUTES[index].begins))) continue;
+        if (ROUTES[index].kind == TIMEROW_PAGE && is_ahead && stands_at(lead, path, core_str_from_cstr("/look?"))) return TIMEROW_AHEAD;
+        return ROUTES[index].kind;
     }
     return TIMEROW_FILE;
 }

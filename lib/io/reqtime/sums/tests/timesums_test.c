@@ -274,7 +274,20 @@ static void t_the_version_follows_the_start_and_changes_nothing_else(ctest_t *te
     CHECK_EQ_MEM(test, sums.life.row.application, TIMELIFE_DIGITS, "ba9876543210", TIMELIFE_DIGITS);
 }
 
+static void t_ahead_looks_are_left_out_of_every_sum(ctest_t *test) {
+    timerow row = row_of(TIMEROW_AHEAD, "nights", 0, 9000000);
+    memset(&sums, 0, sizeof sums);
+    row.status = 503;
+    row.failed = 1;
+    timesums_add(&sums, &row);
+    CHECK_EQ_U64(test, sums.requests, 0);
+    CHECK_EQ_U64(test, sums.unnamed, 0);
+    CHECK_EQ_U64(test, timesums_slow_count(&sums), 0);
+    CHECK(test, timesums_day_of(&sums, DAY) == NULL && timesums_hour_of(&sums, BEGIN_US / HOUR_US) == NULL);
+}
+
 CTEST_SUITE("timesums", {"the_classes_cover_every_length_without_a_gap", t_the_classes_cover_every_length_without_a_gap},
+            {"ahead_looks_are_left_out_of_every_sum", t_ahead_looks_are_left_out_of_every_sum},
             {"a_name_has_its_count_its_worst_and_its_most", t_a_name_has_its_count_its_worst_and_its_most},
             {"the_ninth_day_takes_the_place_of_the_first", t_the_ninth_day_takes_the_place_of_the_first},
             {"a_name_without_a_place_is_only_counted", t_a_name_without_a_place_is_only_counted},

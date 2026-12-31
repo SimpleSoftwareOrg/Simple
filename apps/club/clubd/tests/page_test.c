@@ -4,10 +4,11 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "apps/club/clubd/club_emoji.h"
+#include "apps/club/clubd/club_later.h"
 #include "apps/club/clubd/club_form.h"
 #include "apps/club/clubd/club_notes.h"
 #include "apps/club/clubd/club_page.h"
+#include "apps/club/clubd/club_pages.h"
 #include "apps/club/clubd/club_press.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
@@ -51,9 +52,9 @@ static void t_the_keys_page_is_served_whole(ctest_t *test) {
     CHECK(test, clubd_key_page.style.bytes == clubd_keys_style && clubd_key_page.shell.bytes == clubd_keys_shell);
 }
 
-static bool page_test_has_emoji(const root_club_page *page) {
+static bool page_test_has_later(const root_club_page *page) {
     const pageserve_file *file = &page->files[2];
-    return strcmp(file->name, "emoji.js") == 0 && file->bytes == clubd_club_emoji && file->len == clubd_club_emoji_len;
+    return strcmp(file->name, "later.js") == 0 && file->bytes == clubd_club_later && file->len == clubd_club_later_len;
 }
 
 static bool page_test_has_form(const root_club_page *page) {
@@ -76,13 +77,19 @@ static bool page_test_has_notes(const root_club_page *page, size_t place) {
     return strcmp(file->name, "notes.js") == 0 && file->bytes == clubd_club_notes && file->len == clubd_club_notes_len;
 }
 
+static bool page_test_has_pages(const root_club_page *page, size_t place) {
+    const pageserve_file *file = &page->files[place];
+    return strcmp(file->name, "pages.js") == 0 && file->bytes == clubd_club_pages && file->len == clubd_club_pages_len;
+}
+
 static void t_the_club_page_is_served_whole(ctest_t *test) {
     CHECK(test, clubd_root_config.club_page == &clubd_app_page);
     CHECK_EQ_U64(test, clubd_app_page.shell.len, clubd_club_page_len);
-    CHECK_EQ_U64(test, clubd_app_page.file_count, 5);
-    CHECK(test, page_test_has_emoji(&clubd_app_page));
+    CHECK_EQ_U64(test, clubd_app_page.file_count, 6);
+    CHECK(test, page_test_has_later(&clubd_app_page));
     CHECK(test, page_test_has_press(&clubd_app_page, 3));
     CHECK(test, page_test_has_notes(&clubd_app_page, 4));
+    CHECK(test, page_test_has_pages(&clubd_app_page, 5));
     CHECK_EQ_U64(test, clubd_app_page.files[0].len, clubd_club_script_len);
     CHECK_EQ_U64(test, clubd_app_page.files[1].len, clubd_club_style_len);
     CHECK(test, clubd_app_page.shell.bytes == clubd_club_page);
@@ -97,12 +104,13 @@ static void t_the_new_pages_are_served_whole_with_the_same_shell(ctest_t *test) 
 }
 
 static void t_the_new_pages_bring_the_files_of_the_shell_and_the_form(ctest_t *test) {
-    CHECK_EQ_U64(test, clubd_blocks_page.file_count, 7);
+    CHECK_EQ_U64(test, clubd_blocks_page.file_count, 8);
     CHECK(test, page_test_has_try(&clubd_blocks_page));
     CHECK(test, page_test_has_form(&clubd_blocks_page));
-    CHECK(test, page_test_has_emoji(&clubd_blocks_page));
+    CHECK(test, page_test_has_later(&clubd_blocks_page));
     CHECK(test, page_test_has_press(&clubd_blocks_page, 5));
     CHECK(test, page_test_has_notes(&clubd_blocks_page, 6));
+    CHECK(test, page_test_has_pages(&clubd_blocks_page, 7));
     CHECK(test, clubd_blocks_page.files[0].bytes == clubd_club_script && clubd_blocks_page.files[1].bytes == clubd_club_style_wide);
     CHECK_EQ_U64(test, clubd_blocks_page.files[0].len, clubd_club_script_len);
     CHECK_EQ_U64(test, clubd_blocks_page.files[1].len, clubd_club_style_wide_len);

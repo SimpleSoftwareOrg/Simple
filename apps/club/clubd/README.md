@@ -51,11 +51,21 @@ server runs on. `status`, `states` and `fill` read no secret and stay as they we
 connection, picture lost. It keeps nothing in the browser but the notes of presses and types no colour: the ground is read from the renderer's own picture,
 the rest are the browser's own colour names. The version of the renderer stands only in `club.html`.
 
-`page/emoji.js` (`club_emoji`) judges whether the device draws emoji in colour. The script asks for it only after the first picture and at most three times
-when it does not come. Late, missing or broken it changes nothing else: the page then makes no claim, and signs that need colour are shown as on a device
-without them (`tests/club_js_emoji_test.mjs`, in node).
+`page/later.js` (`club_later`, taking the place of `emoji.js`, max 16,384 bytes) is loaded only after the first picture and at most three times when it fails
+to load. It holds the emoji colour probe (one at a time, making no claim until it comes; signs that need colour are shown as on a device without them), the watch of taps
+(`tapWatch`), the client of the worker `page/pages.js` (start, GET page requests only, request-time + 3 s watchdog with 2 s `ping`, state restore after a restart),
+kept-page age and confirmation checking on the page's thread, and menu prefetching (`ahead=1`, separate 10/60 s server bucket, stopped for the session on 400 or 429).
+Pages with a form are never kept or fetched ahead, and `/press`, forms, and `/receipt` go straight from `club.js`. Until `later.js` arrives, if it never comes or breaks, or where no worker can start or it has died three times,
+`club.js` asks the server itself, keeps no page, and fetches nothing ahead. `page/pages.js` is a worker script only (no exports). `club.js` talks to
+`later.js` through five functions:
 
-**How long a tap took** (`tapWatch` in `page/club.js`, `tests/club_js_felt_test.mjs`). When the server numbers its answers (`Request-Number`) and JUI
+- `open(host)`: starts `later.js` after the first picture and returns the four functions below.
+- `kept(at)`: asks the worker for a kept page at `at` and returns it with its age banner text, or `null`.
+- `ask(args, stop)`: sends a page GET request through the worker with watchdog and abort, or returns `null` so `club.js` fetches directly.
+- `state(kind, data)`: passes flags (`flags`), opened pages (`opened`), stale-page queued presses (`queue`), completed looks (`taken`), cache/queue drops (`clear`), and menu clearing (`menu`).
+- `felt(step, ...given)`: runs one step of `tapWatch`; the first error ends measuring for this page (`tests/club_js_emoji_test.mjs`, `tests/club_js_pages_test.mjs`, in node).
+
+**How long a tap took** (`tapWatch` in `page/later.js`, `tests/club_js_felt_test.mjs`). When the server numbers its answers (`Request-Number`) and JUI
 measures (`felt: true`), the script notes for each tap that asks for a page or presses: its kind, the times to its one or two requests and their answers,
 the numbers of these answers, and from JUI the first picture after the finger and the picture with the answer. A tap that ends in another way (failed, left for another tap, page hidden) has
 the time until then: the person waited at least so long. The same tap again while its look runs is no new one, and the first goes on counting. At most eight taps wait in memory, never on

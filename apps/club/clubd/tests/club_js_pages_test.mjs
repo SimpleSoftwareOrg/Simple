@@ -1,0 +1,2550 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+import { deferred, loadLaterIn, lookResponse, makeHarness, makePressAction, okResponse, startPagesWorker } from "./club_js_press_test.mjs";
+
+const ME = "aaaaaaaaaaaaaaaa";
+const OTHER = "bbbbbbbbbbbbbbbb";
+const LAYOUT = "wide=412&line=37&ground=0&charts=1";
+const ORIGIN = 1800000000000;
+const RAW = (index) => `0123456789abcdef-${index}`;
+const NUMBER = (index) => `0123456789abcdef${String(index).padStart(16, "0")}`;
+const PAGES_SRC = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/pages.js"), "utf8");
+const LATER_SRC = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/later.js"), "utf8");
+const CLUB_SRC = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/club.js"), "utf8");
+const HTML_SRC = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/club.html"), "utf8");
+
+function navComponents(addresses) {
+  return addresses.map((at, index) => ({
+    id: `_go__${index}`, component: "NavItem", route: at, label: at, action: { event: { name: `_go.${at}` } },
+  }));
+}
+
+async function lookBody(at, surface, stamp, clock = "12:00", extra = {}) {
+  return lookResponse(at, surface, stamp, clock, { me: ME, ...extra }).text();
+}
+
+const NO_PAGE = (at, s = "p1") => lookResponse(at, s, "2222222222222222", "12:01", {
+  me: ME, components: [{ id: "n", name: "no_page", text: "There is no such page for you." }],
+});
+
+const tick = async (n = 8) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
+
+const JUI_LIMITS = [512, 2047, 32768, 61440];
+const utf8Len = (s) => Buffer.byteLength(s, "utf8");
+const round4 = (n) => Math.ceil(n / 4) * 4;
+const juiEncoder = (v) => {
+  let values = 0, bytes = 0;
+  const walk = (x) => {
+    values++;
+    if (typeof x === "string") { bytes += 8 + round4(utf8Len(x)); return; }
+    if (!x || typeof x !== "object") return;
+    if (Array.isArray(x)) { for (const one of x) walk(one); return; }
+    for (const [k, one] of Object.entries(x)) { bytes += 8 + round4(utf8Len(k)); walk(one); }
+  };
+  walk(v);
+  return { values, bytes };
+};
+const juiKeptPart = (part) => {
+  let kept = 4;
+  for (const [k, v] of Object.entries(part)) {
+    if (k === "id" || k === "component" || k === "@catalogId") continue;
+    if (k === "@accessibility" && v && typeof v === "object") {
+      kept += 16;
+      for (const [ak, av] of Object.entries(v)) {
+        const b = typeof av === "string" ? Math.max(utf8Len(av), 9) : av && typeof av === "object" ? utf8Len(JSON.stringify(av)) : 0;
+        kept += (av && typeof av === "object" ? utf8Len(ak) + b : 16 + utf8Len(ak) + b);
+      }
+    } else if (k === "children" && v && typeof v === "object" && !Array.isArray(v) && typeof v.path === "string") {
+      kept += 9 + utf8Len(v.path);
+    } else if ((k === "child" && typeof v === "string") || (k === "children" && (typeof v === "string" || Array.isArray(v)))) {
+      kept += 13 + 4 * (Array.isArray(v) ? v.length : 1);
+    } else if (v && typeof v === "object") {
+      kept += utf8Len(JSON.stringify(v));
+    } else {
+      const b = typeof v === "string" ? Math.max(utf8Len(v), 8) : typeof v === "number" ? 8 : 0;
+      kept += 16 + b;
+    }
+  }
+  return 8 + round4(kept);
+};
+const juiApplyPtr = (root, p, v) => {
+  if (!p || p === "/") return v;
+  const ks = p.slice(1).split("/").map((k) => k.replace(/~1/g, "/").replace(/~0/g, "~"));
+  const out = root && typeof root === "object" ? structuredClone(root) : {};
+  let cur = out;
+  for (let i = 0; i < ks.length - 1; i++) {
+    const k = ks[i];
+    if (!cur[k] || typeof cur[k] !== "object") cur[k] = {};
+    cur = cur[k];
+  }
+  cur[ks.at(-1)] = v;
+  return out;
+};
+let activeJuis = [];
+function makeFakeJui() {
+  const active = new Map(), faults = [];
+  const totals = () => {
+    const sum = [0, 0, 0, 0];
+    for (const s of active.values()) {
+      const comps = [...s.comps.values()];
+      sum[0] += comps.length;
+      const d = s.hasModel ? juiEncoder(s.model) : { values: 0, bytes: 0 };
+      sum[1] += d.values;
+      sum[2] += d.bytes;
+      for (const c of comps) sum[3] += juiKeptPart(c);
+    }
+    return sum;
+  };
+  const checkLimits = (where) => {
+    const sum = totals();
+    const names = ["components", "values", "bytes", "kept"];
+    for (let i = 0; i < 4; i++) {
+      if (sum[i] > JUI_LIMITS[i]) {
+        faults.push(`LIMIT_ERROR (${where}): ${names[i]} ${sum[i]} > ${JUI_LIMITS[i]}`);
+        return true;
+      }
+    }
+    return false;
+  };
+  const feed = (raw) => {
+    const msg = JSON.parse(raw);
+    if (msg.createSurface) {
+      const cs = msg.createSurface, id = cs.surfaceId;
+      if (active.has(id)) { faults.push(`INTEGRITY_ERROR: Surface is already active: ${id}`); return true; }
+      const comps = new Map();
+      for (const c of cs.components ?? []) comps.set(c.id, c);
+      const hasModel = Object.hasOwn(cs, "dataModel");
+      active.set(id, { comps, model: hasModel ? cs.dataModel : null, hasModel });
+      return checkLimits(`createSurface ${id}`);
+    }
+    if (msg.updateDataModel) {
+      const u = msg.updateDataModel, s = active.get(u.surfaceId);
+      if (!s) { faults.push(`INTEGRITY_ERROR: updateDataModel for unknown surface: ${u.surfaceId}`); return true; }
+      s.model = juiApplyPtr(s.model, u.path, u.value);
+      s.hasModel = true;
+      return checkLimits(`updateDataModel ${u.surfaceId}`);
+    }
+    if (msg.updateComponents) {
+      const u = msg.updateComponents, s = active.get(u.surfaceId);
+      if (!s) { faults.push(`INTEGRITY_ERROR: updateComponents for unknown surface: ${u.surfaceId}`); return true; }
+      for (const c of u.components ?? []) s.comps.set(c.id, c);
+      return checkLimits(`updateComponents ${u.surfaceId}`);
+    }
+    if (msg.deleteSurface) {
+      const id = msg.deleteSurface.surfaceId;
+      if (!active.has(id)) { faults.push(`INTEGRITY_ERROR: deleteSurface for unknown surface: ${id}`); return true; }
+      active.delete(id);
+    }
+    return false;
+  };
+  const jui = { active, faults, totals, feed };
+  activeJuis.push(jui);
+  return jui;
+}
+
+function freeLook(url, extra = {}) {
+  const asked = new URLSearchParams(url.slice(6)), at = asked.get("at");
+  const holds = (asked.get("holds") ?? "").split(",").filter(Boolean).map((one) => one.split(".")[0]);
+  let free = 1; while (holds.includes(`p${free}`)) free++;
+  return lookResponse(at, `p${free}`, "1111111111111111", "12:00", { me: ME, drop: holds, ...extra });
+}
+
+function makeFakeWorkerClass(fetchFn, nowFn, controls = { workers: [] }) {
+  return class FakeWorker {
+    constructor(url, options) {
+      assert.equal(options?.type, "module");
+      this.url = url;
+      this.terminated = false;
+      this.posted = [];
+      this.events = [];
+      this.replies = new Map();
+      const selfObj = {
+        postMessage: (msg) => {
+          if (this.terminated) return;
+          if (msg?.event) this.events.push(msg);
+          if (msg?.id !== undefined) this.replies.set(msg.id, msg.result);
+          queueMicrotask(() => !this.terminated && this.onmessage?.({ data: msg }));
+        },
+      };
+      this.self = selfObj;
+      startPagesWorker(selfObj, {
+        fetch: fetchFn,
+        Date: { now: nowFn ?? (() => Date.now()) },
+        ...(controls.setTimeoutFn ? { setTimeout: controls.setTimeoutFn } : {}),
+        ...(controls.clearTimeoutFn ? { clearTimeout: controls.clearTimeoutFn } : {}),
+      });
+      controls.workers.push(this);
+      this.crash = () => {
+        if (this.terminated) return;
+        this.terminated = true;
+        this.onerror?.(new Error("worker died"));
+      };
+    }
+    postMessage(msg) {
+      if (this.terminated) throw new Error("terminated");
+      this.posted.push(msg);
+      if (controls.intercept?.(msg, this)) return;
+      this.self.onmessage?.({ data: msg });
+    }
+    terminate() { this.terminated = true; }
+  };
+}
+
+function makeDirectWorker(fetchFn, nowFn = () => 1000, controls = { workers: [] }) {
+  const WorkerClass = makeFakeWorkerClass(fetchFn, nowFn, controls);
+  const w = new WorkerClass("/app/000000000000/pages.js", { type: "module" });
+  let next = 1;
+  w.ask = (cmd, args) => new Promise((resolve) => {
+    const id = next++;
+    const orig = w.onmessage;
+    w.onmessage = ({ data: msg }) => {
+      orig?.({ data: msg });
+      if (msg?.id === id) { w.onmessage = orig; resolve(msg.result); }
+    };
+    w.postMessage({ id, cmd, args });
+  });
+  w.postMessage = w.postMessage.bind(w);
+  if (!controls.noMark) w.postMessage({ cmd: "setState", args: { activeMark: "1" } });
+  return w;
+}
+
+class Canvas {
+  getContext() { return { drawImage() {}, getImageData: () => ({ data: [16, 17, 19, 255] }) }; }
+}
+
+function makeColourCanvas() {
+  return class ColourCanvas {
+    getContext() {
+      let sign = "";
+      return {
+        drawImage() {}, clearRect() {}, fillText(t) { sign = t; },
+        measureText: () => ({ width: 20 }),
+        getImageData: (x, y, w, h) => {
+          const red = sign !== "A" ? 255 : 0;
+          return { data: Uint8ClampedArray.from({ length: w * h * 4 }, (_, i) => [red, 0, 0, 255][i % 4]) };
+        },
+      };
+    }
+  };
+}
+
+function makeStorage() {
+  const data = new Map();
+  return {
+    data,
+    get length() { return data.size; },
+    key(i) { return [...data.keys()][i]; },
+    getItem(k) { return data.get(k) ?? null; },
+    setItem(k, v) { data.set(k, String(v)); },
+    removeItem(k) { data.delete(k); },
+  };
+}
+
+async function drawFirst(page) {
+  page.elements.get("stage").querySelector = (q) => (q === "[data-id]" ? {} : null);
+  page.send({ type: "a11y" });
+  await page.flush();
+}
+
+function makeFakeClockTimers(start = 1000) {
+  let now = start, nextTimer = 1;
+  const timers = [];
+  return {
+    nowFn: () => now,
+    advance(ms) {
+      now += ms;
+      for (const t of timers.filter((one) => !one.cleared && !one.fired && one.at <= now)) {
+        t.fired = true; t.cb();
+      }
+    },
+    setTimeoutFn: (cb, ms) => { const id = nextTimer++; timers.push({ id, cb, ms, at: now + (ms ?? 0) }); return id; },
+    clearTimeoutFn: (id) => { const found = timers.find((t) => t.id === id); if (found) found.cleared = true; },
+  };
+}
+
+function openWithWorker(fetchFn, extra = {}) {
+  const controls = extra.controls ?? { workers: [] };
+  const WorkerClass = extra.Worker ?? makeFakeWorkerClass(fetchFn, extra.nowFn ?? (() => 1000), controls);
+  const jui = extra.jui ?? makeFakeJui();
+  const page = makeHarness(undefined, {
+    withLater: true, Worker: WorkerClass, OffscreenCanvas: Canvas, pagesUrl: "/app/000000000000/pages.js",
+    localStorage: makeStorage(), fetch: fetchFn, onFeed: (line) => jui.feed(line), ...extra,
+  });
+  page.jui = jui;
+  if (extra.marks) { page.marks.push(...extra.marks); if (extra.marks.length) page.every[0].callback(); }
+  else if (!extra.noMark) { page.marks.push(1); page.every[0].callback(); }
+  return { page, controls, jui };
+}
+
+async function workerStartsAfterFirstPictureAndReceiptStaysMain() {
+  assert.ok(!HTML_SRC.includes("pages.js"), "no modulepreload for pages.js in club.html");
+  assert.ok(!CLUB_SRC.includes("pages.js"), "no pages.js reference in club.js");
+  assert.ok(!LATER_SRC.includes('import("./pages.js")'), "no dynamic import of pages.js in later.js");
+  assert.ok(!PAGES_SRC.includes("export "), "pages.js has no exports");
+
+  const controls = { workers: [] }, fetches = [], winListeners = new Map();
+  let hold = null;
+  const WorkerClass = makeFakeWorkerClass(async (target) => {
+    if (hold) await hold.promise;
+    const at = new URLSearchParams(String(target).slice(6)).get("at");
+    return { ...lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME }), headers: { get: (k) => (k === "request-number" ? "202" : "text/plain") } };
+  }, () => 1000, controls);
+  const jui = makeFakeJui();
+  const page = makeHarness(undefined, {
+    withLater: true, Worker: WorkerClass, OffscreenCanvas: Canvas, pagesUrl: "/app/000000000000/pages.js",
+    localStorage: makeStorage(), performance: { timeOrigin: ORIGIN, now: () => 100 },
+    addEventListener: (name, fn) => winListeners.set(name, fn),
+    onFeed: (line) => jui.feed(line),
+    fetch: async (target, init) => {
+      fetches.push({ target: String(target), keepalive: init?.keepalive });
+      if (target === "/receipt") return okResponse(200, "{}");
+      const at = new URLSearchParams(String(target).slice(6)).get("at");
+      return { ...lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME }), headers: { get: (k) => (k === "request-number" ? "101" : "text/plain") } };
+    },
+  });
+  page.marks.push(1); page.every[0].callback();
+  await page.flush();
+  assert.equal(controls.workers.length, 0, "worker must not start before first picture");
+  assert.equal(fetches.length, 1, "first look goes straight out from club.js");
+  await drawFirst(page);
+  assert.equal(controls.workers.length, 1, "worker starts after first picture");
+  page.send({ type: "felt", input: 1, down: 1, up: 1, reacted: 1, drawn: 1 });
+  hold = deferred();
+  page.sendAction({ name: "_go./nights", context: {}, metadata: { extensions: { org_simplesoftware_jui_press: RAW(2) } } });
+  await page.flush(3);
+  page.hide(true);
+  await page.flush();
+  assert.ok(fetches.some((f) => f.target === "/receipt" && f.keepalive === true), "visibilitychange receipt stays main");
+  assert.ok(controls.workers[0].posted.every((m) => m.args?.target !== "/receipt"), "receipt never goes through worker");
+  hold.resolve();
+  fetches.length = 0;
+  page.hide(false);
+  await page.flush(4);
+  hold = deferred();
+  page.sendAction({ name: "_go./shifts", context: {}, metadata: { extensions: { org_simplesoftware_jui_press: RAW(3) } } });
+  await page.flush(3);
+  winListeners.get("pagehide")?.();
+  await page.flush();
+  hold.resolve();
+  assert.ok(fetches.some((f) => f.target === "/receipt" && f.keepalive === true), "pagehide receipt stays main");
+}
+
+async function aKeptPageTapMakesNoRequestBeforeThePicture() {
+  const server = { looks: [], waits: null, components: navComponents(["/nights"]) };
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    server.looks.push(url);
+    if (server.waits) await server.waits.promise;
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    return lookResponse(at, at === "/nights" ? "p2" : "p1", "1111111111111111", "12:00", { me: ME, components: server.components });
+  });
+  await page.flush();
+  await drawFirst(page);
+  assert.ok(server.looks.some((url) => url.startsWith("/look?at=/nights&") && url.includes("&ahead=1")));
+
+  server.looks.length = 0;
+  page.events.length = 0;
+  server.waits = deferred();
+  page.sendAction({ name: "_go./nights", context: {}, metadata: { extensions: { org_simplesoftware_jui_press: RAW(5) } } });
+  await page.flush();
+  const lines = page.parsedLines();
+  assert.ok(lines.some((line) => line.createSurface?.surfaceId === "p2"), "kept page drawn while revalidation waits");
+  assert.ok(lines.some((line) => line.juiAnswered?.press === RAW(5)), "juiAnswered sent with kept page");
+  assert.equal(server.looks.length, 1, "revalidation starts after cached draw");
+  assert.ok(server.looks[0].includes("&from=/nights&holds=p2.1111111111111111."), "kept renewal sends from and holds");
+  server.waits.resolve();
+  await page.flush();
+}
+
+async function inPlaceRefreshDoesNotJumpOrRecreate() {
+  const server = { waits: null, stay: null };
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (server.waits) await server.waits.promise;
+    if (server.stay) return server.stay;
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/nights"]) });
+  });
+  await page.flush();
+  await drawFirst(page);
+  server.waits = deferred();
+  const updated = JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: "p1", path: "/_/as_of", value: "As of 12:05" } });
+  const head = JSON.stringify({ at: "/posts", title: "Article", how: "stay", surface: "p1", stamp: "2222222222222222", weight: [30, 4864, 35, 0], drop: [], me: ME });
+  server.stay = okResponse(200, `${head}\n${updated}\n`);
+  page.sendAction({ name: "_again", context: {} });
+  await page.flush();
+  const before = page.parsedLines().filter((line) => line.createSurface).length;
+  server.waits.resolve();
+  await page.flush();
+  const after = page.parsedLines();
+  assert.equal(after.filter((line) => line.createSurface).length, before, "no surface recreated on stay");
+  assert.ok(after.some((line) => line.updateDataModel?.value === "As of 12:05"), "updated in place");
+}
+
+async function staleBannerShowsMinutesClearsAndChecksPress() {
+  const clock = { now: 1000000 };
+  const server = { waits: null, presses: [], seen: "1", asOf: "12:00" };
+  const pressBtn = () => ({ id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: server.seen } } } });
+  const { page } = openWithWorker(async (target, init) => {
+    if (String(target).endsWith("/js/signs.js")) return okResponse(404, "");
+    if (target === "/press") { server.presses.push(JSON.parse(init.body)); return okResponse(200, '{"outcome":"done","words":"Done."}'); }
+    if (server.waits) await server.waits.promise;
+    const at = new URLSearchParams(String(target).slice(6)).get("at");
+    return lookResponse(at, "p1", "1111111111111111", server.asOf, { me: ME, components: [pressBtn(), ...navComponents(["/nights", "/shifts"])] });
+  }, { Date: { now: () => clock.now }, nowFn: () => clock.now });
+  await page.flush();
+  await drawFirst(page);
+  clock.now += 720000;
+  server.waits = deferred();
+  server.asOf = "12:07";
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush();
+  assert.equal(page.elements.get("notice-text").textContent, "From 12 minutes ago. Updating.");
+
+  page.sendAction({ ...makePressAction(RAW(2)), sourceComponentId: "btn" });
+  await page.flush();
+  assert.equal(server.presses.length, 0, "press waits for confirmation");
+  assert.ok(!page.elements.get("notice-text").textContent.includes("Wait a moment"));
+
+  server.waits.resolve();
+  await page.flush();
+  assert.equal(page.elements.get("notice-text").textContent, "", "stale banner cleared on whole new page");
+  assert.equal(server.presses.length, 1, "queued press sent once confirmed with same seen even when as_of changed");
+
+  server.waits = null;
+  page.sendAction({ name: "_go./other", context: {} });
+  await page.flush();
+  page.sendAction({ name: "_go./third", context: {} });
+  await page.flush();
+  server.waits = deferred();
+  server.seen = "2";
+  page.events.length = 0;
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush();
+  page.sendAction({ ...makePressAction(RAW(3)), sourceComponentId: "btn" });
+  await page.flush();
+  assert.equal(server.presses.length, 1, "press waits while cached /nights updates");
+  server.waits.resolve();
+  await page.flush();
+  assert.equal(server.presses.length, 1, "press refused when seen changed on server");
+  assert.ok(page.parsedLines().some((l) => l.juiAnswered?.press === RAW(3)), "refused press frees button");
+  assert.equal(page.elements.get("notice-text").textContent, "The page has changed. Tap again.");
+}
+
+async function pagesOlderThanThirtyMinutesAreNotDrawnFromCache() {
+  let now = 1000;
+  const w = makeDirectWorker(async (t) => lookResponse(new URLSearchParams(String(t).slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME }), () => now);
+  await w.ask("request", { target: `/look?at=/nights&${LAYOUT}`, parse: true, at: "/nights", layout: LAYOUT });
+  now += 1800000;
+  assert.ok(await w.ask("getPage", { at: "/nights", layout: LAYOUT }), "30 min exact still drawable");
+  now += 1;
+  assert.equal(await w.ask("getPage", { at: "/nights", layout: LAYOUT }), null, "older than 30 min dropped");
+}
+
+async function lruEvictsAtTwelvePagesAndOneMegabyte() {
+  const w = makeDirectWorker(async (target) => {
+    const at = new URLSearchParams(String(target).slice(6)).get("at");
+    if (at === "/big") return lookResponse(at, "sb", "1111111111111111", "12:00", { me: ME, components: [{ id: "t", component: "Text", text: "x".repeat(300000) }] });
+    if (at === "/big2") return lookResponse(at, "sb2", "1111111111111111", "12:00", { me: ME, components: [{ id: "t", component: "Text", text: "y".repeat(300000) }] });
+    if (at === "/huge") return lookResponse(at, "sh", "1111111111111111", "12:00", { me: ME, components: [{ id: "t", component: "Text", text: "z".repeat(1100000) }] });
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME });
+  });
+  for (let i = 1; i <= 13; i++) {
+    await w.ask("request", { target: `/look?at=/p${i}&${LAYOUT}`, parse: true, at: `/p${i}`, layout: LAYOUT });
+    if (i === 12) assert.ok(await w.ask("getPage", { at: "/p1", layout: LAYOUT }));
+  }
+  assert.equal((await w.ask("stats", {})).count, 12);
+  assert.equal(await w.ask("getPage", { at: "/p2", layout: LAYOUT }), null);
+  assert.ok(await w.ask("getPage", { at: "/p1", layout: LAYOUT }));
+
+  await w.ask("request", { target: `/look?at=/big&${LAYOUT}`, parse: true, at: "/big", layout: LAYOUT });
+  await w.ask("request", { target: `/look?at=/big2&${LAYOUT}`, parse: true, at: "/big2", layout: LAYOUT });
+  assert.equal(await w.ask("getPage", { at: "/big", layout: LAYOUT }), null);
+  assert.ok((await w.ask("stats", {})).bytes <= 1048576);
+  await w.ask("request", { target: `/look?at=/huge&${LAYOUT}`, parse: true, at: "/huge", layout: LAYOUT });
+  assert.equal(await w.ask("getPage", { at: "/huge", layout: LAYOUT }), null);
+}
+
+async function pressesStayInOrderDirectlyFromPage() {
+  const sentOrder = [], gates = [deferred(), deferred(), deferred()];
+  const { page, controls } = openWithWorker(async (target, init) => {
+    if (String(target).endsWith("/js/signs.js")) return okResponse(404, "");
+    if (target === "/press") {
+      sentOrder.push(JSON.parse(init.body).number);
+      await gates[sentOrder.length - 1].promise;
+      return okResponse(200, '{"outcome":"done","words":"Done."}');
+    }
+    return lookResponse(new URLSearchParams(String(target).slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME });
+  });
+  await page.flush();
+  await drawFirst(page);
+  assert.equal(controls.workers.length, 1);
+  page.sendAction(makePressAction(RAW(1)));
+  page.sendAction(makePressAction(RAW(2)));
+  page.sendAction(makePressAction(RAW(3)));
+  await page.flush();
+  assert.deepEqual(sentOrder, [NUMBER(1)]);
+  gates[0].resolve(); await page.flush();
+  assert.deepEqual(sentOrder, [NUMBER(1), NUMBER(2)]);
+  gates[1].resolve(); await page.flush();
+  assert.deepEqual(sentOrder, [NUMBER(1), NUMBER(2), NUMBER(3)]);
+  gates[2].resolve(); await page.flush();
+  assert.ok(controls.workers[0].posted.every((m) => m.args?.target !== "/press"), "press never goes through worker");
+}
+
+async function workerDeathMidPressDoesNotAffectDirectPress() {
+  const attempts = [], gate = deferred();
+  const { page, controls } = openWithWorker(async (target, init) => {
+    if (String(target).endsWith("/js/signs.js")) return okResponse(404, "");
+    if (target === "/press") {
+      attempts.push(JSON.parse(init.body).number);
+      await gate.promise;
+      return okResponse(200, '{"outcome":"done","words":"Done."}');
+    }
+    return lookResponse(new URLSearchParams(String(target).slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME });
+  });
+  await page.flush();
+  await drawFirst(page);
+  page.sendAction(makePressAction(RAW(1)));
+  await page.flush();
+  assert.deepEqual(attempts, [NUMBER(1)]);
+  controls.workers[0].crash();
+  gate.resolve();
+  await page.flush();
+  assert.deepEqual(attempts, [NUMBER(1)], "direct /press finishes once without retry");
+  assert.ok(controls.workers.length >= 2);
+}
+
+async function withoutWorkerWorksAsLaneBaseNoCacheOrPrefetch() {
+  const looks = [];
+  const jui = makeFakeJui();
+  const page = makeHarness(undefined, {
+    withLater: true, Worker: undefined, OffscreenCanvas: Canvas, localStorage: makeStorage(),
+    onFeed: (line) => jui.feed(line),
+    fetch: async (target) => {
+      const url = String(target);
+      if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+      looks.push(url);
+      return freeLook(url, { components: navComponents(["/nights"]) });
+    },
+  });
+  await page.flush();
+  await drawFirst(page);
+  assert.equal(looks.filter((u) => u.includes("ahead=1")).length, 0, "no prefetch without worker");
+  looks.length = 0;
+  page.events.length = 0;
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush();
+  assert.equal(looks.length, 1, "direct server look without worker");
+  assert.ok(looks[0].startsWith("/look?at=/nights&") && !looks[0].includes("ahead=1"));
+  page.sendAction({ name: "_go./other", context: {} });
+  await page.flush();
+  looks.length = 0;
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush();
+  assert.equal(looks.length, 1, "nothing cached without worker");
+}
+
+async function F1a_revokedPageDroppedAfterNoPageAnd403And404AndEnded() {
+  for (const mode of ["no_page", "403", "404", "ended"]) {
+    let allowed = true, hold = null;
+    const { page } = openWithWorker(async (target) => {
+      const url = String(target);
+      if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+      const at = new URLSearchParams(url.slice(6)).get("at");
+      if (hold && at === "/money") await hold.promise;
+      if (at === "/money" && !allowed) {
+        if (mode === "no_page") return NO_PAGE("/money", "p2");
+        if (mode === "403") return okResponse(403, "");
+        if (mode === "404") return okResponse(404, "");
+        return lookResponse("/money", "p2", "2222222222222222", "12:01", { me: ME, ended: "Ended." });
+      }
+      if (at === "/other") {
+        const head = JSON.stringify({ at: "/other", title: "O", how: "new", surface: "p3", stamp: "3333333333333333", weight: [30, 4864, 35, 0], drop: ["p1", "p2"], me: ME });
+        const line = JSON.stringify({ version: "1.0", createSurface: { surfaceId: "p3", components: navComponents(["/money"]), dataModel: { _: { as_of: "As of 12:02" }, answers: [] } } });
+        return okResponse(200, `${head}\n${line}\n`);
+      }
+      return lookResponse(at, "p1", "1111111111111111", "12:00", {
+        me: ME, components: at === "/money" ? [{ id: "m", component: "Text", text: "SECRET 999" }] : navComponents(["/money"]),
+      });
+    });
+    await page.flush();
+    await drawFirst(page);
+    allowed = false;
+    page.sendAction({ name: "_go./money", context: {} });
+    await page.flush();
+    page.sendAction({ name: "_go./other", context: {} });
+    await page.flush();
+    hold = deferred();
+    page.events.length = 0;
+    page.sendAction({ name: "_go./money", context: {} });
+    await page.flush(3);
+    const drawn = page.parsedLines().filter((l) => l.createSurface).map((l) => JSON.stringify(l)).join("");
+    hold.resolve();
+    await page.flush();
+    assert.ok(!drawn.includes("SECRET 999"), `F1a (${mode}): revoked /money drawn again`);
+  }
+}
+
+async function F1b_401NotRepopulatedByInflightPrefetch() {
+  const gate = deferred();
+  let calls = 0;
+  const w = makeDirectWorker(async (target) => {
+    const at = new URLSearchParams(String(target).slice(6)).get("at");
+    if (at === "/nights") { await gate.promise; return lookResponse("/nights", "p1", "1111111111111111", "12:00", { me: ME }); }
+    if (++calls === 1) return okResponse(401, "");
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME });
+  });
+  await w.ask("schedulePrefetch", { at: "/", addresses: ["/nights"], layout: LAYOUT, mark: "1" });
+  await tick(2);
+  await w.ask("request", { target: `/look?at=/posts&${LAYOUT}` });
+  gate.resolve();
+  await tick();
+  assert.equal(await w.ask("getPage", { at: "/nights", layout: LAYOUT }), null);
+}
+
+async function F1c_missingMeNeverKeptAndClearsKnown() {
+  const controls = { workers: [] };
+  const w = makeDirectWorker(async (target) => {
+    const at = new URLSearchParams(String(target).slice(6)).get("at");
+    return lookResponse(at, "p1", "1111111111111111", "12:00", at === "/with" ? { me: ME } : {});
+  }, () => 1000, controls);
+  await w.ask("request", { target: `/look?at=/a&${LAYOUT}`, parse: true, at: "/a", layout: LAYOUT });
+  assert.equal(await w.ask("getPage", { at: "/a", layout: LAYOUT }), null);
+  await w.ask("request", { target: `/look?at=/with&${LAYOUT}`, parse: true, at: "/with", layout: LAYOUT });
+  assert.ok(await w.ask("getPage", { at: "/with", layout: LAYOUT }));
+  const nom = await w.ask("request", { target: `/look?at=/nom&${LAYOUT}`, parse: true, at: "/nom", layout: LAYOUT });
+  assert.equal(nom.status, 0, "missing me never handed on as a page");
+  assert.equal(nom.page, undefined, "missing me omits page");
+  assert.equal(await w.ask("getPage", { at: "/nom", layout: LAYOUT }), null, "missing me never kept");
+  assert.deepEqual(controls.workers[0].events.map((e) => `${e.event}:${e.me}`), ["person:null"]);
+}
+
+async function F1d_inflightPrefetchFromADoesNotWipeB() {
+  const gate = deferred();
+  const w = makeDirectWorker(async (target) => {
+    const at = new URLSearchParams(String(target).slice(6)).get("at");
+    if (at === "/nights") { await gate.promise; return lookResponse("/nights", "p1", "1111111111111111", "12:00", { me: ME }); }
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: OTHER });
+  });
+  await w.ask("schedulePrefetch", { at: "/", addresses: ["/nights"], layout: LAYOUT, mark: "1" });
+  await tick(2);
+  await w.ask("request", { target: `/look?at=/b&${LAYOUT}`, parse: true, at: "/b", layout: LAYOUT });
+  gate.resolve();
+  await tick();
+  assert.ok(await w.ask("getPage", { at: "/b", layout: LAYOUT }));
+  assert.equal(await w.ask("getPage", { at: "/nights", layout: LAYOUT }), null);
+}
+
+async function F1e_goDuring401DoesNotDrawCachedPage() {
+  const getGate = deferred();
+  const controls = { workers: [], intercept: (msg, w) => {
+    if (msg.cmd === "getPage") { getGate.promise.then((res) => w.onmessage?.({ data: { id: msg.id, result: res } })); return true; }
+    if (msg.cmd === "request") {
+      w.onmessage?.({ data: { event: "unauthorized" } });
+      w.onmessage?.({ data: { id: msg.id, result: { status: 401, text: "", after: 0, requestNumber: 0 } } });
+      return true;
+    }
+    return false;
+  } };
+  const { page } = openWithWorker(async () => okResponse(401, ""), { controls });
+  await page.flush();
+  await drawFirst(page);
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush(2);
+  page.sendAction({ name: "_again", context: {} });
+  await page.flush(2);
+  assert.equal(page.elements.get("notice-text").textContent, "Your sign-in is over.");
+  page.events.length = 0;
+  getGate.resolve({
+    at: "/nights",
+    page: { at: "/nights", title: "N", how: "new", surface: "p1", stamp: "1111111111111111", weight: [1, 1, 1, 0], drop: [], lines: ['{"version":"1.0","createSurface":{"surfaceId":"p1","components":[]}}'], clock: "12:00" },
+    fetchedAt: 1, ageMs: 0, stale: false,
+  });
+  await page.flush(4);
+  assert.equal(page.parsedLines().filter((l) => l.createSurface).length, 0);
+}
+
+async function F2b_ownPressAndFormInvalidateOtherKeptPages() {
+  for (const kind of ["press", "form"]) {
+    let version = 1;
+    const { page } = openWithWorker(async (target) => {
+      if (String(target).endsWith("/js/signs.js")) return okResponse(404, "");
+      if (target === "/press") { version = 2; return okResponse(200, '{"outcome":"done","words":"Done."}'); }
+      const at = new URLSearchParams(String(target).slice(6)).get("at");
+      return lookResponse(at, "p1", "1111111111111111", "12:00", {
+        me: ME, components: [{ id: "v", component: "Text", text: `VER_${version}` }, ...navComponents(["/nights"])],
+      });
+    }, { loadForm: async () => ({ fill: async (action, tools) => { version = 2; await tools.look(); } }) });
+    await page.flush();
+    await drawFirst(page);
+    if (kind === "press") page.sendAction({ name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1", named: true } });
+    else page.sendAction({ name: "till.count", surfaceId: "p1", sourceComponentId: "b3__save", context: {} });
+    await page.flush();
+    page.events.length = 0;
+    page.sendAction({ name: "_go./nights", context: {} });
+    await page.flush(3);
+    const firstDraw = page.parsedLines().filter((l) => l.createSurface).map((l) => JSON.stringify(l)).join("");
+    assert.ok(!firstDraw.includes("VER_1"), `F2b (${kind}): pre-press kept /nights shown`);
+  }
+}
+
+async function F2c_howOverDropsOldKeptPage() {
+  let step = 0;
+  const w = makeDirectWorker(async () => {
+    step++;
+    if (step === 1) return okResponse(200, await lookBody("/nights", "p1", "1111111111111111"));
+    const overHead = JSON.stringify({ at: "/nights", title: "N", how: "over", surface: "p2", stamp: "2222222222222222", weight: [1, 1, 1, 0], drop: ["p1"], me: ME });
+    return okResponse(200, `${overHead}\n{"version":"1.0","createSurface":{"surfaceId":"p2","components":[],"dataModel":{"_":{"as_of":"12:05"}}}}\n`);
+  });
+  await w.ask("request", { target: `/look?at=/nights&${LAYOUT}`, parse: true, at: "/nights", layout: LAYOUT });
+  assert.ok(await w.ask("getPage", { at: "/nights", layout: LAYOUT }));
+  await w.ask("request", { target: `/look?at=/nights&${LAYOUT}`, parse: true, at: "/nights", layout: LAYOUT });
+  assert.equal(await w.ask("getPage", { at: "/nights", layout: LAYOUT }), null);
+}
+
+async function F2d_emojiProbeSettlesBeforePrefetchAndCachesSentLayout() {
+  const gate = deferred(), emojiGate = deferred(), looks = [];
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) {
+      await emojiGate.promise;
+      return { ...okResponse(200, "signs"), headers: { get: () => "text/javascript" } };
+    }
+    looks.push(url);
+    if (url.includes("at=/nights") && !url.includes("ahead=1")) await gate.promise;
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    return lookResponse(at, "p1", "1111111111111111", "12:00", {
+      me: ME, components: at === "/nights" ? [{ id: "t", component: "Text", text: "NO_EMOJI_BODY" }, ...navComponents(["/nights", "/shifts"])] : navComponents(["/nights"]),
+    });
+  }, { OffscreenCanvas: makeColourCanvas(), requestIdleCallback: (cb) => queueMicrotask(cb) });
+  await page.flush();
+  await drawFirst(page);
+  assert.equal(looks.filter((u) => u.includes("ahead=1")).length, 0, "no prefetch before emoji settles");
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush(3);
+  emojiGate.resolve();
+  await page.flush(3);
+  gate.resolve();
+  await page.flush();
+  const nightsLook = looks.find((u) => u.includes("at=/nights") && !u.includes("ahead=1"));
+  assert.ok(!nightsLook.includes("&emoji=1"));
+  assert.ok(!looks.filter((u) => u.includes("ahead=1")).some((u) => u.includes("&emoji=1")));
+}
+
+async function F3a_F3f_F3g_surfaceCollisionsAndTargetHolds() {
+  const waits = deferred(), postWait = deferred(), looks = [];
+  const { page: pageBack } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    looks.push(url);
+    const asked = new URLSearchParams(url.slice(6)), at = asked.get("at");
+    const holds = (asked.get("holds") ?? "").split(",").filter(Boolean).map((one) => one.split(".")[0]);
+    let free = 1; while (holds.includes(`p${free}`)) free++;
+    if (url.includes("at=/nights") && !url.includes("ahead=1")) await waits.promise;
+    if (url.includes("from=/posts") && at === "/posts") await postWait.promise;
+    if (at === "/money" && !url.includes("ahead=1")) return lookResponse("/money", `p${free}`, "2222222222222222", "12:01", { me: ME, drop: [] });
+    const comps = at === "/nights" ? [...navComponents(["/nights", "/money"]), { id: "_back", component: "Button", action: { event: { name: "_back./posts" } } }] : navComponents(["/nights", "/money"]);
+    return lookResponse(at, `p${free}`, "1111111111111111", "12:00", { me: ME, weight: [30, 35, 400, 1000], components: comps });
+  });
+  await pageBack.flush();
+  await drawFirst(pageBack);
+  pageBack.sendAction({ name: "_go./nights", context: {} });
+  await pageBack.flush(4);
+  pageBack.events.length = 0;
+  pageBack.sendAction({ name: "_back./posts", context: {} });
+  await pageBack.flush(2);
+  assert.deepEqual(pageBack.parsedLines().filter((l) => l.deleteSurface).map((l) => l.deleteSurface.surfaceId), ["p2"]);
+  waits.resolve(); postWait.resolve();
+  await pageBack.flush();
+  pageBack.sendAction({ name: "_go./money", context: {} });
+  await pageBack.flush();
+  pageBack.sendAction({ name: "_go./other", context: {} });
+  await pageBack.flush();
+  const maxHolds = Math.max(0, ...looks.map((u) => { const h = new URLSearchParams(u.slice(6)).get("holds"); return h ? h.split(",").length : 0; }));
+  assert.ok(maxHolds <= 2, `F3g: holds=${maxHolds} exceeds 2`);
+
+  const loadTry = async () => {
+    const src = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/try.js"), "utf8").replaceAll("innerHeight", "800").replaceAll("innerWidth", "390");
+    return import(`data:text/javascript,${encodeURIComponent(`const addEventListener = () => {};\n${src}`)}`);
+  };
+  const turnWait = deferred();
+  const { page: pageTry } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    if (url.includes("from=/nights?try=3")) await turnWait.promise;
+    const comps = at.startsWith("/nights") ? [...navComponents(["/nights"]), { id: "_back", component: "Button", action: { event: { name: "_back./posts" } } }] : navComponents(["/nights"]);
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, weight: [30, 35, 400, 1000], components: comps });
+  }, { location: { pathname: "/posts", search: "?try=3", origin: "https://club.example.org", reload() {}, assign() {} }, loadTry });
+  await pageTry.flush();
+  await drawFirst(pageTry);
+  pageTry.sendAction({ name: "_go./nights", context: {} });
+  await pageTry.flush(3);
+  pageTry.events.length = 0;
+  pageTry.sendAction({ name: "_go", context: { to: "/nights?try=3.before", turn: true } });
+  turnWait.resolve();
+  await pageTry.flush();
+  assert.deepEqual(pageTry.parsedLines().filter((l) => l.deleteSurface).map((l) => l.deleteSurface.surfaceId), ["p1"]);
+}
+
+async function F3b_staleGetPageDoesNotHijackNewerNav() {
+  const getGate = deferred();
+  let reqs = 0;
+  const controls = { workers: [], intercept: (msg, w) => {
+    if (msg.cmd === "getPage") { getGate.promise.then((res) => w.onmessage?.({ data: { id: msg.id, result: res } })); return true; }
+    if (msg.cmd === "request") {
+      reqs++;
+      const at = new URLSearchParams(msg.args.target.slice(6)).get("at");
+      lookBody(at, "p1", "1111111111111111").then((text) => w.onmessage?.({ data: { id: msg.id, result: { status: 200, text, after: 0, requestNumber: reqs } } }));
+      return true;
+    }
+    return false;
+  } };
+  const { page } = openWithWorker(async () => okResponse(200, ""), { controls });
+  await page.flush();
+  await drawFirst(page);
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush(2);
+  page.sendAction({ name: "_go./posts", context: {} });
+  await page.flush(2);
+  page.events.length = 0;
+  getGate.resolve({
+    at: "/nights",
+    page: { at: "/nights", title: "N", how: "new", surface: "p1", stamp: "1111111111111111", weight: [1, 1, 1, 0], drop: [], lines: ['{"version":"1.0","createSurface":{"surfaceId":"p1","components":[]}}'], clock: "12:00" },
+    fetchedAt: 1, ageMs: 0, stale: false,
+  });
+  await page.flush();
+  assert.equal(page.parsedLines().filter((l) => l.createSurface).length, 0);
+}
+
+async function F3c_F3d_watchdogRestartsAndThreeDeathsMatchLaneBase() {
+  const controls = { workers: [], intercept: () => true };
+  const directLooks = [];
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    directLooks.push(url);
+    return freeLook(url, { components: navComponents(["/nights"]) });
+  }, { controls, navigator: { onLine: true, connection: { saveData: true } } });
+  await page.flush();
+  await drawFirst(page);
+  directLooks.length = 0;
+  page.sendAction({ name: "_again", context: {} });
+  await page.flush(2);
+  for (const t of page.timers.filter((one) => !one.cleared && one.delay === 23000)) t.callback();
+  await page.flush(2);
+  assert.equal(controls.workers[0].terminated, false, "F3d: ping sent before killing worker");
+  assert.ok(controls.workers[0].posted.some((m) => m.cmd === "ping"), "F3d: watchdog sends ping");
+  for (const t of page.timers.filter((one) => !one.cleared && one.delay === 2000)) t.callback();
+  await page.flush();
+  assert.equal(controls.workers[0].terminated, true, "F3d: worker terminated when ping unanswered");
+  assert.ok(directLooks.some((u) => u.startsWith("/look?at=/posts")), "F3d: page asks server directly after watchdog");
+  const restoreMsg = controls.workers[1].posted.find((m) => m.cmd === "setState");
+  assert.equal(restoreMsg?.args?.saveData, true, "F3c: restarted worker gets full state");
+  assert.equal(restoreMsg?.args?.me, ME, "F3c: restarted worker gets person");
+  controls.workers[1].crash();
+  controls.workers[2].crash();
+  await page.flush();
+  assert.equal(controls.workers.length, 3, "no restart after third death");
+  directLooks.length = 0;
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush();
+  assert.equal(directLooks.filter((u) => u.startsWith("/look?at=/nights")).length, 1, "direct server look after 3 deaths");
+  assert.equal(directLooks.filter((u) => u.includes("ahead=1")).length, 0, "no prefetch after 3 deaths");
+}
+
+async function F3e_inflightPrefetchAbortedOnUserLook() {
+  for (const flag of [{ userLook: true }, { down: true }, { pressing: true }, { hidden: true }]) {
+    let aborted = false;
+    const gate = deferred();
+    const w = makeDirectWorker(async (target, init) => {
+      init.signal.addEventListener("abort", () => { aborted = true; });
+      await gate.promise;
+      return lookResponse("/nights", "p1", "1111111111111111", "12:00", { me: ME });
+    });
+    await w.ask("schedulePrefetch", { at: "/", addresses: ["/nights"], layout: LAYOUT, mark: "1" });
+    await tick(2);
+    await w.ask("setState", flag);
+    await tick(2);
+    gate.resolve();
+    await tick();
+    assert.equal(aborted, true, `F3e: prefetch aborted on ${JSON.stringify(flag)}`);
+  }
+}
+
+async function F4_prefetchSpacingRecentMarksAndRateBudget() {
+  const clock = makeFakeClockTimers(1000), stamps = [], calls = [];
+  const takeLook = () => {
+    while (stamps.length && clock.nowFn() - stamps[0] >= 60000) stamps.shift();
+    if (stamps.length >= 30) return 429;
+    stamps.push(clock.nowFn());
+    return 200;
+  };
+  const w = makeDirectWorker(async (target) => {
+    calls.push({ url: String(target), at: clock.nowFn() });
+    if (takeLook() === 429) return okResponse(429, "");
+    const at = new URLSearchParams(String(target).slice(6)).get("at");
+    if (at === "/off") return okResponse(404, "");
+    if (at === "/denied") return NO_PAGE("/denied", "p3");
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME });
+  }, clock.nowFn, { workers: [], setTimeoutFn: clock.setTimeoutFn, clearTimeoutFn: clock.clearTimeoutFn });
+  await w.ask("setState", { down: true });
+  await w.ask("schedulePrefetch", { at: "/", lines: [JSON.stringify({ createSurface: { components: navComponents(["/nights", "/off", "/denied", "/shifts"]) } })], layout: LAYOUT, mark: "1" });
+  await tick();
+  assert.equal(calls.length, 0);
+  await w.ask("setState", { down: false, pressing: true }); await tick(); assert.equal(calls.length, 0);
+  await w.ask("setState", { pressing: false, hidden: true }); await tick(); assert.equal(calls.length, 0);
+  await w.ask("setState", { hidden: false, saveData: true }); await tick(); assert.equal(calls.length, 0);
+  await w.ask("setState", { saveData: false });
+  await tick();
+  assert.equal(calls.length, 1, "only one prefetch before 400ms gap");
+  for (let i = 0; i < 4; i++) { clock.advance(400); await tick(); }
+  assert.deepEqual(calls.map((c) => new URLSearchParams(c.url.slice(6)).get("at")), ["/nights", "/off", "/denied", "/shifts"]);
+  assert.ok(calls[1].at - calls[0].at >= 400, "400ms gap enforced between prefetches");
+  assert.equal((await w.ask("stats", {})).blocked, 2);
+
+  calls.length = 0;
+  await w.ask("noteOpened", { at: "/nights" });
+  await w.ask("noteOpened", { at: "/off" });
+  await w.ask("schedulePrefetch", { at: "/", addresses: ["/nights", "/off", "/shifts"], layout: LAYOUT, mark: "2", force: true });
+  await tick(); clock.advance(400); await tick();
+  assert.deepEqual(calls.map((c) => new URLSearchParams(c.url.slice(6)).get("at")), ["/nights"], "mark change refetches only recent unblocked opened pages");
+
+  calls.length = 0;
+  clock.advance(600001);
+  await w.ask("schedulePrefetch", { at: "/", addresses: ["/nights", "/shifts"], layout: LAYOUT, mark: "3", force: true });
+  await tick();
+  assert.equal(calls.length, 0, "pages opened >10 min ago not refetched on mark change");
+}
+
+async function prefetchStopsOn400AheadOr429() {
+  for (const status of [400, 429]) {
+    const calls = [];
+    const w = makeDirectWorker(async (target) => { calls.push(String(target)); return okResponse(status, ""); });
+    await w.ask("schedulePrefetch", { at: "/", addresses: ["/nights", "/shifts"], layout: LAYOUT, mark: "1" });
+    await tick(8);
+    assert.equal(calls.length, 1);
+    assert.equal((await w.ask("stats", {})).aheadOk, false);
+  }
+}
+
+async function F5_getPageAndParsedRequestOmitText() {
+  const body = await lookBody("/nights", "p1", "1111111111111111", "12:00", { components: [{ id: "big", component: "Text", text: "x".repeat(5000) }] });
+  const w = makeDirectWorker(async () => okResponse(200, body));
+  const parsed = await w.ask("request", { target: `/look?at=/nights&${LAYOUT}`, parse: true, at: "/nights", layout: LAYOUT });
+  assert.equal(parsed.text, undefined, "parsed foreground look omits text");
+  assert.equal(parsed.page?.stamp, "1111111111111111");
+  const kept = await w.ask("getPage", { at: "/nights", layout: LAYOUT });
+  assert.equal(kept.text, undefined, "getPage omits text");
+  assert.equal(kept.page?.lines.length, 1);
+}
+
+async function laterJsLateAnswersAsTodayThenActivates() {
+  const gate = deferred(), looks = [];
+  const controls = { workers: [] };
+  const WorkerClass = makeFakeWorkerClass(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    looks.push(`w:${url}`);
+    return lookResponse(new URLSearchParams(url.slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/nights", "/bar"]) });
+  }, () => 1000, controls);
+  const jui = makeFakeJui();
+  const page = makeHarness(undefined, {
+    Worker: WorkerClass, OffscreenCanvas: Canvas, pagesUrl: "/app/000000000000/pages.js", localStorage: makeStorage(),
+    loadLater: () => gate.promise, onFeed: (line) => jui.feed(line),
+    fetch: async (target) => {
+      const url = String(target);
+      looks.push(`m:${url}`);
+      return freeLook(url, { components: navComponents(["/nights", "/bar"]) });
+    },
+  });
+  page.marks.push(1); page.every[0].callback();
+  await page.flush();
+  await drawFirst(page);
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush();
+  assert.ok(looks.some((u) => u.startsWith("m:/look?at=/nights&")));
+  assert.equal(controls.workers.length, 0);
+  gate.resolve(loadLaterIn(page.ctx));
+  await page.flush();
+  assert.equal(controls.workers.length, 1);
+  assert.ok(looks.some((u) => u.startsWith("w:/look?at=/bar&") && u.includes("ahead=1")));
+  page.sendAction({ name: "_go./shifts", context: {} });
+  await page.flush();
+  assert.ok(looks.some((u) => u.startsWith("w:/look?at=/shifts&")));
+}
+
+async function laterJsNeverOrBrokenAnswersEveryTapAsToday() {
+  const modes = [
+    () => Promise.reject(new Error("404")),
+    () => new Promise(() => {}),
+    async () => ({}),
+    async () => ({ open() { throw new Error("boom"); } }),
+  ];
+  for (const loader of modes) {
+    const looks = [];
+    const jui = makeFakeJui();
+    const page = makeHarness(undefined, {
+      OffscreenCanvas: Canvas, localStorage: makeStorage(), loadLater: loader, onFeed: (line) => jui.feed(line),
+      fetch: async (target) => {
+        const url = String(target);
+        looks.push(url);
+        return freeLook(url);
+      },
+    });
+    await page.flush();
+    await drawFirst(page);
+    for (const at of ["/nights", "/shifts", "/bar"]) {
+      page.sendAction({ name: `_go.${at}`, context: {} });
+      await page.flush();
+      assert.ok(looks.at(-1).startsWith(`/look?at=${at}&`));
+      assert.equal(page.elements.get("notice").className, "gone");
+    }
+  }
+}
+
+async function tapInFlightWhenLaterJsArrives() {
+  const gate = deferred(), tapGate = deferred(), looks = [];
+  const controls = { workers: [] };
+  const WorkerClass = makeFakeWorkerClass(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    looks.push(`w:${url}`);
+    return lookResponse(new URLSearchParams(url.slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/shifts"]) });
+  }, () => 1000, controls);
+  const jui = makeFakeJui();
+  const page = makeHarness(undefined, {
+    Worker: WorkerClass, OffscreenCanvas: Canvas, pagesUrl: "/app/000000000000/pages.js", localStorage: makeStorage(),
+    loadLater: () => gate.promise, onFeed: (line) => jui.feed(line),
+    fetch: async (target) => {
+      const url = String(target);
+      looks.push(`m:${url}`);
+      if (url.includes("at=/nights")) await tapGate.promise;
+      return freeLook(url, { components: navComponents(["/shifts"]) });
+    },
+  });
+  page.marks.push(1); page.every[0].callback();
+  await page.flush();
+  await drawFirst(page);
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush(2);
+  gate.resolve(loadLaterIn(page.ctx));
+  await page.flush(3);
+  assert.equal(looks.filter((u) => u.includes("ahead=1")).length, 0, "no prefetch while in-flight tap runs");
+  tapGate.resolve();
+  await page.flush(4);
+  assert.equal(page.elements.get("notice").className, "gone");
+  assert.equal(looks.filter((u) => u.includes("at=/nights") && !u.includes("ahead=1")).length, 1, "tap answered once");
+  assert.ok(looks.some((u) => u.startsWith("w:/look?at=/shifts&") && u.includes("ahead=1")), "prefetch begins after tap finishes");
+}
+
+async function R2_F1_revokedPageNotRecachedAndUnblocksOnOpen() {
+  const askGate = deferred(), prefetchGate = deferred(), holdLook = deferred();
+  let blockAsk = false, revokeLook = false, prefetchStarted = false;
+  const storage = makeStorage();
+  storage.setItem(`was.${"1".repeat(32)}`, JSON.stringify({ t: 1000, m: ME, p: "/money", n: "Money", s: "" }));
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    if (blockAsk && at === "/money" && url.includes("&was=")) { blockAsk = false; await askGate.promise; return okResponse(403, ""); }
+    if (at === "/money" && url.includes("&ahead=1")) {
+      prefetchStarted = true; await prefetchGate.promise;
+      return lookResponse("/money", "p2", "1111111111111111", "12:00", { me: ME, components: [{ id: "s", component: "Text", text: "PRIVATE_42" }] });
+    }
+    if (revokeLook && at === "/money") { await holdLook.promise; return okResponse(403, ""); }
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/money", "/other", "/third"]) });
+  }, { location: { pathname: "/money", search: "", origin: "https://club.example.org", reload() {}, assign() {} }, localStorage: storage, Date: { now: () => 1000 }, nowFn: () => 1000 });
+  await page.flush(); await drawFirst(page);
+  blockAsk = true; page.hide(true); page.hide(false); await page.flush(3);
+  page.sendAction({ name: "_go./other", context: {} }); await page.flush(6);
+  assert.ok(prefetchStarted);
+  askGate.resolve(); await page.flush(4);
+  prefetchGate.resolve(); await page.flush(4);
+  page.sendAction({ name: "_go./third", context: {} }); await page.flush(4);
+  revokeLook = true; page.events.length = 0;
+  page.sendAction({ name: "_go./money", context: {} }); await page.flush(3);
+  const drawn = page.parsedLines().filter((l) => l.createSurface).map((l) => JSON.stringify(l)).join("");
+  holdLook.resolve(); await page.flush();
+  assert.ok(!drawn.includes("PRIVATE_42"), "R2_F1: revoked /money never drawn from cache");
+}
+
+async function R2_F2_formPagesNeverKeptAndPersonSwitchRefusesPress() {
+  for (const kind of ["Form", "FormItem", "TextField", "CheckBox", "DateTimeInput", "MoneyInput", "Select"]) {
+    const calls = [];
+    const w = makeDirectWorker(async (target) => {
+      calls.push(String(target));
+      const at = new URLSearchParams(String(target).slice(6)).get("at");
+      return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: [{ id: "f", component: kind }] });
+    });
+    await w.ask("request", { target: `/look?at=/form&${LAYOUT}`, parse: true, at: "/form", layout: LAYOUT });
+    assert.equal(await w.ask("getPage", { at: "/form", layout: LAYOUT }), null, `R2_F2: ${kind} page never kept`);
+    calls.length = 0;
+    await w.ask("schedulePrefetch", { at: "/", addresses: ["/form"], layout: LAYOUT, mark: "1" });
+    await tick(4);
+    assert.equal(calls.length, 0, `R2_F2: ${kind} page never fetched ahead`);
+  }
+  const clock = { now: 1000000 }, waits = deferred(), presses = [], controls = { workers: [] };
+  const pressBtn = { id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } } } };
+  const { page } = openWithWorker(async (target, init) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (target === "/press") { presses.push(JSON.parse(init.body)); return okResponse(200, '{"outcome":"done","words":"Done."}'); }
+    if (url.includes("at=/nights") && !url.includes("ahead=1")) {
+      await waits.promise;
+      return lookResponse("/nights", "p1", "1111111111111111", "12:00", { me: OTHER, components: [pressBtn, ...navComponents(["/nights"])] });
+    }
+    return lookResponse(new URLSearchParams(url.slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME, components: [pressBtn, ...navComponents(["/nights"])] });
+  }, { controls, Date: { now: () => clock.now }, nowFn: () => clock.now });
+  await page.flush(); await drawFirst(page);
+  clock.now += 400000;
+  page.sendAction({ name: "_go./nights", context: {} }); await page.flush(3);
+  page.events.length = 0;
+  page.sendAction({ ...makePressAction(RAW(21)), sourceComponentId: "btn" }); await page.flush(2);
+  waits.resolve(); await page.flush(6);
+  assert.equal(presses.length, 0, "R2_F2: A's waiting press never sent as B");
+  assert.equal(controls.workers[0].terminated, true, "R2_F2: worker terminated on person switch");
+  assert.equal(page.events.filter((e) => e === "reload").length, 1, "R2_F2: page reloads once on person switch");
+  assert.equal(page.parsedLines().filter((l) => l.createSurface).length, 0, "R2_F2: nothing drawn after person switch");
+}
+
+async function R2_F3_ownPressFormAndTryEndEmptyWholeStore() {
+  for (const kind of ["press", "form", "screens.keep", "screens.drop"]) {
+    const clock = { now: 1000000 }, prefetchNights = deferred();
+    let version = 1, failNextLook = false;
+    const { page } = openWithWorker(async (target) => {
+      const url = String(target);
+      if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+      if (target === "/press") { version = 2; failNextLook = true; return okResponse(200, '{"outcome":"done","words":"Done."}'); }
+      if (failNextLook && url.includes("at=/nights") && !url.includes("ahead=1")) { failNextLook = false; return okResponse(503, ""); }
+      if (version === 2 && url.includes("at=/nights") && url.includes("ahead=1")) await prefetchNights.promise;
+      const at = new URLSearchParams(url.slice(6)).get("at");
+      return lookResponse(at, "p1", version === 1 ? "1111111111111111" : "2222222222222222", "12:00", {
+        me: ME, components: [{ id: "v", component: "Text", text: `VER_${version}` }, ...navComponents(["/nights", "/other", "/third"])],
+      });
+    }, { Date: { now: () => clock.now }, nowFn: () => clock.now, loadForm: async () => ({ fill: async (a, tools) => { version = 2; failNextLook = true; await tools.look(a.name.startsWith("screens.") ? "/nights" : undefined); } }) });
+    await page.flush(); await drawFirst(page);
+    page.sendAction({ name: "_go./nights", context: {} }); await page.flush();
+    if (kind === "press") page.sendAction(makePressAction(RAW(1)));
+    else page.sendAction({ name: kind === "form" ? "till.count" : kind, surfaceId: "p1", sourceComponentId: "b3__save", context: {} });
+    await page.flush();
+    page.sendAction({ name: "_go./other", context: {} }); await page.flush();
+    page.sendAction({ name: "_go./third", context: {} }); await page.flush();
+    page.events.length = 0; clock.now += 10000;
+    page.sendAction({ name: "_go./nights", context: {} }); await page.flush(3);
+    const firstDraw = page.parsedLines().filter((l) => l.createSurface).map((l) => JSON.stringify(l)).join("");
+    prefetchNights.resolve(); await page.flush();
+    assert.ok(!firstDraw.includes("VER_1"), `R2_F3 (${kind}): pre-change VER_1 not kept`);
+  }
+}
+
+async function R2_F4_markChangeShowsOldMarkPageWithAgeAndRenews() {
+  const clock = { now: 1000000 }, holdPrefetch = deferred(), renewGate = deferred(), seenLooks = [];
+  let ver = 1;
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    seenLooks.push(url);
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    if (at === "/nights" && url.includes("ahead=1") && ver === 2) await holdPrefetch.promise;
+    if (at === "/nights" && !url.includes("ahead=1") && ver === 2) await renewGate.promise;
+    return lookResponse(at, "p1", ver === 1 ? "1111111111111111" : "2222222222222222", "12:00", {
+      me: ME, components: [{ id: "v", component: "Text", text: `VER_${ver}` }, ...navComponents(["/nights"])],
+    });
+  }, { Date: { now: () => clock.now }, nowFn: () => clock.now });
+  page.marks.push(1); page.every[0].callback(); await page.flush(4); await drawFirst(page);
+  ver = 2; page.marks.push(2); page.every[0].callback(); await page.flush(4);
+  seenLooks.length = 0; page.events.length = 0;
+  page.sendAction({ name: "_go./nights", context: {} }); await page.flush(3);
+  const firstDraw = page.parsedLines().filter((l) => l.createSurface).map((l) => JSON.stringify(l)).join("");
+  assert.ok(firstDraw.includes("VER_1"), "R2_F4: old-mark page shown while renewing");
+  assert.equal(page.elements.get("notice-text").textContent, "From 0 minutes ago. Updating.");
+  assert.ok(seenLooks.some((u) => u.includes("at=/nights") && !u.includes("ahead=1") && u.includes("&holds=") && u.includes("&from=/nights")), "R2_F4: renewal sends from and holds");
+  renewGate.resolve(); holdPrefetch.resolve(); await page.flush(4);
+  assert.equal(page.elements.get("notice-text").textContent, "");
+}
+
+async function R2_F6_watchdogWaitsTimeoutPlusSlackAndPings() {
+  const calls = [], controls = { workers: [] };
+  const readGate = deferred();
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    calls.push(url);
+    if (url.includes("at=/nights")) await readGate.promise;
+    return lookResponse(new URLSearchParams(url.slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME });
+  }, { controls });
+  await page.flush(); await drawFirst(page);
+  calls.length = 0; page.sendAction({ name: "_go./nights", context: {} }); await page.flush(3);
+  for (const t of page.timers.filter((one) => !one.cleared && one.delay === 10000)) t.callback();
+  await page.flush(3);
+  assert.equal(controls.workers[0].terminated, false, "R2_F6: worker stays alive at 10s");
+  assert.equal(calls.filter((u) => u.includes("at=/nights")).length, 1, "R2_F6: no duplicate request at 10s");
+  const watchTimer = page.timers.find((one) => !one.cleared && one.delay === 23000);
+  assert.ok(watchTimer, "R2_F6: watchdog set to READ_MS + 3000");
+  watchTimer.callback();
+  await page.flush(4);
+  assert.ok(controls.workers[0].posted.some((m) => m.cmd === "ping"), "R2_F6: ping sent after 23s");
+  assert.equal(controls.workers[0].terminated, false, "R2_F6: worker answering ping stays alive");
+  readGate.resolve(); await page.flush(4);
+}
+
+async function R2_F7a_waitingPressReleasedWithNoticeOnEveryExit() {
+  for (const mode of ["503", "nav", "401", "watch"]) {
+    const clock = { now: 1000000 }, waits = deferred();
+    const pressBtn = { id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } } } };
+    let presses = 0;
+    const { page } = openWithWorker(async (target) => {
+      const url = String(target);
+      if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+      if (target === "/press") { presses++; return okResponse(200, '{"outcome":"done","words":"Done."}'); }
+      if (url.includes("at=/nights") && !url.includes("ahead=1")) {
+        await waits.promise;
+        if (mode === "503") return okResponse(503, "");
+        if (mode === "401") return okResponse(401, "");
+      }
+      return lookResponse(new URLSearchParams(url.slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME, components: [pressBtn, ...navComponents(["/nights", "/other"])] });
+    }, { Date: { now: () => clock.now }, nowFn: () => clock.now });
+    page.marks.push(1); await page.flush(); await drawFirst(page);
+    if (mode === "watch") { page.every[0].callback(); await page.flush(3); }
+    clock.now += 400000; page.sendAction({ name: "_go./nights", context: {} }); await page.flush(3);
+    page.events.length = 0; page.sendAction({ ...makePressAction(RAW(7)), sourceComponentId: "btn" }); await page.flush(2);
+    if (mode === "nav") { page.sendAction({ name: "_go./other", context: {} }); await page.flush(4); }
+    else if (mode === "watch") {
+      page.holdFeed(true);
+      waits.resolve(); await page.flush(3);
+      page.marks.push(9); page.every[0].callback(); await page.flush(4);
+      page.holdFeed(false); await page.flush(4);
+    } else { waits.resolve(); await page.flush(4); }
+    assert.equal(presses, 0, `R2_F7a (${mode}): press never sent`);
+    assert.ok(page.parsedLines().some((l) => l.juiAnswered?.press === RAW(7)), `R2_F7a (${mode}): button freed`);
+    assert.ok(page.elements.get("notice-text").textContent.length > 0, `R2_F7a (${mode}): notice shown`);
+  }
+}
+
+async function R2_F7c_workerDeathMidRevalidateStillChecksNewPage() {
+  const clock = { now: 1000000 }, presses = [], controls = { workers: [] }, hang = deferred();
+  const pressBtn = { id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } } } };
+  const { page } = openWithWorker(async (target, init) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (target === "/press") { presses.push(JSON.parse(init.body)); return okResponse(200, '{"outcome":"done","words":"Done."}'); }
+    if (url.includes("at=/nights") && !url.includes("ahead=1") && !controls.workers[0].terminated) await hang.promise;
+    return lookResponse(new URLSearchParams(url.slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME, components: [pressBtn, ...navComponents(["/nights"])] });
+  }, { controls, Date: { now: () => clock.now }, nowFn: () => clock.now });
+  await page.flush(); await drawFirst(page);
+  clock.now += 400000; page.sendAction({ name: "_go./nights", context: {} }); await page.flush(3);
+  page.sendAction({ ...makePressAction(RAW(9)), sourceComponentId: "btn" }); await page.flush(2);
+  controls.workers[0].crash();
+  hang.resolve();
+  await page.flush(6);
+  assert.equal(presses.length, 1, "R2_F7c: direct fallback whole page validates and sends waiting press");
+}
+
+async function R2_F8_stayDiffPreservesFormLinesAndCapturesHere() {
+  const formGate = deferred();
+  let step = 0, seenHere = null;
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (++step === 1) {
+      return lookResponse("/posts", "p1", "1111111111111111", "12:00", {
+        me: ME, components: [{ id: "b3__bar", component: "FormItem", error: { "@path": "/b3/form/faults/bar" } }],
+      });
+    }
+    if (url.includes("at=/posts")) {
+      const head = JSON.stringify({ at: "/posts", title: "Article", how: "stay", surface: "p1", stamp: "1111111111111111", weight: [30, 4864, 35, 0], drop: [], me: ME });
+      return okResponse(200, `${head}\n${JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: "p1", path: "/_/as_of", value: "As of 12:01" } })}\n`);
+    }
+    return lookResponse("/other", "p2", "2222222222222222", "12:02", { me: ME });
+  }, { loadForm: async () => { await formGate.promise; return { fill: async (a, tools) => { seenHere = tools.here; } }; } });
+  await page.flush(); await drawFirst(page);
+  page.sendAction({ name: "_again", context: {} }); await page.flush(4);
+  page.sendAction({ name: "till.count", surfaceId: "p1", sourceComponentId: "b3__save", context: { bar: 999 } });
+  page.sendAction({ name: "_go./other", context: {} }); await page.flush(4);
+  formGate.resolve(); await page.flush(4);
+  assert.equal(seenHere?.at, "/posts", "R2_F8: here captured before await import(form.js)");
+  assert.ok(seenHere?.lines.some((l) => l.includes("FormItem")), "R2_F8: stay diff preserves FormItem lines");
+}
+
+async function R2_F9_secondProbeEmojiDoesNotPrefetchEarly() {
+  const emojiGate = deferred(), looks = [];
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) { await emojiGate.promise; return { ...okResponse(200, "signs"), headers: { get: () => "text/javascript" } }; }
+    looks.push(url);
+    return lookResponse(new URLSearchParams(url.slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/nights", "/shifts"]) });
+  }, { OffscreenCanvas: makeColourCanvas(), requestIdleCallback: (cb) => queueMicrotask(cb) });
+  await page.flush(); await drawFirst(page);
+  page.sendAction({ name: "_go./nights", context: {} }); await page.flush(4);
+  assert.equal(looks.filter((u) => u.includes("ahead=1")).length, 0, "R2_F9: no prefetch before first probe finishes");
+  emojiGate.resolve(); await page.flush(4);
+}
+
+async function R2_F10_abortedLookChangesNothing() {
+  const abortGate = deferred();
+  let calls = 0;
+  const w = makeDirectWorker(async (target) => {
+    calls++;
+    const at = new URLSearchParams(String(target).slice(6)).get("at");
+    if (at === "/nights" && calls === 2) {
+      await abortGate.promise;
+      const head = JSON.stringify({ at: "/nights", title: "N", how: "stay", surface: "p1", stamp: "1111111111111111", weight: [30, 4864, 35, 0], drop: [], me: ME });
+      return okResponse(200, `${head}\n${JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: "p1", path: "/_/as_of", value: "As of 12:01" } })}\n`);
+    }
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME });
+  });
+  await w.ask("request", { target: `/look?at=/nights&${LAYOUT}`, parse: true, at: "/nights", layout: LAYOUT });
+  const slowLook = w.ask("request", {
+    target: `/look?at=/nights&${LAYOUT}`, parse: true, at: "/nights", layout: LAYOUT,
+    prevSurface: "p1", prev: { at: "/nights", surface: "p1", stamp: "1111111111111111" },
+  });
+  await tick(2);
+  await w.ask("abort", { id: 2 });
+  await w.ask("request", { target: `/look?at=/money&${LAYOUT}`, parse: true, at: "/money", layout: LAYOUT });
+  abortGate.resolve();
+  await slowLook;
+  await tick(2);
+  assert.ok(await w.ask("getPage", { at: "/nights", layout: LAYOUT }), "R2_F10: kept /nights untouched by aborted look");
+}
+
+async function R2_F12_workerOnlyGetsPagesAndViewer429StopsAhead() {
+  const fetched = [];
+  const w = makeDirectWorker(async (target) => { fetched.push(String(target)); return okResponse(429, ""); });
+  for (const bad of ["/press", "/receipt", "/look?mark", "/ui/000000000000/js/signs.js"]) {
+    assert.equal((await w.ask("request", { target: bad })).status, 0, `R2_F12: worker rejects ${bad}`);
+  }
+  assert.equal(fetched.length, 0);
+  const { page, controls } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (url.includes("ahead=1")) { fetched.push(url); return okResponse(429, ""); }
+    return lookResponse(new URLSearchParams(url.slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/nights", "/shifts"]) });
+  });
+  await page.flush(); await drawFirst(page);
+  assert.equal(fetched.length, 1, "R2_F12: first ahead=1 gets 429");
+  page.sendAction({ name: "_go./nights", context: {} }); await page.flush(4);
+  controls.workers[0].crash();
+  page.sendAction({ name: "_go./shifts", context: {} }); await page.flush(4);
+  assert.equal(fetched.length, 1, "R2_F12: no more ahead=1 in session even after restart");
+}
+
+async function R3_F1_failedRenewalReleasesWaitingPressWithOneNoticeAndRetryStartsRenewal() {
+  for (const status of [503, 0, 429]) {
+    const clock = { now: 1000000 }, presses = [], looks = [];
+    let gate = deferred();
+    const btn = { id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } } } };
+    let failNights = false;
+    const { page } = openWithWorker(async (target) => {
+      const url = String(target);
+      if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+      if (target === "/press") { presses.push(1); return okResponse(200, '{"outcome":"done","words":"Done."}'); }
+      const at = new URLSearchParams(url.slice(6)).get("at");
+      if (at === "/nights" && !url.includes("ahead=1")) {
+        looks.push(url);
+        if (failNights) { await gate.promise; return okResponse(status, ""); }
+      }
+      return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: [btn, ...navComponents(["/nights"])] });
+    }, { Date: { now: () => clock.now }, nowFn: () => clock.now, marks: [1] });
+    await page.flush(); await drawFirst(page);
+    clock.now += 120000;
+    failNights = true;
+    page.sendAction({ name: "_go./nights", context: {} });
+    await page.flush(3);
+    assert.equal(page.elements.get("notice-text").textContent, "", "under-5m kept page shows no age while renewing");
+    page.events.length = 0;
+    page.sendAction({ ...makePressAction(RAW(1)), sourceComponentId: "btn" });
+    await page.flush(2);
+    gate.resolve();
+    await page.flush(4);
+    assert.equal(presses.length, 0);
+    assert.equal(page.parsedLines().filter((l) => l.juiAnswered?.press === RAW(1)).length, 1, `status ${status}: waiting press released`);
+    const expected = status === 429 ? "One moment. Too many at once." : "Connecting again. You see how it was at 12:00.";
+    assert.equal(page.elements.get("notice-text").textContent, expected, `status ${status}: one connection notice`);
+    failNights = false;
+    const beforeLooks = looks.length;
+    page.events.length = 0;
+    page.sendAction({ ...makePressAction(RAW(2)), sourceComponentId: "btn" });
+    await page.flush(6);
+    assert.ok(looks.length > beforeLooks, `status ${status}: press on stale page with nothing asking restarts renewal`);
+    assert.equal(presses.length, 1, `status ${status}: second press sent once renewal succeeded`);
+    assert.equal(page.parsedLines().filter((l) => l.juiAnswered?.press === RAW(2)).length, 1);
+  }
+}
+
+async function R3_F1_twoHundredRandomOrdersKeepEveryInvariant() {
+  let seed = 0x51a7c3d1;
+  const rand = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const btn = { id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } } } };
+  const addrs = ["/nights", "/shifts", "/bar"];
+  const actions = ["go", "press", "ok", "fail", "offline", "online", "mark", "back", "hide", "show"];
+  for (let run = 0; run < 200; run++) {
+    const clock = { now: 1000000 }, pending = [], sentPresses = [], pressTags = [], goTags = [];
+    const seenAnswers = new Map();
+    let online = true, markNum = 1, nextTag = 1, nextSeen = 1;
+    const { page } = openWithWorker(async (target, init) => {
+      const url = String(target);
+      if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+      if (target === "/press") {
+        sentPresses.push(JSON.parse(init.body).number);
+        return okResponse(200, '{"outcome":"done","words":"Done."}');
+      }
+      const at = new URLSearchParams(url.slice(6)).get("at");
+      if (url.includes("ahead=1")) return lookResponse(at, "p1", `${markNum}`.padStart(16, "0"), "12:00", { me: ME, components: [btn, ...navComponents(addrs)] });
+      const gate = deferred();
+      pending.push({ gate, at, mark: markNum, seen: String(nextSeen) });
+      const choice = await gate.promise;
+      if (choice === "fail") return okResponse(online ? 503 : 0, "");
+      return lookResponse(at, "p1", `${markNum}`.padStart(16, "0"), "12:00", {
+        me: ME, components: [{ id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: choice.seen } } } }, ...navComponents(addrs)],
+      });
+    }, { Date: { now: () => clock.now }, nowFn: () => clock.now, marks: [1], navigator: { onLine: true },
+      laterSource: LATER_SRC.replace("const pending = new Map(), waiting = [];", "const pending = new Map(), waiting = []; globalThis.__waitLen = () => waiting.length;") });
+    const countAnswers = () => {
+      seenAnswers.clear();
+      for (const l of page.parsedLines()) {
+        const tag = l.juiAnswered?.press;
+        if (tag) seenAnswers.set(tag, (seenAnswers.get(tag) ?? 0) + 1);
+      }
+    };
+    const settleAll = async (mode) => {
+      let guard = 0;
+      while (pending.length && guard++ < 40) {
+        const item = pending.shift();
+        item.gate.resolve(mode === "fail" ? "fail" : { seen: item.seen });
+        await page.flush(3);
+      }
+      await page.flush(6);
+    };
+    await page.flush(2);
+    await settleAll("ok");
+    await drawFirst(page);
+    await settleAll("ok");
+    for (let step = 0; step < 12; step++) {
+      const act = actions[Math.floor(rand() * actions.length)];
+      if (act === "go") {
+        const at = addrs[Math.floor(rand() * addrs.length)];
+        const tag = RAW(nextTag++);
+        goTags.push(tag);
+        page.sendAction({ name: `_go.${at}`, context: {}, metadata: { extensions: { org_simplesoftware_jui_press: tag } } });
+      } else if (act === "press") {
+        const tag = RAW(nextTag++);
+        pressTags.push(tag);
+        page.sendAction({ ...makePressAction(tag), sourceComponentId: "btn" });
+      } else if (act === "ok" && pending.length) {
+        if (rand() < 0.3) nextSeen++;
+        pending.shift().gate.resolve({ seen: String(nextSeen) });
+      } else if (act === "fail" && pending.length) {
+        pending.shift().gate.resolve("fail");
+      } else if (act === "offline") {
+        online = false; page.ctx.navigator.onLine = false;
+      } else if (act === "online") {
+        online = true; page.ctx.navigator.onLine = true; page.online();
+      } else if (act === "mark") {
+        markNum++; page.marks.push(markNum); page.every[0].callback();
+      } else if (act === "back") {
+        const tag = RAW(nextTag++);
+        goTags.push(tag);
+        page.sendAction({ name: "_back./nights", context: {}, metadata: { extensions: { org_simplesoftware_jui_press: tag } } });
+      } else if (act === "hide") {
+        page.hide(true);
+      } else if (act === "show") {
+        clock.now += rand() < 0.5 ? 400000 : 1000;
+        page.hide(false);
+      }
+      await page.flush(3);
+    }
+    await settleAll("ok");
+    for (const t of page.timers.filter((one) => !one.cleared && one.delay >= 1000 && one.delay <= 30000)) {
+      t.callback();
+      await page.flush(2);
+      await settleAll("ok");
+    }
+    countAnswers();
+    assert.equal(new Set(sentPresses).size, sentPresses.length, `seed run ${run}: press sent twice`);
+    for (const tag of [...pressTags, ...goTags]) {
+      assert.ok((seenAnswers.get(tag) ?? 0) <= 1, `seed run ${run}: tap ${tag} answered ${seenAnswers.get(tag) ?? 0} times`);
+    }
+    assert.equal(page.ctx.__waitLen?.() ?? 0, 0, `seed run ${run}: press waiting with nothing under way`);
+    assert.equal(pending.length, 0, `seed run ${run}: all requests settled`);
+  }
+}
+
+async function R3_F2_goOvertakenDuringGetPageAnswersTagOnce() {
+  const getGate = deferred();
+  let holdGet = false;
+  const controls = { workers: [], intercept: (msg, w) => {
+    if (holdGet && msg.cmd === "getPage") { getGate.promise.then((res) => w.onmessage?.({ data: { id: msg.id, result: res } })); return true; }
+    return false;
+  } };
+  const { page } = openWithWorker(async (target) => {
+    if (String(target).endsWith("/js/signs.js")) return okResponse(404, "");
+    const at = new URLSearchParams(String(target).slice(6)).get("at");
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/nights"]) });
+  }, { controls, marks: [1] });
+  await page.flush(); await drawFirst(page);
+  page.every.find((one) => one.delay === 10000).callback();
+  await page.flush(3);
+  holdGet = true;
+  page.events.length = 0;
+  page.sendAction({ name: "_go./nights", context: {}, metadata: { extensions: { org_simplesoftware_jui_press: RAW(10) } } });
+  await page.flush(2);
+  page.marks.push(2);
+  page.every.find((one) => one.delay === 10000).callback();
+  await page.flush(3);
+  assert.equal(page.parsedLines().filter((l) => l.juiAnswered?.press === RAW(10)).length, 1, "overtaken go answered immediately");
+  getGate.resolve(null);
+  await page.flush(4);
+  assert.equal(page.parsedLines().filter((l) => l.juiAnswered?.press === RAW(10)).length, 1, "overtaken go answered exactly once");
+}
+
+async function R3_F3_waitingPressChecksSameButtonSeenAndChecks() {
+  const runCase = async ({ newId = "mine_button", toConfirm = false, seen = "1" }) => {
+    const presses = [], gate = deferred();
+    let refreshed = false;
+    const makeArticle = (id, confirmVal, seenVal) => {
+      const head = JSON.stringify({ at: "/knowhow/12", title: "Art", how: "new", surface: "p1", stamp: refreshed ? "2222222222222222" : "1111111111111111", weight: [1, 1, 1, 0], drop: [], me: ME });
+      const btn = {
+        id, component: "Button",
+        "@checks": [{ condition: { "@path": "to_confirm" }, message: "You have read this version." }],
+        action: { event: { name: "_press", context: { tap: { "@path": "tap" }, thing: { "@path": "thing" }, seen: { "@path": "seen" }, named: true } } },
+      };
+      const row = { confirm: confirmVal ? "open" : "read", to_confirm: confirmVal, tap: "knowhow.read", thing: "12", seen: seenVal };
+      const line = JSON.stringify({ version: "1.0", createSurface: { surfaceId: "p1", components: [btn, ...navComponents(["/knowhow/12"])], dataModel: { _: { as_of: "12:00" }, article: { rows: [row] }, answers: [] } } });
+      return okResponse(200, `${head}\n${line}\n`);
+    };
+    const { page } = openWithWorker(async (target) => {
+      const url = String(target);
+      if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+      if (target === "/press") { presses.push(1); return okResponse(200, '{"outcome":"done","words":"Done."}'); }
+      if (refreshed && url.includes("at=/knowhow/12") && !url.includes("ahead=1")) { await gate.promise; return makeArticle(newId, toConfirm, seen); }
+      const at = new URLSearchParams(url.slice(6)).get("at");
+      if (at === "/knowhow/12") return makeArticle("mine_button", true, "1");
+      return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/knowhow/12"]) });
+    }, { marks: [1] });
+    await page.flush(); await drawFirst(page);
+    refreshed = true;
+    page.sendAction({ name: "_go./knowhow/12", context: {} });
+    await page.flush(3);
+    page.events.length = 0;
+    page.sendAction({ name: "_press", sourceComponentId: "mine_button", context: { tap: "knowhow.read", thing: "12", seen: "1", named: true }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(30) } } });
+    await page.flush(2);
+    gate.resolve();
+    await page.flush(6);
+    return { presses: presses.length, notice: page.elements.get("notice-text").textContent, answered: page.parsedLines().filter((l) => l.juiAnswered?.press === RAW(30)).length };
+  };
+  const falseCheck = await runCase({ toConfirm: false });
+  assert.equal(falseCheck.presses, 0, "to_confirm false refuses waiting press");
+  assert.equal(falseCheck.notice, "The page has changed. Tap again.");
+  assert.equal(falseCheck.answered, 1);
+  const diffBtn = await runCase({ newId: "warn_button", toConfirm: true });
+  assert.equal(diffBtn.presses, 0, "different button id refuses waiting press");
+  assert.equal(diffBtn.notice, "The page has changed. Tap again.");
+  const diffSeen = await runCase({ toConfirm: true, seen: "2" });
+  assert.equal(diffSeen.presses, 0, "different seen refuses waiting press");
+  const ok = await runCase({ toConfirm: true, seen: "1" });
+  assert.equal(ok.presses, 1, "same button, same seen, to_confirm true sends waiting press");
+}
+
+async function R3_F4a_noKeepAndNoPrefetchBeforeFirstMark() {
+  const gate = deferred(), calls = [];
+  const w = makeDirectWorker(async (target) => {
+    calls.push(String(target));
+    if (String(target).includes("at=/nights")) await gate.promise;
+    return lookResponse(new URLSearchParams(String(target).slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME });
+  }, () => 1000, { workers: [], noMark: true });
+  const req = w.ask("request", { target: `/look?at=/nights&${LAYOUT}`, parse: true, at: "/nights", layout: LAYOUT });
+  await tick(2);
+  await w.ask("setState", { activeMark: "2" });
+  gate.resolve();
+  await req;
+  assert.equal(await w.ask("getPage", { at: "/nights", layout: LAYOUT }), null, "request started before first mark is not kept");
+
+  calls.length = 0;
+  const w2 = makeDirectWorker(async (target) => {
+    calls.push(String(target));
+    return lookResponse(new URLSearchParams(String(target).slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME });
+  }, () => 1000, { workers: [], noMark: true });
+  await w2.ask("schedulePrefetch", { at: "/", addresses: ["/shifts"], layout: LAYOUT });
+  await tick(4);
+  assert.equal(calls.length, 0, "prefetch does not start before mark is known");
+  await w2.ask("setState", { activeMark: "1" });
+  await tick(4);
+  assert.equal(calls.length, 1, "prefetch begins once mark is known");
+}
+
+async function R3_F4c_backToPageOlderThanFiveMinutesShowsAge() {
+  const clock = { now: 1000000 }, gate = deferred();
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    if (at === "/nights" && !url.includes("ahead=1")) await gate.promise;
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/nights", "/bar"]) });
+  }, { Date: { now: () => clock.now }, nowFn: () => clock.now, marks: [1] });
+  await page.flush(); await drawFirst(page);
+  clock.now += 1500000;
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush(3);
+  assert.equal(page.elements.get("notice-text").textContent, "From 25 minutes ago. Updating.");
+  page.sendAction({ name: "_go./bar", context: {} });
+  await page.flush(3);
+  page.sendAction({ name: "_back./nights", context: {} });
+  await page.flush(3);
+  assert.equal(page.elements.get("notice-text").textContent, "From 25 minutes ago. Updating.");
+  gate.resolve();
+  await page.flush(4);
+  assert.equal(page.elements.get("notice-text").textContent, "");
+}
+
+async function R3_F5_missingOrDifferentMeEmptiesWorkerWholly() {
+  const aheads = [], controls = { workers: [] };
+  let mode = "money";
+  const w = makeDirectWorker(async (target) => {
+    const url = String(target);
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    if (url.includes("ahead=1")) {
+      aheads.push(at);
+      if (mode === "aheadNoMe") return lookResponse(at, "p1", "1111111111111111", "12:00", {});
+      return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME });
+    }
+    if (mode === "secret") return okResponse(403, "");
+    if (mode === "noMeUnknown") {
+      const head = JSON.stringify({ at, title: "Unknown", how: "new", surface: "page" });
+      const line = JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: "page", value: { _: { read_at: "12:01" }, note: "This sign-in is not known here." } } });
+      return okResponse(200, `${head}\n${line}\n`);
+    }
+    if (mode === "noMeOver") return okResponse(200, `${JSON.stringify({ at, title: "Over", how: "over", surface: "p1" })}\n`);
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/money", "/shifts"]) });
+  }, () => 1000, controls);
+  for (const kind of ["noMeUnknown", "noMeOver", "aheadNoMe"]) {
+    controls.workers[0].events.length = 0;
+    mode = "money";
+    await w.ask("request", { target: `/look?at=/money&${LAYOUT}`, parse: true, at: "/money", layout: LAYOUT });
+    mode = "secret";
+    await w.ask("request", { target: `/look?at=/secret&${LAYOUT}`, parse: true, at: "/secret", layout: LAYOUT });
+    await w.ask("schedulePrefetch", { at: "/money", addresses: ["/money", "/shifts"], layout: LAYOUT, mark: "1" });
+    await tick(4);
+    assert.ok(await w.ask("getPage", { at: "/money", layout: LAYOUT }));
+    mode = kind;
+    if (kind === "aheadNoMe") {
+      await w.ask("noteOpened", { at: "/bar" });
+      await w.ask("schedulePrefetch", { at: "/money", addresses: ["/bar"], layout: LAYOUT, mark: "2", force: true });
+      await tick(4);
+      assert.equal(await w.ask("getPage", { at: "/bar", layout: LAYOUT }), null, `${kind}: missing-me page not kept`);
+    } else {
+      const res = await w.ask("request", { target: `/look?at=/posts&${LAYOUT}&was=${"1".repeat(32)}`, at: "/posts", layout: LAYOUT });
+      assert.equal(res.status, 0, `${kind}: missing-me answer never handed on`);
+      assert.equal(res.page, undefined, `${kind}: missing-me omits page`);
+    }
+    assert.deepEqual(controls.workers[0].events.filter((e) => e.event === "person").map((e) => e.me), [null], `${kind}: reports person:null`);
+  }
+}
+
+async function R3_F6_sameAddressNewVersionKeepsFormSurfaceAndRemapsPut() {
+  for (const rename of [false, true]) {
+    const formGate = deferred();
+    let step = 0, loaded = 0;
+    const formSrc = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/form.js"), "utf8");
+    const { page } = openWithWorker(async (target) => {
+      const url = String(target);
+      if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+      if (target === "/press") { await formGate.promise; return okResponse(200, '{"outcome":"faults","words":"Fix.","faults":{"bar":"Bad"}}'); }
+      step++;
+      const surface = rename && step > 1 ? "p2" : "p1";
+      const drop = rename && step > 1 ? ["p1"] : [];
+      const head = JSON.stringify({ at: "/money", title: "Money", how: "new", surface, stamp: `${step}`.padStart(16, "0"), weight: [30, 4864, 35, 0], drop, me: ME });
+      const line = JSON.stringify({ version: "1.0", createSurface: { surfaceId: surface, components: [{ id: "b3__bar", component: "FormItem", error: { "@path": "/b3/form/faults/bar" } }], dataModel: { _: { as_of: "As of 12:00" }, answers: [] } } });
+      return okResponse(200, `${head}\n${line}\n`);
+    }, {
+      marks: [1],
+      location: { pathname: "/money", search: "", origin: "https://club.example.org", reload() {}, assign() {} },
+      loadForm: async () => {
+        globalThis.formDevice = { document: { createElement: () => ({}), body: { append() {} } }, setTimeout };
+        return import(`data:text/javascript,${encodeURIComponent(`const { document, setTimeout } = globalThis.formDevice;\n${formSrc}\n//${++loaded}`)}`);
+      },
+    });
+    await page.flush(); await drawFirst(page);
+    page.every.find((one) => one.delay === 10000).callback();
+    await page.flush(3);
+    page.events.length = 0;
+    page.sendAction({ name: "till.count", surfaceId: "p1", sourceComponentId: "b3__save", context: { bar: 1 } });
+    await page.flush(2);
+    page.marks.push(2);
+    page.every.find((one) => one.delay === 10000).callback();
+    await page.flush(4);
+    const deleted = page.parsedLines().filter((l) => l.deleteSurface).map((l) => l.deleteSurface.surfaceId);
+    assert.deepEqual(deleted, ["p1"], `rename=${rename}: old surface dropped`);
+    formGate.resolve();
+    await page.flush(6);
+    const puts = page.parsedLines().filter((l) => l.updateDataModel?.path === "/b3/form/faults").map((l) => l.updateDataModel.surfaceId);
+    assert.deepEqual(puts, ["p2"], `rename=${rename}: form fault update targets new free surface`);
+  }
+}
+
+async function R3_F7_interruptedPrefetchGoesFirstAndMarkChangeOnlyRefetchesRecent() {
+  const aheads = [], menu = ["/nights", "/shifts", "/bar", "/posts"];
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    if (url.includes("ahead=1")) aheads.push(at);
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(menu) });
+  }, { marks: [1] });
+  await page.flush(); await drawFirst(page);
+  page.every.find((one) => one.delay === 10000).callback();
+  await page.flush(3);
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush(4);
+  page.sendAction({ name: "_go./shifts", context: {} });
+  await page.flush(4);
+  aheads.length = 0;
+  page.marks.push(2);
+  page.every.find((one) => one.delay === 10000).callback();
+  await page.flush(8);
+  assert.deepEqual(aheads, ["/nights"], `mark change refetches only recent pages, got: ${aheads.join(",")}`);
+
+  const calls = [], gate = deferred();
+  const w = makeDirectWorker(async (target, init) => {
+    const at = new URLSearchParams(String(target).slice(6)).get("at");
+    calls.push(at);
+    if (calls.length === 1) { await gate.promise; return okResponse(0, ""); }
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME });
+  });
+  await w.ask("schedulePrefetch", { at: "/", addresses: ["/nights", "/shifts"], layout: LAYOUT, mark: "1" });
+  await tick(3);
+  await w.ask("setState", { userLook: true });
+  gate.resolve();
+  await tick(3);
+  await w.ask("setState", { userLook: false });
+  await tick(3);
+  assert.deepEqual(calls, ["/nights", "/nights"], "interrupted prefetch returns to front of line");
+}
+
+async function R3_F8_aheadFailureOrTimeoutStopsPrefetchUntilRealLookSucceeds() {
+  for (const kind of ["timeout", "503"]) {
+    const clock = makeFakeClockTimers(1000), calls = [];
+    let failAhead = true, failReal = true;
+    const w = makeDirectWorker(async (target, init) => {
+      const url = String(target), at = new URLSearchParams(url.slice(6)).get("at");
+      if (url.includes("ahead=1")) {
+        calls.push(at);
+        if (failAhead && kind === "timeout") {
+          return new Promise((resolve, reject) => init.signal.addEventListener("abort", () => reject(new Error("aborted"))));
+        }
+        if (failAhead && kind === "503") return okResponse(503, "");
+      } else if (failReal) return okResponse(503, "");
+      return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME });
+    }, clock.nowFn, { workers: [], setTimeoutFn: clock.setTimeoutFn, clearTimeoutFn: clock.clearTimeoutFn });
+    await w.ask("schedulePrefetch", { at: "/", addresses: ["/nights", "/shifts"], layout: LAYOUT, mark: "1" });
+    await tick(4);
+    if (kind === "timeout") { clock.advance(25000); await tick(4); }
+    assert.equal(calls.length, 1, `${kind}: stops fetching ahead immediately`);
+    await w.ask("schedulePrefetch", { at: "/", addresses: ["/nights", "/shifts"], layout: LAYOUT, mark: "1" });
+    await tick(4);
+    assert.equal(calls.length, 1, `${kind}: stays stopped without succeeding real look`);
+    await w.ask("request", { target: `/look?at=/bar&${LAYOUT}`, parse: true, at: "/bar", layout: LAYOUT });
+    await w.ask("schedulePrefetch", { at: "/bar", addresses: ["/nights", "/shifts"], layout: LAYOUT, mark: "1" });
+    await tick(4);
+    assert.equal(calls.length, 1, `${kind}: failed real look does not resume fetching ahead`);
+    failAhead = false; failReal = false;
+    await w.ask("request", { target: `/look?at=/bar&${LAYOUT}`, parse: true, at: "/bar", layout: LAYOUT });
+    await w.ask("schedulePrefetch", { at: "/bar", addresses: ["/nights", "/shifts"], layout: LAYOUT, mark: "1" });
+    await tick(4);
+    assert.equal(calls.length, 2, `${kind}: succeeding real look resumes fetching ahead`);
+  }
+}
+
+async function R6_F1_F2_keptRenewalSendsFromHoldsStayAndNew() {
+  const looks = [];
+  let mode = "stay", serial = 1;
+  const renewGate = deferred();
+  let gateStay = false;
+  const { page, jui } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    looks.push(url);
+    const asked = new URLSearchParams(url.slice(6)), at = asked.get("at");
+    const holds = (asked.get("holds") ?? "").split(",").filter(Boolean).map((one) => one.split(".")[0]);
+    if (at === "/nights" && !url.includes("ahead=1") && holds.length && mode === "stay") {
+      if (gateStay) await renewGate.promise;
+      const surface = holds.at(-1);
+      const head = JSON.stringify({ at, title: "Nights", how: "stay", surface, stamp: "1111111111111111", weight: [30, 35, 400, 1000], drop: [], me: ME });
+      const l1 = JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: surface, path: "/_", value: { as_of: "As of 12:05" } } });
+      const l2 = JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: surface, path: "/b1", value: { rows: [{ label: "Fresh" }] } } });
+      return okResponse(200, `${head}\n${l1}\n${l2}\n`);
+    }
+    let free = 1;
+    while (holds.includes(`p${free}`)) free++;
+    const surface = `p${free}`;
+    const stamp = mode === "new" && at === "/nights" && !url.includes("ahead=1") ? "2222222222222222" : "1111111111111111";
+    const drop = mode === "new" && at === "/nights" && !url.includes("ahead=1") ? holds : [];
+    const head = JSON.stringify({ at, title: at, how: "new", surface, stamp, weight: [30, 35, 400, 1000], drop, me: ME });
+    const comps = [...navComponents(["/nights", "/shifts"])];
+    const line = JSON.stringify({
+      version: "1.0",
+      createSurface: { surfaceId: surface, components: comps, dataModel: { _: { as_of: `As of 12:0${serial++}` }, b1: { rows: [{ label: "Old" }] }, answers: [] } },
+    });
+    const dels = drop.map((id) => JSON.stringify({ version: "1.0", deleteSurface: { surfaceId: id } }));
+    return okResponse(200, `${head}\n${line}\n${dels.join("\n")}${dels.length ? "\n" : ""}`);
+  });
+  await page.flush(); await drawFirst(page);
+  looks.length = 0; page.events.length = 0; gateStay = true;
+  page.sendAction({ name: "_go./nights", context: {}, metadata: { extensions: { org_simplesoftware_jui_press: RAW(51) } } });
+  await page.flush(4);
+  assert.ok(page.parsedLines().some((l) => l.createSurface?.surfaceId === "p2"), "kept page drawn first");
+  const realLooks = looks.filter((u) => !u.includes("ahead=1"));
+  assert.equal(realLooks.length, 1, `unexpected looks: ${looks.join(" | ")}`);
+  assert.match(realLooks[0], /&from=\/nights&holds=p2\.1111111111111111\.30\.35\.400\.1000/, "F1: renewal sends from and holds");
+  page.events.length = 0;
+  renewGate.resolve();
+  await page.flush(4);
+  const renewLines = page.parsedLines();
+  assert.equal(renewLines.filter((l) => l.createSurface).length, 0, "F2: same-stamp stay emits no createSurface");
+  assert.equal(renewLines.filter((l) => l.deleteSurface).length, 0, "F2: same-stamp stay emits no deleteSurface");
+  assert.ok(renewLines.some((l) => l.updateDataModel?.path === "/b1" && l.updateDataModel.surfaceId === "p2"), "F2: data fed onto standing surface");
+  assert.deepEqual(jui.faults, [], "F1: no JUI faults on stay renewal");
+
+  mode = "new";
+  page.sendAction({ name: "_go./shifts", context: {} });
+  await page.flush();
+  looks.length = 0; page.events.length = 0;
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush();
+  assert.ok(looks[0].includes("&from=/nights&holds="), "F1: renewal sends from and holds before new stamp");
+  assert.deepEqual(jui.faults, [], "F1: no JUI faults on new-stamp replacement");
+  assert.equal(jui.active.size, 1, "F1: old surface dropped after replacement");
+}
+
+async function R6_F2_waitingPressCheckedOnStayOverOldData() {
+  const runCase = async ({ seen = "1", thing = "12", toConfirm = true, absOk = true }) => {
+    const clock = { now: 1000000 }, presses = [], gate = deferred();
+    let renew = false;
+    const btn = {
+      id: "mine_button", component: "Button",
+      "@checks": [
+        { condition: { "@path": "to_confirm" }, message: "No." },
+        { condition: { "@path": "/flag/ok" }, message: "No." },
+      ],
+      action: { event: { name: "_press", context: { tap: { "@path": "tap" }, thing: { "@path": "thing" }, seen: { "@path": "seen" }, named: true } } },
+    };
+    const makeRow = (s, th, tc) => ({ to_confirm: tc, tap: "knowhow.read", thing: th, seen: s });
+    const { page } = openWithWorker(async (target) => {
+      const url = String(target);
+      if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+      if (target === "/press") { presses.push(1); return okResponse(200, '{"outcome":"done","words":"Done."}'); }
+      const asked = new URLSearchParams(url.slice(6)), at = asked.get("at");
+      const holds = (asked.get("holds") ?? "").split(",").filter(Boolean).map((one) => one.split(".")[0]);
+      if (renew && at === "/knowhow/12" && !url.includes("ahead=1")) {
+        await gate.promise;
+        const surface = holds.at(-1) || "p2";
+        const head = JSON.stringify({ at, title: "Art", how: "stay", surface, stamp: "1111111111111111", weight: [30, 35, 400, 1000], drop: [], me: ME });
+        const l1 = JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: surface, path: "/_", value: { as_of: "As of 12:05" } } });
+        const l2 = JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: surface, path: "/b1", value: { rows: [makeRow(seen, thing, toConfirm)] } } });
+        const l3 = JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: surface, path: "/flag", value: { ok: absOk } } });
+        return okResponse(200, `${head}\n${l1}\n${l2}\n${l3}\n`);
+      }
+      let free = 1;
+      while (holds.includes(`p${free}`)) free++;
+      const surface = `p${free}`;
+      const head = JSON.stringify({ at, title: "Art", how: "new", surface, stamp: "1111111111111111", weight: [30, 35, 400, 1000], drop: holds, me: ME });
+      const dataModel = { _: { as_of: "As of 12:00" }, b1: { rows: [makeRow("1", "12", true)] }, flag: { ok: true }, answers: [] };
+      const line = JSON.stringify({ version: "1.0", createSurface: { surfaceId: surface, components: [btn, ...navComponents(["/knowhow/12"])], dataModel } });
+      const dels = holds.map((id) => JSON.stringify({ version: "1.0", deleteSurface: { surfaceId: id } }));
+      return okResponse(200, `${head}\n${line}\n${dels.join("\n")}${dels.length ? "\n" : ""}`);
+    }, { Date: { now: () => clock.now }, nowFn: () => clock.now, marks: [1] });
+    await page.flush(); await drawFirst(page);
+    renew = true;
+    page.sendAction({ name: "_go./knowhow/12", context: {} });
+    await page.flush(3);
+    page.events.length = 0;
+    page.sendAction({
+      name: "_press", sourceComponentId: "mine_button",
+      context: { tap: "knowhow.read", thing: "12", seen: "1", named: true },
+      metadata: { extensions: { org_simplesoftware_jui_press: RAW(60) } },
+    });
+    await page.flush(2);
+    gate.resolve();
+    await page.flush(6);
+    return { presses: presses.length, notice: page.elements.get("notice-text").textContent };
+  };
+  assert.equal((await runCase({ seen: "2" })).presses, 0, "stay with changed seen refuses press");
+  assert.equal((await runCase({ thing: "13" })).presses, 0, "stay with changed thing refuses press");
+  assert.equal((await runCase({ toConfirm: false })).presses, 0, "stay with relative @check false refuses press");
+  assert.equal((await runCase({ absOk: false })).presses, 0, "stay with absolute @check false refuses press");
+  assert.equal((await runCase({})).presses, 1, "stay with matching data sends press");
+}
+
+async function R6_storeKeepsPageAfterStayAndDropsDeletesAndKeepsFormFlags() {
+  let version = 1;
+  const w = makeDirectWorker(async (target) => {
+    const url = String(target), at = new URLSearchParams(url.slice(6)).get("at");
+    if (at === "/form") {
+      const head = JSON.stringify({ at, title: "F", how: version === 1 ? "new" : "stay", surface: "p1", stamp: "1111111111111111", weight: [10, 10, 100, 100], drop: [], me: ME });
+      if (version === 1) return okResponse(200, `${head}\n${JSON.stringify({ version: "1.0", createSurface: { surfaceId: "p1", components: [{ id: "f", component: "TextField" }], dataModel: { _: { as_of: "12:00" } } } })}\n`);
+      return okResponse(200, `${head}\n${JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: "p1", path: "/_", value: { as_of: "12:01" } } })}\n`);
+    }
+    if (version === 1) {
+      const head = JSON.stringify({ at, title: "N", how: "new", surface: "p1", stamp: "1111111111111111", weight: [10, 10, 100, 100], drop: ["p9"], me: ME });
+      const cs = JSON.stringify({ version: "1.0", createSurface: { surfaceId: "p1", components: [], dataModel: { _: { as_of: "12:00" }, b1: { v: 1 } } } });
+      const dl = JSON.stringify({ version: "1.0", deleteSurface: { surfaceId: "p9" } });
+      return okResponse(200, `${head}\n${cs}\n${dl}\n`);
+    }
+    const head = JSON.stringify({ at, title: "N", how: "stay", surface: "p2", stamp: version === 9 ? "9999999999999999" : "1111111111111111", weight: [10, 10, 100, 100], drop: [], me: ME });
+    const l1 = JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: "p2", path: "/_", value: { as_of: `12:0${version}` } } });
+    const l2 = JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: "p2", path: "/b1", value: { v: version } } });
+    return okResponse(200, `${head}\n${l1}\n${l2}\n`);
+  });
+  await w.ask("request", { target: `/look?at=/nights&${LAYOUT}`, parse: true, at: "/nights", layout: LAYOUT });
+  const k0 = await w.ask("getPage", { at: "/nights", layout: LAYOUT });
+  assert.ok(k0.page.lines.every((l) => !l.includes('"deleteSurface"')), "store strips deleteSurface lines");
+  version = 2;
+  await w.ask("request", { target: `/look?at=/nights&${LAYOUT}`, parse: true, at: "/nights", layout: LAYOUT, held: [{ at: "/nights", surface: "p2", stamp: "1111111111111111", weight: [10, 10, 100, 100] }] });
+  const k1 = await w.ask("getPage", { at: "/nights", layout: LAYOUT });
+  assert.equal(k1.page.lines.length, 3, "stay keeps createSurface + last updateDataModel per path");
+  assert.ok(k1.page.lines[0].includes('"createSurface"'));
+  assert.ok(k1.page.lines[2].includes('"v":2'));
+  version = 3;
+  await w.ask("request", { target: `/look?at=/nights&${LAYOUT}`, parse: true, at: "/nights", layout: LAYOUT, held: [{ at: "/nights", surface: "p2", stamp: "1111111111111111", weight: [10, 10, 100, 100] }] });
+  const k2 = await w.ask("getPage", { at: "/nights", layout: LAYOUT });
+  assert.equal(k2.page.lines.length, 3, "second stay replaces previous updateDataModel lines");
+  assert.ok(k2.page.lines[2].includes('"v":3'));
+  version = 9;
+  await w.ask("request", { target: `/look?at=/nights&${LAYOUT}`, parse: true, at: "/nights", layout: LAYOUT, held: [{ at: "/nights", surface: "p2", stamp: "1111111111111111", weight: [10, 10, 100, 100] }] });
+  assert.equal(await w.ask("getPage", { at: "/nights", layout: LAYOUT }), null, "stay with mismatched stamp drops kept entry");
+
+  version = 1;
+  await w.ask("request", { target: `/look?at=/form&${LAYOUT}`, parse: true, at: "/form", layout: LAYOUT });
+  version = 2;
+  await w.ask("request", { target: `/look?at=/form&${LAYOUT}`, parse: true, at: "/form", layout: LAYOUT, held: [{ at: "/form", surface: "p1", stamp: "1111111111111111", weight: [10, 10, 100, 100] }] });
+  let prefetchedForm = 0;
+  const w2 = makeDirectWorker(async (t) => { prefetchedForm++; return lookResponse("/form", "p1", "1111111111111111", "12:00", { me: ME, components: [{ id: "f", component: "TextField" }] }); });
+  await w2.ask("request", { target: `/look?at=/form&${LAYOUT}`, parse: true, at: "/form", layout: LAYOUT });
+  await w2.ask("request", { target: `/look?at=/form&${LAYOUT}`, parse: true, at: "/form", layout: LAYOUT, held: [{ at: "/form", surface: "p1", stamp: "1111111111111111", weight: [10, 10, 100, 100] }] });
+  prefetchedForm = 0;
+  await w2.ask("schedulePrefetch", { at: "/", addresses: ["/form"], layout: LAYOUT, mark: "1" });
+  await tick(4);
+  assert.equal(prefetchedForm, 0, "stay does not clear formPages flag");
+}
+
+async function R6_F3_heavyKeptPageDropsOldFirstAcrossAllFourLimits() {
+  const cases = [
+    ["components", () => ({ comps: Array.from({ length: 300 }, (_, i) => ({ id: `t${i}`, component: "Text", text: "a" })), model: { _: { as_of: "12:00" } }, weight: [300, 3, 100, 10000] })],
+    ["values", () => ({ comps: [], model: { _: { as_of: "12:00" }, arr: Array.from({ length: 1100 }, () => 1) }, weight: [1, 1103, 100, 100] })],
+    ["bytes", () => ({ comps: [], model: { _: { as_of: "12:00" }, big: "x".repeat(18000) }, weight: [1, 4, 18100, 100] })],
+    ["kept", () => ({ comps: Array.from({ length: 20 }, (_, i) => ({ id: `b${i}`, component: "Button", label: "a".repeat(1700) })), model: { _: { as_of: "12:00" } }, weight: [20, 3, 100, 35000] })],
+  ];
+  for (const [name, build] of cases) {
+    const heavy = build();
+    const { page, jui } = openWithWorker(async (target) => {
+      const url = String(target);
+      if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+      const asked = new URLSearchParams(url.slice(6)), at = asked.get("at");
+      const holds = (asked.get("holds") ?? "").split(",").filter(Boolean).map((one) => one.split(".")[0]);
+      let free = 1;
+      while (holds.includes(`p${free}`)) free++;
+      const surface = `p${free}`;
+      const head = JSON.stringify({ at, title: at, how: "new", surface, stamp: "1111111111111111", weight: heavy.weight, drop: holds, me: ME });
+      const cs = JSON.stringify({ version: "1.0", createSurface: { surfaceId: surface, components: [...heavy.comps, ...navComponents(["/heavy"])], dataModel: heavy.model } });
+      const dels = holds.map((id) => JSON.stringify({ version: "1.0", deleteSurface: { surfaceId: id } }));
+      return okResponse(200, `${head}\n${dels.join("\n")}${dels.length ? "\n" : ""}${cs}\n`);
+    });
+    await page.flush(); await drawFirst(page);
+    page.events.length = 0;
+    page.sendAction({ name: "_go./heavy", context: {} });
+    await page.flush();
+    assert.deepEqual(jui.faults, [], `F3 (${name}): fake JUI accepted heavy kept page`);
+    const lines = page.parsedLines();
+    const delIdx = lines.findIndex((l) => l.deleteSurface?.surfaceId === "p1");
+    const creIdx = lines.findIndex((l) => l.createSurface?.surfaceId === "p2");
+    assert.ok(delIdx >= 0 && creIdx > delIdx, `F3 (${name}): old surface deleted before createSurface`);
+  }
+}
+
+async function R6_F3_weightBoundariesAndParentKeptAndBackThroughStore() {
+  const mk = (at, weight, parent) => {
+    const head = JSON.stringify({ at, title: at, how: "new", surface: "p1", stamp: "1111111111111111", weight, drop: [], me: ME });
+    const comps = parent ? [{ id: "_back", component: "Button", action: { event: { name: `_back.${parent}` } } }] : [];
+    return okResponse(200, `${head}\n${JSON.stringify({ version: "1.0", createSurface: { surfaceId: "p1", components: comps, dataModel: { _: { as_of: "12:00" } } } })}\n`);
+  };
+  const limits = [[512, 0], [2047, 1], [32768, 2], [61440, 3]];
+  const w = makeDirectWorker(async (t) => {
+    const at = new URLSearchParams(String(t).slice(6)).get("at");
+    const idx = Number(at.slice(2, 3));
+    const over = at.endsWith("over");
+    const weight = [0, 0, 0, 0];
+    weight[idx] = over ? 101 : 100;
+    return mk(at, weight, "/parent");
+  });
+  for (const [max, idx] of limits) {
+    const baseWeight = [0, 0, 0, 0];
+    baseWeight[idx] = max - 100;
+    const held = [{ at: "/parent", surface: "p1", stamp: "1111111111111111", weight: baseWeight }];
+    await w.ask("request", { target: `/look?at=/p${idx}fit&${LAYOUT}`, parse: true, at: `/p${idx}fit`, layout: LAYOUT });
+    await w.ask("request", { target: `/look?at=/p${idx}over&${LAYOUT}`, parse: true, at: `/p${idx}over`, layout: LAYOUT });
+    const fit = await w.ask("getPage", { at: `/p${idx}fit`, layout: LAYOUT, held });
+    const over = await w.ask("getPage", { at: `/p${idx}over`, layout: LAYOUT, held });
+    assert.equal(fit.page.dropFirst, false, `limit ${idx} exact fits beside parent`);
+    assert.deepEqual([...fit.page.keep], ["p1"], `limit ${idx} exact keeps parent`);
+    assert.equal(over.page.dropFirst, true, `limit ${idx} + 1 drops old first`);
+    assert.deepEqual([...over.page.keep], [], `limit ${idx} + 1 drops parent`);
+  }
+
+  const looks = [], clock = makeFakeClockTimers(1000), popListeners = new Map();
+  let curLoc = "/posts";
+  const { page, jui } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    looks.push(url);
+    const asked = new URLSearchParams(url.slice(6)), at = asked.get("at"), from = asked.get("from");
+    const holds = (asked.get("holds") ?? "").split(",").filter(Boolean).map((one) => one.split(".")[0]);
+    if (from === at && holds.length && !url.includes("ahead=1")) {
+      const surface = holds.at(-1);
+      const head = JSON.stringify({ at, title: at, how: "stay", surface, stamp: "1111111111111111", weight: [30, 35, 400, 1000], drop: [], me: ME });
+      return okResponse(200, `${head}\n${JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: surface, path: "/_", value: { as_of: "12:01" } } })}\n`);
+    }
+    let free = 1;
+    while (holds.includes(`p${free}`)) free++;
+    const surface = `p${free}`;
+    const parent = at === "/child" ? "/nights" : "";
+    const comps = [...navComponents(["/other", "/nights", "/child", "/posts"]), ...(parent ? [{ id: "_back", component: "Button", action: { event: { name: `_back.${parent}` } } }] : [])];
+    const head = JSON.stringify({ at, title: at, how: "new", surface, stamp: "1111111111111111", weight: [30, 35, 400, 1000], drop: [], me: ME });
+    const line = JSON.stringify({ version: "1.0", createSurface: { surfaceId: surface, components: comps, dataModel: { _: { as_of: "12:00" }, answers: [] } } });
+    return okResponse(200, `${head}\n${line}\n`);
+  }, {
+    nowFn: clock.nowFn, Date: { now: clock.nowFn },
+    controls: { workers: [], setTimeoutFn: clock.setTimeoutFn, clearTimeoutFn: clock.clearTimeoutFn },
+    location: { get pathname() { return curLoc; }, search: "", origin: "https://club.example.org", reload() {}, assign() {} },
+    history: { state: null, replaceState(s, t, u) { curLoc = String(u).replace("https://club.example.org", ""); }, pushState(s, t, u) { curLoc = String(u); }, back() {} },
+    addEventListener(name, fn) { popListeners.set(name, fn); },
+  });
+  await page.flush(); await drawFirst(page);
+  for (let i = 0; i < 4; i++) { clock.advance(400); await page.flush(4); }
+  page.events.length = 0;
+  page.sendAction({ name: "_go./other", context: {} });
+  await page.flush();
+  const linesNonParent = page.parsedLines();
+  const creOther = linesNonParent.findIndex((l) => l.createSurface?.surfaceId === "p2");
+  const delPosts = linesNonParent.findIndex((l) => l.deleteSurface?.surfaceId === "p1");
+  assert.ok(creOther >= 0 && delPosts > creOther, "kept non-parent fits: new lines first, then old dropped");
+  assert.deepEqual([...jui.active.keys()], ["p2"], "no non-parent stays below kept page");
+
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush();
+  page.events.length = 0;
+  page.sendAction({ name: "_go./child", context: {} });
+  await page.flush();
+  assert.equal(jui.active.size, 2, "parent stays below kept child when it fits");
+
+  page.sendAction({ name: "_back./nights", context: {} });
+  await page.flush();
+  assert.equal(jui.active.size, 1, "Back to standing parent pops child");
+
+  page.sendAction({ name: "_go./other", context: {} });
+  await page.flush();
+  looks.length = 0; page.events.length = 0;
+  page.sendAction({ name: "_back./nights", context: {} });
+  await page.flush();
+  assert.ok(page.parsedLines().some((l) => l.createSurface), "Back to dropped page served from store");
+  assert.ok(looks[0].includes("at=/nights") && looks[0].includes("&holds="), "Back from store revalidates with holds");
+
+  looks.length = 0; page.events.length = 0;
+  curLoc = "/posts";
+  popListeners.get("popstate")?.();
+  await page.flush();
+  assert.ok(page.parsedLines().some((l) => l.createSurface), "popstate Back to dropped page served from store");
+  assert.ok(looks[0].includes("at=/posts") && looks[0].includes("&holds="), "popstate Back from store revalidates with holds");
+}
+
+const FIRST_NUM = 1800000000000001;
+const numbered = (answer, n) => ({ ...answer, headers: { get: (k) => (k === "request-number" ? (n ? String(n) : null) : answer.headers.get(k)) } });
+const articleResp = (at, surface, stamp, row, id = "mine_button", extraLines = []) => {
+  const head = JSON.stringify({ at, title: "Art", how: "new", surface, stamp, weight: [1, 1, 1, 0], drop: [], me: ME });
+  const btn = {
+    id, component: "Button",
+    "@checks": [{ condition: { "@path": "to_confirm" }, message: "You have read this version." }],
+    action: { event: { name: "_press", context: { tap: { "@path": "tap" }, thing: { "@path": "thing" }, seen: { "@path": "seen" }, named: true } } },
+  };
+  const create = JSON.stringify({
+    version: "1.0",
+    createSurface: { surfaceId: surface, components: [btn, ...navComponents([at])], dataModel: { _: { as_of: "12:00" }, article: { rows: [row] }, answers: [] } },
+  });
+  return okResponse(200, [head, create, ...extraLines].join("\n") + "\n");
+};
+
+async function R7_F1_aheadPersonSwitchTerminatesAndReloadsOnce() {
+  const presses = [], looks = [], gate = deferred(), storage = makeStorage();
+  storage.setItem(`was.${NUMBER(91)}`, JSON.stringify({ t: 1000, m: ME, p: "/posts", n: "Art", s: "" }));
+  const btn = { id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } } } };
+  const controls = { workers: [] };
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (target === "/press") { presses.push(1); return okResponse(200, '{"outcome":"done"}'); }
+    looks.push(url);
+    if (url.includes("ahead=1")) { await gate.promise; return lookResponse("/nights", "p2", "2222222222222222", "12:01", { me: OTHER }); }
+    return lookResponse("/posts", "p1", "1111111111111111", "12:00", { me: ME, components: [btn, ...navComponents(["/nights"])] });
+  }, { marks: [1], controls, localStorage: storage, Date: { now: () => 1000 }, nowFn: () => 1000 });
+  await page.flush(); await drawFirst(page);
+  page.every.find((one) => one.delay === 10000).callback();
+  await page.flush(3);
+  page.events.length = 0; looks.length = 0;
+  gate.resolve();
+  await page.flush(6);
+  assert.equal(controls.workers[0].terminated, true, "R7_F1: worker terminated");
+  assert.equal(page.events.filter((e) => e === "reload").length, 1, "R7_F1: reloaded once");
+  page.sendAction({ ...makePressAction(RAW(1)), sourceComponentId: "btn" });
+  page.sendAction({ name: "_again", context: {} });
+  await page.flush(4);
+  assert.equal(presses.length, 0, "R7_F1: no press sent after switch");
+  assert.equal(looks.length, 0, "R7_F1: no look sent after switch");
+  assert.equal(page.parsedLines().length, 0, "R7_F1: nothing drawn after switch");
+  assert.equal(page.events.filter((e) => e === "reload").length, 1, "R7_F1: still reloaded once");
+  assert.equal(storage.getItem(`was.${NUMBER(91)}`) !== null, true, "R7_F1: note stays untouched under person A");
+}
+
+async function R7_F2_askPersonSwitchMidLookTerminatesWithoutDrawingA() {
+  const lookGate = deferred(), storage = makeStorage(), numA = NUMBER(55);
+  storage.setItem(`was.${numA}`, JSON.stringify({ t: 1000, m: ME, p: "/posts", n: "Art", s: "" }));
+  let holdBar = false, barCalls = 0;
+  const controls = { workers: [] };
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    if (at === "/bar" && holdBar) {
+      if (++barCalls === 1) { await lookGate.promise; return lookResponse("/bar", "p3", "3333333333333333", "12:02", { me: ME }); }
+      return lookResponse("/bar", "p2", "2222222222222222", "12:01", { me: OTHER });
+    }
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/bar"]) });
+  }, { marks: [1], controls, localStorage: storage, Date: { now: () => 1000 }, nowFn: () => 1000 });
+  await page.flush(); await drawFirst(page);
+  holdBar = true;
+  page.events.length = 0;
+  page.sendAction({ name: "_go./bar", context: {} });
+  await page.flush(2);
+  page.hide(true);
+  page.hide(false);
+  await page.flush(4);
+  lookGate.resolve();
+  await page.flush(6);
+  assert.equal(controls.workers[0].terminated, true, "R7_F2: worker terminated");
+  assert.equal(page.events.filter((e) => e === "reload").length, 1, "R7_F2: reloaded once");
+  assert.equal(page.parsedLines().some((l) => l.createSurface?.surfaceId === "p3"), false, "R7_F2: A page never drawn");
+  assert.equal(controls.workers[0].posted.filter((m) => m.cmd === "clear").length, 0, "R7_F2: no in-place clear");
+}
+
+async function R7_F3_aheadMissingMeReloadsAndSendsNoNotes() {
+  const storage = makeStorage(), numA = NUMBER(99), looks = [], gate = deferred();
+  storage.setItem(`was.${numA}`, JSON.stringify({ t: 1000, m: ME, p: "/posts", n: "Art", s: "" }));
+  const controls = { workers: [] };
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    looks.push(url);
+    if (url.includes("ahead=1")) { await gate.promise; return lookResponse("/nights", "p2", "2222222222222222", "12:01", {}); }
+    return lookResponse("/posts", "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/nights"]) });
+  }, { marks: [1], controls, localStorage: storage, Date: { now: () => 1000 }, nowFn: () => 1000 });
+  await page.flush(); await drawFirst(page);
+  page.events.length = 0; looks.length = 0;
+  gate.resolve();
+  await page.flush(6);
+  page.sendAction({ name: "_again", context: {} });
+  await page.flush(4);
+  assert.equal(controls.workers[0].terminated, true, "R7_F3: worker terminated");
+  assert.equal(page.events.filter((e) => e === "reload").length, 1, "R7_F3: reloaded once");
+  assert.equal(looks.some((u) => u.includes(`was=${numA}`)), false, "R7_F3: A notes never sent");
+  assert.equal(storage.getItem(`was.${numA}`) !== null, true, "R7_F3: note stays under person A");
+}
+
+async function R7_D1_markPressFormAndDirectOtherMeReloadOnce() {
+  for (const kind of ["mark", "press", "form", "directLook", "directNoMe"]) {
+    let switchNow = false;
+    const controls = { workers: [] };
+    const { page } = openWithWorker(async (target) => {
+      const url = String(target);
+      if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+      if (target === "/press") return okResponse(200, JSON.stringify({ outcome: "done", me: OTHER }));
+      if (switchNow && kind === "directLook") return lookResponse("/nights", "p2", "2222222222222222", "12:01", { me: OTHER });
+      if (switchNow && kind === "directNoMe") return lookResponse("/nights", "p2", "2222222222222222", "12:01", {});
+      return lookResponse("/posts", "p1", "1111111111111111", "12:00", { me: ME });
+    }, {
+      controls, marks: [1],
+      loadForm: async () => ({ fill: async (a, tools) => { await tools.request("/press", undefined, 0, JSON.stringify({ tap: a.name })); } }),
+    });
+    await page.flush(); await drawFirst(page);
+    if (kind === "directLook" || kind === "directNoMe") {
+      controls.workers[0].crash();
+      controls.workers[1].crash();
+      controls.workers[2].crash();
+      await page.flush();
+    }
+    page.events.length = 0; switchNow = true;
+    if (kind === "mark") {
+      const origFetch = page.ctx.fetch;
+      page.ctx.fetch = async (t, i) => (t === "/look?mark" ? okResponse(200, JSON.stringify({ mark: 2, me: OTHER })) : origFetch(t, i));
+      page.every.find((one) => one.delay === 10000).callback();
+    } else if (kind === "press") {
+      page.sendAction(makePressAction(RAW(1)));
+    } else if (kind === "form") {
+      page.sendAction({ name: "till.count", surfaceId: "p1", sourceComponentId: "b3__save", context: {} });
+    } else {
+      page.sendAction({ name: "_go./nights", context: {} });
+    }
+    await page.flush(6);
+    assert.equal(page.events.filter((e) => e === "reload").length, 1, `R7_D1 (${kind}): reloaded once`);
+    if (kind !== "directLook" && kind !== "directNoMe") assert.equal(controls.workers[0].terminated, true, `R7_D1 (${kind}): worker terminated`);
+    assert.equal(page.parsedLines().filter((l) => l.createSurface).length, 0, `R7_D1 (${kind}): nothing drawn`);
+  }
+}
+
+async function R7_F4_workerReportsPersonAndNeverHandsOnWrongPage() {
+  const controls = { workers: [] };
+  const w = makeDirectWorker(async (target) => {
+    const at = new URLSearchParams(String(target).slice(6)).get("at");
+    if (at === "/switch") return lookResponse("/switch", "p2", "2222222222222222", "12:01", { me: OTHER });
+    if (at === "/bar") return lookResponse("/bar", "p2", "2222222222222222", "12:01", { me: OTHER });
+    if (at === "/missing") return lookResponse("/missing", "p2", "2222222222222222", "12:01", {});
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME });
+  }, () => 1000, controls);
+  await w.ask("request", { target: `/look?at=/posts&${LAYOUT}`, parse: true, at: "/posts", layout: LAYOUT });
+  const sw = await w.ask("request", { target: `/look?at=/switch&${LAYOUT}`, parse: true, at: "/switch", layout: LAYOUT });
+  assert.equal(sw.page, undefined, "R7_F4: wrong-person response never handed on as a page");
+  assert.equal(sw.status, 0, "R7_F4: wrong-person response returns empty status");
+  assert.equal(await w.ask("getPage", { at: "/switch", layout: LAYOUT }), null, "R7_F4: wrong-person page not cached");
+  const miss = await w.ask("request", { target: `/look?at=/missing&${LAYOUT}`, parse: true, at: "/missing", layout: LAYOUT });
+  assert.equal(miss.page, undefined, "R7_F4: missing-me response never handed on as a page");
+  assert.equal(miss.status, 0, "R7_F4: missing-me response returns empty status");
+  assert.deepEqual(controls.workers[0].events.map((e) => `${e.event}:${e.me}`), [`person:${OTHER}`, "person:null"]);
+}
+
+async function R7_F5_checksRequireTrueAndUpdatesAndSourceId() {
+  const run = async (renewResponse, source = "mine_button") => {
+    const presses = [], felts = [], gate = deferred();
+    let refreshed = false, seq = FIRST_NUM;
+    const { page } = openWithWorker(async (target, init) => {
+      const url = String(target);
+      if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+      if (init?.headers?.Felt) felts.push(init.headers.Felt);
+      if (target === "/press") { presses.push(1); return okResponse(200, '{"outcome":"done"}'); }
+      const asked = new URLSearchParams(url.slice(6)), at = asked.get("at");
+      const holds = (asked.get("holds") ?? "").split(",").filter(Boolean).map((one) => one.split(".")[0]);
+      if (refreshed && at === "/knowhow/12" && !url.includes("ahead=1")) { await gate.promise; return numbered(renewResponse(holds.at(-1) || "p1"), seq++); }
+      if (at === "/knowhow/12") return numbered(articleResp(at, "p1", "1111111111111111", { to_confirm: true, tap: "knowhow.read", thing: "12", seen: "1" }), seq++);
+      return numbered(lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/knowhow/12"]) }), seq++);
+    }, { marks: [1], performance: { timeOrigin: ORIGIN, now: () => 1000 } });
+    await page.flush(); await drawFirst(page);
+    page.send({ type: "felt", input: 1, down: 1, up: 1, reacted: 1, drawn: 1 });
+    refreshed = true;
+    page.sendAction({ name: "_go./knowhow/12", context: {} });
+    await page.flush(3);
+    page.sendAction({
+      name: "_press", sourceComponentId: source,
+      context: { tap: "knowhow.read", thing: "12", seen: "1", named: true },
+      metadata: { extensions: { org_simplesoftware_jui_press: RAW(30) } },
+    });
+    await page.flush(2);
+    const noticeBefore = page.elements.get("notice-text").textContent;
+    gate.resolve();
+    await page.flush(6);
+    page.sendAction({ name: "_again", context: {} });
+    await page.flush(4);
+    return { presses: presses.length, noticeBefore, notice: page.elements.get("notice-text").textContent, felts };
+  };
+  const nullCheck = await run(() => articleResp("/knowhow/12", "p1", "2222222222222222", { to_confirm: null, tap: "knowhow.read", thing: "12", seen: "1" }));
+  assert.equal(nullCheck.presses, 0, "R7_F5: null @check refuses");
+  const missingCheck = await run(() => articleResp("/knowhow/12", "p1", "2222222222222222", { tap: "knowhow.read", thing: "12", seen: "1" }));
+  assert.equal(missingCheck.presses, 0, "R7_F5: missing @check refuses");
+  const numCheck = await run(() => articleResp("/knowhow/12", "p1", "2222222222222222", { to_confirm: 1, tap: "knowhow.read", thing: "12", seen: "1" }));
+  assert.equal(numCheck.presses, 0, "R7_F5: non-boolean @check refuses");
+  const updatedModel = await run(() => articleResp("/knowhow/12", "p1", "2222222222222222", { to_confirm: true, tap: "knowhow.read", thing: "12", seen: "1" }, "mine_button", [
+    JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: "p1", path: "/article/rows", value: [{ to_confirm: false, tap: "knowhow.read", thing: "12", seen: "2" }] } }),
+  ]));
+  assert.equal(updatedModel.presses, 0, "R7_F5: updateDataModel refuses");
+  const updatedComp = await run(() => articleResp("/knowhow/12", "p1", "2222222222222222", { to_confirm: true, tap: "knowhow.read", thing: "12", seen: "1" }, "mine_button", [
+    JSON.stringify({ version: "1.0", updateComponents: { surfaceId: "p1", components: [{ id: "mine_button", component: "Button", "@checks": [{ condition: false }], action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "12", seen: "2" } } } }] } }),
+  ]));
+  assert.equal(updatedComp.presses, 0, "R7_F5: updateComponents refuses");
+  const stayComp = await run((surface) => okResponse(200, [
+    JSON.stringify({ at: "/knowhow/12", title: "Art", how: "stay", surface, stamp: "1111111111111111", weight: [1, 1, 1, 0], drop: [], me: ME }),
+    JSON.stringify({ version: "1.0", updateComponents: { surfaceId: surface, components: [{ id: "mine_button", component: "Button", "@checks": [{ condition: false }], action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "12", seen: "1" } } } }] } }),
+  ].join("\n") + "\n"));
+  assert.equal(stayComp.presses, 0, "R7_F5: stay updateComponents refuses");
+  const emptySource = await run(() => articleResp("/knowhow/12", "p1", "2222222222222222", { to_confirm: true, tap: "knowhow.read", thing: "12", seen: "1" }), "");
+  assert.equal(emptySource.presses, 0, "R7_F5: empty sourceComponentId refuses");
+  assert.equal(emptySource.noticeBefore, "The page has changed. Tap again.", "R7_F5: empty sourceComponentId refuses immediately");
+}
+
+async function R7_F6_watchdogFailsRequestAtLimitPlus5sDespitePing() {
+  const clock = makeFakeClockTimers(1000);
+  let requestCalls = 0, pings = 0;
+  const controls = { workers: [], setTimeoutFn: clock.setTimeoutFn, clearTimeoutFn: clock.clearTimeoutFn, intercept: (msg, w) => {
+    if (msg.cmd === "request") { requestCalls++; return true; }
+    if (msg.cmd === "ping") { pings++; queueMicrotask(() => w.onmessage?.({ data: { id: msg.id, result: true } })); return true; }
+    return false;
+  } };
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    return lookResponse("/posts", "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/nights"]) });
+  }, { marks: [1], controls, setTimeout: clock.setTimeoutFn, clearTimeout: clock.clearTimeoutFn, nowFn: clock.nowFn, Date: { now: clock.nowFn } });
+  await page.flush(); await drawFirst(page);
+  page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush(3);
+  clock.advance(23000);
+  await page.flush(3);
+  clock.advance(2000);
+  await page.flush(6);
+  assert.equal(controls.workers[0].terminated, true, "R7_F6: worker terminated at READ_MS + 5s despite ping");
+  assert.ok(controls.workers.length >= 2, "R7_F6: worker replaced");
+  const beforeAgain = requestCalls;
+  page.sendAction({ name: "_again", context: {} });
+  await page.flush(3);
+  assert.ok(requestCalls > beforeAgain, "R7_F6: new request reaches replacement worker");
+  assert.notEqual(page.elements.get("notice-text").textContent, "Still reading", "R7_F6: Still reading cleared");
+  assert.ok(pings <= 1);
+}
+
+async function R7_F7_ageBannerFollowsTopPageAndBack() {
+  const clock = { now: 1000000 };
+  let hold = false;
+  const { page: p2 } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    if (hold && at === "/posts" && !url.includes("ahead=1")) return new Promise(() => {});
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/bar"]) });
+  }, { Date: { now: () => clock.now }, nowFn: () => clock.now, marks: [1] });
+  await p2.flush(); await drawFirst(p2);
+  p2.sendAction({ name: "_go./bar", context: {} });
+  await p2.flush(4);
+  clock.now += 600000;
+  hold = true;
+  p2.sendAction({ name: "_back./posts", context: {} });
+  await p2.flush(3);
+  assert.equal(p2.elements.get("notice-text").textContent, "From 10 minutes ago. Updating.", "R7_F7: back to 10m-old page keeps banner after look/settled");
+
+  const clock3 = { now: 1000000 };
+  let hold3 = false;
+  const { page: p3 } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    if (hold3 && !url.includes("ahead=1")) return new Promise(() => {});
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/shifts", "/nights", "/posts"]) });
+  }, { Date: { now: () => clock3.now }, nowFn: () => clock3.now, marks: [1] });
+  await p3.flush(); await drawFirst(p3);
+  p3.sendAction({ name: "_go./shifts", context: {} });
+  await p3.flush(4);
+  clock3.now += 1500000;
+  p3.sendAction({ name: "_go./nights", context: {} });
+  await p3.flush(4);
+  p3.sendAction({ name: "_go./bar", context: {} });
+  await p3.flush(4);
+  hold3 = true;
+  p3.sendAction({ name: "_go./shifts", context: {} });
+  await p3.flush(3);
+  assert.match(p3.elements.get("notice-text").textContent, /From 25 minutes ago\. Updating\./);
+  p3.sendAction({ name: "_go./nights", context: {} });
+  await p3.flush(3);
+  assert.equal(p3.elements.get("notice-text").textContent, "", "R7_F7: fresh kept page clears stale banner");
+}
+
+async function R7_F8_droppedAndRefusedWaitingTapsReportLeftOrFailed() {
+  const felts = [], presses = [];
+  let seq = FIRST_NUM, holdGet = false, refreshed = false;
+  const getGate = deferred(), renewGate = deferred();
+  const controls = { workers: [], intercept: (msg, w) => {
+    if (holdGet && msg.cmd === "getPage") { getGate.promise.then((r) => w.onmessage?.({ data: { id: msg.id, result: r } })); return true; }
+    return false;
+  } };
+  const { page } = openWithWorker(async (target, init) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (init?.headers?.Felt) felts.push(init.headers.Felt);
+    if (target === "/press") { presses.push(1); return okResponse(200, '{"outcome":"done"}'); }
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    if (refreshed && at === "/knowhow/12" && !url.includes("ahead=1")) { await renewGate.promise; return numbered(articleResp(at, "p1", "2222222222222222", { to_confirm: false, tap: "knowhow.read", thing: "12", seen: "1" }), seq++); }
+    if (at === "/knowhow/12") return numbered(articleResp(at, "p1", "1111111111111111", { to_confirm: true, tap: "knowhow.read", thing: "12", seen: "1" }), seq++);
+    return numbered(lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/nights", "/knowhow/12"]) }), seq++);
+  }, { controls, marks: [1], performance: { timeOrigin: ORIGIN, now: () => 1000 } });
+  await page.flush(); await drawFirst(page);
+  page.send({ type: "felt", input: 1, down: 1, up: 1, reacted: 1, drawn: 1 });
+  page.sendAction({ name: "_go./knowhow/12", context: {} });
+  await page.flush(3);
+  holdGet = true;
+  page.sendAction({ name: "_go./nights", context: {}, metadata: { extensions: { org_simplesoftware_jui_press: RAW(10) } } });
+  await page.flush(2);
+  page.marks.push(2);
+  page.every.find((one) => one.delay === 10000).callback();
+  await page.flush(3);
+  page.send({ type: "felt", input: 10, down: ORIGIN + 920, up: ORIGIN + 995, reacted: ORIGIN + 936, drawn: ORIGIN + 1030 });
+  getGate.resolve(null);
+  await page.flush(3);
+  holdGet = false;
+  refreshed = true;
+  page.sendAction({ name: "_go./knowhow/12", context: {} });
+  await page.flush(3);
+  page.sendAction({ name: "_press", sourceComponentId: "mine_button", context: { tap: "knowhow.read", thing: "12", seen: "1", named: true }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(30) } } });
+  await page.flush(2);
+  renewGate.resolve();
+  await page.flush(4);
+  page.send({ type: "felt", input: 30, down: ORIGIN + 920, up: ORIGIN + 995, reacted: ORIGIN + 936, drawn: ORIGIN + 1030 });
+  page.sendAction({ name: "_again", context: {} });
+  await page.flush(4);
+  const all = felts.join(",");
+  assert.equal(presses.length, 0, "R7_F8: waiting press refused");
+  assert.match(all, /\.3\.2\.0/, "R7_F8: dropped go reported as left (3)");
+  assert.match(all, /\.2\.1\.0/, "R7_F8: refused waiting press reported as failed (2)");
+
+  const felts2 = [], renewGate2 = deferred();
+  let seq2 = FIRST_NUM, refreshed2 = false;
+  const { page: p2 } = openWithWorker(async (target, init) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (init?.headers?.Felt) felts2.push(init.headers.Felt);
+    const at = new URLSearchParams(url.slice(6)).get("at");
+    if (refreshed2 && at === "/knowhow/12" && !url.includes("ahead=1")) { await renewGate2.promise; return okResponse(503, ""); }
+    if (at === "/knowhow/12") return numbered(articleResp(at, "p1", "1111111111111111", { to_confirm: true, tap: "knowhow.read", thing: "12", seen: "1" }), seq2++);
+    return numbered(lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/knowhow/12"]) }), seq2++);
+  }, { marks: [1], performance: { timeOrigin: ORIGIN, now: () => 1000 } });
+  await p2.flush(); await drawFirst(p2);
+  p2.send({ type: "felt", input: 1, down: 1, up: 1, reacted: 1, drawn: 1 });
+  refreshed2 = true;
+  p2.sendAction({ name: "_go./knowhow/12", context: {} });
+  await p2.flush(3);
+  p2.sendAction({ name: "_press", sourceComponentId: "mine_button", context: { tap: "knowhow.read", thing: "12", seen: "1", named: true }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(31) } } });
+  await p2.flush(2);
+  renewGate2.resolve();
+  await p2.flush(4);
+  p2.send({ type: "felt", input: 31, down: ORIGIN + 920, up: ORIGIN + 995, reacted: ORIGIN + 936, drawn: ORIGIN + 1030 });
+  refreshed2 = false;
+  p2.sendAction({ name: "_again", context: {} });
+  await p2.flush(4);
+  assert.match(felts2.join(","), /\.2\.1\.0/, "R7_F8: failed renewal waiting press reported as failed (2)");
+}
+
+async function R7_F9_workerDeathMidRequestDoesNotResendFelt() {
+  const felts = [];
+  let seq = FIRST_NUM, crashOnce = true;
+  const { page, controls } = openWithWorker(async (target, init) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (init?.headers?.Felt) {
+      felts.push(init.headers.Felt);
+      if (crashOnce) { crashOnce = false; controls.workers[0].crash(); return new Promise(() => {}); }
+    }
+    return numbered(freeLook(url, { components: navComponents(["/nights"]) }), seq++);
+  }, { marks: [1], performance: { timeOrigin: ORIGIN, now: () => 1000 } });
+  await page.flush(); await drawFirst(page);
+  page.send({ type: "felt", input: 1, down: 1, up: 1, reacted: 1, drawn: 1 });
+  page.sendAction({ name: "_go./nights", context: {}, metadata: { extensions: { org_simplesoftware_jui_press: RAW(5) } } });
+  await page.flush(4);
+  page.send({ type: "felt", input: 5, down: ORIGIN + 920, up: ORIGIN + 995, reacted: ORIGIN + 936, drawn: ORIGIN + 1030 });
+  page.sendAction({ name: "_again", context: {} });
+  await page.flush(6);
+  assert.equal(felts.length, 1, "R7_F9: retried request after worker death does not resend Felt");
+}
+
+async function R7_F11_terminatedWorkerEventsIgnored() {
+  const { page, controls } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    return lookResponse("/posts", "p1", "1111111111111111", "12:00", { me: ME });
+  }, { marks: [1] });
+  await page.flush(); await drawFirst(page);
+  const w1 = controls.workers[0];
+  w1.onmessageerror?.(new Event("messageerror"));
+  const w2 = controls.workers[1];
+  w1.onerror?.(new Error("late error from w1"));
+  w1.onmessageerror?.(new Event("messageerror"));
+  w1.onmessage?.({ data: { event: "unauthorized" } });
+  w1.onmessage?.({ data: { event: "person", me: OTHER } });
+  assert.equal(controls.workers.length, 2, "R7_F11: no extra worker spawned");
+  assert.equal(w2.terminated, false, "R7_F11: replacement worker alive");
+  assert.equal(page.elements.get("notice-text").textContent, "", "R7_F11: late event ignored");
+}
+
+const checks = [
+  R7_F1_aheadPersonSwitchTerminatesAndReloadsOnce,
+  R7_F2_askPersonSwitchMidLookTerminatesWithoutDrawingA,
+  R7_F3_aheadMissingMeReloadsAndSendsNoNotes,
+  R7_D1_markPressFormAndDirectOtherMeReloadOnce,
+  R7_F4_workerReportsPersonAndNeverHandsOnWrongPage,
+  R7_F5_checksRequireTrueAndUpdatesAndSourceId,
+  R7_F6_watchdogFailsRequestAtLimitPlus5sDespitePing,
+  R7_F7_ageBannerFollowsTopPageAndBack,
+  R7_F8_droppedAndRefusedWaitingTapsReportLeftOrFailed,
+  R7_F9_workerDeathMidRequestDoesNotResendFelt,
+  R7_F11_terminatedWorkerEventsIgnored,
+  R6_F1_F2_keptRenewalSendsFromHoldsStayAndNew,
+  R6_F2_waitingPressCheckedOnStayOverOldData,
+  R6_storeKeepsPageAfterStayAndDropsDeletesAndKeepsFormFlags,
+  R6_F3_heavyKeptPageDropsOldFirstAcrossAllFourLimits,
+  R6_F3_weightBoundariesAndParentKeptAndBackThroughStore,
+  workerStartsAfterFirstPictureAndReceiptStaysMain,
+  aKeptPageTapMakesNoRequestBeforeThePicture,
+  inPlaceRefreshDoesNotJumpOrRecreate,
+  staleBannerShowsMinutesClearsAndChecksPress,
+  pagesOlderThanThirtyMinutesAreNotDrawnFromCache,
+  lruEvictsAtTwelvePagesAndOneMegabyte,
+  pressesStayInOrderDirectlyFromPage,
+  workerDeathMidPressDoesNotAffectDirectPress,
+  withoutWorkerWorksAsLaneBaseNoCacheOrPrefetch,
+  F1a_revokedPageDroppedAfterNoPageAnd403And404AndEnded,
+  F1b_401NotRepopulatedByInflightPrefetch,
+  F1c_missingMeNeverKeptAndClearsKnown,
+  F1d_inflightPrefetchFromADoesNotWipeB,
+  F1e_goDuring401DoesNotDrawCachedPage,
+  F2b_ownPressAndFormInvalidateOtherKeptPages,
+  F2c_howOverDropsOldKeptPage,
+  F2d_emojiProbeSettlesBeforePrefetchAndCachesSentLayout,
+  F3a_F3f_F3g_surfaceCollisionsAndTargetHolds,
+  F3b_staleGetPageDoesNotHijackNewerNav,
+  F3c_F3d_watchdogRestartsAndThreeDeathsMatchLaneBase,
+  F3e_inflightPrefetchAbortedOnUserLook,
+  F4_prefetchSpacingRecentMarksAndRateBudget,
+  prefetchStopsOn400AheadOr429,
+  F5_getPageAndParsedRequestOmitText,
+  laterJsLateAnswersAsTodayThenActivates,
+  laterJsNeverOrBrokenAnswersEveryTapAsToday,
+  tapInFlightWhenLaterJsArrives,
+  R2_F1_revokedPageNotRecachedAndUnblocksOnOpen,
+  R2_F2_formPagesNeverKeptAndPersonSwitchRefusesPress,
+  R2_F3_ownPressFormAndTryEndEmptyWholeStore,
+  R2_F4_markChangeShowsOldMarkPageWithAgeAndRenews,
+  R2_F6_watchdogWaitsTimeoutPlusSlackAndPings,
+  R2_F7a_waitingPressReleasedWithNoticeOnEveryExit,
+  R2_F7c_workerDeathMidRevalidateStillChecksNewPage,
+  R2_F8_stayDiffPreservesFormLinesAndCapturesHere,
+  R2_F9_secondProbeEmojiDoesNotPrefetchEarly,
+  R2_F10_abortedLookChangesNothing,
+  R2_F12_workerOnlyGetsPagesAndViewer429StopsAhead,
+  R3_F1_failedRenewalReleasesWaitingPressWithOneNoticeAndRetryStartsRenewal,
+  R3_F1_twoHundredRandomOrdersKeepEveryInvariant,
+  R3_F2_goOvertakenDuringGetPageAnswersTagOnce,
+  R3_F3_waitingPressChecksSameButtonSeenAndChecks,
+  R3_F4a_noKeepAndNoPrefetchBeforeFirstMark,
+  R3_F4c_backToPageOlderThanFiveMinutesShowsAge,
+  R3_F5_missingOrDifferentMeEmptiesWorkerWholly,
+  R3_F6_sameAddressNewVersionKeepsFormSurfaceAndRemapsPut,
+  R3_F7_interruptedPrefetchGoesFirstAndMarkChangeOnlyRefetchesRecent,
+  R3_F8_aheadFailureOrTimeoutStopsPrefetchUntilRealLookSucceeds,
+];
+
+for (const check of checks) {
+  activeJuis = [];
+  await check();
+  for (const jui of activeJuis) assert.deepEqual(jui.faults, [], `${check.name}: fake JUI faults`);
+}
+console.log(`club_js_pages_test: all ${checks.length} checks passed`);

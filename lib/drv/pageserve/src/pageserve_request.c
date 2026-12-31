@@ -52,11 +52,12 @@ __attribute__((noinline)) static uint16_t pageserve_look_status(pageserve *drive
     if (!mark && !pageserve_look_query(slot, target)) return PAGESERVE_BAD_REQUEST;
     if (pageserve_viewing(slot)) {
         slot->target.trouble_count = 0;
-        return 0;
+        return slot->target.ahead ? PAGESERVE_TOO_MANY : 0;
     }
     slot->person = asks->person(asks->context, (core_str_t){.ptr = slot->email, .len = slot->email_len});
     if (mark && slot->person.standing != PAGESERVE_KNOWN) return PAGESERVE_FORBIDDEN;
-    return pageserve_rate_take(driver, slot->person.number, mark ? PAGESERVE_KIND_RECEIPT : PAGESERVE_KIND_LOOK) ? 0 : PAGESERVE_TOO_MANY;
+    if (mark) return pageserve_rate_take(driver, slot->person.number, PAGESERVE_KIND_RECEIPT) ? 0 : PAGESERVE_TOO_MANY;
+    return pageserve_rate_take_look(driver, slot->person.number, slot->target.ahead) ? 0 : PAGESERVE_TOO_MANY;
 }
 
 static uint16_t pageserve_route_status(const pageserve_slot *slot, const webhead_fields *fields, const pageserve_place *place) {
@@ -80,7 +81,7 @@ static uint16_t pageserve_page_status(pageserve *driver, pageserve_slot *slot, c
     uint16_t status;
     if (!mark && route != PAGESERVE_ROUTE_LOOK) return 0;
     status = pageserve_look_status(driver, slot, fields->target, mark);
-    if (status == 0 && !pageserve_viewing(slot) && route != PAGESERVE_ROUTE_MARK) pageserve_felt_keep(driver, slot, fields);
+    if (status == 0 && !pageserve_viewing(slot) && route != PAGESERVE_ROUTE_MARK && !slot->target.ahead) pageserve_felt_keep(driver, slot, fields);
     return status;
 }
 
@@ -95,7 +96,7 @@ static uint16_t pageserve_head_after_signin(pageserve *driver, pageserve_slot *s
     status = pageserve_route_status(slot, fields, &out->place);
     if (status == 0) status = pageserve_page_status(driver, slot, fields, out->place.route);
     if (pageserve_viewing(slot)) return pageserve_viewer_status(driver, slot, out->place.route, status);
-    if (status != 0 && out->place.route == PAGESERVE_ROUTE_LOOK) pageserve_tally_refused(driver, status);
+    if (status != 0 && out->place.route == PAGESERVE_ROUTE_LOOK && !slot->target.ahead) pageserve_tally_refused(driver, status);
     return status;
 }
 
