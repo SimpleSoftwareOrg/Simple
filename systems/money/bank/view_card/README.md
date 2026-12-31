@@ -12,7 +12,7 @@ client gets, as one `call.reply` of rows (`lib/view/rows`), with every text of `
 | emits | `call.reply` (`BANK_CALL_REPLY`), exactly one per answer, `conn` the answer's `call.ticket.conn` |
 | reads | `money.bank` (the Viva nights and payments), `money.sales_shared` (the receipts), `bank.wallet` (balances, beneficiaries, transactions), in that order |
 | state, selector | none; the module is pure |
-| scratch | `view_card_scratch`, 23,072 bytes: the match of one night (`cardpay_match`, 20,592) and the pointer lists of a range (62 nights of each side), of the beneficiaries (128), the balances (8) and the transactions (50) |
+| scratch | `view_card_scratch`, 80,432 bytes: the match of one night (`cardpay_match`, 20,600), the amount groups (`view_card_groups`, 57,352) and the pointer lists of a range (62 nights of each side), of the beneficiaries (128), the balances (8) and the transactions (50) |
 | uses | `cardpay_match_night` (T645a, the same subsystem) and the selectors of `money_bank`, `money_sales_shared` and `wallet` |
 
 The tool is `call.ticket.tool`: 0 `get_card_income`, 1 `get_wallet` (`VIEW_CARD_TOOL_*`, equal to `BANK_ASK_TOOL_*`). The head time of the
@@ -24,7 +24,7 @@ resolved nights and days.
 
 | Outcome | Text | `is_error` |
 |---|---|---|
-| `READ`, tool 0, `night` set | one night: `Night <date> (<weekday>): ...` with the state line (not started, final on both sides, or not final with the two marks), the Viva figures, the receipts, the difference, the matching line, then the Viva payments without a receipt (as many as fit the budget, each with its suggestion), the receipts without a payment and the suggested lines; a night with no record on either side `Night <date> (<weekday>): no card payments on either side.` or `: not started.` | 0 |
+| `READ`, tool 0, `night` set | one night: `Night <date> (<weekday>): ...` with the state line (not started, final on both sides, or not final with the two marks), the Viva figures, the receipts, the difference, the matching line (`within 10 minutes`, `within an hour`, `later in the night`), then the Viva payments without a receipt (as many as fit the budget), the receipts without a payment and the suggested lines grouped by amount (largest sum first, up to 8 local times); a night with no record on either side `Night <date> (<weekday>): no card payments on either side.` or `: not started.` | 0 |
 | `READ`, tool 0, no `night` | `Card income <from> to <to>: <n> night(s) with card money, Viva <v> EUR, receipts <r> EUR, difference: ...` and one line per night with a record, newest first (final or not, Viva figure and count, receipts, tips, which side is more); with no night `No card income from <from> to <to>.` | 0 |
 | `READ`, tool 1 | `Viva wallet: <n> wallet(s), <m> saved beneficiary(ies).`, one line per wallet, the saved beneficiaries (archived ones only with `include_archived`, gone ones never; `<k> more saved beneficiaries not shown.` when the budget ends the list), the wallet transactions newest first (`Wallet transactions <from> to <to>: <n>.` with every one of the range counted, the newest 50 listed, then `<k> more transactions not shown.`; without a `from` the first day is that of the oldest one counted) or `Wallet transactions: not available yet (...)`; a book with no wallet and no beneficiary `Viva wallet: not read from Viva yet; see get_sync_status.` | 0 |
 | `BAD_ARGUMENTS`, `BROKEN` with a tail | the tail and a line feed (the ask's texts carry none) | 1 |
@@ -78,10 +78,12 @@ arithmetic cannot wrap (`view_card_budget_after`).
 
 | File | Content |
 |---|---|
-| `view_card.h` | shapes, keys, limits, `view_card_scratch`, the descriptor |
+| `view_card.h`, `view_card_sheet.h` | shapes, keys, limits, `view_card_scratch`, the descriptor; the night sheet table (`view_card_sheet_night_table`) and collector (`view_card_sheet_night_collect`) |
 | `src/view_card_on.c` | the handler, the plan (which text, error or not), the checks of the answer |
 | `src/view_card_put.c`, `src/view_card_ids.c`, `src/view_card_figures.c` | dates, weekdays, local times, money, counts, the cut line; the UUID and account texts; the saturating arithmetic, the difference sentence |
-| `src/view_card_night.c`, `src/view_card_list.c`, `src/view_card_unmatched.c` | one night; the list of nights; the unmatched payments and receipts |
+| `src/view_card_night.c`, `src/view_card_list.c`, `src/view_card_unmatched.c` | one night; the list of nights; the unmatched payments, receipts and grouped suggestions |
+| `src/view_card_groups.c`, `src/view_card_sheet.c`, `src/view_card_sheet_table.c`, `src/view_card_sheet_part.h` | amount grouping (shared by the text answer and the sheet); the page table of class money (one night row with `missing` and `extra` lists of up to 12 groups, no terminal or payment ids) |
+| `tests/view_card_sheet_kit.c`, `.h`, `tests/view_card_sheet_test.c`, `tests/view_card_sheet_fuzz.c` | the kit, tests and fuzz target for `view_card_sheet_night_table` |
 | `src/view_card_wallet.c`, `src/view_card_wallet_txn.c` | the wallet; its transactions |
 | `src/view_card_text.c` | the argument error, the internal failure, the broken text |
 | `src/view_card_glue.h`, `.c` | the glue of `runtime.md` 5.2 |

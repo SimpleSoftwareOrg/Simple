@@ -7,8 +7,8 @@
 enum { SPAN_OF_KINDS, SPAN_OF_REFS, SPAN_OF_INSTANCES, TABLE_SPANS };
 
 typedef struct evplan_span {
-    uintptr_t start;
-    uintptr_t end;
+    const unsigned char *start;
+    size_t bytes;
 } evplan_span;
 
 typedef struct evplan_holder {
@@ -18,9 +18,8 @@ typedef struct evplan_holder {
 } evplan_holder;
 
 static void make_span(const void *start, size_t bytes, evplan_span *span) {
-    span->start = (uintptr_t)start;
-    span->end = span->start + bytes;
-    if (span->end < span->start) span->end = UINTPTR_MAX;
+    span->start = start;
+    span->bytes = bytes;
 }
 
 static bool span_of(const evplan_seat *seat, evplan_span *span) {
@@ -38,9 +37,11 @@ static bool initial_span_of(const evplan_seat *seat, evplan_span *span) {
 }
 
 static uint64_t overlap(const evplan_span *left, const evplan_span *right) {
-    uintptr_t start = left->start > right->start ? left->start : right->start;
-    uintptr_t end = left->end < right->end ? left->end : right->end;
-    return end > start ? (uint64_t)(end - start) : 0;
+    const evplan_span *lower = left->start < right->start ? left : right;
+    const evplan_span *upper = lower == left ? right : left;
+    size_t apart = (size_t)(upper->start - lower->start);
+    if (apart >= lower->bytes) return 0;
+    return lower->bytes - apart < upper->bytes ? lower->bytes - apart : upper->bytes;
 }
 
 bool evplan_states_meet(const evplan_instance *left, const evplan_instance *right) {

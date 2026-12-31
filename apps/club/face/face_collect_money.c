@@ -51,6 +51,14 @@ static bool money_night_tips(const face_day_from *from, const face_day_ask *ask,
     return view_money_sheet_tips_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
+static bool money_bank_card_check(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    view_card_sheet_read read = {.bank = money_states(from, "money.bank", sizeof(money_bank_bank)),
+                                 .sales = money_states(from, "money.sales_shared", sizeof(money_sales_shared_sales)),
+                                 .work = &from->scratch->card_check};
+    if (!money_night(ask, &read.night)) return false;
+    return view_card_check_collect(&read, answer->place, answer->capacity, &answer->bytes);
+}
+
 static bool money_costs_known(const face_day_from *from, int32_t night) {
     view_costs_sheet_read costs = money_costs(from, night);
     return view_costs_sheet_known(&costs);
@@ -113,7 +121,8 @@ static bool money_month(const face_day_from *from, const face_day_ask *ask, face
 
 bool face_is_money(const face_look *look) {
     return look == &club_look_money_night || look == &club_look_money_night_bar || look == &club_look_money_night_door ||
-           look == &club_look_money_night_costs || look == &club_look_money_night_tips || look == &club_look_money_month;
+           look == &club_look_money_night_costs || look == &club_look_money_night_tips || look == &club_look_money_month ||
+           look == &club_look_bank_card_check;
 }
 
 bool face_collect_money(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
@@ -121,6 +130,7 @@ bool face_collect_money(const face_day_from *from, const face_day_ask *ask, face
     if (ask->look == &club_look_money_night) return money_night_sum(from, ask, answer);
     if (ask->viewer) return false;
     if (ask->look == &club_look_money_month) return money_month(from, ask, answer);
+    if (ask->look == &club_look_bank_card_check) return money_bank_card_check(from, ask, answer);
     if (ask->look == &club_look_money_night_costs) return money_night_costs(from, ask, answer);
     if (ask->look == &club_look_money_night_tips) return money_night_tips(from, ask, answer);
     return money_night_sold(from, ask, answer);

@@ -1,16 +1,16 @@
 family.order 4
 family.name money
 family.title Money
-family.summary Income per night from the point of sale, and income forecasts. Amounts in euro, VAT included. A forecast set here is immediate.
+family.summary Income, forecasts and costs of the nights, in euro, VAT included. Changes are immediate.
 action.order 0
 action.family money
 action.name get
-action.summary Income of one night, split bar, door and other, with its forecast.
+action.summary Income of one night, with its forecast.
 action.tool get_night_income
 action.order 1
 action.family money
 action.name list
-action.summary Income night by night over at most 62 nights, with totals.
+action.summary Income over at most 62 nights, with totals.
 action.tool list_income
 action.order 2
 action.family money

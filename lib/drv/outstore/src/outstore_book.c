@@ -110,10 +110,13 @@ outstore_rc outstore_fill_book(outstore *store, const outstore_round *round) {
     for (uint32_t spot = 0; spot < store->entry_count; spot++) {
         if (!add_entry_to_book(store, &store->entries[spot])) return OUTSTORE_FAILED;
     }
+    store->going_count = 0u;
     if (!store->tight) {
         for (uint32_t spot = 0; spot < round->ended_count; spot++) {
             const outstore_ended *ended = &round->ended[spot];
-            (void)outbook_done(&store->book, ended->workspace, ended->keep, ended->keep_count);
+            uint32_t marked = outbook_done(&store->book, ended->workspace, ended->keep, ended->keep_count);
+            if (marked > UINT32_MAX - store->going_count) store->going_count = UINT32_MAX;
+            else store->going_count += marked;
         }
     }
     return pin_all(store);

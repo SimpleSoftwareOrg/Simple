@@ -132,6 +132,21 @@ static void t_a_program_in_the_parent_itself_prevents_every_limit(ctest_t *test)
     boxgroupkit_find(boxgroupkit_parent)->programs = 1;
     CHECK_EQ_I64(test, boxgroup_open(group), BOXGROUP_OK);
     CHECK_EQ_U64(test, group->not_limited, ALL_LIMITS);
+    CHECK_EQ_U64(test, group->not_handed_down, BOXGROUP_CTRL_MEMORY | BOXGROUP_CTRL_CPU | BOXGROUP_CTRL_IO | BOXGROUP_CTRL_PIDS);
+}
+
+static void t_failed_cleanup_after_not_limited_marks_left_behind(ctest_t *test) {
+    boxgroup *group = boxgroupkit_begin(whole, true);
+    boxgroupkit *kit = boxgroupkit_world();
+    kit->refused_path = "/groups/work/c1-e1-a7/memory.max";
+    kit->refusal = -EINVAL;
+    CHECK_EQ_I64(test, boxgroup_open(group), BOXGROUP_NOT_LIMITED);
+    CHECK(test, !group->left_behind);
+    CHECK_EQ_U64(test, group->not_handed_down, 0);
+    group = boxgroupkit_begin("cpu io pids", true);
+    kit->remove_refusal = -EBUSY;
+    CHECK_EQ_I64(test, boxgroup_open(group), BOXGROUP_NOT_LIMITED);
+    CHECK(test, group->left_behind);
 }
 
 CTEST_SUITE("boxgroup_limit",
@@ -141,4 +156,5 @@ CTEST_SUITE("boxgroup_limit",
             {"a_parent_that_is_not_handed_over_limits_nothing", t_a_parent_that_is_not_handed_over_limits_nothing},
             {"no_parent_limits_nothing", t_no_parent_limits_nothing},
             {"must_also_asks_for_the_group_itself", t_must_also_asks_for_the_group_itself},
-            {"a_program_in_the_parent_itself_prevents_every_limit", t_a_program_in_the_parent_itself_prevents_every_limit})
+            {"a_program_in_the_parent_itself_prevents_every_limit", t_a_program_in_the_parent_itself_prevents_every_limit},
+            {"failed_cleanup_after_not_limited_marks_left_behind", t_failed_cleanup_after_not_limited_marks_left_behind})

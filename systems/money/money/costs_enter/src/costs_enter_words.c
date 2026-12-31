@@ -31,7 +31,7 @@ static costs_source source_among_places(costs_enter_call *call, const costs_plac
     return (costs_source){.from = COSTS_FROM_NOTHING};
 }
 
-static costs_source source_at(costs_enter_call *call, int32_t night, uint8_t part, uint32_t without) {
+costs_source costs_enter_source_at(costs_enter_call *call, int32_t night, uint8_t part, uint32_t without) {
     const costs_ask_in *input = call->work.input;
     costs_place place = {.line = call->line, .day = night, .part = part};
     memcpy(place.event, event_of(call, night), sizeof place.event);
@@ -43,7 +43,7 @@ static costs_source source_at(costs_enter_call *call, int32_t night, uint8_t par
     return source_among_places(call, &place);
 }
 
-static bool gone_on(const costs_enter_call *call) {
+bool costs_enter_gone_on(const costs_enter_call *call) {
     const costs_night_scratch *night = &call->room->night;
     const money_sales_shared_night *sales;
     if (call->how == MONEY_COSTS_PER_MONTH) return false;
@@ -58,13 +58,13 @@ static bool gone_on(const costs_enter_call *call) {
     return sales == NULL || sales->source == MONEY_SOURCE_NONE;
 }
 
-static const char *unknown_words(uint8_t why) {
+const char *costs_enter_unknown_words(uint8_t why) {
     if (why == COSTS_WHY_NO_RATE) return "not known (no rate)";
     if (why == COSTS_WHY_TWO_RATES) return "not known (two rates)";
     return "not known";
 }
 
-static const char *from_words(uint8_t from) {
+const char *costs_enter_from_words(uint8_t from) {
     static const char *const words[] = {"", " from a bill", " entered by an owner", " from the shift list",
                                         " from the usual crew", " from the rate"};
     return words[from <= COSTS_FROM_RATE ? from : 0];
@@ -80,13 +80,13 @@ static void put_source(core_buf_t *text, const costs_source *source) {
         return;
     }
     if (source->from == COSTS_FROM_UNKNOWN) {
-        costs_words_text(text, unknown_words(source->why));
+        costs_words_text(text, costs_enter_unknown_words(source->why));
         return;
     }
     if (source->estimated) costs_words_text(text, "about ");
     costs_enter_amount(text, source->cents + source->vat_cents);
     costs_words_text(text, " EUR");
-    costs_words_text(text, from_words(source->from));
+    costs_words_text(text, costs_enter_from_words(source->from));
     if (source->from == COSTS_FROM_ENTRY) {
         costs_words_text(text, " (");
         costs_enter_entry_name(text, source->fact);
@@ -95,7 +95,7 @@ static void put_source(core_buf_t *text, const costs_source *source) {
     put_not_counted(text, source);
 }
 
-static int64_t counted_cents(const costs_source *source) {
+int64_t costs_enter_counted_cents(const costs_source *source) {
     return source->counted ? source->cents : 0;
 }
 
@@ -117,7 +117,7 @@ static void put_investment(const costs_enter_call *call) {
 
 static void put_difference(const costs_enter_call *call, const costs_source *before, const costs_source *after) {
     core_buf_t *text = call->work.text;
-    int64_t change = counted_cents(after) - counted_cents(before);
+    int64_t change = costs_enter_counted_cents(after) - costs_enter_counted_cents(before);
     if (costs_below_result(&call->work.input->book->line[call->line - 1])) {
         put_investment(call);
         return;
@@ -192,8 +192,8 @@ static void put_new(costs_enter_call *call, const costs_source *after) {
 
 static void put_moved(costs_enter_call *call) {
     core_buf_t *text = call->work.text;
-    costs_source was = source_at(call, call->moved_from, call->said.part, 0);
-    costs_source then = source_at(call, call->moved_from, call->said.part, call->old->said.fact);
+    costs_source was = costs_enter_source_at(call, call->moved_from, call->said.part, 0);
+    costs_source then = costs_enter_source_at(call, call->moved_from, call->said.part, call->old->said.fact);
     costs_words_text(text, "\n");
     costs_enter_entry_name(text, call->old->said.fact);
     costs_words_text(text, " moves away from ");
@@ -211,7 +211,7 @@ static bool computed(const costs_source *source) {
 static void put_part_note(costs_enter_call *call) {
     costs_source first;
     if (call->work.back || call->said.part == 0) return;
-    first = source_at(call, call->night, 0, 0);
+    first = costs_enter_source_at(call, call->night, 0, 0);
     if (!computed(&first)) return;
     costs_words_text(call->work.text, "\nPart 0 of this line is then not known ");
     costs_words_text(call->work.text, call->how == MONEY_COSTS_PER_MONTH ? "for this month" : "on this night");
@@ -236,12 +236,12 @@ static void put_stands(core_buf_t *text, const char *label, const costs_source *
 static costs_source put_after(costs_enter_call *call) {
     costs_source after;
     if (call->work.back) {
-        after = source_at(call, call->night, call->said.part, call->old->said.fact);
+        after = costs_enter_source_at(call, call->night, call->said.part, call->old->said.fact);
         put_stands(call->work.text, "\nThen: ", &after);
         return after;
     }
     after = costs_entry_source(&call->said);
-    after.counted = call->said.state == MONEY_COSTS_ENTRY_REAL || !gone_on(call);
+    after.counted = call->said.state == MONEY_COSTS_ENTRY_REAL || !costs_enter_gone_on(call);
     put_new(call, &after);
     return after;
 }
@@ -252,7 +252,7 @@ void costs_enter_describe(costs_enter_call *call) {
     costs_source after;
     core_buf_truncate(text, 0);
     put_head(call);
-    before = source_at(call, call->night, call->said.part, 0);
+    before = costs_enter_source_at(call, call->night, call->said.part, 0);
     put_stands(text, "\nNow: ", &before);
     after = put_after(call);
     put_difference(call, &before, &after);

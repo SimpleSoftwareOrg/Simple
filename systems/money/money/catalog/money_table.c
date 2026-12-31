@@ -384,6 +384,27 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                ":\"boolean\",\"description\":\"True to write it; leave out to look first.\"},\"seen\":{\"type\":\"integ"
                "er\",\"description\":\"The number the look before gave.\"}},\"required\":[\"line\"]}",
      .annotations = DECLARE_IDEMPOTENT},
+    {.name = "set_night_costs",
+     .title = "Enter all costs of one night",
+     .description = "Enters or corrects several cost lines of one night at once: 1 to 12 rows of line and amount (euro, V"
+                    "AT included; 0.00 allowed), with optional event, vat, paid and estimated. A line named twice, a lin"
+                    "e per month, or a line per person and event on a night with more than one fitting event is refused;"
+                    " use set_cost for those. A row equal to what stands already writes nothing. Without vat, an existin"
+                    "g entry or the night's single rate supplies it; otherwise vat is refused. reason applies to all row"
+                    "s and stays for ever, also when refused: no names of people, nothing about health. Two steps: witho"
+                    "ut confirm it writes nothing, shows what stands and what will (with event name and 8 digits for per"
+                    "-event rows), and names seen; then call with confirm true, seen, and event digits on per-event rows"
+                    ".",
+     .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"The night, YYYY-M"
+               "M-DD.\"},\"costs\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":12,\"items\":{\"type\":\"object\",\""
+               "properties\":{\"line\":{\"type\":\"string\"},\"event\":{\"type\":\"string\"},\"amount\":{\"type\":\"num"
+               "ber\"},\"vat\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100},\"paid\":{\"type\":\"string\",\"en"
+               "um\":[\"cash\",\"bank\"]},\"estimated\":{\"type\":\"boolean\"}},\"required\":[\"line\",\"amount\"],\"a"
+               "dditionalProperties\":false},\"description\":\"The cost rows of the night, 1 to 12 distinct lines.\"},\""
+               "reason\":{\"type\":\"string\",\"description\":\"Why, for all rows; stays for ever.\"},\"confirm\":{\"ty"
+               "pe\":\"boolean\",\"description\":\"True to write them; leave out to look first.\"},\"seen\":{\"type\":\""
+               "integer\",\"description\":\"The number the look before gave.\"}},\"required\":[\"date\",\"costs\"]}",
+     .annotations = DECLARE_IDEMPOTENT},
 };
 
 const declare_table money_table = {

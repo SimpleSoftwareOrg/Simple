@@ -132,10 +132,12 @@ static void t_a_torn_line_is_written_again_whole(ctest_t *test) {
 static void t_nothing_changes_while_a_line_waits(ctest_t *test) {
     CHECK(test, begin() && verbench_fault(&bench, SIMFS_FAULT_TORN_APPEND, 3));
     CHECK_EQ_I64(test, act_on(VERSTORE_CHANGE, 1), VERSTORE_OK);
+    CHECK(test, bench.store.unsettled && verstore_line_waits(&bench.store));
     CHECK(test, verbench_fault(&bench, SIMFS_FAULT_FSYNC_IO, 2));
     CHECK_EQ_I64(test, act_on(VERSTORE_CHANGE, 0), VERSTORE_FAILED);
     CHECK(test, verstore_line_waits(&bench.store) && verbench_current(&bench) == 1u);
     CHECK_EQ_I64(test, act_on(VERSTORE_CHANGE, 0), VERSTORE_OK);
+    CHECK(test, !bench.store.unsettled && !verstore_line_waits(&bench.store));
     CHECK_EQ_U64(test, verbench_lines(&bench, " change done "), 3);
 }
 

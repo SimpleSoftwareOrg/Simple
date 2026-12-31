@@ -98,9 +98,14 @@ static bool run_to_the_end(void) {
     return good;
 }
 
+static bool draw_once_more(simrng_t *random) {
+    simrng_t twin = *random;
+    return simrng_u64(random) == simrng_u64(&twin);
+}
+
 static void run_once(const fleetsweep_plan *plan, fleetsweep_plant plant, fleetsweep_result *result) {
     bool good = open_world(plan, plant, result);
-    if (good && plant == FLEETSWEEP_EXTRA_DRAW) (void)simrng_u64(&world.fleet.net.ways[FLEETSIM_HEAD][1].random);
+    if (good && plant == FLEETSWEEP_EXTRA_DRAW) good = draw_once_more(&world.fleet.net.ways[FLEETSIM_HEAD][1].random);
     good = good && ask_all() && run_to_the_end();
     if (!good || world.fleet.stops != 0) fleetsweep_break(&world, FLEETSWEEP_RUNS, world.fleet.stops);
     result->trace = world.fleet.trace;

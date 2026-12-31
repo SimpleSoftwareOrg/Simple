@@ -2,7 +2,6 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
-#include "rt/require.h"
 #include "systems/money/money/view_cash_books/tests/view_cash_books_bench.h"
 
 enum { FACT_BYTES = 2048, DEFAULT_CORRECTION_FLAGS = LEDGER_SHARED_FLAG_FROM_COUNT };
@@ -105,7 +104,7 @@ static int64_t count_utc(const books_count *given) {
     return eutime_night_start_utc(count_night(given), BOOKS_UTC_OFFSET) + BOOKS_EVENING_S + 3 * 3600;
 }
 
-static void correct(const books_count *given, int64_t difference, uint32_t person) {
+static bool correct(const books_count *given, int64_t difference, uint32_t person) {
     books_entry correction = books_entry_typed(given->date, difference > 0 ? LEDGER_SHARED_IN : LEDGER_SHARED_OUT,
                                                LEDGER_SHARED_KIND_CORRECTION, LEDGER_SHARED_CATEGORY_COUNT_RECONCILIATION);
     correction.amount_cents = testfit_signed_i32(difference > 0 ? difference : -difference);
@@ -113,7 +112,7 @@ static void correct(const books_count *given, int64_t difference, uint32_t perso
     correction.person = person;
     correction.at_utc = count_utc(given);
     correction.night = count_night(given);
-    rigor_require(books_add(&correction) != 0u);
+    return books_add(&correction) != 0u;
 }
 
 static money_ledger_count_recorded build_count_fixed(const money_ledger_shared_ledger *ledger, const books_count *given,
@@ -141,7 +140,7 @@ uint32_t books_record(const books_count *given) {
     fact_utc = count_utc(given);
     deliver(&money_ledger_shared_module, ledger, MONEY_LEDGER_COUNT_RECORDED, put_texts(sizeof fixed, given->note, NULL));
     if (ledger->n_counts == before) return 0;
-    if (settles) correct(given, difference, person);
+    if (settles && !correct(given, difference, person)) return 0;
     return ledger->n_counts;
 }
 

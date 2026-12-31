@@ -10,7 +10,7 @@ typedef enum ptwin_rc { PTWIN_OK = 0, PTWIN_E_ARG, PTWIN_E_SYSTEM, PTWIN_E_CLOSE
 
 typedef enum ptwin_kind { PTWIN_KIND_TRUE = 0, PTWIN_KIND_TRIAL, PTWIN_KIND_PLAIN } ptwin_kind;
 
-typedef enum ptwin_state { PTWIN_CLOSED = 0, PTWIN_RESTS, PTWIN_TRIES, PTWIN_SPOILED } ptwin_state;
+typedef enum ptwin_state { PTWIN_CLOSED = 0, PTWIN_RESTS, PTWIN_TRIES, PTWIN_SPOILED, PTWIN_UNUSABLE } ptwin_state;
 
 typedef struct ptwin_page {
     _Alignas(PTWIN_PAGE_BYTES) uint8_t bytes[PTWIN_PAGE_BYTES];

@@ -77,9 +77,9 @@ static void op_head(script_run *run) {
 }
 
 static void op_state(script_run *run) {
-    probe_seen *seen = (probe_seen *)(uintptr_t)ev_view_state(run->view, 0, sizeof(probe_seen));
-    if (!lab_remembered.cheats || seen == NULL) return;
-    seen->reserved += 1u;
+    const probe_seen *read = ev_view_state(run->view, 0, sizeof(probe_seen));
+    if (!lab_remembered.cheats || read == NULL) return;
+    lab_seen_state()->reserved += 1u;
     lab_remembered.cheated = true;
 }
 

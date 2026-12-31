@@ -132,11 +132,12 @@ static int connect_v4(int fd, const pnet_addr_t *addr, uint16_t port) {
 
 static int connect_v6(int fd, const pnet_addr_t *addr, uint16_t port) {
     struct sockaddr_in6 sa;
+    const void *where = &sa;
     memset(&sa, 0, sizeof sa);
     sa.sin6_family = AF_INET6;
     core_store_be16((unsigned char *)&sa.sin6_port, port);
     memcpy(&sa.sin6_addr, addr->ip, sizeof sa.sin6_addr);
-    return connect(fd, (const struct sockaddr *)(const void *)&sa, sizeof sa);
+    return connect(fd, where, sizeof sa);
 }
 
 static void send_small_writes_at_once(int fd) {

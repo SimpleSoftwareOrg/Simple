@@ -35,7 +35,10 @@ c_library(
         "tests/pair_systems.c",
         "tests/wide.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/sim/testfit:testfit",
+        "gate//rt:require",
+    ],
     headers = [
         "tests/crash.h",
         "tests/kit.h",

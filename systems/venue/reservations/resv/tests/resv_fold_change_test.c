@@ -50,6 +50,21 @@ static void t_applied_writes_an_update_into_the_mirror_once(ctest_t *test) {
     CHECK_EQ_MEM(test, resv_bench_book(), sizeof before, &before, sizeof before);
 }
 
+static void t_the_last_text_goes_and_the_texts_behind_it_stay(ctest_t *test) {
+    resv_request request = bench_update(1, RESERVATIONS_CHANGE_NOTES, NULL, 4);
+    bench_texts notes = {{NULL, NULL, NULL, "Window seat", NULL}};
+    bench_texts name = {{"Mira Example", NULL, NULL, NULL, NULL}};
+    CHECK(test, resv_bench_open());
+    fold_set(1, RESERVATIONS_TEXT_BIT_NOTES, &notes);
+    fold_set(2, RESERVATIONS_TEXT_BIT_NAME, &name);
+    CHECK_EQ_U64(test, resv_bench_book()->n_blobs, 2);
+    fold_requested(&request, 1, NULL);
+    fold_outcome(RESERVATIONS_APPLIED, 1, 1);
+    CHECK_EQ_U64(test, resv_bench_book()->n_blobs, 1);
+    CHECK_EQ_U64(test, resv_bench_text(1, RESERVATIONS_FIELD_NOTES).len, 0);
+    CHECK(test, resv_bench_str_is(resv_bench_text(2, RESERVATIONS_FIELD_NAME), "Mira Example"));
+}
+
 static void t_applied_without_applies_only_settles_and_drops_the_texts(ctest_t *test) {
     resv_request request = bench_cancel(1);
     bench_texts texts = {{NULL, NULL, NULL, NULL, "Guest called to cancel"}};
@@ -194,6 +209,7 @@ static void t_an_applied_after_a_failed_changes_nothing(ctest_t *test) {
 CTEST_SUITE("resv_fold_change",
             {"an_applied_after_a_failed_changes_nothing", t_an_applied_after_a_failed_changes_nothing},
             {"applied_writes_an_update_into_the_mirror_once", t_applied_writes_an_update_into_the_mirror_once},
+            {"the_last_text_goes_and_the_texts_behind_it_stay", t_the_last_text_goes_and_the_texts_behind_it_stay},
             {"applied_without_applies_only_settles_and_drops_the_texts",
              t_applied_without_applies_only_settles_and_drops_the_texts},
             {"applied_cancel_and_reinstate_move_status_and_reason",
