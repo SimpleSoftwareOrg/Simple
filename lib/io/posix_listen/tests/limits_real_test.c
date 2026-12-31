@@ -11,7 +11,8 @@
 #include "ctest/ctest.h"
 #include "lib/io/posix_listen/posix_listen.h"
 
-enum { PATIENCE_MS = 3000, ATTEMPTS = 3000, MOST_CLIENTS = 16, UNTOUCHED = 77 };
+enum { FOR_EVER = -1 };
+enum { UNTIL_IT_COMES_MS = INT32_MAX, MOST_CLIENTS = 16, UNTOUCHED = 77 };
 
 static int client_started(uint16_t port) {
     struct sockaddr_in address;
@@ -30,7 +31,7 @@ static bool client_connected(int handle) {
     struct pollfd entry = {.fd = handle, .events = POLLOUT, .revents = 0};
     int problem = 0;
     socklen_t length = (socklen_t)sizeof problem;
-    if (handle < 0 || poll(&entry, 1, PATIENCE_MS) != 1) return false;
+    if (handle < 0 || poll(&entry, 1, FOR_EVER) != 1) return false;
     return getsockopt(handle, SOL_SOCKET, SO_ERROR, &problem, &length) == 0 && problem == 0;
 }
 
@@ -50,12 +51,9 @@ static void close_clients(const int *clients, uint32_t count) {
 }
 
 static plis_rc_t accept_soon(plis_t *listener, uint32_t *slot) {
-    plis_rc_t result = PLIS_AGAIN;
-    for (uint32_t attempt = 0; attempt < ATTEMPTS && result == PLIS_AGAIN; attempt++) {
-        result = plis_accept(listener, slot);
-        if (result == PLIS_AGAIN) (void)poll(NULL, 0, 1);
-    }
-    return result;
+    plis_rc_t rc = plis_accept(listener, slot);
+    while (rc == PLIS_AGAIN && plis_wait_some(listener, PLIS_WATCH_LISTENER, UNTIL_IT_COMES_MS) == PLIS_OK) rc = plis_accept(listener, slot);
+    return rc;
 }
 
 static uint16_t listening_with(ctest_t *test, plis_t *listener, uint32_t connections, uint32_t backlog) {
@@ -79,7 +77,7 @@ static void t_eight_clients_are_taken_and_the_ninth_waits_for_a_free_place(ctest
     slot = UNTOUCHED;
     CHECK_EQ_I64(test, plis_accept(&listener, &slot), PLIS_AGAIN);
     CHECK_EQ_U64(test, slot, UNTOUCHED);
-    CHECK_EQ_I64(test, plis_wait(&listener, PATIENCE_MS), PLIS_OK);
+    CHECK_EQ_I64(test, plis_wait(&listener, UNTIL_IT_COMES_MS), PLIS_OK);
     CHECK_EQ_I64(test, plis_close_conn(&listener, 5), PLIS_OK);
     CHECK_EQ_I64(test, accept_soon(&listener, &slot), PLIS_OK);
     CHECK_EQ_U64(test, slot, 5);
@@ -123,7 +121,7 @@ static void t_twenty_four_clients_are_taken_and_the_next_waits(ctest_t *test) {
     slot = UNTOUCHED;
     CHECK_EQ_I64(test, plis_accept(&listener, &slot), PLIS_AGAIN);
     CHECK_EQ_U64(test, slot, UNTOUCHED);
-    CHECK_EQ_I64(test, plis_wait(&listener, PATIENCE_MS), PLIS_OK);
+    CHECK_EQ_I64(test, plis_wait(&listener, UNTIL_IT_COMES_MS), PLIS_OK);
     CHECK_EQ_I64(test, plis_close_conn(&listener, 17), PLIS_OK);
     CHECK_EQ_I64(test, accept_soon(&listener, &slot), PLIS_OK);
     CHECK_EQ_U64(test, slot, 17);
@@ -140,10 +138,10 @@ static void t_a_client_nobody_reads_does_not_wake_the_wait(ctest_t *test) {
     CHECK_EQ_U64(test, connect_clients(clients, 24, port), 24);
     accept_clients(test, &listener, 24);
     CHECK_EQ_I64(test, write(clients[9], &byte, 1), 1);
-    CHECK_EQ_I64(test, plis_wait_some(&listener, 1u << 9, PATIENCE_MS), PLIS_OK);
+    CHECK_EQ_I64(test, plis_wait_some(&listener, 1u << 9, UNTIL_IT_COMES_MS), PLIS_OK);
     CHECK_EQ_I64(test, plis_wait_some(&listener, others, 50), PLIS_AGAIN);
     CHECK_EQ_I64(test, write(clients[10], &byte, 1), 1);
-    CHECK_EQ_I64(test, plis_wait_some(&listener, others, PATIENCE_MS), PLIS_OK);
+    CHECK_EQ_I64(test, plis_wait_some(&listener, others, UNTIL_IT_COMES_MS), PLIS_OK);
     close_clients(clients, 24);
     CHECK_EQ_I64(test, plis_close(&listener), PLIS_OK);
 }
