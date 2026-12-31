@@ -133,6 +133,7 @@ typedef struct bind_form {
     const rows_table *table;
     const screendoc_press *press;
     uint32_t shape;
+    uint32_t classes;
 } bind_form;
 
 static const screendoc_press *bind_press_named(const screendoc_rules *rules, core_str_t name) {
@@ -152,13 +153,16 @@ static bool bind_field_place(const screendoc_press *press, core_str_t name, uint
     return false;
 }
 
-static bool bind_row_field(const bind_form *form, uint32_t field, core_str_t path) {
+static bool bind_row_field(bind_form *form, uint32_t field, core_str_t path) {
     const rows_field *column = rows_table_column(form->table, form->shape, path);
     if (field >= BIND_PRESS_BITS || column == NULL || column->rank != ROWS_RANK_ALWAYS) return false;
-    return (form->press->days >> field & 1u) != 0 && column->kind == ROWS_COLUMN_DAY;
+    if (column->class == ROWS_CLASS_SIGNIN || column->kind != ROWS_COLUMN_DAY) return false;
+    if ((form->press->days >> field & 1u) == 0 || (form->press->money >> field & 1u) != 0) return false;
+    form->classes |= UINT32_C(1) << column->class;
+    return true;
 }
 
-static bool bind_form_entry(const bind_form *form, core_str_t key, const json_value_t *given) {
+static bool bind_form_entry(bind_form *form, core_str_t key, const json_value_t *given) {
     uint32_t field = 0;
     core_str_t path = {0};
     if (!bind_field_place(form->press, key, &field)) return false;
@@ -168,7 +172,7 @@ static bool bind_form_entry(const bind_form *form, core_str_t key, const json_va
     return bind_row_field(form, field, path);
 }
 
-static bool bind_asked_form(const bind_work *work, uint32_t place, const screendoc_part *part) {
+static bool bind_asked_form(bind_work *work, uint32_t place, const screendoc_part *part) {
     const json_value_t *event = json_obj_get(json_obj_get(part->value, core_str_from_cstr("action")), core_str_from_cstr("event"));
     const json_value_t *context = json_obj_get(event, core_str_from_cstr("context"));
     core_str_t name = {0};
@@ -176,10 +180,11 @@ static bool bind_asked_form(const bind_work *work, uint32_t place, const screend
     const screendoc_press *press = bind_press_named(&work->documents, name);
     if (press == NULL || !press->fields || press->at_once != NULL) return false;
     if (context != NULL && json_type(context) != JSON_OBJECT) return false;
-    const bind_form form = {.table = pageblocks_table(work->bound, place), .press = press, .shape = part->shape};
+    bind_form form = {.table = pageblocks_table(work->bound, place), .press = press, .shape = part->shape};
     for (size_t index = 0; index < json_len(context); index++) {
         if (!bind_form_entry(&form, json_key_at(context, index), json_at(context, index))) return false;
     }
+    work->bound->sources[place].classes |= form.classes;
     return true;
 }
 
