@@ -4,7 +4,7 @@
 #include <string.h>
 
 static const clubd_press_family ends_families[] = {CLUBD_PRESS_KNOWHOW, CLUBD_PRESS_POSTING, CLUBD_PRESS_NOTIFICATIONS, CLUBD_PRESS_MONEY,
-                                                   CLUBD_PRESS_SCREENS};
+                                                   CLUBD_PRESS_SCREENS, CLUBD_PRESS_SALES};
 _Static_assert(sizeof ends_families / sizeof *ends_families == CLUBD_PRESS_COUNT, "every family of presses is asked for");
 
 static core_str_t ends_audience(const press_ends_desk *desk) {

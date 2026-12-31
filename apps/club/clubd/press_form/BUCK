@@ -29,6 +29,7 @@ c_library(
         "//systems/front/system:needs",
         "//systems/money/money/ask_money:ask_money",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/trade/mix/mix_free:mix_free",
     ],
     exported_deps = [
         "//apps/club/clubd/press_ask:press_ask",

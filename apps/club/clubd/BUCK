@@ -699,6 +699,8 @@ c_embed(name = "enter_income_form", src = "tests/forms/enter_income.json", symbo
 
 c_embed(name = "night_set_cost_form", src = "tests/forms/night_set_cost.json", symbol = "night_set_cost_form", nul = True)
 
+c_embed(name = "free_entrances_form", src = "tests/forms/free_entrances.json", symbol = "free_entrances_form", nul = True)
+
 c_test(
     name = "page_press_keep_test",
     srcs = ["tests/page_press_keep_test.c"],
@@ -741,6 +743,23 @@ c_test(
         "//systems/front/mcp/catalog:catalog",
         "//systems/money/money/costs_rules:costs_rules",
         "//systems/money/money/view_costs:view_costs",
+    ],
+)
+
+c_test(
+    name = "page_press_free_test",
+    srcs = ["tests/page_press_free_test.c"],
+    deps = [
+        ":free_entrances_form",
+        ":page_press_ask_kit",
+        "//apps/club/app:app",
+        "//apps/club/face:pages",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/pageblocks:pageblocks",
+        "//lib/view/screendoc:screendoc",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/trade/mix/mix_free:mix_free",
+        "//systems/venue/calendar/calendar_view:calendar_view",
     ],
 )
 
