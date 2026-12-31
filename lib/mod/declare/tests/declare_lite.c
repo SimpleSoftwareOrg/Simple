@@ -100,6 +100,22 @@ static void fold(uint32_t which, const void *payload, uint32_t bytes) {
     row->fold(&state.progress, &head, payload);
 }
 
+static void dispatch_handler(uint32_t which, const ev_view *view, const ev_head *head, const void *payload, ev_out *out) {
+    if (which == LITE_HANDLE_TICK) {
+        clock_tick event;
+        memcpy(&event, payload, sizeof event);
+        declare_on_tick(view, head, &event, out);
+    } else if (which == LITE_HANDLE_STARTED) {
+        ev_started event;
+        memcpy(&event, payload, sizeof event);
+        declare_on_started(view, head, &event, out);
+    } else if (which == LITE_HANDLE_REFUSED) {
+        ev_step_refused event;
+        memcpy(&event, payload, sizeof event);
+        declare_on_step_refused(view, head, &event, out);
+    }
+}
+
 static bool handle(uint32_t which, const void *payload, uint32_t bytes) {
     const ev_view_read reads[] = {{&state.table, sizeof(declare_table), 0}, {&state.progress, sizeof(declare_progress), 0}};
     const ev_view view = {.reads = reads, .read_count = 2};
@@ -110,7 +126,7 @@ static bool handle(uint32_t which, const void *payload, uint32_t bytes) {
     record_count = 0;
     used = 0;
     row_bytes = 0;
-    declare_module.handlers[which].handle(&view, &head, payload, &out);
+    dispatch_handler(which, &view, &head, payload, &out);
     return true;
 }
 
