@@ -114,7 +114,8 @@ static void handle_begin(lite_call *call, uint32_t bytes) {
     call->reads[1] = (ev_view_read){&state.progress, sizeof(declare_progress), 0};
     call->view = (ev_view){.reads = call->reads, .read_count = 2};
     call->out = (ev_out){.ops = &lite_out_ops, .host = NULL};
-    call->head = (ev_head){.len = bytes, .kind = 0, .reserved = 0, .seq = next_seq++, .cause = 0, .time_us = 0};
+    call->head = (ev_head){.len = bytes, .kind = 0, .reserved = 0, .seq = next_seq, .cause = 0, .time_us = 0};
+    next_seq++;
     wake_state = WAKE_NONE;
     last_wake = false;
     record_count = 0;
