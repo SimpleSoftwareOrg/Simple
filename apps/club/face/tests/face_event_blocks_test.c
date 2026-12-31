@@ -46,6 +46,12 @@ static void t_what_came_in_is_drawn_for_owners(ctest_t *test) {
     check_is_for_owners(test, "night_income", "\"Bar, door and tips\"", says);
 }
 
+static void t_the_form_for_the_income_is_drawn(ctest_t *test) {
+    static const char *const says[2] = {"Only for nights without receipts from the till.", "Save the income"};
+    check_is_drawn(test, "night_set_income", says);
+}
+
 CTEST_SUITE("face_event_blocks",
             {"the_result_of_a_night_is_drawn_for_owners", t_the_result_of_a_night_is_drawn_for_owners},
-            {"what_came_in_is_drawn_for_owners", t_what_came_in_is_drawn_for_owners})
+            {"what_came_in_is_drawn_for_owners", t_what_came_in_is_drawn_for_owners},
+            {"the_form_for_the_income_is_drawn", t_the_form_for_the_income_is_drawn})
