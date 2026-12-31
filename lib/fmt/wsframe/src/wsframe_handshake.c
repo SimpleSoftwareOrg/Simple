@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/wsframe/src/wsframe_sha1.h"
 
 enum {
@@ -10,12 +12,23 @@ enum {
     WSFRAME_SPACE = 32,
     WSFRAME_KEY_DATA_CHARS = 22,
     WSFRAME_KEY_PAD_MASK = 0x0F,
-    WSFRAME_BASE64_LAST_PAIR = 18
+    WSFRAME_BASE64_LAST_PAIR = 18,
+    WSFRAME_BASE64_LOWER_BASE = 26,
+    WSFRAME_BASE64_DIGIT_BASE = 52,
+    WSFRAME_BASE64_PLUS_VALUE = 62,
+    WSFRAME_BASE64_SLASH_VALUE = 63,
+    WSFRAME_BASE64_GROUP_BYTES = 3,
+    WSFRAME_BASE64_CHARS_PER_GROUP = 4,
+    WSFRAME_BASE64_TAIL_CHARS = 3,
+    WSFRAME_BASE64_SEXTET_BITS = 6,
+    WSFRAME_BASE64_SEXTET_MASK = 63
 };
 
 static const char WSFRAME_GUID[] = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+static const char WSFRAME_UPGRADE_TOKEN[] = "websocket";
+static const char WSFRAME_CONNECTION_TOKEN[] = "upgrade";
 static const char WSFRAME_TOKEN_SIGNS[] = "!#$%&'*+-.^_`|~";
-static const char WSFRAME_BASE64_TABLE[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+static const uint8_t WSFRAME_BASE64_TABLE[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 static const char WSFRAME_REPLY_PREFIX[] =
     "HTTP/1.1 101 Switching Protocols\r\n"
     "Upgrade: websocket\r\n"
@@ -45,7 +58,7 @@ static core_str_t trim_ows(core_str_t value) {
 
 static unsigned char fold_lower(unsigned char byte) {
     if (byte >= 'A' && byte <= 'Z') {
-        return (unsigned char)(byte + WSFRAME_FOLD_OFFSET);
+        return core_at_most_u8((uint64_t)byte + WSFRAME_FOLD_OFFSET, UINT8_MAX);
     }
     return byte;
 }
@@ -115,15 +128,15 @@ static int32_t base64_value(unsigned char byte) {
         return (int32_t)(byte - 'A');
     }
     if (byte >= 'a' && byte <= 'z') {
-        return (int32_t)(byte - 'a') + 26;
+        return (int32_t)(byte - 'a') + WSFRAME_BASE64_LOWER_BASE;
     }
     if (byte >= '0' && byte <= '9') {
-        return (int32_t)(byte - '0') + 52;
+        return (int32_t)(byte - '0') + WSFRAME_BASE64_DIGIT_BASE;
     }
     if (byte == '+') {
-        return 62;
+        return WSFRAME_BASE64_PLUS_VALUE;
     }
-    return byte == '/' ? 63 : -1;
+    return byte == '/' ? WSFRAME_BASE64_SLASH_VALUE : -1;
 }
 
 static bool valid_key(core_str_t key) {
@@ -141,20 +154,27 @@ static bool valid_key(core_str_t key) {
     return (base64_value((unsigned char)key.ptr[WSFRAME_KEY_DATA_CHARS - 1u]) & WSFRAME_KEY_PAD_MASK) == 0;
 }
 
+static void encode_base64_group(uint32_t triple, uint8_t out[WSFRAME_BASE64_CHARS_PER_GROUP], uint32_t count) {
+    for (uint32_t digit = 0u; digit < count; digit++) {
+        uint32_t shift = (WSFRAME_BASE64_CHARS_PER_GROUP - 1u - digit) * WSFRAME_BASE64_SEXTET_BITS;
+        out[digit] = WSFRAME_BASE64_TABLE[(triple >> shift) & WSFRAME_BASE64_SEXTET_MASK];
+    }
+}
+
 static void encode_base64_20(const uint8_t digest[WSFRAME_SHA1_DIGEST_BYTES], uint8_t out[WSFRAME_ACCEPT_BASE64_BYTES]) {
     size_t write_pos = 0u;
-    for (size_t index = 0u; index < WSFRAME_BASE64_LAST_PAIR; index += 3u) {
-        uint32_t triple = ((uint32_t)digest[index] << 16u) | ((uint32_t)digest[index + 1u] << 8u) | (uint32_t)digest[index + 2u];
-        out[write_pos++] = (uint8_t)WSFRAME_BASE64_TABLE[(triple >> 18u) & 63u];
-        out[write_pos++] = (uint8_t)WSFRAME_BASE64_TABLE[(triple >> 12u) & 63u];
-        out[write_pos++] = (uint8_t)WSFRAME_BASE64_TABLE[(triple >> 6u) & 63u];
-        out[write_pos++] = (uint8_t)WSFRAME_BASE64_TABLE[triple & 63u];
+    for (size_t index = 0u; index < WSFRAME_BASE64_LAST_PAIR; index += WSFRAME_BASE64_GROUP_BYTES) {
+        uint32_t triple = 0u;
+        for (size_t byte_pos = 0u; byte_pos < WSFRAME_BASE64_GROUP_BYTES; byte_pos++) {
+            triple = (triple << CORE_BITS_OF_BYTE) | digest[index + byte_pos];
+        }
+        encode_base64_group(triple, out + write_pos, WSFRAME_BASE64_CHARS_PER_GROUP);
+        write_pos += WSFRAME_BASE64_CHARS_PER_GROUP;
     }
-    uint32_t tail = ((uint32_t)digest[WSFRAME_BASE64_LAST_PAIR] << 16u) | ((uint32_t)digest[WSFRAME_BASE64_LAST_PAIR + 1u] << 8u);
-    out[write_pos++] = (uint8_t)WSFRAME_BASE64_TABLE[(tail >> 18u) & 63u];
-    out[write_pos++] = (uint8_t)WSFRAME_BASE64_TABLE[(tail >> 12u) & 63u];
-    out[write_pos++] = (uint8_t)WSFRAME_BASE64_TABLE[(tail >> 6u) & 63u];
-    out[write_pos] = '=';
+    uint32_t tail = ((uint32_t)digest[WSFRAME_BASE64_LAST_PAIR] << CORE_BITS_OF_16) |
+                    ((uint32_t)digest[WSFRAME_BASE64_LAST_PAIR + 1u] << CORE_BITS_OF_BYTE);
+    encode_base64_group(tail, out + write_pos, WSFRAME_BASE64_TAIL_CHARS);
+    out[write_pos + WSFRAME_BASE64_TAIL_CHARS] = '=';
 }
 
 static bool str_valid(core_str_t value) {
@@ -168,10 +188,10 @@ static bool request_ptrs_valid(const wsframe_request *request, core_str_t allowe
 
 static wsframe_handshake_rc validate_request(const wsframe_request *request, core_str_t allowed_origin, core_str_t *clean_key) {
     core_str_t key = trim_ows(request->key);
-    if (!token_list_has(trim_ows(request->upgrade), "websocket", 9u)) {
+    if (!token_list_has(trim_ows(request->upgrade), WSFRAME_UPGRADE_TOKEN, sizeof WSFRAME_UPGRADE_TOKEN - 1u)) {
         return WSFRAME_HANDSHAKE_BAD_UPGRADE;
     }
-    if (!token_list_has(trim_ows(request->connection), "upgrade", 7u)) {
+    if (!token_list_has(trim_ows(request->connection), WSFRAME_CONNECTION_TOKEN, sizeof WSFRAME_CONNECTION_TOKEN - 1u)) {
         return WSFRAME_HANDSHAKE_BAD_CONNECTION;
     }
     if (!core_str_eq(trim_ows(request->version), core_str_from_cstr("13"))) {

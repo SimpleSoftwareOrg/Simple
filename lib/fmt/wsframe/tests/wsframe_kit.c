@@ -2,6 +2,9 @@
 
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
+
 static void trace_put(wsframe_kit_trace *trace, const uint8_t *bytes, size_t len) {
     if (len == 0u || trace->overflow) {
         return;
@@ -16,34 +19,33 @@ static void trace_put(wsframe_kit_trace *trace, const uint8_t *bytes, size_t len
 
 static void trace_put_u64(wsframe_kit_trace *trace, uint64_t value) {
     uint8_t encoded[8];
-    for (size_t index = 0u; index < 8u; index++) {
-        encoded[index] = (uint8_t)((value >> (index * 8u)) & 0xFFu);
-    }
+    core_store_le64(encoded, value);
     trace_put(trace, encoded, sizeof encoded);
 }
 
-static size_t write_masked_head(uint8_t first_byte, size_t len, uint8_t *out, size_t out_cap) {
-    if (len <= 125u && out_cap >= 2u) {
-        out[0] = first_byte;
-        out[1] = (uint8_t)(0x80u | len);
-        return 2u;
-    }
+static size_t write_masked_head_ext(uint8_t first_byte, size_t len, uint8_t *out, size_t out_cap) {
     if (len <= 65535u && out_cap >= 4u) {
         out[0] = first_byte;
         out[1] = 0xFEu;
-        out[2] = (uint8_t)((len >> 8u) & 0xFFu);
-        out[3] = (uint8_t)(len & 0xFFu);
+        core_store_be16(out + 2u, core_at_most_u16(len, UINT16_MAX));
         return 4u;
     }
     if (len > 65535u && out_cap >= 10u) {
         out[0] = first_byte;
         out[1] = 0xFFu;
-        for (size_t index = 0u; index < 8u; index++) {
-            out[2u + index] = (uint8_t)(((uint64_t)len >> ((7u - index) * 8u)) & 0xFFu);
-        }
+        core_store_be64(out + 2u, (uint64_t)len);
         return 10u;
     }
     return 0u;
+}
+
+static size_t write_masked_head(uint8_t first_byte, size_t len, uint8_t *out, size_t out_cap) {
+    if (len <= 125u && out_cap >= 2u) {
+        out[0] = first_byte;
+        out[1] = core_at_most_u8(0x80u | len, UINT8_MAX);
+        return 2u;
+    }
+    return write_masked_head_ext(first_byte, len, out, out_cap);
 }
 
 size_t wsframe_kit_pack(wsframe_frame_spec spec, uint8_t *out, size_t out_cap) {
@@ -53,7 +55,7 @@ size_t wsframe_kit_pack(wsframe_frame_spec spec, uint8_t *out, size_t out_cap) {
     }
     memcpy(out + head_len, spec.mask, 4u);
     for (size_t index = 0u; index < spec.len; index++) {
-        out[head_len + 4u + index] = (uint8_t)(spec.payload[index] ^ spec.mask[index & 3u]);
+        out[head_len + 4u + index] = (spec.payload[index] ^ spec.mask[index & 3u]) & UINT8_MAX;
     }
     return head_len + 4u + spec.len;
 }
@@ -65,24 +67,23 @@ size_t wsframe_kit_pack_text(const uint8_t *payload, size_t len, uint8_t *out, s
 
 void wsframe_kit_record(wsframe_kit_trace *trace, const wsframe_event *event) {
     uint8_t header[4];
-    header[0] = (uint8_t)event->kind;
-    header[1] = (uint8_t)(event->has_close_code ? 1u : 0u);
-    header[2] = (uint8_t)((event->close_code >> 8u) & 0xFFu);
-    header[3] = (uint8_t)(event->close_code & 0xFFu);
+    header[0] = core_at_most_u8(event->kind, UINT8_MAX);
+    header[1] = event->has_close_code ? 1u : 0u;
+    core_store_be16(header + 2u, event->close_code);
     trace_put(trace, header, sizeof header);
     trace_put_u64(trace, (uint64_t)event->payload.len);
     trace_put(trace, event->payload.ptr, event->payload.len);
     trace->event_count++;
 }
 
-static bool pump_piece(wsframe_reader *reader, wsframe_bytes piece, wsframe_kit_trace *trace) {
+static void pump_piece(wsframe_reader *reader, wsframe_bytes piece, wsframe_kit_trace *trace) {
     wsframe_event event;
     wsframe_read_rc result;
     for (;;) {
         result = wsframe_read(reader, &piece, &event);
         if (result == WSFRAME_READ_NEED_MORE) {
             trace->last_rc = result;
-            return true;
+            return;
         }
         if (result == WSFRAME_READ_EVENT) {
             wsframe_kit_record(trace, &event);
@@ -90,7 +91,7 @@ static bool pump_piece(wsframe_reader *reader, wsframe_bytes piece, wsframe_kit_
         }
         trace->last_rc = result;
         trace->close_code = event.close_code;
-        return false;
+        return;
     }
 }
 
@@ -99,14 +100,15 @@ void wsframe_kit_run_step(wsframe_reader *reader, wsframe_bytes input, size_t st
     size_t chunk = step == 0u ? input.len : step;
     memset(trace, 0, sizeof *trace);
     if (input.len == 0u) {
-        (void)pump_piece(reader, input, trace);
+        pump_piece(reader, input, trace);
         return;
     }
     while (offset < input.len) {
         size_t take = input.len - offset < chunk ? input.len - offset : chunk;
         wsframe_bytes piece = {.ptr = input.ptr + offset, .len = take};
         offset += take;
-        if (!pump_piece(reader, piece, trace)) {
+        pump_piece(reader, piece, trace);
+        if (trace->last_rc != WSFRAME_READ_NEED_MORE) {
             return;
         }
     }
@@ -116,8 +118,9 @@ void wsframe_kit_run_split(wsframe_reader *reader, wsframe_bytes input, size_t s
     wsframe_bytes first = {.ptr = split_at == 0u ? NULL : input.ptr, .len = split_at};
     wsframe_bytes second = {.ptr = split_at == input.len ? NULL : input.ptr + split_at, .len = input.len - split_at};
     memset(trace, 0, sizeof *trace);
-    if (pump_piece(reader, first, trace)) {
-        (void)pump_piece(reader, second, trace);
+    pump_piece(reader, first, trace);
+    if (trace->last_rc == WSFRAME_READ_NEED_MORE) {
+        pump_piece(reader, second, trace);
     }
 }
 
