@@ -37,11 +37,15 @@ typedef enum agebox_rc {
     AGEBOX_BROKEN
 } agebox_rc;
 
+typedef struct agebox_pause_ops {
+    void (*pause)(void *context, uint64_t milliseconds);
+} agebox_pause_ops;
+
 typedef struct agebox_config {
     const pproc_sys_t *sys;
     void *sys_context;
     ports_clock_t clock;
-    void (*pause)(void *context, uint64_t milliseconds);
+    const agebox_pause_ops *pause;
     void *pause_context;
     const char *program;
     const char *own_opener;

@@ -196,6 +196,8 @@ static void try_nested_open(void) {
     }
 }
 
+static const agebox_kit_pause_ops nested_open_ops = {try_nested_open};
+
 static void t_one_at_a_time(ctest_t *test) {
     simproc_chunk chunk = {0, agebox_kit_locked, AGEBOX_KIT_LOCKED_LEN, PPROC_STDOUT};
     simproc_program slow = {
@@ -211,7 +213,7 @@ static void t_one_at_a_time(ctest_t *test) {
     agebox_room room = {room_bytes, sizeof room_bytes, 0};
     paused_kit = agebox_kit_begin(0);
     nested_rc = AGEBOX_OK;
-    paused_kit->on_pause = try_nested_open;
+    paused_kit->on_pause = &nested_open_ops;
     agebox_kit_add_program(&slow);
     CHECK_EQ_I64(test, agebox_kit_init(), AGEBOX_OK);
     CHECK_EQ_I64(test, agebox_lock(&paused_kit->box, core_str_from_cstr(agebox_kit_plain), &openers, &room), AGEBOX_OK);
