@@ -27,6 +27,7 @@ checks	reads	timeout 300 apps/factory/launch/tests/launch_test.sh
 checks	reads	timeout 300 apps/factory/image/tests/downloads_test.sh
 checks	reads	timeout 300 apps/factory/image/tests/keep_compiler_test.sh
 checks	reads	apps/factory/leaks/tests/rules_test.sh
+checks	reads	timeout 300 tools/farcopy/tests/farcopy_test.sh
 checks	untested	timeout 300 apps/factory/clone_rows/tests/sparse_test.sh
 checks	untested	timeout 300 apps/factory/clone_rows/tests/follow_git_test.sh
 checks	untested	for name in press was emoji; do timeout 60 node "apps/club/clubd/tests/club_js_${name}_test.mjs"; done

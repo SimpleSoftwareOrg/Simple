@@ -25,8 +25,6 @@ lines	tools/desk/test/site.py	189
 lines	tools/desk/test/stopped.py	47
 lines	tools/desk/viewer/test/check.py	524
 lines	tools/desk/viewer/viewer.py	489
-lines	tools/farcopy/farcopy	329
-lines	tools/farcopy/tests/test_farcopy.py	281
 lines	tools/lake/figures/figures.py	142
 lines	tools/lake/figures/tests/test_figures.py	295
 lines	tools/lake/parquet/merge.py	119

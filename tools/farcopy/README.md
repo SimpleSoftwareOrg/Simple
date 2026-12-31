@@ -42,4 +42,4 @@ stand only on the machine that may burn.
 Old states are never forgotten here: `restic forget` needs a login that may delete, and is a person's step. There is no limit of size or of the line.
 The tests use a stand-in for restic; the real one is tried in step 3.
 
-Tests: `python3 -I -B tools/farcopy/tests/test_farcopy.py`
+Tests: `bash tools/farcopy/tests/farcopy_test.sh`. It needs openssl and `script` of util-linux.
