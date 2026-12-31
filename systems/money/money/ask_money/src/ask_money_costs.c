@@ -27,7 +27,7 @@ static unsigned char *ask_money_reserve(const ask_money_run *run, const costs_as
         case MONEY_COSTS_USUAL_SET:
             return ask_money_emit_costs_usual_set(run->out, &plan->usual[index], tail_bytes);
         case MONEY_COSTS_PERSON_SET: return ask_money_emit_costs_person_set(run->out, &plan->person, tail_bytes);
-        case MONEY_COSTS_ENTRY_SET: return ask_money_emit_costs_entry_set(run->out, &plan->entry, tail_bytes);
+        case MONEY_COSTS_ENTRY_SET: return ask_money_emit_costs_entry_set(run->out, &plan->entries[index], tail_bytes);
         default: return ask_money_emit_costs_income_vat_set(run->out, &plan->income, tail_bytes);
     }
 }
@@ -55,7 +55,7 @@ void ask_money_costs(const ask_money_run *run) {
         ask_money_answer(&answered, core_str_from_cstr(ask_money_no_room), run->out);
         return;
     }
-    if (input.tool == MONEY_TOOL_SET_COST) costs_enter_plan_tool(&input, plan);
+    if (input.tool == MONEY_TOOL_SET_COST || input.tool == MONEY_TOOL_SET_NIGHT_COSTS) costs_enter_plan_tool(&input, plan);
     else costs_ask_plan_tool(&input, plan);
     if (ask_money_refused(run)) return;
     ask_money_facts(run, plan);

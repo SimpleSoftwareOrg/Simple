@@ -95,7 +95,7 @@ static bool read_vat(costs_enter_call *call) {
     return true;
 }
 
-static bool read_paid(costs_enter_call *call) {
+bool costs_enter_read_paid(costs_enter_call *call) {
     core_str_t paid = {0};
     if (!given(call, "paid")) return true;
     if (!costs_ask_string(&call->work, "paid", &paid, NULL)) return false;
@@ -108,7 +108,7 @@ static bool read_paid(costs_enter_call *call) {
 static bool read_figures(costs_enter_call *call) {
     args_field estimated = {.name = "estimated", .wrong = "confirm, take_back and estimated are true or false."};
     bool about;
-    if (!read_amount(call) || !read_number(call) || !read_vat(call) || !read_paid(call)) return false;
+    if (!read_amount(call) || !read_number(call) || !read_vat(call) || !costs_enter_read_paid(call)) return false;
     about = args_bool_or(call->work.input->reader, &estimated, false);
     call->said.state = about ? MONEY_COSTS_ENTRY_ESTIMATED : MONEY_COSTS_ENTRY_REAL;
     if (!call->has_amount && call->said.has_number == 0)
