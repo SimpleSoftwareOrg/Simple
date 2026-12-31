@@ -196,6 +196,8 @@ _Static_assert(PAGELINE_LINES <= PLIS_ROOM_CONN, "pageline lines fit posix_liste
 __attribute__((warn_unused_result)) bool pageline_init(pageline *driver, const pageline_config *config);
 __attribute__((warn_unused_result)) bool pageline_listen(pageline *driver, uint16_t *port);
 __attribute__((warn_unused_result)) drv pageline_driver(pageline *driver);
+__attribute__((warn_unused_result)) drv_open pageline_still_open(const pageline *driver);
+void pageline_take_over(pageline *driver, drv_open left);
 void pageline_stop(pageline *driver);
 __attribute__((warn_unused_result)) bool pageline_stopped(const pageline *driver);
 
