@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/rt/evcat/evcat.h"
+#include "systems/money/money/sales/src/sales_glue.h"
 #include "systems/money/money/sales/tests/sales_direct.h"
 
 static unsigned char *direct_reserve(ev_out *out, uint16_t kind, uint32_t length) {
@@ -22,8 +23,12 @@ static void run_at(const money_sales_shared_sales *part, const ev_head *head, co
     ev_view view = {.reads = reads, .read_count = 1, .system = 2};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = sink};
     memset(sink, 0, sizeof *sink);
-    for (uint32_t index = 0; index < sales_module.handler_count; index++) {
-        if (sales_module.handlers[index].kind == head->kind) sales_module.handlers[index].handle(&view, head, payload, &out);
+    if (head->kind == MONEY_SALES_PUT_RECEIPT) {
+        sales_on_put_receipt(&view, head, payload, &out);
+    } else if (head->kind == MONEY_SALES_PUT_TAKEN_UP_TO) {
+        sales_on_put_taken_up_to(&view, head, payload, &out);
+    } else if (head->kind == MONEY_SALES_PUT_NIGHT_INCOME) {
+        sales_on_put_night_income(&view, head, payload, &out);
     }
 }
 

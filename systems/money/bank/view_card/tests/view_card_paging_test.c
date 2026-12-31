@@ -39,7 +39,8 @@ static void t_a_night_older_than_the_kept_window_shows_totals_only(ctest_t *test
                  "totals only.");
     CHECK_EQ_STR(test, matching_line("2026-06-02"),
                  "Payments cannot be matched one by one: the night is older than the kept receipts; totals only.");
-    CHECK_EQ_STR(test, matching_line("2026-06-03"), "Matched one to one: 0 (0 within 10 minutes, 0 within an hour).");
+    CHECK_EQ_STR(test, matching_line("2026-06-03"),
+                 "Matched one to one: 0 (0 within 10 minutes, 0 within an hour, 0 later in the night).");
     CHECK_EQ_U64(test, card_lines(card_text(&second, &is_error)), 5);
 }
 
@@ -68,23 +69,27 @@ static uint32_t next_offset(const char *text) {
     return offset;
 }
 
+static uint32_t read_long_night_page(ctest_t *test, bank_answered_card *answered, size_t *payments, size_t *suggestions) {
+    bool is_error = true;
+    const char *text = card_text(answered, &is_error);
+    CHECK(test, card_text_length() <= BUDGET && strstr(text, "Only the first 1024 payments of each side were matched.\n") != NULL);
+    CHECK(test, strstr(text, " (for this page only)") != NULL);
+    *payments += count_prefixed(text, " terminal 7001 payment ");
+    *suggestions += count_prefixed(text, " payment of ");
+    return next_offset(text);
+}
+
 static void t_a_long_night_pages_within_the_text_budget(ctest_t *test) {
     bank_answered_card answered = card_night("2026-11-20");
     uint32_t pages = 0;
     size_t payments = 0;
     size_t suggestions = 0;
-    bool is_error = true;
     CHECK(test, card_open());
     for (uint32_t position = 0; position < MANY; position++) {
         CHECK(test, card_sale(10u + position, card_local("2026-11-20", 13, 0) + position * 60, 101 + (int32_t)position));
     }
     do {
-        const char *text = card_text(&answered, &is_error);
-        CHECK(test, card_text_length() <= BUDGET);
-        CHECK(test, strstr(text, "Only the first 1024 payments of each side were matched.\n") != NULL);
-        payments += count_prefixed(text, " terminal 7001 payment ");
-        suggestions += count_prefixed(text, " for the payment at ");
-        answered.offset = next_offset(text);
+        answered.offset = read_long_night_page(test, &answered, &payments, &suggestions);
         pages++;
     } while (answered.offset != 0 && pages < PAGE_GUARD);
     CHECK(test, pages > 1 && pages < PAGE_GUARD);
@@ -126,6 +131,7 @@ static void t_the_budget_line_appears_at_the_old_place(ctest_t *test) {
     answered.offset = 5000;
     text = card_text(&answered, &is_error);
     CHECK(test, strstr(text, " more not shown;") == NULL);
+    CHECK(test, strstr(text, "Suggested lines to ring up") == NULL);
     CHECK_EQ_U64(test, count_prefixed(text, " terminal 7001 payment "), 0);
 }
 

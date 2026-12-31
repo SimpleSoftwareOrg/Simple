@@ -1,5 +1,6 @@
 const UNSURE = "Not known whether it was done. Look at the page before you press again.";
 const NOT_SENT = "Nothing was sent. Try again.";
+const ENDED = { "screens.keep": "Kept. Whoever may open it sees it now.", "screens.drop": "Discarded. You see what everybody has now." };
 const LATER_MS = 1500;
 
 let busy = false;
@@ -16,7 +17,7 @@ function asked(card) {
     const no = element("button", String(card.no ?? "Not now"));
     const yes = element("button", String(card.yes ?? "Yes"));
     const lines = [...(card.lines ?? []), ...(card.more ?? [])].map((line) => element("p", String(line)));
-    const box = element("dialog", "", [element("h2", String(card.title ?? "")), ...lines, no, yes]);
+    const box = element("dialog", "", [element("h2", String(card.title ?? "")), element("div", "", lines), no, yes]);
     const end = (answer) => {
       box.remove();
       resolve(answer);
@@ -59,6 +60,22 @@ async function through(action, tools, put) {
   return data.outcome === "lost" ? { ...data, words: sure } : data;
 }
 
+function unseen(data, id, block, lines) {
+  if (data.outcome !== "faults" || !data.faults || !Array.isArray(lines)) return "";
+  const pre = `/${block}/form/faults/`;
+  const has = new Set();
+  for (const line of lines) {
+    let m;
+    try { m = JSON.parse(line); } catch { continue; }
+    const b = m.createSurface ?? m.updateComponents;
+    if (b?.surfaceId === id) for (const p of b.components ?? []) {
+      const a = p?.error?.["@path"];
+      if (p?.component === "FormItem" && a?.startsWith?.(pre)) has.add(a.slice(pre.length));
+    }
+  }
+  return Object.entries(data.faults).filter(([k, v]) => v && !has.has(k)).map(([k, v]) => `${k}: ${v}`).join(" ");
+}
+
 export async function fill(action, tools) {
   if (busy || pressed(action).tap === "note.press") return;
   busy = true;
@@ -68,9 +85,12 @@ export async function fill(action, tools) {
   try {
     const data = await through(action, tools, put);
     if (data.outcome === "done") await put("", {});
-    if (data.outcome === "done") await tools.look();
+    const ended = data.outcome === "done" ? ENDED[pressed(action).tap] : undefined;
+    if (data.outcome === "done") await tools.look(ended ? tools.here.at.replace(/[?,]try=[\w.]+$/, "") : undefined);
+    const words = [data.words, unseen(data, action.surfaceId, block, tools.here?.lines)].filter(Boolean).join(" ");
     if (data.status === 401) tools.over(data.status);
-    else if (data.words && data.outcome !== "closed") tools.say("refused", String(data.words).slice(0, 400), "OK", () => tools.say("refused", ""));
+    else if (ended) tools.noted("left", ended);
+    else if (words && data.outcome !== "closed") tools.noted("refused", words.slice(0, 400));
   } finally {
     busy = false;
   }

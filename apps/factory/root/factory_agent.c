@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/factory/container/container_policy.h"
+#include "lib/base/core/narrow.h"
 
 enum {
     FACTORY_MEMORY_MIB = 10240,
@@ -246,7 +247,7 @@ container_spec factory_agent_spec(const factory_agent *agent) {
 }
 
 static uint8_t beside_place(uint32_t index) {
-    return (CONTAINER_SECOND_PLACE + index) & UINT8_MAX;
+    return core_at_most_u8(CONTAINER_SECOND_PLACE + index, CONTAINER_LAST_PLACE);
 }
 
 container_spec factory_agent_beside(const factory_agent *agent, uint32_t index) {

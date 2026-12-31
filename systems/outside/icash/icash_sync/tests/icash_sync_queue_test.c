@@ -15,7 +15,7 @@ static void load(void) {
 }
 
 static bool save(void) {
-    return bench_preset(&image);
+    return icash_sync_bench_preset(&image);
 }
 
 static void t_a_fetched_receipt_leaves_the_queue_and_is_remembered(ctest_t *test) {
@@ -23,7 +23,7 @@ static void t_a_fetched_receipt_leaves_the_queue_and_is_remembered(ctest_t *test
     icash_arg arg = bench_arg(BENCH_EVENING, 0);
     icash_done done = bench_done(ICASH_ANSWER_DATA, 0, 0);
     arg.item_id = 610;
-    CHECK(test, bench_reset() && bench_queued(ICASH_LISTING_COMPLETED, ids, 2, 0));
+    CHECK(test, icash_sync_bench_reset() && bench_queued(ICASH_LISTING_COMPLETED, ids, 2, 0));
     CHECK(test, bench_in_flight(ICASH_OP_RECEIPT, &arg));
     load();
     image.head_attempts = 2;
@@ -39,7 +39,7 @@ static void t_a_fetched_receipt_leaves_the_queue_and_is_remembered(ctest_t *test
 static void t_queued_appends_new_ids_only(ctest_t *test) {
     const uint32_t first[] = {501, 502};
     const uint32_t again[] = {502, 503};
-    CHECK(test, bench_reset() && bench_queued(ICASH_LISTING_OPEN, first, 2, 0));
+    CHECK(test, icash_sync_bench_reset() && bench_queued(ICASH_LISTING_OPEN, first, 2, 0));
     CHECK(test, bench_queued(ICASH_LISTING_OPEN, again, 2, 0));
     CHECK_EQ_U64(test, icash_sync_queue_len(state()), 3);
     CHECK_EQ_U64(test, icash_sync_queue_head(state()), 501);
@@ -48,7 +48,7 @@ static void t_queued_appends_new_ids_only(ctest_t *test) {
 
 static void t_an_overflow_of_a_completed_pass_marks_the_pass(ctest_t *test) {
     const uint32_t ids[] = {901};
-    CHECK(test, bench_reset() && bench_queued(ICASH_LISTING_OPEN, ids, 1, 1));
+    CHECK(test, icash_sync_bench_reset() && bench_queued(ICASH_LISTING_OPEN, ids, 1, 1));
     CHECK_EQ_U64(test, state()->pass_overflow, 0);
     CHECK(test, bench_queued(ICASH_LISTING_COMPLETED, ids, 1, 1));
     CHECK_EQ_U64(test, state()->pass_overflow, 1);
@@ -57,7 +57,7 @@ static void t_an_overflow_of_a_completed_pass_marks_the_pass(ctest_t *test) {
 static void t_a_full_queue_drops_ids_and_marks_the_pass(ctest_t *test) {
     const uint32_t ids[] = {70001, 70002};
     bool all = true;
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     for (uint32_t index = 0; index < ICASH_SYNC_QUEUE_CAP - 1u; index++) {
         uint32_t receipt = index + 1u;
         all = bench_queued(ICASH_LISTING_OPEN, &receipt, 1, 0) && all;

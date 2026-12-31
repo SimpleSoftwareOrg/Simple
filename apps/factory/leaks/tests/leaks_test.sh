@@ -302,7 +302,7 @@ broken "says found and names nothing" 'echo "[]"; exit 7'
 broken "read only the first line" 'echo "[{\"RuleID\":\"google-access-token\",\"StartLine\":1}]"; exit 7'
 broken "says no JSON" 'echo oops; exit 7'
 sed -i 's/^seconds=.*/seconds=1/' "$place/factory-scan"
-broken "takes too long" 'sleep 5; exit 0'
+broken "takes too long" "exec bash -c '. \"$here/../../../tools/testtime/until.sh\"; testtime_hang; exit 0'"
 rm "$place/gitleaks"
 check "no gitleaks: refused" 2 "$(answer "$work/login" "$work/patch" "$work/report")"
 echo "leaks_test: ok"

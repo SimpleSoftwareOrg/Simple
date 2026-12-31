@@ -28,6 +28,7 @@ c_library(
         "tests/evsaved_kit.c",
     ],
     headers = ["tests/evsaved_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":evsaved",
         "//lib/sim/simfs:simfs",

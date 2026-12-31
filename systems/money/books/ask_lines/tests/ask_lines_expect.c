@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "systems/money/books/ask_lines/src/ask_lines_glue.h"
 #include "systems/money/books/ask_lines/tests/ask_lines_bench.h"
 
 enum { LINES_BYTES = BOOKS_SUBMIT_LINES_MAX * sizeof(books_line_put) };
@@ -73,10 +74,8 @@ void ask_lines_bench_direct(const bench_scene *scene, const call_request *call, 
                                              {.state = bench_invoices_aside(), .bytes = sizeof(money_invoices_slice)}};
     ev_view view = {.reads = reads, .read_count = scene->reads, .tail = scene->tail, .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = capture, .scratch = direct_scratch_of};
-    unsigned char payload[CALL_REQUEST_BYTES];
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = BOOKS_CALL_ASKED, .seq = 1, .time_us = time_us};
-    memcpy(payload, call, sizeof payload);
     memset(capture, 0, sizeof *capture);
     direct_scratch_bytes = scene->scratch_bytes;
-    ask_lines_module.handlers[0].handle(&view, &head, payload, &out);
+    ask_lines_on_call_asked(&view, &head, call, &out);
 }

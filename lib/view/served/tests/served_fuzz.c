@@ -29,7 +29,7 @@ static uint8_t take(model_input *input, uint8_t below) {
 }
 
 static void fill(model_input *input) {
-    kit_reset();
+    served_kit_reset();
     for (uint32_t row = 0; row < ROWS; row++) {
         kit_tool tool = {names[take(input, NAMES)], take(input, SYSTEMS), take(input, TOOL_SLOTS), take(input, ROWS)};
         kit_action action = {names[take(input, NAMES)], names[take(input, NAMES)], names[take(input, NAMES)]};
@@ -119,9 +119,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     uint16_t known = take(&input, ROWS + 2);
     uint32_t systems = take(&input, 2) == 0u ? SERVED_EVERY_SYSTEM : (uint32_t)take(&input, UINT8_MAX) << 1u;
     fill(&input);
-    require(kit_build(systems, known));
+    require(served_kit_build(systems, known));
     check_list(systems, known);
     damage(&input);
-    if (!kit_build(systems, known)) require(kit_server()->n_toolsets == 0u && kit_server()->n_families == 0u);
+    if (!served_kit_build(systems, known)) require(kit_server()->n_toolsets == 0u && kit_server()->n_families == 0u);
     return 0;
 }

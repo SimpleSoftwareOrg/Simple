@@ -102,25 +102,25 @@ static uint32_t first_cash(const rules_plan *plan) {
     return 0;
 }
 
+static void put_note_ref(const char *prefix, uint32_t ref, const char *suffix) {
+    match_model_put(prefix);
+    match_model_u64(ref);
+    match_model_put(suffix);
+}
+
 void model_note(const rules_plan *plan, uint32_t member, uint8_t note, uint32_t match) {
     uint32_t ref;
     (void)match;
     if (member >= plan->count || member >= RULES_PLAN_MAX) return;
     ref = plan->members[member].ref;
     if (note == PLANNER_NOTE_BANK) {
-        match_model_put("Invoice ");
-        match_model_u64(ref);
-        match_model_put(" is now marked paid by bank (it had no payment link).\n");
+        put_note_ref("Invoice ", ref, " is now marked paid by bank (it had no payment link).\n");
     } else if (note == PLANNER_NOTE_CASH) {
-        match_model_put("Invoice ");
-        match_model_u64(ref);
-        match_model_put(" is now linked to cash entry ");
+        put_note_ref("Invoice ", ref, " is now linked to cash entry ");
         match_model_u64(first_cash(plan));
         match_model_put(".\n");
     } else if (note == PLANNER_NOTE_PAID) {
-        match_model_put("Request ");
-        match_model_u64(ref);
-        match_model_put(" is now marked paid.\n");
+        put_note_ref("Request ", ref, " is now marked paid.\n");
     }
 }
 

@@ -15,10 +15,10 @@ static void t_stored_fold_outside_the_array_changes_nothing_in_a_full_state(ctes
     CHECK(test, forecast_bench_open());
     CHECK(test, forecast_bench_fill(FORECAST_CAP, BENCH_NIGHT));
     before = *bench_nights();
-    CHECK(test, bench_store(&outside));
+    CHECK(test, forecast_bench_store(&outside));
     outside.night = INT32_MIN;
     outside.low_cents = INT64_MIN;
-    CHECK(test, bench_store(&outside));
+    CHECK(test, forecast_bench_store(&outside));
     CHECK_EQ_U64(test, bench_nights()->n_rejected, before.n_rejected + 2u);
     before.n_rejected += 2u;
     CHECK_EQ_MEM(test, bench_nights(), sizeof before, &before, sizeof before);
@@ -71,11 +71,11 @@ static void t_a_stored_record_with_extreme_fields_is_replaced_by_a_put(ctest_t *
     stored.has = 0xFF;
     stored.source = 0xFF;
     stored.low_cents = INT64_MIN;
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     CHECK_EQ_I64(test, bench_put_at(&put, false), EVTEST_OK);
     CHECK(test, forecast_bench_refused_with(BENCH_NIGHT, MONEY_FORECAST_REJECT_OLDER));
     stored.made_utc = 1;
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     CHECK_EQ_I64(test, bench_put_at(&put, false), EVTEST_OK);
     CHECK(test, forecast_bench_is_answered(1, &answer));
 }
@@ -113,7 +113,7 @@ static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {
     forecast_record older = bench_record(BENCH_NIGHT, BENCH_EXPECTED, BENCH_MADE + 50);
     forecast_record other = bench_record(BENCH_NIGHT + 1, BENCH_EXPECTED, BENCH_MADE + 50);
     CHECK(test, forecast_bench_open());
-    CHECK(test, bench_store(&stored));
+    CHECK(test, forecast_bench_store(&stored));
     CHECK_EQ_I64(test, bench_put_at(&older, true), EVTEST_OK);
     CHECK(test, forecast_bench_refused_with(BENCH_NIGHT, MONEY_FORECAST_REJECT_OLDER));
     CHECK_EQ_I64(test, bench_put_at(&other, true), EVTEST_OK);

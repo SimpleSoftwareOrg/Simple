@@ -85,7 +85,8 @@ void vm_plain(vm_result *out, const char *bytes, size_t length, bool *invalid) {
     }
     for (size_t index = 0; index < length; index++) {
         unsigned char byte = (unsigned char)bytes[index];
-        char shown = (byte < 0x20 || byte == 0x7f) ? ' ' : (char)byte;
+        char shown = ' ';
+        if (byte >= 0x20 && byte != 0x7f) shown = (char)byte;
         calendar_view_vm_put(out, &shown, 1);
     }
 }
@@ -102,23 +103,29 @@ static bool leap(int64_t year) {
     return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
 }
 
-void vm_iso(char out[20], int64_t seconds) {
+static void iso_date_parts(int64_t *days, int64_t *year, int *month) {
     static const int lengths[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    int64_t clamped = seconds < 0 ? 0 : (seconds > 253402300799 ? 253402300799 : seconds);
-    int64_t days = clamped / 86400;
-    int64_t year = 1970;
-    int month = 0;
-    while (days >= (leap(year) ? 366 : 365)) {
-        days -= leap(year) ? 366 : 365;
-        year++;
+    *year = 1970;
+    *month = 0;
+    while (*days >= (leap(*year) ? 366 : 365)) {
+        *days -= leap(*year) ? 366 : 365;
+        (*year)++;
     }
     for (;;) {
-        int length = lengths[month] + (month == 1 && leap(year) ? 1 : 0);
-        if (days < length) break;
-        days -= length;
-        month++;
+        int length = lengths[*month] + (*month == 1 && leap(*year) ? 1 : 0);
+        if (*days < length) break;
+        *days -= length;
+        (*month)++;
     }
+}
+
+void vm_iso(char out[20], int64_t seconds) {
+    int64_t clamped = seconds < 0 ? 0 : (seconds > 253402300799 ? 253402300799 : seconds);
+    int64_t days = clamped / 86400;
+    int64_t year;
+    int month;
     char text[32];
+    iso_date_parts(&days, &year, &month);
     (void)snprintf(text, sizeof text, "%04d-%02d-%02dT%02d:%02d:%02dZ", testfit_signed_i32(year), month + 1, testfit_signed_i32(days) + 1,
                    testfit_signed_i32(clamped % 86400 / 3600), testfit_signed_i32(clamped % 3600 / 60), testfit_signed_i32(clamped % 60));
     memcpy(out, text, 20);

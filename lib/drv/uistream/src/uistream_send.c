@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/uistream/src/uistream_internal.h"
 
 static void compact(uistream_slot *open) {
@@ -51,11 +52,11 @@ static bool send_some(uistream *stream, uint32_t slot) {
     uint32_t moved;
     punix_rc_t said = punix_send(&stream->listener, slot, rest, &put);
     if (said == PUNIX_AGAIN) return false;
-    if (said != PUNIX_OK) {
+    if (said != PUNIX_OK || put > rest.len) {
         uistream_close(stream, slot, UI_CLOSED_SEND_FAILED);
         return false;
     }
-    moved = put & UINT32_MAX;
+    moved = core_at_most_u32(put, UI_QUEUE_BYTES);
     if (moved == 0u) return false;
     open->send_off += moved;
     open->sent += moved;

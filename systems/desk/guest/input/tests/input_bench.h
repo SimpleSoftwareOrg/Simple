@@ -28,11 +28,11 @@ typedef struct bench_trace {
     bench_record items[BENCH_TRACE_MAX];
 } bench_trace;
 
-__attribute__((warn_unused_result)) bool bench_open(void);
-__attribute__((warn_unused_result)) evtest_kit *bench_kit(void);
+__attribute__((warn_unused_result)) bool input_bench_open(void);
+__attribute__((warn_unused_result)) evtest_kit *input_bench_kit(void);
 __attribute__((warn_unused_result)) const input_state *bench_state(void);
-void bench_set_time(int64_t time_us);
-__attribute__((warn_unused_result)) bool bench_preset(const input_state *state);
+void input_bench_set_time(int64_t time_us);
+__attribute__((warn_unused_result)) bool input_bench_preset(const input_state *state);
 
 __attribute__((warn_unused_result)) evtest_rc bench_step_raw(uint16_t kind, const void *payload, uint32_t len);
 __attribute__((warn_unused_result)) evtest_rc bench_set_frame(uint32_t width, uint32_t height);
@@ -44,7 +44,7 @@ __attribute__((warn_unused_result)) evtest_rc bench_click(uint32_t pos_x, uint32
 __attribute__((warn_unused_result)) evtest_rc bench_click_site(uint32_t pos_x, uint32_t pos_y, uint16_t site_id, uint8_t flags);
 __attribute__((warn_unused_result)) evtest_rc bench_type(const unsigned char *bytes, uint16_t len);
 __attribute__((warn_unused_result)) evtest_rc bench_key(uint16_t key_code, uint8_t modifiers, uint8_t flags, uint16_t site_id);
-__attribute__((warn_unused_result)) evtest_rc bench_sent(uint64_t request_id);
+__attribute__((warn_unused_result)) evtest_rc input_bench_sent(uint64_t request_id);
 __attribute__((warn_unused_result)) evtest_rc bench_failed(uint64_t request_id, uint32_t error_code);
 
 __attribute__((warn_unused_result)) evtest_rc input_audit_type_raw(const unsigned char *bytes, uint32_t tail_bytes, uint16_t declared_bytes);
@@ -52,7 +52,7 @@ __attribute__((warn_unused_result)) evtest_rc input_audit_blob_type(const guest_
 __attribute__((warn_unused_result)) bool input_audit_single_refused(uint16_t reason, uint16_t detail);
 __attribute__((warn_unused_result)) bool input_audit_state_equals(const input_state *saved);
 
-__attribute__((warn_unused_result)) uint32_t bench_outputs(void);
+__attribute__((warn_unused_result)) uint32_t input_bench_outputs(void);
 __attribute__((warn_unused_result)) uint16_t bench_out_kind(uint32_t index);
 __attribute__((warn_unused_result)) const unsigned char *bench_out_payload(uint32_t index);
 __attribute__((warn_unused_result)) uint32_t bench_out_len(uint32_t index);

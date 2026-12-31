@@ -44,7 +44,7 @@ static evhost_rc start_newer(const ev_application *application) {
 }
 
 static void begin(void) {
-    kit_reset();
+    evhost_kit_reset();
     memset(evhost_unread_wanted, 0, sizeof evhost_unread_wanted);
 }
 
@@ -65,7 +65,7 @@ static void newer_kinds(ctest_t *test, uint32_t kinds) {
 }
 
 static evhost_rc open_older(evhost_skip_rule rule, const evhost_skip_kind *listed, uint16_t count) {
-    config = kit_config(&pair_application);
+    config = evhost_kit_config(&pair_application);
     config.skip_rule = rule;
     config.skip_kinds = listed;
     config.skip_kind_count = count;

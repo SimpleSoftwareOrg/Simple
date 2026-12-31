@@ -8,7 +8,7 @@
 enum { PRICE_CENTS = 650, TAX_GROUP = 2, UNIT = 1, CARD_CENTS = 1200, UTC_OFFSET_S = 7200, EVENT_MARK = 0x5A };
 
 static bool folded(uint16_t kind, const void *bytes, uint32_t length) {
-    return bench_fold(kind, bytes, length, false) == EVTEST_OK;
+    return icash_sync_bench_fold(kind, bytes, length, false) == EVTEST_OK;
 }
 
 static void copy_text(char *place, size_t cap, const char *text) {

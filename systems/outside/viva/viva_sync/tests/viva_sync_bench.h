@@ -60,7 +60,7 @@ __attribute__((warn_unused_result)) evtest_rc bench_kit_step(uint16_t kind, cons
 __attribute__((warn_unused_result)) evtest_rc viva_sync_bench_start(void);
 
 __attribute__((warn_unused_result)) uint32_t viva_sync_bench_outputs(void);
-__attribute__((warn_unused_result)) uint16_t bench_output_kind(uint32_t index);
+__attribute__((warn_unused_result)) uint16_t viva_sync_bench_output_kind(uint32_t index);
 __attribute__((warn_unused_result)) uint64_t viva_sync_bench_output_seq(uint16_t kind);
 __attribute__((warn_unused_result)) bool viva_sync_bench_output(uint16_t kind, void *into, uint32_t length);
 __attribute__((warn_unused_result)) bool viva_sync_bench_kinds(const uint16_t *kinds, uint32_t count);
@@ -70,15 +70,15 @@ __attribute__((warn_unused_result)) viva_done viva_sync_bench_done(uint8_t answe
 __attribute__((warn_unused_result)) viva_done_token bench_token(uint32_t expires_in_s);
 __attribute__((warn_unused_result)) bool bench_started(uint32_t call, uint16_t operation, const viva_arg *arg);
 __attribute__((warn_unused_result)) bool viva_sync_bench_in_flight(uint16_t operation, const viva_arg *arg);
-__attribute__((warn_unused_result)) bool bench_call(uint16_t operation);
+__attribute__((warn_unused_result)) bool viva_sync_bench_call(uint16_t operation);
 __attribute__((warn_unused_result)) bool bench_ended(const viva_ended *ended);
 __attribute__((warn_unused_result)) viva_ended bench_ending(uint8_t note, uint8_t outcome, const void *done);
 __attribute__((warn_unused_result)) bool viva_sync_bench_finish(const viva_done *done, uint8_t outcome);
 __attribute__((warn_unused_result)) bool bench_finish_rows(uint32_t rows);
 __attribute__((warn_unused_result)) bool bench_limited(uint16_t retry_after_s);
 __attribute__((warn_unused_result)) outcall_done bench_outcall_done(uint8_t outcome, const void *done);
-__attribute__((warn_unused_result)) evtest_rc bench_answer(uint8_t outcome, const void *done);
-__attribute__((warn_unused_result)) bool bench_tick(uint32_t missed);
+__attribute__((warn_unused_result)) evtest_rc viva_sync_bench_answer(uint8_t outcome, const void *done);
+__attribute__((warn_unused_result)) bool viva_sync_bench_tick(uint32_t missed);
 __attribute__((warn_unused_result)) evtest_rc viva_sync_bench_tick_deliver(uint32_t missed);
 __attribute__((warn_unused_result)) bool viva_sync_bench_ticks(uint32_t count);
 __attribute__((warn_unused_result)) bool bench_run_wanted(uint8_t adapter);
@@ -96,7 +96,7 @@ __attribute__((warn_unused_result)) bool viva_sync_bench_sale(uint32_t number, i
 __attribute__((warn_unused_result)) bool viva_sync_bench_wallet(uint64_t wallet, uint8_t primary);
 __attribute__((warn_unused_result)) bool viva_sync_bench_txn(uint32_t number, int64_t created_utc);
 __attribute__((warn_unused_result)) bool bench_cal_event(uint8_t tag, int64_t start_utc, int64_t end_utc, uint8_t status);
-__attribute__((warn_unused_result)) int32_t bench_night(int64_t utc);
+__attribute__((warn_unused_result)) int32_t viva_sync_bench_night(int64_t utc);
 
 __attribute__((warn_unused_result)) bool viva_sync_scene_open(void);
 __attribute__((warn_unused_result)) viva_sync_sync *viva_sync_scene_state(void);

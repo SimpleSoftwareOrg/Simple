@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/view/may/may.h"
 #include "lib/view/pagelook/pagelook.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"

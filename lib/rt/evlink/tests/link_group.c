@@ -23,7 +23,7 @@ int64_t kit_event_time(uint16_t system, uint64_t seq) {
 
 void evlink_kit_payload(uint16_t system, uint64_t seq, unsigned char *payload, uint32_t len) {
     uint32_t index;
-    for (index = 0; index < len; index++) payload[index] = (system * 31u + seq * 7u + index) & 0xFFu;
+    for (index = 0; index < len; index++) payload[index] = testfit_low_u8((int64_t)(system * 31u + seq * 7u + index));
 }
 
 static bool put_record(kit_host *host, const rawfile_event *event, const unsigned char *payload) {

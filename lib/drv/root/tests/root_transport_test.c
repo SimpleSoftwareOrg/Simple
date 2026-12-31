@@ -101,7 +101,7 @@ static root_exchanger begin(void) {
     simclock_init(&clock_now, START_MS);
     simclock_wall_set(&clock_now, WALL_SECONDS, 0);
     if (!root_httpsx_init(&transport, &scripted, simclock_port(&clock_now), simclock_wall_port(&clock_now))) {
-        return (root_exchanger){NULL, NULL};
+        return (root_exchanger){.exchange = NULL};
     }
     return root_httpsx_transport(&transport);
 }

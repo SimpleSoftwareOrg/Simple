@@ -7,6 +7,7 @@
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/trade/mix/catalog/mix_catalog.h"
+#include "systems/trade/mix/mix_free/mix_free.h"
 #include "systems/trade/mix/mix_sales/mix_sales.h"
 #include "systems/trade/mix/mix_scheme/mix_scheme.h"
 
@@ -38,6 +39,7 @@ typedef struct mix_attend_sums {
     int64_t paid_cents;
     int64_t comps_milli;
     int64_t comps_most_milli;
+    int64_t hand_free_milli;
     int64_t free_milli;
     int64_t income_cents;
     int64_t bar_cents;
@@ -72,6 +74,13 @@ typedef struct mix_attend_scratch {
     _Alignas(16) unsigned char arena[MIX_ATTEND_ARENA_BYTES];
     char text[MIX_ATTEND_TEXT_BYTES];
     char args[CALL_ARGS_MAX];
+    char reason[MIX_FREE_REASON_MAX];
+    uint16_t free_people;
+    uint16_t free_before;
+    uint8_t free_reason_bytes;
+    uint8_t free_changed;
+    uint8_t free_reason_given;
+    uint8_t free_had_reason;
     mix_attend_totals totals;
 } mix_attend_scratch;
 

@@ -135,8 +135,8 @@ size_t view_shifts_collect_days(const view_shifts_subject *subject, const view_s
     size_t found = earlier + shifts_of_person(&reader, &query, subject->scratch->mine + earlier, VIEW_SHIFTS_MINE_CAP - earlier);
     size_t kept = found < VIEW_SHIFTS_MINE_CAP ? found : VIEW_SHIFTS_MINE_CAP;
     subject->scratch->walks++;
-    subject->scratch->first = kept & UINT32_MAX;
-    subject->scratch->second = view_shifts_collect_orphans(subject, nights->person, kept) & UINT32_MAX;
+    subject->scratch->first = core_at_most_u32(kept, VIEW_SHIFTS_MINE_CAP);
+    subject->scratch->second = core_at_most_u32(view_shifts_collect_orphans(subject, nights->person, kept), UINT32_MAX);
     return found;
 }
 

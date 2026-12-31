@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/brief/brief.h"
 #include "systems/factory_work/run/run_names/run_names.h"
 #include "systems/factory_work/run/run_publish/src/run_publish_send.h"
@@ -111,16 +112,17 @@ static uint32_t wall_of(uint8_t step) {
 
 void run_publish_send_step(ev_out *out, const run_publish_slot *slot, uint8_t step) {
     run_publish_tail tail;
-    run_wanted want = {.run_id = steps_id(slot->seq, (STEPS_PUBLISH_FIRST + step) & UINT8_MAX),
-                       .task_id = slot->run_id, .wall_limit_ms = wall_of(step), .stream_mask = RUN_PUBLISH_STREAMS};
+    run_wanted want;
     unsigned char *rest;
     if (step >= PUBLISH_PROGRAMS || publish_programs[step] == NULL) return;
+    want = (run_wanted){.run_id = steps_id(slot->seq, core_at_most_u8(STEPS_PUBLISH_FIRST + step, STEPS_PUBLISH_LAST)),
+                        .task_id = slot->run_id, .wall_limit_ms = wall_of(step), .stream_mask = RUN_PUBLISH_STREAMS};
     tail_build(&tail, slot, step);
-    want.arg_count = tail.count & UINT16_MAX;
-    want.program_bytes = tail.program & UINT16_MAX;
-    want.cwd_bytes = tail.cwd & UINT16_MAX;
-    want.args_bytes = tail.args & UINT32_MAX;
-    rest = run_publish_emit_run(out, &want, tail.used & UINT32_MAX);
+    want.arg_count = core_at_most_u16(tail.count, RUN_PUBLISH_TAIL_MAX);
+    want.program_bytes = core_at_most_u16(tail.program, RUN_PUBLISH_TAIL_MAX);
+    want.cwd_bytes = core_at_most_u16(tail.cwd, RUN_PUBLISH_TAIL_MAX);
+    want.args_bytes = core_at_most_u32(tail.args, RUN_PUBLISH_TAIL_MAX);
+    rest = run_publish_emit_run(out, &want, core_at_most_u32(tail.used, RUN_PUBLISH_TAIL_MAX));
     if (rest == NULL) return;
     memcpy(rest, tail.bytes, tail.used);
     ev_commit(out);
@@ -138,9 +140,14 @@ void run_publish_send_done(ev_out *out, const run_publish_slot *slot) {
 }
 
 void run_publish_send_store(ev_out *out, const run_publish_store *store) {
-    io_blob_part part = {.starts = store->starts, .stream = store->stream, .index = 0, .bytes = store->len & UINT32_MAX};
-    io_blob_close ending = {.starts = store->starts, .stream = store->stream, .parts = 1, .bytes = store->len};
-    unsigned char *rest = run_publish_emit_part(out, &part, part.bytes);
+    uint32_t bytes = 0;
+    io_blob_part part;
+    io_blob_close ending;
+    unsigned char *rest;
+    if (!core_narrow_u32(store->len, &bytes) || bytes > IO_BLOB_PART_MAX) return;
+    part = (io_blob_part){.starts = store->starts, .stream = store->stream, .index = 0, .bytes = bytes};
+    ending = (io_blob_close){.starts = store->starts, .stream = store->stream, .parts = 1, .bytes = store->len};
+    rest = run_publish_emit_part(out, &part, part.bytes);
     if (rest == NULL) return;
     memcpy(rest, store->text, store->len);
     ev_commit(out);

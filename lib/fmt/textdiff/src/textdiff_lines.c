@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/textdiff/src/textdiff_internal.h"
 #include "lib/fmt/textdiff/textdiff.h"
@@ -31,7 +32,7 @@ bool textdiff_split(textdiff_side *side, core_str_t text) {
         if (side->count == TEXTDIFF_LINES_MOST) return false;
         place = behind_line(text, place);
         side->count++;
-        side->starts[side->count] = place & UINT32_MAX;
+        if (!core_narrow_u32(place, &side->starts[side->count])) return false;
     }
     memset(side->changed, 0, side->count * sizeof side->changed[0]);
     return true;

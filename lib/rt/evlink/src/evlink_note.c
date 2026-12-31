@@ -16,8 +16,10 @@ void evlink_note_takers(evlink *links) {
     for (uint16_t index = 0; index < links->build_routes && index < EV_MAX_ROUTES; index++) {
         const evlink_route *route = &links->routes[index];
         uint16_t *first = &links->takers[taker_row(route->from, route->from_kind)];
+        uint16_t slot = 0;
+        if (!core_narrow_u16(index + 1u, &slot) || slot > EV_MAX_ROUTES) continue;
         links->takers_after[index] = *first;
-        *first = core_at_most_u16(index + 1u, EV_MAX_ROUTES);
+        *first = slot;
     }
 }
 
@@ -54,7 +56,7 @@ void evlink_note_event(evlink *links, const rawfile_record *record) {
     }
 }
 
-static evlink_rc note_system(evlink_pass *pass, const evlink_listed *listed) {
+evlink_rc evlink_note_system(evlink_pass *pass, const evlink_listed *listed) {
     evlink_target *slot = &pass->links->targets[listed->index];
     if (listed->index >= evlink_system_total(pass->links)) return EVLINK_OK;
     if (!slot->known || listed->position < slot->next) evlink_note_unread(slot, pass->record->group);
@@ -71,7 +73,7 @@ static uint64_t since_before(const evlink_pass *pass, const evlink_route *stored
     return 0;
 }
 
-static evlink_rc note_route(evlink_pass *pass, const evlink_route *stored) {
+evlink_rc evlink_note_route(evlink_pass *pass, const evlink_route *stored) {
     bool moved_back = stored->since < pass->record->group && stored->since < since_before(pass, stored);
     bool reaches_back = evlink_is_marker(stored) ? stored->since > EVLINK_FIRST_RECORD : moved_back;
     if (reaches_back && stored->into < evlink_system_total(pass->links)) evlink_note_unread(&pass->links->targets[stored->into], pass->record->group);
@@ -79,7 +81,7 @@ static evlink_rc note_route(evlink_pass *pass, const evlink_route *stored) {
 }
 
 evlink_rc evlink_note_open(evlink *links, const rawfile_record *record) {
-    evlink_pass pass = {.links = links, .record = record, .system_rule = note_system, .route_rule = note_route};
+    evlink_pass pass = {.links = links, .record = record, .kind = EVLINK_PASS_NOTE};
     return evlink_open_walk(&pass);
 }
 

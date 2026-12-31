@@ -56,16 +56,16 @@ static void pageserve_the_lines_come_whole_and_in_order(ctest_t *test) {
     CHECK(test, client->closed);
 }
 
-static void pageserve_a_page_has_at_most_65536_bytes(ctest_t *test) {
+static void pageserve_a_page_has_at_most_its_text_limit(ctest_t *test) {
     pageserve_kit_client *client;
     CHECK(test, pageserve_kit_start());
     pageserve_kit_asked.steps_needed = 2;
-    pageserve_kit_asked.step_bytes = 32768;
+    pageserve_kit_asked.step_bytes = PAGESERVE_TEXT_BYTES / 2;
     client = pageserve_kit_look("/");
     pageserve_kit_turns(3);
     CHECK_EQ_U64(test, pageserve_kit_status(client), 200);
-    CHECK_EQ_U64(test, pageserve_kit_body(client).len, 65536);
-    pageserve_kit_asked.step_bytes = 32769;
+    CHECK_EQ_U64(test, pageserve_kit_body(client).len, PAGESERVE_TEXT_BYTES);
+    pageserve_kit_asked.step_bytes = PAGESERVE_TEXT_BYTES / 2 + 1;
     client = pageserve_kit_look("/");
     pageserve_kit_turns(3);
     CHECK_EQ_U64(test, pageserve_kit_status(client), 503);
@@ -79,7 +79,7 @@ static void pageserve_a_page_too_long_is_followed_by_a_good_one(ctest_t *test) {
     pageserve_kit_client *client;
     CHECK(test, pageserve_kit_start());
     pageserve_kit_asked.steps_needed = 3;
-    pageserve_kit_asked.step_bytes = 32769;
+    pageserve_kit_asked.step_bytes = PAGESERVE_TEXT_BYTES / 2 + 1;
     CHECK_EQ_U64(test, pageserve_kit_told_target("/look?at=/&wide=412&line=38"), 503);
     CHECK(test, pageserve_kit_slots_clean());
     pageserve_kit_asked.steps_needed = 1;
@@ -187,7 +187,7 @@ CTEST_SUITE("pageserve_turn", {"a_turn_makes_one_step", pageserve_a_turn_makes_o
             {"one_page_at_a_time_in_order_of_arrival", pageserve_one_page_is_made_at_a_time_in_order_of_arrival},
             {"the_order_is_of_the_whole_head_not_of_the_place", pageserve_the_order_is_of_the_whole_head_not_of_the_place},
             {"the_lines_come_whole_and_in_order", pageserve_the_lines_come_whole_and_in_order},
-            {"a_page_has_at_most_65536_bytes", pageserve_a_page_has_at_most_65536_bytes},
+            {"a_page_has_at_most_its_text_limit", pageserve_a_page_has_at_most_its_text_limit},
             {"a_page_too_long_is_followed_by_a_good_one", pageserve_a_page_too_long_is_followed_by_a_good_one},
             {"a_failed_step_is_told", pageserve_a_failed_step_is_told},
             {"a_failed_step_sends_nothing_it_wrote", pageserve_a_failed_step_sends_nothing_it_wrote},

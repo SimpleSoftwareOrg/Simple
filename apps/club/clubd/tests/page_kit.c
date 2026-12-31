@@ -4,6 +4,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/clubd_states.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
 
 _Static_assert(PAGE_KIT_SYSTEMS == CLUB_SYSTEMS, "a record holds the number of every system");
@@ -94,7 +95,7 @@ uint32_t page_kit_ask_host(const char *target, const char *token_name, const cha
     if (token_name != NULL) core_buf_put_str(&text, hostsim_token(token_name));
     core_buf_put_str(&text, core_str_from_cstr("\r\n\r\n"));
     if (core_buf_overflow(&text)) return 0;
-    client = hostsim_client_at(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), page_kit_text, core_buf_len(&text) & UINT32_MAX);
+    client = hostsim_client_at(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), page_kit_text, testfit_u32(core_buf_len(&text)));
     return hostsim_client_pages(&clubd_kit_sim, client) ? client : 0;
 }
 

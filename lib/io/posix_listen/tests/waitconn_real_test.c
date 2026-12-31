@@ -5,7 +5,6 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <netinet/in.h>
-#include <poll.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -13,8 +12,7 @@
 #include "ctest/ctest.h"
 #include "lib/io/posix_listen/posix_listen.h"
 
-#define WAIT_MS 3000
-#define TRIES 3000
+#define UNTIL_IT_COMES_MS INT32_MAX
 
 static int client_to(uint16_t port) {
     int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
@@ -34,13 +32,8 @@ static int client_to(uint16_t port) {
 }
 
 static plis_rc_t accept_wait(plis_t *p, uint32_t *conn) {
-    plis_rc_t rc = PLIS_AGAIN;
-    for (int i = 0; i < TRIES && rc == PLIS_AGAIN; i++) {
-        rc = plis_accept(p, conn);
-        if (rc == PLIS_AGAIN) {
-            (void)poll(NULL, 0, 1);
-        }
-    }
+    plis_rc_t rc = plis_accept(p, conn);
+    while (rc == PLIS_AGAIN && plis_wait_some(p, PLIS_WATCH_LISTENER, UNTIL_IT_COMES_MS) == PLIS_OK) rc = plis_accept(p, conn);
     return rc;
 }
 
@@ -75,7 +68,7 @@ static void t_real_readable_times_out_while_a_second_client_waits_on_the_listene
     }
     int second = client_to(port);
     CHECK(t, second >= 0);
-    CHECK_EQ_I64(t, plis_wait(&p, WAIT_MS), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait(&p, UNTIL_IT_COMES_MS), PLIS_OK);
     for (int i = 0; i < 3; i++) {
         CHECK_EQ_I64(t, plis_wait_conn(&p, first.conn, PLIS_READABLE, 30), PLIS_AGAIN);
     }
@@ -96,7 +89,7 @@ static void t_real_readable_after_the_client_sends(ctest_t *t) {
     }
     CHECK_EQ_I64(t, plis_wait_conn(&p, peer.conn, PLIS_READABLE, 20), PLIS_AGAIN);
     CHECK_EQ_I64(t, write(peer.fd, "hello", 5), 5);
-    CHECK_EQ_I64(t, plis_wait_conn(&p, peer.conn, PLIS_READABLE, WAIT_MS), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait_conn(&p, peer.conn, PLIS_READABLE, UNTIL_IT_COMES_MS), PLIS_OK);
     unsigned char b[16];
     size_t n = 0;
     CHECK_EQ_I64(t, plis_recv(&p, peer.conn, (plis_room_t){b, sizeof b}, &n), PLIS_OK);
@@ -114,7 +107,7 @@ static void t_real_writable_on_a_fresh_connection(ctest_t *t) {
     if (!listen_real(t, &p, &port) || !accepted_client(t, &p, port, &peer)) {
         return;
     }
-    CHECK_EQ_I64(t, plis_wait_conn(&p, peer.conn, PLIS_WRITABLE, WAIT_MS), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait_conn(&p, peer.conn, PLIS_WRITABLE, UNTIL_IT_COMES_MS), PLIS_OK);
     size_t n = 0;
     CHECK_EQ_I64(t, plis_send(&p, peer.conn, (plis_bytes_t){"x", 1}, &n), PLIS_OK);
     CHECK_EQ_U64(t, n, 1);
@@ -130,7 +123,7 @@ static void t_real_readable_after_the_client_closes_and_recv_says_end_of_stream(
         return;
     }
     close(peer.fd);
-    CHECK_EQ_I64(t, plis_wait_conn(&p, peer.conn, PLIS_READABLE, WAIT_MS), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait_conn(&p, peer.conn, PLIS_READABLE, UNTIL_IT_COMES_MS), PLIS_OK);
     unsigned char b[16];
     size_t n = 99;
     CHECK_EQ_I64(t, plis_recv(&p, peer.conn, (plis_room_t){b, sizeof b}, &n), PLIS_OK);

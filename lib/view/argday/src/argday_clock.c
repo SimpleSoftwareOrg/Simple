@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/view/argday/src/argday_internal.h"
 
@@ -20,8 +21,8 @@ static bool digit_pair(const char *pair, uint16_t *number) {
     unsigned char tens = (unsigned char)pair[0];
     unsigned char ones = (unsigned char)pair[1];
     if (!core_ascii_digit(tens) || !core_ascii_digit(ones)) return false;
-    *number = ((tens - '0') * DECIMAL_BASE + (ones - '0')) & UINT16_MAX;
-    return true;
+    uint32_t total = (uint32_t)(tens - '0') * DECIMAL_BASE + (uint32_t)(ones - '0');
+    return core_narrow_u16(total, number);
 }
 
 static bool clock_of(core_str_t text, argday_clock *clock) {
@@ -36,8 +37,8 @@ static args_rc read_clock(args_reader *reader, const args_field *field, uint16_t
     args_rc given = argday_text(reader, field, value, &text);
     if (given != ARGS_GIVEN) return given;
     if (!clock_of(text, &clock) || clock.hours >= hours_below) return argday_refuse(reader, argday_bad(field));
-    *value = (clock.hours * MINUTES_PER_HOUR + clock.minutes) & UINT16_MAX;
-    return ARGS_GIVEN;
+    uint32_t minutes = (uint32_t)clock.hours * MINUTES_PER_HOUR + clock.minutes;
+    return core_narrow_u16(minutes, value) ? ARGS_GIVEN : argday_refuse(reader, argday_bad(field));
 }
 
 args_rc argday_clock_hm(args_reader *reader, const args_field *field, uint16_t *value) {

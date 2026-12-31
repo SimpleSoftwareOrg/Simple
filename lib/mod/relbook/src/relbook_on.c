@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/relbook/src/relbook_glue.h"
 
 enum { ACTIONS_MOST = EV_MAX_MOST - 1 };
@@ -33,7 +34,8 @@ static bool ask(relbook_work *work, const relbook_row *row, bool words) {
 
 static bool tell(relbook_work *work, const relbook_row *row, uint8_t why) {
     release_yes_wanted event = {.release = row->release, .project = row->project, .round = row->round,
-                                .step = (row->step + 1u) & UINT16_MAX, .reach = relbook_reach(row), .now_at = row->stage, .why = why};
+                                .step = core_at_most_u16(row->step + 1u, RELEASE_STEPS_MOST), .reach = relbook_reach(row),
+                                .now_at = row->stage, .why = why};
     if (!relbook_emit_yes_wanted(work->out, &event)) return false;
     relbook_book_on_yes_wanted(&work->desk->after, work->head, &event);
     return true;

@@ -30,7 +30,7 @@ static void input_audit_pointer_expect_click_button(ctest_t *test, uint8_t butto
 }
 
 static void input_audit_move_bounds_edges(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(17), EVTEST_OK);
     CHECK_EQ_I64(test, bench_move(1279, 799, 3), EVTEST_OK);
@@ -46,7 +46,7 @@ static void input_audit_move_bounds_edges(ctest_t *test) {
 }
 
 static void input_audit_zero_frame_dimension_refused(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 0), EVTEST_OK);
     memcpy(&audit_saved, bench_state(), sizeof audit_saved);
     CHECK_EQ_I64(test, bench_move(0, 0, 1), EVTEST_OK);
@@ -58,7 +58,7 @@ static void input_audit_zero_frame_dimension_refused(ctest_t *test) {
 }
 
 static void input_audit_click_buttons_accepted_and_unknown_refused(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     for (uint8_t button = 1; button <= 3; button++) {
         input_audit_pointer_expect_click_button(test, button);
@@ -72,7 +72,7 @@ static void input_audit_click_buttons_accepted_and_unknown_refused(ctest_t *test
 
 static void input_audit_busy_refusals_each_intent(ctest_t *test) {
     guest_input_blob_type_wanted blob = {0};
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_frame(1280, 800), EVTEST_OK);
     CHECK_EQ_I64(test, bench_set_seed(17), EVTEST_OK);
     CHECK_EQ_I64(test, bench_click(200, 200, 1, 0), EVTEST_OK);

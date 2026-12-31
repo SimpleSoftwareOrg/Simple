@@ -1,6 +1,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/tailcopy/src/tailcopy_internal.h"
 
 typedef struct tailcopy_rx {
@@ -76,7 +77,7 @@ static bool tailcopy_copy_load(tailcopy *copy, tailcopy_copy *row, core_str_t na
     if (copy->config.sys->newest(copy->config.sys_context, &spot, found) < 0) return false;
     memset(row, 0, sizeof *row);
     memcpy(row->name, name.ptr, name.len);
-    row->length = name.len & UINT32_MAX;
+    row->length = core_at_most_u32(name.len, TAILCOPY_NAME_MOST);
     row->used = tailcopy_next_used(copy);
     if (found[0] == 0u) return true;
     if (!tailcopy_see_gen(copy, name, found[0], &row->bytes)) return false;
@@ -222,7 +223,7 @@ static void tailcopy_take_check(tailcopy *copy, const tailcopy_rx *rx_ctx) {
 
 void tailcopy_take_tail(tailcopy *copy, uint32_t machine, const listframe *frame, uint64_t now_ms) {
     tailcopy_rx rx_ctx = {.frame = frame, .now_ms = now_ms, .machine = machine};
-    if (!tailcopy_name_from(frame->name, machine)) return;
+    if (!tailcopy_name_from(frame->name, machine) || frame->body.tail.generation == 0u) return;
     if (tailcopy_drop_find(copy, frame->name) != NULL) {
         listframe_tail_at ans = {.generation = frame->body.tail.generation, .answer = LISTFRAME_TAIL_DROPPED};
         tailcopy_say_at(copy, machine, frame->name, &ans);

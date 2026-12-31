@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["supply_staff.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
     ],
@@ -21,6 +22,7 @@ c_library(
     headers = ["tests/supply_staff_kit.h"],
     deps = ["//lib/fmt/eutime:eutime"],
     exported_deps = [":supply_staff"],
+    visibility = ["//systems/trade/supply/..."],
 )
 
 c_test(

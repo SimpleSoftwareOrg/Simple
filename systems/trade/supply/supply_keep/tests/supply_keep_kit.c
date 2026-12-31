@@ -1,6 +1,9 @@
 #include "systems/trade/supply/supply_keep/tests/supply_keep_kit.h"
 
+#include <stdlib.h>
 #include <string.h>
+
+#include "lib/base/core/narrow.h"
 
 enum { ROOM = 4096 };
 
@@ -11,7 +14,7 @@ supply_book *kit_book(void) {
     return &state.book;
 }
 
-void kit_reset(void) {
+void supply_keep_kit_reset(void) {
     memset(&state, 0, sizeof state);
 }
 
@@ -50,6 +53,8 @@ void kit_article_set(const kit_article *article) {
 
 void kit_prices(const char *eik, int32_t effective, const kit_row *rows, uint8_t count) {
     supply_prices_set event = {.source = SUPPLY_SOURCE_LIST, .count = count, .effective = effective};
+    size_t bytes = sizeof event + count * sizeof(supply_price_row);
+    if (bytes > ROOM) abort();
     memset(payload, 0, sizeof payload);
     put_text(event.eik, sizeof event.eik, eik);
     memcpy(payload, &event, sizeof event);
@@ -58,11 +63,13 @@ void kit_prices(const char *eik, int32_t effective, const kit_row *rows, uint8_t
         put_text(row.code, sizeof row.code, rows[index].code);
         memcpy(payload + sizeof event + index * sizeof row, &row, sizeof row);
     }
-    kit_fold(SUPPLY_PRICES_SET, payload, (sizeof event + count * sizeof(supply_price_row)) & UINT32_MAX);
+    kit_fold(SUPPLY_PRICES_SET, payload, core_at_most_u32(bytes, ROOM));
 }
 
-void kit_lines(const char *eik, int32_t issued, const kit_line *lines, uint8_t count) {
+void supply_keep_kit_lines(const char *eik, int32_t issued, const kit_line *lines, uint8_t count) {
     invoices_lines_set event = {.invoice = 3, .parts = 1, .count = count, .issued = issued};
+    size_t bytes = sizeof event + count * sizeof(invoices_line);
+    if (bytes > ROOM) abort();
     memset(payload, 0, sizeof payload);
     put_text(event.eik, sizeof event.eik, eik);
     memcpy(payload, &event, sizeof event);
@@ -73,7 +80,7 @@ void kit_lines(const char *eik, int32_t issued, const kit_line *lines, uint8_t c
         put_text(line.name, sizeof line.name, "Line");
         memcpy(payload + sizeof event + index * sizeof line, &line, sizeof line);
     }
-    kit_fold(TRADE_FOREIGN_INVOICES_LINES_SET, payload, (sizeof event + count * sizeof(invoices_line)) & UINT32_MAX);
+    kit_fold(TRADE_FOREIGN_INVOICES_LINES_SET, payload, core_at_most_u32(bytes, ROOM));
 }
 
 const supply_article *kit_find(const char *eik, const char *code) {

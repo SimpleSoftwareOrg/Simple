@@ -57,7 +57,7 @@ static void t_a_mixed_text_passes_the_gate_key_for_key(ctest_t *test) {
     uint64_t steps = 0;
     uint32_t passed = 0;
     CHECK(test, key_plan_text_count((const uint8_t *)text, strlen(text), &steps));
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_type((const unsigned char *)text, (uint16_t)strlen(text)), EVTEST_OK);
     memset(&typing_keys, 0, sizeof typing_keys);
     CHECK(test, bench_drain_sent(&typing_keys));

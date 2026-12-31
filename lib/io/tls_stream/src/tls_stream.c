@@ -15,16 +15,23 @@ enum { HOST_MAX = 255 };
 
 _Static_assert(sizeof(tls_obj_t) <= sizeof(tls_stream_t), "the object must fit in tls_stream_t");
 
+static tls_obj_t *room_of(tls_stream_t *s)
+{
+    void *room = s->opaque.bytes;
+    return room;
+}
+
 static tls_obj_t *obj_of(tls_stream_t *s)
 {
-    tls_obj_t *o = (tls_obj_t *) s;
-    return s != NULL && o->magic == TLS_OBJ_MAGIC ? o : NULL;
+    tls_obj_t *o = s == NULL ? NULL : room_of(s);
+    return o != NULL && o->magic == TLS_OBJ_MAGIC ? o : NULL;
 }
 
 static const tls_obj_t *cobj_of(const tls_stream_t *s)
 {
-    const tls_obj_t *o = (const tls_obj_t *) s;
-    return s != NULL && o->magic == TLS_OBJ_MAGIC ? o : NULL;
+    const void *room = s == NULL ? NULL : s->opaque.bytes;
+    const tls_obj_t *o = room;
+    return o != NULL && o->magic == TLS_OBJ_MAGIC ? o : NULL;
 }
 
 /* ---- certificate time: the injected wall clock, installed as mbedTLS's time function ---- */
@@ -142,6 +149,15 @@ static bool host_ok(core_str_t host, uint16_t port)
            memchr(host.ptr, '\0', host.len) == NULL;
 }
 
+static void reset_connect(tls_obj_t *o, uint64_t deadline_ms)
+{
+    o->deadline = deadline_ms;
+    o->sticky = PORTS_STREAM_OK;
+    o->cause = PORTS_STREAM_OK;
+    o->eof = false;
+    o->heap.failed = false;
+}
+
 static ports_stream_err_t port_connect(void *ctx, core_str_t host, uint16_t port, uint64_t deadline_ms)
 {
     tls_obj_t *o = obj_of(ctx);
@@ -152,11 +168,7 @@ static ports_stream_err_t port_connect(void *ctx, core_str_t host, uint16_t port
     if (o->open || !tls_claim(o)) {
         return PORTS_STREAM_E_NET;
     }
-    o->deadline = deadline_ms;
-    o->sticky = PORTS_STREAM_OK;
-    o->cause = PORTS_STREAM_OK;
-    o->eof = false;
-    o->heap.failed = false;
+    reset_connect(o, deadline_ms);
     e = tls_deadline_passed(o) ? PORTS_STREAM_E_TIMEOUT : establish(o, host, port);
     if (e != PORTS_STREAM_OK) {
         teardown(o);
@@ -180,11 +192,24 @@ static ports_stream_err_t io_precheck(tls_obj_t *o)
     return o->sticky;
 }
 
+static ports_stream_err_t write_loop(tls_obj_t *o, const unsigned char *p, size_t len)
+{
+    size_t off = 0;
+    o->cause = PORTS_STREAM_OK;
+    while (off < len) {
+        int ret = mbedtls_ssl_write(&o->ssl, p + off, len - off);
+        if (ret <= 0) {
+            o->sticky = map_error(o, ret);
+            return o->sticky;
+        }
+        off += (size_t) ret;
+    }
+    return PORTS_STREAM_OK;
+}
+
 static ports_stream_err_t port_write(void *ctx, const void *buf, size_t len)
 {
     tls_obj_t *o = obj_of(ctx);
-    const unsigned char *p = buf;
-    size_t off = 0;
     if (o == NULL) {
         return PORTS_STREAM_E_ARG;
     }
@@ -200,22 +225,30 @@ static ports_stream_err_t port_write(void *ctx, const void *buf, size_t len)
     if (io_precheck(o) != PORTS_STREAM_OK) {
         return o->sticky;
     }
+    return write_loop(o, buf, len);
+}
+
+static ports_stream_err_t read_once(tls_obj_t *o, void *buf, size_t cap, size_t *n)
+{
+    int ret;
     o->cause = PORTS_STREAM_OK;
-    while (off < len) {
-        int ret = mbedtls_ssl_write(&o->ssl, p + off, len - off);
-        if (ret <= 0) {
-            o->sticky = map_error(o, ret);
-            return o->sticky;
-        }
-        off += (size_t) ret;
+    ret = mbedtls_ssl_read(&o->ssl, buf, cap);
+    if (ret > 0) {
+        *n = (size_t) ret;
+        return PORTS_STREAM_OK;
     }
-    return PORTS_STREAM_OK;
+    if (ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
+        o->eof = true;
+        *n = 0;
+        return PORTS_STREAM_OK;
+    }
+    o->sticky = map_error(o, ret);
+    return o->sticky;
 }
 
 static ports_stream_err_t port_read(void *ctx, void *buf, size_t cap, size_t *n)
 {
     tls_obj_t *o = obj_of(ctx);
-    int ret;
     if (o == NULL) {
         return PORTS_STREAM_E_ARG;
     }
@@ -232,19 +265,7 @@ static ports_stream_err_t port_read(void *ctx, void *buf, size_t cap, size_t *n)
     if (io_precheck(o) != PORTS_STREAM_OK) {
         return o->sticky;
     }
-    o->cause = PORTS_STREAM_OK;
-    ret = mbedtls_ssl_read(&o->ssl, buf, cap);
-    if (ret > 0) {
-        *n = (size_t) ret;
-        return PORTS_STREAM_OK;
-    }
-    if (ret == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
-        o->eof = true;
-        *n = 0;
-        return PORTS_STREAM_OK;
-    }
-    o->sticky = map_error(o, ret);
-    return o->sticky;
+    return read_once(o, buf, cap, n);
 }
 
 static void shut(tls_obj_t *o)
@@ -274,10 +295,15 @@ static const ports_stream_ops_t k_ops = {port_connect, port_write, port_read, po
 
 /* ---- the public functions ---- */
 
+static bool transport_ops_ok(const tls_stream_transport_ops_t *ops)
+{
+    return ops != NULL && ops->connect != NULL && ops->send != NULL &&
+           ops->recv != NULL && ops->wait != NULL && ops->close != NULL;
+}
+
 static bool config_ok(const tls_stream_config_t *c)
 {
-    return c->transport.ops != NULL && c->transport.ops->connect != NULL && c->transport.ops->send != NULL &&
-           c->transport.ops->recv != NULL && c->transport.ops->wait != NULL && c->transport.ops->close != NULL &&
+    return transport_ops_ok(c->transport.ops) &&
            c->clock.ops != NULL && c->clock.ops->now_ms != NULL && c->wall.unix_seconds != NULL &&
            c->ca_pem.ptr != NULL && c->ca_pem.len != 0u && c->ca_pem.ptr[c->ca_pem.len - 1u] == '\0' &&
            c->heap != NULL && c->heap_size >= TLS_STREAM_HEAP_MIN;
@@ -285,11 +311,12 @@ static bool config_ok(const tls_stream_config_t *c)
 
 bool tls_stream_init(tls_stream_t *s, const tls_stream_config_t *cfg)
 {
-    tls_obj_t *o = (tls_obj_t *) s;
+    tls_obj_t *o;
     if (s == NULL) {
         return false;
     }
     memset(s, 0, sizeof *s);
+    o = room_of(s);
     if (cfg == NULL || !config_ok(cfg)) {
         return false;
     }

@@ -10,7 +10,7 @@ enum { MACHINES = 6, QUESTIONS = 10000, SEED = 938, SMALL = 12, REASONS = PLACER
 static placerule_machine g_machines[MACHINES];
 
 static placerule_question question_of(uint32_t count) {
-    placerule_question question = {.machines = g_machines, .count = count, .job = kit_job()};
+    placerule_question question = {.machines = g_machines, .count = count, .job = placerule_kit_job()};
     for (uint32_t index = 0; index < MACHINES; index++) g_machines[index] = kit_machine();
     return question;
 }

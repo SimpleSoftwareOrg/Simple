@@ -30,7 +30,7 @@ static uint32_t text_free(void) {
 
 static void t_entry_6144_is_accepted_and_6145_refused_full(ctest_t *test) {
     money_ledger_shared_space space;
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK(test, fill_entries(LEDGER_SHARED_ENTRIES_CAP - 1u, 100));
     CHECK(test, money_ledger_shared_space_of(bench_ledger(), &space));
     CHECK_EQ_U64(test, space.entries_free, 1);
@@ -42,7 +42,7 @@ static void t_entry_6144_is_accepted_and_6145_refused_full(ctest_t *test) {
 }
 
 static void t_a_settled_count_needs_room_for_its_correction(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK(test, fill_entries(LEDGER_SHARED_ENTRIES_CAP, 1));
     CHECK_EQ_U64(test, bench_record_cash(NIGHT, 6000, true), 0);
     CHECK_EQ_U64(test, bench_last_reason(), LEDGER_REASON_FULL);
@@ -52,7 +52,7 @@ static void t_a_settled_count_needs_room_for_its_correction(ctest_t *test) {
 }
 
 static void t_count_512_is_accepted_and_513_refused_full(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK(test, fill_counts(LEDGER_SHARED_COUNTS_CAP - 1u));
     CHECK_EQ_U64(test, bench_record_cash(NIGHT, 0, false), LEDGER_SHARED_COUNTS_CAP);
     CHECK_EQ_U64(test, bench_record_cash(NIGHT, 0, false), 0);
@@ -76,7 +76,7 @@ static void t_the_last_pool_byte_is_used_and_one_more_is_refused(ctest_t *test) 
     bench_entry entry = bench_cash(LEDGER_SHARED_IN, 100, NIGHT);
     bench_count count = bench_counting(NIGHT, 0, false);
     bench_void voiding = bench_voiding(1, "x");
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     bench_fill(&filled, 0, 0);
     filled.pool_used = LEDGER_SHARED_TEXT_POOL - LEDGER_SHARED_COUNTERPARTY_MAX - 100u;
     CHECK(test, ledger_bench_preset(&filled));
@@ -99,7 +99,7 @@ static void t_the_last_pool_byte_is_used_and_one_more_is_refused(ctest_t *test) 
 
 static void t_space_reports_what_is_left(ctest_t *test) {
     money_ledger_shared_space space;
-    CHECK(test, bench_open());
+    CHECK(test, cash_ledger_bench_open());
     CHECK(test, money_ledger_shared_space_of(bench_ledger(), &space));
     CHECK_EQ_U64(test, space.entries_free, LEDGER_SHARED_ENTRIES_CAP);
     CHECK_EQ_U64(test, space.counts_free, LEDGER_SHARED_COUNTS_CAP);

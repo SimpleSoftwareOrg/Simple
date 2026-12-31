@@ -5,6 +5,7 @@
 #include "apps/club/clubd/press_words/press_words.h"
 #include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/face_collect_posts.h"
+#include "lib/base/core/narrow.h"
 #include "lib/drv/pageserve/pageserve.h"
 #include "lib/fmt/jnum/jnum.h"
 #include "lib/fmt/jpull/jpull.h"
@@ -21,6 +22,9 @@ enum {
     ENDS_VALUE_BYTES = 72,
     ENDS_ARTICLE_BYTES = 24,
     ENDS_BRACES = 2,
+    ENDS_MIN_JSON_BYTES = 3,
+    ENDS_MIN_HEAD_BYTES = 2,
+    ENDS_BYTE_BITS = 8,
     ENDS_SIGNS = 2,
     ENDS_UTF8_TAIL_MASK = 0xC0,
     ENDS_UTF8_TAIL = 0x80
@@ -61,7 +65,9 @@ static bool ends_mark(core_str_t audience, uint32_t person, uint8_t mark[PRESS_E
     if (person == 0 || audience.len > ENDS_AUDIENCE_BYTES) return false;
     memcpy(input, ENDS_LABEL, label);
     if (audience.len > 0) memcpy(input + label, audience.ptr, audience.len);
-    for (uint32_t place = 0; place < ENDS_PERSON_BYTES; place++) input[label + audience.len + place] = person >> (place * 8u) & UINT8_MAX;
+    for (uint32_t place = 0; place < ENDS_PERSON_BYTES; place++) {
+        input[label + audience.len + place] = person >> (place * (uint32_t)ENDS_BYTE_BITS) & UINT8_MAX;
+    }
     if (!sha256_of(input, label + audience.len + ENDS_PERSON_BYTES, digest)) return false;
     memcpy(mark, digest, PRESS_ENDS_MARK_BYTES);
     return true;
@@ -93,13 +99,13 @@ static void ends_put_mark(json_writer_t *writer, core_str_t audience, uint32_t p
 
 static uint8_t ends_nibble(char sign) {
     const char *found = memchr(ENDS_DIGITS, sign, ENDS_NIBBLES);
-    return found == NULL ? 0 : (found - ENDS_DIGITS) & UINT8_MAX;
+    return found == NULL ? 0 : core_at_most_u8((uint64_t)(found - ENDS_DIGITS), ENDS_NIBBLES - 1u);
 }
 
 static void ends_number(core_str_t signs, uint8_t number[PRESS_NUMBER_BYTES]) {
     for (size_t place = 0; place < PRESS_NUMBER_BYTES; place++) {
         uint32_t value = (uint32_t)ends_nibble(signs.ptr[place * ENDS_SIGNS]) * ENDS_NIBBLES + ends_nibble(signs.ptr[place * ENDS_SIGNS + 1u]);
-        number[place] = value & UINT8_MAX;
+        number[place] = core_at_most_u8(value, UINT8_MAX);
     }
 }
 
@@ -245,8 +251,17 @@ static size_t ends_head_len(core_str_t all) {
 bool press_ends_fit(const core_buf_t *lines, size_t most, core_str_t ends) {
     core_str_t all = core_buf_str(lines);
     size_t head = ends_head_len(all);
-    if (ends.len < 3 || head < 2 || all.ptr[head - 1u] != '}') return false;
+    if (ends.len < ENDS_MIN_JSON_BYTES || head < ENDS_MIN_HEAD_BYTES || all.ptr[head - 1u] != '}') return false;
     return all.len <= PAGESERVE_TEXT_BYTES && ends.len <= most && all.len <= most - ends.len + 1u;
+}
+
+core_str_t press_ends_person(core_str_t ends) {
+    static const char start[] = "{\"me\":\"";
+    const size_t before = sizeof start - 1u;
+    if (ends.len <= before || memcmp(ends.ptr, start, before) != 0) return (core_str_t){0};
+    const char *quote = memchr(ends.ptr + before, '"', ends.len - before);
+    size_t len = quote == NULL ? 0 : (size_t)(quote - ends.ptr) + ENDS_BRACES;
+    return (core_str_t){.ptr = ends.ptr, .len = len <= ends.len ? len : 0};
 }
 
 void press_ends_splice(core_buf_t *lines, core_str_t ends) {

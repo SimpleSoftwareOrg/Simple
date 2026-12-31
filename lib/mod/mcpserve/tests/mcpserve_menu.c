@@ -33,7 +33,9 @@ static char oracle_args[MENU_ARGS_ROOM];
 static core_buf_t oracle_args_buf;
 static uint32_t oracle_tool_index;
 static const menu_oracle_mode *oracle_mode;
+static menu_oracle_mode oracle_mode_slot;
 static bool oracle_every;
+static uint16_t oracle_slot_ids[MENU_TOOLS] = {MENU_TALLY_ADD, MENU_TALLY_SHOW, MENU_KIOSK_PING, MENU_FAR_AWAY};
 static mcp_tool_t oracle_tools[MENU_TOOLS];
 static mcp_toolset_t oracle_toolsets[3];
 static mcp_action_t oracle_actions[MENU_ACTIONS];
@@ -171,10 +173,10 @@ static core_str_t text_of(const char *text) {
 }
 
 static bool oracle_call(void *context, const json_value_t *args, core_buf_t *text, bool *is_error) {
-    uintptr_t index = (uintptr_t)context;
+    const uint16_t *slot = context;
     (void)text;
     *is_error = false;
-    oracle_tool_index = testfit_u32(index);
+    oracle_tool_index = *slot;
     CORE_BUF_START(&oracle_args_buf, oracle_args);
     if (oracle_mode != NULL && oracle_mode->admit == MENU_ORACLE_FAIL) return false;
     return json_write(&oracle_args_buf, args);
@@ -217,14 +219,14 @@ void menu_oracle_every(bool every) {
 
 const mcp_server_t *menu_oracle(void) {
     oracle_tools[3] = oracle_tool(MENU_FAR_AWAY);
-    oracle_toolsets[2] = (mcp_toolset_t){&oracle_tools[3], 1, (void *)(uintptr_t)MENU_FAR_AWAY};
+    oracle_toolsets[2] = (mcp_toolset_t){&oracle_tools[3], 1, &oracle_slot_ids[MENU_FAR_AWAY]};
     oracle_actions[3] = oracle_action("go", "far_away");
     oracle_families[2] = oracle_family("far", 3, 1);
     oracle_tools[0] = oracle_tool(MENU_KIOSK_PING);
     oracle_tools[1] = oracle_tool(MENU_TALLY_ADD);
     oracle_tools[2] = oracle_tool(MENU_TALLY_SHOW);
-    oracle_toolsets[0] = (mcp_toolset_t){&oracle_tools[0], 1, (void *)(uintptr_t)MENU_KIOSK_PING};
-    oracle_toolsets[1] = (mcp_toolset_t){&oracle_tools[1], 2, (void *)(uintptr_t)MENU_TALLY_ADD};
+    oracle_toolsets[0] = (mcp_toolset_t){&oracle_tools[0], 1, &oracle_slot_ids[MENU_KIOSK_PING]};
+    oracle_toolsets[1] = (mcp_toolset_t){&oracle_tools[1], 2, &oracle_slot_ids[MENU_TALLY_ADD]};
     oracle_actions[0] = oracle_action("ping", "kiosk_ping");
     oracle_actions[1] = oracle_action("add", "tally_add");
     oracle_actions[2] = oracle_action("show", "tally_show");
@@ -249,13 +251,19 @@ static uint32_t oracle_write(mcp_out_t status, core_str_t body, char *answer, ui
     return testfit_u32(core_buf_len(&out));
 }
 
+static const menu_oracle_mode *keep_oracle_mode(const menu_oracle_mode *mode) {
+    if (mode == NULL) return NULL;
+    oracle_mode_slot = *mode;
+    return &oracle_mode_slot;
+}
+
 uint32_t menu_oracle_answer(const mcp_in_t *request, const menu_oracle_mode *mode, char *answer, uint32_t room) {
     core_arena_t arena;
     core_buf_t text;
     core_buf_t body;
     mcp_out_t out = {0, false};
     mcp_scratch_t scratch;
-    oracle_mode = mode;
+    oracle_mode = keep_oracle_mode(mode);
     oracle_tool_index = UINT32_MAX;
     CORE_BUF_START(&oracle_args_buf, oracle_args);
     if (!core_arena_init(&arena, oracle_arena, sizeof oracle_arena) ||

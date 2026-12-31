@@ -20,6 +20,7 @@ Source files, by concern:
 | `src/evhost_open.c` | `evhost_open`: the open sequence |
 | `src/evhost_beside.c` | the fold beside a host that serves: `evhost_beside_open`, `evhost_beside_turn`, `evhost_beside_close` |
 | `src/evhost_resume.c` | what an open with `config.resume` checks and takes over |
+| `src/evhost_put_back.c` | `evhost_put_back`: puts aside what a host wrote behind a place |
 | `src/evhost_start.c` | the OPEN group, redelivery, the start group |
 | `src/evhost_version.c` | the version that wrote a record: the digests of the config, the number at a start, `rt.version`, the stamp after a step |
 | `src/evhost_group.c` | one group: wall stamp, budget check, one step, the `check_states` digest |
@@ -268,10 +269,12 @@ is folded from the first event with the new wiring. Nothing calls it in producti
 evhost_config config = config_of_the_new_version;                 /* application, states, memory, tables, head_rows of its own */
 evhost_beside_open(&beside, &host, &config);                      /* beside the open host, same files and name */
 evhost_beside_turn(&beside, EVHOST_TURN_COST, &behind);           /* again and again between two runs; behind.bytes: what is left */
-evhost_close(&host);                                              /* drained by the caller; its last groups are written here */
+evhost_hurry(&host, true);                                        /* what waits for the next group is due, until evhost_has_input is false */
+if (!evhost_seal(&host)) return;                                  /* something still waits in it: run on and try again later */
+evhost_close(&host);                                              /* writes nothing any more */
 config.resume = &beside;
 if (evhost_open(&host, &config, &report) == EVHOST_PLACE) {       /* folds the rest, then goes on as any open */
-    config.resume = NULL;                                         /* does not fit: nothing was written, fold everything */
+    config.resume = NULL;                                         /* does not fit: nothing was written; fold everything, or give way when somebody waits */
     evhost_open(&host, &config, &report);
 }
 ```
@@ -291,8 +294,11 @@ configuration has no `head_rows`, and that is not in the estimate: give the new 
 
 **The last piece.** What the serving host wrote since the last turn is folded by the open itself, or by one more turn with `UINT64_MAX`.
 One `evhost_run` writes one group. So with a turn after every run that reaches `behind.bytes == 0`, the piece is what the caller writes
-after that turn: at most (`group_max` + 40) bytes for each run of the drain, and at most 64 runs in `evhost_close` when an input waits
-(`wait_kinds`). In practice it is a few records.
+after that turn: at most (`group_max` + 40) bytes for each run of the drain. In practice it is a few records.
+
+**The seal.** `evhost_close` alone writes what still waits (`wait_kinds`). Who has noted the end of the file for a way back cannot use that. `evhost_hurry` lets the
+next runs write it, and `evhost_seal` succeeds only when no inbox, no wait and no search holds anything. A sealed host refuses `evhost_push`, `evhost_run` and
+`evhost_swap` with `EVHOST_SEALED`, `evhost_written_late` says that somebody tried, and `evhost_close` writes nothing. `evhost_unseal` lets it go on.
 
 **What the open takes over**, and why nothing is missing. "Same" means: the same value as after a full fold of the same file.
 
@@ -312,6 +318,14 @@ After that the open is the usual one: `evlink_begin`, the OPEN group, the last g
 The resumed links bring along what the fold noted for each target, so the first run searches only what came after the open.
 **A new backfill link** begins at the first record as after any start, and that reading is not part of the fold beside: the runs after
 the open read the file up to the next record for this target, in pieces of `EVHOST_TURN_COST` (next section).
+
+**The way back.** A version that was opened this way writes records that the version before may not be able to read: `evhost_open` of an older version is
+`EVHOST_LINKS` while a record of a newer route waits. Keep `beside.reader.place` and the digest of the new version (`evhost_left`) before it is opened. As long as nobody was answered,
+`evhost_put_back(&config, &left)` on the closed file puts everything behind that place into `<file>.cut` (`rawfile_set_aside`) and cuts the event file back, so
+the version before finds the file as it left it. It reads only what stands behind the place. Whether somebody was answered only the caller knows.
+A second call does nothing. Groups before the first OPEN group were written by the version before, which held the lock: they stay, and without an OPEN group nothing is cut.
+From the first OPEN group on it cuts only a start of the new version: behind it stands a group whose first record is the `rt.version` with that digest.
+Otherwise `EVHOST_STRANGER` and nothing is cut, because then somebody else wrote there and may have been answered. `EVHOST_PLACE`: the place is not in this file, nothing is cut. `EVHOST_UNSAVED`: the side file is full or cannot be written, nothing is cut.
 
 **What is checked.** For the fold: the serving host is open; same `files`, same name, same file value (`EVHOST_ARG`, `EVHOST_PLACE`);
 memory, tables, `head_rows` (`EVHOST_ARG`) and the states of every instance (`EVHOST_STATES`) do not meet those of the serving host.
@@ -364,7 +378,7 @@ from `config.wall` at the push. `evhost_open` and every close or failure clear t
 or recovered. The extra entry is counted in the space reserve: `evhost_drain_bytes(config)`, the one function for
 `D`, adds one `step_bytes` for every system that has a marked kind, and `lib/drv/root` calls it.
 
-Measured on the perf drive (`tools/bench/perf`, the real-file drive of `perf.py`, 250 calls, the club with the
+Measured on the perf drive (`tools/bench/perf`, whose `perf.py` was removed on 31 December 2026, last in 63113b7d2, 250 calls, the club with the
 mark against the wave5 tip without it): one call at a time 8.00 to 6.00 syncs a call; four together 2.04 to 2.03 (both
 group sizes). With the close in the inbox instead (before BS2) four together cost 3.01: four requests right after a
 held close did not fit Front's 4 inputs and every batch split 3 + 1. With 16 MiB groups `P` (67,207,512 bytes) passed
@@ -823,13 +837,11 @@ needs product code (a CRC loop that does not compare once per byte), not the kit
 Before = `6c0098d1` (groups cut at `step_bytes`), after = P714; both built in release, run on the same machine pinned
 to core 11 with `taskset`, times the best of five with the case's base subtracted. The machine was shared: the load
 average beside the drive runs was 10 to 100 before and 60 to 144 after, beside the replay runs 22 to 72 and 15 to
-34, so the times are rough; the sync and byte counts do not depend on load. Commands (`<w>` =
-`/data/simple-cache/P714/work-<side>`, `<b>` its binaries, seed `parity_old seed <w>/seed`):
-`python3 -I -B tools/bench/perf/perf.py --work <w> --core 11 --bin <b> --only entries --only bytes --only drive
---only idle --only replay`, with `ACTIONS` cut to the seven changing actions (the `people.list`, `reservations.get`
-and `reservations.list` samples stop with "did not come to rest" in `e2e_app sim` before and after alike, at
-about 26 MB of file), and `perf_bench drive <case> <dir> <1|4>` on four `people.update` or four `reservations.book`
-calls and on a case of two ticks, from the base file of the bench.
+34, so the times are rough; the sync and byte counts do not depend on load. They were run with `tools/bench/perf/perf.py`
+(removed on 31 December 2026, last in 63113b7d2; entries, bytes, drive, idle, replay; `ACTIONS` cut to the seven changing
+actions, since `people.list`, `reservations.get` and `reservations.list` stop with "did not come to rest" in `e2e_app sim`
+before and after alike, at about 26 MB of file), and `perf_bench drive <case> <dir> <1|4>` on four `people.update` or four
+`reservations.book` calls and on a case of two ticks, from the base file of the bench.
 
 | Figure | Before | After |
 |---|---|---|

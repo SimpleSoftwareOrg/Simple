@@ -49,16 +49,20 @@ bool blobs_is_part_name(const char *text, uint32_t len) {
 uint8_t blobs_row_taking(const blobs *store, uint16_t system, uint16_t kind, bool *is_close) {
     for (uint16_t index = 0; index < store->config.kind_count; index++) {
         const blobs_kinds *row = &store->kinds[index];
+        uint8_t row_index = 0;
         if (row->system != system || row->stored_only) continue;
         *is_close = row->close_kind == kind;
-        if (row->part_kind == kind || *is_close) return core_at_most_u8(index, BLOBS_NO_ROW);
+        if (row->part_kind == kind || *is_close) return index < BLOBS_NO_ROW && core_narrow_u8(index, &row_index) ? row_index : BLOBS_NO_ROW;
     }
     return BLOBS_NO_ROW;
 }
 
 uint8_t blobs_row_storing(const blobs *store, uint16_t system, uint16_t kind) {
     for (uint16_t index = 0; index < store->config.kind_count; index++) {
-        if (store->kinds[index].system == system && store->kinds[index].stored_kind == kind) return core_at_most_u8(index, BLOBS_NO_ROW);
+        uint8_t row_index = 0;
+        if (store->kinds[index].system == system && store->kinds[index].stored_kind == kind) {
+            return index < BLOBS_NO_ROW && core_narrow_u8(index, &row_index) ? row_index : BLOBS_NO_ROW;
+        }
     }
     return BLOBS_NO_ROW;
 }

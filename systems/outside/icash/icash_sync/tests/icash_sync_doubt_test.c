@@ -209,17 +209,17 @@ static void t_an_unanswered_category_waits_the_same_way(ctest_t *test) {
 
 static bool tick_with(uint8_t listings, uint8_t sends, uint8_t cuts) {
     static icash_sync_sync image;
-    if (!bench_reset() || !bench_pos_change(BENCH_CHANGE, 1, BENCH_KEY, POS_CHANGE_ADD)) return false;
+    if (!icash_sync_bench_reset() || !bench_pos_change(BENCH_CHANGE, 1, BENCH_KEY, POS_CHANGE_ADD)) return false;
     image = *bench_sync();
     image.doubts.adds[ICASH_SYNC_ADD_ITEM] = (icash_sync_doubt){
         .change = BENCH_CHANGE, .sends = sends, .listings = listings, .cuts = cuts, .absent_utc = BENCH_NOON};
-    return bench_preset(&image) && icash_sync_bench_tick(0);
+    return icash_sync_bench_preset(&image) && icash_sync_bench_tick(0);
 }
 
 static void t_the_first_tick_after_it_says_that_icash_did_not_answer(ctest_t *test) {
     pos_failure held;
     CHECK(test, tick_with(0, 1, 0));
-    CHECK(test, bench_output(OUTSIDE_FOREIGN_POS_CHANGE_HELD, &held, sizeof held));
+    CHECK(test, icash_sync_bench_output(OUTSIDE_FOREIGN_POS_CHANGE_HELD, &held, sizeof held));
     CHECK_EQ_U64(test, held.change, BENCH_CHANGE);
     CHECK_EQ_U64(test, held.rev, 1);
     CHECK_EQ_STR(test, held.reason, "iCash didn't answer");
@@ -232,10 +232,10 @@ static void check_stop(ctest_t *test, const char *reason) {
     pos_failure stopped;
     notify_raise raise;
     memset(raised, 0, sizeof raised);
-    CHECK(test, bench_output(OUTSIDE_FOREIGN_POS_CHANGE_REFUSED, &stopped, sizeof stopped));
+    CHECK(test, icash_sync_bench_output(OUTSIDE_FOREIGN_POS_CHANGE_REFUSED, &stopped, sizeof stopped));
     CHECK_EQ_STR(test, stopped.reason, reason);
     CHECK_EQ_U64(test, icash_sync_bench_output_kind(icash_sync_bench_outputs() - 1u), OUTSIDE_FOREIGN_NOTIFY_RAISE);
-    CHECK(test, bench_output(OUTSIDE_FOREIGN_NOTIFY_RAISE, raised, sizeof raised));
+    CHECK(test, icash_sync_bench_output(OUTSIDE_FOREIGN_NOTIFY_RAISE, raised, sizeof raised));
     CHECK(test, memcmp(raised + NOTIFY_RAISE_BYTES, title, sizeof title - 1) == 0);
     memcpy(&raise, raised, sizeof raise);
     CHECK_EQ_U64(test, raise.kind, NOTIFY_KIND_POS_UNCONFIRMED);

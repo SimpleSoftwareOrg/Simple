@@ -23,8 +23,8 @@
 
 enum {
     PAGEBLOCKS_ARENA_BYTES = 1048576,
-    PAGEBLOCKS_ANSWER_BYTES = 65536,
-    PAGEBLOCKS_LINES_BYTES = 65536,
+    PAGEBLOCKS_ANSWER_BYTES = BLOCKPAGE_TEXT_BYTES + 1024,
+    PAGEBLOCKS_LINES_BYTES = BLOCKPAGE_TEXT_BYTES + 16384,
     PAGEBLOCKS_KEPT_BYTES = 98304,
     PAGEBLOCKS_TEXT_BYTES = 16384,
     PAGEBLOCKS_OPEN = 12,
@@ -49,6 +49,8 @@ enum {
 };
 
 _Static_assert(PAGEBLOCKS_WHOLE_BYTES == SCREENFRAME_ROOM_TEXT, "whole text fits a page string");
+_Static_assert(PAGEBLOCKS_ANSWER_BYTES > BLOCKPAGE_TEXT_BYTES, "answer buffer holds a full page text and its closing byte");
+_Static_assert(PAGEBLOCKS_LINES_BYTES >= PAGEBLOCKS_ANSWER_BYTES + 1024, "lines buffer holds the header line and a full drawn page");
 
 typedef struct pageblocks_ask {
     const may_asking *asking;
@@ -80,7 +82,7 @@ typedef struct pageblocks_block {
     pageblocks_value values[PAGEBLOCKS_SETTINGS];
     uint32_t value_count;
     bool folded;
-    bool fresh;
+    uint8_t mark;
     bool self_titled;
     uint8_t quiet;
     bool counts;
@@ -96,6 +98,7 @@ typedef struct pageblocks_plan {
     pageblocks_block blocks[BLOCKPAGE_BLOCKS];
     pageblocks_value values[SCREENDOC_PARAMETERS_MAX];
     core_str_t thing;
+    core_str_t over;
     pageaddress address;
     core_arena_t *room;
     core_arena_t *scratch;

@@ -2,13 +2,17 @@
 
 #include <limits.h>
 
+static const int64_t INK_HALF_DIVISOR = 2;
+static const int64_t INK_EDGE_DOUBLE = 2;
+static const uint64_t INK_AREA_HALF = 2u;
+
 ink_code ink_refuse(ink_work *work, ink_code code) {
     work->refused = code;
     return code;
 }
 
 int64_t ink_div_nearest(int64_t num, int64_t den) {
-    int64_t half = den / 2;
+    int64_t half = den / INK_HALF_DIVISOR;
     if (num >= 0) {
         return (num + half) / den;
     }
@@ -16,7 +20,7 @@ int64_t ink_div_nearest(int64_t num, int64_t den) {
 }
 
 int64_t ink_div_half_up(int64_t num, int64_t den) {
-    int64_t sum = num + den / 2;
+    int64_t sum = num + den / INK_HALF_DIVISOR;
     int64_t quot = sum / den;
     return sum % den < 0 ? quot - 1 : quot;
 }
@@ -32,6 +36,9 @@ int32_t ink_clamp_i32(int64_t value) {
         return value & INT32_MAX;
     }
     int64_t mag = -(value + 1);
+    if (mag < 0 || mag > INT32_MAX) {
+        return INT32_MIN;
+    }
     int32_t pos = mag & INT32_MAX;
     return -pos - 1;
 }
@@ -141,7 +148,7 @@ static void ink_raster_clipped_seg(ink_work *work, uint32_t row, const ink_edge 
     if (seg->start_x == seg->end_x) {
         uint32_t col = ink_u32_from_i64(seg->start_x / (int64_t)INK_SUBPIX);
         int64_t frac_x = seg->start_x % (int64_t)INK_SUBPIX;
-        ink_cell_hit hit = {row, col, (int64_t)seg->dir * (seg->end_y - seg->start_y), 2 * frac_x};
+        ink_cell_hit hit = {row, col, (int64_t)seg->dir * (seg->end_y - seg->start_y), INK_EDGE_DOUBLE * frac_x};
         ink_cell_add_edge(work, &hit);
         return;
     }
@@ -242,7 +249,7 @@ static uint8_t ink_coverage_byte(int32_t cover, int32_t rem) {
     if (mag >= (uint64_t)INK_FULL_AREA) {
         return UINT8_MAX;
     }
-    uint64_t scaled = (mag * (uint64_t)INK_COVERAGE_MAX + (uint64_t)INK_FULL_AREA / 2u) / (uint64_t)INK_FULL_AREA;
+    uint64_t scaled = (mag * (uint64_t)INK_COVERAGE_MAX + (uint64_t)INK_FULL_AREA / INK_AREA_HALF) / (uint64_t)INK_FULL_AREA;
     if (scaled >= UINT8_MAX) {
         return UINT8_MAX;
     }

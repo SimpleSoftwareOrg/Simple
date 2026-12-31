@@ -50,7 +50,8 @@ void usemark_kit_write(usemark_kit_paper *paper) {
 
 bool usemark_kit_seal(const uint8_t *key, usemark_kit_paper *paper) {
     uint8_t sum[SUM_BYTES] = {0};
-    bool summed = hmac_sha256(key, USEMARK_KEY_BYTES, paper->bytes, USEMARK_KIT_SEALED_BYTES, sum);
+    bool summed = hmac_sha256((hmac_bytes_t){key, USEMARK_KEY_BYTES},
+                              (hmac_bytes_t){paper->bytes, USEMARK_KIT_SEALED_BYTES}, sum);
     memcpy(paper->bytes + USEMARK_KIT_SEALED_BYTES, sum, USEMARK_SEAL_BYTES);
     usemark_kit_write(paper);
     return summed;

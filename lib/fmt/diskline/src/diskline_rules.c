@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/diskline/src/diskline_rules.h"
 
 bool dkline_is_plain(uint8_t byte) {
@@ -53,10 +54,11 @@ static bool dkline_path_head_ok(const uint8_t *path, uint8_t length) {
 
 static bool dkline_path_part_ok(const uint8_t *path, size_t start, size_t end) {
     size_t seg_len = end - start;
-    if (seg_len == 0u) {
+    uint8_t part_len = 0;
+    if (seg_len == 0u || !core_narrow_u8(seg_len, &part_len)) {
         return false;
     }
-    return !dkline_is_dot_name(path + start, seg_len & UINT8_MAX);
+    return !dkline_is_dot_name(path + start, part_len);
 }
 
 static bool dkline_path_valid(const uint8_t *path, uint8_t length) {

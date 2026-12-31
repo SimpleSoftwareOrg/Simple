@@ -3,17 +3,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/books/view_export/tests/view_export_model.h"
 
-static void put_closed(model_text *out, const model_state *state, int32_t month) {
-    const monthend_month_row *row = monthend_month_of(state->months, month);
-    const books_month_figures *figures = &row->figures;
-    view_export_model_put(out, "Closed ");
-    model_put_day(out, eutime_local_day(row->closed_utc, VIEW_EXPORT_UTC_OFFSET_S));
-    view_export_model_put(out, " ");
-    model_put_clock(out, row->closed_utc);
-    view_export_model_put(out, " by ");
-    view_export_model_put_person(out, state, row->closed_by);
-    view_export_model_put(out, " (close ");
-    model_put_number(out, row->closes);
+static void put_closed_figures(model_text *out, const books_month_figures *figures) {
     view_export_model_put(out, ").\nFigures: bank net ");
     view_export_model_put_euro(out, figures->bank_net_cents);
     view_export_model_put(out, "; cash net ");
@@ -25,6 +15,19 @@ static void put_closed(model_text *out, const model_state *state, int32_t month)
     view_export_model_put(out, "; fiscal ");
     view_export_model_put_euro(out, figures->fiscal_cents);
     view_export_model_put(out, ".\n");
+}
+
+static void put_closed(model_text *out, const model_state *state, int32_t month) {
+    const monthend_month_row *row = monthend_month_of(state->months, month);
+    view_export_model_put(out, "Closed ");
+    model_put_day(out, eutime_local_day(row->closed_utc, VIEW_EXPORT_UTC_OFFSET_S));
+    view_export_model_put(out, " ");
+    model_put_clock(out, row->closed_utc);
+    view_export_model_put(out, " by ");
+    view_export_model_put_person(out, state, row->closed_by);
+    view_export_model_put(out, " (close ");
+    model_put_number(out, row->closes);
+    put_closed_figures(out, &row->figures);
 }
 
 static void put_parts(model_text *out, const model_state *state, int32_t month) {

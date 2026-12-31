@@ -6,7 +6,7 @@
 #include "lib/rt/evtest/src/evtest_internal.h"
 
 static bool aligned(const void *place) {
-    return (uintptr_t)place % EV_ALIGN == 0;
+    return __builtin_is_aligned(place, EV_ALIGN);
 }
 
 static bool names_hold(const evtest_config *config) {

@@ -84,15 +84,38 @@ static bool seed_cash(fuzz_cursor *source) {
     return true;
 }
 
-static void seed_documents(fuzz_cursor *source) {
+static void seed_few_invoices(fuzz_cursor *source) {
     money_invoices_slice *invoices = vm_invoices();
-    money_bank_bank *bank = vm_bank();
     for (uint32_t place = 0; place < FUZZ_INVOICES; place++) {
         invoices->records[place].gross_cents = match_fuzz_pick(source, 6) == 0u ? 0 : (int32_t)(match_fuzz_word(source) % 100000u);
         invoices->records[place].currency = currencies[match_fuzz_pick(source, 4)];
         invoices->records[place].verdict = match_fuzz_pick(source, 6) == 0u ? MONEY_INVOICES_VERDICT_NOT_INVOICE : MONEY_INVOICES_VERDICT_INVOICE;
     }
     invoices->n_records = FUZZ_INVOICES;
+}
+
+static void seed_many_invoices(fuzz_cursor *source) {
+    money_invoices_slice *invoices = vm_invoices();
+    uint32_t count = 30u + match_fuzz_pick(source, 4);
+    uint8_t paid_by = match_fuzz_pick(source, 4) == 0u ? INVOICES_PAID_BY_LEDGER : INVOICES_PAID_BY_REQUEST;
+    uint32_t ref = 1u + match_fuzz_pick(source, FUZZ_REQUESTS);
+    for (uint32_t place = 0; place < count; place++) {
+        invoices->records[place].gross_cents = 100;
+        invoices->records[place].currency = VM_EUR;
+        invoices->records[place].verdict = MONEY_INVOICES_VERDICT_INVOICE;
+        invoices->records[place].paid_by = paid_by;
+        invoices->records[place].paid_ref = ref;
+    }
+    invoices->n_records = count;
+}
+
+static void seed_documents(fuzz_cursor *source) {
+    money_bank_bank *bank = vm_bank();
+    if (match_fuzz_pick(source, 32) == 0u) {
+        seed_many_invoices(source);
+    } else {
+        seed_few_invoices(source);
+    }
     for (uint32_t place = 0; place < FUZZ_REQUESTS; place++) {
         bank->request[place].amount_cents = (int32_t)(match_fuzz_word(source) % 100000u);
         bank->request[place].status = testfit_u8(match_fuzz_pick(source, 5));

@@ -103,7 +103,7 @@ static bool recipes_ask_data_test_seed_rich(void) {
                                                {DATA_ONE_PIECE, 5000}, {DATA_LINK_ID, 6000}, {DATA_UNKNOWN_STOCK, 7000}};
     static const recipes_part gin_one[] = {{BENCH_GIN, 125}};
     static const recipes_part lemon_one[] = {{BENCH_LEMON, 1000}};
-    if (!bench_reset()) return false;
+    if (!recipes_ask_bench_reset()) return false;
     bench_item(DATA_UNSIZED, BENCH_GROUP_GIN, "Unsized gin");
     bench_item(DATA_STOCK_RECIPE, BENCH_GROUP_GIN, "House premix");
     bench_item(DATA_ONE_PIECE, BENCH_GROUP_MIXERS, "Single lime");
@@ -166,7 +166,7 @@ static void recipes_ask_data_test_stock_variants(ctest_t *test) {
     rows_place row = {0};
     CHECK(test, recipes_ask_data_test_seed_rich());
     bench_item(450, BENCH_GROUP_GIN, "Unused stock");
-    CHECK(test, bench_preset());
+    CHECK(test, recipes_ask_bench_preset());
     CHECK(test, recipes_ask_data_test_get_row("{\"product\":450}", &data, &row));
     CHECK(test, recipes_ask_kit_cells_ok(&data, row, unused_want, 3));
     CHECK(test, recipes_ask_data_test_get_row("{\"product\":440}", &data, &row));
@@ -218,7 +218,7 @@ static void recipes_ask_data_test_missing_and_removed(ctest_t *test) {
     static const recipes_ask_kit_cell_want part_back[] = {{"open", "product:555"}, {"name", "Back stock"}};
     rows_data data;
     rows_place row = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     bench_recipe(777, 1, part_def);
     CHECK(test, bench_menu());
     CHECK(test, recipes_ask_data_test_get_row("{\"product\":777}", &data, &row));
@@ -226,7 +226,7 @@ static void recipes_ask_data_test_missing_and_removed(ctest_t *test) {
     CHECK(test, recipes_ask_kit_part_open(&data, row, NULL));
     bench_item(777, 95, "Back drink");
     bench_item(555, BENCH_GROUP_GIN, "Back stock");
-    CHECK(test, bench_preset());
+    CHECK(test, recipes_ask_bench_preset());
     CHECK(test, recipes_ask_data_test_get_row("{\"product\":777}", &data, &row));
     CHECK(test, recipes_ask_kit_cells_ok(&data, row, back_want, 2));
     CHECK(test, recipes_ask_data_test_part_cells(&data, row, part_back, 2));
@@ -237,7 +237,7 @@ static void recipes_ask_data_test_removed_after(ctest_t *test) {
     static const recipes_ask_kit_cell_want absent_want[] = {{"name", "not on the menu"}, {"group", NULL}};
     rows_data data;
     rows_place row = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     bench_recipe(777, 1, part_def);
     bench_item(777, BENCH_GROUP_DRINKS, "Temp drink");
     bench_item(555, BENCH_GROUP_GIN, "Temp stock");
@@ -245,15 +245,15 @@ static void recipes_ask_data_test_removed_after(ctest_t *test) {
     CHECK(test, recipes_ask_data_test_get_row("{\"product\":777}", &data, &row));
     CHECK(test, recipes_ask_kit_text_is(&data, row, "name", "Temp drink"));
     CHECK(test, recipes_ask_kit_part_open(&data, row, "product:555"));
-    bench_book()->item_count = 0;
-    CHECK(test, bench_preset());
+    recipes_ask_bench_book()->item_count = 0;
+    CHECK(test, recipes_ask_bench_preset());
     CHECK(test, recipes_ask_data_test_get_row("{\"product\":777}", &data, &row));
     CHECK(test, recipes_ask_kit_cells_ok(&data, row, absent_want, 2));
     CHECK(test, recipes_ask_kit_part_open(&data, row, NULL));
 }
 
 static void recipes_ask_data_test_counts_and_offsets(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     CHECK(test, recipes_ask_kit_empty_list("{}"));
     CHECK(test, recipes_ask_kit_list_expect(1, 1, 0));
     CHECK(test, recipes_ask_kit_list_expect(40, 40, 0));
@@ -263,15 +263,15 @@ static void recipes_ask_data_test_counts_and_offsets(ctest_t *test) {
 static void recipes_ask_data_test_offsets_and_512(ctest_t *test) {
     call_reply fixed = {0};
     rows_data data;
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     recipes_ask_kit_seed_count(41);
-    CHECK(test, bench_preset());
+    CHECK(test, recipes_ask_bench_preset());
     CHECK(test, recipes_ask_kit_empty_list("{\"offset\":41}"));
     CHECK(test, recipes_ask_kit_empty_list("{\"offset\":42}"));
     CHECK(test, recipes_ask_kit_empty_list("{\"offset\":4294967295}"));
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     recipes_ask_kit_seed_count(RECIPES_KEEP_ITEMS);
-    CHECK(test, bench_preset() && recipes_ask_kit_open(RECIPES_TOOL_LIST, "{}", &fixed, &data));
+    CHECK(test, recipes_ask_bench_preset() && recipes_ask_kit_open(RECIPES_TOOL_LIST, "{}", &fixed, &data));
     CHECK(test, recipes_ask_data_test_clean(&data));
     CHECK_EQ_U64(test, recipes_ask_kit_count_rows(&data), 40);
     CHECK_EQ_U64(test, rows_data_rest(&data, (rows_place){0, data.bytes}, 2), 472);
@@ -337,9 +337,9 @@ static void recipes_ask_data_test_list_summary_and_states(ctest_t *test) {
     call_reply fixed = {0};
     rows_data data;
     rows_place row = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     recipes_ask_data_test_seed_summary_cases();
-    CHECK(test, bench_preset() && recipes_ask_kit_open(RECIPES_TOOL_LIST, "{}", &fixed, &data));
+    CHECK(test, recipes_ask_bench_preset() && recipes_ask_kit_open(RECIPES_TOOL_LIST, "{}", &fixed, &data));
     CHECK(test, recipes_ask_data_test_clean(&data));
     CHECK(test, recipes_ask_data_test_summary_truncated(&data, &row));
     CHECK(test, recipes_ask_kit_next_cells(&data, &row, empty_want, 2));
@@ -354,7 +354,7 @@ static void recipes_ask_data_test_text_budget_vs_data(ctest_t *test) {
     core_buf_t buffer;
     rows_data data;
     uint32_t text_ids[DATA_IDS_CAP];
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     bench_category(BENCH_GROUP_GIN, "Stock: Gin");
     bench_category(BENCH_GROUP_DRINKS, "Long drinks and house specials of the bar");
     for (uint32_t index = 0; index < RECIPES_PARTS_MAX; index++) {
@@ -366,7 +366,7 @@ static void recipes_ask_data_test_text_budget_vs_data(ctest_t *test) {
         bench_item(product, BENCH_GROUP_DRINKS, "A cocktail with a very long name for the budget");
         bench_recipe(product, RECIPES_PARTS_MAX, parts);
     }
-    CHECK(test, bench_preset());
+    CHECK(test, recipes_ask_bench_preset());
     CHECK(test, recipes_ask_kit_send(RECIPES_TOOL_LIST, RECIPES_ASK_KIT_TEXT_CONN, "{\"offset\":8}", &reply));
     CHECK(test, core_buf_init(&buffer, data_rendered_storage, sizeof data_rendered_storage));
     CHECK_EQ_I64(test, rows_render(reply.tail, reply.fixed.bytes, &buffer), ROWS_RENDERED);
@@ -414,14 +414,14 @@ static void recipes_ask_data_test_hostile_text(ctest_t *test) {
     call_reply fixed = {0};
     rows_data data;
     rows_place row = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     bench_category(BENCH_GROUP_DRINKS, "Drinks");
     bench_item(101, BENCH_GROUP_DRINKS, "Clean before");
     bench_item(102, BENCH_GROUP_DRINKS, hostile_bad);
     bench_item(103, BENCH_GROUP_DRINKS, hostile_cyr);
     bench_item(104, BENCH_GROUP_DRINKS, "Clean after");
     bench_item(105, BENCH_GROUP_DRINKS, broken_line);
-    CHECK(test, bench_preset() && recipes_ask_kit_open(RECIPES_TOOL_LIST, "{}", &fixed, &data));
+    CHECK(test, recipes_ask_bench_preset() && recipes_ask_kit_open(RECIPES_TOOL_LIST, "{}", &fixed, &data));
     CHECK_EQ_U64(test, recipes_ask_kit_count_rows(&data), 5);
     CHECK(test, recipes_ask_data_test_write_valid(&data));
     recipes_ask_data_test_hostile_words(test);
@@ -433,7 +433,7 @@ static void recipes_ask_data_test_nothing_else_leaks(ctest_t *test) {
                                                          DATA_GROUP_EXTRA_THREE, DATA_GROUP_EXTRA_FOUR};
     static const recipes_part part_def[] = {{DATA_LINK_ID, 5000}};
     recipes_ask_kit_reply reply = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, recipes_ask_bench_reset());
     bench_category(BENCH_GROUP_DRINKS, "Drinks");
     bench_category(DATA_GROUP_EXTRA_TWO, "ZQCATTWO");
     bench_category(DATA_GROUP_EXTRA_THREE, "ZQCATTHREE");
@@ -441,7 +441,7 @@ static void recipes_ask_data_test_nothing_else_leaks(ctest_t *test) {
     recipes_ask_kit_marked_item(101, 123, groups, "House drink");
     recipes_ask_kit_marked_article(DATA_LINK_ID, 750000, "ZQEIKMARK", "W-75");
     bench_recipe(101, 1, part_def);
-    CHECK(test, bench_preset());
+    CHECK(test, recipes_ask_bench_preset());
     CHECK(test, recipes_ask_kit_send(RECIPES_TOOL_GET, RECIPES_ASK_KIT_PAGE_CONN, "{\"product\":101}", &reply));
     CHECK(test, !recipes_ask_kit_bytes_hold(reply.tail, reply.fixed.bytes, "ZQCATTWO"));
     CHECK(test, !recipes_ask_kit_bytes_hold(reply.tail, reply.fixed.bytes, "ZQCATTHREE"));
@@ -459,9 +459,9 @@ static void recipes_ask_data_test_errors_and_writes(ctest_t *test) {
     CHECK(test, recipes_ask_kit_not_yet(RECIPES_TOOL_MISSING, "{\"date\":\"2026-12-05\"}"));
     CHECK(test, recipes_ask_kit_not_yet(RECIPES_TOOL_SET,
                                         "{\"product\":102,\"components\":[{\"stock\":201,\"amount\":10}]}"));
-    CHECK_EQ_U64(test, bench_outputs(), 2);
-    CHECK_EQ_U64(test, bench_output_kind(0), RECIPES_RECIPE_SET);
-    CHECK_EQ_I64(test, bench_fold_outputs(), EVTEST_OK);
+    CHECK_EQ_U64(test, recipes_ask_bench_outputs(), 2);
+    CHECK_EQ_U64(test, recipes_ask_bench_output_kind(0), RECIPES_RECIPE_SET);
+    CHECK_EQ_I64(test, recipes_ask_bench_fold_outputs(), EVTEST_OK);
     CHECK(test, recipes_book_recipe(bench_kept(), 102) != NULL);
 }
 

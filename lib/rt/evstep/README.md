@@ -511,10 +511,9 @@ in two chained regions, with CRC-32C on random changes of up to 16 operations (b
 compensated sums, top-byte and low-byte changes, any length up to 512 bytes, any of 8 alignments): any change the CRC
 finds and the word digest misses, or any change inside one word the word digest misses, stops it.
 
-**Measured** (`plan/wave5/perf.md` section 0, step P replay: `python3 -I -B tools/bench/perf/perf.py --work <work>
---core 15 --bin <bin> --only replay`, `<bin>` the release builds of section 0 at `wave5` 93e5337 and at this change,
-the seed from `parity_old seed <work>/seed`; one core by `taskset`, best of five, the 1-minute load beside each run in
-`<work>/perf/perf-load.txt`). The W1 file is byte for byte the same in both runs and replays `SAME` (`phase3_new replay
+**Measured** (`plan/wave5/perf.md` section 0, step P replay, run with `tools/bench/perf/perf.py`, removed on 31 December 2026,
+last in 63113b7d2, on release builds at `wave5` 93e5337 and at this change, pinned to one core with `taskset`, best of five;
+the 1-minute load beside each run in `<work>/perf/perf-load.txt`). The W1 file is byte for byte the same in both runs and replays `SAME` (`phase3_new replay
 w1.raw verify 1`: result 0).
 
 | Replay of the W1 file (7,267 records) | Seconds | Records a second | Load (1 minute) during the five runs |

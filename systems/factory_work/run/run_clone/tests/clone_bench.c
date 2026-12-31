@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_clone/tests/clone_bench.h"
 #include "systems/factory_work/run/run_ledger/run_ledger.h"
 
@@ -155,7 +156,7 @@ evtest_rc clone_bench_end(uint16_t kind, uint64_t run_id) {
 }
 
 evtest_rc clone_bench_output(uint64_t run_id, const char *text) {
-    proc_output_stored stored = {.run_id = run_id, .index = 0u, .length = strlen(text) & UINT32_MAX,
+    proc_output_stored stored = {.run_id = run_id, .index = 0u, .length = testfit_u32(strlen(text)),
                                  .stream = PROC_STREAM_STDOUT};
     bench_hash(bench_blob_count, stored.hash);
     if (clone_bench_blob(stored.hash, text, stored.length) != EVTEST_OK) return EVTEST_ARG;

@@ -9,6 +9,9 @@ root_state_named say which. With the types go the names and values of all enums 
 parameter, another value of an enum) and a fold of the sizes (it sees another compiler or another width). Place, length and packing of a
 field follow from the two.
 
+An order changed only inside what the program keeps for itself is not in these numbers, so no source of an application that is built as a file
+may include HOST_ONLY, on whatever way.
+
 check: exit 0 when the file is the one that `write` would write, 1 when it is not, 2 when a header cannot be understood.
 """
 
@@ -18,6 +21,9 @@ import hashlib
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import evborders  # noqa: E402
 
 START_HEADER = "lib/drv/root/root.h"
 START_TYPE = "root_config"
@@ -32,6 +38,8 @@ TOKENS = {"root_memory": "root_page_facts names it; no header of the boundary sa
           "root_wish": "a driver table names it, and an application that brings drivers is refused"}
 # Where the program finds a state by the name of a selector, and who reads it when no sizeof says so.
 READERS = "lib/drv"
+HOST_ONLY = "lib/drv/rootsetup/rootsetup.h"
+APPLICATIONS = ("apps", "systems")
 READERS_START = "root"
 STATE_CALLS = {"kept->state_bytes": "only the function of the application that comes with it reads this state",
                "watch->plan->state_bytes": "only the functions of the application that come with it read this state",
@@ -279,6 +287,57 @@ def named_states(root):
     return sorted(found.items())
 
 
+def shared_targets(root):
+    """The targets that are built as one file, each as (package, name), and a reader of the targets of a package."""
+    parsed = {}
+
+    def targets_of(package):
+        if package not in parsed:
+            parsed[package] = {target.name: target for target in evborders.parse_buck(root, package)}
+        return parsed[package]
+
+    found = []
+    for top in APPLICATIONS:
+        for folder, _, names in sorted(os.walk(os.path.join(root, top))):
+            package = os.path.relpath(folder, root)
+            if "BUCK" in names and "c_shared(" in read(root, f"{package}/BUCK"):
+                found.extend((package, name) for name, target in targets_of(package).items() if target.rule == "c_shared")
+    return found, targets_of
+
+
+def way_to_the_host(root, path, seen):
+    """The includes that lead from a file of an application to HOST_ONLY; or None. A header of the library stands for itself."""
+    waiting = [(path, [path])]
+    while waiting:
+        here, way = waiting.pop()
+        for header in INCLUDE.findall(read(root, here)):
+            if header == HOST_ONLY:
+                return way + [header]
+            if header not in seen and os.path.exists(os.path.join(root, header)):
+                seen.add(header)
+                waiting.append((header, way + [header]))
+    return None
+
+
+def host_readers(root):
+    """Every source of an application that is built as a file and can look into what only the program knows."""
+    waiting, targets_of = shared_targets(root)
+    done, found = set(waiting), []
+    while waiting:
+        package, name = waiting.pop()
+        target = targets_of(package).get(name)
+        if target is None:
+            continue
+        for source in (target.srcs or []) if package.startswith(tuple(f"{top}/" for top in APPLICATIONS)) else []:
+            way = way_to_the_host(root, f"{package}/{source}", set())
+            found.extend([way] if way else [])
+        near = {evborders.label_target(label, package) for label, _ in target.deps} - {None} - done
+        near = {one for one in near if one[0].startswith(tuple(f"{top}/" for top in APPLICATIONS))}
+        done |= near
+        waiting.extend(near)
+    return sorted(found)
+
+
 def everything(root):
     """The types and the enums of the boundary, from all starts."""
     types, enums, tokens, used, states = {}, set(), set(), set(), named_states(root)
@@ -341,9 +400,13 @@ def main():
                 file.write(wanted)
             return 0
         given = read(options.root, SHAPE_FILE)
-    except ShapeError as error:
+        ways = host_readers(options.root)
+    except (ShapeError, evborders.InputError) as error:
         print(f"evshape: {error}", file=sys.stderr)
         return 2
+    if ways:
+        print("\n".join(f"host-only {way[0]}:1: a file of an application reads {way[-1]} by {' -> '.join(way[1:-1]) or 'itself'}" for way in ways))
+        return 1
     if given != wanted:
         print(f"shape {SHAPE_FILE}:1: what an application in a file and its program both read has changed; run python3 -I -B tools/evshape.py write")
         return 1

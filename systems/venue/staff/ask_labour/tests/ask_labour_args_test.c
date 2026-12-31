@@ -171,9 +171,9 @@ static void t_a_range_of_thirty_one_nights_and_four_months_is_accepted(ctest_t *
     staff_answered_report nights = {.from_day = ask_labour_bench_day("2026-11-01"), .to_day = ask_labour_bench_day("2026-12-01")};
     staff_answered_report months = {.from_day = ask_labour_bench_day("2026-11-01"), .to_day = ask_labour_bench_day("2027-02-28")};
     CHECK(test, world());
-    CHECK(test, bench_report(STAFF_TOOL_GET_STAFF_COVERAGE, "{\"from_date\":\"2026-11-01\",\"to_date\":\"2026-12-01\"}",
+    CHECK(test, ask_labour_bench_report(STAFF_TOOL_GET_STAFF_COVERAGE, "{\"from_date\":\"2026-11-01\",\"to_date\":\"2026-12-01\"}",
                              &nights));
-    CHECK(test, bench_report(STAFF_TOOL_GET_LABOUR_REPORT, "{\"month\":\"2026-11\",\"to_month\":\"2027-02\"}", &months));
+    CHECK(test, ask_labour_bench_report(STAFF_TOOL_GET_LABOUR_REPORT, "{\"month\":\"2026-11\",\"to_month\":\"2027-02\"}", &months));
 }
 
 CTEST_SUITE("ask_labour_args", {"the_shape_of_the_arguments_comes_first", t_the_shape_of_the_arguments_comes_first},

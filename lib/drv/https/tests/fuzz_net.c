@@ -30,6 +30,16 @@ static size_t write_offset(const fz_script *script, size_t total) {
     return script->offset_word % total;
 }
 
+static https_outcome outcome_from_u8(uint8_t value) {
+    static const https_outcome outcomes[] = {
+        HTTPS_ANSWERED, HTTPS_UNREACHABLE, HTTPS_TLS,      HTTPS_TIMEOUT,   HTTPS_TOO_LARGE,
+        HTTPS_BAD_ANSWER, HTTPS_NO_SECRET, HTTPS_BUSY,     HTTPS_NO_ROOM,   HTTPS_AGAIN,
+        HTTPS_BAD_BLOB, HTTPS_BAD_HEADER,  HTTPS_KEY_LOCKED, HTTPS_KEY_AWAY,
+    };
+    fz_require(value < sizeof outcomes / sizeof outcomes[0]);
+    return outcomes[value];
+}
+
 static https_outcome answered(const fz_script *script, const https_exchange *exchange, https_reply *reply) {
     size_t len = script->body_len < exchange->capacity ? script->body_len : exchange->capacity;
     if (len > 0) memcpy(exchange->answer, script->body, len);
@@ -39,7 +49,7 @@ static https_outcome answered(const fz_script *script, const https_exchange *exc
     reply->exchanged = script->reported;
     reply->retry_after_s = script->retry_after_s;
     reply->body_len = script->claimed_len > 0 ? script->claimed_len : len;
-    return (https_outcome)script->outcome;
+    return outcome_from_u8(script->outcome);
 }
 
 static https_outcome failed(const fz_script *script, https_reply *reply) {
@@ -49,7 +59,7 @@ static https_outcome failed(const fz_script *script, https_reply *reply) {
     reply->exchanged = fz_wire.sent > 0 ? 1u : 0u;
     if (script->stage == FZ_CONNECT) return HTTPS_UNREACHABLE;
     if (script->stage == FZ_HANDSHAKE) return HTTPS_TLS;
-    return (https_outcome)script->outcome;
+    return outcome_from_u8(script->outcome);
 }
 
 static https_outcome exchanged(void *context, const https_exchange *exchange, https_reply *reply) {

@@ -66,47 +66,47 @@ const publications_book *posting_view_read_pubs(const ev_view *view) {
 }
 
 const drafting_state *posting_view_read_drafting(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(drafting_state));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(drafting_state));
 }
 
 const posting_alerts_state *posting_view_read_alerts(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(posting_alerts_state));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(posting_alerts_state));
 }
 
 const pub_marks_state *posting_view_read_marks(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(pub_marks_state));
+    enum { row = 4 }; return ev_view_state(view, row, sizeof(pub_marks_state));
 }
 
 const posting_content_state *posting_view_read_content(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(posting_content_state));
+    enum { row = 5 }; return ev_view_state(view, row, sizeof(posting_content_state));
 }
 
 const rules_state *posting_view_read_rules(const ev_view *view) {
-    return ev_view_state(view, 6, sizeof(rules_state));
+    enum { row = 6 }; return ev_view_state(view, row, sizeof(rules_state));
 }
 
 const week_batch_state *posting_view_read_week_batch(const ev_view *view) {
-    return ev_view_state(view, 7, sizeof(week_batch_state));
+    enum { row = 7 }; return ev_view_state(view, row, sizeof(week_batch_state));
 }
 
 const pub_follow_state *posting_view_read_follow(const ev_view *view) {
-    return ev_view_state(view, 8, sizeof(pub_follow_state));
+    enum { row = 8 }; return ev_view_state(view, row, sizeof(pub_follow_state));
 }
 
 const posting_facts_state *posting_view_read_messages(const ev_view *view) {
-    return ev_view_state(view, 9, sizeof(posting_facts_state));
+    enum { row = 9 }; return ev_view_state(view, row, sizeof(posting_facts_state));
 }
 
 const posting_setup_state *posting_view_read_owners(const ev_view *view) {
-    return ev_view_state(view, 10, sizeof(posting_setup_state));
+    enum { row = 10 }; return ev_view_state(view, row, sizeof(posting_setup_state));
 }
 
 const schedule_state *posting_view_read_schedule(const ev_view *view) {
-    return ev_view_state(view, 11, sizeof(schedule_state));
+    enum { row = 11 }; return ev_view_state(view, row, sizeof(schedule_state));
 }
 
 const posting_ask_access *posting_view_read_access(const ev_view *view) {
-    return ev_view_state(view, 12, sizeof(posting_ask_access));
+    enum { row = 12 }; return ev_view_state(view, row, sizeof(posting_ask_access));
 }
 
 unsigned char *posting_view_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

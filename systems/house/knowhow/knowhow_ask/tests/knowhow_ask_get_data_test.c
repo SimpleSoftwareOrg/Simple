@@ -45,16 +45,16 @@ static bool knowhow_ask_gdata_to_json(const rows_data *data) {
 
 static bool knowhow_ask_gdata_do(uint16_t tool, uint32_t person, uint32_t article, const char *extra) {
     (void)snprintf(gdata_args, sizeof gdata_args, "{\"article\":%u%s}", article, extra);
-    return bench_ask_as(tool, person, gdata_args) == EVTEST_OK && bench_fold_outputs() == EVTEST_OK;
+    return knowhow_ask_bench_ask_as(tool, person, gdata_args) == EVTEST_OK && knowhow_ask_bench_fold_outputs() == EVTEST_OK;
 }
 
 static bool knowhow_ask_gdata_link(uint32_t article, uint32_t target) {
     (void)snprintf(gdata_args, sizeof gdata_args, "{\"article\":%u,\"target\":%u}", article, target);
-    return bench_ask(KNOWHOW_TOOL_LINK, gdata_args) == EVTEST_OK && bench_fold_outputs() == EVTEST_OK;
+    return knowhow_ask_bench_ask(KNOWHOW_TOOL_LINK, gdata_args) == EVTEST_OK && knowhow_ask_bench_fold_outputs() == EVTEST_OK;
 }
 
 static bool knowhow_ask_gdata_seed_articles(void) {
-    if (!bench_reset()) return false;
+    if (!knowhow_ask_bench_reset()) return false;
     knowhow_ask_dkit_person_add(11, "ZQ-OTHER-READER", "other@example.com");
     gdata_ids[0] = bench_create("{\"title\":\"Open bar\",\"body\":\"# Head\\n\\nPour gently.\",\"steps\":[\"Unlock\"],"
                                 "\"tags\":[\"bar\",\"Cash\"],\"category\":243}");
@@ -135,8 +135,8 @@ static void knowhow_ask_gdata_check_missing_one(ctest_t *test, uint32_t piece) {
     (void)snprintf(gdata_args, sizeof gdata_args, "{\"article\":%u,\"piece\":%u}", 4000000001u, piece);
     CHECK(test, knowhow_ask_dkit_refused_page(KNOWHOW_TOOL_GET, BENCH_STAFF, gdata_args));
     (void)snprintf(gdata_args, sizeof gdata_args, "{\"article\":%u,\"piece\":%u}", gdata_ids[1], piece);
-    CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gdata_args), EVTEST_OK);
-    (void)snprintf(reply_one, sizeof reply_one, "%s", bench_reply(&err_one));
+    CHECK_EQ_I64(test, knowhow_ask_bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gdata_args), EVTEST_OK);
+    (void)snprintf(reply_one, sizeof reply_one, "%s", knowhow_ask_bench_reply(&err_one));
     (void)snprintf(reply_two, sizeof reply_two, "Not found: there is no know-how article %u.\n", gdata_ids[1]);
     CHECK(test, err_one);
     CHECK_EQ_STR(test, reply_one, reply_two);
@@ -151,24 +151,24 @@ static void knowhow_ask_gdata_owners_only_matches_missing(ctest_t *test) {
 }
 
 static void knowhow_ask_gdata_old_in_memory(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     gdata_ids[0] = bench_create("{\"title\":\"Ver\",\"body\":\"Old.\"}");
     (void)snprintf(gdata_args, sizeof gdata_args, "{\"article\":%u,\"body\":\"New.\"}", gdata_ids[0]);
     CHECK_EQ_U64(test, bench_change(KNOWHOW_TOOL_UPDATE, gdata_args), 2);
-    gdata_state.book = *bench_book();
+    gdata_state.book = *knowhow_ask_bench_book();
     gdata_state.text = *bench_text();
     gdata_state.text.entries[0].version = 1;
-    CHECK(test, bench_preset(&gdata_state));
+    CHECK(test, knowhow_ask_bench_preset(&gdata_state));
     (void)snprintf(gdata_args, sizeof gdata_args, "{\"article\":%u,\"version\":1}", gdata_ids[0]);
     CHECK(test, knowhow_ask_dkit_refused_page(KNOWHOW_TOOL_GET, BENCH_STAFF, gdata_args));
-    CHECK_EQ_U64(test, bench_outputs(), 1);
-    CHECK_EQ_U64(test, bench_output_kind(0), KNOWHOW_CALL_REPLY);
+    CHECK_EQ_U64(test, knowhow_ask_bench_outputs(), 1);
+    CHECK_EQ_U64(test, knowhow_ask_bench_output_kind(0), KNOWHOW_CALL_REPLY);
 }
 
 static void knowhow_ask_gdata_old_version_and_not_ready(ctest_t *test) {
     rows_data data;
     bool is_error = false;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     gdata_ids[0] = bench_create("{\"title\":\"Ver\",\"body\":\"ZQ-OLD-VERSION-BODY\"}");
     (void)snprintf(gdata_args, sizeof gdata_args, "{\"article\":%u,\"body\":\"Fresh body.\"}", gdata_ids[0]);
     CHECK_EQ_U64(test, bench_change(KNOWHOW_TOOL_UPDATE, gdata_args), 2);
@@ -177,39 +177,39 @@ static void knowhow_ask_gdata_old_version_and_not_ready(ctest_t *test) {
     CHECK(test, !knowhow_ask_dkit_contains(gdata_tail, gdata_fixed.bytes, "ZQ-OLD-VERSION-BODY"));
     (void)snprintf(gdata_args, sizeof gdata_args, "{\"article\":%u,\"version\":1}", gdata_ids[0]);
     CHECK(test, knowhow_ask_dkit_refused_page(KNOWHOW_TOOL_GET, BENCH_STAFF, gdata_args));
-    CHECK_EQ_U64(test, bench_outputs(), 1);
-    CHECK_EQ_U64(test, bench_output_kind(0), KNOWHOW_CALL_REPLY);
-    CHECK_EQ_I64(test, bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gdata_args), EVTEST_OK);
+    CHECK_EQ_U64(test, knowhow_ask_bench_outputs(), 1);
+    CHECK_EQ_U64(test, knowhow_ask_bench_output_kind(0), KNOWHOW_CALL_REPLY);
+    CHECK_EQ_I64(test, knowhow_ask_bench_ask_as(KNOWHOW_TOOL_GET, BENCH_STAFF, gdata_args), EVTEST_OK);
     CHECK_EQ_I64(test, bench_wanted(), EVTEST_OK);
-    CHECK(test, strstr(bench_reply(&is_error), "ZQ-OLD-VERSION-BODY") != NULL && !is_error);
+    CHECK(test, strstr(knowhow_ask_bench_reply(&is_error), "ZQ-OLD-VERSION-BODY") != NULL && !is_error);
     knowhow_ask_gdata_old_in_memory(test);
 }
 
 static void knowhow_ask_gdata_text_not_ready(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     gdata_ids[0] = bench_create("{\"title\":\"Ver\",\"body\":\"Body.\"}");
-    gdata_state.book = *bench_book();
+    gdata_state.book = *knowhow_ask_bench_book();
     gdata_state.text = *bench_text();
     gdata_state.text.count = 0;
-    CHECK(test, bench_preset(&gdata_state));
+    CHECK(test, knowhow_ask_bench_preset(&gdata_state));
     (void)snprintf(gdata_args, sizeof gdata_args, "{\"article\":%u}", gdata_ids[0]);
     CHECK(test, knowhow_ask_dkit_refused_page(KNOWHOW_TOOL_GET, BENCH_STAFF, gdata_args));
-    CHECK_EQ_U64(test, bench_outputs(), 1);
-    CHECK_EQ_U64(test, bench_output_kind(0), KNOWHOW_CALL_REPLY);
+    CHECK_EQ_U64(test, knowhow_ask_bench_outputs(), 1);
+    CHECK_EQ_U64(test, knowhow_ask_bench_output_kind(0), KNOWHOW_CALL_REPLY);
 }
 
 static void knowhow_ask_gdata_missing_link_and_lifecycle(ctest_t *test) {
     rows_data data;
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     CHECK(test, knowhow_ask_dkit_refused_page(KNOWHOW_TOOL_GET, BENCH_STAFF, "{\"article\":5555}"));
     gdata_ids[0] = bench_create("{\"title\":\"Live\",\"body\":\"One.\\n\\nTwo.\"}");
     (void)snprintf(gdata_args, sizeof gdata_args, "{\"article\":%u,\"piece\":1}", gdata_ids[0]);
     CHECK(test, knowhow_ask_gdata_open(BENCH_STAFF, gdata_args, &data));
-    gdata_state.book = *bench_book();
+    gdata_state.book = *knowhow_ask_bench_book();
     gdata_state.text = *bench_text();
     gdata_state.book.articles[0].marks.link_count = 1;
     gdata_state.book.articles[0].marks.links[0] = 999999u;
-    CHECK(test, bench_preset(&gdata_state));
+    CHECK(test, knowhow_ask_bench_preset(&gdata_state));
     (void)snprintf(gdata_args, sizeof gdata_args, "{\"article\":%u}", gdata_ids[0]);
     CHECK(test, knowhow_ask_gdata_open(BENCH_OWNER, gdata_args, &data));
     CHECK(test, !knowhow_ask_dkit_contains(gdata_tail, gdata_fixed.bytes, "999999"));
@@ -227,14 +227,14 @@ static void knowhow_ask_gdata_missing_link_and_lifecycle(ctest_t *test) {
 static void knowhow_ask_gdata_unnamed_checker(ctest_t *test) {
     rows_data data;
     rows_place place = {0};
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     gdata_ids[0] = bench_create("{\"title\":\"PersonChecker\",\"body\":\"Body.\"}");
-    gdata_state.book = *bench_book();
+    gdata_state.book = *knowhow_ask_bench_book();
     gdata_state.text = *bench_text();
     gdata_state.book.articles[0].marks.checked_day = 20000;
     gdata_state.book.articles[0].marks.checked_version = 1;
     gdata_state.book.articles[0].marks.checker = 777;
-    CHECK(test, bench_preset(&gdata_state));
+    CHECK(test, knowhow_ask_bench_preset(&gdata_state));
     (void)snprintf(gdata_args, sizeof gdata_args, "{\"article\":%u}", gdata_ids[0]);
     CHECK(test, knowhow_ask_gdata_open(BENCH_OWNER, gdata_args, &data));
     CHECK(test, rows_data_next(&data, &place));
@@ -245,17 +245,17 @@ static void knowhow_ask_gdata_hostile_and_archived(ctest_t *test) {
     rows_data data;
     rows_place place = {0};
     char hostile_name[48];
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     (void)snprintf(hostile_name, sizeof hostile_name, "Bad\x01\"\\{\xFFName");
     knowhow_ask_dkit_person_add(22, hostile_name, "h@example.com");
     gdata_ids[0] = bench_create("{\"title\":\"T\\\"{\\\\x\",\"body\":\"A\\\"{\\\\B\\n\\tC\",\"steps\":[\"S\\\"{\\\\1\"]}");
-    gdata_state.book = *bench_book();
+    gdata_state.book = *knowhow_ask_bench_book();
     gdata_state.text = *bench_text();
     gdata_state.book.articles[0].marks.checked_day = 20000;
     gdata_state.book.articles[0].marks.checked_version = 1;
     gdata_state.book.articles[0].marks.checker = 22;
     gdata_state.book.articles[0].marks.archived = 1;
-    CHECK(test, bench_preset(&gdata_state));
+    CHECK(test, knowhow_ask_bench_preset(&gdata_state));
     (void)snprintf(gdata_args, sizeof gdata_args, "{\"article\":%u}", gdata_ids[0]);
     CHECK(test, knowhow_ask_gdata_open(BENCH_OWNER, gdata_args, &data));
     CHECK(test, rows_data_next(&data, &place));
@@ -270,7 +270,7 @@ static void knowhow_ask_gdata_readers_400_truncation(ctest_t *test) {
     rows_place place = {0};
     core_str_t readers;
     static char long_name[128];
-    CHECK(test, bench_reset());
+    CHECK(test, knowhow_ask_bench_reset());
     memset(long_name, 'R', 60);
     long_name[60] = 0;
     memset(&receipts, 0, sizeof receipts);

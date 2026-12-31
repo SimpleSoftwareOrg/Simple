@@ -15,7 +15,7 @@ static evtest_kit kit;
 
 static evtest_config numbered(const char *name, uint16_t number) {
     evtest_config config = {.system_name = name, .subsystem = rest_subsystem(REST_TAKER, 0),
-                            .foreign = &tower_foreign_catalog, .module = "rest.taker", .area = area,
+                            .foreign = &hall_foreign_catalog, .module = "rest.taker", .area = area,
                             .area_bytes = sizeof area, .scratch = scratch, .scratch_bytes = sizeof scratch,
                             .system_number = number};
     return config;

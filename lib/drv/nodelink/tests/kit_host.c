@@ -68,7 +68,7 @@ static evhost_config kit_host_config(void) {
 
 static bool kit_start_link(void) {
     const nodelink_config config = {
-        .host = &kit.host, .clock = simclock_port(&kit.clock), .wire = kit_wire(), .watched = kit.watched,
+        .host = &kit.host, .clock = simclock_port(&kit.clock), .wire = nodelink_kit_wire(), .watched = kit.watched,
         .kinds = {.system = KIT_SYSTEM, .report = KIT_REPORT, .refused = KIT_REFUSED,
                   .node_changed = KIT_NODE_CHANGED, .want = KIT_WANT},
     };
@@ -83,8 +83,8 @@ static bool kit_start_loop(void) {
     return drvloop_init(&kit.loop, &config);
 }
 
-bool kit_start(void) {
-    evhost_config config;
+bool nodelink_kit_start(void) {
+    static evhost_config config;
     kit_app_reset();
     memset(&kit.host, 0, sizeof kit.host);
     if (!kit_start_link() || !kit_start_loop()) {
@@ -94,7 +94,7 @@ bool kit_start(void) {
     return evhost_open(&kit.host, &config, NULL) == EVHOST_OK;
 }
 
-void kit_reset(void) {
+void nodelink_kit_reset(void) {
     memset(&kit, 0, sizeof kit);
     kit_guard.poisoned = false;
     kit_locked = false;
@@ -106,7 +106,7 @@ void kit_reset(void) {
     kit_wire_reset();
 }
 
-bool kit_turn(void) {
+bool nodelink_kit_turn(void) {
     kit.turns++;
     return drvloop_turn(&kit.loop) == DRVLOOP_OK;
 }
@@ -116,7 +116,7 @@ bool kit_run_until(uint64_t until_ms) {
         if (kit_now() >= until_ms) {
             return true;
         }
-        if (!kit_turn()) {
+        if (!nodelink_kit_turn()) {
             return false;
         }
     }

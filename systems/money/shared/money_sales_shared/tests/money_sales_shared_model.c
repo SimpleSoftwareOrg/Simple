@@ -199,7 +199,7 @@ void model_mark(const money_sales_mark *fact) {
     if (fact->up_to_utc > model.taken) model.taken = fact->up_to_utc;
 }
 
-void model_rejected(const money_sales_rejected *fact) {
+void sales_shared_model_rejected(const money_sales_rejected *fact) {
     int found = find_night(fact->night);
     count_rejected();
     if (fact->reason != LAST_REJECT_NIGHT_REASON || found < 0) return;

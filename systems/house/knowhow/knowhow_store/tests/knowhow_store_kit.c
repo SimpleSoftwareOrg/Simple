@@ -1,3 +1,4 @@
+#include "systems/house/knowhow/knowhow_store/src/knowhow_store_glue.h"
 #include "systems/house/knowhow/knowhow_store/tests/knowhow_store_kit.h"
 
 #include <string.h>
@@ -6,9 +7,16 @@ static _Alignas(8) unsigned char payload_room[KIT_PAYLOAD_BYTES];
 
 void store_kit_fold(knowhow_store_state *state, uint16_t kind, const void *payload, uint32_t bytes) {
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = knowhow_kit_time_us};
-    const ev_selector *selector = &knowhow_store_module.selectors[0];
-    for (uint16_t fold = 0; fold < selector->fold_count; fold++) {
-        if (selector->folds[fold].kind == kind) selector->folds[fold].fold(&state->texts, &head, payload);
+    if (kind == KNOWHOW_ARTICLE_SET) {
+        knowhow_article_set event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = (const unsigned char *)payload + fixed, .len = bytes - fixed};
+        memcpy(&event, payload, sizeof event);
+        knowhow_store_texts_on_article_set(&state->texts, &head, &event, tail);
+    } else if (kind == KNOWHOW_BODY_STORED) {
+        knowhow_body_stored event;
+        memcpy(&event, payload, sizeof event);
+        knowhow_store_texts_on_body_stored(&state->texts, &head, &event);
     }
 }
 

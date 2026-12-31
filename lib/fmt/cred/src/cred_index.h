@@ -32,7 +32,7 @@ __attribute__((warn_unused_result)) uint64_t cred_unit_read(core_str_t text, uin
 __attribute__((warn_unused_result)) uint64_t cred_heap_sort(uint64_t *keys, uint64_t count);
 __attribute__((warn_unused_result)) uint64_t cred_keys_unique(uint64_t *keys, uint64_t count, uint64_t *compared);
 __attribute__((warn_unused_result)) bool cred_index_sound(const cred_index *table);
-__attribute__((warn_unused_result)) uint64_t cred_index_order(cred_index *table);
-__attribute__((warn_unused_result)) uint64_t cred_index_search(const cred_index *table, core_str_t text, bool *found);
+void cred_index_order(cred_index *table, uint64_t *compared);
+void cred_index_search(const cred_index *table, core_str_t text, bool *found, uint64_t *compared);
 
 #endif

@@ -87,13 +87,9 @@ static void t_the_wait_given_to_the_last_driver_does_not_count(ctest_t *test) {
     CHECK_EQ_U64(test, notes.seen[0].millis, 51);
 }
 
-static void rewind_far(void) {
-    fx_rewind(3000);
-}
-
 static void t_a_clock_that_goes_back_is_no_slow_turn(ctest_t *test) {
     CHECK(test, open_noted());
-    fake_turn_hook = rewind_far;
+    fake_turn_rewind_ms = 3000;
     fake_drivers[0].spend_ms = 100;
     CHECK_EQ_I64(test, drvloop_turn(&fx_loop), DRVLOOP_OK);
     CHECK_EQ_U64(test, notes.count, 0);

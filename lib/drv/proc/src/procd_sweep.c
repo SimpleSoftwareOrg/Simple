@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/proc/src/procd_internal.h"
 
 bool procd_sweeping(const procd *driver) {
@@ -46,8 +47,7 @@ static bool parse_value(const pproc_found_t *found, procd_orphan *orphan) {
     size_t head = (size_t)(colon - found->value);
     if (!parse_number(found->value, head, UINT16_MAX, &kind)) return false;
     if (!parse_number(colon + 1, len - head - 1u, UINT64_MAX, &orphan->run_id)) return false;
-    orphan->kind = kind & UINT16_MAX;
-    return true;
+    return core_narrow_u16(kind, &orphan->kind);
 }
 
 static bool known(const procd_sweep *sweep, int64_t group) {

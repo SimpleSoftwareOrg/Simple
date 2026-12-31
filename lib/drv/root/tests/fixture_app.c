@@ -5,6 +5,7 @@
 
 #include "lib/drv/root/tests/fixture.h"
 #include "lib/drv/root/tests/fixture_rows.h"
+#include "lib/fmt/cred/cred.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/declare.h"
 #include "lib/mod/endpoints/endpoints.h"
@@ -20,10 +21,14 @@ enum {
     DESK_PLAIN_ENTRIES = 13,
     DESK_PLAIN_LIBRARIES = 5,
     DESK_INSTANCES = 3,
-    ROWS_SLOT = 1
+    ROWS_SLOT = 1,
+    PATH_ROOM = 64,
+    STATUS_OK = 200
 };
 
 static bool note_enabled;
+static bool keys_kept;
+static const char KEYS_PATH[] = "/cdn-cgi/access/certs";
 
 fx_state fx_front;
 fx_state fx_initial;
@@ -50,13 +55,25 @@ static void emit_line(ev_out *out, const char *text) {
     ev_commit(out);
 }
 
+static core_str_t path_wanted(void) {
+    static char text[PATH_ROOM];
+    core_buf_t room;
+    cred_writer writer = {.out = &room};
+    if (!keys_kept || !core_buf_init(&room, text, sizeof text)) return core_str_from_cstr("");
+    cred_put_literal(&writer, core_str_from_cstr(KEYS_PATH));
+    return core_buf_str(&room);
+}
+
 static void emit_request(ev_out *out, const unsigned char *host, uint16_t host_bytes, uint64_t number) {
-    outcall_request fixed = {.go_seq = number, .method_bytes = METHOD_BYTES, .host_bytes = host_bytes};
-    unsigned char *bytes = ev_reserve(out, FX_REQUEST, testfit_u32(sizeof fixed + METHOD_BYTES + host_bytes));
+    const core_str_t path = path_wanted();
+    outcall_request fixed = {.go_seq = number, .method_bytes = METHOD_BYTES, .host_bytes = host_bytes,
+                             .path_bytes = testfit_u16(path.len)};
+    unsigned char *bytes = ev_reserve(out, FX_REQUEST, testfit_u32(sizeof fixed + METHOD_BYTES + host_bytes + path.len));
     if (bytes == NULL) return;
     memcpy(bytes, &fixed, sizeof fixed);
     memcpy(bytes + sizeof fixed, "GET", METHOD_BYTES);
     memcpy(bytes + sizeof fixed + METHOD_BYTES, host, host_bytes);
+    if (path.len > 0) memcpy(bytes + sizeof fixed + METHOD_BYTES + host_bytes, path.ptr, path.len);
     ev_commit(out);
 }
 
@@ -111,6 +128,16 @@ static void book_fold(void *state, const ev_head *head, const unsigned char *pay
     book->seconds += 1u + (uint64_t)tick.missed;
 }
 
+static void keys_fold(void *state, const ev_head *head, const unsigned char *payload) {
+    signin_store *keys = state;
+    outcall_answered answered;
+    memset(keys, 0, sizeof *keys);
+    if (head->kind != FX_ANSWERED) return;
+    memcpy(&answered, payload, sizeof answered);
+    keys->store.n_keys = answered.status == STATUS_OK && answered.body_bytes > 0 ? 1 : 0;
+    keys->age_known = 1;
+}
+
 static const ev_emit issuer_emits[] = {{.kind = FX_REQUEST, .most = HTTPS_QUEUE, .entry = &outcall_request_entry},
                                        {.kind = FX_LINE, .most = 1, .entry = &io_line_entry}};
 static const ev_emit answered_emits[] = {{.kind = FX_LINE, .most = 1, .entry = &io_line_entry},
@@ -137,7 +164,12 @@ static const ev_fold book_folds[] = {
     {.kind = FX_CLOSED, .least = sizeof(http_closed), .entry = &http_closed_entry, .fold = book_fold},
 };
 
-static const ev_selector desk_selectors[] = {
+static const ev_fold keys_folds[] = {
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = keys_fold},
+    {.kind = FX_ANSWERED, .least = sizeof(outcall_answered), .entry = &outcall_answered_entry, .fold = keys_fold},
+};
+
+static ev_selector desk_selectors[] = {
     {.name = "desk.table", .offset = offsetof(fx_state, table), .bytes = sizeof(endpoints_state)},
     {.name = "desk.keys", .offset = offsetof(fx_state, keys), .bytes = sizeof(signin_store)},
     {.name = "desk.book", .offset = offsetof(fx_state, book), .bytes = sizeof(fx_book), .folds = book_folds,
@@ -201,6 +233,13 @@ void fx_note_outlet(bool enabled) {
     note_enabled = enabled;
     front_system.outlet_count = enabled ? FRONT_OUTLETS + 1u : FRONT_OUTLETS;
     desk_handlers[1].emit_count = enabled ? 2 : 1;
+}
+
+void fx_keep_keys(bool enabled) {
+    ev_selector *keys = &desk_selectors[1];
+    keys_kept = enabled;
+    keys->folds = enabled ? keys_folds : NULL;
+    keys->fold_count = enabled ? sizeof keys_folds / sizeof keys_folds[0] : 0;
 }
 
 void fx_use_rows(bool enabled) {

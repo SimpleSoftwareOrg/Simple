@@ -187,6 +187,19 @@ static void t_memory_or_a_file_of_the_host_is_refused(ctest_t *test) {
     CHECK(test, refused(&config, EVHOST_ARG));
 }
 
+static bool reads_back(beside_change change) {
+    if (!beside_start(change) || !beside_traffic(0, ROUNDS) || beside_begin() != EVHOST_OK) return false;
+    return beside_catch_up(ONE_GROUP) && evlink_reads_back(&beside_fold.folding.links);
+}
+
+static void t_a_new_link_into_the_past_is_seen_before_the_switch(ctest_t *test) {
+    CHECK(test, reads_back(BESIDE_NEW_LINK));
+    CHECK(test, !reads_back(BESIDE_OLD_LINK) && beside_fold.open);
+    CHECK(test, !reads_back(BESIDE_SAME) && beside_fold.open);
+    CHECK(test, !reads_back(BESIDE_LATE_LINK) && beside_fold.open);
+    CHECK(test, !reads_back(BESIDE_FEWER_SYSTEMS) && beside_fold.open);
+}
+
 static void t_another_file_under_the_same_name_is_refused(ctest_t *test) {
     static evhost_config config;
     uint64_t size = 0;
@@ -210,4 +223,5 @@ CTEST_SUITE("evhost_beside",
             {"what_the_host_has_not_synced_is_not_read", t_what_the_host_has_not_synced_is_not_read},
             {"a_fold_is_only_opened_beside_an_open_host", t_a_fold_is_only_opened_beside_an_open_host},
             {"memory_or_a_file_of_the_host_is_refused", t_memory_or_a_file_of_the_host_is_refused},
+            {"a_new_link_into_the_past_is_seen_before_the_switch", t_a_new_link_into_the_past_is_seen_before_the_switch},
             {"another_file_under_the_same_name_is_refused", t_another_file_under_the_same_name_is_refused})

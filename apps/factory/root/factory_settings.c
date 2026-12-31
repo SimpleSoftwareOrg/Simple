@@ -6,6 +6,7 @@
 #include "apps/factory/projects/projects_setting.h"
 #include "apps/factory/root/factory_procs.h"
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/drv/secrets/secrets.h"
 #include "lib/mod/project/catalog/project_book.h"
 #include "systems/factory_work/projects/catalog/projects_kinds.h"
@@ -42,7 +43,7 @@ static uint8_t refuse_setting(root_setting_job *job, const char *text) {
 
 static uint8_t make_limit(root_setting_job *job) {
     uint32_t runs = runs_given(secrets_local(job->store, core_str_from_cstr(factory_runs_setting)));
-    run_limit limit = {.runs = runs & UINT8_MAX};
+    run_limit limit = {.runs = core_at_most_u8(runs, RUN_RUNS_MAX)};
     if (runs == 0u || job->payload == NULL || job->capacity < sizeof limit) {
         return refuse_setting(job, factory_runs_refused);
     }

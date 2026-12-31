@@ -32,7 +32,7 @@ static int64_t from_s(void) {
 }
 
 static const full_list_raiser raiser = {.open = finding_open, .step = watch_bench_step_at, .raised = raised, .wake_s = wake_s,
-                                        .until_s = until_s, .start = watch_bench_start, .kit = bench_kit, .from_s = from_s,
+                                        .until_s = until_s, .start = watch_bench_start, .kit = watch_bench_kit, .from_s = from_s,
                                         .book = book, .book_bytes = sizeof(watch_raises),
                                         .wake_offset = offsetof(watch_raises, wake_s), .until_offset = offsetof(watch_raises, full_until_s),
                                         .tick_kind = INVOICES_CLOCK_TICK, .rejected_kind = MONEY_FOREIGN_NOTIFY_REJECTED,

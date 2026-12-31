@@ -186,6 +186,13 @@ bool payments_emit_payment_ended(ev_out *out, const till_payment_ended *event) {
     return true;
 }
 
+void payments_emit_payment_ended_alone(ev_out *out, const till_payment_ended *event) {
+    unsigned char *payload = ev_reserve(out, TILL_PAYMENT_ENDED, sizeof *event);
+    if (payload == NULL) return;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+}
+
 bool payments_emit_outcall_want(ev_out *out, const outcall_want *event) {
     unsigned char *payload = ev_reserve(out, TILL_OUTCALL_WANT, sizeof *event);
     if (payload == NULL) return false;

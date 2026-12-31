@@ -124,7 +124,12 @@ static void t_never_decreases(ctest_t *t) {
 static void t_seam_error_returns_the_last_value_and_counts_a_fault(ctest_t *t) {
     static const int errs[] = {EINVAL, EFAULT, EPERM, EINTR};
     for (size_t i = 0; i < N(errs); i++) {
-        const reading_t s[] = {{0, 0, -errs[i]}, {4, 0, 0}, {0, 0, -errs[i]}, {0, 0, -errs[i]}, {4, 5000000, 0}};
+        static reading_t s[5];
+        s[0] = (reading_t){0, 0, -errs[i]};
+        s[1] = (reading_t){4, 0, 0};
+        s[2] = (reading_t){0, 0, -errs[i]};
+        s[3] = (reading_t){0, 0, -errs[i]};
+        s[4] = (reading_t){4, 5000000, 0};
         ports_clock_t c = start_mono(t, s, N(s));
         CHECK_EQ_U64(t, now(c), 1);
         CHECK_EQ_U64(t, posix_clock_faults(&g_clk), 1);
@@ -200,7 +205,8 @@ typedef struct wcase_t { int64_t sec; int64_t nsec; int64_t offset_ms; int64_t w
 
 static void run_wall_cases(ctest_t *t, const wcase_t *cs, size_t n) {
     for (size_t i = 0; i < n; i++) {
-        const reading_t r[] = {{cs[i].sec, cs[i].nsec, 0}};
+        static reading_t r[1];
+        r[0] = (reading_t){cs[i].sec, cs[i].nsec, 0};
         ports_wall_t w = start_wall(t, r, 1, cs[i].offset_ms);
         ports_wall_time_t o;
         sentinel(&o);
@@ -261,7 +267,8 @@ static void t_wall_sec_overflow_is_unsynced(ctest_t *t) {
         {INT64_MAX, 0, 1000}, {INT64_MAX, 999000000, 1}, {INT64_MAX - 1, 0, 2000}, {INT64_MAX, 0, INT64_MAX},
     };
     for (size_t i = 0; i < N(cs); i++) {
-        const reading_t r[] = {{cs[i].sec, cs[i].nsec, 0}};
+        static reading_t r[1];
+        r[0] = (reading_t){cs[i].sec, cs[i].nsec, 0};
         ports_wall_t w = start_wall(t, r, 1, cs[i].off);
         ports_wall_time_t o;
         sentinel(&o);
@@ -317,7 +324,10 @@ static void t_wall_is_not_clamped(ctest_t *t) {
 static void t_wall_fault_is_unsynced_leaves_out_untouched_and_counts(ctest_t *t) {
     static const int errs[] = {EINVAL, EIO, EINTR, ENOSYS};
     for (size_t i = 0; i < N(errs); i++) {
-        const reading_t r[] = {{0, 0, -errs[i]}, {50, 0, 0}, {0, 0, -errs[i]}};
+        static reading_t r[3];
+        r[0] = (reading_t){0, 0, -errs[i]};
+        r[1] = (reading_t){50, 0, 0};
+        r[2] = (reading_t){0, 0, -errs[i]};
         ports_wall_t w = start_wall(t, r, N(r), 1);
         ports_wall_time_t o;
         sentinel(&o);

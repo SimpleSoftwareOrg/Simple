@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "systems/money/money/ask_money/src/ask_money_glue.h"
+#include "systems/money/money/costs_ask_shared/costs_ask_shared.h"
 
 static void ask_money_thunk_call_asked(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                        ev_out *out) {
@@ -18,7 +19,7 @@ static const ev_emit ask_money_call_asked_emits[] = {
     {.kind = MONEY_COSTS_USUAL_SET, .most = COSTS_LINES_CAP, .entry = &money_costs_usual_set_entry},
     {.kind = MONEY_COSTS_INCOME_VAT_SET, .most = 1, .entry = &money_costs_income_vat_set_entry},
     {.kind = MONEY_COSTS_PERSON_SET, .most = 1, .entry = &money_costs_person_set_entry},
-    {.kind = MONEY_COSTS_ENTRY_SET, .most = 1, .entry = &money_costs_entry_set_entry},
+    {.kind = MONEY_COSTS_ENTRY_SET, .most = COSTS_ASK_NIGHT_MAX, .entry = &money_costs_entry_set_entry},
     {.kind = MONEY_FORECAST_PUT, .most = 1, .entry = &money_forecast_put_entry},
     {.kind = MONEY_SALES_PUT_NIGHT_INCOME, .most = 1, .entry = &money_sales_put_night_income_entry},
     {.kind = MONEY_ANSWERED_MONEY, .most = 1, .entry = &money_answered_money_entry},
@@ -132,5 +133,6 @@ const costs_book *ask_money_read_costs(const ev_view *view) {
 }
 
 const money_sales_shared_sales *ask_money_read_sales(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(money_sales_shared_sales));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(money_sales_shared_sales));
 }

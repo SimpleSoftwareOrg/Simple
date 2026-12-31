@@ -1,3 +1,4 @@
 #!/usr/bin/env bash
+# needs: //tools/realgit:limit
 set -euo pipefail
-exec python3 -I -B "$(dirname "${BASH_SOURCE[0]}")/test_realgit.py"
+exec bash "$(dirname "${BASH_SOURCE[0]}")/test_realgit.sh" "$1"

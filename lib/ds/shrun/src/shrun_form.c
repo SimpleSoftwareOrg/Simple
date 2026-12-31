@@ -1,8 +1,10 @@
+#include "lib/base/core/narrow.h"
 #include "lib/ds/shrun/src/shrun_internal.h"
 
 static bool expand_children(shrun *run, uint16_t form, uint32_t limit) {
     const shline_node *nodes = run->call.line->nodes;
-    uint16_t spot = (form + 1u) & UINT16_MAX;
+    uint16_t spot = 0;
+    if (!core_narrow_u16(form + 1u, &spot) || spot > SHLINE_NODES) return shrun_other(run);
     while (spot < nodes[form].end) {
         if (nodes[spot].kind == SHLINE_WORD && !shrun_expand_word(run, spot, limit)) return false;
         spot = nodes[spot].end;
@@ -16,7 +18,8 @@ enum { IF_LISTS_LEAST = THEN_LIST + 1 };
 
 static size_t list_children(const shline *line, uint16_t form, uint16_t lists[FORM_LISTS]) {
     size_t count = 0;
-    uint16_t spot = (form + 1u) & UINT16_MAX;
+    uint16_t spot = 0;
+    if (!core_narrow_u16(form + 1u, &spot) || spot > SHLINE_NODES) return 0;
     while (spot < line->nodes[form].end) {
         if (line->nodes[spot].kind == SHLINE_LIST && count < FORM_LISTS) {
             lists[count] = spot;
@@ -38,9 +41,11 @@ bool shrun_group_step(shrun *run, shrun_frame *frame) {
         return run->answer == SHRUN_MORE ? shrun_refused(run, frame) : false;
     }
     frame->old_mark = run->mark;
-    frame->mark = run->variable_count & UINT8_MAX;
+    frame->mark = core_at_most_u8(run->variable_count, SHRUN_VARIABLES);
     run->mark = frame->mark;
-    return shrun_push(run, (frame->node + 1u) & UINT16_MAX, frame);
+    uint16_t child = 0;
+    if (!core_narrow_u16(frame->node + 1u, &child) || child >= SHLINE_NODES) return shrun_other(run);
+    return shrun_push(run, child, frame);
 }
 
 static bool for_open(shrun *run, shrun_frame *frame) {

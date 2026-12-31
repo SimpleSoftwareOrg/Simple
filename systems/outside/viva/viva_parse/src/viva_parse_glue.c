@@ -186,7 +186,7 @@ const viva_parse_config *viva_parse_read_config(const ev_view *view) {
     return ev_view_state(view, 1, sizeof(viva_parse_config));
 }
 
-bool viva_parse_emit_bank_cardpay_put_sale(ev_out *out, const bank_cardpay_sale *event) {
+bool viva_parse_emit_sale(ev_out *out, const bank_cardpay_sale *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_BANK_CARDPAY_PUT_SALE, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -194,7 +194,7 @@ bool viva_parse_emit_bank_cardpay_put_sale(ev_out *out, const bank_cardpay_sale 
     return true;
 }
 
-bool viva_parse_emit_bank_cardpay_put_taken_up_to(ev_out *out, const bank_cardpay_mark *event) {
+bool viva_parse_emit_taken_up_to(ev_out *out, const bank_cardpay_mark *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_BANK_CARDPAY_PUT_TAKEN_UP_TO, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -202,7 +202,7 @@ bool viva_parse_emit_bank_cardpay_put_taken_up_to(ev_out *out, const bank_cardpa
     return true;
 }
 
-bool viva_parse_emit_bank_wallet_put_balance(ev_out *out, const bank_wallet_balance *event) {
+bool viva_parse_emit_balance(ev_out *out, const bank_wallet_balance *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_BANK_WALLET_PUT_BALANCE, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -210,7 +210,7 @@ bool viva_parse_emit_bank_wallet_put_balance(ev_out *out, const bank_wallet_bala
     return true;
 }
 
-bool viva_parse_emit_bank_wallet_put_beneficiary(ev_out *out, const bank_wallet_beneficiary *event) {
+bool viva_parse_emit_beneficiary(ev_out *out, const bank_wallet_beneficiary *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_BANK_WALLET_PUT_BENEFICIARY, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -218,7 +218,7 @@ bool viva_parse_emit_bank_wallet_put_beneficiary(ev_out *out, const bank_wallet_
     return true;
 }
 
-bool viva_parse_emit_bank_wallet_put_beneficiary_name(ev_out *out, const bank_wallet_name *event) {
+bool viva_parse_emit_beneficiary_name(ev_out *out, const bank_wallet_name *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_BANK_WALLET_PUT_BENEFICIARY_NAME, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -226,7 +226,7 @@ bool viva_parse_emit_bank_wallet_put_beneficiary_name(ev_out *out, const bank_wa
     return true;
 }
 
-bool viva_parse_emit_bank_wallet_put_txn(ev_out *out, const bank_wallet_txn *event) {
+bool viva_parse_emit_txn(ev_out *out, const bank_wallet_txn *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_BANK_WALLET_PUT_TXN, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);

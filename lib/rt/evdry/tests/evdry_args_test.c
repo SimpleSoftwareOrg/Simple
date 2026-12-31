@@ -73,7 +73,8 @@ static void t_null_and_closed_are_refused(ctest_t *test) {
 }
 
 static void t_bad_config_and_alignment_are_refused(ctest_t *test) {
-    stub_twin_ctx ctx = {0};
+    static stub_twin_ctx ctx;
+    ctx = (stub_twin_ctx){0};
     fill_stub_config(&ctx);
     args_config.system_index = 2;
     CHECK_EQ_I64(test, evdry_open(&args_room.dry, &args_config, &args_report), EVDRY_ARG);
@@ -106,7 +107,8 @@ static void check_twin_edges(ctest_t *test, stub_twin_ctx *ctx, evstep_input *in
 }
 
 static void t_twin_failures_spoil_the_handle(ctest_t *test) {
-    stub_twin_ctx ctx = {0};
+    static stub_twin_ctx ctx;
+    ctx = (stub_twin_ctx){0};
     evdry_demo_ask ask = {.request = 1, .amount = 2};
     evstep_input input = {.system = 1, .stored = false,
                           .head = {.len = sizeof ask, .kind = EVDRY_DEMO_DESK_ASK, .seq = 1, .time_us = 1},
@@ -157,7 +159,8 @@ static void t_apps_hash_mismatch_is_refused(ctest_t *test) {
     static const ev_subsystem bad_sub = {.name = "desk", .catalog = &bad_cat};
     static const ev_system bad_sys = {.name = "kiosk", .subsystems = &bad_sub, .subsystem_count = 1};
     const ev_system *apps[1] = {&bad_sys};
-    stub_twin_ctx ctx = {0};
+    static stub_twin_ctx ctx;
+    ctx = (stub_twin_ctx){0};
     fill_stub_config(&ctx);
     args_config.apps = apps;
     args_config.app_count = 1;

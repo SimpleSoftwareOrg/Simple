@@ -56,7 +56,7 @@ static void fuzz_seed_state(uint8_t mode) {
         fuzz_state.phase = INPUT_PHASE_RUNNING;
         fuzz_state.active_kind = (mode & 4u) != 0u ? INPUT_ACTIVE_MOVE : INPUT_ACTIVE_CLICK;
     }
-    fuzz_require(bench_preset(&fuzz_state));
+    fuzz_require(input_bench_preset(&fuzz_state));
 }
 
 static void fuzz_build_move_intent(const uint8_t *rec, size_t avail, uint16_t *kind, uint32_t *len) {
@@ -167,6 +167,7 @@ static void fuzz_build_event(const uint8_t *rec, size_t avail, uint16_t *kind, u
 }
 
 static bool fuzz_bad_chord(const guest_input_key_wanted *wanted) {
+    if (wanted->key_code == GUEST_KEY_HOME && wanted->modifiers == GUEST_MOD_ALT) return false;
     bool bad_mod = (wanted->modifiers & (GUEST_MOD_CTRL | GUEST_MOD_ALT | GUEST_MOD_SUPER)) != 0u ||
                    ((wanted->modifiers & GUEST_MOD_SHIFT) != 0u && wanted->key_code != GUEST_KEY_TAB) ||
                    (wanted->modifiers & ~GUEST_MOD_MASK) != 0u;
@@ -177,14 +178,14 @@ static bool fuzz_bad_chord(const guest_input_key_wanted *wanted) {
 
 static void fuzz_check_key_refusal(uint16_t kind, evtest_rc result) {
     guest_input_key_wanted wanted;
-    if (kind != GUEST_INPUT_KEY_WANTED || result != EVTEST_OK || bench_outputs() == 0u) return;
+    if (kind != GUEST_INPUT_KEY_WANTED || result != EVTEST_OK || input_bench_outputs() == 0u) return;
     memcpy(&wanted, fuzz_payload, sizeof wanted);
     if (fuzz_bad_chord(&wanted)) fuzz_require(bench_out_kind(0) == GUEST_INPUT_REFUSED);
 }
 
 static void fuzz_check_move_no_btn(uint8_t active_before, uint16_t kind) {
     if (active_before != INPUT_ACTIVE_MOVE && kind != GUEST_INPUT_MOVE_WANTED) return;
-    for (uint32_t idx = 0; idx < bench_outputs(); idx++) {
+    for (uint32_t idx = 0; idx < input_bench_outputs(); idx++) {
         fuzz_require(bench_out_kind(idx) != GUEST_INPUT_BUTTON);
     }
 }
@@ -193,7 +194,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t offset = FUZZ_HDR;
     uint32_t steps = 0;
     if (size < FUZZ_HDR + 16) return 0;
-    fuzz_require(bench_open());
+    fuzz_require(input_bench_open());
     fuzz_seed_state(data[0]);
     while (offset + 16 <= size && steps < FUZZ_MAX_STEPS) {
         uint16_t kind = 0;
@@ -210,7 +211,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         steps += 1u;
     }
     memcpy(&fuzz_saved, bench_state(), sizeof fuzz_saved);
-    fuzz_require(evtest_kit_refold(bench_kit()) == EVTEST_OK);
+    fuzz_require(evtest_kit_refold(input_bench_kit()) == EVTEST_OK);
     fuzz_require(memcmp(&fuzz_saved, bench_state(), sizeof fuzz_saved) == 0);
     return 0;
 }

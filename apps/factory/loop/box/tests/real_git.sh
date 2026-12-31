@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
+# reads: apps/factory/loop/box tools/testtime
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d "${TMPDIR:-/tmp}/check-box-test.XXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
-export HOME="$work/home" GIT_CONFIG_NOSYSTEM=1
+export HOME="$work/home" GIT_CONFIG_NOSYSTEM=1 TESTTIME_UNTIL="$here/../../../../../tools/testtime/until.sh"
 check() {
   local name="$1" want="$2" have="$3"
   [ "$have" = "$want" ] || { echo "check_box_test: $name is \"$have\", not \"$want\"" >&2; cat "$work/said" "$work/errors" >&2; exit 1; }
@@ -35,7 +36,7 @@ echo "ignored $(git status --short --ignored | grep -c '^!!')"
 echo "cache $(find "$XDG_CACHE_HOME" "$TMPDIR" -type f ! -name changed | wc -l)"
 echo "tools $JUI_TOOLS_CACHE"
 echo "words beside" >&2
-if grep -q slow tool; then sleep 30; fi
+if grep -q slow tool; then . "$TESTTIME_UNTIL" || exit 70; testtime_hang; fi
 if grep -q red tool; then echo "CHECKS RED: tool"; exit 1; fi
 echo "CHECKS GREEN: 1"
 CHECK

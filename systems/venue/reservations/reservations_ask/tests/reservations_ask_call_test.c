@@ -119,7 +119,7 @@ static void t_a_stored_call_is_answered_with_its_prefix(ctest_t *test) {
     uint32_t bytes = 0;
     CHECK(test, ask_bench_standard());
     CHECK_EQ_I64(test, reserve_ask_bench_send(&call, "{}", 2, true), EVTEST_OK);
-    CHECK_EQ_U64(test, ask_bench_outputs(), 1);
+    CHECK_EQ_U64(test, reservations_ask_bench_outputs(), 1);
     CHECK(test, ask_bench_output_payload(0, &payload, &bytes));
     CHECK(test, payload != NULL && bytes >= sizeof call && memcmp(payload, &call, sizeof call) == 0);
 }
@@ -142,8 +142,8 @@ static void t_every_tool_answers_with_one_record(ctest_t *test) {
     CHECK(test, ask_bench_seeded());
     for (uint16_t tool = 0; tool < RESERVATIONS_TOOL_COUNT; tool++) {
         CHECK_EQ_I64(test, ask_bench_ask(tool, arguments[tool]), EVTEST_OK);
-        CHECK_EQ_U64(test, ask_bench_outputs(), 1);
-        CHECK_EQ_U64(test, ask_bench_output_kind(0), kinds[tool]);
+        CHECK_EQ_U64(test, reservations_ask_bench_outputs(), 1);
+        CHECK_EQ_U64(test, reservations_ask_bench_output_kind(0), kinds[tool]);
     }
 }
 

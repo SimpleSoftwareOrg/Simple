@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/shline/src/shline_internal.h"
 
 static bool shline_answers(shline_reader *reader, shline_answer answer, shline_reason reason, size_t place) {
@@ -31,7 +32,7 @@ bool shline_add(shline_reader *reader, shline_kind kind, uint16_t *node) {
     }
     *node = line->count;
     line->count++;
-    line->nodes[*node] = (shline_node){.kind = kind, .place = reader->cursor.cur & UINT32_MAX, .text = line->used, .end = line->count};
+    line->nodes[*node] = (shline_node){.kind = kind, .place = core_at_most_u32(reader->cursor.cur, SHLINE_BYTES), .text = line->used, .end = line->count};
     reader->piece = 0;
     return true;
 }
@@ -56,7 +57,7 @@ bool shline_open_text(shline_reader *reader) {
     if (!shline_add(reader, SHLINE_TEXT, &node)) {
         return false;
     }
-    reader->line->nodes[node].place = reader->begin & UINT32_MAX;
+    reader->line->nodes[node].place = core_at_most_u32(reader->begin, SHLINE_BYTES);
     reader->piece = node;
     return true;
 }
@@ -89,7 +90,7 @@ shline_answer shline_read(shline *line, core_str_t source) {
         memset(line, 0, sizeof *line);
         line->answer = reader.answer;
         line->reason = reader.reason;
-        line->place = reader.place & UINT32_MAX;
+        line->place = core_at_most_u32(reader.place, SHLINE_BYTES);
     }
     return line->answer;
 }

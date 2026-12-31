@@ -228,7 +228,7 @@ void blobcopy_kit_reset(void) {
 
 void blobcopy_kit_fill(unsigned char *out, size_t size, uint32_t seed) {
     for (size_t index = 0; index < size; index++) {
-        out[index] = (index * SEED_MUL + seed) & BYTE_MASK;
+        out[index] = testfit_low_u8((int64_t)(index * SEED_MUL + seed));
     }
 }
 

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/venue/staff/assign/tests/assign_fuzz_world.h"
 
 static size_t lead_length(uint8_t lead) {
@@ -98,11 +99,20 @@ static bool assign_changes(const fuzz_world *held, const staff_put_shift *put) {
     return existing == NULL || memcmp(existing, &row, sizeof row) != 0;
 }
 
+static uint8_t assign_room_or_fit(const fuzz_world *held, const staff_put_shift *put) {
+    uint8_t reason = fuzz_fixed_reason(held, put);
+    if (reason == 0 && fuzz_row_at(held, put->position, put->slot) == NULL) reason = fuzz_room_reason(held);
+    if (reason == 0 && assign_changes(held, put)) {
+        shifts_row row = assign_row(held, put);
+        if (!fuzz_row_fits(&row)) reason = STAFF_SHIFT_REASON_MALFORMED;
+    }
+    return reason;
+}
+
 static uint8_t assign_reason(const fuzz_world *held, const staff_put_shift *put, fuzz_expect *expect) {
     const shifts_shift *shift = fuzz_shown_at(held, put->position, put->slot);
     uint8_t found[2] = {0, 0};
     unsigned holders = fuzz_holders(held, put->person, (shifts_place){put->position, put->slot}, found);
-    uint8_t reason = 0;
     if (shift == NULL) return STAFF_SHIFT_REASON_NO_SHIFT;
     if (shift->person != 0 && shift->person != put->person) {
         expect->person = shift->person;
@@ -114,13 +124,7 @@ static uint8_t assign_reason(const fuzz_world *held, const staff_put_shift *put,
         expect->place_free = holders > 1;
         return STAFF_SHIFT_REASON_TWICE;
     }
-    reason = fuzz_fixed_reason(held, put);
-    if (reason == 0 && fuzz_row_at(held, put->position, put->slot) == NULL) reason = fuzz_room_reason(held);
-    if (reason == 0 && assign_changes(held, put)) {
-        shifts_row row = assign_row(held, put);
-        if (!fuzz_row_fits(&row)) reason = STAFF_SHIFT_REASON_MALFORMED;
-    }
-    return reason;
+    return assign_room_or_fit(held, put);
 }
 
 static void assign_result(const fuzz_world *held, const staff_put_shift *put, fuzz_expect *expect) {
@@ -156,25 +160,17 @@ static unsigned top_slot(const fuzz_world *held, uint8_t position) {
 static void default_offsets(const fuzz_world *held, shifts_row *row);
 
 static shifts_row add_row(const fuzz_world *held, const staff_put_shift *put) {
-    shifts_row row = {.position = put->position, .slot = (top_slot(held, put->position) + 1u) & UINT8_MAX,
+    uint32_t next_slot = top_slot(held, put->position) + 1u;
+    shifts_row row = {.position = put->position, .slot = next_slot <= UINT8_MAX ? testfit_u8(next_slot) : 0u,
                       .flags = STAFF_ROW_ADDED, .person = put->person, .pay_cents = STAFF_PAY_NONE};
     default_offsets(held, &row);
     fuzz_apply_fixed(&row, put);
     return row;
 }
 
-static uint8_t add_reason(const fuzz_world *held, const staff_put_shift *put, fuzz_expect *expect) {
-    uint8_t found[2] = {0, 0};
-    unsigned holders = fuzz_holders(held, put->person, (shifts_place){put->position, 0}, found);
+static uint8_t add_room_or_fit(const fuzz_world *held, const staff_put_shift *put) {
     shifts_row row;
-    uint8_t reason;
-    if (holders > 0) {
-        expect->position = found[0];
-        expect->slot = found[1];
-        expect->place_free = holders > 1;
-        return STAFF_SHIFT_REASON_TWICE;
-    }
-    reason = fuzz_fixed_reason(held, put);
+    uint8_t reason = fuzz_fixed_reason(held, put);
     if (reason != 0) return reason;
     if (held->shown_count >= SHIFTS_PER_EVENT) return STAFF_SHIFT_REASON_FULL_EVENT;
     reason = fuzz_room_reason(held);
@@ -182,6 +178,18 @@ static uint8_t add_reason(const fuzz_world *held, const staff_put_shift *put, fu
     if (top_slot(held, put->position) >= 255u) return STAFF_SHIFT_REASON_FULL_EVENT;
     row = add_row(held, put);
     return fuzz_row_fits(&row) ? 0 : STAFF_SHIFT_REASON_MALFORMED;
+}
+
+static uint8_t add_reason(const fuzz_world *held, const staff_put_shift *put, fuzz_expect *expect) {
+    uint8_t found[2] = {0, 0};
+    unsigned holders = fuzz_holders(held, put->person, (shifts_place){put->position, 0}, found);
+    if (holders > 0) {
+        expect->position = found[0];
+        expect->slot = found[1];
+        expect->place_free = holders > 1;
+        return STAFF_SHIFT_REASON_TWICE;
+    }
+    return add_room_or_fit(held, put);
 }
 
 static void default_offsets(const fuzz_world *held, shifts_row *row) {

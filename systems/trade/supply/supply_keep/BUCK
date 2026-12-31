@@ -4,7 +4,10 @@ c_library(
     name = "supply_keep",
     srcs = glob(["src/*.c"]),
     headers = ["supply_keep.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+    ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/trade/foreign:foreign",
@@ -17,12 +20,26 @@ c_library(
     name = "kit",
     srcs = ["tests/supply_keep_kit.c"],
     headers = ["tests/supply_keep_kit.h"],
+    deps = ["//lib/base/core:core"],
     exported_deps = [":supply_keep"],
+    visibility = ["//systems/trade/supply/..."],
 )
 
 c_test(
     name = "supply_keep_test",
     srcs = ["tests/supply_keep_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "supply_keep_same_test",
+    srcs = ["tests/supply_keep_same_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "supply_keep_left_test",
+    srcs = ["tests/supply_keep_left_test.c"],
     deps = [":kit"],
 )
 

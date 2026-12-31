@@ -41,6 +41,7 @@ c_library(
         "tests/shtext_golden.h",
         "tests/shtext_kit.h",
     ],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":shtext"],
 )
 

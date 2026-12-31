@@ -142,10 +142,10 @@ void content_bind_on_job_content(const ev_view *view, const ev_head *head, const
 
 static void cbind_emit_go_req(const cbind_req_ctx *ctx, ev_out *out) {
     cbind_req_out built = {.tail = ctx->scratch + CBIND_REQ_ARENA_BYTES, .tail_cap = CBIND_REQ_TAIL_MAX};
-    uint32_t outcome = cbind_build_blob_req(ctx, &built);
+    uint8_t outcome = cbind_build_blob_req(ctx, &built);
     unsigned char *dst;
     if (outcome != OUTCALL_OUTCOME_OK) {
-        outcall_result refused = {.go_seq = ctx->head->seq, .outcome = cbind_u8_of(outcome), .exchanged = 0u};
+        outcall_result refused = {.go_seq = ctx->head->seq, .outcome = outcome, .exchanged = 0u};
         content_bind_emit_result(out, &refused);
         return;
     }

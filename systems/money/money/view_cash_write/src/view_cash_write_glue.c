@@ -53,5 +53,6 @@ const money_sales_shared_sales *view_cash_write_read_sales_shared(const ev_view 
 }
 
 const money_venue_venue *view_cash_write_read_venue(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(money_venue_venue));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(money_venue_venue));
 }

@@ -17,14 +17,14 @@ static bool unlinked(const evreach_walk *walk, const evreach_row *row, uint16_t 
     return !evreach_routed_into(walk->application, walk->place.system, kind);
 }
 
-static bool link_row(evreach_walk *walk, const evreach_row *row) {
+bool evreach_link_row(evreach_walk *walk, const evreach_row *row) {
     uint16_t kind = evreach_row_first(walk, row, unlinked);
     if (kind == EV_NO_KIND) return false;
     return evreach_fail(walk, EVWIRE_CROSS_WITHOUT_LINK, kind, row->number);
 }
 
 bool evreach_find_cross_without_link(evreach_walk *walk) {
-    return evreach_each_row(walk, link_row);
+    return evreach_each_row(walk, EVREACH_ROW_LINK);
 }
 
 bool evreach_outlet_of(const ev_application *application, uint16_t system, uint16_t kind) {
@@ -101,7 +101,7 @@ static bool unconsumed(const ev_application *application, uint16_t system, uint1
     return !evreach_consumed_in(application, system, kind);
 }
 
-static bool emitted_unconsumed(evreach_walk *walk, const evreach_row *row) {
+bool evreach_emitted_unconsumed(evreach_walk *walk, const evreach_row *row) {
     uint16_t kind;
     if (row->form != EVREACH_EMIT) return false;
     kind = evreach_row_kind(walk, row, 0);
@@ -122,7 +122,7 @@ static bool delivery_unconsumed(evreach_walk *walk, const ev_route *route, uint1
 }
 
 bool evreach_find_no_subscriber(evreach_walk *walk) {
-    if (evreach_each_row(walk, emitted_unconsumed)) return true;
+    if (evreach_each_row(walk, EVREACH_ROW_EMITTED_UNCONSUMED)) return true;
     if (evreach_each_input(walk, input_unconsumed)) return true;
     return evreach_each_route(walk, delivery_unconsumed);
 }

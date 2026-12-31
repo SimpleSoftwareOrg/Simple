@@ -47,8 +47,9 @@ signin_fetch_status signin_fetch_ended_of(const signin_pace *pace, const outcall
 }
 
 static core_str_t issuer_of(void *context, core_str_t key) {
+    const core_str_t *issuer = context;
     if (!core_str_eq(key, core_str_from_cstr(issuer_key))) return (core_str_t){"", 0};
-    return *(const core_str_t *)context;
+    return *issuer;
 }
 
 static core_str_t issuer_written(const signin_pace *pace, unsigned char *scratch) {
@@ -110,12 +111,19 @@ uint8_t signin_fetch_read_answer(unsigned char *scratch, core_str_t body, uint16
     keyset_wanted_t wanted;
     keyset_answer_t answer = {.wanted = &wanted, .body = body, .http_status = status};
     core_arena_t arena;
+    core_arena_t session_room;
+    keyset_session_t *session = NULL;
     memset(&wanted, 0, sizeof wanted);
     wanted.operation = KEYSET_OP_FETCH;
-    if (!core_arena_init(&arena, scratch + SIGNIN_FETCH_ARENA_AT, SIGNIN_FETCH_ARENA_BYTES)) {
+    if (!core_arena_init(&arena, scratch + SIGNIN_FETCH_ARENA_AT, SIGNIN_FETCH_ARENA_BYTES) ||
+        !core_arena_init(&session_room, scratch + SIGNIN_FETCH_SESSION_AT, sizeof(keyset_session_t))) {
         memset(done_arg, 0, KEYSET_DONE_ARG_BYTES);
         return OUTCALL_OUTCOME_BAD_ANSWER;
     }
-    return core_at_most_u8(keyset_parse((keyset_session_t *)(void *)(scratch + SIGNIN_FETCH_SESSION_AT), &answer, &arena,
-                                        done_arg), UINT8_MAX);
+    session = core_arena_alloc(&session_room, sizeof *session, _Alignof(keyset_session_t));
+    if (session == NULL) {
+        memset(done_arg, 0, KEYSET_DONE_ARG_BYTES);
+        return OUTCALL_OUTCOME_BAD_ANSWER;
+    }
+    return core_at_most_u8(keyset_parse(session, &answer, &arena, done_arg), UINT8_MAX);
 }

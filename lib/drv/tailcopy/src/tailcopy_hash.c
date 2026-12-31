@@ -39,7 +39,7 @@ static int64_t tailcopy_hash_read(tailcopy *copy, tailcopy_hash *hash, const tai
     uint32_t ask = limit < TAILCOPY_WORK_BYTES ? (limit & UINT32_MAX) : TAILCOPY_WORK_BYTES;
     tailcopy_piece piece = {.place = hash->place, .bytes = copy->work, .count = ask};
     int64_t got = copy->config.sys->read(copy->config.sys_context, spot, &piece);
-    if (got <= 0 || !tailcopy_hash_add(hash, copy->work, got & UINT32_MAX)) return -1;
+    if (got <= 0 || got > ask || !tailcopy_hash_add(hash, copy->work, got & UINT32_MAX)) return -1;
     hash->place += got & UINT32_MAX;
     return got;
 }

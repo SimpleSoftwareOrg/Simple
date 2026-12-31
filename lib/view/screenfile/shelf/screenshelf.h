@@ -9,7 +9,7 @@
 #include "lib/base/core/str.h"
 #include "lib/view/screenfile/screenfile.h"
 
-enum { SCREENSHELF_BYTES = 8388608, SCREENSHELF_SLOTS = 256 };
+enum { SCREENSHELF_BYTES = 9437184, SCREENSHELF_SLOTS = 256 };
 
 typedef struct screenshelf_slot {
     screenfile_ask ask;

@@ -149,15 +149,18 @@ const acts_clock *acts_read_clock(const ev_view *view) {
 }
 
 const people_members *acts_read_members(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(people_members));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(people_members));
 }
 
 const people_teams *acts_read_teams(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(people_teams));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(people_teams));
 }
 
 const passkeys_keys *acts_read_keys(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(passkeys_keys));
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(passkeys_keys));
 }
 
 void acts_emit_ended(ev_out *out, const acts_ended *event) {

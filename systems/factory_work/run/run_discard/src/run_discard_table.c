@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_discard/run_discard.h"
 
 const char *const run_discard_programs[RUN_DISCARD_STEPS] = {"rm-run", "rm-cache", "rm-brief", "rm-publish"};
@@ -16,7 +17,7 @@ uint32_t run_discard_free_slot(const run_discard_table *table) {
 
 static bool waits_for(const run_discard_slot *slot, uint64_t step_id) {
     if (slot->state != RUN_DISCARD_WORKING || slot->step >= RUN_DISCARD_STEPS) return false;
-    return steps_id(slot->seq, (STEPS_DISCARD_FIRST + slot->step) & UINT8_MAX) == step_id;
+    return steps_id(slot->seq, core_at_most_u8(STEPS_DISCARD_FIRST + slot->step, STEPS_DISCARD_LAST)) == step_id;
 }
 
 uint32_t run_discard_step_index(const run_discard_table *table, uint64_t step_id) {

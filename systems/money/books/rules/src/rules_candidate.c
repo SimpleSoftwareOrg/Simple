@@ -28,6 +28,13 @@ size_t rules_invoices_of(const rules_inputs *reads, const rules_item *item, cons
     return count > RULES_LINKED_MAX ? RULES_LINKED_MAX : count;
 }
 
+static core_str_t rules_cash_only_words(const rules_inputs *reads, const rules_item *item, const rules_candidate *candidate) {
+    uint32_t linked = 0;
+    if (candidate->reason != BOOKS_REASON_COUNT_DIFFERENCE) return core_str_from_cstr("staff advance");
+    if (rules_linked(reads, item->item, &linked, 1) != 0) return core_str_from_cstr("cash correction with linked invoices");
+    return core_str_from_cstr(rules_rule_words[RULES_CASH_ONLY]);
+}
+
 core_str_t rules_words(const rules_inputs *reads, const rules_item *item, const rules_candidate *candidate) {
     core_str_t none = {NULL, 0};
     if (!rules_inputs_hold(item, candidate)) return none;
@@ -35,9 +42,7 @@ core_str_t rules_words(const rules_inputs *reads, const rules_item *item, const 
     if (candidate->rule == RULES_CASH_MOVEMENT && rules_line_euro(reads, item->item) < 0) {
         return core_str_from_cstr("cash withdrawal");
     }
-    if (candidate->rule == RULES_CASH_ONLY && candidate->reason != BOOKS_REASON_COUNT_DIFFERENCE) {
-        return core_str_from_cstr("staff advance");
-    }
+    if (candidate->rule == RULES_CASH_ONLY) return rules_cash_only_words(reads, item, candidate);
     if (candidate->rule == 0 || candidate->rule > RULES_COUNT) return none;
     return core_str_from_cstr(rules_rule_words[candidate->rule]);
 }
@@ -78,14 +83,25 @@ size_t rules_cash_ids(const rules_item *item, const rules_candidate *candidate, 
     return count;
 }
 
-static bool rules_add_request(const rules_inputs *reads, rules_plan *plan, uint32_t request) {
-    uint32_t invoices[RULES_LINKED_MAX];
-    size_t count = money_invoices_of_request(reads->invoices, request, invoices, RULES_LINKED_MAX);
+static bool rules_add_invoices(const uint32_t *invoices, size_t count, rules_plan *plan) {
     bool fits = count <= RULES_LINKED_MAX;
     for (size_t position = 0; position < count && position < RULES_LINKED_MAX; position++) {
         fits = rules_plan_add(plan, BOOKS_MEMBER_INVOICE, invoices[position]) && fits;
     }
+    return fits;
+}
+
+static bool rules_add_request(const rules_inputs *reads, rules_plan *plan, uint32_t request) {
+    uint32_t invoices[RULES_LINKED_MAX];
+    size_t count = money_invoices_of_request(reads->invoices, request, invoices, RULES_LINKED_MAX);
+    bool fits = rules_add_invoices(invoices, count, plan);
     return rules_plan_add(plan, BOOKS_MEMBER_REQUEST, request) && fits;
+}
+
+static bool rules_add_linked(const rules_inputs *reads, const rules_item *item, rules_plan *plan) {
+    uint32_t invoices[RULES_LINKED_MAX];
+    size_t count = rules_linked(reads, item->item, invoices, RULES_LINKED_MAX);
+    return rules_add_invoices(invoices, count, plan);
 }
 
 static bool rules_add_money(const rules_inputs *reads, const rules_item *item, const rules_candidate *candidate,
@@ -102,14 +118,15 @@ static bool rules_add_money(const rules_inputs *reads, const rules_item *item, c
 static bool rules_add_explained(const rules_inputs *reads, const rules_item *item, const rules_candidate *candidate,
                                 rules_plan *plan) {
     uint32_t invoices[RULES_LINKED_MAX];
-    size_t count = candidate->kind == BOOKS_MEMBER_INVOICE ? rules_invoices_of(reads, item, candidate, invoices) : 0;
-    bool fits = true;
-    for (size_t position = 0; position < count && fits; position++) {
-        fits = rules_plan_add(plan, BOOKS_MEMBER_INVOICE, invoices[position]);
+    if (candidate->kind == BOOKS_MEMBER_INVOICE && candidate->rule == RULES_LINKED_INVOICES) {
+        return rules_add_linked(reads, item, plan);
     }
-    if (candidate->kind == BOOKS_MEMBER_REQUEST && fits) fits = rules_add_request(reads, plan, candidate->refs[0]);
-    if (candidate->kind == BOOKS_MEMBER_REASON && fits) fits = rules_plan_add(plan, BOOKS_MEMBER_REASON, 0);
-    return fits;
+    if (candidate->kind == BOOKS_MEMBER_INVOICE) {
+        return rules_add_invoices(invoices, rules_invoices_of(reads, item, candidate, invoices), plan);
+    }
+    if (candidate->kind == BOOKS_MEMBER_REQUEST) return rules_add_request(reads, plan, candidate->refs[0]);
+    if (candidate->kind == BOOKS_MEMBER_REASON) return rules_plan_add(plan, BOOKS_MEMBER_REASON, 0);
+    return true;
 }
 
 bool rules_plan_of(const rules_inputs *reads, const rules_item *item, const rules_candidate *candidate,

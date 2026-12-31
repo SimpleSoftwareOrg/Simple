@@ -4,7 +4,7 @@ The system declaration of `trade`, system 5 of the club application (feature pla
 
 | Part | Content |
 |---|---|
-| subsystems | `mix` (slot 1, `trade.mix`) with ten instances: `mix.sales`, `mix.tally`, `mix.status`, `declare.rows`, `call_5`, `mix.sold` (F513), `mix.views` (F514), `mix.backfill` (F515), `mix.attend` (F516), `mix.scheme` (F522) |
+| subsystems | `mix` (slot 1, `trade.mix`) with eleven instances: `mix.sales`, `mix.tally`, `mix.status`, `declare.rows`, `call_5`, `mix.sold` (F513), `mix.views` (F514), `mix.backfill` (F515), `mix.attend` (F516), `mix.scheme` (F522), `mix.free` |
 | foreign catalog | `trade.foreign`: the known kinds routed in from Outside, Venue, Front and Money (F512) |
 | inputs, outlets | the clock tick in, the clock wake out; `inbox_bytes` 4,096 for the one input |
 | budgets | `step_bytes` 819,200 (`TRADE_STEP_BYTES`) |
@@ -16,7 +16,7 @@ its rows in one step, so Trade's largest bound is 526,048 and its `step_bytes` 5
 F522 adds `recipes.sold` as the recipes subsystem's fifth instance, its slot 0 bound to `mix.night_sold` (the only bind
 between Trade's subsystems), with 822,416 bytes of state.
 
-F524 adds the `supply` subsystem (slot 3, `trade.supply`): `supply.keep` (the `supply.book` selector, 368,928 bytes of
+F524 adds the `supply` subsystem (slot 3, `trade.supply`): `supply.keep` (the `supply.book` selector, 3,326,240 bytes of
 state), `supply.ask`, its own `declare` and `call_5` instances, its clock tick and wake, so `inbox_inputs` is 3. A third
 declare instance sending its rows in one step makes Trade's largest bound 789,016, so `step_bytes` is 819,200 (200 blocks
 of 4,096, room for the mix kinds still to come). `trade.foreign` gains `invoices.lines_set` (entry 21), routed in from
@@ -30,6 +30,10 @@ instances in all. Trade's largest bound is 789,072 (790,056 with F522's `mix.sch
 
 F526 binds `supply.article_set` to slot 0 of `recipes.keep` and slot 1 of `recipes.drained`, the bind from `supply` to
 `recipes`, so a product sold as it is bought drains itself. It is the first external kind of `trade.supply`.
+
+`mix.free` is appended as the eleventh instance of `mix` (selector `mix.free`, 229,392 bytes, 1,024 nights). `mix.attend`
+reads it and emits `mix.free_set` (at most 208 payload bytes). `declare_started_emits` is fixed, so `step_bytes` stays
+819,200; `trade_states` grows by 229,392 bytes (from 13,305,576 to 13,534,968).
 
 Trade is appended after Front, so an older build (from F500, forward reading) opens a file this build wrote and carries the
 system forward as a future system. New instances go after the last one.

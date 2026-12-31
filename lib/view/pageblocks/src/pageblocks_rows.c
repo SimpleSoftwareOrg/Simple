@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jw/jw.h"
 #include "lib/view/pageblocks/src/pageblocks_internal.h"
 #include "lib/view/pagelook/pagelook_clean.h"
@@ -57,7 +58,7 @@ static bool rows_one_kept(pageblocks *look, rows_text_kept *kept) {
     if (!pageblocks_rows_write_bound(look, kept, &row)) return false;
     if (kept->rows > 0) kept->place[kept->used] = ',';
     kept->used += core_buf_len(&row) - 1;
-    kept->ends[kept->rows] = kept->used & UINT32_MAX;
+    if (!core_narrow_u32(kept->used, &kept->ends[kept->rows])) return false;
     kept->rows++;
     return true;
 }

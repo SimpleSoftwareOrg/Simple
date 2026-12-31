@@ -146,22 +146,16 @@ static bool desk_scene_push_readback_address(desk_scene *scene, uint32_t run_id)
 static bool desk_scene_answer_landmark_frame(desk_scene *scene) {
     uint32_t bytes = 0u;
     const screen_state *screen = desk_scene_selector(scene, scene->app.sel_screen, &bytes);
-    guestmon_screendump shot = {0};
-    evhost_delivery delivery;
+    guestmon_screendump shot = {.request_num = 1u};
+    evhost_delivery delivery = {.system = DESK_APP_SYSTEM, .head = {.kind = GUEST_GUESTMON_SCREENDUMP, .len = sizeof shot},
+                                .payload = (const unsigned char *)&shot};
     if (screen == NULL || bytes != sizeof *screen) return false;
-    if (screen->capturing == 0u || screen->pending_step != (uint32_t)GUEST_SCREEN_LANDMARK_STEP) {
-        return true;
-    }
+    if (screen->capturing == 0u || screen->pending_step != (uint32_t)GUEST_SCREEN_LANDMARK_STEP) return true;
     if (guestmon_in_flight(&scene->app.guestmon_drv)) return true;
-    if (scene->landmark_screen == DESK_SCENE_SCREEN_NONE ||
-        scene->landmark_screen >= DESK_SCENE_SCREEN_COUNT) return false;
-    shot.request_num = 1u;
-    memset(&delivery, 0, sizeof delivery);
-    delivery.system = DESK_APP_SYSTEM;
-    delivery.head.kind = GUEST_GUESTMON_SCREENDUMP;
-    delivery.head.len = sizeof shot;
-    delivery.payload = (const unsigned char *)&shot;
-    return scene->app.guestmon_port.take(scene->app.guestmon_port.self, &delivery);
+    if (scene->landmark_screen == DESK_SCENE_SCREEN_NONE || scene->landmark_screen >= DESK_SCENE_SCREEN_COUNT) return false;
+    if (!scene->app.guestmon_drv.ready) return false;
+    guestmon_take_delivery(&scene->app.guestmon_drv, &delivery);
+    return true;
 }
 
 static bool desk_scene_preview_ready(const desk_scene *scene) {

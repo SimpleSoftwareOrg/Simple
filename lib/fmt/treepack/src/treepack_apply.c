@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/treepack/src/treepack_internal.h"
 
 typedef struct treepack_build {
@@ -22,7 +23,7 @@ static bool keep(treepack_build *build, core_str_t path, const treerows_row *row
     kept = &build->room->rows[build->made.count];
     *kept = *row;
     kept->path_at = build->made.path_bytes;
-    kept->path_length = path.len & UINT8_MAX;
+    if (!core_narrow_u8(path.len, &kept->path_length)) return false;
     memcpy(build->room->paths + kept->path_at, path.ptr, path.len);
     build->made.path_bytes += kept->path_length;
     build->made.count++;

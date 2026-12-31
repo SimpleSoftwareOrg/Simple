@@ -1,3 +1,4 @@
+/* Kept by hand (generator removed on 31 December 2026, last in 63113b7d2). */
 #include "lib/ds/shfind/tests/shfind_golden.h"
 
 const shfind_golden_file shfind_golden_files[] = {

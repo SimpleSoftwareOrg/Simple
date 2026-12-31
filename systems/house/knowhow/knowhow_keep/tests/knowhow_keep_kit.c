@@ -1,6 +1,9 @@
+#include "systems/house/knowhow/knowhow_keep/src/knowhow_keep_glue.h"
 #include "systems/house/knowhow/knowhow_keep/tests/knowhow_keep_kit.h"
 
 #include <string.h>
+
+#include "lib/sim/testfit/testfit.h"
 
 static _Alignas(8) unsigned char kit_payload[KIT_PAYLOAD_BYTES];
 const int64_t knowhow_kit_time_us = 1797000000000000;
@@ -8,14 +11,14 @@ static uint64_t kit_seq = 1;
 static int64_t kit_time = 1797000000000000;
 
 static uint32_t length_of(const char *text) {
-    return text == NULL ? 0u : (strlen(text) & UINT32_MAX);
+    return text == NULL ? 0u : testfit_u32(strlen(text));
 }
 
 uint32_t knowhow_kit_payload(const knowhow_kit_article *spec, unsigned char *payload, uint32_t cap) {
     knowhow_article_set event = {.article = spec->article, .version = spec->version, .editor = spec->editor,
                                  .category = spec->category, .access = spec->access, .flags = spec->flags,
-                                 .title_bytes = length_of(spec->texts[0]) & UINT16_MAX, .body_bytes = length_of(spec->texts[1]) & UINT16_MAX,
-                                 .steps_bytes = length_of(spec->texts[2]) & UINT16_MAX, .tags_bytes = length_of(spec->texts[3]) & UINT16_MAX};
+                                 .title_bytes = testfit_u16(length_of(spec->texts[0])), .body_bytes = testfit_u16(length_of(spec->texts[1])),
+                                 .steps_bytes = testfit_u16(length_of(spec->texts[2])), .tags_bytes = testfit_u16(length_of(spec->texts[3]))};
     uint32_t used = sizeof event;
     for (uint32_t part = 0; part < KNOWHOW_KEEP_PARTS; part++) {
         uint32_t length = length_of(spec->texts[part]);
@@ -31,15 +34,70 @@ void knowhow_kit_at(int64_t time_us) {
     kit_time = time_us;
 }
 
+static void knowhow_kit_fold_book_more(knowhow_book *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == KNOWHOW_CHECKED) {
+        knowhow_checked event;
+        memcpy(&event, payload, sizeof event);
+        knowhow_keep_book_on_checked(state, head, &event);
+    } else if (head->kind == KNOWHOW_ARCHIVED) {
+        knowhow_archived event;
+        memcpy(&event, payload, sizeof event);
+        knowhow_keep_book_on_archived(state, head, &event);
+    } else if (head->kind == KNOWHOW_REQUIRED_SET) {
+        knowhow_required_set event;
+        memcpy(&event, payload, sizeof event);
+        knowhow_keep_book_on_required_set(state, head, &event);
+    } else if (head->kind == KNOWHOW_READERS_SET) {
+        knowhow_readers_set event;
+        memcpy(&event, payload, sizeof event);
+        knowhow_keep_book_on_readers_set(state, head, &event);
+    }
+}
+
+static void knowhow_kit_fold_book_core(knowhow_book *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == KNOWHOW_BODY_STORED) {
+        knowhow_body_stored event;
+        memcpy(&event, payload, sizeof event);
+        knowhow_keep_book_on_body_stored(state, head, &event);
+    } else if (head->kind == EV_KIND_STARTED) {
+        ev_started event;
+        memcpy(&event, payload, sizeof event);
+        knowhow_keep_book_on_started(state, head, &event);
+    } else if (head->kind == KNOWHOW_LINKED) {
+        knowhow_linked event;
+        memcpy(&event, payload, sizeof event);
+        knowhow_keep_book_on_linked(state, head, &event);
+    } else {
+        knowhow_kit_fold_book_more(state, head, payload);
+    }
+}
+
+static void knowhow_kit_fold_book(knowhow_book *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == KNOWHOW_ARTICLE_SET) {
+        knowhow_article_set event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        knowhow_keep_book_on_article_set(state, head, &event, tail);
+    } else {
+        knowhow_kit_fold_book_core(state, head, payload);
+    }
+}
+
 void knowhow_kit_fold(knowhow_keep_state *state, uint16_t kind, const void *payload, uint32_t bytes) {
     ev_head head = {.len = bytes, .kind = kind, .seq = kit_seq, .time_us = kit_time};
     kit_seq++;
-    for (uint16_t index = 0; index < knowhow_keep_module.selector_count; index++) {
-        const ev_selector *selector = &knowhow_keep_module.selectors[index];
-        void *place = (unsigned char *)state + selector->offset;
-        for (uint16_t fold = 0; fold < selector->fold_count; fold++) {
-            if (selector->folds[fold].kind == kind) selector->folds[fold].fold(place, &head, payload);
-        }
+    knowhow_kit_fold_book(&state->book, &head, payload);
+    if (kind == KNOWHOW_ARTICLE_SET) {
+        knowhow_article_set event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = (const unsigned char *)payload + fixed, .len = bytes - fixed};
+        memcpy(&event, payload, sizeof event);
+        knowhow_keep_text_on_article_set(&state->text, &head, &event, tail);
+    } else if (kind == KNOWHOW_READ) {
+        knowhow_read event;
+        memcpy(&event, payload, sizeof event);
+        knowhow_keep_receipts_on_read(&state->receipts, &head, &event);
     }
 }
 
@@ -49,7 +107,7 @@ void knowhow_kit_set(knowhow_keep_state *state, const knowhow_kit_article *spec)
 }
 
 void knowhow_kit_hash(uint32_t article, uint32_t version, uint8_t *hash) {
-    for (uint32_t index = 0; index < KNOWHOW_HASH_BYTES; index++) hash[index] = (article + version * 7u + index) & UINT8_MAX;
+    for (uint32_t index = 0; index < KNOWHOW_HASH_BYTES; index++) hash[index] = testfit_low_u8((int64_t)(article + version * 7u + index));
 }
 
 void knowhow_kit_stored(knowhow_keep_state *state, uint32_t article, uint32_t version, uint32_t bytes) {

@@ -173,27 +173,27 @@ const run_tools_patch *run_tools_read_patch(const ev_view *view) {
 }
 
 const run_ledger_book *run_tools_read_ledger(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(run_ledger_book));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(run_ledger_book));
 }
 
 const run_issues_book *run_tools_read_issues(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(run_issues_book));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(run_issues_book));
 }
 
 const run_view *run_tools_read_screen(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(run_view));
+    enum { row = 4 }; return ev_view_state(view, row, sizeof(run_view));
 }
 
 const run_disk_state *run_tools_read_disk(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(run_disk_state));
+    enum { row = 5 }; return ev_view_state(view, row, sizeof(run_disk_state));
 }
 
 const project_book *run_tools_read_projects(const ev_view *view) {
-    return ev_view_state(view, 6, sizeof(project_book));
+    enum { row = 6 }; return ev_view_state(view, row, sizeof(project_book));
 }
 
 const run_lists_table *run_tools_read_lists(const ev_view *view) {
-    return ev_view_state(view, 7, sizeof(run_lists_table));
+    enum { row = 7 }; return ev_view_state(view, row, sizeof(run_lists_table));
 }
 
 unsigned char *run_tools_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes) {

@@ -70,7 +70,7 @@ static uint32_t emitted_of(uint16_t kind) {
 }
 
 static unsigned char *host_reserve(ev_out *out, uint16_t kind, uint32_t len) {
-    host_turn *turn = (host_turn *)out;
+    host_turn *turn = out->host;
     uint16_t place = emitted(turn->row, kind);
     need(!turn->reserved && place != EV_NO_KIND && output_count < HOST_OUTPUTS && len <= HOST_BYTES);
     need(emitted_of(kind) < turn->row->emits[place].most);
@@ -83,7 +83,7 @@ static unsigned char *host_reserve(ev_out *out, uint16_t kind, uint32_t len) {
 }
 
 static void host_commit(ev_out *out) {
-    host_turn *turn = (host_turn *)out;
+    host_turn *turn = out->host;
     const ev_entry *entry = turn->row->emits[turn->pending].entry;
     host_output *made = &outputs[output_count];
     need(turn->reserved);
@@ -123,12 +123,12 @@ static void split_wakes(void) {
     output_count = kept;
 }
 
-uint32_t fuzz_wakes(clock_wake *first) {
+uint32_t d1_sync_fuzz_wakes(clock_wake *first) {
     if (wake_count > 0) *first = wakes[0];
     return wake_count;
 }
 
-const outside_venue_venue *fuzz_host_venue(void) {
+const outside_venue_venue *d1_sync_fuzz_host_venue(void) {
     return &worlds_venue[world];
 }
 
@@ -150,7 +150,9 @@ bool d1_sync_fuzz_host_deliver(const d1_sync_sync *sync, uint16_t kind, const fu
     ev_view_read reads[] = {{.state = sync, .bytes = sizeof *sync},
                             {.state = &worlds_venue[world], .bytes = sizeof worlds_venue[world]}};
     ev_view view = {.reads = reads, .slots = slots, .read_count = 2, .slot_count = 1, .system = BENCH_SYSTEM};
-    host_turn turn = {.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch}, .row = row};
+    static host_turn turn;
+    turn = (host_turn){.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = &turn},
+                       .row = row};
     ev_head head = {.len = record->length, .kind = kind, .seq = record->seq, .time_us = record->time_us};
     output_count = 0;
     wake_count = 0;

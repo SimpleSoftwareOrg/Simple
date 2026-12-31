@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/bytes.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/outside/d1/d1_parse/tests/d1_parse_bench.h"
 
@@ -261,7 +262,7 @@ evtest_rc d1_parse_bench_answer_blob(uint16_t status, core_str_t body) {
     outcall_answered fixed = d1_parse_bench_answered_of(status);
     fixed.in_blob = 1;
     memset(fixed.blob_hash, 0x5A, sizeof fixed.blob_hash);
-    fixed.blob_hash[0] = last_go_seq & 0xFF;
+    core_store_le64(fixed.blob_hash, last_go_seq);
     memcpy(blob_hash, fixed.blob_hash, sizeof blob_hash);
     blob_bytes = (const unsigned char *)body.ptr;
     blob_length = testfit_u32(body.len);
@@ -292,7 +293,7 @@ uint32_t bench_ticks_until_result(uint32_t most) {
     return 0;
 }
 
-uint32_t bench_count(uint16_t kind) {
+uint32_t d1_parse_bench_count(uint16_t kind) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < taken_count; index++) found += taken_list[index].kind == kind ? 1u : 0u;
     return found;
@@ -318,7 +319,7 @@ const unsigned char *d1_parse_bench_record(uint16_t kind, uint32_t nth, uint32_t
 }
 
 bool bench_result(outcall_result *result) {
-    uint32_t count = bench_count(D1_OUTCALL_RESULT);
+    uint32_t count = d1_parse_bench_count(D1_OUTCALL_RESULT);
     const unsigned char *record = count == 0 ? NULL : d1_parse_bench_record(D1_OUTCALL_RESULT, count - 1, NULL, NULL);
     if (record == NULL) return false;
     if (result != NULL) memcpy(result, record, sizeof *result);

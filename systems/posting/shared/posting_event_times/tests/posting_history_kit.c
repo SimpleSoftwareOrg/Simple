@@ -113,19 +113,19 @@ static void history_kit_images(const uint8_t event_id[16], uint32_t stamp) {
     history_kit_put(POSTING_FOREIGN_CALENDAR_EVENT_IMAGES_SET, sizeof event + sizeof row);
 }
 
+static void history_kit_removed(const uint8_t event_id[16]) {
+    memcpy(history_kit_now.payload, event_id, 16);
+    history_kit_put(POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, 16);
+}
+
 static void history_kit_fill(const uint8_t event_id[16], uint32_t kind, uint32_t stamp) {
-    switch (kind) {
-    case POSTING_EVENT_CORE: history_kit_core(event_id, stamp); break;
-    case POSTING_EVENT_NAME: history_kit_name(event_id, stamp, POSTING_FOREIGN_CALENDAR_EVENT_NAMED); break;
-    case POSTING_EVENT_SLUG: history_kit_name(event_id, stamp, POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED); break;
-    case POSTING_EVENT_CONTENT: history_kit_content(event_id, stamp); break;
-    case POSTING_EVENT_TICKETS: history_kit_tickets(event_id, stamp); break;
-    case POSTING_EVENT_IMAGES: history_kit_images(event_id, stamp); break;
-    default:
-        memcpy(history_kit_now.payload, event_id, 16);
-        history_kit_put(POSTING_FOREIGN_CALENDAR_EVENT_REMOVED, 16);
-        break;
-    }
+    if (kind == POSTING_EVENT_CORE) history_kit_core(event_id, stamp);
+    else if (kind == POSTING_EVENT_NAME) history_kit_name(event_id, stamp, POSTING_FOREIGN_CALENDAR_EVENT_NAMED);
+    else if (kind == POSTING_EVENT_SLUG) history_kit_name(event_id, stamp, POSTING_FOREIGN_CALENDAR_EVENT_SLUGGED);
+    else if (kind == POSTING_EVENT_CONTENT) history_kit_content(event_id, stamp);
+    else if (kind == POSTING_EVENT_TICKETS) history_kit_tickets(event_id, stamp);
+    else if (kind == POSTING_EVENT_IMAGES) history_kit_images(event_id, stamp);
+    else history_kit_removed(event_id);
 }
 
 static void history_kit_remove(history_kit_model *held, uint64_t source_seq) {

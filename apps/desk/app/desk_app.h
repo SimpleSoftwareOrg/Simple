@@ -231,6 +231,7 @@ typedef struct desk_app_memory {
     _Alignas(8) evplan_instance instances[DESK_APP_PLAN_INSTANCES];
     blobs_windows windows;
     desk_pages pages;
+    drv loop_drivers[DESK_APP_LOOP_DRIVERS];
     desk_app_config open_config;
     desk_system_binding sys_binding;
     const ev_system *bound_systems[1];
@@ -252,8 +253,6 @@ typedef struct desk_app {
     secrets secret_store;
     guestmon guestmon_drv;
     consolelock consolelock_drv;
-    drv guestmon_port;
-    drv consolelock_port;
     char club_secret[DESK_APP_SECRET_NAME_MAX + 1u];
     char verifier_secret[DESK_APP_SECRET_NAME_MAX + 1u];
     size_t club_secret_len;

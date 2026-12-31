@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <link.h>
+#include <string.h>
 #include <sys/auxv.h>
 #include <sys/mman.h>
 #include <sys/sendfile.h>
@@ -11,6 +12,7 @@
 
 #include "lib/io/posix_dl/src/sys.h"
 
+enum { PAGE = 4096 };
 enum { ALL_SEALS = F_SEAL_SEAL | F_SEAL_SHRINK | F_SEAL_GROW | F_SEAL_WRITE };
 
 bool pdl_sys_has_loader(void) {
@@ -70,4 +72,16 @@ bool pdl_sys_is_table(void *handle, const void *address, size_t least) {
 
 void pdl_sys_drop(int32_t copy) {
     (void)close(copy);
+}
+
+void pdl_sys_never_again(pdl_span place) {
+    if (place.start >= place.end) return;
+    const uintptr_t first = place.start / PAGE * PAGE;
+    const uintptr_t pages = (place.end - first + PAGE - 1u) / PAGE;
+    void *wanted = NULL;
+    void *got;
+    memcpy(&wanted, &first, sizeof wanted);
+    errno = 0;
+    got = mmap(wanted, pages * PAGE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
+    if (errno == 0 && got != wanted) (void)munmap(got, pages * PAGE);
 }

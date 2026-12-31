@@ -87,6 +87,13 @@ typedef struct reqtime_tail {
     char bytes[REQTIME_TAIL_BYTES];
 } reqtime_tail;
 
+typedef struct reqtime_say {
+    uint32_t candidates;
+    uint32_t at;
+    uint8_t phase;
+    uint8_t reserved[3];
+} reqtime_say;
+
 typedef struct reqtime_conn {
     reqtime_mark whole;
     reqtime_mark begun;
@@ -103,7 +110,10 @@ typedef struct reqtime_conn {
     bool used;
     bool answered;
     bool failed;
-    uint8_t reserved[6];
+    uint8_t ahead_phase;
+    uint8_t ahead_spaces;
+    uint8_t reserved[4];
+    reqtime_say say;
     char lead[REQTIME_LEAD_BYTES];
     reqtime_tail tail;
     uint32_t reserved_tail;

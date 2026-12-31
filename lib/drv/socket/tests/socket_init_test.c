@@ -100,7 +100,7 @@ static void an_uninitialised_driver_takes_everything_and_does_nothing(ctest_t *t
 static void the_driver_is_never_busy(ctest_t *test) {
     drv port;
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
     port = socket_kit_port();
     CHECK(test, !port.busy(port.self));
     for (uint32_t index = 0; index < 4; index++) (void)kit_client_plan('S', 0);
@@ -112,7 +112,7 @@ static void the_driver_is_never_busy(ctest_t *test) {
 static void no_connection_is_accepted_once_the_counter_is_spent(ctest_t *test) {
     net_conn *conn;
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK_EQ_U64(test, kit_sock.starts, 1);
     kit_sock.counter = UINT32_MAX;
@@ -125,7 +125,7 @@ static void no_connection_is_accepted_once_the_counter_is_spent(ctest_t *test) {
 static void a_fifth_client_waits_for_a_free_slot(ctest_t *test) {
     net_conn *conns[5];
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
     for (uint32_t index = 0; index < 5; index++) conns[index] = kit_client_plan('S', 0);
     CHECK_EQ_U64(test, kit_turns(2), 2);
     CHECK(test, !conns[4]->accepted);

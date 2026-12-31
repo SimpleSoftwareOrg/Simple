@@ -170,19 +170,19 @@ static bool row_is_true(int32_t day, uint32_t line, const costs_night_row *row) 
 
 static uint32_t one_story(uint32_t story) {
     uint32_t wrong = 0;
-    kit_reset();
+    costs_night_kit_reset();
     n_told = 0;
     seed = 0x9E3779B97F4A7C15u * (story + 1);
     for (uint32_t line = 0; line < LINES; line++) {
         uint8_t how = (line == 0 ? 2 : 1 + draw(6)) & UINT8_MAX;
-        (void)kit_line(how, (1 + draw(4)) & UINT8_MAX);
+        (void)costs_night_kit_line(how, (1 + draw(4)) & UINT8_MAX);
     }
     for (uint8_t number = 1; number <= EVENTS; number++) make_event(number);
     for (uint32_t index = 0; index < SAIDS; index++) make_said();
     for (int32_t day = FIRST; day < FIRST + DAYS; day++) {
         const costs_night *night = kit_reckon(day);
         for (uint32_t line = 1; line <= LINES; line++)
-            if (!row_is_true(day, line, kit_row(night, line))) wrong++;
+            if (!row_is_true(day, line, costs_night_kit_row(night, line))) wrong++;
     }
     return wrong;
 }

@@ -13,7 +13,7 @@ static _Alignas(8) unsigned char packed[sizeof(notify_raise) + NOTIFY_TITLE_MAX]
 evtest_rc watch_bench_step_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = time_us, .stored = false};
     watch_bench_time(time_us);
-    return evtest_kit_step(bench_kit(), &event);
+    return evtest_kit_step(watch_bench_kit(), &event);
 }
 
 evtest_rc watch_bench_tick(int64_t now_s) {
@@ -24,7 +24,7 @@ evtest_rc watch_bench_tick(int64_t now_s) {
 evtest_rc watch_bench_fold(uint16_t kind, const void *payload, uint32_t bytes, bool stored) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = watch_bench_us(BENCH_NOW_S),
                           .stored = stored};
-    return evtest_kit_fold(bench_kit(), &event);
+    return evtest_kit_fold(watch_bench_kit(), &event);
 }
 
 bool bench_open_raised(void) {
@@ -72,25 +72,25 @@ evtest_rc watch_bench_refusal(uint64_t origin_seq, uint16_t origin_system) {
                           .time_us = watch_bench_us(BENCH_NOW_S + 30), .stored = true};
     evtest_rc delivered;
     watch_bench_time(event.time_us);
-    delivered = evtest_kit_deliver(bench_kit(), &event);
+    delivered = evtest_kit_deliver(watch_bench_kit(), &event);
     if (delivered != EVTEST_OK) return delivered;
-    return evtest_kit_fold_delivery(bench_kit(), &event);
+    return evtest_kit_fold_delivery(watch_bench_kit(), &event);
 }
 
 uint32_t watch_bench_count(uint16_t kind) {
     uint32_t found = 0;
     ev_head head;
     const unsigned char *payload = NULL;
-    for (uint32_t index = 0; index < evtest_output_count(&bench_kit()->bench); index++) {
-        if (evtest_output(&bench_kit()->bench, index, &head, &payload) && head.kind == kind) found++;
+    for (uint32_t index = 0; index < evtest_output_count(&watch_bench_kit()->bench); index++) {
+        if (evtest_output(&watch_bench_kit()->bench, index, &head, &payload) && head.kind == kind) found++;
     }
     return found;
 }
 
 bool watch_bench_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned char **payload) {
     uint32_t found = 0;
-    for (uint32_t index = 0; index < evtest_output_count(&bench_kit()->bench); index++) {
-        if (!evtest_output(&bench_kit()->bench, index, head, payload) || head->kind != kind) continue;
+    for (uint32_t index = 0; index < evtest_output_count(&watch_bench_kit()->bench); index++) {
+        if (!evtest_output(&watch_bench_kit()->bench, index, head, payload) || head->kind != kind) continue;
         if (found == nth) return true;
         found++;
     }
@@ -143,7 +143,7 @@ bool bench_only_refused_about(uint32_t invoice) {
     const unsigned char *payload = NULL;
     uint8_t expected[INVOICES_SUBJECT_BYTES] = {0};
     memcpy(expected, &invoice, SUBJECT_NUMBER_BYTES);
-    if (evtest_output_count(&bench_kit()->bench) != 1) return false;
+    if (evtest_output_count(&watch_bench_kit()->bench) != 1) return false;
     if (!watch_bench_output(INVOICES_RAISE_REFUSED, 0, &head, &payload)) return false;
     memcpy(&refused, payload, sizeof refused);
     return refused.kind == INVOICES_NOTIFY_UNPAID && memcmp(refused.subject, expected, sizeof expected) == 0;

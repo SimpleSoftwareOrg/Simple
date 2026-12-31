@@ -48,9 +48,18 @@ typedef struct boxgroup_config {
     bool must;
 } boxgroup_config;
 
+typedef enum boxgroup_controller {
+    BOXGROUP_CTRL_MEMORY = 1,
+    BOXGROUP_CTRL_CPU = 2,
+    BOXGROUP_CTRL_IO = 4,
+    BOXGROUP_CTRL_PIDS = 8
+} boxgroup_controller;
+
 typedef struct boxgroup {
     boxgroup_config config;
     uint32_t not_limited;
+    uint32_t not_handed_down;
+    bool left_behind;
     bool opened;
     bool made;
     char folder[BOXGROUP_PATH_BYTES];

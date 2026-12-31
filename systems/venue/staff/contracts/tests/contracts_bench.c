@@ -1,6 +1,8 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "systems/venue/staff/contracts/src/contracts_glue.h"
+
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/sim/testfit/testfit.h"
 #include "rt/require.h"
@@ -139,7 +141,7 @@ int32_t contracts_bench_month(const char *text) {
     return month_first;
 }
 
-int64_t bench_at(const char *day, int32_t hour, int32_t minute) {
+int64_t contracts_bench_at(const char *day, int32_t hour, int32_t minute) {
     return eutime_local_to_utc(contracts_bench_day(day), hour * BENCH_HOUR + minute * 60, CONTRACTS_UTC_OFFSET_S);
 }
 
@@ -246,7 +248,7 @@ bool bench_shift_at(uint32_t event, int64_t start_utc, int64_t end_utc, const be
 }
 
 bool bench_shift(const bench_shift_spec *spec) {
-    int64_t start_utc = bench_at(spec->night, spec->start_hour, spec->start_minute);
+    int64_t start_utc = contracts_bench_at(spec->night, spec->start_hour, spec->start_minute);
     return bench_shift_at(spec->event, start_utc, start_utc + (int64_t)spec->minutes * 60, spec);
 }
 
@@ -291,14 +293,47 @@ staff_put_contract bench_request_of(const staff_contract *contract) {
     return request;
 }
 
-static bool fold_head(contracts_book *state, const ev_head *head, const void *payload) {
-    const ev_selector *selector = &contracts_module.selectors[0];
-    for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind != head->kind || head->len < selector->folds[index].least) continue;
-        selector->folds[index].fold(state, head, payload);
+static bool fold_head_tail(contracts_book *state, const ev_head *head, const void *payload) {
+    if (head->kind == STAFF_CONTRACTS_PLANNED_SET && head->len >= sizeof(staff_planned)) {
+        staff_planned event;
+        uint32_t fixed = sizeof event;
+        memcpy(&event, payload, fixed);
+        contracts_book_on_planned_set(state, head, &event, (ev_bytes){(const unsigned char *)payload + fixed, head->len - fixed, 0});
         return true;
     }
     return false;
+}
+
+static bool fold_head_more(contracts_book *state, const ev_head *head, const void *payload) {
+    if (head->kind == STAFF_CONTRACTS_APPROVED && head->len >= sizeof(staff_approval)) {
+        staff_approval event;
+        memcpy(&event, payload, sizeof event);
+        contracts_book_on_approved(state, head, &event);
+        return true;
+    }
+    if (head->kind == STAFF_CONTRACTS_REJECTED && head->len >= sizeof(staff_contract_refusal)) {
+        staff_contract_refusal event;
+        memcpy(&event, payload, sizeof event);
+        contracts_book_on_rejected(state, head, &event);
+        return true;
+    }
+    return fold_head_tail(state, head, payload);
+}
+
+static bool fold_head(contracts_book *state, const ev_head *head, const void *payload) {
+    if (head->kind == STAFF_CONTRACTS_CONTRACT_SET && head->len >= sizeof(staff_contract)) {
+        staff_contract event;
+        memcpy(&event, payload, sizeof event);
+        contracts_book_on_contract_set(state, head, &event);
+        return true;
+    }
+    if (head->kind == STAFF_CONTRACTS_ROLE_SET && head->len >= sizeof(staff_role)) {
+        staff_role event;
+        memcpy(&event, payload, sizeof event);
+        contracts_book_on_role_set(state, head, &event);
+        return true;
+    }
+    return fold_head_more(state, head, payload);
 }
 
 static void keep_kit_outputs(void) {
@@ -337,12 +372,19 @@ static const ev_handler *handler_of(uint16_t kind) {
     return NULL;
 }
 
-static bool fold_seen(uint32_t index, int64_t time_us) {
-    ev_head fact = {.len = seen[index].len, .kind = seen[index].kind, .seq = 1, .time_us = time_us};
-    seen[index].time_us = time_us;
-    if (!fast_fold) return contracts_bench_fold_at(seen[index].kind, seen[index].bytes, seen[index].len, time_us);
-    if (seen[index].kind != STAFF_ANSWERED_RECORDS) rigor_require(fold_head(&contracts_instance_state.book, &fact, seen[index].bytes));
-    return true;
+static evtest_rc replay_direct_outputs(int64_t time_us) {
+    for (uint32_t index = 0; index < seen_count; index++) {
+        ev_head fact = {.len = seen[index].len, .kind = seen[index].kind, .seq = 1, .time_us = time_us};
+        seen[index].time_us = time_us;
+        if (fast_fold) {
+            if (seen[index].kind != STAFF_ANSWERED_RECORDS) {
+                rigor_require(fold_head(&contracts_instance_state.book, &fact, seen[index].bytes));
+            }
+        } else if (!contracts_bench_fold_at(seen[index].kind, seen[index].bytes, seen[index].len, time_us)) {
+            return EVTEST_INVALID;
+        }
+    }
+    return EVTEST_OK;
 }
 
 static evtest_rc direct_step(const evtest_event *event, uint32_t fixed_bytes) {
@@ -356,10 +398,7 @@ static evtest_rc direct_step(const evtest_event *event, uint32_t fixed_bytes) {
     seen_count = 0;
     if (handler == NULL) return EVTEST_NOT_HANDLED;
     handler->handle(&view, &head, sent, &out);
-    for (uint32_t index = 0; index < seen_count; index++) {
-        if (!fold_seen(index, event->time_us)) return EVTEST_INVALID;
-    }
-    return EVTEST_OK;
+    return replay_direct_outputs(event->time_us);
 }
 
 static uint32_t fixed_bytes_of(uint16_t kind) {

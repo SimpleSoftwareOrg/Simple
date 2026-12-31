@@ -1,4 +1,5 @@
 #include "lib/drv/listframe/tests/listframe_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -80,7 +81,7 @@ listframe_kind listframe_kit_kind(uint32_t index) {
 const listframe *listframe_kit_frame(listframe_kit_size size, listframe_kind kind) {
     const listframe *row = kit_tables[size];
     for (uint32_t index = 0; index < sizeof kit_up; index++) {
-        kit_up[index] = index & UINT8_MAX;
+        kit_up[index] = testfit_low_u8(index);
     }
     memset(kit_long_name, 'n', sizeof kit_long_name);
     while (row->kind != kind) {

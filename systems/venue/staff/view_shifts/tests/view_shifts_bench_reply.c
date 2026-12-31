@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "systems/venue/staff/view_shifts/src/view_shifts_glue.h"
 #include "systems/venue/staff/view_shifts/tests/view_shifts_bench.h"
 
 enum { SENT_BYTES = STAFF_ANSWERED_SHIFTS_BYTES + VB_TEXT_MAX + 16, SYSTEM_NUMBER = 1, STAFF_SLOT = 4 };
@@ -41,7 +42,7 @@ evtest_rc vb_deliver(const staff_answered_shifts *answered, const char *tail, in
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     memcpy(sent + sizeof fixed, tail, length);
-    return evtest_kit_deliver(vb_kit(), &event);
+    return evtest_kit_deliver(view_shifts_vb_kit(), &event);
 }
 
 evtest_rc vb_deliver_bytes(const staff_answered_shifts *answered, const unsigned char *tail, uint32_t length, int64_t now_utc) {
@@ -52,7 +53,7 @@ evtest_rc vb_deliver_bytes(const staff_answered_shifts *answered, const unsigned
     memset(sent, 0, sizeof sent);
     memcpy(sent, &fixed, sizeof fixed);
     if (length > 0) memcpy(sent + sizeof fixed, tail, length);
-    return evtest_kit_deliver(vb_kit(), &event);
+    return evtest_kit_deliver(view_shifts_vb_kit(), &event);
 }
 
 static bool render_payload(const unsigned char *payload, uint32_t bytes, core_str_t *text, bool *is_error) {
@@ -178,11 +179,9 @@ const vb_direct_run *vb_direct(const staff_answered_shifts *answered, const char
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
     ev_head head = {.len = STAFF_ANSWERED_SHIFTS_BYTES + tail_bytes, .kind = STAFF_ANSWERED_SHIFTS, .seq = 1,
                     .time_us = (direct_timed ? direct_now : scene_now()) * 1000000};
-    unsigned char payload[STAFF_ANSWERED_SHIFTS_BYTES];
-    memcpy(payload, answered, sizeof payload);
     memset(run, 0, sizeof *run);
     run->with_scratch = with_scratch;
-    view_shifts_module.handlers[0].handle(&view, &head, payload, &out);
+    view_shifts_on_answered(&view, &head, answered, &out);
     return run;
 }
 

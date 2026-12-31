@@ -1,4 +1,5 @@
 #include "lib/sim/landsim/tests/landsim_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -25,29 +26,29 @@ void kit_plant(uint32_t change, landworld_effect effect, uint32_t check, uint32_
     landworld_change *row = &kit_plan.changes[change];
     row->edits |= 1ull << check;
     row->effect = effect;
-    row->check = check & UINT16_MAX;
-    row->partner = partner & UINT16_MAX;
+    row->check = testfit_u16(check);
+    row->partner = testfit_u16(partner);
 }
 
-bool kit_run(void) {
+bool landsim_kit_run(void) {
     return landworld_start(&kit_world, &kit_plan) && landsim_run(&kit_sim, &kit_world, &kit_setup, &kit_score) &&
            kit_world.now_s == kit_setup.ends_s;
 }
 
-uint32_t kit_next(landline_kind kind, uint32_t from) {
+uint32_t landsim_kit_next(landline_kind kind, uint32_t from) {
     while (from < kit_sim.records && (kit_log[from].kind != LANDSIM_FACT || kit_log[from].fact.kind != kind)) from++;
     return from;
 }
 
-uint32_t kit_count(landline_kind kind) {
+uint32_t landsim_kit_count(landline_kind kind) {
     uint32_t count = 0;
-    for (uint32_t index = kit_next(kind, 0); index < kit_sim.records; index = kit_next(kind, index + 1u)) count++;
+    for (uint32_t index = landsim_kit_next(kind, 0); index < kit_sim.records; index = landsim_kit_next(kind, index + 1u)) count++;
     return count;
 }
 
 uint32_t kit_seat_of(uint32_t change) {
-    uint32_t index = kit_next(LANDLINE_JOINED, 0);
-    while (index < kit_sim.records && kit_log[index].fact.change != change) index = kit_next(LANDLINE_JOINED, index + 1u);
+    uint32_t index = landsim_kit_next(LANDLINE_JOINED, 0);
+    while (index < kit_sim.records && kit_log[index].fact.change != change) index = landsim_kit_next(LANDLINE_JOINED, index + 1u);
     return index < kit_sim.records ? kit_log[index].fact.seat : 0;
 }
 

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/rt/evcat/evcat.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { BENCH_SET = 0, BENCH_HELD = 1 };
 
@@ -10,7 +11,7 @@ static const char bench_branch[] = "main";
 static const char bench_label[] = "factory";
 
 static uint16_t len_of(const char *text) {
-    return strlen(text) & UINT16_MAX;
+    return testfit_u16(strlen(text));
 }
 
 static uint32_t put_text(unsigned char *payload, uint32_t place, const char *text) {

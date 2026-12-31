@@ -34,7 +34,7 @@ __attribute__((warn_unused_result)) money_forecast_put bench_put_of(const foreca
 
 __attribute__((warn_unused_result)) evtest_rc forecast_bench_put(const money_forecast_put *put, int64_t time_us, bool step);
 __attribute__((warn_unused_result)) evtest_rc bench_put_at(const forecast_record *record, bool step);
-__attribute__((warn_unused_result)) bool bench_store(const forecast_record *record);
+__attribute__((warn_unused_result)) bool forecast_bench_store(const forecast_record *record);
 __attribute__((warn_unused_result)) bool bench_store_at(const forecast_record *record, int64_t time_us);
 __attribute__((warn_unused_result)) bool bench_clear(int32_t night);
 __attribute__((warn_unused_result)) bool forecast_bench_reject(void);

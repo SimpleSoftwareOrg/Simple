@@ -35,7 +35,7 @@ static uint32_t check_line(ctest_t *test, const char *line) {
         const char *text = line + length + 1;
         if (strncmp(line, reasons[index].word, length) != 0 || line[length] != ' ') continue;
         CHECK_EQ_STR(test, word_of(kit_read(&tree, text)), reasons[index].word);
-        if (index == 0) CHECK_EQ_STR(test, kit_write(&tree), text);
+        if (index == 0) CHECK_EQ_STR(test, layout_kit_write(&tree), text);
         if (index > 0) CHECK(test, kit_is_empty(&tree));
         return 1u << index;
     }
@@ -108,7 +108,7 @@ static void t_a_folded_side_keeps_its_size(ctest_t *test) {
     CHECK_EQ_I64(test, kit_read(&tree, folded), LAYOUT_OK);
     CHECK_EQ_U64(test, tree.sides[LAYOUT_SIDE_LEFT].size, 333);
     CHECK_EQ_U64(test, tree.sides[LAYOUT_SIDE_LEFT].folded, 1);
-    CHECK_EQ_STR(test, kit_write(&tree), folded);
+    CHECK_EQ_STR(test, layout_kit_write(&tree), folded);
 }
 
 static void t_sides_out_of_order_are_refused(ctest_t *test) {
@@ -151,7 +151,7 @@ static void t_a_text_needs_room(ctest_t *test) {
     CHECK(test, core_buf_init(&text, bytes, strlen(whole)) && !layout_write(&tree, &text));
     CHECK(test, core_buf_init(&text, bytes, strlen(whole) + 1) && layout_write(&tree, &text));
     CHECK_EQ_I64(test, kit_read(&tree, ""), LAYOUT_WORD);
-    CHECK_EQ_STR(test, kit_write(&tree), "not written");
+    CHECK_EQ_STR(test, layout_kit_write(&tree), "not written");
 }
 
 CTEST_SUITE("layout_text",

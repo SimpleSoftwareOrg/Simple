@@ -101,19 +101,23 @@ const recon_matches *planner_read_matches(const ev_view *view) {
 }
 
 const monthend_months *planner_read_months(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(monthend_months));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(monthend_months));
 }
 
 const money_ledger_shared_ledger *planner_read_ledger(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(money_ledger_shared_ledger));
+    enum { row = 3 };
+    return ev_view_state(view, row, sizeof(money_ledger_shared_ledger));
 }
 
 const money_invoices_slice *planner_read_invoices(const ev_view *view) {
-    return ev_view_state(view, 4, sizeof(money_invoices_slice));
+    enum { row = 4 };
+    return ev_view_state(view, row, sizeof(money_invoices_slice));
 }
 
 const money_bank_bank *planner_read_bank(const ev_view *view) {
-    return ev_view_state(view, 5, sizeof(money_bank_bank));
+    enum { row = 5 };
+    return ev_view_state(view, row, sizeof(money_bank_bank));
 }
 
 bool planner_emit_recon_rejected(ev_out *out, const books_recon_rejected *event) {

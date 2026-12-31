@@ -42,6 +42,7 @@ bool face_sold_door(const face_sold_ask *ask, mix_attend_door_scratch *scratch) 
     mix_attend_door_read read = {.book = sold.book, .scratch = scratch, .night = ask->night,
                                  .entries = ask->state(ask->context, "mix.entries", sizeof(mix_attend_book)),
                                  .schemes = ask->state(ask->context, "mix.schemes", sizeof(mix_scheme_book)),
+                                 .free_book = ask->state(ask->context, "mix.free", sizeof(mix_free_book)),
                                  .door_cents = sold.record == NULL ? 0 : sold.record->door_cents,
                                  .open = sold.open, .money_unknown = sold.record == NULL};
     return mix_attend_door_collect(&read, ask->place, ask->capacity, ask->bytes);

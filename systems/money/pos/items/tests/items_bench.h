@@ -37,7 +37,7 @@ __attribute__((warn_unused_result)) evtest_rc bench_pull_complete(uint32_t last_
 void items_bench_pull(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cents, uint32_t group);
 __attribute__((warn_unused_result)) bool items_bench_fold(uint16_t kind, const void *payload, uint32_t bytes);
 
-__attribute__((warn_unused_result)) pos_put_item bench_item(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cents, uint32_t group);
+__attribute__((warn_unused_result)) pos_put_item items_bench_item(uint32_t pos_id, uint32_t prev_pos_id, int32_t price_cents, uint32_t group);
 void bench_copy(char *field, size_t bytes, const char *text);
 __attribute__((warn_unused_result)) bool items_bench_is(core_str_t text, const char *expected);
 __attribute__((warn_unused_result)) items_view items_bench_view(uint32_t key);

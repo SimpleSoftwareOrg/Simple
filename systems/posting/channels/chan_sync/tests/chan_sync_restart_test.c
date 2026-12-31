@@ -62,7 +62,7 @@ static void t_restart_listing_check_absent_looks_again_and_never_repeats(ctest_t
     CHECK(test, bench_find_output(CHANNELS_ALERT, 0, &alert, sizeof alert));
     CHECK_EQ_U64(test, alert.reason, 4);
     CHECK_EQ_U64(test, alert.stopped, 0);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 2).total, 0);
     CHECK(test, bench_tick(3600));
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_OUTCALL_WANT), 0);
 }
@@ -85,7 +85,7 @@ static void t_restart_listing_check_present_ends_live(ctest_t *test) {
     CHECK(test, bench_find_output_tail(CHANNELS_ENDED, 0, &tail_buf));
     CHECK_EQ_U64(test, ended.result, 1);
     CHECK_EQ_STR(test, tail, "ok77");
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 2).total, 0);
 }
 
 static void t_restart_listing_exhausts_five_checks_then_alerts(ctest_t *test) {
@@ -107,7 +107,7 @@ static void t_restart_listing_exhausts_five_checks_then_alerts(ctest_t *test) {
     CHECK(test, bench_find_output(CHANNELS_ALERT, 0, &alert, sizeof alert));
     CHECK_EQ_U64(test, alert.reason, 4);
     CHECK_EQ_U64(test, alert.stopped, 0);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), 2).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), 2).total, 0);
 }
 
 static void t_restart_record_only_escalates_never_repeats(ctest_t *test) {
@@ -213,7 +213,7 @@ static void t_restart_before_the_call_left_keeps_it(ctest_t *test) {
         CHECK(test, bench_answer(&done));
         CHECK(test, bench_find_output(CHANNELS_ENDED, 0, &ended, sizeof ended));
         CHECK_EQ_U64(test, ended.result, CHANNELS_RESULT_LIVE);
-        CHECK(test, chan_sync_in_flight(bench_book(), 2) == NULL);
+        CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 2) == NULL);
     }
 }
 
@@ -229,7 +229,7 @@ static void step_go(ctest_t *test, const outcall_want *want, uint32_t which) {
     outcall_go event = {.starts = 1, .call = want->call, .service = want->service, .operation = want->operation, .budget_ms = 1, .attempt = 1};
     if (which == 1u) event.call += 1u;
     if (which == 2u) event.operation = CHANNELS_OP_CHECK;
-    CHECK(test, bench_step(CHANNELS_OUTCALL_GO, &event, sizeof event));
+    CHECK(test, chan_sync_bench_step(CHANNELS_OUTCALL_GO, &event, sizeof event));
 }
 
 static void t_restart_only_its_own_go_says_that_a_call_left(ctest_t *test) {
@@ -249,12 +249,12 @@ static void t_restart_a_call_keeps_its_answer_when_the_service_changes(ctest_t *
     channels_ended ended = {0};
     CHECK(test, bench_add_channel(2, 4, EDITORIAL_CLASS_RECORD_ONLY, 0));
     step_go(test, &want, 0);
-    CHECK_EQ_U64(test, chan_sync_in_flight(bench_book(), 2)->has_left, 1);
+    CHECK_EQ_U64(test, chan_sync_in_flight(chan_sync_bench_book(), 2)->has_left, 1);
     done = bench_done_with_arg(&done, &arg);
     CHECK(test, bench_answer(&done));
     CHECK(test, bench_find_output(CHANNELS_ENDED, 0, &ended, sizeof ended));
     CHECK_EQ_U64(test, ended.result, CHANNELS_RESULT_LIVE);
-    CHECK(test, chan_sync_in_flight(bench_book(), 2) == NULL);
+    CHECK(test, chan_sync_in_flight(chan_sync_bench_book(), 2) == NULL);
 }
 
 CTEST_SUITE("chan_sync_restart",

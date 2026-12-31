@@ -71,7 +71,7 @@ static void t_set_fact_without_room_is_counted_not_stored(ctest_t *test) {
     CHECK(test, forecast_bench_open());
     CHECK(test, forecast_bench_fill(FORECAST_CAP, BENCH_NIGHT));
     before = *bench_nights();
-    CHECK(test, bench_store(&record));
+    CHECK(test, forecast_bench_store(&record));
     CHECK_EQ_U64(test, bench_nights()->n_rejected, 1);
     CHECK_EQ_MEM(test, bench_nights()->record, sizeof before.record, before.record, sizeof before.record);
     CHECK(test, forecast_find(bench_nights(), BENCH_NIGHT - 5) == NULL);

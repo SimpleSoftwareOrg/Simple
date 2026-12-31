@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_screen/src/run_screen_glue.h"
 
 static run_screen_guard *place_for(run_view *screen, uint64_t run_id) {
@@ -30,6 +31,6 @@ void run_screen_view_on_guarded(run_view *screen, const ev_head *head, const run
     guard->files = event->files & UINT16_MAX;
     guard->owner_files = event->owner_files & UINT16_MAX;
     guard->unread_files = event->unread_files & UINT16_MAX;
-    guard->bytes = whole_rows(tail) & UINT16_MAX;
+    guard->bytes = core_at_most_u16(whole_rows(tail), RUN_SCREEN_GUARD_MAX);
     if (guard->bytes > 0u) memcpy(guard->text, tail.bytes, guard->bytes);
 }

@@ -70,7 +70,7 @@ __attribute__((warn_unused_result)) bool bench_night_is(const char *arguments, i
 __attribute__((warn_unused_result)) bool bench_range_is(const char *arguments, int32_t first_night, int32_t last_night, uint16_t offset);
 __attribute__((warn_unused_result)) uint32_t ask_money_bench_outputs(void);
 __attribute__((warn_unused_result)) uint16_t ask_money_bench_output_kind(uint32_t index);
-__attribute__((warn_unused_result)) bool bench_output_payload(uint32_t index, const unsigned char **payload, uint32_t *bytes);
+__attribute__((warn_unused_result)) bool ask_money_bench_output_payload(uint32_t index, const unsigned char **payload, uint32_t *bytes);
 void ask_money_bench_direct(const bench_scene *scene, const call_request *call, bench_book *book);
 
 #endif

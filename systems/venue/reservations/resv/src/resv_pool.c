@@ -56,8 +56,10 @@ core_str_t resv_entry_text(const resv_book *book, const resv_entry *entry, uint8
     return resv_blob_text(book, owner, RESV_OWNER_CHANGE, field);
 }
 
+static const size_t resv_pool_half_divisor = 2;
+
 void resv_pool_reverse(uint8_t *bytes, size_t count) {
-    for (size_t index = 0; index < count / 2; index++) {
+    for (size_t index = 0; index < count / resv_pool_half_divisor; index++) {
         uint8_t kept = bytes[index];
         bytes[index] = bytes[count - 1 - index];
         bytes[count - 1 - index] = kept;
@@ -94,11 +96,16 @@ void resv_pool_set_text(resv_book *book, uint32_t offset, uint8_t field, core_st
     if (book->used < old_used) memset(book->pool + book->used, 0, old_used - book->used);
 }
 
+static void cut_out(resv_book *book, uint32_t offset, size_t size) {
+    memmove(book->pool + offset, book->pool + offset + size, book->used - offset - size);
+    book->used = core_left_u32(book->used, size);
+    memset(book->pool + book->used, 0, size);
+    if (book->n_blobs > 0) book->n_blobs--;
+}
+
 void resv_pool_drop_if_empty(resv_book *book, uint32_t offset) {
     if (resv_blob_size(book, offset) != RESV_BLOB_HEADER) return;
-    book->used -= RESV_BLOB_HEADER;
-    if (book->n_blobs > 0) book->n_blobs--;
-    memset(book->pool + offset, 0, RESV_BLOB_HEADER);
+    cut_out(book, offset, RESV_BLOB_HEADER);
 }
 
 static bool stored_equals(const resv_book *book, const resv_owner *owner, uint8_t field, core_str_t text) {
@@ -122,11 +129,6 @@ bool resv_blob_write(resv_book *book, const resv_owner *owner, uint8_t field, co
 
 void resv_blob_remove(resv_book *book, const uint8_t *owner, uint8_t kind) {
     uint32_t offset = resv_blob_at(book, owner, kind);
-    size_t size;
     if (offset == RESV_NO_SLOT) return;
-    size = resv_blob_size(book, offset);
-    memmove(book->pool + offset, book->pool + offset + size, book->used - offset - size);
-    book->used = core_left_u32(book->used, size);
-    memset(book->pool + book->used, 0, size);
-    if (book->n_blobs > 0) book->n_blobs--;
+    cut_out(book, offset, resv_blob_size(book, offset));
 }

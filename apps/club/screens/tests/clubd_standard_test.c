@@ -34,6 +34,7 @@ static const char *const standard_blocks[] = {
     "month_left 48 owner self_titled",
     "month_lines 49 owner self_titled quiet",
     "month_nights 50 owner self_titled quiet beside",
+    "till_check 51 owner quiet card",
     "posts_waiting 81 owner card",
     "posts_planned 82 owner quiet card",
     "post 83 owner self_titled",
@@ -41,12 +42,17 @@ static const char *const standard_blocks[] = {
     "post_approval 85 owner self_titled quiet card",
     "keys_fine 86 owner self_titled quiet",
     "keys_now 87 owner self_titled quiet",
-    "keys_wrong 88 owner self_titled quiet"};
+    "keys_wrong 88 owner self_titled quiet",
+    "system_now 121 owner self_titled",
+    "system_outside 122 owner self_titled",
+    "system_requests 123 owner self_titled",
+    "system_room 124 owner self_titled",
+    "system_slowest 125 owner self_titled"};
 
 static const char *const standard_pages[] = {
     "tonight basic: tonight keys_now waits next_shift",
     "nights basic: month earlier_nights",
-    "night basic: night_plan night_money",
+    "night basic: night_plan night_money till_check",
     "money_night owner: night_left night_money night_costs night_tips night_bar night_door",
     "sold_night owner: night_bar night_door",
     "shifts basic: my_shifts",
@@ -59,7 +65,8 @@ static const char *const standard_pages[] = {
     "posts owner: keys_wrong posts_waiting posts_not_sent posts_planned keys_fine",
     "post owner: post post_approval",
     "money owner: month_left month_nights month_lines month_below",
-    "money_month owner: month_left month_nights month_lines month_below"};
+    "money_month owner: month_left month_nights month_lines month_below",
+    "system owner: system_now system_requests system_outside system_room system_slowest"};
 
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char standard_bytes[STANDARD_ROOM_BYTES];
 static char standard_line[STANDARD_LINE];

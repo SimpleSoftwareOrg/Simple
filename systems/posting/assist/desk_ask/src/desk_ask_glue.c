@@ -107,7 +107,7 @@ const ev_module desk_ask_module = {
 
 const desk_ask_state *desk_ask_read_state(const ev_view *view) { return ev_view_state(view, 0, sizeof(desk_ask_state)); }
 const desk_jobs_state *desk_ask_read_jobs(const ev_view *view) { return ev_view_state(view, 1, sizeof(desk_jobs_state)); }
-const posting_content_state *desk_ask_read_content(const ev_view *view) { return ev_view_state(view, 2, sizeof(posting_content_state)); }
+const posting_content_state *desk_ask_read_content(const ev_view *view) { enum { row = 2 }; return ev_view_state(view, row, sizeof(posting_content_state)); }
 
 bool desk_ask_emit_job_claimed(ev_out *out, const assist_job_claimed *event) {
     unsigned char *payload = ev_reserve(out, ASSIST_JOB_CLAIMED, sizeof *event);

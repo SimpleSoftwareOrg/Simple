@@ -2,8 +2,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/press/catalog/press_catalog.h"
 #include "systems/screens/book/screens_ask/src/screens_ask_part.h"
+#include "lib/view/screendiff/book/screendiff_book.h"
 
 static const uint64_t PRINT_START = UINT64_C(14695981039346656037);
 static const uint64_t PRINT_TIMES = UINT64_C(1099511628211);
@@ -50,6 +52,16 @@ bool screens_ask_fits(screens_ask_run *run, const screenbook_name *name, core_st
     return false;
 }
 
+void screens_ask_changes(const screens_ask_run *run, const screens_ask_stands *stands, uint8_t kind, core_str_t text) {
+    const screendiff_book_ask ask = {.book = run->book, .rules = screens_of_the_club.rules, .standard = screens_of_the_club.standard,
+                                     .before = stands->text, .after = text, .kind = kind};
+    core_arena_t arena;
+    CORE_ARENA_START(&arena, run->scratch->club);
+    const screendiff *found = screendiff_book_read(&ask, &arena);
+    screens_ask_say(run, found == NULL ? "\nWhat changes could not be worked out." : "\nWhat changes against what stands now:");
+    if (found != NULL) screendiff_tell(found, run->text);
+}
+
 bool screens_ask_goes_back(screens_ask_run *run, const screenbook_name *name, core_str_t text) {
     const screens_change change = {.room = run->scratch->club, .room_bytes = sizeof run->scratch->club,
                                    .book = run->book, .name = name->name, .text = text, .kind = name->kind, .back = true};
@@ -75,8 +87,9 @@ bool screens_ask_send_kept(screens_ask_run *run, const screens_ask_move *move) {
                                    .seen = move->seen, .made_from = version->made_from, .whose = move->name.whose,
                                    .person = run->call->ticket.person, .kind = move->name.kind, .doer = screens_ask_doer(run),
                                    .how = version->kept ? SCREENBOOK_KEPT_AGAIN : SCREENBOOK_KEPT_TRY,
-                                   .name_bytes = move->name.name.len & UINT16_MAX, .reason_bytes = move->reason.len & UINT16_MAX,
-                                   .text_bytes = move->held.text.len & UINT16_MAX};
+                                   .name_bytes = core_at_most_u16(move->name.name.len, SCREENBOOK_NAME_BYTES),
+                                   .reason_bytes = core_at_most_u16(move->reason.len, SCREENBOOK_REASON_BYTES),
+                                   .text_bytes = core_at_most_u16(move->held.text.len, SCREENBOOK_TEXT_BYTES)};
     uint32_t bytes = (uint32_t)event.name_bytes + event.reason_bytes + event.text_bytes;
     unsigned char *tail = screens_ask_emit_kept(run->out, &event, bytes);
     if (tail == NULL) {
@@ -91,7 +104,8 @@ bool screens_ask_send_kept(screens_ask_run *run, const screens_ask_move *move) {
 bool screens_ask_send_dropped(screens_ask_run *run, const screens_ask_move *move, uint8_t what) {
     const screenbook_dropped event = {.number = move->seen, .whose = move->name.whose, .person = run->call->ticket.person,
                                       .kind = move->name.kind, .doer = screens_ask_doer(run), .what = what,
-                                      .name_bytes = move->name.name.len & UINT16_MAX, .reason_bytes = move->reason.len & UINT16_MAX};
+                                      .name_bytes = core_at_most_u16(move->name.name.len, SCREENBOOK_NAME_BYTES),
+                                      .reason_bytes = core_at_most_u16(move->reason.len, SCREENBOOK_REASON_BYTES)};
     unsigned char *tail = screens_ask_emit_dropped(run->out, &event, (uint32_t)event.name_bytes + event.reason_bytes);
     if (tail == NULL) {
         screens_ask_refuse(run, "Failed: there is no room to write this now. Nothing changed.");

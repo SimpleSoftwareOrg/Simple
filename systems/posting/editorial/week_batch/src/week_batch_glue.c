@@ -131,11 +131,11 @@ const rules_state *week_batch_read_rules(const ev_view *view) {
 }
 
 const week_batch_state *week_batch_read_state(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(week_batch_state));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(week_batch_state));
 }
 
 const posting_content_state *week_batch_read_content(const ev_view *view) {
-    return ev_view_state(view, 3, sizeof(posting_content_state));
+    enum { row = 3 }; return ev_view_state(view, row, sizeof(posting_content_state));
 }
 
 bool week_batch_emit_released(ev_out *out, const editorial_week_batch_released *event) {

@@ -31,6 +31,7 @@ static const reads_home reads_homes[] = {
     {"recipes.book", CLUB_TRADE},           {"house.roles", CLUB_HOUSE},   {"knowhow.book", CLUB_HOUSE},
     {"supply.book", CLUB_TRADE},            {"supply.nights", CLUB_TRADE}, {"recipes.sold", CLUB_TRADE},
     {"mix.book", CLUB_TRADE},               {"mix.entries", CLUB_TRADE},   {"mix.schemes", CLUB_TRADE},
+    {"mix.free", CLUB_TRADE},
     {"knowhow.text", CLUB_HOUSE},           {"knowhow.receipts", CLUB_HOUSE},
     {"editorial.posts", CLUB_POSTING},
     {"editorial.publications", CLUB_POSTING},
@@ -46,6 +47,7 @@ static const reads_home reads_homes[] = {
     {"editorial.setup_owners", CLUB_POSTING},
     {"editorial.posting_access", CLUB_POSTING},
     {"screenbook.book", CLUB_SCREENS},
+    {"channels.keys", CLUB_POSTING},        {"channels.sync", CLUB_POSTING}, {"editorial.notices", CLUB_POSTING},
     {"notify.watch", CLUB_FRONT},           {"outside.status", CLUB_OUTSIDE},
 };
 
@@ -89,9 +91,7 @@ const people_owners *clubd_page_owners(const root_page_ports *ports) {
     return clubd_page_state(ports, "people.owners", sizeof(people_owners));
 }
 
-uint32_t clubd_page_owner(const root_page_ports *ports, uint32_t place) {
-    const people_owners *owners = clubd_page_owners(ports);
-    const venue_people_people *people = clubd_page_people(ports);
+static uint32_t reads_owner(const people_owners *owners, const venue_people_people *people, uint32_t place) {
     uint32_t person;
     if (owners == NULL || people == NULL || place >= owners->count || place >= PEOPLE_OWNERS_MAX) return 0;
     if (owners->email_bytes[place] > PEOPLE_EMAIL_MAX) return 0;
@@ -99,11 +99,20 @@ uint32_t clubd_page_owner(const root_page_ports *ports, uint32_t place) {
     return venue_people_active(people, person) ? person : 0;
 }
 
-bool clubd_page_is_owner(const root_page_ports *ports, uint32_t person) {
+uint32_t clubd_page_owner(const root_page_ports *ports, uint32_t place) {
+    return reads_owner(clubd_page_owners(ports), clubd_page_people(ports), place);
+}
+
+static bool reads_is_owner(const root_page_ports *ports, const venue_people_people *people, uint32_t person) {
+    const people_owners *owners = clubd_page_owners(ports);
     for (uint32_t place = 0; place < PEOPLE_OWNERS_MAX; place++) {
-        if (person != 0 && clubd_page_owner(ports, place) == person) return true;
+        if (person != 0 && reads_owner(owners, people, place) == person) return true;
     }
     return false;
+}
+
+bool clubd_page_is_owner(const root_page_ports *ports, uint32_t person) {
+    return reads_is_owner(ports, clubd_page_people(ports), person);
 }
 
 pageserve_person clubd_page_person_of(const root_page_ports *ports, core_str_t email) {
@@ -119,9 +128,10 @@ bool clubd_page_has_owner(const root_page_ports *ports) {
 }
 
 bool clubd_page_rights(const root_page_ports *ports, uint32_t person, may_person *rights) {
+    const venue_people_people *people = clubd_page_people(ports);
     *rights = (may_person){.person = person};
-    if (person == 0 || !venue_people_active(clubd_page_people(ports), person)) return false;
-    rights->flags = clubd_page_is_owner(ports, person) ? MAY_IS_ACTIVE | MAY_IS_OWNER : MAY_IS_ACTIVE;
+    if (person == 0 || !venue_people_active(people, person)) return false;
+    rights->flags = reads_is_owner(ports, people, person) ? MAY_IS_ACTIVE | MAY_IS_OWNER : MAY_IS_ACTIVE;
     return true;
 }
 

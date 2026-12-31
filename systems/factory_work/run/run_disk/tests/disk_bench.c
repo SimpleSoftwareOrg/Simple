@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_disk/tests/disk_bench.h"
 
 enum {
@@ -151,11 +152,11 @@ bool disk_bench_next_look(uint32_t at_s) {
 }
 
 evtest_rc disk_bench_output(uint64_t step_id, uint8_t stream, uint32_t index, core_str_t data) {
-    proc_output_stored stored = {.run_id = step_id, .index = index, .stream = stream, .length = data.len & UINT32_MAX};
+    proc_output_stored stored = {.run_id = step_id, .index = index, .stream = stream, .length = testfit_u32(data.len)};
     if (bench_blob_count >= DISK_BENCH_BLOBS || data.len > DISK_BENCH_POOL_BYTES - bench_pool_used) return EVTEST_ARG;
     if (data.len > 0u) memcpy(bench_pool + bench_pool_used, data.ptr, data.len);
-    bench_blobs[bench_blob_count] = (disk_bench_blob){.offset = bench_pool_used, .len = data.len & UINT32_MAX};
-    bench_pool_used += data.len & UINT32_MAX;
+    bench_blobs[bench_blob_count] = (disk_bench_blob){.offset = bench_pool_used, .len = testfit_u32(data.len)};
+    bench_pool_used += testfit_u32(data.len);
     bench_hash(bench_blob_count, stored.hash);
     bench_blob_count++;
     return bench_step(RUN_PROC_OUTPUT_STORED, &stored, sizeof stored);
@@ -260,7 +261,7 @@ uint32_t disk_bench_wakes(void) {
 
 bool disk_bench_last_wanted(run_wanted *fixed, unsigned char *tail, uint32_t cap, uint32_t *tail_len) {
     bool found = false;
-    uint32_t fixed_len = sizeof *fixed & UINT32_MAX;
+    uint32_t fixed_len = testfit_u32(sizeof *fixed);
     for (uint32_t index = 0u; index < evtest_output_count(&bench_kit.bench); index++) {
         ev_head head;
         const unsigned char *payload = NULL;
@@ -288,7 +289,7 @@ bool disk_bench_put_free(core_buf_t *buf, uint8_t root, uint64_t free_bytes, con
     size_t len = strlen(path);
     diskline line = {.kind = DISKLINE_FREE, .root = root, .state = DISKLINE_STATE_WHOLE,
                      .free_bytes = free_bytes, .size_bytes = free_bytes + UINT64_C(50) * DISK_BENCH_GIB,
-                     .floor_bytes = UINT64_C(10) * DISK_BENCH_GIB, .path_len = len & UINT8_MAX};
+                     .floor_bytes = UINT64_C(10) * DISK_BENCH_GIB, .path_len = testfit_u8(len)};
     if (len == 0u || len > DISKLINE_PATH_MAX) return false;
     memcpy(line.path, path, len);
     return diskline_write(buf, &line);
@@ -298,7 +299,7 @@ static bool bench_put_answer(core_buf_t *buf, diskline *line, const char *name) 
     size_t len = strlen(name);
     if (len > DISKLINE_NAME_MAX) return false;
     if (len > 0u) memcpy(line->name, name, len);
-    line->name_len = len & UINT8_MAX;
+    line->name_len = testfit_u8(len);
     line->kind = DISKLINE_SIZE;
     line->state = DISKLINE_STATE_WHOLE;
     line->entries = 10u;
@@ -320,7 +321,7 @@ bool disk_bench_put_size_at(core_buf_t *buf, uint8_t root, uint64_t number, uint
 bool disk_bench_put_found(core_buf_t *buf, uint64_t number, uint8_t hidden, const char *name) {
     size_t len = hidden != 0u ? 0u : strlen(name);
     diskline line = {.kind = DISKLINE_FOUND, .root = 0u, .number = number, .hidden = hidden,
-                     .name_len = len & UINT8_MAX};
+                     .name_len = testfit_u8(len)};
     if (len > DISKLINE_NAME_MAX) return false;
     if (len > 0u) memcpy(line.name, name, len);
     return diskline_write(buf, &line);

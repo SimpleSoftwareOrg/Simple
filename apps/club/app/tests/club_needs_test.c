@@ -42,7 +42,7 @@ static void t_a_need_says_change_exactly_when_the_tool_is_not_read_only(ctest_t 
         CHECK_EQ_STR(test, look_or_change(name, need->writes != 0), look_or_change(name, !read_only));
     }
     CHECK_EQ_U64(test, looks, 98);
-    CHECK_EQ_U64(test, front_table.action_count - looks, 148);
+    CHECK_EQ_U64(test, front_table.action_count - looks, 150);
 }
 
 static const declare_tool *tool_of_action(const char *name) {
@@ -63,7 +63,7 @@ static bool argument_of_pages(const may_argument_row *row) {
 }
 
 static void t_an_argument_with_a_need_of_its_own_is_one_the_tool_takes(ctest_t *test) {
-    CHECK_EQ_U64(test, front_needs.argument_count, 33);
+    CHECK_EQ_U64(test, front_needs.argument_count, 34);
     for (size_t index = 0; index < front_needs.argument_count; index++) {
         char key[KEY_BYTES];
         const may_argument_row *row = &front_needs.arguments[index];

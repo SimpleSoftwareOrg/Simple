@@ -146,9 +146,8 @@ static void fuzz_range(uint8_t flags, model_range *range) {
     range->source = (flags & 16u) != 0 ? BOOKS_FROM_CASH : ((flags & 32u) != 0 ? 0 : BOOKS_FROM_BANK);
 }
 
-void fuzz_decode(fuzz_reader *reader, model_world *world, model_range *range) {
+static uint8_t fuzz_decode_counts(fuzz_reader *reader, model_world *world, model_range *range) {
     uint8_t flags, kinds;
-    memset(world, 0, sizeof *world);
     world->n_lines = fuzz_take(reader) % (MODEL_LINES + 1u);
     world->n_entries = fuzz_take(reader) % (MODEL_ENTRIES + 1u);
     world->n_invoices = fuzz_take(reader) % (MODEL_INVOICES + 1u);
@@ -161,6 +160,13 @@ void fuzz_decode(fuzz_reader *reader, model_world *world, model_range *range) {
     for (uint32_t account = 0; account < MODEL_ACCOUNTS; account++) {
         world->account_kind[account] = ((kinds >> account) & 1u) != 0 ? BOOKS_ACCOUNT_ACQUIRER_WALLET : BOOKS_ACCOUNT_BANK;
     }
+    return flags;
+}
+
+void fuzz_decode(fuzz_reader *reader, model_world *world, model_range *range) {
+    uint8_t flags;
+    memset(world, 0, sizeof *world);
+    flags = fuzz_decode_counts(reader, world, range);
     for (uint32_t place = 0; place < world->n_lines; place++) fuzz_line(reader, &world->lines[place]);
     for (uint32_t place = 0; place < world->n_entries; place++) fuzz_entry(reader, &world->entries[place]);
     fuzz_invoices(reader, world, flags);

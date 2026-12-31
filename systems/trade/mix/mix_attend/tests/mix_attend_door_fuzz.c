@@ -5,6 +5,7 @@
 
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/fmt/jw/jw.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
 #include "systems/trade/mix/mix_attend/src/mix_attend_part.h"
 
@@ -22,6 +23,7 @@ static mix_sales_book book;
 static mix_attend_door_scratch sheet_scratch;
 static mix_attend_book entries;
 static mix_scheme_book schemes;
+static mix_free_book free_book;
 static mix_attend_scratch tool_scratch;
 static unsigned char tail[ROWS_TAIL_MAX];
 static char json[JSON_BYTES];
@@ -146,33 +148,47 @@ static void check_sum(uint32_t bytes, int64_t door_cents) {
 }
 
 static void check_against_the_tool(bool door_and_bar) {
-    mix_attend_run run = {.book = &book, .entries = &entries, .schemes = &schemes, .scratch = &tool_scratch,
-                          .query = {.first = NIGHT, .last = NIGHT}};
+    mix_attend_run run = {.book = &book, .entries = &entries, .schemes = &schemes, .free_book = &free_book,
+                          .scratch = &tool_scratch, .query = {.first = NIGHT, .last = NIGHT}};
     const mix_attend_sums *tool = &tool_scratch.totals.all;
     const mix_attend_sums *sheet = &sheet_scratch.sums.visitors;
     mix_attend_scan(&run);
     if (sheet->paid_milli != tool->paid_milli || sheet->paid_most_milli != tool->paid_most_milli) abort();
     if (sheet->comps_milli != tool->comps_milli || sheet->comps_most_milli != tool->comps_most_milli) abort();
+    if (sheet->hand_free_milli != tool->hand_free_milli) abort();
     if (sheet_scratch.sums.lines_gone != tool->lines_gone || sheet_scratch.sums.paid_only != tool->paid_only) abort();
     if (door_and_bar && sheet_scratch.sums.income_cents != tool->income_cents - tool->bar_cents) abort();
 }
 
+static void build_free(fuzz_reader *reader) {
+    memset(&free_book, 0, sizeof free_book);
+    free_book.count = next_byte(reader) % 2u;
+    free_book.nights[0].night = NIGHT;
+    free_book.nights[0].people = testfit_u16(next_byte(reader));
+}
+
+static void build_rows(fuzz_reader *reader, uint32_t count, bool door_and_bar) {
+    memset(book.rows, 0, ROWS_MOST * sizeof book.rows[0]);
+    for (uint32_t index = 0; index < count; index++) build_row(reader, &book.rows[index]);
+    for (uint32_t index = 0; index < count; index++) {
+        if (door_and_bar && book.rows[index].reg != MIX_REG_BAR) book.rows[index].reg = MIX_REG_DOOR;
+    }
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    static mix_attend_door_read read;
     fuzz_reader reader = {.data = data, .size = size};
     uint32_t count = next_byte(&reader) % ROWS_MOST;
     uint32_t bytes = 0;
     int64_t door_cents = next_cents(&reader);
-    mix_attend_door_read read = {.book = &book, .entries = &entries, .schemes = &schemes, .scratch = &sheet_scratch,
-                                 .door_cents = door_cents, .night = NIGHT};
     bool door_and_bar = next_byte(&reader) % 2u == 0u;
+    read = (mix_attend_door_read){.book = &book, .entries = &entries, .schemes = &schemes, .free_book = &free_book,
+                                  .scratch = &sheet_scratch, .door_cents = door_cents, .night = NIGHT};
     build_names(&reader);
     build_rules(&reader);
     build_lines(&reader);
-    memset(book.rows, 0, ROWS_MOST * sizeof book.rows[0]);
-    for (uint32_t index = 0; index < count; index++) build_row(&reader, &book.rows[index]);
-    for (uint32_t index = 0; index < count; index++) {
-        if (door_and_bar && book.rows[index].reg != MIX_REG_BAR) book.rows[index].reg = MIX_REG_DOOR;
-    }
+    build_free(&reader);
+    build_rows(&reader, count, door_and_bar);
     if (!mix_attend_door_collect(&read, tail, sizeof tail, &bytes)) abort();
     check_sum(bytes, door_cents);
     check_against_the_tool(door_and_bar);

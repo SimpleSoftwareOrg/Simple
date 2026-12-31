@@ -1,6 +1,7 @@
 #include "lib/view/panels/src/panels_internal.h"
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 
 enum { CLOSE_LINE_BYTES = 40 };
 
@@ -56,7 +57,7 @@ bool panels_open(const panels_page *page) {
     if (!read_ready(page, page->layout) && !read_ready(page, page->standard)) return false;
     room->open = (panels_known){.count = room->tree.panel_count};
     for (uint32_t panel = 0; panel < room->tree.panel_count; panel++) {
-        room->open.rows[panel] = find_row(page, room->tree.panels[panel].name) & UINT8_MAX;
+        if (!core_narrow_u8(find_row(page, room->tree.panels[panel].name), &room->open.rows[panel])) return false;
     }
     return core_buf_init(&text, room->text, sizeof room->text) && layout_write(&room->tree, &text);
 }

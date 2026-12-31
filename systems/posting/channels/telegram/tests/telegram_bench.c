@@ -4,7 +4,9 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/rt/evplan/evplan.h"
+#include "systems/posting/channels/telegram/src/telegram_glue.h"
 #include "rt/require.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/posting/channels/telegram/tests/telegram_bench.h"
 #include "systems/posting/editorial/catalog/editorial_catalog.h"
 #include "systems/posting/foreign/posting_foreign.h"
@@ -176,6 +178,18 @@ static void fold_tg_event(const ev_head *head, const unsigned char *payload) {
     }
 }
 
+static void step_tg_handle(const ev_view *evview, const ev_head *head, const unsigned char *payload, ev_out *evout) {
+    if (head->kind == CHANNELS_OUTCALL_GO && head->len >= sizeof(outcall_go)) {
+        outcall_go event;
+        memcpy(&event, payload, sizeof event);
+        telegram_on_go(evview, head, &event, evout);
+    } else if (head->kind == CHANNELS_OUTCALL_ANSWERED && head->len >= sizeof(outcall_answered)) {
+        outcall_answered event;
+        memcpy(&event, payload, sizeof event);
+        telegram_on_answered(evview, head, &event, evout);
+    }
+}
+
 static bool step_tg(uint16_t kind, const unsigned char *payload, uint32_t len, uint32_t tail_bytes) {
     ev_head head = {.len = len, .kind = kind, .seq = tg_next_seq, .cause = tg_next_seq,
                     .time_us = (int64_t)TG_BENCH_BASE_TIME_S * TG_BENCH_MICROS};
@@ -187,11 +201,7 @@ static bool step_tg(uint16_t kind, const unsigned char *payload, uint32_t len, u
     tg_next_seq++;
     tg_cur_cause = head.seq;
     tg_out_count = 0;
-    for (uint16_t idx = 0; idx < telegram_module.handler_count; idx++) {
-        if (telegram_module.handlers[idx].kind == kind && len >= telegram_module.handlers[idx].least) {
-            telegram_module.handlers[idx].handle(&evview, &head, payload, &evout);
-        }
-    }
+    step_tg_handle(&evview, &head, payload, &evout);
     fold_tg_event(&head, payload);
     for (uint32_t idx = 0; idx < tg_out_count; idx++) fold_tg_event(&tg_out_heads[idx], tg_out_payloads[idx]);
     return true;
@@ -205,7 +215,7 @@ void tg_bench_set_chat(posting_content_view *view, const char *chat_id) {
     view->route_ids.count = 1u;
     view->route_ids.channel = view->channel;
     view->route_ids.items[0].kind = EDITORIAL_ROUTE_ID_CHAT;
-    view->route_ids.items[0].len = len & UINT8_MAX;
+    view->route_ids.items[0].len = testfit_u8(len);
     if (len > 0) memcpy(view->route_ids.items[0].value, chat_id, len);
 }
 
@@ -214,7 +224,7 @@ void tg_bench_set_photo(posting_content_view *view, const char *url) {
     if (len > CALENDAR_IMAGE_URL_MAX) len = CALENDAR_IMAGE_URL_MAX;
     view->image_count = 1u;
     view->images[0].has_url = 1u;
-    view->images[0].url_len = len & UINT16_MAX;
+    view->images[0].url_len = testfit_u16(len);
     if (len > 0) memcpy(view->images[0].url, url, len);
 }
 
@@ -239,7 +249,7 @@ static void fill_ref(channels_call_arg *arg, const char *ref_text) {
     if (ref_text == NULL) return;
     len = strlen(ref_text);
     if (len > CHANNELS_CALL_REF_MAX) len = CHANNELS_CALL_REF_MAX;
-    arg->ref_bytes = len & UINT8_MAX;
+    arg->ref_bytes = testfit_u8(len);
     if (len > 0) memcpy(arg->ref, ref_text, len);
 }
 
@@ -367,7 +377,7 @@ telegram_ref tg_bench_ref(const char *text) {
     if (text != NULL) {
         size_t len = strlen(text);
         if (len > CHANNELS_CALL_REF_MAX) len = CHANNELS_CALL_REF_MAX;
-        ref.bytes = len & UINT8_MAX;
+        ref.bytes = testfit_u8(len);
         if (len > 0) memcpy(ref.value, text, len);
     }
     return ref;

@@ -49,7 +49,7 @@ static bool read_outputs(void) {
         bool answer = ask_money_bench_output_kind(index) == MONEY_ANSWERED_MONEY;
         if (!answer) facts++;
         else if (index + 1u != outputs) return false;
-        if (answer && bench_output_payload(index, &payload, &bytes)) keep(payload, bytes);
+        if (answer && ask_money_bench_output_payload(index, &payload, &bytes)) keep(payload, bytes);
     }
     return outcome != 0;
 }
@@ -230,7 +230,7 @@ static bool answered_when_filled(uint16_t tool, uint32_t numbers) {
 
 static void t_arguments_of_any_size_get_an_answer(ctest_t *test) {
     CHECK(test, three_lines());
-    for (uint16_t tool = ADD; tool <= MONEY_TOOL_SET_COST; tool++) {
+    for (uint16_t tool = ADD; tool <= MONEY_TOOL_SET_NIGHT_COSTS; tool++) {
         for (uint32_t numbers = FILLED_NUMBERS_LEAST; numbers <= FILLED_NUMBERS_MAX; numbers += FILLED_STEP) {
             bool answered = answered_when_filled(tool, numbers);
             CHECK(test, answered);

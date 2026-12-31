@@ -20,7 +20,7 @@ static uint32_t below(simrng_t *random, uint32_t limit) {
 
 static uint32_t change(simrng_t *random) {
     uint32_t number = below(random, KIT_PATHS);
-    treerows_row row = kit_row((treerows_mode)below(random, MODES), below(random, TEXTS) & UINT8_MAX);
+    treerows_row row = treerows_kit_row((treerows_mode)below(random, MODES), below(random, TEXTS) & UINT8_MAX);
     if (row.mode != TREEROWS_GONE && kit_clashes(&g_tree, number)) return KIT_PATHS;
     g_tree.rows[number] = row;
     return number;
@@ -75,14 +75,14 @@ static void t_the_digest_does_not_depend_on_the_way(ctest_t *test) {
 }
 
 static bool make_three(void) {
-    treerows_row first = kit_row(TREEROWS_REPOSITORY, 4);
-    treerows_row second = kit_row(TREEROWS_EXECUTABLE, 5);
-    treerows_row third = kit_row(TREEROWS_LINK, 6);
+    treerows_row first = treerows_kit_row(TREEROWS_REPOSITORY, 4);
+    treerows_row second = treerows_kit_row(TREEROWS_EXECUTABLE, 5);
+    treerows_row third = treerows_kit_row(TREEROWS_LINK, 6);
     second.size = 513;
     third.size = 7;
     memset(&g_old, 0, sizeof g_old);
-    return kit_add(&g_old, core_str_from_cstr("a"), &first) && kit_add(&g_old, core_str_from_cstr("b/c"), &second) &&
-           kit_add(&g_old, core_str_from_cstr("b/\xff"), &third) && treerows_base_sound(&g_old.base);
+    return treerows_kit_add(&g_old, core_str_from_cstr("a"), &first) && treerows_kit_add(&g_old, core_str_from_cstr("b/c"), &second) &&
+           treerows_kit_add(&g_old, core_str_from_cstr("b/\xff"), &third) && treerows_base_sound(&g_old.base);
 }
 
 static void t_the_digest_stays_the_same_for_ever(ctest_t *test) {

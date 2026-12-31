@@ -55,22 +55,22 @@ static void icash_parse_menu_menu_thunk_pull_again(void *state, const ev_head *h
     icash_parse_menu_menu_on_pull_again(state, head, &event);
 }
 
-static void icash_parse_menu_menu_thunk_put_group(void *state, const ev_head *head, const unsigned char *payload) {
+static void icash_parse_menu_menu_thunk_set_group(void *state, const ev_head *head, const unsigned char *payload) {
     pos_group event;
     memcpy(&event, payload, sizeof event);
-    icash_parse_menu_menu_on_put_group(state, head, &event);
+    icash_parse_menu_menu_on_set_group(state, head, &event);
 }
 
-static void icash_parse_menu_menu_thunk_put_item(void *state, const ev_head *head, const unsigned char *payload) {
+static void icash_parse_menu_menu_thunk_set_item(void *state, const ev_head *head, const unsigned char *payload) {
     pos_put_item event;
     memcpy(&event, payload, sizeof event);
-    icash_parse_menu_menu_on_put_item(state, head, &event);
+    icash_parse_menu_menu_on_set_item(state, head, &event);
 }
 
-static void icash_parse_menu_menu_thunk_put_item_name(void *state, const ev_head *head, const unsigned char *payload) {
+static void icash_parse_menu_menu_thunk_name_item(void *state, const ev_head *head, const unsigned char *payload) {
     pos_put_name event;
     memcpy(&event, payload, sizeof event);
-    icash_parse_menu_menu_on_put_item_name(state, head, &event);
+    icash_parse_menu_menu_on_name_item(state, head, &event);
 }
 
 static void icash_parse_menu_menu_thunk_pull_complete(void *state, const ev_head *head, const unsigned char *payload) {
@@ -79,17 +79,17 @@ static void icash_parse_menu_menu_thunk_pull_complete(void *state, const ev_head
     icash_parse_menu_menu_on_pull_complete(state, head, &event);
 }
 
-static void icash_parse_menu_menu_thunk_put_category_name(void *state, const ev_head *head,
+static void icash_parse_menu_menu_thunk_name_category(void *state, const ev_head *head,
                                                           const unsigned char *payload) {
     pos_group event;
     memcpy(&event, payload, sizeof event);
-    icash_parse_menu_menu_on_put_category_name(state, head, &event);
+    icash_parse_menu_menu_on_name_category(state, head, &event);
 }
 
-static void icash_parse_menu_menu_thunk_put_category(void *state, const ev_head *head, const unsigned char *payload) {
+static void icash_parse_menu_menu_thunk_set_category(void *state, const ev_head *head, const unsigned char *payload) {
     pos_put_category event;
     memcpy(&event, payload, sizeof event);
-    icash_parse_menu_menu_on_put_category(state, head, &event);
+    icash_parse_menu_menu_on_set_category(state, head, &event);
 }
 
 static void icash_parse_menu_menu_thunk_categories_complete(void *state, const ev_head *head,
@@ -175,17 +175,17 @@ static const ev_fold icash_parse_menu_menu_folds[] = {
     {.kind = ICASH_PULL_AGAIN, .least = sizeof(icash_pull_again), .entry = &icash_pull_again_entry,
      .fold = icash_parse_menu_menu_thunk_pull_again},
     {.kind = OUTSIDE_FOREIGN_POS_PUT_GROUP, .least = sizeof(pos_group), .entry = &pos_put_group_entry,
-     .fold = icash_parse_menu_menu_thunk_put_group},
+     .fold = icash_parse_menu_menu_thunk_set_group},
     {.kind = OUTSIDE_FOREIGN_POS_PUT_ITEM, .least = sizeof(pos_put_item), .entry = &pos_put_item_entry,
-     .fold = icash_parse_menu_menu_thunk_put_item},
+     .fold = icash_parse_menu_menu_thunk_set_item},
     {.kind = OUTSIDE_FOREIGN_POS_PUT_ITEM_NAME, .least = sizeof(pos_put_name), .entry = &pos_put_item_name_entry,
-     .fold = icash_parse_menu_menu_thunk_put_item_name},
+     .fold = icash_parse_menu_menu_thunk_name_item},
     {.kind = OUTSIDE_FOREIGN_POS_PULL_COMPLETE, .least = sizeof(pos_pull_complete), .entry = &pos_pull_complete_entry,
      .fold = icash_parse_menu_menu_thunk_pull_complete},
     {.kind = OUTSIDE_FOREIGN_POS_PUT_CATEGORY_NAME, .least = sizeof(pos_group), .entry = &pos_put_category_name_entry,
-     .fold = icash_parse_menu_menu_thunk_put_category_name},
+     .fold = icash_parse_menu_menu_thunk_name_category},
     {.kind = OUTSIDE_FOREIGN_POS_PUT_CATEGORY, .least = sizeof(pos_put_category), .entry = &pos_put_category_entry,
-     .fold = icash_parse_menu_menu_thunk_put_category},
+     .fold = icash_parse_menu_menu_thunk_set_category},
     {.kind = OUTSIDE_FOREIGN_POS_CATEGORIES_COMPLETE, .least = sizeof(pos_categories_complete), .entry = &pos_categories_complete_entry,
      .fold = icash_parse_menu_menu_thunk_categories_complete},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
@@ -226,10 +226,11 @@ const icash_seen_rows *icash_parse_menu_read_seen(const ev_view *view) {
 }
 
 const outside_money_money *icash_parse_menu_read_money(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(outside_money_money));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(outside_money_money));
 }
 
-bool icash_parse_menu_emit_put_group(ev_out *out, const pos_group *event) {
+bool icash_parse_menu_emit_group(ev_out *out, const pos_group *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_POS_PUT_GROUP, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -237,7 +238,7 @@ bool icash_parse_menu_emit_put_group(ev_out *out, const pos_group *event) {
     return true;
 }
 
-bool icash_parse_menu_emit_put_item(ev_out *out, const pos_put_item *event) {
+bool icash_parse_menu_emit_item(ev_out *out, const pos_put_item *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_POS_PUT_ITEM, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -245,7 +246,7 @@ bool icash_parse_menu_emit_put_item(ev_out *out, const pos_put_item *event) {
     return true;
 }
 
-bool icash_parse_menu_emit_put_item_name(ev_out *out, const pos_put_name *event) {
+bool icash_parse_menu_emit_item_name(ev_out *out, const pos_put_name *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_POS_PUT_ITEM_NAME, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -261,7 +262,7 @@ bool icash_parse_menu_emit_pull_complete(ev_out *out, const pos_pull_complete *e
     return true;
 }
 
-bool icash_parse_menu_emit_put_category_name(ev_out *out, const pos_group *event) {
+bool icash_parse_menu_emit_category_name(ev_out *out, const pos_group *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_POS_PUT_CATEGORY_NAME, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);
@@ -269,7 +270,7 @@ bool icash_parse_menu_emit_put_category_name(ev_out *out, const pos_group *event
     return true;
 }
 
-bool icash_parse_menu_emit_put_category(ev_out *out, const pos_put_category *event) {
+bool icash_parse_menu_emit_category(ev_out *out, const pos_put_category *event) {
     unsigned char *payload = ev_reserve(out, OUTSIDE_FOREIGN_POS_PUT_CATEGORY, sizeof *event);
     if (payload == NULL) return false;
     memcpy(payload, event, sizeof *event);

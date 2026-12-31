@@ -17,6 +17,7 @@ typedef struct fs_t {
     uint64_t limit;
     uint64_t steps;
     uint64_t fsyncs;
+    uint64_t bytes_read;
     uint64_t fsync_left;
     uint64_t rename_left;
     uint64_t crash_left;

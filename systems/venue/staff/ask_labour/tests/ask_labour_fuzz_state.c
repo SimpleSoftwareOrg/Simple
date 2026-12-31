@@ -97,7 +97,7 @@ static void stored_row(uint64_t *state) {
     event_identity(fact.event, event_numbers[pick_of(state, sizeof event_numbers / sizeof event_numbers[0])]);
     fact.position = testfit_u8(pick_of(state, 5));
     fact.slot = slots[pick_of(state, sizeof slots)];
-    fact.flags = next_random(state) & UINT8_MAX;
+    fact.flags = testfit_u8(pick_of(state, UINT8_MAX + 1u));
     fact.person = person_values[pick_of(state, sizeof person_values / sizeof person_values[0])];
     fact.start_offset = offset_values[pick_of(state, sizeof offset_values / sizeof offset_values[0])];
     fact.end_offset = offset_values[pick_of(state, sizeof offset_values / sizeof offset_values[0])];

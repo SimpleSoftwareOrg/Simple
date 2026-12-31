@@ -249,6 +249,7 @@ typedef struct placesim {
     placesim_loads loads;
     placesim_session_loads session_loads;
     uint64_t now_ms;
+    uint64_t steps;
     uint32_t asked;
     uint32_t waiting_count;
     uint32_t fastest_milli;

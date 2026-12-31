@@ -400,7 +400,8 @@ const relbook_book *relbook_read_book(const ev_view *view) {
 }
 
 const relbook_clock *relbook_read_clock(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(relbook_clock));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(relbook_clock));
 }
 
 bool relbook_emit_moved(ev_out *out, const release_moved *event) {

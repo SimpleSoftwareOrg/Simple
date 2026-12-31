@@ -129,7 +129,7 @@ static void viewer_ten_looks_and_sixty_files_a_minute(ctest_t *test) {
 static void viewer_a_spent_budget_takes_nothing_from_a_person(ctest_t *test) {
     CHECK(test, viewer_start());
     CHECK_EQ_U64(test, viewer_filled(VIEWER_LOOK, 40), 10);
-    for (uint32_t index = 0; index < PAGESERVE_PERSONS; index++) CHECK(test, !pageserve_kit_driver.counters[index].used);
+    for (uint32_t index = 0; index < PAGESERVE_PERSONS; index++) CHECK(test, !pageserve_kit_driver.counters.persons[index].used);
     for (uint32_t index = 0; index < 30; index++) CHECK_EQ_U64(test, viewer_told(VIEWER_LOOK, "caller01"), 200);
     CHECK_EQ_U64(test, viewer_told(VIEWER_LOOK, "caller01"), 429);
 }
@@ -290,7 +290,17 @@ static void viewer_a_look_of_it_that_is_late_or_left_is_dropped_in_its_own_place
     CHECK_EQ_U64(test, pageserve_kit_asked.dropped, 1);
 }
 
+static void viewer_never_fetches_ahead(ctest_t *test) {
+    CHECK(test, viewer_start());
+    CHECK_EQ_U64(test, viewer_told("/look?at=/&wide=412&line=38&ahead=1", "service_reader"), 429);
+    CHECK_EQ_U64(test, viewer_told("/look?ahead=1&at=/&wide=412&line=38", "service_reader"), 429);
+    CHECK_EQ_U64(test, pageserve_kit_asked.begins, 0);
+    CHECK_EQ_STR(test, pageserve_kit_lines(), "");
+    CHECK_EQ_U64(test, viewer_filled(VIEWER_LOOK, 40), 10);
+}
+
 CTEST_SUITE("pageserve_viewer",
+            {"viewer_never_fetches_ahead", viewer_never_fetches_ahead},
             {"a_look_of_it_that_waits_holds_nobody_up", viewer_a_look_of_it_that_waits_holds_nobody_up},
             {"the_last_place_is_for_people", viewer_the_last_place_is_for_people},
             {"a_look_of_it_that_is_late_or_left_is_dropped_in_its_own_place", viewer_a_look_of_it_that_is_late_or_left_is_dropped_in_its_own_place},

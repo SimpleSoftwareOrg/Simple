@@ -25,7 +25,7 @@ void keyserve_close(keyserve *driver, uint32_t index) {
     keyserve_wipe(&driver->slots[index], sizeof driver->slots[index]);
 }
 
-static bool keyserve_open_slot(keyserve *driver, uint32_t handle) {
+bool keyserve_open_slot(keyserve *driver, uint32_t handle) {
     keyserve_slot *slot;
     if (handle >= KEYSERVE_CONNECTIONS || driver->slots[handle].phase != KEYSERVE_FREE) {
         plis_drop_conn(driver->config.listener, handle);
@@ -93,7 +93,7 @@ void keyserve_service(keyserve *driver, uint32_t index) {
         keyserve_close(driver, index);
         return;
     }
-    if (slot->phase == KEYSERVE_HEAD) keyserve_read_head(driver, index);
+    if (slot->phase == KEYSERVE_HEAD && !(driver->shut && keyserve_is_fresh(slot))) keyserve_read_head(driver, index);
     if (slot->phase == KEYSERVE_BODY) keyserve_read_body(driver, index);
     if (slot->phase == KEYSERVE_SENDING) keyserve_send(driver, index);
     if (slot->phase == KEYSERVE_DRAINING) keyserve_drain(driver, index);

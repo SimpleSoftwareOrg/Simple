@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
 
@@ -45,7 +46,8 @@ static bool read_number(costs_ask_work *work, uint32_t *quarters) {
     int64_t hundredths = 0;
     bool given = costs_ask_hundredths(work, "number", COSTS_ASK_HUNDREDTHS_MAX, &hundredths);
     if (given && hundredths % COSTS_ASK_HUNDREDTHS_PER_QUARTER == 0) {
-        *quarters = ((hundredths / COSTS_ASK_HUNDREDTHS_PER_QUARTER) & UINT32_MAX);
+        *quarters = core_at_most_u32((uint64_t)(hundredths / COSTS_ASK_HUNDREDTHS_PER_QUARTER),
+                                     COSTS_ASK_HUNDREDTHS_MAX / COSTS_ASK_HUNDREDTHS_PER_QUARTER);
         return true;
     }
     if (!args_failing(work->input->reader)) args_fail(work->input->reader, "number: required, in whole quarters.");

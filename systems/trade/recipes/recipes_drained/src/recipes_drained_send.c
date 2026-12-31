@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/trade/recipes/recipes_drained/src/recipes_drained_part.h"
 
 static const char recipes_drained_entry_category[] = "\xd0\x92\xd1\x85\xd0\xbe\xd0\xb4";
@@ -39,7 +40,8 @@ static uint16_t drain(const recipes_book *recipes, const recipes_sold_night *sol
         *flags = RECIPES_DRAINED_PARTIAL;
         return 0;
     }
-    return bounded(output->line_count, RECIPES_DRAINED_MAX) & UINT16_MAX;
+    if (recipes_sold_full(sold)) *flags = RECIPES_DRAINED_PARTIAL;
+    return core_at_most_u16(bounded(output->line_count, RECIPES_DRAINED_MAX), RECIPES_DRAINED_MAX);
 }
 
 static void write_lines(unsigned char *into, const trade_drain_output *output, uint16_t count) {

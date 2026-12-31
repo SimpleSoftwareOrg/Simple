@@ -97,6 +97,8 @@ static uint8_t site_rest_u8_from_u32(uint32_t value) {
     return out;
 }
 
+static const uint64_t SITE_REST_BACKOFF_FACTOR = 2u;
+
 uint32_t site_rest_next_warning_rest_s(const site_rest_state *state, const site_rest_site *site,
                                        int64_t time_us) {
     uint32_t base = site_rest_effective_warn_s(state);
@@ -106,7 +108,7 @@ uint32_t site_rest_next_warning_rest_s(const site_rest_state *state, const site_
         return base;
     }
     if (site->last_warning_rest_s == 0u) return base;
-    doubled = (uint64_t)site->last_warning_rest_s * 2u;
+    doubled = (uint64_t)site->last_warning_rest_s * SITE_REST_BACKOFF_FACTOR;
     if (doubled > SITE_REST_WARN_CAP_S) return SITE_REST_WARN_CAP_S;
     return site_rest_u32_from_u64(doubled);
 }

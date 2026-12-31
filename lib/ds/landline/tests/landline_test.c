@@ -14,7 +14,7 @@ static landline g_before;
 static uint64_t g_digests[LANDLINE_CHANGES + 1];
 
 static void begin(ctest_t *test, uint32_t count) {
-    CHECK(test, kit_begin(&g_line, count));
+    CHECK(test, landline_kit_begin(&g_line, count));
     for (uint32_t depth = 0; depth <= count; depth++) g_digests[depth] = landline_digest(&g_line, depth);
 }
 
@@ -71,8 +71,8 @@ static void t_a_digest_knows_the_order(ctest_t *test) {
     uint64_t one_two;
     begin(test, 2);
     one_two = landline_digest(&g_line, 2);
-    CHECK(test, kit_begin(&g_line, 0));
-    (void)kit_join(&g_line, 1);
+    CHECK(test, landline_kit_begin(&g_line, 0));
+    (void)landline_kit_join(&g_line, 1);
     (void)kit_join_repair(&g_line, 2);
     CHECK(test, landline_digest(&g_line, 2) != one_two);
 }
@@ -80,14 +80,14 @@ static void t_a_digest_knows_the_order(ctest_t *test) {
 static void t_repairs_come_first_then_the_order_of_joining(ctest_t *test) {
     begin(test, 2);
     (void)kit_join_repair(&g_line, 5);
-    (void)kit_join(&g_line, 6);
+    (void)landline_kit_join(&g_line, 6);
     (void)kit_join_repair(&g_line, 9);
     seats_are(test, (const uint32_t[]){5, 9, 1, 2, 6}, 5);
 }
 
 static void t_a_line_has_no_digest_before_main_is_known(ctest_t *test) {
     memset(&g_line, 0, sizeof g_line);
-    CHECK_EQ_U64(test, kit_join(&g_line, 1), LANDLINE_APPLIED);
+    CHECK_EQ_U64(test, landline_kit_join(&g_line, 1), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, landline_digest(&g_line, 0), 0);
     CHECK_EQ_U64(test, landline_digest(&g_line, 1), 0);
     CHECK_EQ_U64(test, kit_landing(&g_line, 0), LANDLINE_NO_SUCH_STACK);
@@ -138,13 +138,13 @@ static void t_landed_twice_moves_main_once(ctest_t *test) {
 static void refuses_both(ctest_t *test) {
     CHECK_EQ_U64(test, kit_landing(&g_line, landline_digest(&g_line, 1)), LANDLINE_APPLIED);
     memcpy(&g_before, &g_line, sizeof g_before);
-    CHECK_EQ_U64(test, kit_join(&g_line, 6), LANDLINE_LANDING_OPEN);
+    CHECK_EQ_U64(test, landline_kit_join(&g_line, 6), LANDLINE_LANDING_OPEN);
     CHECK_EQ_U64(test, kit_leave(&g_line, 4), LANDLINE_LANDING_OPEN);
     CHECK_EQ_MEM(test, &g_line, sizeof g_line, &g_before, sizeof g_before);
 }
 
 static void takes_both(ctest_t *test) {
-    CHECK_EQ_U64(test, kit_join(&g_line, 6), LANDLINE_APPLIED);
+    CHECK_EQ_U64(test, landline_kit_join(&g_line, 6), LANDLINE_APPLIED);
     CHECK_EQ_U64(test, kit_leave(&g_line, 4), LANDLINE_APPLIED);
 }
 

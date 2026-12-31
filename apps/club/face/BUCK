@@ -50,6 +50,7 @@ c_library(
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/money/bank/view_card:view_card",
         "//systems/money/money/view_costs:view_costs",
         "//systems/money/money/view_month:view_month",
         "//systems/money/money/view_money:view_money",
@@ -85,6 +86,7 @@ c_library(
         "//apps/club/face/goods:goods",
         "//apps/club/face/keycard:keycard",
         "//apps/club/face/system:system",
+        "//systems/money/bank/view_card:view_card",
         "//systems/money/money/view_costs:view_costs",
         "//systems/money/money/view_month:view_month",
         "//systems/trade/mix/mix_attend:mix_attend",
@@ -129,6 +131,7 @@ c_library(
     deps = [
         ":looks",
         "//apps/club/face/keycard:keycard",
+        "//systems/money/bank/view_card:view_card",
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//systems/money/money/view_costs:view_costs",
@@ -161,7 +164,7 @@ c_library(
     name = "day_stage",
     srcs = ["tests/face_day_stage.c"],
     headers = ["tests/face_day_stage.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//systems/venue/staff/catalog:catalog", "//systems/venue/staff/view_shifts:view_shifts"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "//systems/venue/staff/catalog:catalog", "//systems/venue/staff/view_shifts:view_shifts"],
     exported_deps = [
         "//lib/base/core:core",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
@@ -218,6 +221,8 @@ c_test(name = "face_night_words_test", srcs = ["tests/face_night_words_test.c"],
 
 c_test(name = "face_bar_words_test", srcs = ["tests/face_bar_words_test.c"], deps = [":day_kit", ":say_kit"])
 
+c_test(name = "face_system_words_test", srcs = ["tests/face_system_words_test.c"], deps = [":day_kit", ":say_kit"])
+
 c_test(name = "face_day_night_test", srcs = ["tests/face_day_night_test.c"], deps = [":day_kit"])
 
 c_test(name = "face_tonight_test", srcs = ["tests/face_tonight_test.c"],
@@ -264,6 +269,7 @@ c_library(
     name = "know_stage",
     srcs = ["tests/face_know_stage.c"],
     headers = ["tests/face_know_stage.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":day_stage", "//apps/club/face/tests/invented:families"],
 )
 
@@ -310,6 +316,7 @@ c_library(
         "//systems/money/money/costs_rules:costs_rules",
         "//systems/money/money/view_money:sheet_kit",
         "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_free:mix_free",
         "//systems/trade/mix/mix_sales:kit",
         "//systems/trade/mix/mix_scheme:mix_scheme",
         "//systems/trade/mix/mix_views:bench",
@@ -317,3 +324,22 @@ c_library(
 )
 
 c_test(name = "face_money_blocks_test", srcs = ["tests/face_money_blocks_test.c"], deps = [":collect_day", ":day_kit", ":looks", ":money_stage", ":say_kit"])
+
+c_test(
+    name = "face_card_check_test",
+    srcs = ["tests/face_card_check_test.c"],
+    deps = [
+        ":collect_day",
+        ":day_kit",
+        ":looks",
+        ":money_stage",
+        ":say_kit",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+        "//lib/sim/testfit:testfit",
+        "//lib/view/screenframe:screenframe",
+        "//systems/front/system:needs",
+        "//systems/venue/people/catalog:areas",
+    ],
+)

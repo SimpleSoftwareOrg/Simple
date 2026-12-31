@@ -5,12 +5,14 @@
 #include "lib/base/core/narrow.h"
 #include "systems/demo_kiosk/desk/desk/src/desk_glue.h"
 
+static const uint32_t DESK_BITMAP_BITS = 64u;
+
 static void answer(ev_out *out, const desk_answer *event) {
-    (void)desk_emit_answer(out, event);
+    desk_emit_answer(out, event);
 }
 
 static bool marked(const uint64_t *bitmap, uint32_t request) {
-    return ((bitmap[request / 64u] >> (request % 64u)) & 1u) != 0u;
+    return ((bitmap[request / DESK_BITMAP_BITS] >> (request % DESK_BITMAP_BITS)) & 1u) != 0u;
 }
 
 static bool is_taken(const desk_book *book, uint32_t request) {
@@ -38,7 +40,7 @@ static void forward(const ev_view *view, ev_out *out, const desk_ask *event) {
     if (tail == NULL) return;
     if (label_bytes > 0) memcpy(tail, label, label_bytes);
     ev_commit(out);
-    (void)desk_emit_waiting(out, &waiting);
+    desk_emit_waiting(out, &waiting);
 }
 
 void desk_on_ask(const ev_view *view, const ev_head *head, const desk_ask *event, ev_out *out) {

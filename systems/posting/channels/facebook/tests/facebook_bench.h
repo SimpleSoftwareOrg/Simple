@@ -33,13 +33,13 @@ typedef struct bench_filled_request {
     core_str_t body;
 } bench_filled_request;
 
-__attribute__((warn_unused_result)) bool bench_open(void);
+__attribute__((warn_unused_result)) bool facebook_bench_open(void);
 void bench_set_content(const posting_content_view *item);
 void bench_send_started(const uint8_t *pub_id, int64_t from_utc);
 __attribute__((warn_unused_result)) posting_content_state *bench_content(void);
 __attribute__((warn_unused_result)) bool bench_step_go(const outcall_go *event, uint64_t *seq_out);
 __attribute__((warn_unused_result)) bool bench_step_answered(const outcall_answered *event, core_str_t body);
-__attribute__((warn_unused_result)) bool bench_start(uint64_t starts);
+__attribute__((warn_unused_result)) bool facebook_bench_start(uint64_t starts);
 __attribute__((warn_unused_result)) uint32_t bench_out_count(void);
 __attribute__((warn_unused_result)) bool bench_out_at(uint32_t index, ev_head *head, const unsigned char **payload);
 __attribute__((warn_unused_result)) bool bench_contains(const unsigned char *hay, size_t hay_len, const char *needle);

@@ -99,8 +99,8 @@ static inflate_rc inflate_block_stored_data(inflate_state *state, inflate_bits *
     for (uint32_t index = 0; index < length; index++) {
         uint32_t value = 0;
         inflate_rc status = inflate_bits_read(bits, CORE_BITS_OF_BYTE, &value);
-        if (status != INFLATE_OK) {
-            return status;
+        if (status != INFLATE_OK || value > UINT8_MAX) {
+            return status != INFLATE_OK ? status : INFLATE_BAD_BLOCK;
         }
         status = inflate_emit_byte(state, request, value & UINT8_MAX);
         if (status != INFLATE_OK) {
@@ -168,8 +168,8 @@ static inflate_rc inflate_dynamic_code_table(inflate_state *state, inflate_bits 
     for (uint32_t index = 0; index < code_count; index++) {
         uint32_t value = 0;
         inflate_rc status = inflate_bits_read(bits, DEFLATE_CODE_LENGTH_BITS, &value);
-        if (status != INFLATE_OK) {
-            return status;
+        if (status != INFLATE_OK || value > UINT8_MAX) {
+            return status != INFLATE_OK ? status : INFLATE_BAD_CODE;
         }
         lengths[CODE_LENGTH_ORDER[index]] = value & UINT8_MAX;
     }

@@ -43,10 +43,22 @@ static void put_head(rows *builder, const mix_attend_run *run) {
     rows_literal(builder, "\n");
 }
 
+static void put_hour_free_note(rows *builder, const mix_attend_run *run) {
+    uint16_t people = 0;
+    if (run->query.hour_given == 0u) return;
+    people = mix_free_people_on(run->free_book, run->query.first);
+    if (people == 0u) return;
+    rows_begin(builder, MIX_ATTEND_SHAPE_LINE);
+    rows_literal(builder, "Free entrances entered by hand (");
+    rows_unsigned(builder, MIX_ATTEND_KEY_COUNT, people);
+    rows_literal(builder, ") are not shown by the hour.\n");
+}
+
 void mix_attend_fill_night(rows *builder, const void *subject) {
     const mix_attend_run *run = subject;
     const mix_attend_totals *totals = &run->scratch->totals;
     put_head(builder, run);
+    put_hour_free_note(builder, run);
     mix_attend_put_rule(builder, run);
     mix_attend_put_scheme(builder, run);
     for (uint32_t place = 0; place < totals->price_count; place++) put_price(builder, run, &totals->prices[place]);
@@ -81,7 +93,7 @@ static bool put_nights(rows *builder, const mix_attend_run *run) {
     bool shown = false;
     for (int32_t night = run->query.first; night <= run->query.last; night++) {
         const mix_attend_sums *sums = &run->scratch->totals.nights[night - run->query.first];
-        if (sums->receipts == 0u) continue;
+        if (sums->receipts == 0u && sums->hand_free_milli == 0) continue;
         if (rows_shown(builder) > MIX_ATTEND_TEXT_STOP) {
             put_more(builder, night);
             return true;

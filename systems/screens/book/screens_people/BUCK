@@ -19,7 +19,7 @@ c_library(
     name = "bench",
     srcs = ["tests/screens_people_bench.c"],
     headers = ["tests/screens_people_bench.h"],
-    deps = ["//systems/screens/book/catalog:catalog"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/screens/book/catalog:catalog"],
     exported_deps = [
         ":screens_people",
         "//lib/rt/evtest:evtest",

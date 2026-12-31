@@ -5,6 +5,7 @@
 
 #include "lib/mod/outcall/tests/outcall_bench.h"
 #include "lib/mod/outcall/tests/outcall_codec.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { BENCH_AREA_BYTES = 32768, BENCH_JOURNAL_BYTES = 1048576, BENCH_STEP_BYTES = 32768 };
 
@@ -239,7 +240,7 @@ outcall_want outcall_bench_want_of(uint32_t call, uint16_t service, uint32_t bud
     want.operation = call % 7u + 1u;
     want.budget_ms = budget_ms;
     want.attempts_max = attempts_max;
-    for (uint32_t index = 0; index < OUTCALL_ARG_BYTES; index++) want.arg[index] = (call + index) & UINT8_MAX;
+    for (uint32_t index = 0; index < OUTCALL_ARG_BYTES; index++) want.arg[index] = testfit_low_u8(call + index);
     return want;
 }
 

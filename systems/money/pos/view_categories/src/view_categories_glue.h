@@ -29,11 +29,8 @@ typedef struct view_categories_plan {
     uint8_t reserved[7];
 } view_categories_plan;
 
-typedef void (*view_categories_line_fn)(rows *builder, const view_categories_subject *subject, uint32_t item);
-
 typedef struct view_categories_run {
     const view_categories_subject *subject;
-    view_categories_line_fn put;
     const uint32_t *ids;
     size_t from;
     size_t count;

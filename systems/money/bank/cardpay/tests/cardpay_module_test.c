@@ -23,10 +23,10 @@ static void t_the_module_handles_two_inputs_and_reads_money_bank(ctest_t *test) 
 
 static void t_match_layout_is_fixed(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(cardpay_match, viva_sales), 8);
-    CHECK_EQ_U64(test, offsetof(cardpay_match, truncated), 36);
-    CHECK_EQ_U64(test, offsetof(cardpay_match, viva_cents), 40);
-    CHECK_EQ_U64(test, offsetof(cardpay_match, viva_pair), 112);
-    CHECK_EQ_U64(test, offsetof(cardpay_match, viva), 112 + 4 * CARDPAY_NIGHT_SALES_MAX);
+    CHECK_EQ_U64(test, offsetof(cardpay_match, truncated), 40);
+    CHECK_EQ_U64(test, offsetof(cardpay_match, viva_cents), 48);
+    CHECK_EQ_U64(test, offsetof(cardpay_match, viva_pair), 120);
+    CHECK_EQ_U64(test, offsetof(cardpay_match, viva), 120 + 4 * CARDPAY_NIGHT_SALES_MAX);
     CHECK_EQ_U64(test, sizeof(cardpay_match), CARDPAY_MATCH_BYTES);
 }
 

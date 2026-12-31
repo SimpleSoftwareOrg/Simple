@@ -32,8 +32,8 @@ static uint32_t inputs_after(uint64_t offset, step_input *inputs) {
 }
 
 static void open_with_steps(ctest_t *test, const ev_application *application, uint16_t steps) {
-    kit_reset();
-    config = kit_config(application);
+    evhost_kit_reset();
+    config = evhost_kit_config(application);
     config.group_steps = steps;
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
 }
@@ -187,7 +187,7 @@ static void t_order_same_inputs_give_a_byte_identical_file(ctest_t *test) {
 }
 
 static void t_order_run_before_open_is_not_open(ctest_t *test) {
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, evhost_run(&kit_host, NULL), EVHOST_NOT_OPEN);
     CHECK_EQ_I64(test, evhost_run(NULL, NULL), EVHOST_ARG);
 }

@@ -35,7 +35,7 @@ static void key_answers(ctest_t *test, const outcall_want *want, uint8_t channel
     CHECK(test, bench_answer(&done));
 }
 
-static uint8_t key_reason(uint8_t channel) { return (uint8_t)chan_sync_waiting(bench_book(), channel).reason; }
+static uint8_t key_reason(uint8_t channel) { return (uint8_t)chan_sync_waiting(chan_sync_bench_book(), channel).reason; }
 
 static void t_locked_before_the_time_sends_nothing_and_says_why(ctest_t *test) {
     key_open(test);
@@ -50,7 +50,7 @@ static void t_locked_before_the_time_sends_nothing_and_says_why(ctest_t *test) {
     CHECK(test, bench_store_seen(CHANNELS_STORE_OPEN));
     CHECK_EQ_U64(test, key_reason(ONE), CHAN_WAIT_READY);
     key_wants(test, 0, 1);
-    CHECK(test, bench_refold());
+    CHECK(test, chan_sync_bench_refold());
 }
 
 static void t_a_locked_answer_is_no_failed_try(ctest_t *test) {
@@ -67,14 +67,14 @@ static void t_a_locked_answer_is_no_failed_try(ctest_t *test) {
     CHECK_EQ_U64(test, ended.result, CHANNELS_RESULT_QUEUE_BUSY);
     CHECK_EQ_U64(test, ended.outcall_outcome, OUTCALL_OUTCOME_KEY_LOCKED);
     CHECK_EQ_U64(test, ended.retryable, 1);
-    CHECK(test, !chan_sync_last_failure(bench_book(), ONE, &failure));
-    CHECK_EQ_U64(test, bench_book()->channels[ONE - 1].halted, 0);
+    CHECK(test, !chan_sync_last_failure(chan_sync_bench_book(), ONE, &failure));
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[ONE - 1].halted, 0);
     CHECK_EQ_U64(test, key_reason(ONE), CHAN_WAIT_KEY_LOCKED);
     CHECK(test, bench_store_seen(CHANNELS_STORE_OPEN));
     key_wants(test, 0, 1);
     CHECK(test, bench_find_output(CHANNELS_STARTED, 0, &started, sizeof started));
     CHECK_EQ_U64(test, started.attempt, 1);
-    CHECK(test, bench_refold());
+    CHECK(test, chan_sync_bench_refold());
 }
 
 static void t_one_locked_answer_holds_every_channel(ctest_t *test) {
@@ -108,9 +108,9 @@ static void t_a_lost_store_seen_costs_at_most_the_net(ctest_t *test) {
     key_wants(test, NET_S - 2, 0);
     want = key_leaves(test, 0, ONE);
     key_answers(test, &want, ONE, OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), ONE).total, 0);
-    CHECK_EQ_U64(test, bench_book()->channels[ONE - 1].key_hold, CHAN_KEY_FREE);
-    CHECK(test, bench_refold());
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), ONE).total, 0);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[ONE - 1].key_hold, CHAN_KEY_FREE);
+    CHECK(test, chan_sync_bench_refold());
 }
 
 static void key_stays_locked(ctest_t *test, uint32_t nets) {
@@ -135,10 +135,10 @@ static void t_after_an_hour_they_go_in_order_and_at_the_usual_pace(ctest_t *test
         if (post > 1) key_wants(test, GAP_S - 2, 0);
         want = key_leaves(test, 0, ONE);
         bench_make_id(expected, post);
-        CHECK_EQ_MEM(test, chan_sync_in_flight(bench_book(), ONE)->pub_id, CHANNELS_ID_BYTES, expected, CHANNELS_ID_BYTES);
+        CHECK_EQ_MEM(test, chan_sync_in_flight(chan_sync_bench_book(), ONE)->pub_id, CHANNELS_ID_BYTES, expected, CHANNELS_ID_BYTES);
         key_answers(test, &want, ONE, OUTCALL_OUTCOME_OK);
     }
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), ONE).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), ONE).total, 0);
 }
 
 static void t_after_a_day_a_late_post_asks_a_person(ctest_t *test) {
@@ -147,13 +147,13 @@ static void t_after_a_day_a_late_post_asks_a_person(ctest_t *test) {
     CHECK(test, bench_store_seen(CHANNELS_STORE_LOCKED));
     CHECK(test, bench_queue_pub(1, ONE, EDITORIAL_MODE_API));
     bench_set_time_s((int64_t)BENCH_BASE_TIME_S + 4 * LIMIT_S);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), ONE).total, 1);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), ONE).total, 1);
     CHECK(test, bench_store_seen(CHANNELS_STORE_OPEN));
     key_wants(test, 0, 0);
     CHECK(test, bench_find_output(CHANNELS_ENDED, 0, &ended, sizeof ended));
     CHECK_EQ_U64(test, ended.result, CHANNELS_RESULT_CONTENT_REFUSED);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_REFUSAL_TEXT), 1);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), ONE).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), ONE).total, 0);
 }
 
 static void t_a_missing_key_stops_the_channel_as_before(ctest_t *test) {
@@ -184,8 +184,8 @@ static void t_away_although_open_waits_longer_each_time(ctest_t *test) {
         want = key_leaves(test, 0, ONE);
     }
     key_answers(test, &want, ONE, OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_book()->channels[ONE - 1].key_misses, 0);
-    CHECK(test, bench_refold());
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[ONE - 1].key_misses, 0);
+    CHECK(test, chan_sync_bench_refold());
 }
 
 static void t_a_restart_keeps_the_wait(ctest_t *test) {
@@ -194,7 +194,7 @@ static void t_a_restart_keeps_the_wait(ctest_t *test) {
     CHECK(test, bench_queue_pub(1, ONE, EDITORIAL_MODE_API));
     key_wants(test, 0, 0);
     CHECK(test, chan_sync_bench_start(2));
-    CHECK(test, bench_refold());
+    CHECK(test, chan_sync_bench_refold());
     key_wants(test, 0, 0);
     CHECK_EQ_U64(test, key_reason(ONE), CHAN_WAIT_KEY_LOCKED);
     CHECK(test, bench_store_seen(CHANNELS_STORE_OPEN));
@@ -212,7 +212,7 @@ static void t_an_unknown_end_is_never_a_wait_for_the_key(ctest_t *test) {
     CHECK_EQ_U64(test, ended.result, CHANNELS_RESULT_UNKNOWN);
     CHECK(test, bench_store_seen(CHANNELS_STORE_OPEN));
     key_wants(test, 0, 0);
-    CHECK_EQ_U64(test, chan_sync_waiting(bench_book(), ONE).total, 0);
+    CHECK_EQ_U64(test, chan_sync_waiting(chan_sync_bench_book(), ONE).total, 0);
 }
 
 static void t_a_token_that_needs_the_locked_key_is_asked_again(ctest_t *test) {
@@ -225,13 +225,13 @@ static void t_a_token_that_needs_the_locked_key_is_asked_again(ctest_t *test) {
     CHECK_EQ_U64(test, want.operation, CHANNELS_OP_TOKEN_REFRESH);
     key_answers(test, &want, PLACE, OUTCALL_OUTCOME_KEY_LOCKED);
     CHECK_EQ_U64(test, bench_count_kind(CHANNELS_ALERT), 0);
-    CHECK_EQ_U64(test, bench_book()->channels[PLACE - 1].halted, 0);
-    CHECK_EQ_U64(test, bench_book()->channels[PLACE - 1].refresh_used, 0);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[PLACE - 1].halted, 0);
+    CHECK_EQ_U64(test, chan_sync_bench_book()->channels[PLACE - 1].refresh_used, 0);
     key_wants(test, 0, 0);
     CHECK(test, bench_store_seen(CHANNELS_STORE_OPEN));
     want = key_leaves(test, 0, PLACE);
     CHECK_EQ_U64(test, want.operation, CHANNELS_OP_TOKEN_REFRESH);
-    CHECK(test, bench_refold());
+    CHECK(test, chan_sync_bench_refold());
 }
 
 static void t_a_look_that_needs_the_locked_key_uses_up_no_look(ctest_t *test) {
@@ -251,7 +251,7 @@ static void t_a_look_that_needs_the_locked_key_uses_up_no_look(ctest_t *test) {
     CHECK(test, bench_store_seen(CHANNELS_STORE_OPEN));
     want = key_leaves(test, 0, OTHER);
     CHECK_EQ_U64(test, want.operation, CHANNELS_OP_CHECK);
-    CHECK(test, bench_refold());
+    CHECK(test, chan_sync_bench_refold());
 }
 
 CTEST_SUITE("chan_sync_key",

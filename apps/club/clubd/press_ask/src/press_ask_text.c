@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jutf8/jutf8.h"
 #include "lib/fmt/jw/jw.h"
 
@@ -15,8 +16,11 @@ typedef struct press_ask_cleaner {
     uint8_t reserved[7];
 } press_ask_cleaner;
 
+static const unsigned char PRESS_ASK_PLAIN_FIRST = 0x20u;
+static const unsigned char PRESS_ASK_PLAIN_DELETE = 0x7fu;
+
 static void press_ask_put_byte(unsigned char byte, press_ask_cleaner *cleaner) {
-    bool plain = byte >= 0x20u && byte != 0x7fu;
+    bool plain = byte >= PRESS_ASK_PLAIN_FIRST && byte != PRESS_ASK_PLAIN_DELETE;
     unsigned char out = plain || (cleaner->keep_lines && byte == '\n') ? byte : (unsigned char)' ';
     memcpy(cleaner->dest + cleaner->used, &out, 1u);
     cleaner->used += 1u;
@@ -68,12 +72,16 @@ void press_ask_add_words(press_ask_out *out, const char *words) {
     press_ask_add(out, core_str_from_cstr(words));
 }
 
+static const size_t PRESS_ASK_HEX_WIDTH = 2u;
+static const uint32_t PRESS_ASK_NIBBLE_SHIFT = 4u;
+static const uint32_t PRESS_ASK_NIBBLE_MASK = 0x0Fu;
+
 void press_ask_add_mark(press_ask_out *out, const uint8_t mark[PRESS_ASK_MARK_BYTES]) {
     static const char digits[] = "0123456789ABCDEF";
     char signs[PRESS_ASK_MARK_BYTES * 2];
     for (size_t index = 0; index < PRESS_ASK_MARK_BYTES; index++) {
-        signs[index * 2u] = digits[mark[index] >> 4u];
-        signs[index * 2u + 1u] = digits[mark[index] & 0x0Fu];
+        signs[index * PRESS_ASK_HEX_WIDTH] = digits[mark[index] >> PRESS_ASK_NIBBLE_SHIFT];
+        signs[index * PRESS_ASK_HEX_WIDTH + 1u] = digits[mark[index] & PRESS_ASK_NIBBLE_MASK];
     }
     press_ask_add_words(out, " (mark ");
     press_ask_add(out, (core_str_t){.ptr = signs, .len = sizeof signs});
@@ -164,7 +172,7 @@ const char *press_ask_write_ask(press_ask_ready *ready, const press_ask_card *ca
     if (out.changed) return press_ask_unseen;
     if (out.lost) return press_ask_too_long;
     if (!json_w_done(&writer) || core_buf_len(&buffer) > UINT32_MAX) return press_ask_too_long;
-    ready->len = core_buf_len(&buffer) & UINT32_MAX;
+    ready->len = core_at_most_u32(core_buf_len(&buffer), sizeof ready->bytes);
     return NULL;
 }
 

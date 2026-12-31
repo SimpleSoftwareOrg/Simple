@@ -23,6 +23,7 @@ c_library(
         "src/root_run.c",
         "src/root_start.c",
         "src/root_transport.c",
+        "src/root_world.c",
     ],
     headers = [
         "src/root_internal.h",
@@ -80,6 +81,7 @@ c_library(
     ],
     headers = ["tests/fixture.h", "tests/fixture_rows.h", "tests/root_call.h"],
     deps = [
+        "//lib/fmt/cred:cred",
         "//lib/fmt/credfile:credfile",
         "//lib/fmt/httproute:httproute",
         "//lib/mod/clock/catalog:catalog",
@@ -97,6 +99,7 @@ c_library(
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
     ],
+    visibility = ["//lib/drv/rootswap/..."],
 )
 
 c_library(

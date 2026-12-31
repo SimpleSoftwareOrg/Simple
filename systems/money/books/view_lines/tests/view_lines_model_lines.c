@@ -132,7 +132,7 @@ static totals sums(size_t count) {
     return sum;
 }
 
-static void head(const totals *sum) {
+static void head_window_text(void) {
     view_lines_model_put(bank() ? "Bank lines " : "Cash entries ");
     if (query->month_day != 0) {
         view_lines_model_month(query->month_day);
@@ -145,6 +145,10 @@ static void head(const totals *sum) {
         view_lines_model_put(" of ");
         model_account_label(current->book, query->account);
     }
+}
+
+static void head(const totals *sum) {
+    head_window_text();
     view_lines_model_put(": ");
     view_lines_model_count(sum->count, bank() ? "line" : "entry", bank() ? "lines" : "entries");
     view_lines_model_put(", in ");
@@ -257,6 +261,12 @@ static void aggregate(const books_bankbook_line_set *line) {
     view_lines_model_date(line->value_day);
 }
 
+static void bank_line_parts(uint32_t number) {
+    put_text_part(bankbook_text(current->book, number, BOOKS_TEXT_NAME));
+    put_text_part(bankbook_text(current->book, number, BOOKS_TEXT_REFERENCE));
+    put_text_part(bankbook_text(current->book, number, BOOKS_TEXT_PARTY_ACCOUNT));
+}
+
 static void bank_line(uint32_t number) {
     const books_bankbook_line_set *line = line_of(number);
     core_str_t kind = bankbook_kind_name(line->kind);
@@ -270,9 +280,7 @@ static void bank_line(uint32_t number) {
     model_money(line->amount_cents, model_currency(current->book, line->account));
     view_lines_model_put(" | ");
     view_lines_model_put_bytes(kind.ptr, kind.len);
-    put_text_part(bankbook_text(current->book, number, BOOKS_TEXT_NAME));
-    put_text_part(bankbook_text(current->book, number, BOOKS_TEXT_REFERENCE));
-    put_text_part(bankbook_text(current->book, number, BOOKS_TEXT_PARTY_ACCOUNT));
+    bank_line_parts(number);
     view_lines_model_put(" | ");
     if (line->void_reason == 0u) state_text(number);
     else void_word(line->void_reason);
@@ -335,10 +343,12 @@ static void tail_lines(const totals *sum, const paging *page) {
 }
 
 void view_lines_model_lines(const model_state *state, const books_answered *answered) {
+    static model_state saved_state;
     paging page = {0, 0, false};
     totals sum;
     size_t count;
-    current = state;
+    saved_state = *state;
+    current = &saved_state;
     query = answered;
     count = collect();
     sum = sums(count);

@@ -64,5 +64,6 @@ const recon_matches *view_lines_read_matches(const ev_view *view) {
 }
 
 const money_ledger_shared_ledger *view_lines_read_ledger(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(money_ledger_shared_ledger));
+    enum { row = 2 };
+    return ev_view_state(view, row, sizeof(money_ledger_shared_ledger));
 }

@@ -122,8 +122,8 @@ static void t_every_currency_code_is_the_old_tables_code(ctest_t *test) {
     for (uint32_t currency = 0; currency < CURRENCIES; currency++) {
         kit_input input = {.currency = (uint16_t)currency};
         core_str_t code = words_currency_code((uint16_t)currency);
-        old_view_match_put_code(kit_begin(), (uint16_t)currency);
-        differing += strcmp(kit_end(), code.len > 0 ? code.ptr : "") == 0 || code.len == 0 ? 0u : 1u;
+        old_view_match_put_code(words_kit_begin(), (uint16_t)currency);
+        differing += strcmp(words_kit_end(), code.len > 0 ? code.ptr : "") == 0 || code.len == 0 ? 0u : 1u;
         differing += words_kit_same(old_view_lines_put_sum, new_sum, &input) ? 0u : 1u;
     }
     CHECK_EQ_U64(test, differing, 0);

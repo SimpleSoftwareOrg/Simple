@@ -20,13 +20,7 @@ The caller lays ready: `toolchain/llvm`, `toolchain/sysroot`, `out/given/mbedtls
 
 `out/given/mbedtls` must be compiled with the flags of `rules/third_party.bzl` of the same gate (since 28975513 also `-ffunction-sections -fdata-sections`). Nothing checks this yet (#1993).
 
-Flags stand in `src/rulesteps_flags.c`, in the order of the line. They come from gate 28975513: `rules/c.bzl` (`_SEALED`, `_COMPILE_BY_MODE`, `_LINK_BY_MODE`), `toolchains/tools.bzl`, `rules/third_party.bzl`. **No test notices by itself that the pin has moved**: the tests compare with a copy of the flags of `rules/c.bzl`, `tests/rulesteps_gate.c`. When the pin moves:
-
-1. `python3 -I -B lib/ds/rulesteps/tests/rulesteps_gate.py gate --check` prints the lines of the copy that differ and ends with 1 when there are any.
-2. The same call without `--check` writes the copy anew and prints the number of flags. Put this number into `tests/rulesteps_gate.h` by hand.
-3. `every_flag_of_the_gate_is_there` is red until `src/rulesteps_flags.c` has the same flags in the same order. It does not name the flag; step 1 does.
-
-Compare the flags from the other two files by hand: the script does not read them.
+Flags stand in `src/rulesteps_flags.c`, in the order of the line. They come from gate 28975513: `rules/c.bzl` (`_SEALED`, `_COMPILE_BY_MODE`, `_LINK_BY_MODE`), `toolchains/tools.bzl`, `rules/third_party.bzl`. **No test notices by itself that the pin has moved**: the tests compare with a copy of the flags of `rules/c.bzl`, `tests/rulesteps_gate.c`, now kept by hand (`tests/rulesteps_gate.py`: removed on 31 December 2026, last in 63113b7d2).
 
 Other than the build tool: no argument files; three header folders for all; no `-ffile-prefix-map`; own names below `out/`; one step instead of three; the report of a red fuzz run keeps its addresses.
 

@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/sim/landsim/src/landsim_internal.h"
 
 enum { FAILURES_IN_A_ROW = 2, LEAST_PAUSE_S = 60, MOST_PAUSE_S = 3600, ENOUGH_WITNESSES = 2, PAUSE_GROWTH = 2, MAJORITY_PARTS = 2 };
@@ -34,8 +35,11 @@ void landsim_note_try(landsim_state *state, const landline_fact *fact) {
 }
 
 uint32_t landsim_tried(const landsim_state *state, uint64_t digest) {
+    uint32_t out = 0;
     for (uint32_t index = 0; index < LANDLINE_BUILDS; index++) {
-        if (state->tries[index].digest == digest) return state->tries[index].machines & UINT32_MAX;
+        if (state->tries[index].digest == digest) {
+            return core_narrow_u32(state->tries[index].machines, &out) ? out : UINT32_MAX;
+        }
     }
     return 0;
 }

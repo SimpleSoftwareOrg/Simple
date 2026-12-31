@@ -95,6 +95,7 @@ c_library(
     deps = [
         ":kit",
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_pictures:kit",

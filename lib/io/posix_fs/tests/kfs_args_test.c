@@ -54,7 +54,8 @@ static void t_open_rejects_a_table_with_a_null_entry(ctest_t *t) {
     posix_fs_close(&fs);
     CHECK_EQ_U64(t, entries, 18);
     for (size_t i = 0; i < entries; i++) {
-        posix_fs_sys_t bad = *kf_sys();
+        static posix_fs_sys_t bad;
+        bad = *kf_sys();
         unsigned char raw[sizeof bad];
         memcpy(raw, &bad, sizeof raw);
         memset(raw + i * sizeof(void *), 0, sizeof(void *));

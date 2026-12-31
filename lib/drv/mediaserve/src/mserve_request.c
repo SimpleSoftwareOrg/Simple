@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 
 #include "lib/drv/mediaserve/src/mserve_internal.h"
 
@@ -29,7 +28,7 @@ static void admitted(mserve *driver, uint32_t index) {
     core_str_t email = {.ptr = slot->request.email, .len = slot->request.email_len};
     bool known = mbook_email_set(&slot->email, email);
     bool sound = mserve_body_early(slot);
-    memset(slot->head, 0, sizeof slot->head);
+    mserve_wipe(slot->head, sizeof slot->head);
     slot->head_len = 0;
     if (!known || !sound) {
         mserve_refuse(driver, index, known ? MEDIA_STATUS_BAD_REQUEST : MEDIA_STATUS_FORBIDDEN);

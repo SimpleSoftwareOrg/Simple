@@ -31,6 +31,7 @@ c_library(
         "tests/cases_file_kit_sound.c",
     ],
     headers = ["tests/cases_file_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":cases_file"],
     visibility = ["//systems/house/..."],
 )

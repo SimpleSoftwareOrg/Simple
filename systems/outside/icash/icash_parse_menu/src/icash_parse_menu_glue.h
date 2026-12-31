@@ -16,12 +16,12 @@ __attribute__((warn_unused_result)) const icash_parse_menu_menu *icash_parse_men
 __attribute__((warn_unused_result)) const icash_seen_rows *icash_parse_menu_read_seen(const ev_view *view);
 __attribute__((warn_unused_result)) const outside_money_money *icash_parse_menu_read_money(const ev_view *view);
 
-__attribute__((warn_unused_result)) bool icash_parse_menu_emit_put_group(ev_out *out, const pos_group *event);
-__attribute__((warn_unused_result)) bool icash_parse_menu_emit_put_item(ev_out *out, const pos_put_item *event);
-__attribute__((warn_unused_result)) bool icash_parse_menu_emit_put_item_name(ev_out *out, const pos_put_name *event);
+__attribute__((warn_unused_result)) bool icash_parse_menu_emit_group(ev_out *out, const pos_group *event);
+__attribute__((warn_unused_result)) bool icash_parse_menu_emit_item(ev_out *out, const pos_put_item *event);
+__attribute__((warn_unused_result)) bool icash_parse_menu_emit_item_name(ev_out *out, const pos_put_name *event);
 __attribute__((warn_unused_result)) bool icash_parse_menu_emit_pull_complete(ev_out *out, const pos_pull_complete *event);
-__attribute__((warn_unused_result)) bool icash_parse_menu_emit_put_category_name(ev_out *out, const pos_group *event);
-__attribute__((warn_unused_result)) bool icash_parse_menu_emit_put_category(ev_out *out, const pos_put_category *event);
+__attribute__((warn_unused_result)) bool icash_parse_menu_emit_category_name(ev_out *out, const pos_group *event);
+__attribute__((warn_unused_result)) bool icash_parse_menu_emit_category(ev_out *out, const pos_put_category *event);
 __attribute__((warn_unused_result)) bool icash_parse_menu_emit_categories_complete(ev_out *out, const pos_categories_complete *event);
 __attribute__((warn_unused_result)) bool icash_parse_menu_emit_parse_next(ev_out *out, const icash_parse_next *event);
 __attribute__((warn_unused_result)) bool icash_parse_menu_emit_parse_slice(ev_out *out, const icash_parse_slice *event);
@@ -38,12 +38,12 @@ void icash_parse_menu_menu_on_go(icash_parse_menu_menu *state, const ev_head *he
 void icash_parse_menu_menu_on_parse_next(icash_parse_menu_menu *state, const ev_head *head, const icash_parse_next *event);
 void icash_parse_menu_menu_on_result(icash_parse_menu_menu *state, const ev_head *head, const outcall_result *event);
 void icash_parse_menu_menu_on_pull_again(icash_parse_menu_menu *state, const ev_head *head, const icash_pull_again *event);
-void icash_parse_menu_menu_on_put_group(icash_parse_menu_menu *state, const ev_head *head, const pos_group *event);
-void icash_parse_menu_menu_on_put_item(icash_parse_menu_menu *state, const ev_head *head, const pos_put_item *event);
-void icash_parse_menu_menu_on_put_item_name(icash_parse_menu_menu *state, const ev_head *head, const pos_put_name *event);
+void icash_parse_menu_menu_on_set_group(icash_parse_menu_menu *state, const ev_head *head, const pos_group *event);
+void icash_parse_menu_menu_on_set_item(icash_parse_menu_menu *state, const ev_head *head, const pos_put_item *event);
+void icash_parse_menu_menu_on_name_item(icash_parse_menu_menu *state, const ev_head *head, const pos_put_name *event);
 void icash_parse_menu_menu_on_pull_complete(icash_parse_menu_menu *state, const ev_head *head, const pos_pull_complete *event);
-void icash_parse_menu_menu_on_put_category_name(icash_parse_menu_menu *state, const ev_head *head, const pos_group *event);
-void icash_parse_menu_menu_on_put_category(icash_parse_menu_menu *state, const ev_head *head, const pos_put_category *event);
+void icash_parse_menu_menu_on_name_category(icash_parse_menu_menu *state, const ev_head *head, const pos_group *event);
+void icash_parse_menu_menu_on_set_category(icash_parse_menu_menu *state, const ev_head *head, const pos_put_category *event);
 void icash_parse_menu_menu_on_categories_complete(icash_parse_menu_menu *state, const ev_head *head, const pos_categories_complete *event);
 void icash_parse_menu_menu_on_rt_started(icash_parse_menu_menu *state, const ev_head *head, const ev_started *event);
 void icash_parse_menu_menu_on_tick(icash_parse_menu_menu *state, const ev_head *head, const clock_tick *event);

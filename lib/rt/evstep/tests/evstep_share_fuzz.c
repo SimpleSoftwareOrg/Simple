@@ -67,7 +67,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     model = model_of(&order);
     share_input(share_kit, &order);
     share_kit->area.cap = SHARE_BOUND + EV_STEP_REFUSAL_BYTES;
-    result = kit_run(share_kit);
+    result = evstep_kit_run(share_kit);
     require(result == (model.reason == EV_REFUSED_NONE ? EVSTEP_DONE : EVSTEP_REFUSED));
     require(share_kit->result.reason == model.reason);
     if (result == EVSTEP_DONE) require(share_kit->result.records == 1u + model.count && share_kit->area.used <= SHARE_BOUND);

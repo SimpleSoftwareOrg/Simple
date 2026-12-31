@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/trade/supply/supply_keep/src/supply_keep_part.h"
 
 enum { ROW_BYTES = sizeof(supply_price_row) };
@@ -18,16 +19,27 @@ static uint32_t place_of(const supply_article *article, const supply_price *pric
     return place;
 }
 
+static void count_left(supply_article *article, int32_t day) {
+    if (article->prices_left == 0u || day < article->left_from) article->left_from = day;
+    if (article->prices_left < UINT16_MAX) article->prices_left++;
+}
+
+static int32_t leaving_day(const supply_article *article, const supply_price *price) {
+    int32_t oldest = article->prices[SUPPLY_KEEP_PRICES - 1u].effective;
+    return price->effective < oldest ? price->effective : oldest;
+}
+
 void supply_keep_add_price(supply_book *book, supply_article *article, const supply_price *price) {
     bool same = false;
     uint32_t place = place_of(article, price, &same);
     uint32_t count = kept_prices(article);
     supply_keep_count(&book->observed);
+    if (!same && count == SUPPLY_KEEP_PRICES) count_left(article, leaving_day(article, price));
     if (place >= SUPPLY_KEEP_PRICES) return;
     if (!same) {
         uint32_t moved = (count < SUPPLY_KEEP_PRICES ? count : SUPPLY_KEEP_PRICES - 1u) - place;
         memmove(&article->prices[place + 1u], &article->prices[place], (size_t)moved * sizeof article->prices[0]);
-        article->price_count = (count < SUPPLY_KEEP_PRICES ? count + 1u : count) & UINT8_MAX;
+        article->price_count = core_at_most_u8(count + 1u, SUPPLY_KEEP_PRICES);
     }
     article->prices[place] = *price;
 }
@@ -38,6 +50,11 @@ const supply_price *supply_book_price_on(const supply_article *article, int32_t 
         if (article->prices[index].effective <= day) return &article->prices[index];
     }
     return NULL;
+}
+
+bool supply_book_price_left(const supply_article *article, int32_t day) {
+    if (article == NULL || article->prices_left == 0u || day < article->left_from) return false;
+    return supply_book_price_on(article, day) == NULL;
 }
 
 static bool prices_hold(const supply_prices_set *event, ev_bytes tail) {

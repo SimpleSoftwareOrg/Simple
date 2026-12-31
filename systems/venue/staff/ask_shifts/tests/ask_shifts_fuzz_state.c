@@ -77,7 +77,7 @@ static void stored_defaults(uint64_t *state) {
     memcpy(folded, &fact, sizeof fact);
     for (uint16_t index = 0; index < fact.line_count; index++) {
         line.position = testfit_u8(pick_of(state, 8));
-        line.count = next_random(state) & UINT8_MAX;
+        line.count = testfit_u8(pick_of(state, UINT8_MAX + 1u));
         line.start_offset = offsets[pick_of(state, sizeof offsets / sizeof offsets[0])];
         line.end_offset = offsets[pick_of(state, sizeof offsets / sizeof offsets[0])];
         memcpy(folded + sizeof fact + index * sizeof line, &line, sizeof line);
@@ -93,7 +93,7 @@ static void stored_row(uint64_t *state) {
     rigor_require(bench_uuid(events[pick_of(state, sizeof events / sizeof events[0])], fact.event));
     fact.position = testfit_u8(pick_of(state, 7));
     fact.slot = slots[pick_of(state, sizeof slots)];
-    fact.flags = next_random(state) & UINT8_MAX;
+    fact.flags = testfit_u8(pick_of(state, UINT8_MAX + 1u));
     fact.person = persons[pick_of(state, sizeof persons / sizeof persons[0])];
     fact.start_offset = offsets[pick_of(state, sizeof offsets / sizeof offsets[0])];
     fact.end_offset = offsets[pick_of(state, sizeof offsets / sizeof offsets[0])];

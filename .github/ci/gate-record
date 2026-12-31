@@ -17,7 +17,7 @@ is used, so the same file also runs in a worker container (--remote), where it i
   --listing FILE       a --show-full-output listing, when there is no build report
   --log FILE           Buck2's event log (*_events.pb.zst); needs --buck2 FILE. Without --log it is looked for by the report's trace id
   --actions FILE       action-end events that `buck2 log show` printed already
-  --verdicts FILE      TARGET<TAB>SEED<TAB>VERDICT lines of Simple's fuzz.sh, its reports in FILE's OUT.d
+  --verdicts FILE      TARGET<TAB>SEED<TAB>VERDICT[<TAB>KIND<TAB>TRIES] lines of Simple's fuzz.sh, its reports in FILE's OUT.d
   --findings FILE      findings.jsonl of the gate's debt.sh; may be repeated
   --debt-text FILE     printed findings of debt.sh, debtcheck.sh or gatecheck.sh; may be repeated
   --each DIR           N.out and N.code files of several checks, and --each-commands FILE with one command a line
@@ -606,10 +606,20 @@ def gather(options, folder, first_done):
 def ci_verdicts(path):
     kept = re.sub(r"\.verdicts$", "", path) + ".d"
     for line in lines_of(path):
-        target, seed, word = (line.rstrip("\n").split("\t") + ["", ""])[:3]
-        row = {"target": target, "mode": "linux_fuzz", "seed": seed, "verdict": clean(word, 200)}
-        if word != "pass":
-            row["report"] = clean(head_of(os.path.join(kept, re.sub(r"[^A-Za-z0-9_]", "_", target) + "-seed-" + seed, "report.txt")))
+        parts = line.rstrip("\n").split("\t")
+        target, seed, word = (parts + ["", "", ""])[:3]
+        kind = parts[3] if len(parts) > 3 and parts[3] else "ordinary"
+        tries = parts[4] if len(parts) > 4 else ""
+        row = {"target": target, "mode": "linux_fuzz", "seed": seed, "kind": kind, "verdict": clean(word, 200)}
+        if tries:
+            row["tries"] = tries
+        pass_before = re.match(r"^passed before \(run ([1-9][0-9]*)\)$", word)
+        if pass_before:
+            row["passed_before"] = int(pass_before.group(1))
+        elif word != "pass":
+            encoded = "".join(chr(byte) if (48 <= byte <= 57 or 65 <= byte <= 90 or 97 <= byte <= 122) else f"_{byte:02x}" for byte in target.encode("utf-8"))
+            folder = encoded + ("-long" if kind == "long" else "") + "-seed-" + seed
+            row["report"] = clean(head_of(os.path.join(kept, folder, "report.txt")))
         yield "verdicts", row
 
 

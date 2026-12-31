@@ -77,6 +77,8 @@ static bool disk_book_free_valid(const run_disk_free *event, uint32_t len) {
     return event->root <= RUN_DISK_ROOT_MAX && event->state <= RUN_DISK_STATE_GONE && event->level <= RUN_DISK_BELOW;
 }
 
+static const uint64_t DISK_BOOK_MARK_WINDOW_FACTOR = 2u;
+
 static void disk_book_set_marks(disk_book_root *root, uint64_t last_free, int64_t time_us) {
     uint64_t age = disk_book_age_us(time_us, root->next_us);
     if (root->mark_us == 0) {
@@ -84,7 +86,7 @@ static void disk_book_set_marks(disk_book_root *root, uint64_t last_free, int64_
         root->mark_us = time_us;
     } else if (age < DISK_BOOK_MARK_STEP_US) {
         return;
-    } else if (age < 2u * DISK_BOOK_MARK_STEP_US) {
+    } else if (age < DISK_BOOK_MARK_WINDOW_FACTOR * DISK_BOOK_MARK_STEP_US) {
         root->mark_free = root->next_free;
         root->mark_us = root->next_us;
     } else {

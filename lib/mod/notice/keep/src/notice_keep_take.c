@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/notice/keep/src/keep_glue.h"
 #include "lib/mod/notice/keep/src/notice_keep_inner.h"
 
@@ -10,6 +11,7 @@ typedef struct entry_wish {
     uint8_t level;
     uint8_t first;
     bool again;
+    bool kept;
 } entry_wish;
 
 static const char full_title[] = "The list of notices is full";
@@ -53,8 +55,7 @@ static void change(notice_keep_job *job, uint32_t place, const entry_wish *wish)
     const notice_row *row = &job->book->rows[place];
     notice_kept kept = {.number = row->kept.number, .since_s = row->kept.since_s, .level = wish->level,
                         .step = row->how == 0 ? row->kept.step : wish->first, .raise = *wish->raise};
-    kept.change = (row->kept.change + 1u) & UINT16_MAX;
-    say_kept(job, &kept, wish->tail);
+    if (core_narrow_u16(row->kept.change + 1u, &kept.change)) say_kept(job, &kept, wish->tail);
 }
 
 static bool place_ready(notice_keep_job *job) {
@@ -104,7 +105,7 @@ static bool keep_known(notice_keep_job *job, uint32_t place, const entry_wish *w
     return number_left && open_new(job, wish, job->now_s);
 }
 
-static bool keep_entry(notice_keep_job *job, const entry_wish *wish) {
+static bool has_kept(notice_keep_job *job, const entry_wish *wish) {
     uint32_t place = notice_book_by_cause(job->book, wish->raise->kind, wish->raise->subject);
     bool is_open = place != NOTICE_BOOK_NONE && job->book->rows[place].how == 0;
     if (is_open && same_content(job, place, wish)) return true;
@@ -112,6 +113,10 @@ static bool keep_entry(notice_keep_job *job, const entry_wish *wish) {
     if (!has_room(job, place, wish)) return false;
     if (place != NOTICE_BOOK_NONE) return keep_known(job, place, wish);
     return job->book->last_number < UINT32_MAX && open_new(job, wish, job->now_s);
+}
+
+static void keep_entry(notice_keep_job *job, entry_wish *wish) {
+    wish->kept = has_kept(job, wish);
 }
 
 static void report_full(notice_keep_job *job) {
@@ -126,7 +131,7 @@ static void report_full(notice_keep_job *job) {
     memcpy(text + sizeof full_title - 1, full_words, sizeof full_words - 1);
     wish.level = noticerule_level(rule, 0, 0) & UINT8_MAX;
     wish.first = rule->first & UINT8_MAX;
-    (void)keep_entry(job, &wish);
+    keep_entry(job, &wish);
 }
 
 static bool needs_answer(const noticerule_row *rule, const notice_raise *raise) {
@@ -148,7 +153,8 @@ static void take_raise(notice_keep_job *job, const notice_keep_ask *ask) {
     wish.level = noticerule_level(rule, raise->facts, raise->choices) & UINT8_MAX;
     wish.first = rule->first & UINT8_MAX;
     if (wish.level == NOTICE_NOW || needs_answer(rule, raise)) wish.held_most = NOTICE_KEEP_URGENT_MOST;
-    if (keep_entry(job, &wish)) return;
+    keep_entry(job, &wish);
+    if (wish.kept) return;
     notice_keep_refuse(job, raise, NOTICE_REASON_FULL);
     report_full(job);
 }

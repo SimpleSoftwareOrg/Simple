@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/mod/keyring/tests/keyring_bench.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { AREA_BYTES = 262144, JOURNAL_BYTES = 8388608, STEP_BYTES = 65536, RECORD_BYTES = 4096, ACT_MINUTES = 600 };
 
@@ -114,7 +115,7 @@ bool keyring_bench_start(uint64_t starts) {
 }
 
 bool keyring_bench_tick(void) {
-    clock_tick event = {.at_s = now_us < 0 ? 0u : now_us / KEYRING_BENCH_SECOND & UINT32_MAX};
+    clock_tick event = {.at_s = now_us < 0 ? 0u : testfit_low_u32(now_us / KEYRING_BENCH_SECOND)};
     return keyring_bench_step(KEYRING_BENCH_TICK, &event, sizeof event);
 }
 

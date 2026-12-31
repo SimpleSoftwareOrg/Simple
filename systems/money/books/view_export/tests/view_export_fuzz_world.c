@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "rt/require.h"
 #include "systems/money/books/view_export/tests/view_export_bench.h"
 #include "systems/money/books/view_export/tests/view_export_fuzz_seed.h"
 
@@ -108,6 +109,14 @@ static void seed_report(fuzz_cursor *source, uint8_t device) {
     export_report(&report);
 }
 
+static void seed_receipt(fuzz_cursor *source) {
+    const char *night = fuzz_night(source);
+    uint8_t reg = testfit_u8(1u + fuzz_pick(source, 3));
+    int32_t cash = testfit_signed_i32(fuzz_modest(source) % 90000);
+    int32_t card = testfit_signed_i32(fuzz_modest(source) % 90000);
+    rigor_require(export_receipt(night, reg, cash, card) == (cash >= 0 && card >= 0));
+}
+
 void fuzz_seed_fiscal(fuzz_cursor *source) {
     static const char *const device_labels[] = {NULL, "", "bar-1", "door;1"};
     static const char *const froms[] = {"2025-06-01", "2026-11-20", "2026-12-05", "2025-06-01"};
@@ -123,10 +132,7 @@ void fuzz_seed_fiscal(fuzz_cursor *source) {
         for (uint32_t index = 0; index < reports; index++) seed_report(source, device);
     }
     total = fuzz_pick(source, 4);
-    for (uint32_t place = 0; place < total; place++) {
-        (void)export_receipt(fuzz_night(source), testfit_u8(1u + fuzz_pick(source, 3)), fuzz_modest(source) % 90000,
-                             fuzz_modest(source) % 90000);
-    }
+    for (uint32_t place = 0; place < total; place++) seed_receipt(source);
 }
 
 static void seed_waivers(fuzz_cursor *source) {

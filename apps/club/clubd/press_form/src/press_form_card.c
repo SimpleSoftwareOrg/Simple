@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
+#include "lib/base/core/narrow.h"
 
 static bool card_start(json_writer_t *writer, core_buf_t *buffer, press_ask_ready *ready, const char *outcome) {
     ready->len = 0;
@@ -14,7 +15,7 @@ static bool card_start(json_writer_t *writer, core_buf_t *buffer, press_ask_read
 static bool card_end(json_writer_t *writer, const core_buf_t *buffer, press_ask_ready *ready) {
     json_w_end_object(writer);
     if (!json_w_done(writer) || core_buf_len(buffer) > UINT32_MAX) return false;
-    ready->len = core_buf_len(buffer) & UINT32_MAX;
+    ready->len = core_at_most_u32(core_buf_len(buffer), sizeof ready->bytes);
     return true;
 }
 
@@ -105,10 +106,10 @@ static void card_title(json_writer_t *writer, const char *verb) {
     card_member(writer, "title", core_buf_str(&title));
 }
 
-static void card_lines(json_writer_t *writer, const press_form_looking *looking) {
+static void card_lines(json_writer_t *writer, const press_form_looking *looking, bool of_a_try) {
     json_w_key(writer, core_str_from_cstr("lines"));
     json_w_begin_array(writer);
-    card_given(writer, looking);
+    if (!of_a_try) card_given(writer, looking);
     json_w_end_array(writer);
 }
 
@@ -127,7 +128,7 @@ bool press_form_card(const press_form_looking *looking, const front_press_name *
     if (deed == NULL || deed->verb == NULL || !card_start(&writer, &buffer, ready, "ask")) return false;
     card_member(&writer, "number", (core_str_t){.ptr = hex, .len = PRESS_ASK_HEX_BYTES});
     card_title(&writer, deed->verb);
-    card_lines(&writer, looking);
+    card_lines(&writer, looking, name->family == FRONT_PRESS_SCREENS);
     card_more(&writer, core_buf_str(&looking->room->words), deed->warning);
     card_member(&writer, "yes", core_str_from_cstr(deed->verb));
     card_member(&writer, "no", core_str_from_cstr("Not now"));

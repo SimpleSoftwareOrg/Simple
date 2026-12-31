@@ -91,8 +91,19 @@ static landorder_fault landorder_put_line(landorder_walk *walk, const landorder_
     return fault;
 }
 
+static landorder_fault landorder_put_lines(landorder_walk *walk) {
+    const landorder_field *field;
+    size_t offset;
+    landorder_fault fault = LANDORDER_FINE;
+    landorder_walk_start(walk);
+    while (fault == LANDORDER_FINE && landorder_walk_next(walk, &field, &offset)) {
+        fault = landorder_put_line(walk, field, offset);
+    }
+    return fault;
+}
+
 landorder_fault landorder_write(core_buf_t *into, const landorder *order) {
-    landorder_walk walk = {.shape = landorder_shape_of(order->form), .line = landorder_put_line, .into = into};
+    landorder_walk walk = {.shape = landorder_shape_of(order->form), .into = into};
     size_t start = core_buf_len(into);
     landorder_fault fault;
     if (walk.shape == NULL) {
@@ -100,7 +111,7 @@ landorder_fault landorder_write(core_buf_t *into, const landorder *order) {
     }
     walk.record = (const char *)order + walk.shape->offset;
     core_buf_put_str(into, core_str_from_cstr(walk.shape->head));
-    fault = landorder_walk_lines(&walk);
+    fault = landorder_put_lines(&walk);
     core_buf_put_str(into, core_str_from_cstr("end\n"));
     if (fault == LANDORDER_FINE && (core_buf_overflow(into) || core_buf_len(into) - start > LANDORDER_BYTES)) {
         fault = LANDORDER_TOO_LONG;

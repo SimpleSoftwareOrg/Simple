@@ -76,7 +76,7 @@ void money_sales_shared_sales_on_receipt_set(money_sales_shared_sales *state, co
     apply_receipt(state, &receipt);
 }
 
-void money_sales_shared_sales_on_night_totals_set(money_sales_shared_sales *state, const ev_head *head,
+void money_sales_shared_sales_on_set_totals(money_sales_shared_sales *state, const ev_head *head,
                                                   const money_sales_night_totals *event) {
     money_sales_shared_night *night = money_sales_shared_totals_valid(event) ? night_or_new(state, event->night) : NULL;
     (void)head;
@@ -89,7 +89,7 @@ void money_sales_shared_sales_on_night_totals_set(money_sales_shared_sales *stat
     night->door_cents = event->door_cents;
 }
 
-void money_sales_shared_sales_on_night_totals_dropped(money_sales_shared_sales *state, const ev_head *head,
+void money_sales_shared_sales_on_drop_totals(money_sales_shared_sales *state, const ev_head *head,
                                                       const money_sales_night_totals *event) {
     uint32_t position = money_sales_shared_night_index(state, event->night);
     (void)head;

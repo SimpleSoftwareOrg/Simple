@@ -1,3 +1,4 @@
+#include "systems/money/pos/items/src/items_glue.h"
 #include "systems/money/pos/items/tests/items_direct.h"
 
 #include <string.h>
@@ -33,11 +34,114 @@ void items_direct_run(const direct_call *call, direct_sink *sink) {
     if (handler != NULL) handler->handle(&view, &head, call->payload, &out);
 }
 
+static void items_fold_cat_rest(items_menu *menu, const ev_head *head, const void *payload) {
+    if (head->kind == POS_CATEGORY_APPLIED) {
+        pos_category_applied event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_category_applied(menu, head, &event);
+    } else if (head->kind == POS_CATEGORY_FAILED) {
+        pos_failure event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_category_failed(menu, head, &event);
+    } else if (head->kind == POS_CATEGORY_HELD) {
+        pos_failure event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_category_held(menu, head, &event);
+    } else if (head->kind == POS_CATEGORY_DROPPED) {
+        pos_group_id event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_category_dropped(menu, head, &event);
+    }
+}
+
+static void items_fold_cat(items_menu *menu, const ev_head *head, const void *payload) {
+    if (head->kind == POS_CATEGORY_SET) {
+        pos_category_set event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_category_set(menu, head, &event);
+    } else if (head->kind == POS_CATEGORY_GONE) {
+        pos_group_id event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_category_gone(menu, head, &event);
+    } else if (head->kind == POS_CATEGORY_CHANGE_SET) {
+        pos_category_change_set event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_category_change_set(menu, head, &event);
+    } else {
+        items_fold_cat_rest(menu, head, payload);
+    }
+}
+
+static void items_fold_change_rest(items_menu *menu, const ev_head *head, const void *payload) {
+    if (head->kind == POS_CHANGE_FAILED) {
+        pos_failure event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_change_failed(menu, head, &event);
+    } else if (head->kind == POS_CHANGE_HELD) {
+        pos_failure event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_change_held(menu, head, &event);
+    } else if (head->kind == POS_REJECTED) {
+        pos_rejected event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_rejected(menu, head, &event);
+    } else {
+        items_fold_cat(menu, head, payload);
+    }
+}
+
+static void items_fold_change(items_menu *menu, const ev_head *head, const void *payload) {
+    if (head->kind == POS_CHANGE_SET) {
+        pos_change_set event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_change_set(menu, head, &event);
+    } else if (head->kind == POS_CHANGE_NAMED) {
+        pos_change_named event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_change_named(menu, head, &event);
+    } else if (head->kind == POS_CHANGE_APPLIED) {
+        pos_change_applied event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_change_applied(menu, head, &event);
+    } else {
+        items_fold_change_rest(menu, head, payload);
+    }
+}
+
+static void items_fold_group(items_menu *menu, const ev_head *head, const void *payload) {
+    if (head->kind == POS_ITEM_DROPPED) {
+        pos_key event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_item_dropped(menu, head, &event);
+    } else if (head->kind == POS_GROUP_SET) {
+        pos_group event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_group_set(menu, head, &event);
+    } else if (head->kind == POS_GROUP_DROPPED) {
+        pos_group_id event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_group_dropped(menu, head, &event);
+    } else {
+        items_fold_change(menu, head, payload);
+    }
+}
+
 void items_direct_fold(items_menu *menu, uint16_t kind, const void *payload, uint32_t bytes) {
-    const ev_selector *selector = &items_module.selectors[0];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = 1};
-    for (uint32_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) selector->folds[index].fold(menu, &head, payload);
+    if (kind == POS_ITEM_SET) {
+        pos_item_set event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_item_set(menu, &head, &event);
+    } else if (kind == POS_ITEM_NAMED) {
+        pos_item_named event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_item_named(menu, &head, &event);
+    } else if (kind == POS_ITEM_GONE) {
+        pos_key event;
+        memcpy(&event, payload, sizeof event);
+        items_menu_on_item_gone(menu, &head, &event);
+    } else {
+        items_fold_group(menu, &head, payload);
     }
 }
 

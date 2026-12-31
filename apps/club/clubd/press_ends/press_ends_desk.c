@@ -1,9 +1,10 @@
 #include "apps/club/clubd/press_ends/press_ends_desk.h"
+#include "lib/base/core/narrow.h"
 
 #include <string.h>
 
 static const clubd_press_family ends_families[] = {CLUBD_PRESS_KNOWHOW, CLUBD_PRESS_POSTING, CLUBD_PRESS_NOTIFICATIONS, CLUBD_PRESS_MONEY,
-                                                   CLUBD_PRESS_SCREENS};
+                                                   CLUBD_PRESS_SCREENS, CLUBD_PRESS_SALES};
 _Static_assert(sizeof ends_families / sizeof *ends_families == CLUBD_PRESS_COUNT, "every family of presses is asked for");
 
 static core_str_t ends_audience(const press_ends_desk *desk) {
@@ -44,11 +45,13 @@ void press_ends_begin(press_ends_desk *desk, press_ends_seat *seat, const pagese
                                   .closed = desk->host.context, .press_on = ends_any_press_on(desk)};
     const face_day_ask asker = ends_asker(desk, ask);
     press_ends_write(&out, &from, ask->was, &asker);
-    if (!core_buf_overflow(&out)) seat->bytes = core_buf_len(&out) & UINT32_MAX;
+    if (!core_buf_overflow(&out)) seat->bytes = core_at_most_u32(core_buf_len(&out), sizeof seat->text);
 }
 
 pageserve_step press_ends_finish(const press_ends_seat *seat, pageserve_step step, core_buf_t *lines) {
-    const core_str_t ends = {.ptr = seat->text, .len = seat->bytes};
-    if (step == PAGESERVE_DONE && press_ends_fit(lines, PAGESERVE_TEXT_BYTES - 1u, ends)) press_ends_splice(lines, ends);
+    core_str_t ends = {.ptr = seat->text, .len = seat->bytes};
+    if (step != PAGESERVE_DONE) return step;
+    if (!press_ends_fit(lines, PAGESERVE_TEXT_BYTES - 1u, ends)) ends = press_ends_person(ends);
+    if (press_ends_fit(lines, PAGESERVE_TEXT_BYTES - 1u, ends)) press_ends_splice(lines, ends);
     return step;
 }

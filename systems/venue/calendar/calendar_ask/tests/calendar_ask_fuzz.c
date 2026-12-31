@@ -67,7 +67,7 @@ static void fold_brand(uint64_t *state) {
                                 .name_bytes = (uint8_t)length, .url_bytes = (uint8_t)pick_of(state, 4)};
     memcpy(buffer, &fixed, sizeof fixed);
     memcpy(buffer + sizeof fixed, name, length);
-    require(ask_bench_fold(CALENDAR_BRAND_SET, buffer, (uint32_t)(sizeof fixed + length + fixed.url_bytes), true) ==
+    require(calendar_ask_bench_fold(CALENDAR_BRAND_SET, buffer, (uint32_t)(sizeof fixed + length + fixed.url_bytes), true) ==
             EVTEST_OK);
 }
 
@@ -79,7 +79,7 @@ static void fold_series(uint64_t *state) {
     series_id_of(fixed.series_id, pick_of(state, SERIES_IDS));
     memcpy(buffer, &fixed, sizeof fixed);
     memcpy(buffer + sizeof fixed, name, length);
-    require(ask_bench_fold(CALENDAR_SERIES_SET, buffer, (uint32_t)(sizeof fixed + length), true) == EVTEST_OK);
+    require(calendar_ask_bench_fold(CALENDAR_SERIES_SET, buffer, (uint32_t)(sizeof fixed + length), true) == EVTEST_OK);
 }
 
 static void fold_other(uint64_t *state) {
@@ -88,7 +88,7 @@ static void fold_other(uint64_t *state) {
     size_t count = sizeof extremes / sizeof extremes[0];
     if (pick_of(state, 2) == 0) {
         series_id_of(dropped.series_id, pick_of(state, SERIES_IDS));
-        require(ask_bench_fold(CALENDAR_SERIES_REMOVED, &dropped, sizeof dropped, true) == EVTEST_OK);
+        require(calendar_ask_bench_fold(CALENDAR_SERIES_REMOVED, &dropped, sizeof dropped, true) == EVTEST_OK);
         return;
     }
     memset(&core, 0, sizeof core);
@@ -97,7 +97,7 @@ static void fold_other(uint64_t *state) {
     core.end_utc = extremes[pick_of(state, count)];
     core.brand = (uint8_t)next_random(state);
     core.status = (uint8_t)next_random(state);
-    require(ask_bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, true) == EVTEST_OK);
+    require(calendar_ask_bench_fold(CALENDAR_EVENT_SET, &core, sizeof core, true) == EVTEST_OK);
 }
 
 static void stage_extremes(uint64_t *state) {

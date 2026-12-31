@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/relplan/src/relplan_internal.h"
 
@@ -26,8 +27,7 @@ bool relplan_whole(core_str_t text, uint64_t least, uint64_t most, uint32_t *int
     if (!core_parse_u64(text, &parsed) || parsed < least || parsed > most) {
         return false;
     }
-    *into = parsed & UINT32_MAX;
-    return true;
+    return core_narrow_u32(parsed, into);
 }
 
 static bool fraction_value(core_str_t fraction, uint32_t *into) {
@@ -41,8 +41,7 @@ static bool fraction_value(core_str_t fraction, uint32_t *into) {
     if (fraction.len == 1u) {
         parsed *= RELPLAN_TEN;
     }
-    *into = parsed & UINT32_MAX;
-    return true;
+    return core_narrow_u32(parsed, into);
 }
 
 bool relplan_hundredths(core_str_t text, uint32_t least, uint32_t most, uint32_t *into) {

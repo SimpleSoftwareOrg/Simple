@@ -1,6 +1,7 @@
 [module."//lib/drv/rootpages:rootpages"]
 callbacks = [
     "root_club_page.need_of",
+    "root_club_page.off_note",
     "root_club_page.owned",
     "root_club_page.told",
     "root_pages_needs_known:need_of",

@@ -54,7 +54,7 @@ static bool answered(money_answered_money *fixed, const char *text) {
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
     size_t length = strlen(text);
-    if (ask_money_bench_output_kind(0) != MONEY_ANSWERED_MONEY || !bench_output_payload(0, &payload, &bytes)) return false;
+    if (ask_money_bench_output_kind(0) != MONEY_ANSWERED_MONEY || !ask_money_bench_output_payload(0, &payload, &bytes)) return false;
     if (bytes != sizeof *fixed + length) return false;
     memcpy(fixed, payload, sizeof *fixed);
     return memcmp(payload + sizeof *fixed, text, length) == 0;
@@ -100,7 +100,7 @@ static void t_the_cost_tools_are_for_owners_in_person(ctest_t *test) {
     money_answered_money fixed;
     asker owner = {BENCH_OWNER, CALL_CALLER_PERSON};
     CHECK(test, venue());
-    for (uint16_t tool = MONEY_TOOL_ADD_COST_LINE; tool <= MONEY_TOOL_SET_COST; tool++) {
+    for (uint16_t tool = MONEY_TOOL_ADD_COST_LINE; tool <= MONEY_TOOL_SET_NIGHT_COSTS; tool++) {
         for (size_t index = 0; index < sizeof turned_away / sizeof turned_away[0]; index++) {
             CHECK(test, costs_refused(turned_away[index], tool));
         }
@@ -116,7 +116,7 @@ static bool open_to_staff(uint16_t tool) {
     uint32_t bytes = 0;
     const char *arguments = tool == LIST ? "{\"from_date\":\"2026-12-01\",\"to_date\":\"2026-12-12\"}" : "{\"date\":\"2026-12-12\"}";
     if (!asked(staff, tool, arguments)) return false;
-    if (ask_money_bench_output_kind(0) != MONEY_ANSWERED_MONEY || !bench_output_payload(0, &payload, &bytes)) return false;
+    if (ask_money_bench_output_kind(0) != MONEY_ANSWERED_MONEY || !ask_money_bench_output_payload(0, &payload, &bytes)) return false;
     memcpy(&fixed, payload, sizeof fixed);
     return fixed.outcome == MONEY_OUTCOME_READ;
 }

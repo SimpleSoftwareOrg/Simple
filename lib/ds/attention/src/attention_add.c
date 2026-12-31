@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/ds/attention/attention.h"
 
 static bool is_sound(const attention_sign *sign) {
@@ -13,7 +14,7 @@ static bool follows(const attention *person, const attention_sign *sign) {
 }
 
 static void put_seconds(attention *person, uint32_t day, uint64_t seconds) {
-    uint32_t more = seconds & UINT32_MAX;
+    uint32_t more = core_at_most_u32(seconds, ATTENTION_QUIET_S);
     if (person->day - day < ATTENTION_ROWS) person->rows[day % ATTENTION_ROWS].seconds += more;
 }
 

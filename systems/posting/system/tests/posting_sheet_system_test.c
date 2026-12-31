@@ -42,7 +42,7 @@ static const sheet_row SHEET_ROWS[] = {
     {.change = sheet_kit_prefix, .said = SHEET_WORDS, .is_read = 1},
     {.change = sheet_kit_button, .said = SHEET_WORDS, .is_read = 1},
     {.change = sheet_kit_slug, .said = SHEET_WORDS, .is_read = 1},
-    {.change = sheet_kit_start, .said = "Not approved: the event was moved", .is_read = 1},
+    {.change = posting_sheet_kit_start, .said = "Not approved: the event was moved", .is_read = 1},
     {.change = sheet_kit_end, .said = SHEET_WORDS, .is_read = 1},
     {.change = sheet_kit_title, .said = SHEET_WORDS, .is_read = 1},
     {.change = sheet_kit_zone, .said = SHEET_WORDS, .is_read = 1},

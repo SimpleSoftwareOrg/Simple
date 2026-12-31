@@ -22,6 +22,14 @@ const clubd_page_about *clubd_pages_about(const clubd_pages *pages, const char *
     return row == NULL ? NULL : &pages->about[row - pages->rows];
 }
 
+bool clubd_pages_menu_takes(const clubd_pages *pages, const screenfile_page *page) {
+    const clubd_page_about *stands = clubd_pages_about(pages, page->address.name);
+    uint32_t count = 0;
+    if (page->menu_place == 0 || (stands != NULL && stands->menu_place != 0)) return true;
+    for (uint32_t index = 0; index < pages->count; index++) count += pages->about[index].menu_place != 0 && !pages->about[index].closed ? 1 : 0;
+    return count < CLUBD_PAGES_MENU;
+}
+
 static const char *pages_text(clubd_pages *pages, const char *text) {
     size_t bytes = text == NULL ? 0 : strlen(text) + 1;
     char *place = text == NULL ? NULL : core_arena_alloc(&pages->texts, bytes, 1);

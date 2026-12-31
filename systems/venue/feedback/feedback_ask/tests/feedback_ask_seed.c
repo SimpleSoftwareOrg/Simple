@@ -54,7 +54,7 @@ bool ask_bench_seed_status(uint32_t request, uint8_t status, uint32_t duplicate_
 }
 
 bool ask_bench_one_request(void) {
-    return ask_bench_reset() && ask_bench_seed(ASK_BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Export sales by weekday") == 1u;
+    return feedback_ask_bench_reset() && ask_bench_seed(ASK_BENCH_MIRA, FEEDBACK_KIND_FEATURE, "Export sales by weekday") == 1u;
 }
 
 static char *ring_slot(void) {
@@ -76,7 +76,7 @@ const char *ask_bench_repeat(const char *unit, size_t times) {
     return slot;
 }
 
-const char *ask_bench_join(const char *first, const char *second) {
+const char *feedback_ask_bench_join(const char *first, const char *second) {
     char *slot = ring_slot();
     (void)snprintf(slot, ASK_BENCH_JOIN_BYTES, "%s%s", first, second);
     return slot;

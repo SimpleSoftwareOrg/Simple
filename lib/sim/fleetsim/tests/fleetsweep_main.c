@@ -4,9 +4,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
 #include "lib/sim/fleetsim/tests/fleetsweep.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { DECIMAL = 10, FIGURES_MOST = 9, MINUTE_MS = 60000, RUNS_OF_A_SEED = 2, EXIT_WRONG_CALL = 2 };
 enum { ARGUMENT_FIRST_SEED = 1, ARGUMENT_SEEDS, ARGUMENT_PLANT, ARGUMENTS };
@@ -31,12 +31,8 @@ static const fleetsweep_plant plants[FLEETSWEEP_PLANTS] = {
 static bool read_number(const char *text, uint32_t *number) {
     const size_t figures = strspn(text, "0123456789");
     if (figures == 0 || figures > FIGURES_MOST || text[figures] != '\0') return false;
-    *number = strtoul(text, NULL, DECIMAL) & UINT32_MAX;
+    *number = testfit_u32(strtoul(text, NULL, DECIMAL));
     return true;
-}
-
-static double seconds_used(void) {
-    return (double)clock() / (double)CLOCKS_PER_SEC;
 }
 
 static void run_seed(uint64_t seed, fleetsweep_plant plant, tally *sums) {
@@ -56,28 +52,26 @@ static void run_seed(uint64_t seed, fleetsweep_plant plant, tally *sums) {
     if (fleetsweep_say(text, &plan, &result) != 0) printf("%s", text);
 }
 
-static void print_sums(const tally *sums, uint32_t count, double seconds) {
+static void print_sums(const tally *sums, uint32_t count) {
     const double minutes = (double)(sums->simulated_ms / MINUTE_MS);
     for (uint32_t kind = 1; kind < FLEETSIM_FAULT_KINDS; kind++) printf("%s in %u runs\n", kinds[kind], sums->runs[kind]);
     printf("longest wait of a job that fits: %llu ms\n", (unsigned long long)sums->longest_wait_ms);
-    printf("%u seeds, each twice: %u red, %u starts, %u job_dropped, %.0f simulated minutes in %.1f s of one core\n", count, sums->red,
-           sums->begun, sums->dropped, minutes, seconds);
+    printf("%u seeds, each twice: %u red, %u starts, %u job_dropped, %.0f simulated minutes\n", count, sums->red,
+           sums->begun, sums->dropped, minutes);
 }
 
 int main(int count, char **arguments) {
     static tally sums;
     uint32_t numbers[ARGUMENTS] = {0};
     bool good = count == ARGUMENTS - 1 || count == ARGUMENTS;
-    double begin;
     for (int index = 1; good && index < count; index++) good = read_number(arguments[index], &numbers[index]);
     if (!good || numbers[ARGUMENT_SEEDS] == 0 || numbers[ARGUMENT_PLANT] >= FLEETSWEEP_PLANTS) {
         fprintf(stderr, "fleetsweep FIRST_SEED SEEDS [PLANTED_FAULT]\n");
         return EXIT_WRONG_CALL;
     }
-    begin = seconds_used();
     for (uint32_t index = 0; index < numbers[ARGUMENT_SEEDS]; index++) {
         run_seed((uint64_t)numbers[ARGUMENT_FIRST_SEED] + index, plants[numbers[ARGUMENT_PLANT]], &sums);
     }
-    print_sums(&sums, numbers[ARGUMENT_SEEDS], seconds_used() - begin);
+    print_sums(&sums, numbers[ARGUMENT_SEEDS]);
     return sums.red == 0 ? 0 : 1;
 }

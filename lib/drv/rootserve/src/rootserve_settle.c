@@ -24,9 +24,31 @@ static int32_t push_issuer(const root_crew *crew, uint16_t issuer_kind) {
     return ROOT_GOING;
 }
 
-static bool settled(const root_memory *memory) {
+static bool endpoint_path(const endpoints_rows *rows, core_str_t *path) {
+    for (uint32_t index = 0; index < rows->endpoint_count && index < ENDPOINTS_ROWS_MAX; index++) {
+        const endpoints_endpoint *endpoint = &rows->endpoints[index];
+        if (endpoint->accepted == 0 || endpoint->path_bytes == 0 || endpoint->path_bytes > ENDPOINTS_PATH_MAX) continue;
+        *path = (core_str_t){endpoint->path, endpoint->path_bytes};
+        return true;
+    }
+    return false;
+}
+
+static const endpoints_rows *rows_of(root_memory *memory) {
+    const endpoints_state *table = root_state_named(memory, memory->access.endpoints_selector, sizeof(endpoints_state));
+    return table == NULL || table->rows.endpoint_count > ENDPOINTS_ROWS_MAX ? NULL : &table->rows;
+}
+
+static bool names_a_path(root_memory *memory) {
+    const endpoints_rows *rows = rows_of(memory);
+    core_str_t path;
+    return rows != NULL && endpoint_path(rows, &path);
+}
+
+static bool settled(root_memory *memory) {
     if (memory->counter.exchanges >= ROOT_START_EXCHANGES) return true;
     if (drv_inlet_holding(&memory->issuer_inlet) || root_settings_holding(memory)) return false;
+    if (memory->shut && names_a_path(memory)) return true;
     return drvloop_wait_ms(&memory->loop) > 0;
 }
 
@@ -40,24 +62,17 @@ static int32_t run_to_idle(const root_crew *crew) {
     return ROOT_GOING;
 }
 
-static bool endpoint_path(const endpoints_rows *rows, core_str_t *path) {
-    for (uint32_t index = 0; index < rows->endpoint_count && index < ENDPOINTS_ROWS_MAX; index++) {
-        const endpoints_endpoint *endpoint = &rows->endpoints[index];
-        if (endpoint->accepted == 0 || endpoint->path_bytes == 0 || endpoint->path_bytes > ENDPOINTS_PATH_MAX) continue;
-        *path = (core_str_t){endpoint->path, endpoint->path_bytes};
-        return true;
-    }
-    return false;
-}
-
 static int32_t check_endpoints(const root_crew *crew) {
     root_memory *memory = crew->memory;
-    const endpoints_state *table = root_state_named(memory, memory->access.endpoints_selector, sizeof(endpoints_state));
+    const endpoints_rows *rows = rows_of(memory);
     core_str_t path = {NULL, 0};
-    if (table == NULL || table->rows.endpoint_count > ENDPOINTS_ROWS_MAX) {
-        return root_fail(crew, "the tool table is invalid: the endpoint table cannot be read");
+    if (memory->low_space && (rows == NULL || !endpoint_path(rows, &path))) {
+        memory->disk_failed = true;
+        root_warn(crew, "low disk space prevented settling the application");
+        return ROOT_EXIT_HOST;
     }
-    if (!endpoint_path(&table->rows, &path)) return root_fail(crew, "the tool table is invalid: no endpoint");
+    if (rows == NULL) return root_fail(crew, "the tool table is invalid: the endpoint table cannot be read");
+    if (!endpoint_path(rows, &path)) return root_fail(crew, "the tool table is invalid: no endpoint");
     memset(memory->path, 0, sizeof memory->path);
     memcpy(memory->path, path.ptr, path.len);
     return ROOT_GOING;

@@ -23,7 +23,9 @@ __attribute__((warn_unused_result)) const char *press_form_right(const press_for
 __attribute__((warn_unused_result)) bool press_form_look(const press_form_looking *looking, const front_press_name *name);
 __attribute__((warn_unused_result)) bool press_form_income_look(const press_form_looking *looking);
 __attribute__((warn_unused_result)) bool press_form_cost_look(const press_form_looking *looking);
+__attribute__((warn_unused_result)) bool press_form_free_look(const press_form_looking *looking);
 __attribute__((warn_unused_result)) bool press_form_keep_look(const press_form_looking *looking);
+__attribute__((warn_unused_result)) bool press_form_drop_look(const press_form_looking *looking);
 __attribute__((warn_unused_result)) bool press_form_look_refuse(const press_form_looking *looking, const char *words);
 void press_form_say(core_buf_t *out, const char *words);
 __attribute__((warn_unused_result)) bool press_form_say_rights(core_buf_t *words, const may_areas *areas, const screenblock_need *need);

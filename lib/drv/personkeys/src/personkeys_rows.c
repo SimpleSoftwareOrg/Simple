@@ -5,6 +5,8 @@
 
 enum { BYTE_BITS = 8 };
 
+static const size_t HALF_DIVISOR = 2u;
+
 uint32_t personkeys_number(const uint8_t *bytes, size_t width) {
     uint32_t number = 0;
     for (size_t place = 0; place < width; place++) number = (number << BYTE_BITS) | bytes[place];
@@ -34,7 +36,7 @@ size_t personkeys_place(const personkeys *store, personkeys_owner owner) {
     size_t end = store->count;
     owner_put(wanted, owner);
     while (first < end) {
-        size_t middle = first + (end - first) / 2u;
+        size_t middle = first + (end - first) / HALF_DIVISOR;
         if (memcmp(store->book.rows[middle].owner, wanted, sizeof wanted) < 0) {
             first = middle + 1u;
         } else {

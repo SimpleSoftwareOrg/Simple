@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/rows/rows.h"
 #include "systems/factory_work/run/run_tools/tests/run_tools_bench.h"
 
@@ -95,7 +96,7 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
     if (is_filled(hash, RUN_TOOLS_BENCH_FILL) && bench_blob != NULL) found = core_str_from_cstr(bench_blob);
     if (is_filled(hash, RUN_TOOLS_BENCH_WORDS)) found = bench_words;
     if (is_filled(hash, RUN_TOOLS_BENCH_REPORT) && bench_report != NULL) found = core_str_from_cstr(bench_report);
-    *bytes = found.len & UINT32_MAX;
+    *bytes = testfit_u32(found.len);
     return (const unsigned char *)found.ptr;
 }
 
@@ -167,7 +168,7 @@ evtest_rc run_tools_bench_end(uint16_t kind, uint64_t run_id) {
 
 evtest_rc run_tools_bench_call_as(uint8_t caller, uint16_t tool, uint32_t which, core_str_t args) {
     call_request call = {.ticket = {.conn = run_tools_bench_conn(which), .person = 1, .tool = tool, .caller = caller},
-                         .starts = 1, .address = {.system = 1, .slot = RUN_SCOPE}, .args_bytes = args.len & UINT32_MAX};
+                         .starts = 1, .address = {.system = 1, .slot = RUN_SCOPE}, .args_bytes = testfit_u32(args.len)};
     if (args.len > RUN_TOOLS_BENCH_ARGS_MAX) return EVTEST_ARG;
     memcpy(bench_sent, &call, sizeof call);
     if (args.len > 0u) memcpy(bench_sent + sizeof call, args.ptr, args.len);
@@ -192,7 +193,7 @@ evtest_rc run_tools_bench_brief_failed(uint64_t run_id, uint8_t reason) {
 }
 
 evtest_rc run_tools_bench_patch(uint64_t run_id, const char *rows) {
-    run_patch_ready ready = {.run_id = run_id, .bytes = 1u, .files = 1u, .rows_bytes = strlen(rows) & UINT32_MAX};
+    run_patch_ready ready = {.run_id = run_id, .bytes = 1u, .files = 1u, .rows_bytes = testfit_u32(strlen(rows))};
     if (ready.rows_bytes > RUN_PATCH_ROWS_MAX) return EVTEST_ARG;
     memcpy(bench_ready, &ready, sizeof ready);
     memcpy(bench_ready + sizeof ready, rows, ready.rows_bytes);
@@ -206,7 +207,7 @@ evtest_rc run_tools_bench_stored(uint64_t run_id, uint8_t stream, uint8_t fill) 
 }
 
 evtest_rc run_tools_bench_window(uint64_t run_id, uint8_t stream, const char *lines) {
-    run_output_window window = {.run_id = run_id, .total = 1u, .count = 1u, .text_bytes = strlen(lines) & UINT32_MAX,
+    run_output_window window = {.run_id = run_id, .total = 1u, .count = 1u, .text_bytes = testfit_u32(strlen(lines)),
                                 .stream = stream};
     if (window.text_bytes > RUN_PATCH_ROWS_MAX) return EVTEST_ARG;
     memcpy(bench_ready, &window, sizeof window);
@@ -231,8 +232,8 @@ bool run_tools_bench_project(uint32_t project, const char *name, const char *rep
     project_row *row = &bench_projects_now.rows[0];
     memset(&bench_projects_now, 0, sizeof bench_projects_now);
     bench_projects_now.count = 1;
-    row->facts = (project_set){.project = project, .state = PROJECT_OPEN, .name_bytes = strlen(name) & UINT16_MAX,
-                               .repository_bytes = strlen(repository) & UINT16_MAX};
+    row->facts = (project_set){.project = project, .state = PROJECT_OPEN, .name_bytes = testfit_u16(strlen(name)),
+                               .repository_bytes = testfit_u16(strlen(repository))};
     memcpy(row->name, name, row->facts.name_bytes);
     memcpy(row->repository, repository, row->facts.repository_bytes);
     return evtest_kit_preset(&bench_kit, "factory.projects", &bench_projects_now, sizeof bench_projects_now) == EVTEST_OK;

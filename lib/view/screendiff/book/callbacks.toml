@@ -1,0 +1,4 @@
+[module."//lib/view/screendiff/book:screendiff_book"]
+callbacks = [
+    "screendiff_book_ask.standard",
+]

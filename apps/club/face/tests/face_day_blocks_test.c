@@ -16,7 +16,7 @@ static const char *const test_blocks[] = {"tonight", "night_plan", "my_shifts", 
                                           "must_read", "articles",
                                           "posts_waiting", "posts_planned", "posts_not_sent", "post",
                                           "night_money", "next_nights", "earlier_nights", "month",
-                                          "waits", "next_shift", "post_approval", "keys_fine", "keys_now", "keys_wrong"};
+                                          "waits", "next_shift", "post_approval", "keys_fine", "keys_now", "keys_wrong", "till_check"};
 enum { TEST_BLOCKS = sizeof test_blocks / sizeof test_blocks[0] };
 static const char test_night[] =
     "{\"night\":{\"none\":[],\"rows\":[{\"troubles\":[{},{},{}],\"lead\":[],\"events\":["
@@ -50,8 +50,8 @@ static const char *const test_three[TEST_BLOCKS] = {
     "{\"waits\":{\"none\":[],\"rows\":[{\"posts\":[{}],\"rows\":[{}]}]}}",
     "{\"shifts\":{\"none\":[],\"rows\":[{\"open\":[{\"open_notes\":[{},{},{}]}],\"gone\":[]}]}}",
     "{\"yes\":{\"none\":[],\"rows\":[{}]}}",
-    "{\"keys\":{\"rows\":[{}]}}", "{\"keys\":{\"rows\":[{}]}}", "{\"keys\":{\"rows\":[{}]}}"
-};
+    "{\"keys\":{\"rows\":[{}]}}", "{\"keys\":{\"rows\":[{}]}}", "{\"keys\":{\"rows\":[{}]}}",
+    "{\"check\":{\"rows\":[{\"missing\":[{},{},{}],\"extra\":[{},{},{}]}]}}"};
 
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char test_bytes[TEST_ARENA_BYTES];
 static core_arena_t test_arena;

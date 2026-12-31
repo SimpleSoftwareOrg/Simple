@@ -20,7 +20,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/people_ask_bench.c", "tests/people_ask_direct.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "//lib/view/args:args"],
     headers = ["tests/people_ask_bench.h"],
     exported_deps = [
         ":people_ask",

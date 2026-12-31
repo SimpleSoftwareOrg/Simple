@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/clone/clone.h"
 #include "systems/factory_work/run/run_publish/run_publish.h"
 
@@ -47,7 +48,7 @@ static uint32_t index_of(const run_publish_table *table, uint64_t step_id) {
 uint32_t run_publish_asked_index(const run_publish_table *table, uint64_t step_id) {
     uint32_t index = index_of(table, step_id);
     if (index >= RUN_PUBLISH_SLOTS || run_publish_stores(table->slots[index].step)) return RUN_PUBLISH_SLOTS;
-    return run_publish_stores((steps_field(step_id) - STEPS_PUBLISH_FIRST) & UINT8_MAX) ? RUN_PUBLISH_SLOTS : index;
+    return run_publish_stores(core_at_most_u8(steps_field(step_id) - STEPS_PUBLISH_FIRST, RUN_PUBLISH_LAST_STEP)) ? RUN_PUBLISH_SLOTS : index;
 }
 
 uint32_t run_publish_step_index(const run_publish_table *table, uint64_t step_id) {
@@ -59,7 +60,7 @@ uint32_t run_publish_step_index(const run_publish_table *table, uint64_t step_id
 uint32_t run_publish_store_index(const run_publish_table *table, uint64_t step_id) {
     uint32_t index = index_of(table, step_id);
     if (index >= RUN_PUBLISH_SLOTS || !run_publish_stores(table->slots[index].step)) return RUN_PUBLISH_SLOTS;
-    return run_publish_stores((steps_field(step_id) - STEPS_PUBLISH_FIRST) & UINT8_MAX) ? index : RUN_PUBLISH_SLOTS;
+    return run_publish_stores(core_at_most_u8(steps_field(step_id) - STEPS_PUBLISH_FIRST, RUN_PUBLISH_LAST_STEP)) ? index : RUN_PUBLISH_SLOTS;
 }
 
 uint32_t run_publish_free_slot(const run_publish_table *table) {
@@ -121,15 +122,19 @@ uint8_t run_publish_verdict(const run_publish_slot *slot, const proc_exited *exi
     return slot->step == PUBLISH_STEP_SCAN ? scan_verdict(exited) : git_verdict(slot, exited);
 }
 
+static uint8_t step_after(uint8_t step) {
+    if (step == PUBLISH_STEP_HEAD) return PUBLISH_STEP_DIFF;
+    if (step == PUBLISH_STEP_DIFF) return PUBLISH_STEP_PUSH;
+    if (step == PUBLISH_STEP_MAKE || step > PUBLISH_STEP_SCAN) return RUN_PUBLISH_ENDED;
+    return core_at_most_u8(step + 1u, PUBLISH_STEP_SCAN);
+}
+
 uint8_t run_publish_next(const run_publish_slot *slot) {
     if (slot->step == PUBLISH_STEP_SCAN) return PUBLISH_STEP_REF;
     if (slot->step == PUBLISH_STEP_COPY && slot->head[0] != 0) return PUBLISH_STEP_FETCH;
     if (slot->step == PUBLISH_STEP_THERE) return PUBLISH_STEP_FIND;
     if (slot->step == PUBLISH_STEP_FIND && slot->pull != 0u) return RUN_PUBLISH_ENDED;
-    if (slot->step == PUBLISH_STEP_HEAD) return PUBLISH_STEP_DIFF;
-    if (slot->step == PUBLISH_STEP_DIFF) return PUBLISH_STEP_PUSH;
-    if (slot->step == PUBLISH_STEP_MAKE) return RUN_PUBLISH_ENDED;
-    return (slot->step + 1u) & UINT8_MAX;
+    return step_after(slot->step);
 }
 
 uint8_t run_publish_flag(uint8_t step) {

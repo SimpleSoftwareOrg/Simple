@@ -4,6 +4,7 @@ c_library(
     name = "clone",
     srcs = ["src/clone_check.c"],
     headers = ["clone.h"],
+    deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 

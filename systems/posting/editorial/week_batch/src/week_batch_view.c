@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/units.h"
 #include "systems/posting/editorial/posting_out/posting_out.h"
 #include "systems/posting/editorial/week_batch/src/week_batch_internal.h"
@@ -76,7 +77,9 @@ uint8_t week_batch_effective_state(const week_batch_scan_ctx *scan, const posts_
     if (state == EDITORIAL_POST_SCHEDULED_STATE || !state_counts_active(state)) {
         return state;
     }
-    if (scan->posts != NULL) near_slot = (entry - scan->posts->entries) % POSTS_CAP & UINT32_MAX;
+    if (scan->posts != NULL && entry >= scan->posts->entries) {
+        near_slot = core_at_most_u32((uint64_t)(entry - scan->posts->entries) % POSTS_CAP, POSTS_CAP - 1u);
+    }
     return posting_out_is_held_back(scan->content, entry->post_id, near_slot) ? EDITORIAL_POST_SCHEDULED_STATE : state;
 }
 

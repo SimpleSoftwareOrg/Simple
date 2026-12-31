@@ -4,7 +4,7 @@ c_library(
     name = "rooms",
     srcs = ["demo_rooms.c"],
     headers = ["demo_rooms.h"],
-    exported_deps = ["//lib/rt/evhost/seat:seat"],
+    exported_deps = ["//lib/drv/rootload:rootload", "//lib/rt/evhost/seat:seat"],
 )
 
 c_binary(
@@ -33,6 +33,8 @@ c_test(
     deps = [
         ":rooms",
         ":run_kit",
+        "//apps/demo/app:app",
+        "//apps/demo/file:settings",
         "//apps/demo/file:file_a",
         "//apps/demo/root:kit",
         "//apps/demo/root:root",
@@ -47,6 +49,8 @@ c_test(
         ":order_kit",
         ":rooms",
         ":run_kit",
+        "//apps/demo/app:app",
+        "//apps/demo/file:settings",
         "//apps/demo/file:demo_a_so_bytes",
         "//apps/demo/file:demo_b_so_bytes",
         "//apps/demo/file:demo_other_so_bytes",
@@ -63,5 +67,212 @@ c_test(
         ":rooms",
         "//apps/demo/file:demo_a_so_bytes",
         "//lib/drv/rootsetup:rootsetup",
+        "//lib/io/posix_own:posix_own",
+    ],
+)
+
+c_library(name = "life_kit", headers = ["tests/life.h"])
+
+c_test(
+    name = "together_test",
+    srcs = ["tests/life.c", "tests/steps.c", "tests/together_test.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":rooms",
+        ":steps_kit",
+        "//apps/demo/file:demo_a_so_bytes",
+        "//apps/demo/file:demo_b_so_bytes",
+    ],
+)
+
+c_test(
+    name = "swap_test",
+    srcs = ["tests/life.c", "tests/swap_test.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":rooms",
+        "//apps/demo/file:demo_a_so_bytes",
+        "//apps/demo/file:demo_b_so_bytes",
+    ],
+)
+
+c_test(
+    name = "page_test",
+    srcs = ["tests/life.c", "tests/page_test.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":rooms",
+        "//apps/demo/file:demo_page_one_so_bytes",
+        "//apps/demo/file:demo_page_two_so_bytes",
+    ],
+)
+
+c_test(
+    name = "life_test",
+    srcs = ["tests/life.c", "tests/life_test.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":rooms",
+        "//apps/demo/file:demo_a_so_bytes",
+        "//apps/demo/file:demo_other_so_bytes",
+    ],
+)
+
+c_library(
+    name = "next_kit",
+    srcs = ["tests/next_kit.c"],
+    headers = ["tests/next_kit.h"],
+    deps = [":rooms", "//lib/fmt/sha256:sha256", "//lib/io/posix_fs:posix_fs", "//lib/io/posix_own:posix_own"],
+    exported_deps = [":order_kit", "//lib/drv/rootload:rootload"],
+)
+
+c_test(
+    name = "next_test",
+    srcs = ["tests/next_test.c"],
+    deps = [
+        ":next_kit",
+        "//apps/demo/file:demo_a_so_bytes",
+        "//apps/demo/file:demo_b_so_bytes",
+        "//apps/demo/file:demo_other_so_bytes",
+    ],
+)
+
+c_test(
+    name = "retry_test",
+    srcs = ["tests/retry_test.c"],
+    deps = [
+        ":next_kit",
+        "//apps/demo/file:demo_a_so_bytes",
+        "//apps/demo/file:demo_b_so_bytes",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(
+    name = "leave_test",
+    srcs = ["tests/leave_test.c"],
+    deps = [
+        ":next_kit",
+        ":rooms",
+        "//apps/demo/file:demo_a_so_bytes",
+        "//apps/demo/file:demo_b_so_bytes",
+        "//apps/demo/file:demo_late_so_bytes",
+        "//apps/demo/file:demo_more_so_bytes",
+        "//apps/demo/file:demo_wide_so_bytes",
+        "//lib/drv/rootswap:rootswap",
+        "//lib/io/posix_own:posix_own",
+    ],
+)
+
+c_library(name = "steps_kit", headers = ["tests/steps.h"])
+
+c_library(
+    name = "harm_kit",
+    srcs = ["tests/harm_kit.c", "tests/life.c", "tests/steps.c"],
+    headers = ["tests/harm_kit.h"],
+    deps = [
+        "//apps/demo/file:demo_a_so_bytes",
+        "//apps/demo/file:demo_late_so_bytes",
+        "//apps/demo/file:demo_more_so_bytes",
+        "//lib/base/core:core",
+        "//lib/drv/rootsetup:rootsetup",
+    ],
+    exported_deps = [
+        ":life_kit",
+        ":order_kit",
+        ":rooms",
+        ":steps_kit",
+    ],
+)
+
+c_test(
+    name = "kill_test",
+    srcs = ["tests/kill_test.c"],
+    deps = [
+        ":harm_kit",
+        ":rooms",
+        "//apps/demo/file:demo_b_so_bytes",
+    ],
+)
+
+c_test(
+    name = "fail_test",
+    srcs = ["tests/fail_test.c"],
+    deps = [
+        ":harm_kit",
+        ":rooms",
+    ],
+)
+
+c_test(
+    name = "stop_test",
+    srcs = ["tests/stop_test.c"],
+    deps = [
+        ":harm_kit",
+        ":rooms",
+    ],
+)
+
+c_test(
+    name = "again_test",
+    srcs = ["tests/again_test.c"],
+    deps = [
+        ":harm_kit",
+        ":life_kit",
+        ":order_kit",
+        ":rooms",
+        "//apps/demo/file:demo_a_so_bytes",
+        "//lib/drv/rootanswer:rootanswer",
+        "//lib/drv/rootsetup:rootsetup",
+    ],
+)
+
+c_test(
+    name = "wait_test",
+    srcs = ["tests/life.c", "tests/steps.c", "tests/wait_test.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":rooms",
+        ":steps_kit",
+        "//apps/demo/file:demo_a_so_bytes",
+        "//lib/drv/rootload:rootload",
+        "//lib/drv/rootsetup:rootsetup",
+    ],
+)
+
+c_test(
+    name = "back_test",
+    srcs = ["tests/life.c", "tests/back_test.c"],
+    deps = [
+        ":life_kit",
+        ":order_kit",
+        ":rooms",
+        "//apps/demo/file:demo_a_so_bytes",
+        "//apps/demo/file:demo_late_so_bytes",
+        "//apps/demo/file:demo_other_so_bytes",
+        "//apps/demo/file:demo_wide_so_bytes",
+    ],
+)
+
+c_test(
+    name = "stack_leak_test",
+    srcs = ["tests/stack_leak_test.c"],
+    real_stack = True,
+    deps = [
+        ":order_kit",
+        ":rooms",
+        "//apps/demo/file:demo_probe_one_so_bytes",
+        "//apps/demo/file:demo_probe_two_so_bytes",
+        "//apps/demo/file:probe",
+        "//lib/drv/rootload:rootload",
+        "//lib/drv/rootswap:rootswap",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_own:posix_own",
     ],
 )

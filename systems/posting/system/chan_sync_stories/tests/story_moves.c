@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 #include "systems/posting/system/chan_sync_stories/tests/story_answers.h"
 #include "systems/posting/system/chan_sync_stories/tests/story_world.h"
 
@@ -66,7 +68,7 @@ static void offer_post(uint32_t number) {
 static void offer_change(uint32_t number) {
     story_world *world = story_now();
     const story_pub *pub = &world->pubs[number];
-    editorial_pub_follow_op event = {.revision = number + 1u, .operation = pub->operation & UINT8_MAX, .channel = pub->channel};
+    editorial_pub_follow_op event = {.revision = number + 1u, .operation = testfit_u8(pub->operation), .channel = pub->channel};
     story_make_id(event.pub_id, number + 1u);
     story_make_id(event.old_pub_id, pub->target + 1u);
     story_make_id(event.post_id, pub->post);
@@ -105,7 +107,7 @@ static void hold_row(uint32_t number) {
 }
 
 static void add_post(uint32_t channel, uint32_t post, int64_t due_utc) {
-    const story_pub pub = {.due_utc = due_utc, .post = post, .operation = CHANNELS_OP_SEND, .channel = channel & UINT8_MAX};
+    const story_pub pub = {.due_utc = due_utc, .post = post, .operation = CHANNELS_OP_SEND, .channel = testfit_u8(channel)};
     const uint32_t number = add_pub(&pub);
     if (number == STORY_NOBODY) return;
     hold_row(number);
@@ -141,7 +143,7 @@ static uint32_t find_message(uint32_t channel) {
 static void new_change(uint32_t channel, uint16_t operation) {
     story_world *world = story_now();
     const uint32_t target = find_message(channel);
-    story_pub pub = {.target = target, .operation = operation, .channel = channel & UINT8_MAX};
+    story_pub pub = {.target = target, .operation = operation, .channel = testfit_u8(channel)};
     uint32_t number;
     if (target == STORY_NOBODY) return;
     pub.post = world->pubs[target].post;
@@ -224,19 +226,19 @@ static void person_takes(uint32_t channel) {
 
 static void set_channel(uint32_t channel, uint8_t mode, uint8_t enabled) {
     unsigned char bytes[sizeof(editorial_channel_set) + 4] = {0};
-    const editorial_channel_set event = {.channel = channel & UINT8_MAX, .mode = mode, .enabled = enabled, .lang_count = 1, .name_bytes = 4};
+    const editorial_channel_set event = {.channel = testfit_u8(channel), .mode = mode, .enabled = enabled, .lang_count = 1, .name_bytes = 4};
     story_view *view = &story_now()->views[channel];
     memcpy(bytes, &event, sizeof event);
     memcpy(bytes + sizeof event, "name", 4);
     view->is_enabled = enabled;
     view->is_by_hand = mode == EDITORIAL_MODE_API ? 0 : 1;
     if (enabled == 0 || mode != EDITORIAL_MODE_API) view->is_on = 0;
-    posting_last_look_enabled(&story_stage_content()->last_look, channel & UINT8_MAX, enabled != 0);
+    posting_last_look_enabled(&story_stage_content()->last_look, testfit_u8(channel), enabled != 0);
     story_step(BENCH_CHANNEL_SET_KIND, bytes, sizeof bytes);
 }
 
 static void set_service(uint32_t channel, uint8_t service) {
-    const editorial_channel_desc event = {.channel = channel & UINT8_MAX, .mode = EDITORIAL_MODE_API, .service = service, .enabled = 1,
+    const editorial_channel_desc event = {.channel = testfit_u8(channel), .mode = EDITORIAL_MODE_API, .service = service, .enabled = 1,
                                           .outcome_class = channel == STORY_RECORD ? EDITORIAL_CLASS_RECORD_ONLY : EDITORIAL_CLASS_LISTING,
                                           .lang_count = 1, .langs = {'e', 'n'}, .min_gap_s = STORY_GAP_S,
                                           .flags = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE};
@@ -244,7 +246,7 @@ static void set_service(uint32_t channel, uint8_t service) {
     if (view->service != service) view->is_on = 0;
     view->service = service;
     view->is_enabled = 1;
-    posting_last_look_enabled(&story_stage_content()->last_look, channel & UINT8_MAX, true);
+    posting_last_look_enabled(&story_stage_content()->last_look, testfit_u8(channel), true);
     story_step(BENCH_CHANNEL_DESC_KIND, &event, sizeof event);
 }
 
@@ -259,11 +261,11 @@ static void back_to_normal(uint32_t channel) {
 }
 
 static void set_switch(uint32_t channel, uint8_t enabled) {
-    const channels_switch_set event = {.person = 42, .channel = channel & UINT8_MAX, .enabled = enabled};
+    const channels_switch_set event = {.person = 42, .channel = testfit_u8(channel), .enabled = enabled};
     story_view *view = &story_now()->views[channel];
     view->is_on = enabled;
     view->lost_its_key = 0;
-    posting_last_look_switch(&story_stage_content()->last_look, channel & UINT8_MAX, enabled != 0);
+    posting_last_look_switch(&story_stage_content()->last_look, testfit_u8(channel), enabled != 0);
     if (enabled != 0) {
         view->is_stopped = 0;
         view->misses = 0;

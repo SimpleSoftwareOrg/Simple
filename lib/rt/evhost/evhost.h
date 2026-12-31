@@ -48,7 +48,9 @@ typedef enum {
     EVHOST_UNSAVED,
     EVHOST_UNREAD,
     EVHOST_STATES,
-    EVHOST_PLACE
+    EVHOST_PLACE,
+    EVHOST_STRANGER,
+    EVHOST_SEALED
 } evhost_rc;
 
 typedef struct evhost_delivery {
@@ -83,6 +85,11 @@ typedef struct evhost_code {
     unsigned char digest[EV_VERSION_DIGEST_BYTES];
     uint16_t form;
 } evhost_code;
+
+typedef struct evhost_left {
+    rawfile_place place;
+    unsigned char digest[EV_VERSION_DIGEST_BYTES];
+} evhost_left;
 
 enum { EVHOST_FOLD_RECORD_COST = 3000, EVHOST_FOLD_BYTE_COST = 3, EVHOST_TURN_COST = 8000000, EVHOST_GROUP_SEARCH = 4 };
 
@@ -221,6 +228,9 @@ typedef struct evhost {
     bool flushing;
     bool stopping;
     bool searching;
+    bool hurried;
+    bool sealed;
+    bool written_late;
     evhost_waits waits[EV_MAX_SYSTEMS];
     evhost_skipped skipped_kinds[EVHOST_MAX_SKIPPED_KINDS];
     uint16_t skipped_kind_count;
@@ -254,6 +264,11 @@ __attribute__((warn_unused_result)) evhost_rc evhost_swap(evhost *host, const ev
 __attribute__((warn_unused_result)) evhost_rc evhost_beside_open(evhost_beside *beside, const evhost *serving, const evhost_config *config);
 __attribute__((warn_unused_result)) evhost_rc evhost_beside_turn(evhost_beside *beside, uint64_t cost, evhost_behind *behind);
 void evhost_beside_close(evhost_beside *beside);
+__attribute__((warn_unused_result)) evhost_rc evhost_put_back(const evhost_config *config, const evhost_left *left);
+void evhost_hurry(evhost *host, bool hurry);
+__attribute__((warn_unused_result)) bool evhost_seal(evhost *host);
+__attribute__((warn_unused_result)) bool evhost_written_late(const evhost *host);
+void evhost_unseal(evhost *host);
 void evhost_stop(evhost *host);
 void evhost_close(evhost *host);
 __attribute__((warn_unused_result)) bool evhost_is_open(const evhost *host);

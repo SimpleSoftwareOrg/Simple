@@ -107,7 +107,7 @@ const gbp_parse_state *gbp_read_calls(const ev_view *view) {
 }
 
 const chan_sends_state *gbp_read_sends(const ev_view *view) {
-    return ev_view_state(view, 2, sizeof(chan_sends_state));
+    enum { row = 2 }; return ev_view_state(view, row, sizeof(chan_sends_state));
 }
 
 unsigned char *gbp_emit_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes) {

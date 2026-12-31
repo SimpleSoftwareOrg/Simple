@@ -46,13 +46,23 @@ read_results() { # read_results SIDE CHECK: TARGET, ID, pass|fail for every test
   done < "$at.listing"
   [ -s "$at.tests" ] && failing "$at"
 }
-read_random() { # OUT.verdicts of the product's fuzz.sh: TARGET, SEED, pass | fail rc=N | fail no verdict. A target that was not built has no line there
+read_random() { # OUT.verdicts of the product's fuzz.sh: 3 columns (TARGET, SEED, VERDICT) or 5 columns (TARGET, SEED, VERDICT, KIND, TRIES)
   local at="$out/$1/random" names="$out/$1/fuzz-names"
   [ -s "$at.verdicts" ] && [ "$(code_of "$1" fuzz-names)" = 0 ] || return 1
-  awk -F'\t' -v OFS='\t' 'FILENAME == ARGV[1] { if (index($0, "//")) silent[$0] = 1; next } NF != 3 { exit 1 } { delete silent[$1] }
-    $3 == "pass" { print $1, "seed " $2, "pass"; next } $3 ~ /^fail rc=[0-9]+$/ { print $1, "seed " $2, "fail"; next }
+  rm -f "$at.passed-before"
+  awk -F'\t' -v OFS='\t' -v reused_out="$at.passed-before" 'FILENAME == ARGV[1] { if (index($0, "//")) silent[$0] = 1; next }
+    NF != 3 && NF != 5 { exit 1 }
+    { kind = (NF == 5) ? $4 : "ordinary"
+      if (kind != "ordinary" && kind != "long") exit 1
+      if (NF == 5 && $5 !~ /^[1-9][0-9]*$/) exit 1
+      if (seen[$1, kind, $2]++) exit 1
+      delete silent[$1]
+      label = (kind == "long" ? "long seed " : "seed ") $2 }
+    $3 == "pass" { print $1, label, "pass"; next }
+    $3 ~ /^passed before \(run [1-9][0-9]*\)$/ { print $1, label, "passed before"; reused++; next }
+    $3 ~ /^fail rc=[0-9]+( \(.*\))?$/ { print $1, label, "fail"; next }
     { print $1, "*", "no answer" }
-    END { for (target in silent) print target, "*", "no answer" }' "$names.log" "$at.verdicts" > "$at.tests" && failing "$at"
+    END { for (target in silent) print target, "*", "no answer"; if (reused > 0) print reused > reused_out }' "$names.log" "$at.verdicts" > "$at.tests" && failing "$at"
 }
 failing() { # the failed tests, and once each target without an answer, in the form of findings
   awk -F'\t' -v OFS='\t' '$3 == "fail" { print "failed", $1, "", $2 }

@@ -18,6 +18,7 @@ typedef struct walk {
 } walk;
 
 static itembook_pair pair_of(uint32_t waiter, uint32_t other, uint32_t reasons) {
+    if (waiter > UINT16_MAX || other > UINT16_MAX || reasons > UINT16_MAX) return (itembook_pair){0};
     return (itembook_pair){.waiter = waiter & UINT16_MAX, .other = other & UINT16_MAX, .reasons = reasons & UINT16_MAX};
 }
 

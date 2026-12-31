@@ -25,7 +25,6 @@ typedef struct keys_kit_net {
     uint32_t events;
     const char *const *nights;
     const char *const *days;
-    bool (*before_due)(void);
     core_str_t (*till)(core_str_t path);
     core_str_t (*till_form)(core_str_t path, core_str_t form);
 } keys_kit_net;
@@ -61,6 +60,8 @@ __attribute__((warn_unused_result)) uint16_t keys_kit_ask_page(const keys_kit_as
 __attribute__((warn_unused_result)) uint16_t keys_kit_change_typed(const char *method, const char *tail, const char *type, const char *body);
 __attribute__((warn_unused_result)) uint16_t keys_kit_change(const char *method, const char *tail, const char *body);
 __attribute__((warn_unused_result)) bool keys_kit_channel_ready(void);
+__attribute__((warn_unused_result)) bool keys_kit_schedule_due(uint32_t event);
+__attribute__((warn_unused_result)) bool keys_kit_finish_due(void);
 __attribute__((warn_unused_result)) bool keys_kit_post_due(uint32_t event);
 __attribute__((warn_unused_result)) uint32_t keys_kit_found(const char *text);
 __attribute__((warn_unused_result)) https_outcome keys_kit_serve(void *context, const https_exchange *call, https_reply *reply);

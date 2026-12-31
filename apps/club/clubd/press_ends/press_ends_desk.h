@@ -8,7 +8,7 @@
 #include "apps/club/clubd/press/clubd_press_desk.h"
 #include "apps/club/clubd/press_ends/press_ends.h"
 #include "lib/drv/pageserve/pageserve.h"
-#include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/view/may/may.h"
 
 typedef struct press_ends_host {

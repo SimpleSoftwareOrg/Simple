@@ -159,7 +159,7 @@ static void pbcut_prepare(size_t prefix_len, const char *sign, size_t sign_len) 
         .classes = pbcut_classes,
         .class_words = pbcut_class_words,
         .letters = &pbcut_one.letters,
-        .drawn = drawnsigns_of(core_str_from_cstr("6ea492a61057")),
+        .drawn = drawnsigns_of(core_str_from_cstr("8ae52da769e7")),
         .base_offset_s = 7200,
     };
 }
@@ -232,6 +232,13 @@ static void pbcut_test_skin_tone(ctest_t *test) {
     pbcut_check_edges(test, clap, 8, 4);
 }
 
+static const screenframe_letters *pbcut_keep_letters(const screenframe_letters *letters) {
+    static screenframe_letters saved;
+    if (letters == NULL) return NULL;
+    saved = *letters;
+    return &saved;
+}
+
 static void pbcut_prepare_text(core_str_t body, const screenframe_letters *letters) {
     pbcut_init();
     pbcut_one.body = body;
@@ -247,8 +254,8 @@ static void pbcut_prepare_text(core_str_t body, const screenframe_letters *lette
         .needs = &pbcut_needs,
         .classes = pbcut_classes,
         .class_words = pbcut_class_words,
-        .letters = letters,
-        .drawn = drawnsigns_of(core_str_from_cstr("6ea492a61057")),
+        .letters = pbcut_keep_letters(letters),
+        .drawn = drawnsigns_of(core_str_from_cstr("8ae52da769e7")),
         .base_offset_s = 7200,
     };
 }

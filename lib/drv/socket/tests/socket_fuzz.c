@@ -153,7 +153,7 @@ static void receive_directly(fuzz_bytes *bytes) {
 static void loop_turn(fuzz_bytes *bytes) {
     drvloop_rc turned;
     (void)bytes;
-    turned = kit_turn();
+    turned = socket_kit_turn();
     story.failed = story.failed || turned == DRVLOOP_HOST || turned == DRVLOOP_DRIVER || turned == DRVLOOP_ARG;
 }
 
@@ -185,7 +185,7 @@ static void restart(fuzz_bytes *bytes) {
     (void)bytes;
     if (story.restarted) return;
     story.restarted = true;
-    story.failed = story.failed || !kit_restart();
+    story.failed = story.failed || !socket_kit_restart();
 }
 
 static void be_patient(fuzz_bytes *bytes) {
@@ -322,7 +322,7 @@ static void settle(void) {
 static void prepare(void) {
     kit_check_states = false;
     socket_kit_reset();
-    require(kit_start());
+    require(socket_kit_start());
     kit_save();
     prepared = true;
 }

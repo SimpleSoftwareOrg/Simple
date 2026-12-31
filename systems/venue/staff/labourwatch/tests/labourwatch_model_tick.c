@@ -53,11 +53,13 @@ static bool day_valid(int32_t day) {
 }
 
 static bool scene_of(const model_world *world, int64_t time_us, model_scene *scene) {
+    static model_world saved_world;
     int64_t now_s;
     if (time_us == INT64_MIN || time_us < MICROSECONDS || !room(world->raises)) return false;
     now_s = time_us / MICROSECONDS;
     if (now_s > (int64_t)UINT32_MAX) return false;
-    scene->world = world;
+    saved_world = *world;
+    scene->world = &saved_world;
     scene->reader = (shifts_reader){world->roster, world->calendar};
     scene->contracts = (contracts_world){world->book, &scene->reader};
     scene->today = eutime_local_day(now_s, OFFSET_S);
@@ -72,24 +74,28 @@ static void finding_subject(const contracts_finding *finding, uint8_t *subject) 
     subject[8] = finding->rule;
 }
 
+static void fill_finding_raise(model_raise *raise, const contracts_finding *finding, const uint8_t *subject) {
+    char day[16];
+    memcpy(raise->subject, subject, NOTIFY_SUBJECT_BYTES);
+    day[eutime_day_to_text(finding->night, day, sizeof day - 1u)] = 0;
+    raise->title_bytes = (uint32_t)snprintf(raise->title, sizeof raise->title, "Labour rule %u %s",
+                                            (unsigned)finding->rule, day);
+    raise->raised = true;
+    raise->kind = 0x0601;
+    raise->night = finding->night;
+}
+
 static bool pick_finding(const model_scene *scene, model_raise *raise) {
     worktime_range range = {scene->tonight - LOOKBACK, scene->tonight - 1};
     contracts_found found = {.items = found_items, .cap = MODEL_FINDINGS_CAP};
     size_t count = contracts_findings(&scene->contracts, &range, &found);
     uint8_t subject[NOTIFY_SUBJECT_BYTES];
-    char day[16];
     if (found.matched > MODEL_FINDINGS_CAP) abort();
     for (size_t index = 0; index < count; index++) {
         const contracts_finding *finding = &found_items[index];
         finding_subject(finding, subject);
         if (!contracts_blocking(finding->rule) || held(scene->world->raises, 0x0601, subject)) continue;
-        memcpy(raise->subject, subject, sizeof subject);
-        day[eutime_day_to_text(finding->night, day, sizeof day - 1u)] = 0;
-        raise->title_bytes = (uint32_t)snprintf(raise->title, sizeof raise->title, "Labour rule %u %s",
-                                                (unsigned)finding->rule, day);
-        raise->raised = true;
-        raise->kind = 0x0601;
-        raise->night = finding->night;
+        fill_finding_raise(raise, finding, subject);
         return true;
     }
     return false;

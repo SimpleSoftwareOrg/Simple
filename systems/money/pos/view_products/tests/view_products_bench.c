@@ -1,4 +1,5 @@
 #include "lib/sim/testfit/testfit.h"
+#include "systems/money/pos/view_products/src/view_products_glue.h"
 #include "systems/money/pos/view_products/tests/view_products_bench.h"
 
 #include <string.h>
@@ -106,10 +107,8 @@ const vp_direct_run *vp_direct(const vp_direct_input *input) {
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = &run, .scratch = direct_scratch};
     ev_head head = {.len = testfit_u32(sizeof(pos_answered_products) + input->tail_bytes), .kind = POS_ANSWERED_PRODUCTS,
                     .seq = 1, .time_us = 1};
-    unsigned char payload[sizeof(pos_answered_products)];
-    memcpy(payload, input->answered, sizeof payload);
     memset(&run, 0, sizeof run);
     run.with_scratch = input->with_scratch;
-    view_products_module.handlers[0].handle(&view, &head, payload, &out);
+    view_products_on_answered(&view, &head, input->answered, &out);
     return &run;
 }

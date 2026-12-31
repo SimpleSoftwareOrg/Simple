@@ -8,6 +8,7 @@
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/view/blockpage/strip/blockpage_strip.h"
 #include "lib/view/blockpage/words/blockpage_sound.h"
 #include "lib/view/blockpage/words/blockpage_words.h"
 #include "lib/view/screendoc/screendoc.h"
@@ -39,8 +40,8 @@ enum {
     BLOCKPAGE_OWNERS_BYTES = 520,
     BLOCKPAGE_ROWS_LEAST = SCREENDOC_ROWS_LEAST,
     BLOCKPAGE_SHORTER_MOST = 4,
-    BLOCKPAGE_TEXT_BYTES = 64512,
-    BLOCKPAGE_BUFFER_BYTES = 65536,
+    BLOCKPAGE_TEXT_BYTES = 98304,
+    BLOCKPAGE_BUFFER_BYTES = BLOCKPAGE_TEXT_BYTES + 1024,
     BLOCKPAGE_SCRATCH_BYTES = 1048576,
     BLOCKPAGE_BODY_MEMBERS = 8,
     BLOCKPAGE_STAMP = 16,
@@ -50,6 +51,9 @@ enum {
     BLOCKPAGE_PLAIN_BITS = 64,
     BLOCKPAGE_PLAIN_WORDS = (SCREENDOC_PARTS_MAX + BLOCKPAGE_PLAIN_BITS - 1) / BLOCKPAGE_PLAIN_BITS
 };
+
+_Static_assert(BLOCKPAGE_BUFFER_BYTES > BLOCKPAGE_TEXT_BYTES, "page buffers hold a full page text and its closing byte");
+_Static_assert(BLOCKPAGE_TEXT_BYTES <= SCREENFRAME_LINES_MAX, "a page text fits the line reader");
 
 enum { BLOCKPAGE_QUIET_NAMED = 1, BLOCKPAGE_QUIET_UNNAMED = 2 };
 
@@ -67,13 +71,13 @@ typedef struct blockpage_block {
     uint32_t source_count;
     uint32_t ends_here;
     bool folded;
-    bool fresh;
     bool self_titled;
     uint8_t quiet;
     bool counts;
     bool card;
     bool beside;
     bool aside;
+    uint8_t mark;
 } blockpage_block;
 
 typedef struct blockpage_entry {
@@ -83,7 +87,8 @@ typedef struct blockpage_entry {
     core_str_t says;
     uint32_t badge;
     bool counts;
-    uint8_t reserved[3];
+    uint8_t mark;
+    uint8_t reserved[2];
 } blockpage_entry;
 
 typedef struct blockpage_button {
@@ -115,6 +120,7 @@ typedef struct blockpage_page {
     const blockpage_entry *entries;
     const blockpage_note *notes;
     const screenframe_letters *letters;
+    const blockpage_strip *strip;
     core_str_t title;
     core_str_t as_of;
     core_str_t today;

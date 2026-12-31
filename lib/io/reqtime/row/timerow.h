@@ -27,6 +27,7 @@ typedef enum {
     TIMEROW_HOOK,
     TIMEROW_KEYS,
     TIMEROW_TURN,
+    TIMEROW_AHEAD,
     TIMEROW_KINDS
 } timerow_kind;
 

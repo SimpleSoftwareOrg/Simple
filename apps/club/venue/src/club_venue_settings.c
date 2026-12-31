@@ -111,10 +111,12 @@ static uint8_t make_account(root_setting_job *job) {
     return posted(job, &account, sizeof account, sync != NULL && sync->account_keys == account.keys);
 }
 
+enum { OWNER_EMAIL_THIRD = 2, OWNER_EMAIL_FOURTH = 3 };
+
 static uint32_t owners_event(const people_owners *owners, unsigned char *event) {
     people_owners_seeded fixed = {.count = owners->count, .email_1_bytes = owners->email_bytes[0],
-                                  .email_2_bytes = owners->email_bytes[1], .email_3_bytes = owners->email_bytes[2],
-                                  .email_4_bytes = owners->email_bytes[3]};
+                                  .email_2_bytes = owners->email_bytes[1], .email_3_bytes = owners->email_bytes[OWNER_EMAIL_THIRD],
+                                  .email_4_bytes = owners->email_bytes[OWNER_EMAIL_FOURTH]};
     uint32_t used = PEOPLE_OWNERS_SEEDED_BYTES;
     memcpy(event, &fixed, sizeof fixed);
     for (uint32_t index = 0; index < owners->count && index < PEOPLE_OWNERS_MAX; index++) {
@@ -142,8 +144,8 @@ _Static_assert(MONEY_OWNERS_MAX == PEOPLE_OWNERS_MAX && MONEY_OWNER_EMAIL_MAX ==
 
 static uint32_t money_owners_event(const people_owners *owners, unsigned char *event) {
     money_owners_set fixed = {.count = owners->count, .email_1_bytes = owners->email_bytes[0],
-                              .email_2_bytes = owners->email_bytes[1], .email_3_bytes = owners->email_bytes[2],
-                              .email_4_bytes = owners->email_bytes[3]};
+                              .email_2_bytes = owners->email_bytes[1], .email_3_bytes = owners->email_bytes[OWNER_EMAIL_THIRD],
+                              .email_4_bytes = owners->email_bytes[OWNER_EMAIL_FOURTH]};
     uint32_t used = MONEY_OWNERS_SET_BYTES;
     memcpy(event, &fixed, sizeof fixed);
     for (uint32_t index = 0; index < owners->count && index < MONEY_OWNERS_MAX; index++) {

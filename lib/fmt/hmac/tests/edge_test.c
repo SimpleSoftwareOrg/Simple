@@ -36,16 +36,11 @@ static void fill_key(void) {
     for (size_t i = 0; i < sizeof K; i++) K[i] = (uint8_t)(i * 7 + 1);
 }
 
-typedef struct hmac_bytes_t {
-    const uint8_t *ptr;
-    size_t len;
-} hmac_bytes_t;
-
 static void expect(ctest_t *t, hmac_bytes_t key, hmac_bytes_t msg, const char *hex) {
     uint8_t want[32];
     unhex(hex, want);
     memset(OUT, 0x5A, sizeof OUT);
-    CHECK(t, hmac_sha256(key.ptr, key.len, msg.ptr, msg.len, OUT));
+    CHECK(t, hmac_sha256(key, msg, OUT));
     CHECK_EQ_MEM(t, OUT, 32, want, 32);
     CHECK(t, untouched(OUT + 32, sizeof OUT - 32, 0x5A));
 }
@@ -118,16 +113,16 @@ static void t_null_with_length_rejected_writes_nothing(ctest_t *t) {
     fill_key();
     memset(OUT, 0xCC, sizeof OUT);
     for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
-        CHECK(t, !hmac_sha256(cases[i].key.ptr, cases[i].key.len, cases[i].msg.ptr, cases[i].msg.len, OUT));
+        CHECK(t, !hmac_sha256(cases[i].key, cases[i].msg, OUT));
         CHECK(t, untouched(OUT, sizeof OUT, 0xCC));
     }
 }
 
 static void t_null_out_rejected(ctest_t *t) {
     fill_key();
-    CHECK(t, !hmac_sha256(K, 4, ABC, 3, NULL));
-    CHECK(t, !hmac_sha256(NULL, 0, NULL, 0, NULL));
-    CHECK(t, !hmac_sha256(K, 65, ABC, 3, NULL));
+    CHECK(t, !hmac_sha256((hmac_bytes_t){K, 4}, (hmac_bytes_t){ABC, 3}, NULL));
+    CHECK(t, !hmac_sha256((hmac_bytes_t){NULL, 0}, (hmac_bytes_t){NULL, 0}, NULL));
+    CHECK(t, !hmac_sha256((hmac_bytes_t){K, 65}, (hmac_bytes_t){ABC, 3}, NULL));
     expect(t, (hmac_bytes_t){NULL, 0}, (hmac_bytes_t){ABC, 3}, EMPTY_KEY_ABC);
 }
 
@@ -138,8 +133,8 @@ static void t_output_independent_of_prefill(ctest_t *t) {
     unhex(EMPTY_KEY_ABC, want);
     memset(a, 0x00, sizeof a);
     memset(b, 0xFF, sizeof b);
-    CHECK(t, hmac_sha256(NULL, 0, ABC, 3, a));
-    CHECK(t, hmac_sha256(NULL, 0, ABC, 3, b));
+    CHECK(t, hmac_sha256((hmac_bytes_t){NULL, 0}, (hmac_bytes_t){ABC, 3}, a));
+    CHECK(t, hmac_sha256((hmac_bytes_t){NULL, 0}, (hmac_bytes_t){ABC, 3}, b));
     CHECK_EQ_MEM(t, a, 32, want, 32);
     CHECK_EQ_MEM(t, b, 32, want, 32);
     CHECK(t, untouched(a + 32, 8, 0x00));
@@ -149,8 +144,8 @@ static void t_output_independent_of_prefill(ctest_t *t) {
 static void t_key_and_message_order_matter(ctest_t *t) {
     uint8_t x[32];
     uint8_t y[32];
-    CHECK(t, hmac_sha256((const uint8_t *)"key", 3, ABC, 3, x));
-    CHECK(t, hmac_sha256(ABC, 3, (const uint8_t *)"key", 3, y));
+    CHECK(t, hmac_sha256((hmac_bytes_t){(const uint8_t *)"key", 3}, (hmac_bytes_t){ABC, 3}, x));
+    CHECK(t, hmac_sha256((hmac_bytes_t){ABC, 3}, (hmac_bytes_t){(const uint8_t *)"key", 3}, y));
     CHECK(t, memcmp(x, y, 32) != 0);
 }
 

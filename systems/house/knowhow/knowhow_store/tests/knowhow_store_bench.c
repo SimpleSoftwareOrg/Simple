@@ -5,6 +5,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/rt/evtest/evtest.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/rows/rows.h"
 #include "systems/house/foreign/house_foreign.h"
 #include "systems/house/knowhow/knowhow_ask/knowhow_ask.h"
@@ -155,7 +156,7 @@ static const char *reply_text(void) {
 }
 
 const char *store_bench_ask(uint16_t tool, const char *arguments) {
-    uint32_t length = strlen(arguments) & UINT32_MAX;
+    uint32_t length = testfit_u32(strlen(arguments));
     call_request call = {.ticket = {.conn = CONN, .person = PERSON, .tool = tool, .caller = CALL_CALLER_PERSON}, .starts = starts,
                          .address = {.system = SYSTEM, .slot = 1}, .args_bytes = length};
     if (length > sizeof sent - CALL_REQUEST_BYTES) return "";

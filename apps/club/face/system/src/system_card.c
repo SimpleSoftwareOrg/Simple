@@ -11,7 +11,7 @@ static const int64_t MICROS = 1000000;
 static const char *const card_rule_words[] = {"slow", "turn", "outside", "offline", "growth", "room", "failed"};
 static const char *const card_part_words[SYSTEM_CARD_PARTS] = {"own", "disk", "sending", "queue", "services", "asleep"};
 static const char *const card_service_words[SYSTEM_CARD_SERVICES] = {"till", "sign_in", "website", "cards"};
-static const char *const card_answer_words[] = {"not_yet", "answered", "refused", "late"};
+static const char *const card_answer_words[] = {"unknown", "not_yet", "answered", "refused", "late"};
 static const char *const card_kind_words[TIMEROW_KINDS] = {
     [0] = "other",
     [TIMEROW_CALL] = "call",
@@ -24,6 +24,7 @@ static const char *const card_kind_words[TIMEROW_KINDS] = {
     [TIMEROW_HOOK] = "hook",
     [TIMEROW_KEYS] = "other",
     [TIMEROW_TURN] = "other",
+    [TIMEROW_AHEAD] = "other",
 };
 
 static void card_word(rows *builder, uint8_t key, const char *word) {
@@ -65,8 +66,9 @@ static void card_alarm(rows *builder, uint16_t shape, const watchbook_row *row, 
 static void card_other(core_buf_t *others, const system_card_table *table) {
     if (core_buf_len(others) > 0) core_buf_put_str(others, core_str_from_cstr(", "));
     core_buf_put_str(others, table->name);
+    if (table->percent < 0) return;
     core_buf_put_char(others, ' ');
-    core_buf_put_u64(others, table->percent);
+    core_buf_put_u64(others, (uint64_t)table->percent);
     core_buf_put_str(others, core_str_from_cstr(" %"));
 }
 
@@ -77,7 +79,7 @@ static void card_full(rows *builder, const system_card_facts *facts, core_str_t 
     CORE_BUF_START(&others, room);
     for (uint32_t index = 0; index < facts->table_count && index < SYSTEM_CARD_TABLES; index++) {
         const system_card_table *table = &facts->tables[index];
-        if (!system_card_covers(subject, table->name)) continue;
+        if (!system_card_covers(subject, table->name) || table->percent < 0) continue;
         if (first) rows_text(builder, CARD_KEY_FULLEST, table->name);
         if (!first) card_other(&others, table);
         first = false;
@@ -88,6 +90,9 @@ static void card_full(rows *builder, const system_card_facts *facts, core_str_t 
 static void card_open(rows *builder, const system_card_facts *facts, uint32_t place) {
     const watchbook_row *row = watchbook_open_at(facts->alarms, place);
     card_alarm(builder, CARD_ALARM, row, place);
+    if (row != NULL && row->rule == NOTIFY_WATCH_GROWTH && facts->growth_begins_parts > 0 && facts->growth_usual_parts > 0) {
+        rows_signed(builder, CARD_KEY_USUAL, row->limit / facts->growth_begins_parts * facts->growth_usual_parts);
+    }
     if (row != NULL && row->rule == NOTIFY_WATCH_ROOM && row->subject_bytes > 0) card_full(builder, facts, watchbook_subject(row));
 }
 
@@ -170,7 +175,7 @@ void system_card_slowest(rows *builder, const system_card_facts *facts) {
 static void card_service(rows *builder, const system_card_service *service, const char *word) {
     card_begin(builder, CARD_SERVICE, word, SYSTEM_CARD_NOT_KNOWN);
     card_word(builder, CARD_KEY_SERVICE, word);
-    card_word(builder, CARD_KEY_ANSWER, card_answer_words[service->answer <= SYSTEM_CARD_LATE ? service->answer : SYSTEM_CARD_NOT_YET]);
+    card_word(builder, CARD_KEY_ANSWER, card_answer_words[service->answer <= SYSTEM_CARD_LATE ? service->answer : SYSTEM_CARD_UNKNOWN]);
     if (service->answered_utc > 0) rows_signed(builder, CARD_KEY_ANSWERED, service->answered_utc);
     if (service->silent_s >= 0) rows_signed(builder, CARD_KEY_SILENT, service->silent_s / SECONDS_IN_MINUTE);
 }
@@ -196,7 +201,7 @@ static void card_table(rows *builder, const system_card_table *table, uint32_t p
     rows_text(builder, CARD_KEY_TABLE_NAME, table->name);
     rows_unsigned(builder, CARD_KEY_USED, table->used);
     rows_unsigned(builder, CARD_KEY_PLACES, table->places);
-    rows_unsigned(builder, CARD_KEY_PERCENT, table->percent);
+    card_number(builder, CARD_KEY_PERCENT, table->percent);
 }
 
 void system_card_room(rows *builder, const system_card_facts *facts) {

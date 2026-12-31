@@ -22,7 +22,7 @@ first line stops its day only; the others are written, and the exit code is 2.
 |---|---|
 | `minutes` | the lines, and `time` as a UTC time. Each minute has three: `fold` is `mean`, `min` or `max` |
 | `events` | with `EVENTS`, the folder of `../parquet`: its rows, kinds as numbers |
-| those of `VIEWS.sql` | the output of `../names/typed.py`: a view for each kind, with real columns |
+| those of `VIEWS.sql` | views for each kind (`../names/typed.py` was removed on 31 December 2026, last in 63113b7d2) |
 
 For example, with the views of the application `factory`: how much of the machine `one` was free in each hour, and how many programs began then.
 

@@ -3,7 +3,7 @@
 #include "lib/rt/rawfile/src/rawfile_internal.h"
 
 bool rawfile_aligned(const void *pointer) {
-    return pointer != NULL && (uintptr_t)pointer % RAWFILE_ALIGN == 0;
+    return pointer != NULL && __builtin_is_aligned(pointer, RAWFILE_ALIGN);
 }
 
 uint64_t rawfile_round8(uint64_t value) {

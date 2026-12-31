@@ -243,6 +243,21 @@ static void put_differences(problems *found, const fiscal_compare *compare) {
     }
 }
 
+static void put_compare_checks(const model_state *state, problems *found, const fiscal_month *asked, const fiscal_compare *compare) {
+    put_differences(found, compare);
+    put_unlisted(state, found, asked, false);
+    put_unlisted(state, found, asked, true);
+    if (leva_printed(state, asked->register_kind, asked->month_day)) {
+        problem(found, "  ", "; ");
+        devices_model_put("printed in BGN: shown, not compared");
+    }
+    if (compare->has_vat != 0u && compare->vat_ok == 0u) {
+        problem(found, "  ", "; ");
+        devices_model_put("the groups' VAT does not add up");
+    }
+    devices_model_put(found->any ? "\n" : "  ok\n");
+}
+
 static void comparison(const model_state *state, uint8_t register_kind, int32_t month) {
     fiscal_month asked = {.month_day = month, .register_kind = register_kind};
     problems found = {false};
@@ -257,12 +272,7 @@ static void comparison(const model_state *state, uint8_t register_kind, int32_t 
     devices_model_put(", from the groups ");
     devices_model_cents(fiscal_register_groups_vat(state->fiscal, &asked));
     devices_model_put("\n");
-    put_differences(&found, &compare);
-    put_unlisted(state, &found, &asked, false);
-    put_unlisted(state, &found, &asked, true);
-    if (leva_printed(state, register_kind, month)) problem(&found, "  ", "; "), devices_model_put("printed in BGN: shown, not compared");
-    if (compare.has_vat != 0u && compare.vat_ok == 0u) problem(&found, "  ", "; "), devices_model_put("the groups' VAT does not add up");
-    devices_model_put(found.any ? "\n" : "  ok\n");
+    put_compare_checks(state, &found, &asked, &compare);
 }
 
 static bool put_mirrored_devices(const model_state *state, uint8_t register_kind, int32_t month) {
@@ -293,39 +303,49 @@ void model_register_block(const model_state *state, uint8_t register_kind, int32
     put_outside_devices(state, register_kind, month);
 }
 
+static void put_waiting_report(const model_state *state, const books_fiscal_report_set *report, const char **separator) {
+    const char *join = ": ";
+    devices_model_put(*separator);
+    *separator = "; ";
+    model_device_label(state, report->device);
+    devices_model_put(" ");
+    devices_model_put(model_kind(report->kind));
+    for (uint8_t index = 0; index < 5u; index++) {
+        if ((report->review & (1u << index)) == 0u) continue;
+        devices_model_put(join);
+        devices_model_put(model_figure(report->kind, index));
+        join = ", ";
+    }
+}
+
 static void put_waiting(const model_state *state, int32_t month) {
     const fiscal_book *book = state->fiscal;
     const char *separator = "Figures waiting for a person's check: ";
     for (uint32_t position = 0; position < book->n_reports && position < 1024u; position++) {
         const books_fiscal_report_set *report = &book->reports[position];
-        const char *join = ": ";
         if (report->month_day != month || report->review == 0u || (report->flags & 1u) != 0u) continue;
-        devices_model_put(separator);
-        separator = "; ";
-        model_device_label(state, report->device);
-        devices_model_put(" ");
-        devices_model_put(model_kind(report->kind));
-        for (uint8_t index = 0; index < 5u; index++) {
-            if ((report->review & (1u << index)) == 0u) continue;
-            devices_model_put(join);
-            devices_model_put(model_figure(report->kind, index));
-            join = ", ";
-        }
+        put_waiting_report(state, report, &separator);
     }
     devices_model_put(separator[0] == ';' ? ".\n" : "No figures wait for a check.\n");
+}
+
+static bool month_reports_ok(const model_state *state, int32_t month, bool *any) {
+    bool all_ok = true;
+    *any = false;
+    for (uint8_t register_kind = 1; register_kind <= 3u; register_kind++) {
+        fiscal_month asked = {.month_day = month, .register_kind = register_kind};
+        fiscal_compare compare;
+        if (!model_in_use(state, register_kind, month)) continue;
+        *any = true;
+        if (!fiscal_compare_of(state->fiscal, state->sales, &asked, &compare) || compare.in_order == 0u) all_ok = false;
+    }
+    return all_ok;
 }
 
 void model_month_tool(const model_state *state, const books_answered *answered) {
     int32_t month = answered->month_day;
     bool any = false;
-    bool all_ok = true;
-    for (uint8_t register_kind = 1; register_kind <= 3u; register_kind++) {
-        fiscal_month asked = {.month_day = month, .register_kind = register_kind};
-        fiscal_compare compare;
-        if (!model_in_use(state, register_kind, month)) continue;
-        any = true;
-        if (!fiscal_compare_of(state->fiscal, state->sales, &asked, &compare) || compare.in_order == 0u) all_ok = false;
-    }
+    bool all_ok = month_reports_ok(state, month, &any);
     devices_model_put("Fiscal reports ");
     devices_model_month(month);
     if (!any) {

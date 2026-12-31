@@ -23,8 +23,8 @@ static uint32_t limit_now(uint16_t operation) {
     outcall_want want;
     image.left_s[ICASH_SYNC_COUNT_RETRY] = 0;
     image.left_s[ICASH_SYNC_COUNT_PAUSE] = 0;
-    if (!bench_preset(&image) || bench_tick_deliver(0) != EVTEST_OK) return 0;
-    if (!bench_output(ICASH_OUTCALL_WANT, &want, sizeof want) || want.operation != operation) return 0;
+    if (!icash_sync_bench_preset(&image) || bench_tick_deliver(0) != EVTEST_OK) return 0;
+    if (!icash_sync_bench_output(ICASH_OUTCALL_WANT, &want, sizeof want) || want.operation != operation) return 0;
     return want.budget_ms;
 }
 
@@ -74,12 +74,12 @@ static bool row_holds(const read_case *read) {
 
 static void t_every_read_waits_short_short_long(ctest_t *test) {
     for (uint32_t index = 0; index < sizeof reads / sizeof reads[0]; index++) {
-        CHECK(test, bench_reset() && row_holds(&reads[index]));
+        CHECK(test, icash_sync_bench_reset() && row_holds(&reads[index]));
     }
 }
 
 static void t_a_quick_answer_between_does_not_keep_a_slow_list_short(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     for (uint32_t round = 0; round < 2; round++) {
         CHECK_EQ_U64(test, limit_of(ICASH_OP_COMPLETED), SHORT_MS);
         CHECK(test, ends(ICASH_OP_COMPLETED, OUTCALL_OUTCOME_TIMEOUT));
@@ -90,7 +90,7 @@ static void t_a_quick_answer_between_does_not_keep_a_slow_list_short(ctest_t *te
 }
 
 static void t_an_answer_and_a_new_start_begin_the_count_again(ctest_t *test) {
-    CHECK(test, bench_reset());
+    CHECK(test, icash_sync_bench_reset());
     for (uint32_t round = 0; round < 2; round++) CHECK(test, ends(ICASH_OP_OPEN, OUTCALL_OUTCOME_TIMEOUT));
     CHECK_EQ_U64(test, limit_of(ICASH_OP_OPEN), LIST_MS);
     CHECK(test, ends(ICASH_OP_OPEN, OUTCALL_OUTCOME_OK));
@@ -112,7 +112,7 @@ static bool write_waits(uint16_t operation) {
 }
 
 static uint32_t write_limit(uint16_t operation, uint32_t late) {
-    if (!bench_reset() || !bench_quiet() || !write_waits(operation)) return 0;
+    if (!icash_sync_bench_reset() || !bench_quiet() || !write_waits(operation)) return 0;
     image = *bench_sync();
     image.groups_listed = 1;
     image.late = late;

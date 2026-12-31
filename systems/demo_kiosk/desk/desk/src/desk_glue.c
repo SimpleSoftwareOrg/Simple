@@ -139,18 +139,16 @@ unsigned char *desk_emit_counts_add(ev_out *out, const counts_add *event, uint32
     return payload + sizeof *event;
 }
 
-bool desk_emit_waiting(ev_out *out, const desk_waiting *event) {
+void desk_emit_waiting(ev_out *out, const desk_waiting *event) {
     unsigned char *payload = ev_reserve(out, DESK_WAITING, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }
 
-bool desk_emit_answer(ev_out *out, const desk_answer *event) {
+void desk_emit_answer(ev_out *out, const desk_answer *event) {
     unsigned char *payload = ev_reserve(out, DESK_ANSWER, sizeof *event);
-    if (payload == NULL) return false;
+    if (payload == NULL) return;
     memcpy(payload, event, sizeof *event);
     ev_commit(out);
-    return true;
 }

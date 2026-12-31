@@ -34,7 +34,8 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || inputs.full && format('full-{0}', github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
-  FUZZ_RUNS: 20000
+  FUZZ_RUNS: 15000
+  FUZZ_LONG_RUNS: 2000 # single place for long tries in ci.yml (fuzz-plan passes @$FUZZ_LONG_RUNS+long; fuzz writes it in # mix header)
   # A git download that is silent for 30 s ends and is tried again (actions/checkout three times, setup.sh too). Without this a hosted machine
   # now and then waited 5 to 8 minutes in it (29 December 2026: 5 of 1,229 jobs), and with it the whole merge group.
   GIT_HTTP_LOW_SPEED_LIMIT: 1000
@@ -246,7 +247,7 @@ jobs:
     concurrency:
       group: rb-legs-${{ matrix.place == 1 && '1' || matrix.place == 2 && '2' || matrix.place == 3 && '3' || matrix.place == 4 && '4' || matrix.place == 5 && '5' || matrix.place == 6 && '6' || matrix.place == 7 && '7' || matrix.place == 8 && '8' || matrix.place == 9 && '9' || matrix.place == 10 && '10' || matrix.place == 11 && '11' || matrix.place == 12 && '12' || matrix.place == 13 && '13' || matrix.place == 14 && '14' || matrix.place == 15 && '15' || matrix.place == 16 && '16' || matrix.place == 17 && '17' || matrix.place == 18 && '18' || matrix.place == 19 && '19' || matrix.place == 20 && '20' || matrix.place == 21 && '21' || matrix.place == 22 && '22' || matrix.place == 23 && '23' || matrix.place == 24 && '24' || matrix.place == 25 && '25' || matrix.place == 26 && '26' || matrix.place == 27 && '27' || matrix.place == 28 && '28' || matrix.place == 29 && '29' || matrix.place == 30 && '30' || matrix.place == 31 && '31' || matrix.place == 32 && '32' || matrix.place == 33 && '33' || matrix.place == 34 && '34' || matrix.place == 35 && '35' || matrix.place == 36 && '36' || matrix.place == 37 && '37' || matrix.place == 38 && '38' || matrix.place == 39 && '39' || matrix.place == 40 && '40' || matrix.place == 41 && '41' || matrix.place == 42 && '42' || matrix.place == 43 && '43' || matrix.place == 44 && '44' || matrix.place == 45 && '45' || matrix.place == 46 && '46' || matrix.place == 47 && '47' || matrix.place == 48 && '48' || matrix.place == 49 && '49' || matrix.place == 50 && '50' || matrix.place == 51 && '51' || matrix.place == 52 && '52' || matrix.place == 53 && '53' || matrix.place == 54 && '54' || matrix.place == 55 && '55' || matrix.place == 56 && '56' || matrix.place == 57 && '57' || matrix.place == 58 && '58' || matrix.place == 59 && '59' || matrix.place == 60 && '60' || matrix.place == 61 && '61' || matrix.place == 62 && '62' || '0' }}
       queue: max
-    timeout-minutes: 45
+    timeout-minutes: ${{ github.event_name == 'merge_group' && needs.plan.outputs.switch == 'on' && 30 || 45 }} # a job that hangs holds up all behind it
     strategy:
       fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -416,6 +417,9 @@ jobs:
       - name: A failed fuzz target's report and the command that reproduces it reach the job log; seeds, shares and fixed addresses (.github/ci/fuzz-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/fuzz-test.sh
+      - name: Unchanged fuzz runs that passed before are left out only on an exact key from a trusted list (.github/ci/fuzz-passed-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/fuzz-passed-test.sh
       - name: A failed download is tried again over a new connection, a failed build is not (.github/ci/downloads-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/downloads-test.sh
@@ -432,9 +436,12 @@ jobs:
         if: env.TESTED != 'true'
         run: |
           sh tools/librarysheet/tests/librarysheet_test.sh
+      - name: The one helper by which a shell test waits until something holds (tools/testtime/tests/until_test.sh)
+        if: env.TESTED != 'true'
+        run: timeout 120 tools/testtime/tests/until_test.sh
       - name: The factory launcher and factory-call, with stand-ins and the real git (apps/factory/launch/tests/launch_test.sh)
         if: env.TESTED != 'true'
-        run: .github/ci/when.sh launch-test apps/factory/launch apps/factory/leaks -- timeout 300 apps/factory/launch/tests/launch_test.sh
+        run: .github/ci/when.sh launch-test apps/factory/launch apps/factory/leaks tools/testtime -- timeout 300 apps/factory/launch/tests/launch_test.sh
       - name: What a run's clone hides from the agent, with the real git (apps/factory/clone_rows/tests/sparse_test.sh)
         if: env.TESTED != 'true'
         run: timeout 300 apps/factory/clone_rows/tests/sparse_test.sh
@@ -481,6 +488,11 @@ jobs:
         run: |
           git show "$BASE:tools/checks/corners.tsv" > "$RUNNER_TEMP/corners.before.tsv"
           python3 -I -B tools/checks/known.py check --before "$RUNNER_TEMP/corners.before.tsv"
+      - name: No new Python files or python/uv/pip calls (tools/nopython/check.sh)
+        run: tools/nopython/check.sh --base "$BASE"
+      - name: The cases of the no-Python check, when it changes (tools/nopython/check-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/when.sh nopython-test tools/nopython -- timeout 120 tools/nopython/check-test.sh
       - name: The files of checks-only.txt are read by no target and no other job (.github/ci/checks-only-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/checks-only-test.sh
@@ -542,7 +554,8 @@ jobs:
         id: debt
         if: env.TESTED != 'true'
         run: |
-          .github/ci/when.sh --here gate-debt lib apps systems gate tools/debt tools/debtcheck.sh tools/debtpolicy.sh tools/wave5-check.sh .github/ci/debt-tools.sh -- \
+          .github/ci/when.sh --here gate-debt lib apps systems gate tools/debt tools/debtcheck.sh tools/debtpolicy.sh tools/wave5-check.sh .github/ci/debt-tools.sh \
+            .github/ci/debt-tests.sh tools/tests/debt_test_lib.sh tools/tests/test_debtcheck.sh tools/tests/test_debtpolicy.sh -- \
             bash -c 'echo needed=true >> "$GITHUB_OUTPUT"'
       - name: Tools of the gate-debt ratchet
         if: steps.debt.outputs.needed == 'true'
@@ -553,6 +566,11 @@ jobs:
       - name: tools/wave5-check.sh, its ratchet (tools/debtcheck.sh)
         if: steps.debt.outputs.needed == 'true'
         run: DEBTCHECK_BASE="$BASE" DEBTCHECK_JOBS="$(nproc)" tools/wave5-check.sh "$BASE" debt
+      - name: The ratchet's own tests with the compiler, no case left out (.github/ci/debt-tests.sh, when it or the ratchet changed)
+        if: env.TESTED != 'true'
+        run: |
+          .github/ci/when.sh debt-tests .github/ci/debt-tests.sh .github/ci/debt-tools.sh gate tools/debt tools/debtcheck.sh tools/debtpolicy.sh \
+            tools/tests/debt_test_lib.sh tools/tests/test_debtcheck.sh tools/tests/test_debtpolicy.sh -- .github/ci/debt-tests.sh
       - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, second half, when it or the gate changed)
         if: env.TESTED != 'true'
         run: |
@@ -683,6 +701,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/ci/fuzz-seconds.sh fetch .github/ci/fuzz-seconds.tsv
+      - name: Fetch the list of fuzz runs that passed before (.github/ci/fuzz-passed.sh fetch)
+        if: github.event_name != 'schedule' && !inputs.nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/ci/fuzz-passed.sh fetch "$RUNNER_TEMP/fuzz-passed.tsv"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name != 'schedule' && !inputs.nightly
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          name: fuzz-passed-read
+          path: ${{ runner.temp }}/fuzz-passed.tsv
+          retention-days: 1
+          if-no-files-found: ignore
       - name: Every c_fuzz target with one seed, or those plan selected with up to five (fuzz-seeds.sh) or fewer tries (fuzz-tries.sh), or tries shared among seeds (fuzz-split.sh), in jobs of about equal work (fuzz-cut.sh)
         id: plan
         env:
@@ -721,17 +753,20 @@ jobs:
           fi
           .github/ci/fuzz-cut.sh "$RUNNER_TEMP/fuzz.txt" "$RUNNER_TEMP/seeds.tsv" "$shards" "$RUNNER_TEMP/seconds.tsv" > "$RUNNER_TEMP/cut.tsv"
           [ "$(cut -f2 "$RUNNER_TEMP/cut.tsv" | sort)" = "$(sort "$RUNNER_TEMP/chosen.txt")" ] || { echo "the fuzz jobs do not hold every chosen target once" >&2; exit 1; }
-          # The nightly takes the date as its seed (20261224): the full runs and the merge groups have seed 1.
+          # The nightly takes the date as its seed (20261224) for both kinds: the full runs and the merge groups have seed 1.
           night=""
           [ "$NIGHTLY" != true ] || night="$(date -u +%Y%m%d)"
           # The places that are free now, looked for after those of the run's test jobs (plan's output next).
           legs="$(cut -f1 "$RUNNER_TEMP/cut.tsv" | sort -u | wc -l)"
           places="$(.github/ci/places.sh "$from" "$many" $((${NEXT:-$from} - from)) "$legs" "$(of lent)" | jq -s -c .)"
-          matrix="$(jq -R -s -c --argjson places "$places" --arg night "$night" --rawfile seeds "$RUNNER_TEMP/seeds.tsv" --rawfile tries "$RUNNER_TEMP/tries.tsv" '
+          matrix="$(jq -R -s -c --argjson places "$places" --arg night "$night" --arg long_runs "$FUZZ_LONG_RUNS" --rawfile seeds "$RUNNER_TEMP/seeds.tsv" --rawfile tries "$RUNNER_TEMP/tries.tsv" '
             ($seeds | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: (if $night != "" then $night else [range(1; (.[1] | tonumber) + 1) | tostring] | join(",") end)}] | from_entries) as $lists
             | ($tries | [split("\n")[] | select(. != "") | split("\t") | {key: .[0], value: ("@" + .[1])}] | from_entries) as $fewer
-            | [split("\n")[] | select(. != "") | split("\t") | {shard: (.[0] | tonumber), target: (.[1] + "=" + $lists[.[1]] + ($fewer[.[1]] // ""))}] | group_by(.shard)
-            | {include: [to_entries[] | {shard: (.key + 1), place: $places[.key],
+            | (if $night != "" then $night else "1" end) as $long_seed
+            | [split("\n")[] | select(. != "") | split("\t") | {shard: (.[0] | tonumber), target: (.[1] + "=" + $lists[.[1]] + ($fewer[.[1]] // "") + " " + .[1] + "=" + $long_seed + "@" + $long_runs + "+long")}] | group_by(.shard)
+            # The job with the most targets gets the best place: what passed before only builds, and then that one takes the longest.
+            | ([to_entries | sort_by(-(.value | length))[] | .key] | to_entries | map({key: (.value | tostring), value: .key}) | from_entries) as $rank
+            | {include: [to_entries[] | {shard: (.key + 1), place: $places[$rank[.key | tostring]],
                   targets: (.value | map(.target) | join(" "))}]}' \
             "$RUNNER_TEMP/cut.tsv")"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
@@ -742,11 +777,10 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-      actions: read
     concurrency:
       group: rb-legs-${{ matrix.place == 1 && '1' || matrix.place == 2 && '2' || matrix.place == 3 && '3' || matrix.place == 4 && '4' || matrix.place == 5 && '5' || matrix.place == 6 && '6' || matrix.place == 7 && '7' || matrix.place == 8 && '8' || matrix.place == 9 && '9' || matrix.place == 10 && '10' || matrix.place == 11 && '11' || matrix.place == 12 && '12' || matrix.place == 13 && '13' || matrix.place == 14 && '14' || matrix.place == 15 && '15' || matrix.place == 16 && '16' || matrix.place == 17 && '17' || matrix.place == 18 && '18' || matrix.place == 19 && '19' || matrix.place == 20 && '20' || matrix.place == 21 && '21' || matrix.place == 22 && '22' || matrix.place == 23 && '23' || matrix.place == 24 && '24' || matrix.place == 25 && '25' || matrix.place == 26 && '26' || matrix.place == 27 && '27' || matrix.place == 28 && '28' || matrix.place == 29 && '29' || matrix.place == 30 && '30' || matrix.place == 31 && '31' || matrix.place == 32 && '32' || matrix.place == 33 && '33' || matrix.place == 34 && '34' || matrix.place == 35 && '35' || matrix.place == 36 && '36' || matrix.place == 37 && '37' || matrix.place == 38 && '38' || matrix.place == 39 && '39' || matrix.place == 40 && '40' || matrix.place == 41 && '41' || matrix.place == 42 && '42' || matrix.place == 43 && '43' || matrix.place == 44 && '44' || matrix.place == 45 && '45' || matrix.place == 46 && '46' || matrix.place == 47 && '47' || matrix.place == 48 && '48' || matrix.place == 49 && '49' || matrix.place == 50 && '50' || matrix.place == 51 && '51' || matrix.place == 52 && '52' || matrix.place == 53 && '53' || matrix.place == 54 && '54' || matrix.place == 55 && '55' || matrix.place == 56 && '56' || matrix.place == 57 && '57' || matrix.place == 58 && '58' || matrix.place == 59 && '59' || matrix.place == 60 && '60' || matrix.place == 61 && '61' || matrix.place == 62 && '62' || '0' }}
       queue: max
-    timeout-minutes: 45
+    timeout-minutes: ${{ github.event_name == 'merge_group' && needs.plan.outputs.switch == 'on' && 30 || 45 }} # a job that hangs holds up all behind it
     strategy:
       fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix: ${{ fromJSON(needs.fuzz-plan.outputs.matrix) }}
@@ -770,10 +804,19 @@ jobs:
         env:
           PRIVATE: ${{ github.event.repository.private }}
         run: .github/ci/addresses.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: github.event_name != 'schedule' && !inputs.nightly
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          name: fuzz-passed-read
+          path: ${{ runner.temp }}
       - name: Fuzz smoke, shard ${{ matrix.shard }}
         env:
           TARGETS: ${{ matrix.targets }}
           FUZZ_NAMES_ONLY: ${{ (github.event_name == 'schedule' || inputs.nightly) && '1' || '' }}
+          FUZZ_PASSED: ${{ (github.event_name == 'schedule' || inputs.nightly) && '' || format('{0}/fuzz-passed.tsv', runner.temp) }}
+          REPORT_FULL: ${{ (github.event_name == 'schedule' || inputs.full) && '1' || '' }}
           GATE_RECORD: ${{ vars.GATE_RECORD }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
@@ -788,7 +831,18 @@ jobs:
           if [ -z "$FUZZ_NAMES_ONLY" ]; then # the action of the nightly makes one try: its seconds say nothing
             echo "::group::seconds per target (the lines of .github/ci/fuzz-seconds.tsv)"
             jq -r '.Event.data.SpanEnd.data.ActionExecution | select(.name.category == "fuzz_run") | .key.owner.TargetLabel.label as $label
-              | [$label.package + ":" + ($label.name | split(" ")[0]), ((.wall_time_us // 0) / 1e5 | round / 10)] | @tsv' "$RUNNER_TEMP/fuzz/out.actions" | tee "$RUNNER_TEMP/fuzz/out.seconds" || true
+              | [$label.package + ":" + ($label.name | split(" ")[0]), ((.wall_time_us // 0) / 1e5 | round / 10)] | @tsv' "$RUNNER_TEMP/fuzz/out.actions" > "$RUNNER_TEMP/fuzz/out.actions.seconds" || : > "$RUNNER_TEMP/fuzz/out.actions.seconds"
+            : > "$RUNNER_TEMP/fuzz/out.seconds"
+            if [ -s "$RUNNER_TEMP/fuzz/out.actions.seconds" ] && [ -s "$RUNNER_TEMP/fuzz/out.long.seconds" ]; then
+              awk -F'\t' -v OFS='\t' '
+                input == "ord" { ord[$1] = $2; next }
+                { long[$1] += $2 }
+                END { for (target in ord) if (target in long) printf "%s\t%.1f\n", target, ord[target] + long[target] }' \
+                input=ord "$RUNNER_TEMP/fuzz/out.actions.seconds" input=long "$RUNNER_TEMP/fuzz/out.long.seconds" | sort > "$RUNNER_TEMP/fuzz/out.both.seconds"
+              if [ -s "$RUNNER_TEMP/fuzz/out.both.seconds" ]; then
+                { printf '# mix ordinary=%s long=%s\n' "$FUZZ_RUNS" "$FUZZ_LONG_RUNS"; cat "$RUNNER_TEMP/fuzz/out.both.seconds"; } | tee "$RUNNER_TEMP/fuzz/out.seconds" || true
+              fi
+            fi
             echo "::endgroup::"
           fi
           echo "::notice title=metrics::mode=fuzz shard=${{ matrix.shard }} build=$((SECONDS - start))s"
@@ -797,10 +851,10 @@ jobs:
           [ -n "$FUZZ_NAMES_ONLY" ] || kept=(--verdicts "$RUNNER_TEMP/fuzz/out.verdicts" --actions "$RUNNER_TEMP/fuzz/out.actions" --console "$RUNNER_TEMP/fuzz/build.err")
           { GATE_RECORD_LEG="fuzz-${{ matrix.shard }}" GATE_RECORD_SPOOL="$RUNNER_TEMP/fuzz/gate-spool" GATE_RECORD_MIN_FREE_GB=1 GATE_RECORD_SECONDS=60 timeout -k 2 90 \
             .github/ci/gate-record --wait --tool ci-test --source ci --exit "$code" --platform linux_fuzz --base "$BASE" --command ".github/ci/fuzz.sh" "${kept[@]}" < /dev/null > /dev/null 2>&1 || true; } 2> /dev/null
-          { mkdir -p "$RUNNER_TEMP/report" && cp -r "$RUNNER_TEMP/fuzz/gate-spool" "$RUNNER_TEMP/report/"; } 2> /dev/null || true # the upload of a full run; that of a red one takes the folder fuzz
+          [ -z "$REPORT_FULL" ] || { mkdir -p "$RUNNER_TEMP/report" && cp -r "$RUNNER_TEMP/fuzz/gate-spool" "$RUNNER_TEMP/report/"; } 2> /dev/null || true # the upload of a full run or nightly; that of a red one takes the folder fuzz
           exit "$code"
       - name: What a full run leaves for the issue main:red and the table of seconds (.github/ci/fuzz-report.sh)
-        if: always() && (github.event_name == 'schedule' || inputs.full)
+        if: always() && (github.event_name == 'schedule' || inputs.full || github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
         env:
           TARGETS: ${{ matrix.targets }}
           SHARD: ${{ matrix.shard }}
@@ -808,13 +862,13 @@ jobs:
           # shellcheck disable=SC2086 # TARGETS is a list of targets, each with its seeds
           .github/ci/fuzz-report.sh "$RUNNER_TEMP/fuzz/out" "$RUNNER_TEMP/report" "$SHARD" $TARGETS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && (github.event_name == 'schedule' || inputs.full)
+        if: always() && (github.event_name == 'schedule' || inputs.full || github.event_name == 'merge_group' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
         continue-on-error: true
         timeout-minutes: 5
         with:
           name: report-fuzz-${{ matrix.shard }}
           path: ${{ runner.temp }}/report
-          retention-days: 30
+          retention-days: ${{ (github.event_name == 'schedule' || inputs.full) && 30 || 3 }}
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() && github.event_name != 'schedule' && !inputs.nightly
@@ -1098,13 +1152,64 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           .github/ci/fuzz-seconds.sh fetch .github/ci/fuzz-seconds.tsv
-          .github/ci/fuzz-seconds.sh join .github/ci/fuzz-seconds.tsv "$RUNNER_TEMP/timings/fuzz-seconds.tsv" "$RUNNER_TEMP"/report/*.seconds
+          if compgen -G "$RUNNER_TEMP/report/*.seconds" > /dev/null || ! compgen -G "$RUNNER_TEMP/report/fuzz-*.reused" > /dev/null; then
+            .github/ci/fuzz-seconds.sh join .github/ci/fuzz-seconds.tsv "$RUNNER_TEMP/timings/fuzz-seconds.tsv" "$RUNNER_TEMP"/report/*.seconds
+          else
+            cp .github/ci/fuzz-seconds.tsv "$RUNNER_TEMP/timings/fuzz-seconds.tsv"
+            echo "fuzz-seconds: every fuzz target passed before; keeping the previous table"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: inputs.full
         with:
           name: fuzz-seconds
           path: ${{ runner.temp }}/timings/fuzz-seconds.tsv
           retention-days: 90
+          if-no-files-found: error
+
+  # Writes the artifact `fuzz-passed` from the fuzz shard reports after ci green and all fuzz jobs succeed.
+  # Runs no program under test and holds no write token; the nightly never writes or reads it.
+  fuzz-passed:
+    name: fuzz passed
+    needs: [ci-green, fuzz]
+    if: >-
+      ${{ !cancelled() && needs.ci-green.result == 'success' && needs.fuzz.result == 'success'
+      && (github.event_name == 'merge_group' || ((github.event_name == 'push' || inputs.full) && github.ref == 'refs/heads/main'))
+      && !inputs.nightly }}
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-release-twin-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-release-twin-1' || 'prod-release-twin-2') || 'pr-checks-1' }}
+      queue: max
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/ci
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: report-fuzz-*
+          path: ${{ runner.temp }}/report
+          merge-multiple: true
+      - name: Join the fuzz runs that passed (.github/ci/fuzz-passed.sh join)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.run_id }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/fuzz-passed"
+          .github/ci/fuzz-passed.sh fetch "$RUNNER_TEMP/old-fuzz-passed.tsv"
+          .github/ci/fuzz-passed.sh join "$RUNNER_TEMP/old-fuzz-passed.tsv" "$RUNNER_TEMP/fuzz-passed/fuzz-passed.tsv" "$RUN" "$(date -u +%s)" "$RUNNER_TEMP"/report/fuzz-*.passed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-passed
+          path: ${{ runner.temp }}/fuzz-passed/fuzz-passed.tsv
+          retention-days: 14
           if-no-files-found: error
 
   # Runs only when the pair was built twice alike (in a merge group `reproducible` is red without it) and nobody signed it. Outside of ci green too: it

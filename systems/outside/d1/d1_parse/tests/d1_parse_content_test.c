@@ -91,14 +91,14 @@ static void t_cold_pull_fills_several_events_and_handles_updates(ctest_t *test) 
     CHECK(test, d1_parse_bench_open() && set_image_base(base_url));
     CHECK(test, pull_content(fx_text(cold_first_doc), false, &result));
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT), 2);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS), 2);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES), 2);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT), 2);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS), 2);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES), 2);
     CHECK(test, pull_content(fx_text(cold_second_doc), false, &result));
     CHECK(test, first_put(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT, &put, sizeof put, &length));
     CHECK_EQ_U64(test, length, sizeof put + 71u);
     CHECK_EQ_U64(test, put.description_en_bytes, 13);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES), 1);
 }
 
 static void t_missing_and_malformed_fields_mirror_the_rest(ctest_t *test) {
@@ -117,7 +117,7 @@ static void t_missing_and_malformed_fields_mirror_the_rest(ctest_t *test) {
     CHECK(test, d1_parse_bench_open() && set_image_base(base_url));
     CHECK(test, pull_content(fx_text(doc), false, &result));
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT), 1);
     CHECK(test, first_put(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT, &put, sizeof put, &length));
     CHECK_EQ_U64(test, put.cut_fields, 5);
     CHECK_EQ_U64(test, put.description_en_bytes, 4);
@@ -155,14 +155,14 @@ static void t_no_base_or_http_base_sends_no_images(ctest_t *test) {
         "\"images\":\"[{\\\"variant\\\":\\\"square\\\",\\\"storage_path\\\":\\\"a.webp\\\"}]\"}]}]}";
     CHECK(test, d1_parse_bench_open());
     CHECK(test, pull_content(fx_text(doc), false, &result));
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT), 1);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS), 1);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES), 0);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES), 0);
     CHECK(test, d1_parse_bench_open() && set_image_base("http://media.club.example/events/"));
     CHECK(test, pull_content(fx_text(doc), false, &result));
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT), 1);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS), 1);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES), 0);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_TICKETS), 1);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_IMAGES), 0);
 }
 
 static void t_blob_page_above_inline_size_walks_and_parses_completely(ctest_t *test) {
@@ -174,11 +174,11 @@ static void t_blob_page_above_inline_size_walks_and_parses_completely(ctest_t *t
     memset(&arg, 0, sizeof arg);
     CHECK(test, d1_parse_bench_go(D1_OP_EVENT_CONTENT, &arg) != 0u);
     CHECK_EQ_I64(test, d1_parse_bench_answer_blob(BENCH_HTTP_OK, (core_str_t){json_room, body_len}), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT), 5);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT), 5);
     CHECK_EQ_U64(test, bench_ticks_until_result(4), 1);
     CHECK(test, bench_result(&result));
     CHECK_EQ_U64(test, result.outcome, OUTCALL_OUTCOME_OK);
-    CHECK_EQ_U64(test, bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT), 6);
+    CHECK_EQ_U64(test, d1_parse_bench_count(OUTSIDE_FOREIGN_CALENDAR_PUT_CONTENT), 6);
 }
 
 static void check_one_bad_text(ctest_t *test, const char *key, uint16_t bit) {

@@ -226,6 +226,17 @@ static long t_recv(tls_stream_tctx_t *ctx, void *buf, size_t cap)
     return (long) n;
 }
 
+static int wait_deadline_expired(uint64_t deadline_ms)
+{
+    if (deadline_ms == 0U) {
+        return EIO;
+    }
+    if (g_now < deadline_ms) {
+        g_now = deadline_ms;
+    }
+    return ETIMEDOUT;
+}
+
 static int t_wait(tls_stream_tctx_t *ctx, bool for_write, uint64_t deadline_ms)
 {
     int err = inject(KIT_OP_WAIT);
@@ -241,10 +252,7 @@ static int t_wait(tls_stream_tctx_t *ctx, bool for_write, uint64_t deadline_ms)
         return EINTR;
     }
     if (g_kit.wait_timeout && deadline_ms != 0U) {
-        if (g_now < deadline_ms) {
-            g_now = deadline_ms;
-        }
-        return ETIMEDOUT;
+        return wait_deadline_expired(deadline_ms);
     }
     if (g_kit.wait_ready) {
         kit_clock_advance(g_kit.wait_advance_ms);
@@ -254,13 +262,7 @@ static int t_wait(tls_stream_tctx_t *ctx, bool for_write, uint64_t deadline_ms)
         g_ready_next = false;
         return 0;
     }
-    if (deadline_ms == 0U) {
-        return EIO; /* a silent peer and no deadline would block forever: report a failure instead */
-    }
-    if (g_now < deadline_ms) {
-        g_now = deadline_ms;
-    }
-    return ETIMEDOUT;
+    return wait_deadline_expired(deadline_ms);
 }
 
 static void t_close(tls_stream_tctx_t *ctx)

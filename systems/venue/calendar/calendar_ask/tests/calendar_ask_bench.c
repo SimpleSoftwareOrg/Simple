@@ -1,4 +1,5 @@
 #include "lib/sim/testfit/testfit.h"
+#include "systems/venue/calendar/calendar_ask/src/calendar_ask_glue.h"
 #include "systems/venue/calendar/calendar_ask/tests/calendar_ask_bench.h"
 
 #include <string.h>
@@ -57,7 +58,7 @@ const venue_calendar_calendar *ask_bench_calendar(void) {
     return &calendar_state.calendar;
 }
 
-evtest_rc ask_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
+evtest_rc calendar_ask_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored) {
     evtest_event event = {.kind = kind, .len = length, .payload = bytes, .time_us = 900, .stored = stored};
     return evtest_kit_fold(&kit, &event);
 }
@@ -195,12 +196,10 @@ void calendar_ask_bench_direct(const ask_bench_scene *scene, const call_request 
     ev_view view = {.reads = reads, .read_count = book->without_state ? 0u : 1u, .tail = scene->tail,
                     .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
-    unsigned char payload[CALL_REQUEST_BYTES];
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = CALENDAR_CALL_ASKED, .seq = 1, .time_us = 1};
     bool without_state = book->without_state;
-    memcpy(payload, call, sizeof payload);
     memset(book, 0, sizeof *book);
     book->without_state = without_state;
     book->scratch_bytes = scene->scratch_bytes;
-    calendar_ask_module.handlers[0].handle(&view, &head, payload, &out);
+    calendar_ask_on_call_asked(&view, &head, call, &out);
 }

@@ -52,7 +52,7 @@ static bool call(uint16_t tool, const char *arguments) {
     (void)snprintf(whole, sizeof whole, "{%s}", arguments);
     if (ask_money_bench_step(tool, whole, call_time_us) != EVTEST_OK || ask_money_bench_outputs() == 0) return false;
     facts = ask_money_bench_outputs() - 1u;
-    if (!bench_output_payload(facts, &payload, &bytes)) return false;
+    if (!ask_money_bench_output_payload(facts, &payload, &bytes)) return false;
     keep(payload, bytes);
     return true;
 }

@@ -61,7 +61,7 @@ int32_t fuzz_month_first(int32_t day) {
     day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
     month_index = (5 * day_of_year + 2) / 153;
     date.month = testfit_signed_u8(month_index < 10 ? month_index + 3 : month_index - 9);
-    date.year = (year_of_era + era * 400 + (date.month <= 2 ? 1 : 0)) & UINT16_MAX;
+    date.year = testfit_signed_u16(year_of_era + era * 400 + (date.month <= 2 ? 1 : 0));
     return fuzz_days(date);
 }
 
@@ -151,7 +151,7 @@ static void read_stored_member(const uint8_t *seed, uint32_t used, fuzz_stored *
     member->undocumented = (seed[6] >> 4) % 5u;
     member->payee = payees[seed[7] % 4u];
     member->person = (uint32_t)(seed[7] >> 2);
-    member->note_len = pick_length(seed[12]) & UINT8_MAX;
+    member->note_len = testfit_low_u8(pick_length(seed[12]));
     member->text_missing = seed[13] & 1u;
     member->reserved[0] = seed[14];
     record->tail_length = fill_tail(record->tail, member->note_len, seed[13] >> 1);
@@ -162,7 +162,7 @@ static void read_stored_dissolved(const uint8_t *seed, uint32_t used, fuzz_store
     record->kind = BOOKS_RECON_DISSOLVED;
     dissolved->match = pick_match(seed[1], used);
     dissolved->person = seed[2];
-    dissolved->reason_len = pick_length(seed[3]) & UINT8_MAX;
+    dissolved->reason_len = testfit_low_u8(pick_length(seed[3]));
     dissolved->text_missing = seed[4] & 1u;
     record->tail_length = fill_tail(record->tail, dissolved->reason_len, seed[4] >> 1);
 }
@@ -271,24 +271,22 @@ static void read_input_member(const uint8_t *seed, uint32_t used, fuzz_input *re
     if (member->kind == BOOKS_MEMBER_REASON && seed[4] % 8u <= 3) member->amount_cents = small_from(seed + 8) - 1000;
     subject_extras(seed, member);
     record->text_length = fill_text(record->text, seed[12], seed[13]);
-    member->note_len = (seed[13] % 4u == 3 ? record->text_length - 1u : record->text_length) & UINT8_MAX;
+    member->note_len = testfit_u8(seed[13] % 4u == 3 ? record->text_length - 1u : record->text_length);
     if (spoiled) spoil_member(seed[14], record);
 }
 
 static void read_input_dissolve(const uint8_t *seed, uint32_t used, fuzz_input *record) {
     books_recon_dissolved *dissolved = &record->dissolved;
+    uint8_t variant = seed[14] % 6u;
     record->dissolve = true;
     dissolved->match = input_match(seed[1], used);
     dissolved->person = FUZZ_PERSON;
     record->text_length = fill_text(record->text, seed[12] | 2u, seed[13]);
-    dissolved->reason_len = (seed[13] % 4u == 3 ? record->text_length - 1u : record->text_length) & UINT8_MAX;
-    switch (seed[14] % 6u) {
-    case 1: dissolved->person = 0; break;
-    case 2: record->seconds = -1; break;
-    case 3: dissolved->reserved[0] = 1; break;
-    case 4: dissolved->text_missing = 1; break;
-    default: break;
-    }
+    dissolved->reason_len = testfit_u8(seed[13] % 4u == 3 ? record->text_length - 1u : record->text_length);
+    if (variant == 1u) dissolved->person = 0;
+    else if (variant == 2u) record->seconds = -1;
+    else if (variant == 3u) dissolved->reserved[0] = 1;
+    else if (variant == 4u) dissolved->text_missing = 1;
 }
 
 void fuzz_read_input(const uint8_t *seed, uint32_t matches_used, fuzz_input *record) {

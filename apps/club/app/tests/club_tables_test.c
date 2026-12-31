@@ -51,9 +51,9 @@ static void t_every_tool_is_declared_once_and_run_by_one_action(ctest_t *test) {
     CHECK_EQ_U64(test, calendar_table.tool_count + people_table.tool_count + reservations_tool_table.tool_count +
                            staff_tool_table.tool_count + feedback_table.tool_count, 39);
     CHECK_EQ_U64(test, money_table.tool_count + pos_table.tool_count + bank_table.tool_count + invoices_table.tool_count +
-                           books_table.tool_count, 69);
+                           books_table.tool_count, 70);
     CHECK_EQ_U64(test, sync_table.tool_count, 2);
-    CHECK_EQ_U64(test, mix_table.tool_count, 11);
+    CHECK_EQ_U64(test, mix_table.tool_count, 12);
     CHECK_EQ_U64(test, recipes_table.tool_count, 7);
     CHECK_EQ_U64(test, supply_table.tool_count, 9);
     CHECK_EQ_U64(test, posting_editorial_tools_table.tool_count, 24);
@@ -247,12 +247,12 @@ static void t_the_club_takes_320_tools_and_names_the_limit_at_321(ctest_t *test)
 }
 
 static void t_the_start_line_counts_the_declared_rows(ctest_t *test) {
-    static const char start[] = "tools 246 of 320, actions 246 of 320, families 23 of 32, list bytes ";
+    static const char start[] = "tools 248 of 320, actions 248 of 320, families 23 of 32, list bytes ";
     char text[128] = "";
     club_counts(NULL, text, sizeof text);
     CHECK_EQ_MEM(test, text, sizeof start - 1u, start, sizeof start - 1u);
     CHECK(test, strstr(text, " of 196608") != NULL);
-    CHECK_EQ_U64(test, club_tools(), 246);
+    CHECK_EQ_U64(test, club_tools(), 248);
 }
 
 enum { EXTRA_FAMILIES = 10 };
@@ -273,7 +273,7 @@ static void t_the_33rd_family_stops_the_check(ctest_t *test) {
     CHECK(test, club_check(&list, problem, sizeof problem));
     more.family_count = EXTRA_FAMILIES;
     CHECK(test, !club_check(&list, problem, sizeof problem));
-    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 246 of 320, actions 246 of 320, families 33 of 32, tables 24 of 80");
+    CHECK_EQ_STR(test, problem, "the tool tables do not fit: tools 248 of 320, actions 248 of 320, families 33 of 32, tables 24 of 80");
 }
 
 static void t_a_table_of_161_tools_stops_the_check(ctest_t *test) {

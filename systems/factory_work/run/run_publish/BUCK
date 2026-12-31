@@ -16,6 +16,7 @@ c_library(
         "src/run_publish_send.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/brief:brief",
         "//systems/factory_work/run/clone:clone",
@@ -38,6 +39,7 @@ c_library(
     name = "bench",
     srcs = ["tests/publish_bench.c"],
     headers = ["tests/publish_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":run_publish",
         "//lib/mod/clock/catalog:catalog",
@@ -47,6 +49,7 @@ c_library(
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_keep:run_keep",
         "//systems/factory_work/run/run_ledger:run_ledger",
+        "gate//rt:require",
     ],
 )
 

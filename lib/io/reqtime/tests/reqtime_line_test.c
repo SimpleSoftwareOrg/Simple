@@ -1,11 +1,16 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/io/reqtime/tests/reqtime_kit.h"
 
-static const char ASKED[] = "POST /mcp HTTP/1.1\r\nHost: a\r\n\r\n{}";
-static const char ANSWER[] = "HTTP/1.1 200 OK\r\ncontent-length: 5\r\n\r\nabcde";
+enum { REFUSAL_BYTES = 256 };
+
+static const char ASKED[] = "POST /mcp HTTP/1.1\r\nHost: a\r\n\r\n{}", ANSWER[] = "HTTP/1.1 200 OK\r\ncontent-length: 5\r\n\r\nabcde";
 static const char ANSWER_HEAD[] = "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n";
+static const char REFUSAL[] = "HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\n{\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"%s\"}],\"isError\":true}}";
 
 static uint64_t parts_of(const timerow *row) {
     return (uint64_t)row->wait_us + row->own_us + row->sync_us + row->outside_us + row->still_us + row->send_us + row->reader_us;
@@ -138,6 +143,36 @@ static void t_a_failed_tool_is_told_however_the_answer_is_cut(ctest_t *test) {
         offer(WHOLE + cut, sizeof WHOLE - 1u - cut);
         row = reqtime_kit_close(0);
         CHECK(test, row != NULL && row->failed == 1);
+    }
+    CHECK(test, reqtime_kit_end());
+}
+
+static uint8_t failed_with(ctest_t *test, const char *words, bool in_two_buffers) {
+    char answer[REFUSAL_BYTES];
+    const timerow *row;
+    const int bytes = snprintf(answer, sizeof answer, REFUSAL, words);
+    const size_t cut = in_two_buffers && bytes > 16 ? (size_t)bytes - 16u : (size_t)(bytes > 0 ? bytes : 0);
+    CHECK(test, bytes > 0 && (size_t)bytes < sizeof answer);
+    reqtime_kit_times.store.held = 0;
+    reqtime_accepted(reqtime_kit_line, 0);
+    reqtime_kit_take(0, ASKED);
+    reqtime_sending(reqtime_kit_line, 0, (core_str_t){answer, cut});
+    reqtime_sent(reqtime_kit_line, 0, (core_str_t){answer, cut});
+    if (cut < (size_t)bytes) offer(answer + cut, (size_t)bytes - cut);
+    row = reqtime_kit_close(0);
+    CHECK(test, row != NULL && row->status == 200);
+    return row == NULL ? UINT8_MAX : row->failed;
+}
+
+static void t_the_fault_of_the_caller_is_no_failure(ctest_t *test) {
+    static const char *const words[] = {
+        "Invalid: malformed JSON arguments.", "Bad argument system: it must be a string.", "Not found: there is no case 7.", "Refused: caller not permitted.",
+        "Refused: only owners can open a case; nothing was changed.", "Refused: you may not do this; nothing was shown or changed.",
+        "Refused: the sign-in has expired or is not valid yet."};
+    CHECK(test, reqtime_kit_start(TIMEROW_CALL));
+    for (size_t index = 0; index < sizeof words / sizeof words[0]; index++) {
+        CHECK_EQ_U64(test, failed_with(test, words[index], false), 0);
+        CHECK_EQ_U64(test, failed_with(test, words[index], true), 0);
     }
     CHECK(test, reqtime_kit_end());
 }
@@ -290,6 +325,12 @@ static void t_the_path_of_a_page_request_gives_its_kind(ctest_t *test) {
                 {"GET /pic-ok?1 HTTP/1.1\r\n", TIMEROW_MEASUREMENT}, {"GET /app/0/club.js HTTP/1.1\r\n", TIMEROW_FILE},
                 {"GET /look?mark HTTP/1.1\r\n", TIMEROW_MEASUREMENT}, {"GET /look?marks HTTP/1.1\r\n", TIMEROW_PAGE},
                 {"GET /look?again=1&at=/system HTTP/1.1\r\n", TIMEROW_MEASUREMENT}, {"GET /look?again=2&at=/ HTTP/1.1\r\n", TIMEROW_PAGE},
+                {"GET /look?ahead=1&at=/nights HTTP/1.1\r\n", TIMEROW_AHEAD}, {"GET /look?at=/nights&ahead=1&wide=412 HTTP/1.1\r\n", TIMEROW_AHEAD},
+                {"GET /look?at=/nights&wide=412&ahead=1 HTTP/1.1\r\n", TIMEROW_AHEAD}, {"GET /look?at=/nights&ahead=2 HTTP/1.1\r\n", TIMEROW_PAGE},
+                {"GET /look?at=/nights&ahead=10 HTTP/1.1\r\n", TIMEROW_PAGE}, {"GET /look?at=/nights&myahead=1 HTTP/1.1\r\n", TIMEROW_PAGE},
+                {"GET /look?at=/x?ahead=1&wide=412 HTTP/1.1\r\n", TIMEROW_PAGE},
+                {"GET /look?at=/nights/very/long/path/name&wide=412&line=37&ground=0&charts=1&ahead=1 HTTP/1.1\r\n", TIMEROW_AHEAD},
+                {"GET /text?ahead=1 HTTP/1.1\r\n", TIMEROW_PAGE},
                 {"GET / HTTP/1.1\r\n", TIMEROW_FILE},           {"nothing", TIMEROW_FILE}};
     CHECK(test, reqtime_kit_start(TIMEROW_PAGE));
     for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {
@@ -433,6 +474,7 @@ CTEST_SUITE("reqtime_line",
             {"a_tap_is_kept_with_the_time_at_which_it_was_told", t_a_tap_is_kept_with_the_time_at_which_it_was_told},
             {"a_failed_tool_is_told_however_the_answer_is_cut", t_a_failed_tool_is_told_however_the_answer_is_cut},
             {"a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail", t_a_tool_that_speaks_of_an_error_and_goes_on_did_not_fail},
+            {"the_fault_of_the_caller_is_no_failure", t_the_fault_of_the_caller_is_no_failure},
             {"a_slow_reader_is_told_apart_from_a_slow_program", t_a_slow_reader_is_told_apart_from_a_slow_program},
             {"nothing_after_the_answer_began_changes_the_request", t_nothing_after_the_answer_began_changes_the_request},
             {"a_run_that_began_before_the_request_is_not_its_begin", t_a_run_that_began_before_the_request_is_not_its_begin},

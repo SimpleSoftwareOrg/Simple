@@ -144,6 +144,19 @@ static void t_a_part_quantity_shows_two_places(ctest_t *test) {
     CHECK(test, strstr(answer.text, "Rum: 0.50 for 3.00 EUR, 100.00%\n") != NULL);
 }
 
+static void t_receipts_with_more_lines_than_were_read_are_counted(ctest_t *test) {
+    static const char one[] = "1 receipt has more lines than were read; the sums miss those lines.\n";
+    static const uint16_t tools[] = {MIX_TOOL_PRODUCTS, MIX_TOOL_CATEGORIES, MIX_TOOL_HOURS};
+    mix_sales_book *book = stock_night();
+    for (uint32_t index = 0; index < sizeof tools / sizeof tools[0]; index++) {
+        CHECK(test, strstr(views_ask(book, tools[index], "{\"date\":\"2026-01-09\"}").text, "than were read") == NULL);
+    }
+    book->rows[0].flags |= MIX_ROW_MORE;
+    for (uint32_t index = 0; index < sizeof tools / sizeof tools[0]; index++) {
+        CHECK(test, strstr(views_ask(book, tools[index], "{\"date\":\"2026-01-09\"}").text, one) != NULL);
+    }
+}
+
 CTEST_SUITE("mix_views_sums",
             {"products_are_ranked_by_revenue_with_their_share", t_products_are_ranked_by_revenue_with_their_share},
             {"a_category_narrows_the_products", t_a_category_narrows_the_products},
@@ -158,4 +171,5 @@ CTEST_SUITE("mix_views_sums",
             {"an_empty_night_says_so", t_an_empty_night_says_so},
             {"lines_out_of_the_ring_are_counted", t_lines_out_of_the_ring_are_counted},
             {"a_full_length_name_is_shown_in_whole_letters", t_a_full_length_name_is_shown_in_whole_letters},
+            {"receipts_with_more_lines_than_were_read_are_counted", t_receipts_with_more_lines_than_were_read_are_counted},
             {"a_part_quantity_shows_two_places", t_a_part_quantity_shows_two_places})

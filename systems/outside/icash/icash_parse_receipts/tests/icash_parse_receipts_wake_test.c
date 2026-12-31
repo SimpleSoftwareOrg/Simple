@@ -32,36 +32,36 @@ static bool walk_open(uint32_t rows) {
 
 static void t_walking_posts_1(ctest_t *test) {
     CHECK(test, walk_open(FULL_PAGE));
-    CHECK_EQ_U64(test, bench_receipts()->walk.open, 1);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->walk.open, 1);
     CHECK_EQ_U64(test, wakes(), 1);
     CHECK_EQ_U64(test, seen.after_s, 1);
     CHECK_EQ_U64(test, seen.from_s, 0);
-    CHECK_EQ_U64(test, bench_receipts()->wake_s, 1);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->wake_s, 1);
 }
 
 static void t_a_walking_tick_posts_1_from_its_second(ctest_t *test) {
     CHECK(test, walk_open(LONG_PAGE));
     CHECK_EQ_I64(test, receipts_bench_tick_at(AT_S), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_receipts()->walk.open, 1);
-    CHECK_EQ_U64(test, bench_receipts()->tick_at_s, AT_S);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->walk.open, 1);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->tick_at_s, AT_S);
     CHECK_EQ_U64(test, wakes(), 1);
     CHECK_EQ_U64(test, seen.after_s, 1);
     CHECK_EQ_U64(test, seen.from_s, AT_S);
-    CHECK_EQ_U64(test, bench_receipts()->wake_s, 1);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->wake_s, 1);
 }
 
 static void t_the_last_slice_posts_nothing(ctest_t *test) {
     uint32_t ticks = 0;
     CHECK(test, walk_open(LONG_PAGE));
-    while (bench_receipts()->walk.open != 0 && ticks < TICKS_MOST) {
+    while (icash_parse_receipts_bench_receipts()->walk.open != 0 && ticks < TICKS_MOST) {
         CHECK_EQ_I64(test, receipts_bench_tick_at(AT_S + ticks), EVTEST_OK);
         ticks++;
     }
     CHECK_EQ_U64(test, ticks, 3);
-    CHECK_EQ_U64(test, bench_receipts()->walk.open, 0);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->walk.open, 0);
     CHECK(test, receipts_bench_find(ICASH_OUTCALL_RESULT, 0) != BENCH_NO_INDEX);
     CHECK_EQ_U64(test, wakes(), 0);
-    CHECK_EQ_U64(test, bench_receipts()->wake_s, 0);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->wake_s, 0);
 }
 
 static void t_a_tick_with_no_walk_posts_nothing(ctest_t *test) {
@@ -69,12 +69,12 @@ static void t_a_tick_with_no_walk_posts_nothing(ctest_t *test) {
     CHECK_EQ_I64(test, receipts_bench_tick_at(AT_S), EVTEST_OK);
     CHECK_EQ_U64(test, wakes(), 0);
     CHECK_EQ_U64(test, receipts_bench_records(), 0);
-    CHECK_EQ_U64(test, bench_receipts()->tick_at_s, AT_S);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->tick_at_s, AT_S);
 }
 
 static void t_a_one_slice_page_posts_nothing(ctest_t *test) {
     CHECK(test, walk_open(SHORT_PAGE));
-    CHECK_EQ_U64(test, bench_receipts()->walk.open, 0);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->walk.open, 0);
     CHECK(test, receipts_bench_find(ICASH_OUTCALL_RESULT, 0) != BENCH_NO_INDEX);
     CHECK_EQ_U64(test, wakes(), 0);
 }
@@ -82,17 +82,17 @@ static void t_a_one_slice_page_posts_nothing(ctest_t *test) {
 static void t_a_restart_ends_the_walk_and_posts_nothing(ctest_t *test) {
     CHECK(test, walk_open(FULL_PAGE));
     CHECK_EQ_I64(test, evtest_kit_start(receipts_bench_kit(), 2, receipts_bench_now() * 1000000), EVTEST_OK);
-    CHECK_EQ_U64(test, bench_receipts()->walk.open, 0);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->walk.open, 0);
     CHECK_EQ_U64(test, wakes(), 0);
     CHECK_EQ_I64(test, receipts_bench_tick_at(AT_S), EVTEST_OK);
     CHECK_EQ_U64(test, wakes(), 0);
-    CHECK_EQ_U64(test, bench_receipts()->wake_s, 0);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->wake_s, 0);
 }
 
 static void t_a_walk_out_of_its_ranges_asks_no_wake(ctest_t *test) {
     static icash_parse_receipts_receipts receipts;
     CHECK(test, walk_open(FULL_PAGE));
-    memcpy(&receipts, bench_receipts(), sizeof receipts);
+    memcpy(&receipts, icash_parse_receipts_bench_receipts(), sizeof receipts);
     receipts.walk.phase = ICASH_WALK_PHASE_MAX + 1;
     receipts.wake_s = 0;
     CHECK_EQ_I64(test, evtest_kit_preset(receipts_bench_kit(), "icash.receipts", &receipts, sizeof receipts), EVTEST_OK);
@@ -100,16 +100,16 @@ static void t_a_walk_out_of_its_ranges_asks_no_wake(ctest_t *test) {
     CHECK_EQ_I64(test, receipts_bench_tick_at(AT_S), EVTEST_OK);
     CHECK_EQ_U64(test, receipts_bench_records(), 0);
     CHECK_EQ_U64(test, wakes(), 0);
-    CHECK_EQ_U64(test, icash_parse_receipts_need(bench_receipts(), 0).seconds, 0);
+    CHECK_EQ_U64(test, icash_parse_receipts_need(icash_parse_receipts_bench_receipts(), 0).seconds, 0);
 }
 
 static void t_a_refusal_behind_a_pending_wake_posts_nothing(ctest_t *test) {
     CHECK(test, walk_open(FULL_PAGE));
-    CHECK_EQ_U64(test, bench_receipts()->wake_s, 1);
-    CHECK_EQ_I64(test, receipts_bench_refused(bench_receipts()->current.low_seq, BENCH_SYSTEM), EVTEST_OK);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->wake_s, 1);
+    CHECK_EQ_I64(test, receipts_bench_refused(icash_parse_receipts_bench_receipts()->current.low_seq, BENCH_SYSTEM), EVTEST_OK);
     CHECK(test, receipts_bench_find(ICASH_PULL_AGAIN, 0) != BENCH_NO_INDEX);
     CHECK_EQ_U64(test, wakes(), 0);
-    CHECK_EQ_U64(test, bench_receipts()->wake_s, 1);
+    CHECK_EQ_U64(test, icash_parse_receipts_bench_receipts()->wake_s, 1);
 }
 
 static void t_the_need_is_1_while_walking_in_range_and_none_otherwise(ctest_t *test) {

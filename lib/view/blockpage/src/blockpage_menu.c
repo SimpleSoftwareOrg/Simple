@@ -101,6 +101,13 @@ static void menu_id(core_buf_t *out, uint32_t index) {
     core_buf_put_char(out, '"');
 }
 
+static void menu_marked(blockpage_work *work, bool alone) {
+    core_buf_put_str(&work->words, core_str_from_cstr(", changed"));
+    frame_put(&work->parts, alone ? ",'badge':'\u2022','@accessibility':{'label':" : ",'@accessibility':{'label':", menu_none);
+    frame_put_string(&work->parts, core_buf_str(&work->words));
+    core_buf_put_char(&work->parts, '}');
+}
+
 static void menu_item(blockpage_work *work, const blockpage_entry *entry, uint32_t index) {
     core_buf_t *out = &work->parts;
     frame_put(out, ",{'id':", menu_none);
@@ -111,6 +118,7 @@ static void menu_item(blockpage_work *work, const blockpage_entry *entry, uint32
     core_buf_truncate(&work->words, 0);
     blockpage_clean(&work->words, entry->title, BLOCKPAGE_TITLE_BYTES);
     frame_put_string(out, core_buf_str(&work->words));
+    if (entry->mark != BLOCKPAGE_UNMARKED) menu_marked(work, !entry->counts);
     if (blockpage_icon_known(entry->icon)) frame_put(out, ",'icon':'~'", entry->icon);
     if (entry->counts) blockpage_badge_part(out, index);
     blockpage_go(out, "_go", entry->address);
@@ -190,7 +198,7 @@ void blockpage_menu_words(blockpage_work *work) {
     if (!blockpage_has_menu(work->build)) return;
     for (uint32_t index = 0; index < menu_shown(page); index++) {
         const blockpage_entry *entry = menu_entry(page, index);
-        if (entry->counts) blockpage_badge_word(out, index, entry->badge);
+        if (entry->counts) blockpage_badge_word(out, index, entry->badge, entry->mark != BLOCKPAGE_UNMARKED);
     }
-    if (menu_badge_behind(page) > 0) blockpage_badge_word(out, menu_shown(page), menu_badge_behind(page));
+    if (menu_badge_behind(page) > 0) blockpage_badge_word(out, menu_shown(page), menu_badge_behind(page), false);
 }

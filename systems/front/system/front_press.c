@@ -1,6 +1,7 @@
 #include "systems/front/system/front_press.h"
 
-enum { PRESS_AT_MONEY = 2, PRESS_AT_FRONT = 4, PRESS_AT_HOUSE = 6, PRESS_AT_POSTING = 7, PRESS_AT_SCREENS = 9, PRESS_REASON_BYTES = 200 };
+enum { PRESS_AT_MONEY = 2, PRESS_AT_FRONT = 4, PRESS_AT_TRADE = 5, PRESS_AT_HOUSE = 6, PRESS_AT_POSTING = 7, PRESS_AT_SCREENS = 9,
+       PRESS_REASON_BYTES = 200 };
 
 static const pressfields_hint press_read_hints[] = {{.argument = "article", .filled = PRESSFIELDS_THING, .least = 1},
                                                     {.argument = "version", .filled = PRESSFIELDS_SEEN, .least = 1}};
@@ -24,6 +25,9 @@ static const pressfields_hint press_keep_hints[] = {{.argument = "reason", .fill
                                                     {.argument = "confirm", .filled = PRESSFIELDS_SERVER},
                                                     {.argument = "seen", .filled = PRESSFIELDS_SERVER}};
 
+static const pressfields_hint press_free_hints[] = {{.argument = "date", .kind = PRESSFIELDS_DAY},
+                                                    {.argument = "reason", .byte_limit = PRESS_REASON_BYTES}};
+
 const front_press_name front_press_names[FRONT_PRESS_RULES] = {
     {.family = FRONT_PRESS_KNOWHOW, .action = FRONT_PRESS_KNOWHOW_READ, .deed = "knowhow.read", .tool = "mark_knowhow_read",
      .opened = FRONT_PRESS_AT_ONCE, .hints = press_read_hints, .hint_count = 2,
@@ -45,7 +49,13 @@ const front_press_name front_press_names[FRONT_PRESS_RULES] = {
     {.family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_KEEP, .deed = "screens.keep", .tool = "keep_screen",
      .opened = FRONT_PRESS_ASKED, .says_why = true, .hints = press_keep_hints,
      .hint_count = sizeof press_keep_hints / sizeof press_keep_hints[0],
-     .why = "Only owners, one step back takes it away again, and a new page is kept only by a press."}};
+     .why = "Only owners, one step back takes it away again, and a new page is kept only by a press."},
+    {.family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_DROP, .deed = "screens.drop", .tool = "drop_screen_try",
+     .opened = FRONT_PRESS_ASKED, .why = "Only owners, only a try that waits, and what stands does not change."},
+    {.family = FRONT_PRESS_SALES, .action = FRONT_PRESS_SALES_SET_FREE, .deed = "sales.set_free", .tool = "set_free_entrances",
+     .opened = FRONT_PRESS_ASKED, .says_why = true, .hints = press_free_hints,
+     .hint_count = sizeof press_free_hints / sizeof press_free_hints[0],
+     .why = "Only changes how visitors are counted, and entering it again corrects it."}};
 
 const press_state front_press_initial = {
     .settings = {.row_count = FRONT_PRESS_RULES, .book_cap = FRONT_PRESS_BOOK, .open_cap = FRONT_PRESS_OPEN,
@@ -63,5 +73,9 @@ const press_state front_press_initial = {
                           {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_COST,
                            .tool = 20},
                           {.address = {PRESS_AT_SCREENS, 1}, .family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_KEEP,
-                           .tool = 4}}},
+                           .tool = 4},
+                          {.address = {PRESS_AT_SCREENS, 1}, .family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_DROP,
+                           .tool = 7},
+                          {.address = {PRESS_AT_TRADE, 1}, .family = FRONT_PRESS_SALES, .action = FRONT_PRESS_SALES_SET_FREE,
+                           .tool = 11}}},
     .book = {.book_cap = FRONT_PRESS_BOOK, .open_cap = FRONT_PRESS_OPEN, .timeout_s = PRESS_DEFAULT_TIMEOUT_S}};

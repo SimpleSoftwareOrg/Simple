@@ -87,7 +87,7 @@ static uint32_t draw(panels_pen *pen, const void *context) {
     return size->drawn;
 }
 
-void kit_begin(void) {
+void panels_kit_begin(void) {
     static const a2ui_view_caps_t caps = {PANELS_COMPONENTS_MAX, PROPS, DATA, TEXT};
     for (uint32_t index = 0; index < PANELS_ROWS_MAX; index++) {
         rows[index] = (panels_row){.name = names[index], .title = names[index], .draw = draw, .parts_max = PANELS_PARTS_MAX};
@@ -102,7 +102,7 @@ void kit_begin(void) {
     shown = false;
 }
 
-panels_row *kit_row(const char *name) {
+panels_row *panels_kit_row(const char *name) {
     return &rows[index_of(name)];
 }
 
@@ -115,7 +115,13 @@ void kit_table_ends_before(const char *name) {
 }
 
 void kit_frame(const panels_frame *frame) {
-    page.frame = frame;
+    static panels_frame saved_frame;
+    if (frame != NULL) {
+        saved_frame = *frame;
+        page.frame = &saved_frame;
+    } else {
+        page.frame = NULL;
+    }
 }
 
 bool kit_can_take(const char *change) {
@@ -176,7 +182,7 @@ const char *kit_prop(const char *label, const char *key) {
     return "none";
 }
 
-uint32_t kit_count(const char *words) {
+uint32_t panels_kit_count(const char *words) {
     uint32_t count = 0;
     for (const char *place = strstr(sent, words); place != NULL; place = strstr(place + 1, words)) count++;
     return count;
@@ -188,7 +194,7 @@ uint32_t kit_longest_line(void) {
         size_t length = strcspn(line, "\n") + 1;
         longest = length > longest ? length : longest;
     }
-    return longest & UINT32_MAX;
+    return testfit_u32(longest);
 }
 
 bool kit_can_be_sent_anew(void) {

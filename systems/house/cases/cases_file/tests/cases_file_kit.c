@@ -1,12 +1,15 @@
+#include "systems/house/cases/cases_file/src/cases_file_glue.h"
 #include "systems/house/cases/cases_file/tests/cases_file_kit.h"
 
 #include <string.h>
+
+#include "lib/sim/testfit/testfit.h"
 
 static _Alignas(8) unsigned char kit_payload[FILE_KIT_PAYLOAD_BYTES];
 static uint64_t kit_seq = 1;
 
 static uint32_t length_of(const char *text) {
-    return text == NULL ? 0u : (strlen(text) & UINT32_MAX);
+    return text == NULL ? 0u : testfit_u32(strlen(text));
 }
 
 static uint32_t with_tail(const void *event, uint32_t fixed, const char *first, const char *second) {
@@ -18,23 +21,75 @@ static uint32_t with_tail(const void *event, uint32_t fixed, const char *first, 
     return fixed + one + two;
 }
 
+static void file_kit_fold_people_text(cases_people *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == CASES_PERSON_SET) {
+        cases_person_set event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_file_people_on_person_set(state, head, &event, tail);
+    } else if (head->kind == CASES_ERASED) {
+        cases_erased event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_file_people_on_erased(state, head, &event, tail);
+    }
+}
+
+static void file_kit_fold_people(cases_people *state, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == CASES_PERSON_ROLE) {
+        cases_person_role event;
+        memcpy(&event, payload, sizeof event);
+        cases_file_people_on_person_role(state, head, &event);
+    } else if (head->kind == CASES_RELATED) {
+        cases_related event;
+        memcpy(&event, payload, sizeof event);
+        cases_file_people_on_related(state, head, &event);
+    } else {
+        file_kit_fold_people_text(state, head, payload);
+    }
+}
+
+static void file_kit_fold_actions(cases_actions *state, const ev_head *head, const unsigned char *payload) {
+    uint32_t fixed = 0;
+    if (head->kind == CASES_ACTION_SET) {
+        cases_action_set event;
+        fixed = sizeof event;
+        memcpy(&event, payload, fixed);
+        cases_file_actions_on_action_set(state, head, &event, (ev_bytes){payload + fixed, head->len - fixed, 0});
+    } else if (head->kind == CASES_ACTION_DONE) {
+        cases_action_done event;
+        fixed = sizeof event;
+        memcpy(&event, payload, fixed);
+        cases_file_actions_on_action_done(state, head, &event, (ev_bytes){payload + fixed, head->len - fixed, 0});
+    } else if (head->kind == CASES_OUTCOME_SET) {
+        cases_outcome_set event;
+        fixed = sizeof event;
+        memcpy(&event, payload, fixed);
+        cases_file_actions_on_outcome_set(state, head, &event, (ev_bytes){payload + fixed, head->len - fixed, 0});
+    }
+}
+
 void file_kit_fold(cases_file_state *state, uint16_t kind, const void *payload, uint32_t bytes) {
     ev_head head = {.len = bytes, .kind = kind, .seq = kit_seq, .time_us = 1797000000000000};
     kit_seq++;
-    for (uint16_t index = 0; index < cases_file_module.selector_count; index++) {
-        const ev_selector *selector = &cases_file_module.selectors[index];
-        void *place = (unsigned char *)state + selector->offset;
-        for (uint16_t fold = 0; fold < selector->fold_count; fold++) {
-            if (selector->folds[fold].kind == kind) selector->folds[fold].fold(place, &head, payload);
-        }
+    file_kit_fold_people(&state->people, &head, payload);
+    if (kind == CASES_ENTRY_ADDED) {
+        cases_entry_added event;
+        uint32_t fixed = sizeof event;
+        ev_bytes tail = {.bytes = (const unsigned char *)payload + fixed, .len = bytes - fixed};
+        memcpy(&event, payload, sizeof event);
+        cases_file_entries_on_entry_added(&state->entries, &head, &event, tail);
     }
+    file_kit_fold_actions(&state->actions, &head, payload);
 }
 
 void file_kit_person_set(cases_file_state *state, const file_kit_person *person) {
     cases_person_set event = {.profile = person->profile, .editor = FILE_KIT_EDITOR,
-                              .alias_bytes = length_of(person->alias) & UINT16_MAX,
-                              .description_bytes = length_of(person->description) & UINT16_MAX,
-                              .contacts_bytes = length_of(person->contacts) & UINT16_MAX};
+                              .alias_bytes = testfit_u16(length_of(person->alias)),
+                              .description_bytes = testfit_u16(length_of(person->description)),
+                              .contacts_bytes = testfit_u16(length_of(person->contacts))};
     uint32_t bytes = with_tail(&event, sizeof event, person->alias, person->description);
     uint32_t contacts = length_of(person->contacts);
     if (contacts > 0u) memcpy(kit_payload + bytes, person->contacts, contacts);
@@ -58,13 +113,13 @@ void file_kit_relate(cases_file_state *state, uint32_t case_id, uint32_t other, 
 
 void file_kit_entry(cases_file_state *state, uint32_t case_id, uint32_t entry, const char *text) {
     cases_entry_added event = {.at_us = 1797000000000000, .case_id = case_id, .entry = entry, .recorder = FILE_KIT_EDITOR,
-                               .text_bytes = length_of(text) & UINT16_MAX, .source = CASES_SOURCE_STAFF};
+                               .text_bytes = testfit_u16(length_of(text)), .source = CASES_SOURCE_STAFF};
     file_kit_fold(state, CASES_ENTRY_ADDED, kit_payload, with_tail(&event, sizeof event, text, NULL));
 }
 
 void file_kit_action(cases_file_state *state, uint32_t case_id, uint32_t action, const char *what) {
     cases_action_set event = {.case_id = case_id, .action = action, .editor = FILE_KIT_EDITOR, .assignee = 2,
-                              .what_bytes = length_of(what) & UINT16_MAX};
+                              .what_bytes = testfit_u16(length_of(what))};
     file_kit_fold(state, CASES_ACTION_SET, kit_payload, with_tail(&event, sizeof event, what, NULL));
 }
 
@@ -75,15 +130,15 @@ void file_kit_due(cases_file_state *state, uint32_t case_id, uint32_t action, in
 
 void file_kit_done(cases_file_state *state, uint32_t case_id, uint32_t action, const char *result) {
     cases_action_done event = {.case_id = case_id, .action = action, .editor = FILE_KIT_EDITOR,
-                               .result_bytes = length_of(result) & UINT16_MAX, .done = 1};
+                               .result_bytes = testfit_u16(length_of(result)), .done = 1};
     file_kit_fold(state, CASES_ACTION_DONE, kit_payload, with_tail(&event, sizeof event, result, NULL));
 }
 
 void file_kit_outcome(cases_file_state *state, const file_kit_ban *ban) {
     cases_outcome_set event = {.case_id = ban->case_id, .profile = ban->profile, .editor = FILE_KIT_EDITOR,
                                .ban_from = ban->from, .ban_to = ban->until, .outcome = ban->outcome, .ban_scope = ban->scope,
-                               .series_count = ban->series_count, .authority_bytes = length_of(ban->authority) & UINT16_MAX,
-                               .reference_bytes = length_of(ban->reference) & UINT16_MAX};
+                               .series_count = ban->series_count, .authority_bytes = testfit_u16(length_of(ban->authority)),
+                               .reference_bytes = testfit_u16(length_of(ban->reference))};
     memset(event.series, 0xA5, (size_t)ban->series_count * (CASES_SERIES_BYTES / CASES_SERIES));
     file_kit_fold(state, CASES_OUTCOME_SET, kit_payload, with_tail(&event, sizeof event, ban->authority, ban->reference));
 }

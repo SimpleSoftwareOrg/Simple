@@ -60,14 +60,14 @@ const ev_subsystem *rest_subsystem(uint32_t parts, uint32_t copy) {
         rest_tables[place][count] = part_of(part, place);
         count++;
     }
-    rest_subsystems[place] = (ev_subsystem){.name = "rest", .catalog = &tower_rest_catalog,
+    rest_subsystems[place] = (ev_subsystem){.name = "rest", .catalog = &hall_rest_catalog,
                                             .instances = rest_tables[place], .instance_count = count};
     return &rest_subsystems[place];
 }
 
 bool rest_open(evtest_kit *kit, const char *module, uint32_t parts) {
     evtest_config config = {.system_name = "tower", .subsystem = rest_subsystem(parts, 0),
-                            .foreign = &tower_foreign_catalog, .module = module, .area = rest_area,
+                            .foreign = &hall_foreign_catalog, .module = module, .area = rest_area,
                             .area_bytes = sizeof rest_area, .scratch = rest_scratch,
                             .scratch_bytes = sizeof rest_scratch};
     evtest_kit_config extra = {.journal = rest_journal, .journal_bytes = sizeof rest_journal,
@@ -103,7 +103,7 @@ static void tower_lists(uint32_t parts) {
 const ev_application *rest_application(uint32_t parts) {
     bool routed = (parts & REST_TAKER) != 0;
     tower_system = (ev_system){.name = "tower", .subsystems = rest_subsystem(parts, REST_HOST_COPY),
-                               .subsystem_count = 1, .foreign = &tower_foreign_catalog,
+                               .subsystem_count = 1, .foreign = &hall_foreign_catalog,
                                .step_bytes = REST_STEP_BYTES};
     tower_lists(parts);
     tower_routes[0] = (ev_route){.from = FAR, .from_kind = DOCK_SENT, .into = TOWER, .into_kind = REST_SENT,

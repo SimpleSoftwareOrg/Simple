@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/ds/treerows/tests/treerows_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { DEEPEST = 3, PATH_ROOM = 12, NO_PATH = KIT_PATHS };
 
@@ -32,7 +33,7 @@ core_str_t kit_path(uint32_t number) {
     return (core_str_t){text, length};
 }
 
-treerows_row kit_row(treerows_mode mode, uint8_t text) {
+treerows_row treerows_kit_row(treerows_mode mode, uint8_t text) {
     treerows_row row = {.size = mode == TREEROWS_REPOSITORY ? 0 : text};
     row.mode = mode & UINT8_MAX;
     memset(row.content, text, sizeof row.content);
@@ -45,12 +46,12 @@ bool kit_same(const treerows_row *left, const treerows_row *right) {
            memcmp(left->content, right->content, sizeof left->content) == 0;
 }
 
-bool kit_add(kit_base *into, core_str_t path, const treerows_row *row) {
+bool treerows_kit_add(kit_base *into, core_str_t path, const treerows_row *row) {
     treerows_row *kept = &into->rows[into->base.count];
     if (into->base.count == KIT_PATHS || path.len > sizeof into->paths - into->base.path_bytes) return false;
     *kept = *row;
     kept->path_at = into->base.path_bytes;
-    kept->path_length = path.len & UINT8_MAX;
+    kept->path_length = testfit_u8(path.len);
     memcpy(into->paths + kept->path_at, path.ptr, path.len);
     into->base.path_bytes += kept->path_length;
     into->base.count++;
@@ -83,7 +84,7 @@ bool kit_make(const kit_tree *tree, kit_base *into) {
     memset(into, 0, sizeof *into);
     for (uint32_t number = path_after(tree, last); number != NO_PATH; number = path_after(tree, last)) {
         last = kit_path(number);
-        if (!kit_add(into, last, &tree->rows[number])) return false;
+        if (!treerows_kit_add(into, last, &tree->rows[number])) return false;
     }
     return true;
 }

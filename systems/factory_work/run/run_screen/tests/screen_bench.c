@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_screen/tests/screen_bench.h"
 
 enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 2097152, BENCH_SECOND = 1000000, BENCH_FILL = 0x44 };
@@ -95,7 +96,7 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
     for (uint32_t blob = 0; blob < bench_blob_count; blob++) {
         bench_hash(blob, want);
         if (memcmp(want, hash, sizeof want) != 0) continue;
-        *bytes = bench_blobs[blob].len & UINT32_MAX;
+        *bytes = testfit_u32(bench_blobs[blob].len);
         return (const unsigned char *)bench_blobs[blob].ptr;
     }
     return NULL;
@@ -190,22 +191,23 @@ evtest_rc screen_bench_ended(uint64_t run_id) {
 
 evtest_rc screen_bench_ready(uint64_t run_id, const char *rows) {
     static unsigned char payload[sizeof(run_patch_ready) + RUN_PATCH_ROWS_MAX];
-    run_patch_ready ready = {.run_id = run_id, .bytes = 1u, .files = 1u, .rows_bytes = strlen(rows) & UINT32_MAX};
+    run_patch_ready ready = {.run_id = run_id, .bytes = 1u, .files = 1u, .rows_bytes = testfit_u32(strlen(rows))};
     memcpy(payload, &ready, sizeof ready);
     memcpy(payload + sizeof ready, rows, ready.rows_bytes);
-    return bench_step(RUN_PATCH_READY, payload, (sizeof ready + ready.rows_bytes) & UINT32_MAX);
+    return bench_step(RUN_PATCH_READY, payload, testfit_u32(sizeof ready + ready.rows_bytes));
 }
 
 evtest_rc screen_bench_guarded(uint64_t run_id, uint32_t files, const char *rows) {
     static unsigned char payload[sizeof(run_patch_guarded) + RUN_PATCH_GUARDED_ROWS_MAX];
-    run_patch_guarded guarded = {.run_id = run_id, .files = files, .owner_files = files, .unread_files = 1, .rows_bytes = strlen(rows) & UINT32_MAX};
+    run_patch_guarded guarded = {.run_id = run_id, .files = files, .owner_files = files, .unread_files = 1,
+                                 .rows_bytes = testfit_u32(strlen(rows))};
     memcpy(payload, &guarded, sizeof guarded);
     memcpy(payload + sizeof guarded, rows, guarded.rows_bytes);
-    return bench_step(RUN_PATCH_GUARDED, payload, (sizeof guarded + guarded.rows_bytes) & UINT32_MAX);
+    return bench_step(RUN_PATCH_GUARDED, payload, testfit_u32(sizeof guarded + guarded.rows_bytes));
 }
 
 evtest_rc screen_bench_patch(uint64_t run_id, const char *text) {
-    run_patch_ready ready = {.run_id = run_id, .bytes = strlen(text) & UINT32_MAX, .files = 1u};
+    run_patch_ready ready = {.run_id = run_id, .bytes = testfit_u32(strlen(text)), .files = 1u};
     if (bench_blob_count >= SCREEN_BENCH_BLOBS) return EVTEST_ARG;
     bench_blobs[bench_blob_count] = core_str_from_cstr(text);
     bench_hash(bench_blob_count, ready.patch);
@@ -214,7 +216,7 @@ evtest_rc screen_bench_patch(uint64_t run_id, const char *text) {
 }
 
 evtest_rc screen_bench_said(uint64_t run_id, core_str_t text) {
-    run_said_ready ready = {.run_id = run_id, .bytes = text.len & UINT32_MAX, .status = RUN_SAID_WHOLE};
+    run_said_ready ready = {.run_id = run_id, .bytes = testfit_u32(text.len), .status = RUN_SAID_WHOLE};
     if (bench_blob_count >= SCREEN_BENCH_BLOBS) return EVTEST_ARG;
     bench_blobs[bench_blob_count] = text;
     bench_hash(bench_blob_count, ready.hash);
@@ -233,7 +235,7 @@ evtest_rc screen_bench_show(uint64_t run_id, uint32_t part, uint8_t what) {
 }
 
 evtest_rc screen_bench_output(uint64_t run_id, uint8_t stream, uint32_t index, const char *text) {
-    proc_output_stored stored = {.run_id = run_id, .index = index, .length = strlen(text) & UINT32_MAX, .stream = stream};
+    proc_output_stored stored = {.run_id = run_id, .index = index, .length = testfit_u32(strlen(text)), .stream = stream};
     if (bench_blob_count >= SCREEN_BENCH_BLOBS) return EVTEST_ARG;
     bench_blobs[bench_blob_count] = core_str_from_cstr(text);
     bench_hash(bench_blob_count, stored.hash);
@@ -243,7 +245,7 @@ evtest_rc screen_bench_output(uint64_t run_id, uint8_t stream, uint32_t index, c
 
 evtest_rc screen_bench_tick(void) {
     uint64_t seconds = (uint64_t)(bench_now - bench_t0) / BENCH_SECOND;
-    clock_tick tick = {.at_s = seconds & UINT32_MAX};
+    clock_tick tick = {.at_s = testfit_u32(seconds)};
     return bench_step(RUN_CLOCK_TICK, &tick, sizeof tick);
 }
 

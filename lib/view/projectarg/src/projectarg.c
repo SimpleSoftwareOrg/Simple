@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/view/projectarg/projectarg.h"
 
 #include <stdbool.h>
@@ -90,7 +91,10 @@ static const project_row *row_named(args_reader *reader, const project_book *pro
 static const project_row *row_numbered(args_reader *reader, const project_book *projects, uint32_t *project) {
     const project_row *row = NULL;
     uint64_t number = args_u64_or(reader, &arg_field, PROJECTARG_FIRST);
-    *project = number & UINT32_MAX;
+    if (!core_narrow_u32(number, project)) {
+        *project = 0u;
+        return NULL;
+    }
     if (projects == NULL || projects->count == 0u) return NULL;
     row = project_find(projects, *project);
     if (row == NULL) projectarg_unknown(reader, projects);

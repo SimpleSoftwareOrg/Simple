@@ -10,6 +10,7 @@ The catalog of the `mix` subsystem of `trade` (system 5, slot 1; feature plan R-
 | 7 | `mix.backfill_wanted` | external | a request to read past nights' receipt lines again, emitted by `mix.backfill` (F515) and routed to Outside, where `icash.sync` folds it |
 | 8 | `mix.entries_set` | internal | the explicit list of entry products, emitted and folded by `mix.attend` (F516) |
 | 9 | `mix.scheme_set` | internal | the visitors per entry ticket of one series or one night, emitted and folded by `mix.scheme` (F522) |
+| 10 | `mix.free_set` | internal | free entrances entered by hand for one night, emitted by `mix.attend` and folded by `mix.free` |
 
 ## `mix.put_receipt_lines`
 
@@ -24,7 +25,7 @@ Fixed part, 32 bytes (`mix_put_receipt_lines`):
 | `cash_register` | u8 | 1 door, 2 bar, 3 other (Money's register classes) |
 | `status` | u8 | 1 normal, 2 deleted, 3 open, 4 temp, 5 other |
 | `kind` | u8 | 1 sale, 2 refund, 3 other |
-| `flags` | u8 | bit 0 the total is known, bit 1 the answer had more than 64 lines |
+| `flags` | u8 | bit 0 the total is known, bit 1 the answer had more lines than its parts carry |
 | `part`, `parts` | u8 | 0..15 and 1..16 |
 | `line_count` | u8 | 0..64, the tail count |
 | `reserved` | u8[5] | zero |
@@ -58,6 +59,12 @@ tail count), `reserved` u8[7]. Tail: `count` records of 44 bytes (`mix_scheme_ro
 (0 for any product), `price_cents` i32 -1..100,000 (-1 for any price), `visitors` u8 1..10, `reserved` u8[3]. It replaces the
 scheme with the same series, night and first night; a `count` of 0 ends it.
 
+## `mix.free_set`
+
+Fixed part, 8 bytes (`mix_free_set`): `night` i32 10,957..47,481 (Money's night range), `people` u16 0..2,000
+(`MIX_FREE_PEOPLE_MAX`; 0 takes the entry back), `reason_bytes` u8 0..200 (`MIX_FREE_REASON_MAX`, `EV_TAIL_PART`),
+`reserved` u8 zero. Tail (`EV_TAIL_TEXT`): `reason_bytes` bytes of optional printable UTF-8 note.
+
 ## Rulings (lead, 2026-12-14)
 
 Departures from the feature plan, accepted by the lead:
@@ -79,9 +86,10 @@ The lock is produced by `python3 -I -B tools/evlock.py write systems/trade/mix/c
 | 5 `backfill_sales_lines` | `mix.backfill` (F515) |
 | 6 `list_sales_attendance`, 7 `list_sales_nights`, 8 `set_sales_entries` | `mix.attend` (F516) |
 | 9 `set_sales_scheme`, 10 `list_sales_schemes` | `mix.scheme` (F522) |
+| 11 `set_free_entrances` | `mix.attend` |
 
 Front's `sales` family runs each with one action (`status`, `receipts`, `products`, `categories`, `hours`,
-`backfill`, `attendance`, `nights`, `set_entries`, `set_scheme`, `schemes`).
+`backfill`, `attendance`, `nights`, `set_entries`, `set_scheme`, `schemes`, `set_free`).
 
 ## Files
 

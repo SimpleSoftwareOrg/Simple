@@ -98,6 +98,7 @@ static void t_an_unreadable_credentials_file_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, fx_run_words(missing, 8), ROOT_EXIT_FAILED);
     CHECK(test, fx_line_count() >= 1);
     CHECK(test, fx_line_at(0)->error && strncmp(fx_line_at(0)->text, "demo: ", 6) == 0);
+    CHECK(test, fx_said_error("demo: cannot read the credentials file"));
     CHECK(test, fx_store_zero());
     root_fx_reset();
     CHECK_EQ_I64(test, fx_run_words(dir_only, 8), ROOT_EXIT_FAILED);

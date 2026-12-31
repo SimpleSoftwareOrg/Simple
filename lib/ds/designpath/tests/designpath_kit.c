@@ -1,4 +1,5 @@
 #include "lib/ds/designpath/tests/designpath_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -101,7 +102,7 @@ static void swap_parts(designpath_kit *kit, uint32_t one, uint32_t two) {
 }
 
 static uint32_t draw(simrng_t *random, uint32_t below) {
-    return simrng_below(random, below) & UINT32_MAX;
+    return testfit_u32(simrng_below(random, below));
 }
 
 void designpath_kit_shuffle(designpath_kit *kit, simrng_t *random) {

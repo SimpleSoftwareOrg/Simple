@@ -61,7 +61,7 @@ static void t_an_update_equal_to_the_view_answers_unchanged(ctest_t *test) {
     CHECK_EQ_U64(test, bench_answered_products()->outcome, POS_OUTCOME_UNCHANGED);
     CHECK_EQ_U64(test, bench_answered_products()->reason, POS_REJECT_NO_CHANGE);
     CHECK_EQ_U64(test, bench_answered_products()->key, 1);
-    CHECK_EQ_U64(test, bench_menu()->n_rejected, 1);
+    CHECK_EQ_U64(test, changes_bench_menu()->n_rejected, 1);
 }
 
 static void t_a_refused_update_answers_the_product_and_the_category(ctest_t *test) {
@@ -150,7 +150,7 @@ static void t_every_request_ends_in_one_answer_that_copies_the_call(ctest_t *tes
 }
 
 static unsigned direct_outputs(uint16_t kind, const void *payload, uint32_t bytes) {
-    direct_call run = {.kind = kind, .payload = payload, .payload_bytes = bytes, .menu = bench_menu()};
+    direct_call run = {.kind = kind, .payload = payload, .payload_bytes = bytes, .menu = changes_bench_menu()};
     changes_direct_run(&run, &sink);
     return sink.commits;
 }

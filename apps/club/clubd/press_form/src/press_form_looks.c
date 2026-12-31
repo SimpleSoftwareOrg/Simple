@@ -3,6 +3,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/ask_money/ask_money_sheet.h"
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
+#include "systems/trade/mix/mix_free/mix_free.h"
 
 void press_form_say(core_buf_t *out, const char *words) {
     core_buf_put_str(out, core_str_from_cstr(words));
@@ -72,4 +73,31 @@ bool press_form_cost_look(const press_form_looking *looking) {
     ask_money_sheet_rc found = ask_money_sheet_set_cost(&read, &cost);
     if (found == ASK_MONEY_SHEET_UNREADABLE) return press_form_look_refuse(looking, "The costs cannot be read now. Nothing changed.");
     return found == ASK_MONEY_SHEET_STANDS && look_cost_sets(&room->sets, &cost);
+}
+
+static bool look_free_stands(core_buf_t *words, const mix_free_night *night) {
+    press_form_say(words, "Stands now: ");
+    core_buf_put_u64(words, night->people);
+    press_form_say(words, " free");
+    if (night->reason[0] != '\0') {
+        press_form_say(words, ", reason: ");
+        press_form_say(words, night->reason);
+    }
+    press_form_say(words, ".");
+    return !core_buf_overflow(words);
+}
+
+bool press_form_free_look(const press_form_looking *looking) {
+    const mix_free_book *book = clubd_page_state(looking->ports, "mix.free", sizeof(mix_free_book));
+    core_str_t date = {0};
+    int32_t day = 0;
+    if (!json_get_str(json_obj_get(looking->args, core_str_from_cstr("date")), &date) || !eutime_day_from_text(date, &day) || book == NULL) {
+        return press_form_look_refuse(looking, "The free entrances of this night cannot be read now. Nothing changed.");
+    }
+    const mix_free_night *night = mix_free_night_of(book, day);
+    if (night == NULL || night->people == 0) {
+        press_form_say(&looking->room->words, "Nothing is entered for this night yet.");
+        return true;
+    }
+    return look_free_stands(&looking->room->words, night);
 }

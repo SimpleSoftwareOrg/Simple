@@ -223,6 +223,23 @@ static void t_an_article_resends_the_nights_whose_recipes_use_it(ctest_t *test) 
     CHECK_EQ_I64(test, first.amount_milli, 2700000);
 }
 
+static uint8_t flags_with(uint32_t products) {
+    recipes_night_drained head = {0};
+    recipes_drained_stock first;
+    drained_bench_reset();
+    drained_bench_menu();
+    drained_bench_sold_line(NIGHT, DRAINED_BENCH_GIN_TONIC, 1000, 1000);
+    for (uint32_t index = 1; index < products; index++) drained_bench_sold_line(NIGHT, 5000u + index, 1000, 100);
+    drained_bench_night_sold(NIGHT, NOW);
+    if (!drained_bench_night(drained_bench_tick(NOW), 0, &head, &first) || head.count != 2) return UINT8_MAX;
+    return head.flags;
+}
+
+static void t_a_night_with_the_most_products_is_incomplete(ctest_t *test) {
+    CHECK_EQ_U64(test, flags_with(RECIPES_SOLD_PRODUCTS - 1), 0);
+    CHECK_EQ_U64(test, flags_with(RECIPES_SOLD_PRODUCTS), RECIPES_DRAINED_PARTIAL);
+}
+
 CTEST_SUITE("recipes_drained", {"the_module_is_pinned", t_the_module_is_pinned},
             {"a_sold_night_is_sent_with_its_stock_gross_and_entries", t_a_sold_night_is_sent_with_its_stock_gross_and_entries},
             {"a_sent_night_is_not_sent_again_unchanged", t_a_sent_night_is_not_sent_again_unchanged},
@@ -237,4 +254,5 @@ CTEST_SUITE("recipes_drained", {"the_module_is_pinned", t_the_module_is_pinned},
             {"a_product_its_own_article_restocks_drains_one_piece_a_sale", t_a_product_its_own_article_restocks_drains_one_piece_a_sale},
             {"a_recipe_wins_over_the_products_own_article", t_a_recipe_wins_over_the_products_own_article},
             {"a_new_article_resends_the_nights_that_sold_its_product", t_a_new_article_resends_the_nights_that_sold_its_product},
+            {"a_night_with_the_most_products_is_incomplete", t_a_night_with_the_most_products_is_incomplete},
             {"an_article_resends_the_nights_whose_recipes_use_it", t_an_article_resends_the_nights_whose_recipes_use_it})

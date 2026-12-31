@@ -5,6 +5,7 @@
 
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/args/args.h"
 #include "lib/view/projectarg/projectarg.h"
 #include "lib/view/rows/rows.h"
@@ -75,7 +76,7 @@ static const project_row *read_arguments(hold_turn *turn) {
     row = projectarg_read(&turn->reader, turn->projects, &turn->held.project);
     turn->note = args_string_or(&turn->reader, &note_field, turn->note);
     check(turn, row);
-    turn->held.note_bytes = turn->note.len & UINT16_MAX;
+    turn->held.note_bytes = core_at_most_u16(turn->note.len, PROJECT_NOTE_MOST);
     return args_failing(&turn->reader) ? NULL : row;
 }
 

@@ -130,16 +130,16 @@ static void test_apply_checks_unknown_lock_and_channel_mismatch(ctest_t *test) {
     editorial_pub_due due = bench_make_due(11, 1, 3, EDITORIAL_MODE_API);
     editorial_pub_in_flight flight = {.attempt = 1, .channel = 3, .actor = EDITORIAL_FLIGHT_ACTOR_SYSTEM};
     publications_move system = {.time_us = 1000, .actor = EDITORIAL_PUB_ACTOR_SYSTEM};
-    CHECK(test, bench_open());
+    CHECK(test, publications_bench_open());
     CHECK(test, bench_seed_to_state(&due, EDITORIAL_PUB_UNKNOWN_STATE, 0));
     memcpy(flight.pub_id, due.pub_id, 16u);
-    CHECK_EQ_I64(test, publications_apply_in_flight(bench_book(), &system, &flight, &emitted_buf),
+    CHECK_EQ_I64(test, publications_apply_in_flight(publications_bench_book(), &system, &flight, &emitted_buf),
                  PUB_REASON_UNKNOWN_LOCKED);
     CHECK_EQ_U64(test, emitted_buf.kind, EDITORIAL_REJECTED);
     flight.channel = 4;
-    CHECK_EQ_I64(test, publications_apply_in_flight(bench_book(), &system, &flight, &emitted_buf),
+    CHECK_EQ_I64(test, publications_apply_in_flight(publications_bench_book(), &system, &flight, &emitted_buf),
                  PUB_REASON_CHANNEL_MISMATCH);
-    CHECK_EQ_I64(test, publications_apply_due(bench_book(), &system, &due, &emitted_buf),
+    CHECK_EQ_I64(test, publications_apply_due(publications_bench_book(), &system, &due, &emitted_buf),
                  PUB_REASON_UNKNOWN_LOCKED);
 }
 
@@ -149,15 +149,15 @@ static void test_apply_failed_retryable_rule_and_live_guard(ctest_t *test) {
     editorial_pub_due live_due = bench_make_due(14, 1, 1, EDITORIAL_MODE_API);
     publications_move system = {.time_us = 1000, .actor = EDITORIAL_PUB_ACTOR_SYSTEM};
     publications_move person = {.time_us = 1000, .actor = EDITORIAL_PUB_ACTOR_PERSON};
-    CHECK(test, bench_open());
+    CHECK(test, publications_bench_open());
     CHECK(test, bench_seed_to_state(&non_retry, EDITORIAL_PUB_FAILED_STATE, 0));
     CHECK(test, bench_seed_to_state(&retryable, EDITORIAL_PUB_FAILED_STATE, 1));
     CHECK(test, bench_seed_to_state(&live_due, EDITORIAL_PUB_LIVE_STATE, 0));
-    CHECK_EQ_I64(test, publications_apply_due(bench_book(), &system, &non_retry, &emitted_buf),
+    CHECK_EQ_I64(test, publications_apply_due(publications_bench_book(), &system, &non_retry, &emitted_buf),
                  PUB_REASON_NOT_RETRYABLE);
-    CHECK_EQ_I64(test, publications_apply_due(bench_book(), &person, &non_retry, &emitted_buf), PUB_REASON_OK);
-    CHECK_EQ_I64(test, publications_apply_due(bench_book(), &system, &retryable, &emitted_buf), PUB_REASON_OK);
-    CHECK_EQ_I64(test, publications_apply_due(bench_book(), &system, &live_due, &emitted_buf),
+    CHECK_EQ_I64(test, publications_apply_due(publications_bench_book(), &person, &non_retry, &emitted_buf), PUB_REASON_OK);
+    CHECK_EQ_I64(test, publications_apply_due(publications_bench_book(), &system, &retryable, &emitted_buf), PUB_REASON_OK);
+    CHECK_EQ_I64(test, publications_apply_due(publications_bench_book(), &system, &live_due, &emitted_buf),
                  PUB_REASON_LIVE_TERMINAL);
 }
 
@@ -168,26 +168,26 @@ static void test_apply_live_and_failed_enforce_tail_bounds_and_overflow(ctest_t 
     publications_live_input live_in = {.event = &live, .remote_id = {.len = UINT32_MAX}, .url = {.len = 1}};
     publications_failed_input fail_in = {.event = &failed, .error = {.len = 513}};
     publications_move system = {.time_us = 1000, .actor = EDITORIAL_PUB_ACTOR_SYSTEM};
-    CHECK(test, bench_open());
+    CHECK(test, publications_bench_open());
     CHECK(test, bench_seed_to_state(&due, EDITORIAL_PUB_IN_FLIGHT_STATE, 0));
     memcpy(live.pub_id, due.pub_id, 16u);
     memcpy(failed.pub_id, due.pub_id, 16u);
-    CHECK_EQ_I64(test, publications_apply_live(bench_book(), &system, &live_in, &emitted_buf), PUB_REASON_BAD_ARG);
+    CHECK_EQ_I64(test, publications_apply_live(publications_bench_book(), &system, &live_in, &emitted_buf), PUB_REASON_BAD_ARG);
     live_in.remote_id.bytes = (const unsigned char *)"a";
     live_in.url.bytes = (const unsigned char *)"b";
-    CHECK_EQ_I64(test, publications_apply_live(bench_book(), &system, &live_in, &emitted_buf), PUB_REASON_TOO_LONG);
+    CHECK_EQ_I64(test, publications_apply_live(publications_bench_book(), &system, &live_in, &emitted_buf), PUB_REASON_TOO_LONG);
     fail_in.error.bytes = (const unsigned char *)"x";
-    CHECK_EQ_I64(test, publications_apply_failed(bench_book(), &system, &fail_in, &emitted_buf), PUB_REASON_TOO_LONG);
+    CHECK_EQ_I64(test, publications_apply_failed(publications_bench_book(), &system, &fail_in, &emitted_buf), PUB_REASON_TOO_LONG);
 }
 
 static void test_apply_rejects_null_and_bad_actor(ctest_t *test) {
     publications_move bad_move = {.time_us = 1000, .actor = 9};
     editorial_pub_due due = bench_make_due(16, 1, 1, EDITORIAL_MODE_API);
-    CHECK(test, bench_open());
+    CHECK(test, publications_bench_open());
     CHECK_EQ_I64(test, publications_apply_due(NULL, &bad_move, &due, &emitted_buf), PUB_REASON_BAD_ARG);
-    CHECK_EQ_I64(test, publications_apply_due(bench_book(), &bad_move, &due, &emitted_buf), PUB_REASON_BAD_ACTOR);
-    CHECK_EQ_I64(test, publications_apply_unknown(bench_book(), &bad_move, NULL, &emitted_buf), PUB_REASON_BAD_ARG);
-    CHECK_EQ_I64(test, publications_apply_waits_person(bench_book(), &bad_move, NULL, &emitted_buf), PUB_REASON_BAD_ARG);
+    CHECK_EQ_I64(test, publications_apply_due(publications_bench_book(), &bad_move, &due, &emitted_buf), PUB_REASON_BAD_ACTOR);
+    CHECK_EQ_I64(test, publications_apply_unknown(publications_bench_book(), &bad_move, NULL, &emitted_buf), PUB_REASON_BAD_ARG);
+    CHECK_EQ_I64(test, publications_apply_waits_person(publications_bench_book(), &bad_move, NULL, &emitted_buf), PUB_REASON_BAD_ARG);
     CHECK_EQ_I64(test, publications_catalog_reason(PUB_REASON_FULL), EDITORIAL_REJECTED_FULL);
     CHECK_EQ_I64(test, publications_catalog_reason(PUB_REASON_BAD_CHANNEL), EDITORIAL_REJECTED_BAD_CHANNEL);
     CHECK_EQ_I64(test, publications_catalog_reason(PUB_REASON_TOO_LONG), EDITORIAL_REJECTED_TOO_LONG);
@@ -218,11 +218,11 @@ static publications_reason live_after_a_failure(ctest_t *test, uint32_t num, uin
     due.due_utc = due_utc;
     CHECK(test, bench_seed_to_state(&due, EDITORIAL_PUB_FAILED_STATE, 0));
     memcpy(live.pub_id, due.pub_id, sizeof live.pub_id);
-    return publications_apply_live(bench_book(), &person, &input, &emitted_buf);
+    return publications_apply_live(publications_bench_book(), &person, &input, &emitted_buf);
 }
 
 static void test_a_person_makes_only_a_failed_change_live(ctest_t *test) {
-    CHECK(test, bench_open());
+    CHECK(test, publications_bench_open());
     CHECK_EQ_I64(test, live_after_a_failure(test, 21, EDITORIAL_MODE_API, 0), PUB_REASON_OK);
     CHECK_EQ_I64(test, live_after_a_failure(test, 22, EDITORIAL_MODE_API, 1800000000), PUB_REASON_BAD_TRANSITION);
     CHECK_EQ_I64(test, live_after_a_failure(test, 23, EDITORIAL_MODE_DESK, 0), PUB_REASON_BAD_TRANSITION);

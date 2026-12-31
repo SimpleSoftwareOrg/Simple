@@ -24,7 +24,9 @@ static outstore_rc store_locked(outstore *store, core_str_t name, core_str_t byt
 }
 
 static void unpin_quiet(outstore *store, const outindex_digest *digest, bool pinned) {
-    if (pinned) (void)outindex_unpin(store->config.index, digest, 1u);
+    if (pinned && outindex_unpin(store->config.index, digest, 1u) != OUTINDEX_OK && store->unpin_failed < UINT32_MAX) {
+        store->unpin_failed++;
+    }
 }
 
 static outstore_rc check_put_args(const outstore *store, core_str_t bytes, const outstore_owner *owner, const outindex_digest *digest) {

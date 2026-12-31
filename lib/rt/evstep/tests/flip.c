@@ -127,7 +127,7 @@ static const ev_system *const flip_systems[] = {&flip_system, &far_system};
 static const ev_application flip_application = {.name = "flip", .systems = flip_systems, .system_count = 2};
 
 static void fill_initial(unsigned char *bytes, uint32_t count, unsigned char seed) {
-    for (uint32_t index = 0; index < count; index++) bytes[index] = (seed + index * 37u) & UINT8_MAX;
+    for (uint32_t index = 0; index < count; index++) bytes[index] = testfit_low_u8(seed + index * 37u);
 }
 
 lab_kit *flip_open(void) {
@@ -187,7 +187,7 @@ bool flip_refused_by(const lab_kit *kit, evstep_rc result, uint16_t instance) {
 bool flip_refused(lab_kit *kit, const flip_change *change, unsigned char mask) {
     flip_arm(kit, change);
     change->edit->image[change->offset] ^= mask;
-    return flip_refused_by(kit, kit_run(kit), change->instance);
+    return flip_refused_by(kit, evstep_kit_run(kit), change->instance);
 }
 
 bool flip_owned_by_the_fold(const flip_change *change) {

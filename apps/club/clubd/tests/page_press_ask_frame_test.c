@@ -66,7 +66,7 @@ static bool frame_read(frame_answer *answer) {
 
 static bool frame_ask(const char *typed, frame_answer *answer) {
     char post[POSTS_KIT_DIGITS + 1];
-    return sheet_kit_start() && sheet_kit_compose("frame", typed, post) && sheet_kit_ask(post) && frame_read(answer);
+    return clubd_sheet_kit_start() && sheet_kit_compose("frame", typed, post) && sheet_kit_ask(post) && frame_read(answer);
 }
 
 static void t_a_text_cannot_pass_for_rows(ctest_t *test) {
@@ -84,7 +84,7 @@ static void t_a_text_cannot_pass_for_rows(ctest_t *test) {
 
 static void t_a_hidden_sign_only_in_the_title(ctest_t *test) {
     char post[POSTS_KIT_DIGITS + 1];
-    CHECK(test, sheet_kit_start() && sheet_kit_event(post));
+    CHECK(test, clubd_sheet_kit_start() && sheet_kit_event(post));
     sheet_kit_feed_now.from = "Paper Lanterns";
     sheet_kit_feed_now.other = "Paper\xe2\x80\x8bLanter";
     CHECK(test, keys_kit_call("caller01", "sync", "\"action\":\"run\"") && sheet_kit_run(SHEET_KIT_HOUR_MS));

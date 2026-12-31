@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_order/tests/order_bench.h"
 
 enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 1048576, BENCH_SECOND = 1000000, BENCH_HUNDRED = 100 };
@@ -147,7 +148,7 @@ bool order_bench_cut_off(uint32_t row) {
 
 bool order_bench_titled(const char *title) {
     run_ledger_row *row = &bench_book.rows[0];
-    row->title_bytes = strlen(title) & UINT16_MAX;
+    row->title_bytes = testfit_u16(strlen(title));
     memcpy(row->title, title, row->title_bytes);
     return evtest_kit_preset(&bench_kit, "run.ledger", &bench_book, sizeof bench_book) == EVTEST_OK;
 }
@@ -178,7 +179,7 @@ bool order_bench_turned(uint8_t what) {
 bool order_bench_listed(const char *text) {
     memset(&bench_list, 0, sizeof bench_list);
     bench_list.count = 1;
-    bench_list.text_bytes = strlen(text) & UINT32_MAX;
+    bench_list.text_bytes = testfit_u32(strlen(text));
     memcpy(bench_list.text, text, bench_list.text_bytes);
     return evtest_kit_preset(&bench_kit, "run.issues", &bench_list, sizeof bench_list) == EVTEST_OK;
 }
@@ -255,7 +256,7 @@ evtest_rc order_bench_again(const run_again_asked *asked, const void *note, uint
     if (note_bytes > RUN_NOTE_MAX) return EVTEST_ARG;
     memcpy(payload, asked, sizeof *asked);
     if (note != NULL && note_bytes > 0u) memcpy(payload + sizeof *asked, note, note_bytes);
-    return step_with((evtest_event){.kind = RUN_AGAIN_ASKED, .len = (sizeof *asked + note_bytes) & UINT32_MAX,
+    return step_with((evtest_event){.kind = RUN_AGAIN_ASKED, .len = testfit_u32(sizeof *asked + note_bytes),
                                     .payload = payload, .stored = false});
 }
 

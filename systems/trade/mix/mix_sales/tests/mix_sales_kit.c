@@ -7,12 +7,12 @@
 static mix_sales_state kit_state;
 static unsigned char kit_payload[sizeof(mix_put_receipt_lines) + MIX_LINES_MAX * sizeof(mix_receipt_line)];
 
-mix_sales_book *kit_reset(void) {
+mix_sales_book *mix_sales_kit_reset(void) {
     memset(&kit_state, 0, sizeof kit_state);
     return &kit_state.book;
 }
 
-void kit_fold(uint16_t kind, const void *payload, uint32_t bytes) {
+void mix_sales_kit_fold(uint16_t kind, const void *payload, uint32_t bytes) {
     kit_fold_at(kind, payload, bytes, 0);
 }
 
@@ -35,7 +35,7 @@ static void full_text(char *into, const char *from, size_t bytes) {
 
 void kit_lines_raw(const mix_put_receipt_lines *head, uint32_t bytes) {
     memcpy(kit_payload, head, sizeof *head);
-    kit_fold(MIX_PUT_RECEIPT_LINES, kit_payload, bytes);
+    mix_sales_kit_fold(MIX_PUT_RECEIPT_LINES, kit_payload, bytes);
 }
 
 uint8_t kit_line_status(uint8_t flags) {
@@ -52,7 +52,7 @@ static void fold_lines(const mix_kit_receipt *receipt, mix_put_receipt_lines hea
         memcpy(kit_payload + sizeof head + index * sizeof line, &line, sizeof line);
     }
     memcpy(kit_payload, &head, sizeof head);
-    kit_fold(MIX_PUT_RECEIPT_LINES, kit_payload, sizeof head + receipt->count * sizeof(mix_receipt_line));
+    mix_sales_kit_fold(MIX_PUT_RECEIPT_LINES, kit_payload, sizeof head + receipt->count * sizeof(mix_receipt_line));
 }
 
 static mix_put_receipt_lines head_of(const mix_kit_receipt *receipt) {
@@ -60,7 +60,7 @@ static mix_put_receipt_lines head_of(const mix_kit_receipt *receipt) {
                                    .cash_register = receipt->reg, .status = 1, .kind = 1, .parts = 1, .line_count = receipt->count};
 }
 
-void kit_lines(const mix_kit_receipt *receipt) {
+void mix_sales_kit_lines(const mix_kit_receipt *receipt) {
     fold_lines(receipt, head_of(receipt), 0);
 }
 
@@ -85,7 +85,7 @@ void kit_money_at(uint32_t receipt, int32_t cash_cents, int64_t time_us) {
 void kit_money(uint32_t receipt, int32_t night, int32_t cash_cents, int32_t tip_cents) {
     money_sales_receipt event = {.receipt = receipt, .night = night, .complete_utc = kit_utc(night, 3), .cash_cents = cash_cents,
                                  .tip_cents = tip_cents, .reg = 2, .status = 1, .kind = 1};
-    kit_fold(TRADE_FOREIGN_MONEY_SALES_RECEIPT_SET, &event, sizeof event);
+    mix_sales_kit_fold(TRADE_FOREIGN_MONEY_SALES_RECEIPT_SET, &event, sizeof event);
 }
 
 void kit_item(const char *inventory, uint32_t pos_id, uint32_t group) {
@@ -96,17 +96,17 @@ void kit_item_groups(const char *inventory, uint32_t pos_id, uint8_t count, cons
     pos_put_item event = {.pos_id = pos_id, .price_cents = 450, .n_groups = count, .status = 1};
     memcpy(event.groups, groups, count * sizeof groups[0]);
     full_text(event.inv, inventory, sizeof event.inv);
-    kit_fold(TRADE_FOREIGN_POS_PUT_ITEM, &event, sizeof event);
+    mix_sales_kit_fold(TRADE_FOREIGN_POS_PUT_ITEM, &event, sizeof event);
 }
 
 void kit_item_name(uint32_t pos_id, const char *name) {
     pos_put_name event = {.pos_id = pos_id};
     full_text(event.name, name, sizeof event.name);
-    kit_fold(TRADE_FOREIGN_POS_PUT_ITEM_NAME, &event, sizeof event);
+    mix_sales_kit_fold(TRADE_FOREIGN_POS_PUT_ITEM_NAME, &event, sizeof event);
 }
 
 void kit_category(uint32_t group, const char *name) {
     pos_group event = {.group = group};
     full_text(event.name, name, sizeof event.name);
-    kit_fold(TRADE_FOREIGN_POS_PUT_CATEGORY_NAME, &event, sizeof event);
+    mix_sales_kit_fold(TRADE_FOREIGN_POS_PUT_CATEGORY_NAME, &event, sizeof event);
 }

@@ -91,7 +91,9 @@ if "fuzz-plan" not in jobs["fuzz"].get("needs", []) or "always()" in str(jobs["f
 for name in ("test", "fuzz"):
     if jobs[name]["strategy"].get("fail-fast") != "${{ github.event_name == 'merge_group' }}":
         bad.append(f"{name} must cancel its other legs on a failure in merge groups only")
-outside = {"supersede", "timings", "ci-green", "promote", "deploy", "deploy-again", "deploy-fallback", "club-app", "club-app-main", "club-app-missing", "main-red"} | {name for name in jobs if name.startswith("stop-")}
+    if jobs[name].get("timeout-minutes") != "${{ github.event_name == 'merge_group' && needs.plan.outputs.switch == 'on' && 30 || 45 }}":
+        bad.append(f"{name} must end after 30 minutes in a merge group that is cut by time, for all behind it wait, and after 45 elsewhere")
+outside = {"supersede", "timings", "fuzz-passed", "ci-green", "promote", "deploy", "deploy-again", "deploy-fallback", "club-app", "club-app-main", "club-app-missing", "main-red"} | {name for name in jobs if name.startswith("stop-")}
 if set(jobs) - outside != set(jobs["ci-green"]["needs"]):
     bad.append(f"ci green must need every job but {' '.join(sorted(outside))}: {' '.join(sorted((set(jobs) - outside) ^ set(jobs['ci-green']['needs'])))}")
 shown = {"ci green": "ci-green", "club-app": "club-app", "club-app-missing": "club-app-missing", "club-app-main": "club-app-main"}
@@ -165,12 +167,16 @@ for name, job in jobs.items():
     if "continue-on-error" in job:
         bad.append(f"job {name} must count: no continue-on-error on a job")
     reports = [s for s in job["steps"] if "upload-artifact@" in s.get("uses", "") and s["with"]["name"].startswith(uploads.get(name, ()))]
+    optional = [s for s in job["steps"] if ((name == "fuzz-plan" and "upload-artifact@" in s.get("uses", "") and s["with"].get("name") == "fuzz-passed-read" and s["with"].get("retention-days") == 1)
+                                            or (name == "fuzz" and "download-artifact@" in s.get("uses", "") and s["with"].get("name") == "fuzz-passed-read"))]
     if len(reports) != len(uploads.get(name, ())):
         bad.append(f"{name} must upload each of these once: {' '.join(uploads[name])}")
     for st in job["steps"]:
         if st in reports and not (st.get("continue-on-error") is True and st.get("timeout-minutes")):
             bad.append(f"the upload of {st['with']['name']} in {name} is a report: it needs continue-on-error and a time limit")
-        if st not in reports and name != "ci-green" and "continue-on-error" in st:
+        if st in optional and not (st.get("continue-on-error") is True and st.get("timeout-minutes")):
+            bad.append(f"the fuzz-passed-read step in {name} needs continue-on-error and a time limit")
+        if st not in reports and st not in optional and name != "ci-green" and "continue-on-error" in st:
             bad.append(f"{name} has a step that may fail and is no upload of a report: {st.get('name', st.get('uses'))}")
 for line in bad:
     print("needs-check: " + line)
@@ -185,7 +191,7 @@ steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["fuzz-plan"]["steps"]
 script = [step["run"] for step in steps if step.get("id") == "plan"][0]
 names = sorted(f"simple//made/up{number}:up_fuzz" for number in range(300))
 bad = []
-few = names[:3]
+few = names[:6]
 tonight = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d")
 def places(event, switch): # those of width.sh
     said = subprocess.run([os.path.join(root, ".github/ci/width.sh"), event, switch], check=True, capture_output=True, text=True).stdout
@@ -193,7 +199,7 @@ def places(event, switch): # those of width.sh
     return range(int(width["from"]), int(width["from"]) + int(width["many"]))
 for event, switch, at, jobs, chosen, seeds in (("merge_group", "", 10, 8, names, "1"), ("push", "", 14, 8, names, "1"), ("pull_request", "", 0, 8, names, "1"),
                                           ("pull_request", "", 23, 8, names, "1"), ("pull_request", "", 24, 2, few, "1,2,3,4,5"),
-                                          ("schedule", "", 8, 8, names, tonight), ("merge_group", "on", 13, 12, names, "1"),
+                                          ("schedule", "", 8, 8, names, tonight), ("merge_group", "on", 13, 8, names, "1"),
                                           ("merge_group", "on", 14, 2, few, "1,2,3,4,5"), ("pull_request", "on", 9, 2, few, "1,2,3,4,5"),
                                           ("workflow_dispatch", "on", 8, 8, names, "1"), ("schedule", "on", 8, 8, names, tonight)):
     own = places(event, switch)
@@ -205,14 +211,16 @@ for event, switch, at, jobs, chosen, seeds in (("merge_group", "", 10, 8, names,
         os.chmod(stub, 0o755)
         env = dict(os.environ, GH_TOKEN="", BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT=str(after), EVENT=event, SWITCH=switch,
                    SELECTED="all" if chosen is names else " ".join(chosen),
-                   NIGHTLY="true" if event == "schedule" else "false", NEAR=" ".join(few), FUZZ_RUNS="20000")
+                   NIGHTLY="true" if event == "schedule" else "false", NEAR=" ".join(few), FUZZ_RUNS="15000", FUZZ_LONG_RUNS="2000")
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL)
         legs = json.loads(open(output).read().split("matrix=", 1)[1])["include"]
     ran = sorted(target for leg in legs for target in leg["targets"].split())
-    taken = [leg["place"] for leg in legs]
+    taken = [leg["place"] for leg in sorted(legs, key=lambda leg: -len(leg["targets"].split()))] # the best place for the job with the most targets
     want = [own[(after - own[0] + leg) % len(own)] for leg in range(jobs)]
-    if ran != sorted(f"{name}={seeds}" for name in chosen) or len(legs) != jobs or taken != want:
-        bad.append(f"{event} {switch} after place {after}: {len(legs)} fuzz jobs, {len(ran)} of {len(chosen)} targets, want seeds {seeds}, places {taken}, first {ran[:1]}")
+    long_seed = tonight if event == "schedule" else "1"
+    expected = sorted([f"{name}={seeds}" for name in chosen] + [f"{name}={long_seed}@2000+long" for name in chosen])
+    if ran != expected or len(legs) != jobs or taken != want:
+        bad.append(f"{event} {switch} after place {after}: {len(legs)} fuzz jobs, {len(ran)} of {len(expected)} items, want seeds {seeds} and long {long_seed}@2000, places {taken}, first {ran[:2]}")
 # A heavy selection: the targets far from the change make fewer tries, only where the switch is on; and with it on, never in a run of everything.
 for event, switch, many, fewer in (("merge_group", "on", 299, True), ("pull_request", "on", 299, True), ("pull_request", "", 299, False),
                                    ("merge_group", "on", 300, False), ("push", "on", 300, False), ("schedule", "on", 300, False)):
@@ -221,27 +229,32 @@ for event, switch, many, fewer in (("merge_group", "on", 299, True), ("pull_requ
         with open(stub, "w") as file:
             file.write("#!/bin/sh\n[ $1 != uquery ] || printf '%s\\n' " + " ".join(names) + "\n")
         os.chmod(stub, 0o755)
-        env = dict(os.environ, GH_TOKEN="", BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT="", EVENT=event, SWITCH=switch, NEAR=" ".join(few), FUZZ_RUNS="20000",
+        env = dict(os.environ, GH_TOKEN="", BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT="", EVENT=event, SWITCH=switch, NEAR=" ".join(few), FUZZ_RUNS="15000", FUZZ_LONG_RUNS="2000",
                    SELECTED="all" if many == 300 else " ".join(names[:many]), NIGHTLY="true" if event == "schedule" else "false")
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         ran = [target.split("=") for leg in json.loads(open(output).read().split("matrix=", 1)[1])["include"] for target in leg["targets"].split()]
-    short = {name for name, seeds in ran if "@" in seeds}
-    if sorted(name for name, _ in ran) != names[:many] or short != (set(names[3:many]) if fewer else set()):
-        bad.append(f"{event} {switch}, {many} of 300 heavy targets, three near the change: {len(ran)} run, {len(short)} with fewer tries")
-# Everything in the queue: a slow target shares its tries among seeds, a quick one does not; the full runs of main, the nightly and a run with the switch off never do.
+    ordinary = [(name, seeds) for name, seeds in ran if not seeds.endswith("+long")]
+    longs = {name: seeds for name, seeds in ran if seeds.endswith("+long")}
+    long_seed = tonight if event == "schedule" else "1"
+    short = {name for name, seeds in ordinary if "@" in seeds}
+    if sorted(name for name, _ in ordinary) != names[:many] or short != (set(names[len(few):many]) if fewer else set()) or longs != {name: f"{long_seed}@2000+long" for name in names[:many]}:
+        bad.append(f"{event} {switch}, {many} of 300 heavy targets, {len(few)} near the change: {len(ordinary)} ordinary, {len(longs)} long, {len(short)} with fewer tries")
+# Everything in the queue: a slow target shares its ordinary tries among up to 3 seeds (>=5000 each), a quick one does not; long stays one seed of 2000.
 slow, quick = "simple//lib/drv/outstore:outstore_fuzz", "simple//apps/club/face/night:night_join_fuzz"
-for event, switch, want in (("merge_group", "on", "1,2,3,4@5000"), ("merge_group", "", "1"), ("push", "on", "1"), ("workflow_dispatch", "on", "1"), ("schedule", "on", tonight)):
+for event, switch, want in (("merge_group", "on", "1,2,3@5000"), ("merge_group", "", "1"), ("push", "on", "1"), ("workflow_dispatch", "on", "1"), ("schedule", "on", tonight)):
     with tempfile.TemporaryDirectory() as work:
         stub, output = os.path.join(work, "buck2"), os.path.join(work, "output")
         with open(stub, "w") as file:
             file.write(f"#!/bin/sh\n[ $1 != uquery ] || printf '%s\\n' {slow} {quick}\n")
         os.chmod(stub, 0o755)
-        env = dict(os.environ, GH_TOKEN="", BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT="", EVENT=event, SWITCH=switch, NEAR="", FUZZ_RUNS="20000",
+        env = dict(os.environ, GH_TOKEN="", BUCK2=stub, RUNNER_TEMP=work, GITHUB_OUTPUT=output, NEXT="", EVENT=event, SWITCH=switch, NEAR="", FUZZ_RUNS="15000", FUZZ_LONG_RUNS="2000",
                    SELECTED="all", NIGHTLY="true" if event == "schedule" else "false")
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        ran = dict(target.split("=") for leg in json.loads(open(output).read().split("matrix=", 1)[1])["include"] for target in leg["targets"].split())
-    if ran != {slow: want, quick: want.split("@")[0].split(",")[0]}:
-        bad.append(f"{event} {switch}, everything: the slow and the quick target run as {ran}, want {want} for the slow one")
+        items = [tuple(target.split("=")) for leg in json.loads(open(output).read().split("matrix=", 1)[1])["include"] for target in leg["targets"].split()]
+    long_seed = tonight if event == "schedule" else "1"
+    expected = sorted([(slow, want), (slow, f"{long_seed}@2000+long"), (quick, long_seed), (quick, f"{long_seed}@2000+long")])
+    if sorted(items) != expected:
+        bad.append(f"{event} {switch}, everything: the slow and the quick target run as {items}, want {expected}")
 for line in bad:
     print(f"needs-check: {line}")
 if not bad:
@@ -281,8 +294,9 @@ for event, switch in ((event, switch) for switch in ("", "on") for event in ("me
     most = sum(int(width[part].split("/")[1]) for part in ("tests", "fuzz"))
     if range(int(width["from"]), int(width["from"]) + many) != (QUEUE if event in ("merge_group", "push") else OTHERS)[switch]:
         bad.append(f"{event} runs must keep to their own places (switch '{switch}')")
-    if width["lent"] != ("0/41/20" if (event, switch) == ("pull_request", "on") else ""):
-        bad.append(f"{event} runs (switch '{switch}') may take places of the queue: {width['lent']}; only a pull request may, while 20 stay free")
+    lent = {("pull_request", "on"): "0/41/20", ("merge_group", "on"): "41/22/8", ("push", "on"): "41/22/8"}.get((event, switch), "")
+    if width["lent"] != lent:
+        bad.append(f"{event} runs (switch '{switch}') take places of others by '{width['lent']}', not '{lent}': a pull request those of the queue while 20 stay free, the queue those of pull requests while 8 do")
     if full > many or most > many:
         bad.append(f"a {event} run (switch '{switch}') has up to {full} jobs, of a selection up to {most}: more than its {many} places, so it would wait for itself")
     if math.gcd(int(width["step"]), many) != 1 or not 0.3 < min(int(width["step"]), many - int(width["step"])) / many < 0.45:

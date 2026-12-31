@@ -90,9 +90,19 @@ static void t_a_scan_recorded_with_two_files_folds_the_same(ctest_t *test) {
     CHECK_EQ_MEM(test, &table, sizeof table, &three, sizeof three);
 }
 
+static void t_a_step_past_the_table_ends(ctest_t *test) {
+    run_publish_slot slot = {0};
+    for (uint8_t step = RUN_PUBLISH_ENDED;; step++) {
+        slot.step = step;
+        CHECK_EQ_U64(test, run_publish_next(&slot), RUN_PUBLISH_ENDED);
+        if (step == UINT8_MAX) break;
+    }
+}
+
 CTEST_SUITE("run_publish_table",
             {"a_step_finds_its_slot", t_a_step_finds_its_slot},
             {"the_comparison_stands_before_the_push", t_the_comparison_stands_before_the_push},
             {"both_texts_lead_to_the_scan", t_both_texts_lead_to_the_scan},
             {"a_scan_recorded_with_two_files_folds_the_same", t_a_scan_recorded_with_two_files_folds_the_same},
+            {"a_step_past_the_table_ends", t_a_step_past_the_table_ends},
             {"the_oldest_ended_slot_is_reused", t_the_oldest_ended_slot_is_reused})

@@ -10,7 +10,7 @@ enum { QUIET_TURNS = 6, LONG_TURNS = 100, SECOND_MS = 1000, ANSWER = 300 };
 
 static void started(ctest_t *test) {
     socket_kit_reset();
-    CHECK(test, kit_start());
+    CHECK(test, socket_kit_start());
 }
 
 static net_conn *client_with(uint32_t len) {
@@ -54,7 +54,7 @@ static void unread_bytes_while_an_input_is_held_do_not_spin_the_loop(ctest_t *te
     partial = client_with(len - 10u);
     CHECK_EQ_U64(test, kit_turns(1), 1);
     kit_set_free_bytes(1000);
-    CHECK_EQ_I64(test, kit_turn(), DRVLOOP_LOW_SPACE);
+    CHECK_EQ_I64(test, socket_kit_turn(), DRVLOOP_LOW_SPACE);
     net_give_at(held, socket_kit_now(), kit_built + len - 10u, 10);
     CHECK_EQ_U64(test, kit_turns(1), 1);
     CHECK(test, drv_inlet_holding(&kit_sock.inlet));

@@ -115,6 +115,8 @@ static loopsys_end loopsys_turn(loopsys *system, core_str_t *input, pproc_exit_t
     return result == PPROC_AGAIN ? LOOPSYS_RUNS : LOOPSYS_BROKEN;
 }
 
+static const int64_t LOOPSYS_KILL_GRACE_FACTOR = 2;
+
 static loopsys_end loopsys_follow(loopsys *system, const loopcommand *command, pproc_exit_t *ended) {
     const int64_t until = loopsys_steady_ms(system) + (int64_t)command->seconds * LOOPSYS_THOUSAND;
     core_str_t input = command->input;
@@ -126,7 +128,7 @@ static loopsys_end loopsys_follow(loopsys *system, const loopcommand *command, p
         if (end != LOOPSYS_RUNS) break;
         late = late || now > until;
         if (late) pproc_kill_ask(&system->process, (uint64_t)now, LOOPSYS_GRACE_MS);
-        if (late && now > until + 2 * LOOPSYS_GRACE_MS && system->process.exit_recorded) break;
+        if (late && now > until + LOOPSYS_KILL_GRACE_FACTOR * LOOPSYS_GRACE_MS && system->process.exit_recorded) break;
         loopsys_wait(system, input.len > 0);
     }
     return late ? LOOPSYS_LATE : end;

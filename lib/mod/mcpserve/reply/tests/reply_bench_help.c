@@ -88,7 +88,7 @@ evtest_rc bench_reply_raw(const call_reply *fixed, const unsigned char *tail, ui
     return reply_bench_step_at(BENCH_REPLY, payload_room, testfit_u32(sizeof *fixed) + tail_bytes, reply_bench_time());
 }
 
-evtest_rc bench_reply(uint64_t conn, const char *text, uint8_t is_error) {
+evtest_rc reply_bench_reply(uint64_t conn, const char *text, uint8_t is_error) {
     call_reply fixed;
     bench_text spec = {text, conn, is_error, {0}};
     uint32_t bytes = bench_reply_tail(&spec, &fixed, tail_room);

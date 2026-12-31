@@ -32,12 +32,12 @@ static int64_t pick_time(uint8_t selector) {
 
 static void apply_prelude(uint8_t selector) {
     if ((selector % 5u) == 0) return;
-    memcpy(&preset_image, bench_book(), sizeof preset_image);
+    memcpy(&preset_image, publications_bench_book(), sizeof preset_image);
     if ((selector % 5u) == 1u) preset_image.count = UINT32_MAX;
     if ((selector % 5u) == 2u) preset_image.count = 4096u;
     if ((selector % 5u) == 3u) preset_image.records[0].remote_id_bytes = UINT16_MAX;
     if ((selector % 5u) == 4u) preset_image.records[0].url_bytes = UINT16_MAX;
-    require(bench_preset(&preset_image));
+    require(publications_bench_preset(&preset_image));
 }
 
 static void fold_stored_due(const uint8_t *seed) {
@@ -46,7 +46,7 @@ static void fold_stored_due(const uint8_t *seed) {
     due.due_utc = pick_time(seed[5]);
     due.attempt = (uint16_t)(seed[6] % 110u);
     if ((seed[7] & 7u) == 0) due.pub_id[0] ^= 0x5Au;
-    bench_set_time(pick_time(seed[8]));
+    publications_bench_set_time(pick_time(seed[8]));
     (void)bench_fold_due(&due);
 }
 
@@ -81,7 +81,7 @@ static void fold_stored_record(const uint8_t *seed) {
     editorial_pub_due due = bench_make_due((uint32_t)(seed[1] % 6u) + 1u, (uint32_t)(seed[2] % 3u) + 1u,
                                            (uint8_t)((seed[3] % 16u) + 1u), (uint8_t)((seed[4] % 3u) + 1u));
     uint8_t choice = seed[0] % 6u;
-    bench_set_time(pick_time(seed[8]));
+    publications_bench_set_time(pick_time(seed[8]));
     if (choice == 0) {
         fold_stored_due(seed);
     } else if (choice == 1u) {
@@ -101,18 +101,18 @@ static void deliver_request(const uint8_t *seed) {
     publications_move move = {.time_us = pick_time(seed[5]), .actor = (uint8_t)((seed[6] % 4u))};
     uint8_t choice = seed[0] % 3u;
     if (choice == 0) {
-        (void)publications_apply_due(bench_book(), &move, &due, &fuzz_emitted);
+        (void)publications_apply_due(publications_bench_book(), &move, &due, &fuzz_emitted);
     } else if (choice == 1u) {
         editorial_pub_in_flight flight = {.attempt = 1, .channel = due.channel, .actor = EDITORIAL_FLIGHT_ACTOR_SYSTEM};
         memcpy(flight.pub_id, due.pub_id, 16u);
-        (void)publications_apply_in_flight(bench_book(), &move, &flight, &fuzz_emitted);
+        (void)publications_apply_in_flight(publications_bench_book(), &move, &flight, &fuzz_emitted);
     } else {
         editorial_pub_live live = {.channel = due.channel, .actor = move.actor, .confirmed = seed[7] & 1u};
         publications_live_input input = {.event = &live};
         memcpy(live.pub_id, due.pub_id, 16u);
-        (void)publications_apply_live(bench_book(), &move, &input, &fuzz_emitted);
+        (void)publications_apply_live(publications_bench_book(), &move, &input, &fuzz_emitted);
     }
-    require(publications_count(bench_book()) <= 4096u);
+    require(publications_count(publications_bench_book()) <= 4096u);
 }
 
 static void check_selectors(const uint8_t *seed) {
@@ -121,15 +121,15 @@ static void check_selectors(const uint8_t *seed) {
     publications_unknown_view unknowns[4];
     const publications_record *waits[4];
     bench_post_id(post_id, (uint32_t)(seed[1] % 6u) + 1u);
-    (void)publications_by_post(bench_book(), post_id, views, 4);
-    (void)publications_waiting_person(bench_book(), waits, 4);
-    (void)publications_unknown_list(bench_book(), unknowns, 4);
+    (void)publications_by_post(publications_bench_book(), post_id, views, 4);
+    (void)publications_waiting_person(publications_bench_book(), waits, 4);
+    (void)publications_unknown_list(publications_bench_book(), unknowns, 4);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t count = size < HEADER_BYTES ? 0 : (size - HEADER_BYTES) / SEED_BYTES;
     size_t stored = size == 0 ? 0 : data[0] % (STORED_MAX + 1u);
-    require(bench_open());
+    require(publications_bench_open());
     if (size > 1) apply_prelude(data[1]);
     if (count > stored + REQUEST_MAX) count = stored + REQUEST_MAX;
     for (size_t index = 0; index < count; index++) {
@@ -139,9 +139,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         check_selectors(seed);
     }
     if (size <= 1 || (data[1] % 5u) == 0) {
-        memcpy(&refold_image, bench_book(), sizeof refold_image);
-        require(evtest_kit_refold(bench_kit()) == EVTEST_OK);
-        require(memcmp(&refold_image, bench_book(), sizeof refold_image) == 0);
+        memcpy(&refold_image, publications_bench_book(), sizeof refold_image);
+        require(evtest_kit_refold(publications_bench_kit()) == EVTEST_OK);
+        require(memcmp(&refold_image, publications_bench_book(), sizeof refold_image) == 0);
     }
     return 0;
 }

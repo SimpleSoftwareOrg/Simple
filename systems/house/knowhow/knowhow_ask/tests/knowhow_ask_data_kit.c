@@ -14,18 +14,18 @@ static unsigned char dkit_people_buf[256];
 static char dkit_digits[ROWS_DIGITS_BYTES];
 
 evtest_rc knowhow_ask_dkit_ask(uint16_t tool, uint32_t person, uint64_t conn, const char *arguments) {
-    uint32_t length = bench_length(arguments);
+    uint32_t length = knowhow_ask_bench_length(arguments);
     call_request call = {.ticket = {.conn = conn, .person = person, .tool = tool, .caller = CALL_CALLER_PERSON},
                          .starts = BENCH_STARTS, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}, .args_bytes = length};
-    return bench_send(&call, arguments, length);
+    return knowhow_ask_bench_send(&call, arguments, length);
 }
 
 bool knowhow_ask_dkit_reply_raw(call_reply *fixed, const unsigned char **tail) {
     const unsigned char *payload = NULL;
     uint32_t bytes = 0;
-    uint32_t last = bench_outputs();
-    if (last == 0u || bench_output_kind(last - 1u) != KNOWHOW_CALL_REPLY) return false;
-    if (!bench_output_payload(last - 1u, &payload, &bytes) || bytes < CALL_REPLY_BYTES) return false;
+    uint32_t last = knowhow_ask_bench_outputs();
+    if (last == 0u || knowhow_ask_bench_output_kind(last - 1u) != KNOWHOW_CALL_REPLY) return false;
+    if (!knowhow_ask_bench_output_payload(last - 1u, &payload, &bytes) || bytes < CALL_REPLY_BYTES) return false;
     memcpy(fixed, payload, sizeof *fixed);
     if (fixed->bytes > bytes - CALL_REPLY_BYTES) return false;
     *tail = payload + CALL_REPLY_BYTES;
@@ -65,19 +65,19 @@ bool knowhow_ask_dkit_contains(const unsigned char *bytes, uint32_t length, cons
 }
 
 void knowhow_ask_dkit_person_add(uint32_t person, const char *name, const char *email) {
-    people_added added = {.person = person, .name_bytes = bench_length(name) & UINT16_MAX,
-                          .email_bytes = bench_length(email) & UINT16_MAX};
-    uint32_t total = (sizeof added + added.name_bytes + added.email_bytes) & UINT32_MAX;
+    people_added added = {.person = person, .name_bytes = testfit_u16(knowhow_ask_bench_length(name)),
+                          .email_bytes = testfit_u16(knowhow_ask_bench_length(email))};
+    uint32_t total = testfit_u32(sizeof added + added.name_bytes + added.email_bytes);
     if (total > sizeof dkit_people_buf) return;
     memcpy(dkit_people_buf, &added, sizeof added);
     memcpy(dkit_people_buf + sizeof added, name, added.name_bytes);
     memcpy(dkit_people_buf + sizeof added + added.name_bytes, email, added.email_bytes);
-    testfit_sure(bench_fold(HOUSE_FOREIGN_PEOPLE_ADDED, dkit_people_buf, total) == EVTEST_OK);
+    testfit_sure(knowhow_ask_bench_fold(HOUSE_FOREIGN_PEOPLE_ADDED, dkit_people_buf, total) == EVTEST_OK);
 }
 
 void knowhow_ask_dkit_person_remove(uint32_t person) {
     people_removed removed = {.person = person};
-    testfit_sure(bench_fold(HOUSE_FOREIGN_PEOPLE_REMOVED, &removed, sizeof removed) == EVTEST_OK);
+    testfit_sure(knowhow_ask_bench_fold(HOUSE_FOREIGN_PEOPLE_REMOVED, &removed, sizeof removed) == EVTEST_OK);
 }
 
 core_str_t knowhow_ask_dkit_clean_keep(void *context, uint8_t kind, core_str_t text) {
@@ -117,7 +117,7 @@ static bool knowhow_ask_dkit_line_id(const char *line, uint32_t *out) {
     if (lead < '0' || lead > '9') return false;
     value = strtoul(line, &end, 10);
     if (end == line || strncmp(end, " | ", 3) != 0) return false;
-    *out = value & UINT32_MAX;
+    *out = testfit_u32(value);
     return true;
 }
 
@@ -143,7 +143,7 @@ uint32_t knowhow_ask_dkit_page_ids(const rows_data *data, uint32_t *out, uint32_
         core_str_t cell = knowhow_ask_dkit_cell(data, place, "id");
         if (cell.len >= sizeof copy) break;
         memcpy(copy, cell.ptr, cell.len);
-        out[count] = strtoul(copy, NULL, 10) & UINT32_MAX;
+        out[count] = testfit_u32(strtoul(copy, NULL, 10));
         count++;
     }
     return count;

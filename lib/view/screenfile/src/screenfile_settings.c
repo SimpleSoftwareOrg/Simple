@@ -1,5 +1,6 @@
 #include <stddef.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/screenfile/src/screenfile_internal.h"
 
 enum { SETTINGS_NUMBER_MOST = 65535 };
@@ -13,7 +14,7 @@ static void settings_choices(screenfile_work *work, const json_value_t *given, s
     if (choices == NULL) return;
     for (size_t index = 0; index < count; index++) choices[index] = screenfile_kept(work, screenfile_text(json_at(list, index)));
     setting->choices = choices;
-    setting->choice_count = count & UINT8_MAX;
+    setting->choice_count = core_at_most_u8(count, SCREENDOC_CHOICES_MAX);
     setting->kind = SCREENBLOCK_CHOICE;
 }
 
@@ -49,5 +50,5 @@ void screenfile_settings(screenfile_work *work, const json_value_t *root, screen
     }
     screenfile_at(work, "", 0);
     block->row.settings = settings;
-    block->row.setting_count = count & UINT8_MAX;
+    block->row.setting_count = core_at_most_u8(count, PAGEBLOCKS_SETTINGS);
 }

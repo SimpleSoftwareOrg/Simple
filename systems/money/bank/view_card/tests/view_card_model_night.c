@@ -29,6 +29,15 @@ static void put_state(const model_state *state, const cardpay_match *match) {
     }
 }
 
+static void put_not_counted(const money_bank_night *viva) {
+    if (viva->not_counted == 0) return;
+    view_card_model_put("Not counted: ");
+    model_count(viva->not_counted, "Viva row", "Viva rows");
+    view_card_model_put(", ");
+    view_card_model_eur(viva->not_counted_cents);
+    view_card_model_put(" (failed, pending, refunded, cancelled, disputed or not a card charge).\n");
+}
+
 static void put_extras(const money_bank_night *viva) {
     if (viva->tip_cents != 0) {
         view_card_model_put("Viva's own tip figure: ");
@@ -42,13 +51,7 @@ static void put_extras(const money_bank_night *viva) {
         view_card_model_eur(viva->other_cents);
         view_card_model_put(", not compared.\n");
     }
-    if (viva->not_counted != 0) {
-        view_card_model_put("Not counted: ");
-        model_count(viva->not_counted, "Viva row", "Viva rows");
-        view_card_model_put(", ");
-        view_card_model_eur(viva->not_counted_cents);
-        view_card_model_put(" (failed, pending, refunded, cancelled, disputed or not a card charge).\n");
-    }
+    put_not_counted(viva);
 }
 
 static void put_totals(const model_state *state, const cardpay_match *match) {
@@ -68,23 +71,43 @@ static void put_totals(const model_state *state, const cardpay_match *match) {
     view_card_model_put(".\n");
 }
 
-static bool put_matching(const cardpay_match *match) {
+static bool fiscal_totals_only(const model_state *state, int32_t night) {
+    const money_sales_shared_night *fiscal = money_sales_shared_night_of(state->sales, night);
+    return fiscal != NULL && fiscal->source == MONEY_SOURCE_TOTALS;
+}
+
+static void put_cannot_match(const cardpay_match *match, bool totals_only) {
     const char *older = match->viva_whole == 0 && match->fiscal_whole == 0 ? "Viva payments and receipts"
                         : match->viva_whole == 0                          ? "Viva payments"
                                                                            : "receipts";
-    if (match->viva_whole == 0 || match->fiscal_whole == 0) {
-        view_card_model_put("Payments cannot be matched one by one: the night is older than the kept ");
+    view_card_model_put("Payments cannot be matched one by one: ");
+    if (!totals_only) {
+        view_card_model_put("the night is older than the kept ");
         view_card_model_put(older);
         view_card_model_put("; totals only.\n");
+        return;
+    }
+    if (match->viva_whole == 0) {
+        view_card_model_put("the night is older than the kept Viva payments and only totals are kept.\n");
+        return;
+    }
+    view_card_model_put("only totals are kept.\n");
+}
+
+static bool put_matching(const model_state *state, const cardpay_match *match) {
+    if (match->viva_whole == 0 || match->fiscal_whole == 0) {
+        put_cannot_match(match, fiscal_totals_only(state, match->night));
         return false;
     }
     view_card_model_put("Matched one to one: ");
-    model_u64((uint64_t)match->matched_near + match->matched_far);
+    model_u64((uint64_t)match->matched_near + match->matched_far + match->matched_late);
     view_card_model_put(" (");
     model_u64(match->matched_near);
     view_card_model_put(" within 10 minutes, ");
     model_u64(match->matched_far);
-    view_card_model_put(" within an hour).\n");
+    view_card_model_put(" within an hour, ");
+    model_u64(match->matched_late);
+    view_card_model_put(" later in the night).\n");
     if (match->truncated != 0) view_card_model_put("Only the first 1024 payments of each side were matched.\n");
     return true;
 }
@@ -104,5 +127,5 @@ void model_night(const model_state *state, int32_t night, uint32_t offset) {
     }
     put_state(state, &match);
     put_totals(state, &match);
-    if (put_matching(&match)) model_unmatched(&match, offset, start);
+    if (put_matching(state, &match)) model_unmatched(&match, offset, start);
 }

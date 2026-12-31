@@ -18,16 +18,7 @@ static void put_money(int64_t cents, uint16_t currency) {
     else view_card_model_cents(cents);
 }
 
-static void put_balance(const bank_wallet_balance *balance) {
-    view_card_model_put("Wallet ");
-    model_u64(balance->wallet);
-    view_card_model_put(balance->primary != 0 ? " (primary, " : " (");
-    if (balance->currency == 978) {
-        view_card_model_put("EUR");
-    } else {
-        view_card_model_put("currency ");
-        model_u64(balance->currency);
-    }
+static void put_balance_amounts(const bank_wallet_balance *balance) {
     view_card_model_put("): balance ");
     put_money(balance->amount_cents, balance->currency);
     view_card_model_put(", available ");
@@ -39,6 +30,19 @@ static void put_balance(const bank_wallet_balance *balance) {
     view_card_model_put("; as of ");
     model_time(balance->changed_utc);
     view_card_model_put(".\n");
+}
+
+static void put_balance(const bank_wallet_balance *balance) {
+    view_card_model_put("Wallet ");
+    model_u64(balance->wallet);
+    view_card_model_put(balance->primary != 0 ? " (primary, " : " (");
+    if (balance->currency == 978) {
+        view_card_model_put("EUR");
+    } else {
+        view_card_model_put("currency ");
+        model_u64(balance->currency);
+    }
+    put_balance_amounts(balance);
 }
 
 static void put_dash_or(core_str_t value) {
@@ -133,6 +137,16 @@ static int32_t first_day(const bank_answered_card *answered, size_t count, int64
     return eutime_local_day(oldest < 0 ? 0 : oldest > last ? last : oldest, 7200);
 }
 
+static void put_txns_heading(const bank_answered_card *answered, size_t count, int64_t oldest) {
+    view_card_model_put("Wallet transactions ");
+    model_date(first_day(answered, count, oldest));
+    view_card_model_put(" to ");
+    model_date(answered->to_day);
+    view_card_model_put(": ");
+    model_u64(count);
+    view_card_model_put(".\n");
+}
+
 static void put_txns(view *held) {
     wallet_range range = asked_range(held->answered);
     int64_t oldest = 0;
@@ -143,13 +157,7 @@ static void put_txns(view *held) {
         return;
     }
     shown = wallet_txns_between(held->state->wallet, &range, held->txns, MODEL_TXNS_SHOWN);
-    view_card_model_put("Wallet transactions ");
-    model_date(first_day(held->answered, count, oldest));
-    view_card_model_put(" to ");
-    model_date(held->answered->to_day);
-    view_card_model_put(": ");
-    model_u64(count);
-    view_card_model_put(".\n");
+    put_txns_heading(held->answered, count, oldest);
     for (size_t position = 0; position < shown; position++) {
         put_txn(held->txns[position], currency_of(held, held->txns[position]->wallet));
     }
@@ -167,10 +175,16 @@ static size_t txns_bytes(view *held) {
     return bytes;
 }
 
+static const model_state *keep_state(const model_state *state) {
+    static model_state saved;
+    saved = *state;
+    return &saved;
+}
+
 void model_wallet(const model_state *state, const bank_answered_card *answered) {
     static view held;
     size_t start = model_length();
-    held.state = state;
+    held.state = keep_state(state);
     held.answered = answered;
     if (state->wallet->n_wallets == 0 && state->wallet->n_payees == 0) {
         view_card_model_put("Viva wallet: not read from Viva yet; see get_sync_status.\n");

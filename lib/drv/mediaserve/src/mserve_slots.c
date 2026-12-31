@@ -6,6 +6,11 @@
 
 enum { CONN_SHIFT = 32 };
 
+void mserve_wipe(void *memory, size_t bytes) {
+    volatile unsigned char *cursor = memory;
+    for (size_t index = 0; index < bytes; index++) cursor[index] = 0;
+}
+
 uint64_t mserve_now(const mserve *driver) {
     return driver->config.mono.ops->now_ms(driver->config.mono.ctx);
 }
@@ -42,7 +47,7 @@ void mserve_close(mserve *driver, uint32_t index) {
     clear(&driver->slots[index]);
 }
 
-static bool open_slot(mserve *driver, uint32_t handle) {
+bool mserve_open_slot(mserve *driver, uint32_t handle) {
     mserve_slot *slot;
     if (handle >= MSERVE_CONNECTIONS || driver->slots[handle].phase != MSERVE_FREE) {
         plis_drop_conn(driver->config.listener, handle);
@@ -67,7 +72,7 @@ void mserve_accept(mserve *driver) {
     uint32_t handle = 0;
     if (driver->starts == 0) return;
     while (slot_free(driver) && driver->counter < UINT32_MAX && plis_accept(driver->config.listener, &handle) == PLIS_OK) {
-        if (!open_slot(driver, handle)) return;
+        if (!mserve_open_slot(driver, handle)) return;
         mserve_service(driver, handle);
     }
 }

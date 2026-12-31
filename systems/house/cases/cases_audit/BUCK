@@ -8,6 +8,7 @@ c_library(
         "cases_audit_show.h",
     ] + glob(["src/*.h"]),
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
     ],

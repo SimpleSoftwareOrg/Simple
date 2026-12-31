@@ -139,8 +139,9 @@ static void t_a_post_goes_out_with_stuck_browsers_and_a_stuck_page(ctest_t *test
     CHECK(test, rest_started(rest_step_never_ends, keys_kit_lines));
     CHECK(test, keys_kit_channel_ready());
     CHECK_EQ_U64(test, keys_kit_change("PUT", "", keys_kit_first), 200);
-    keys_kit_sent.before_due = rest_stuck;
-    CHECK(test, keys_kit_post_due(1));
+    CHECK(test, keys_kit_schedule_due(1));
+    CHECK(test, rest_stuck());
+    CHECK(test, keys_kit_finish_due());
     CHECK_EQ_U64(test, keys_kit_sent.posts, 1);
     CHECK(test, rest_steps > 0);
     CHECK(test, clubd_kit_stopped());

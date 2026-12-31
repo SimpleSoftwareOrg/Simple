@@ -11,7 +11,7 @@
 enum {
     PRESS_EDGE_RAW = 4096,
     PRESS_EDGE_BODY = 1040,
-    PRESS_EDGE_OVERFLOW = 65540
+    PRESS_EDGE_OVERFLOW = PAGESERVE_TEXT_BYTES + 4
 };
 
 typedef struct press_edge_state {

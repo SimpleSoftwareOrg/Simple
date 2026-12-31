@@ -6,10 +6,12 @@ c_library(
     headers = ["mix_attend.h", "mix_attend_sheets.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/argday:argday",
         "//lib/view/args:args",
+        "//lib/view/argtext:argtext",
         "//lib/view/words:words",
     ],
     exported_deps = [
@@ -17,6 +19,7 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//lib/view/rows:rows",
         "//systems/trade/mix/catalog:catalog",
+        "//systems/trade/mix/mix_free:mix_free",
         "//systems/trade/mix/mix_sales:mix_sales",
         "//systems/trade/mix/mix_scheme:mix_scheme",
     ],
@@ -31,6 +34,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evtest:evtest",
+        "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
         "//systems/trade/foreign:foreign",
     ],
@@ -73,13 +77,20 @@ c_test(
 )
 
 c_test(
+    name = "mix_attend_free_test",
+    srcs = ["tests/mix_attend_free_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
     name = "mix_attend_door_test",
     srcs = ["tests/mix_attend_door_test.c"],
-    deps = [":bench", "//lib/fmt/jw:jw"],
+    deps = [":bench", "//lib/fmt/jw:jw", "//lib/sim/testfit:testfit"],
 )
 
 c_fuzz(
     name = "mix_attend_door_fuzz",
     srcs = ["tests/mix_attend_door_fuzz.c"],
-    deps = [":mix_attend", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw", "//lib/rt/evcontract:evcontract", "//lib/view/args:args"],
+    deps = [":mix_attend", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw", "//lib/rt/evcontract:evcontract", "//lib/sim/testfit:testfit",
+            "//lib/view/args:args"],
 )

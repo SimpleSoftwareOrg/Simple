@@ -96,9 +96,31 @@ static void t_every_cut_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, shorter_run.boot, 15);
 }
 
+static void t_overflow_values_zero_every_output_byte(ctest_t *test) {
+    static const char *const bad_runs[] = {
+        "c4294967296.l3.w12.s2.88413@p4.good.m2.b1",
+        "c1.l3.w12.s2.88413@p4294967296.change77.m2.b1",
+        "c1.l3.w12.s2.88413@p4.good.m4294967296.b1",
+        "c1.l3.w12.s2.88413@p4.good.m65536.b1",
+    };
+    static const factname_run zero_run;
+    static const factname_event zero_event;
+    for (size_t place = 0; place < sizeof bad_runs / sizeof bad_runs[0]; place++) {
+        factname_run run;
+        factname_event event;
+        memset(&run, 0xA5, sizeof run);
+        memset(&event, 0xA5, sizeof event);
+        CHECK(test, !factname_run_read(core_str_from_cstr(bad_runs[place]), &run));
+        CHECK_EQ_MEM(test, &run, sizeof run, &zero_run, sizeof zero_run);
+        CHECK(test, !factname_event_read(core_str_from_cstr(bad_runs[place]), &event));
+        CHECK_EQ_MEM(test, &event, sizeof event, &zero_event, sizeof zero_event);
+    }
+}
+
 CTEST_SUITE("factname_refusal", {"another_form_is_refused", t_another_form_is_refused},
             {"another_form_of_a_run_is_refused", t_another_form_of_a_run_is_refused},
             {"a_run_of_an_impossible_event_is_refused", t_a_run_of_an_impossible_event_is_refused},
             {"a_long_text_is_refused", t_a_long_text_is_refused},
             {"a_zero_byte_and_no_text_are_refused", t_a_zero_byte_and_no_text_are_refused},
-            {"every_cut_is_refused", t_every_cut_is_refused})
+            {"every_cut_is_refused", t_every_cut_is_refused},
+            {"overflow_values_zero_every_output_byte", t_overflow_values_zero_every_output_byte})

@@ -45,6 +45,7 @@ __attribute__((warn_unused_result)) bool sock_retry(sock *driver);
 void sock_close(sock *driver, uint32_t index, sock_closed_reason reason);
 void sock_drop(sock *driver, uint32_t index);
 void sock_restart(sock *driver, uint64_t starts);
+__attribute__((warn_unused_result)) bool sock_rests(const void *self);
 
 void sock_read(sock *driver, uint32_t index);
 __attribute__((warn_unused_result)) bool sock_frame(sock *driver, uint32_t index, bool peer_done, bool may_hold);

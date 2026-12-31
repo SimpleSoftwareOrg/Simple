@@ -63,18 +63,20 @@ void fiscal_fuzz_stored(const uint8_t *seed, fuzz_record *record) {
     }
 }
 
+static void spoil_call_address(fuzz_draw *draw, call_request *call, uint32_t spoil) {
+    if (spoil == 0) call->ticket.caller = testfit_u8(fiscal_fuzz_pick(draw, 2) * 4u);
+    else if (spoil == 1) call->address.slot = testfit_u16(fiscal_fuzz_pick(draw, 2) * (CALL_SLOT_MAX + 1u));
+    else if (spoil == 2) call->address.system = testfit_u16(fiscal_fuzz_pick(draw, 2) * (CALL_SYSTEM_MAX + 1u));
+    else call->ticket.reserved = 1;
+}
+
 static call_request fuzz_call(fuzz_draw *draw) {
     call_request call = fiscal_bench_call();
-    switch (fiscal_fuzz_pick(draw, CALL_SPOILS)) {
-    case 0: call.ticket.caller = testfit_u8(fiscal_fuzz_pick(draw, 2) * 4u); break;
-    case 1: call.address.slot = testfit_u16(fiscal_fuzz_pick(draw, 2) * (CALL_SLOT_MAX + 1u)); break;
-    case 2: call.address.system = testfit_u16(fiscal_fuzz_pick(draw, 2) * (CALL_SYSTEM_MAX + 1u)); break;
-    case 3: call.ticket.reserved = 1; break;
-    case 4: call.ticket.tool = CALL_TOOL_MAX + 1u; break;
-    case 5: call.args_bytes = CALL_ARGS_MAX + 1u; break;
-    case 6: call.ticket.caller = CALL_CALLER_LOGGED; break;
-    default: break;
-    }
+    uint32_t spoil = fiscal_fuzz_pick(draw, CALL_SPOILS);
+    if (spoil < 4) spoil_call_address(draw, &call, spoil);
+    else if (spoil == 4) call.ticket.tool = CALL_TOOL_MAX + 1u;
+    else if (spoil == 5) call.args_bytes = CALL_ARGS_MAX + 1u;
+    else if (spoil == 6) call.ticket.caller = CALL_CALLER_LOGGED;
     return call;
 }
 

@@ -1,289 +1,23 @@
-1	13	cyclomatic-complexity	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":10}
-1	14	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_eq_unequal_cases	{"limit":10}
-1	12	cyclomatic-complexity	//lib/base/core:str_test	lib/base/core/tests/str_test.c	t_starts_with	{"limit":10}
-1	12	cyclomatic-complexity	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":10}
-1	14	cyclomatic-complexity	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	config_ok	{"limit":10}
-1	25	function-length	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	config_in	{"limit":20}
-1	22	function-length	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_walk.c	keep_record	{"limit":20}
-1	33	function-length	//lib/base/core:buf_test	lib/base/core/tests/buf_test.c	t_put_u64_capacity_boundaries	{"limit":30}
-1	35	function-length	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	run_sequence	{"limit":30}
-1	22	function-length	//lib/base/core:core	lib/base/core/src/parse.c	core_parse_u64	{"limit":20}
-1	32	function-length	//lib/base/core:parse_test	lib/base/core/tests/parse_test.c	t_u64_malformed_rejected	{"limit":30}
-1	33	function-length	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	t_kfs	{"limit":30}
-1	31	function-length	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	t_osal	{"limit":30}
-1	25	function-length	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/fixture_host.c	host_config	{"limit":20}
-1	25	function-length	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/reader_app.c	reader_host_config	{"limit":20}
-1	25	function-length	//lib/drv/clock:clock_kit	lib/drv/clock/tests/kit_host.c	host_config	{"limit":20}
-1	25	function-length	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_host.c	host_config	{"limit":20}
-1	25	function-length	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	host_config	{"limit":20}
-1	27	function-length	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	host_config	{"limit":20}
-1	21	function-length	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	kit_restore	{"limit":20}
-1	21	function-length	//lib/edge/access:kit	lib/edge/access/tests/edgekit_read.c	read_received	{"limit":20}
-1	22	function-length	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":20}
-1	35	function-length	//lib/io/tls_stream:alert_test	lib/io/tls_stream/tests/kit_net.c	t_wait	{"limit":30}
-1	32	function-length	//lib/io/tls_stream:eof_test	lib/io/tls_stream/tests/eof_test.c	truncated_handshake	{"limit":30}
-1	41	function-length	//lib/io/tls_stream:heap_test	lib/io/tls_stream/tests/heap_test.c	t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused	{"limit":30}
-1	26	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/bio.c	tls_bio_recv	{"limit":20}
-1	22	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/bio.c	tls_bio_send	{"limit":20}
-1	22	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_connect	{"limit":20}
-1	33	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_read	{"limit":20}
-1	30	function-length	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_write	{"limit":20}
-1	21	function-length	//lib/mod/endpoints:bench	lib/mod/endpoints/tests/endpoints_bench.c	mark_menu	{"limit":20}
-1	22	function-length	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_bench.c	bench_pack	{"limit":20}
-1	21	function-length	//lib/mod/outcall:bench	lib/mod/outcall/tests/outcall_codec.c	codec_on_go	{"limit":20}
-1	25	function-length	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	config_in	{"limit":20}
-1	21	function-length	//lib/rt/rawfile:rawfile_side	lib/rt/rawfile/tests/rawfile_side.c	side_read	{"limit":20}
-1	24	function-length	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	make_config	{"limit":20}
-1	24	function-length	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	pack_call	{"limit":20}
-1	27	function-length	//systems/front/notify/alerts:model	systems/front/notify/alerts/tests/alerts_model.c	model_fold_opened	{"limit":20}
-1	25	function-length	//systems/front/system:rig	systems/front/system/tests/front_rig.c	make_config	{"limit":20}
-1	24	function-length	//systems/front/system:rig	systems/front/system/tests/front_rig.c	pack_call	{"limit":20}
-1	27	function-length	//systems/money/bank/bank_ask:model	systems/money/bank/bank_ask/tests/bank_ask_model.c	mark_paid	{"limit":20}
-1	23	function-length	//systems/money/bank/bank_ask:model	systems/money/bank/bank_ask/tests/bank_ask_model.c	wallet	{"limit":20}
-1	25	function-length	//systems/money/bank/bank_ask:model	systems/money/bank/bank_ask/tests/bank_ask_model_request.c	model_request_payment	{"limit":20}
-1	27	function-length	//systems/money/bank/view_card:model	systems/money/bank/view_card/tests/view_card_model_card.c	model_card_income	{"limit":20}
-1	21	function-length	//systems/money/bank/view_card:model	systems/money/bank/view_card/tests/view_card_model_night.c	put_extras	{"limit":20}
-1	22	function-length	//systems/money/bank/view_card:model	systems/money/bank/view_card/tests/view_card_model_wallet.c	put_balance	{"limit":20}
-1	27	function-length	//systems/money/bank/view_card:model	systems/money/bank/view_card/tests/view_card_model_wallet.c	put_txns	{"limit":20}
-1	21	function-length	//systems/money/bank/view_requests:model	systems/money/bank/view_requests/tests/view_requests_model_reply.c	invoice_lines	{"limit":20}
-1	21	function-length	//systems/money/books/fiscal:bench	systems/money/books/fiscal/tests/fiscal_fixture.c	bench_set_request	{"limit":20}
-1	21	function-length	//systems/money/books/fiscal:model	systems/money/books/fiscal/tests/fiscal_model.c	fold_report	{"limit":20}
-1	22	function-length	//systems/money/books/fiscal:model	systems/money/books/fiscal/tests/fiscal_model_decide.c	decide_device	{"limit":20}
-1	23	function-length	//systems/money/books/monthcheck:fuzz_model	systems/money/books/monthcheck/tests/monthcheck_fuzz_close.c	close_request	{"limit":20}
-1	22	function-length	//systems/money/books/planner:fuzz_model	systems/money/books/planner/tests/planner_fuzz_stored.c	wild_match	{"limit":20}
-1	23	function-length	//systems/money/books/planner:fuzz_model	systems/money/books/planner/tests/planner_fuzz_stored.c	wild_other	{"limit":20}
-1	21	function-length	//systems/money/books/rules:model	systems/money/books/rules/tests/rules_fuzz_decode.c	fuzz_decode	{"limit":20}
-1	22	function-length	//systems/money/books/rules:model	systems/money/books/rules/tests/rules_model_docs.c	model_iban_rule	{"limit":20}
-1	23	function-length	//systems/money/books/view_devices:bench	systems/money/books/view_devices/tests/view_devices_bench.c	devices_door	{"limit":20}
-1	24	function-length	//systems/money/books/view_devices:model	systems/money/books/view_devices/tests/view_devices_model_device.c	model_device_line	{"limit":20}
-1	21	function-length	//systems/money/books/view_devices:model	systems/money/books/view_devices/tests/view_devices_model_register.c	comparison	{"limit":20}
-1	24	function-length	//systems/money/books/view_devices:model	systems/money/books/view_devices/tests/view_devices_model_register.c	model_month_tool	{"limit":20}
-1	21	function-length	//systems/money/books/view_devices:model	systems/money/books/view_devices/tests/view_devices_model_register.c	put_waiting	{"limit":20}
-1	22	function-length	//systems/money/books/view_export:model	systems/money/books/view_export/tests/view_export_model_bank.c	put_line	{"limit":20}
-1	23	function-length	//systems/money/books/view_export:model	systems/money/books/view_export/tests/view_export_model_cash.c	model_cash	{"limit":20}
-1	23	function-length	//systems/money/books/view_export:model	systems/money/books/view_export/tests/view_export_model_manifest.c	put_closed	{"limit":20}
-1	23	function-length	//systems/money/books/view_export:model	systems/money/books/view_export/tests/view_export_model_parts.c	model_purchases	{"limit":20}
-1	22	function-length	//systems/money/books/view_export:model	systems/money/books/view_export/tests/view_export_model_parts.c	put_device_head	{"limit":20}
-1	26	function-length	//systems/money/books/view_lines:model	systems/money/books/view_lines/tests/view_lines_model_account.c	model_account_line	{"limit":20}
-1	27	function-length	//systems/money/books/view_lines:model	systems/money/books/view_lines/tests/view_lines_model_account.c	model_accounts	{"limit":20}
-1	25	function-length	//systems/money/books/view_lines:model	systems/money/books/view_lines/tests/view_lines_model_account.c	warnings	{"limit":20}
-1	30	function-length	//systems/money/books/view_lines:model	systems/money/books/view_lines/tests/view_lines_model_batch.c	model_batch_text	{"limit":20}
-1	22	function-length	//systems/money/books/view_lines:model	systems/money/books/view_lines/tests/view_lines_model_lines.c	bank_line	{"limit":20}
-1	25	function-length	//systems/money/books/view_lines:model	systems/money/books/view_lines/tests/view_lines_model_lines.c	head	{"limit":20}
-1	22	function-length	//systems/money/books/view_lines:model	systems/money/books/view_lines/tests/view_lines_model_write.c	model_set_account	{"limit":20}
-1	28	function-length	//systems/money/books/view_lines:model	systems/money/books/view_lines/tests/view_lines_model_write.c	model_statement	{"limit":20}
-1	23	function-length	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_apply.c	head_text	{"limit":20}
-1	21	function-length	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_apply.c	still_open	{"limit":20}
-1	21	function-length	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_docs.c	model_note	{"limit":20}
-1	28	function-length	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_fail.c	model_failure_words	{"limit":20}
-1	21	function-length	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_lines.c	bank_line	{"limit":20}
-1	21	function-length	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_lines.c	cash_line	{"limit":20}
-1	26	function-length	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_match.c	model_matched	{"limit":20}
-1	21	function-length	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_match.c	void_rejected	{"limit":20}
-1	26	function-length	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_suggest.c	items	{"limit":20}
-1	22	function-length	//systems/money/books/view_pnl:bench	systems/money/books/view_pnl/tests/view_pnl_bench.c	vp_direct_run	{"limit":20}
-1	22	function-length	//systems/money/books/view_pnl:model	systems/money/books/view_pnl/tests/view_pnl_model_class.c	put_supplier	{"limit":20}
-1	21	function-length	//systems/money/books/view_pnl:model	systems/money/books/view_pnl/tests/view_pnl_model_figures.c	purchase	{"limit":20}
-1	23	function-length	//systems/money/invoices/invoices_lines:bench	systems/money/invoices/invoices_lines/tests/invoices_lines_stage.c	ilb_read	{"limit":20}
-1	23	function-length	//systems/money/invoices/view_files:bench	systems/money/invoices/view_files/tests/view_files_stage.c	vfb_read	{"limit":20}
-1	26	function-length	//systems/money/invoices/view_files:bench	systems/money/invoices/view_files/tests/view_files_story.c	primary_invoice	{"limit":20}
-1	28	function-length	//systems/money/invoices/view_files:model	systems/money/invoices/view_files/tests/view_files_model_line.c	fmodel_put_checks	{"limit":20}
-1	22	function-length	//systems/money/invoices/view_files:model	systems/money/invoices/view_files/tests/view_files_model_pay.c	fmodel_put_pay	{"limit":20}
-1	22	function-length	//systems/money/invoices/view_files:model	systems/money/invoices/view_files/tests/view_files_model_waiting.c	fmodel_waiting	{"limit":20}
-1	23	function-length	//systems/money/invoices/view_list:bench	systems/money/invoices/view_list/tests/view_list_stage.c	vlb_read	{"limit":20}
-1	26	function-length	//systems/money/invoices/view_list:bench	systems/money/invoices/view_list/tests/view_list_story.c	primary_invoice	{"limit":20}
-1	26	function-length	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_change.c	correct	{"limit":20}
-1	28	function-length	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_change.c	link_refused	{"limit":20}
-1	24	function-length	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_change.c	mark_refused	{"limit":20}
-1	27	function-length	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_change.c	put_was	{"limit":20}
-1	22	function-length	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_change.c	unlink_payment	{"limit":20}
-1	25	function-length	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_get.c	model_put_cash_candidates	{"limit":20}
-1	25	function-length	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_get.c	model_put_cash_entry	{"limit":20}
-1	21	function-length	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_get.c	model_put_field_lines	{"limit":20}
-1	28	function-length	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_line.c	model_put_checks	{"limit":20}
-1	24	function-length	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_list.c	put_header	{"limit":20}
-1	22	function-length	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_pay.c	model_put_pay	{"limit":20}
-1	27	function-length	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_reply.c	get_file	{"limit":20}
-1	21	function-length	//systems/money/money/ask_cash:model	systems/money/money/ask_cash/tests/ask_cash_model_till.c	till_answer	{"limit":20}
-1	21	function-length	//systems/money/money/ask_cash:model	systems/money/money/ask_cash/tests/ask_cash_model_write.c	entry_id	{"limit":20}
-1	21	function-length	//systems/money/money/ledger:model	systems/money/money/ledger/tests/ledger_model.c	model_add	{"limit":20}
-1	21	function-length	//systems/money/money/view_cash_books:bench	systems/money/money/view_cash_books/tests/view_cash_books_seed.c	books_record	{"limit":20}
-1	21	function-length	//systems/money/money/view_cash_books:model	systems/money/money/view_cash_books/tests/view_cash_books_model_balance.c	put_since	{"limit":20}
-1	21	function-length	//systems/money/money/view_cash_books:model	systems/money/money/view_cash_books/tests/view_cash_books_model_summary.c	put_head	{"limit":20}
-1	28	function-length	//systems/money/money/view_cash_write:model	systems/money/money/view_cash_write/tests/view_cash_write_model.c	changed_heads	{"limit":20}
-1	25	function-length	//systems/money/money/view_cash_write:model	systems/money/money/view_cash_write/tests/view_cash_write_model.c	split_expected	{"limit":20}
-1	21	function-length	//systems/money/money/view_cash_write:model	systems/money/money/view_cash_write/tests/view_cash_write_model_moved.c	cwm_moved	{"limit":20}
-1	22	function-length	//systems/money/money/view_cash_write:model	systems/money/money/view_cash_write/tests/view_cash_write_model_refusal.c	count_refusal	{"limit":20}
-1	24	function-length	//systems/money/money/view_cash_write:model	systems/money/money/view_cash_write/tests/view_cash_write_model_refusal.c	entry_refusal	{"limit":20}
-1	24	function-length	//systems/money/money/view_cash_write:model	systems/money/money/view_cash_write/tests/view_cash_write_model_refusal.c	void_refusal	{"limit":20}
-1	22	function-length	//systems/money/money/view_cash_write:model	systems/money/money/view_cash_write/tests/view_cash_write_model_refusal.c	void_voided	{"limit":20}
-1	22	function-length	//systems/money/money/view_money:model	systems/money/money/view_money/tests/view_money_model_get.c	put_money	{"limit":20}
-1	26	function-length	//systems/money/money/view_money:model	systems/money/money/view_money/tests/view_money_model_list.c	add_night	{"limit":20}
-1	22	function-length	//systems/money/money/view_money:model	systems/money/money/view_money/tests/view_money_model_list.c	put_forecast_total	{"limit":20}
-1	24	function-length	//systems/money/money/view_money:model	systems/money/money/view_money/tests/view_money_model_list.c	put_line	{"limit":20}
-1	25	function-length	//systems/money/pos/changes:model	systems/money/pos/changes/tests/changes_model_lists.c	model_listing	{"limit":20}
-1	27	function-length	//systems/money/pos/changes:model	systems/money/pos/changes/tests/changes_model_results.c	model_category_done	{"limit":20}
-1	22	function-length	//systems/money/pos/changes:model	systems/money/pos/changes/tests/changes_model_results.c	model_change_done	{"limit":20}
-1	22	function-length	//systems/money/shared/money_bank:model	systems/money/shared/money_bank/tests/money_bank_fuzz_event.c	build_added	{"limit":20}
-1	25	function-length	//systems/money/shared/money_bank:model	systems/money/shared/money_bank/tests/money_bank_model_preset.c	export_requests	{"limit":20}
-1	22	function-length	//systems/money/shared/money_bank:model	systems/money/shared/money_bank/tests/money_bank_model_preset.c	preset_requests	{"limit":20}
-1	22	function-length	//systems/money/shared/money_bank:model	systems/money/shared/money_bank/tests/money_bank_model_request.c	record_added	{"limit":20}
-1	22	function-length	//systems/money/shared/money_invoices:model	systems/money/shared/money_invoices/tests/money_invoices_model.c	corrected	{"limit":20}
-1	28	function-length	//systems/money/shared/money_invoices:model	systems/money/shared/money_invoices/tests/money_invoices_model.c	file_added	{"limit":20}
-1	23	function-length	//systems/money/shared/money_venue:model	systems/money/shared/money_venue/tests/money_venue_model_roster.c	apply_defaults	{"limit":20}
-1	25	function-length	//systems/money/shared/money_venue:model	systems/money/shared/money_venue/tests/money_venue_model_roster.c	apply_row	{"limit":20}
-1	21	function-length	//systems/money/shared/money_venue:model	systems/money/shared/money_venue/tests/money_venue_model_roster.c	head_at	{"limit":20}
-1	21	function-length	//systems/outside/d1/d1_parse:bench	systems/outside/d1/d1_parse/tests/d1_parse_direct.c	handle	{"limit":20}
-1	23	function-length	//systems/outside/d1/d1_parse:fuzzkit	systems/outside/d1/d1_parse/tests/d1_parse_fuzz_raw.c	fold_extremes	{"limit":20}
-1	21	function-length	//systems/outside/d1/d1_sync:bench	systems/outside/d1/d1_sync/tests/d1_sync_bench_site.c	changed_page	{"limit":20}
-1	23	function-length	//systems/outside/d1/d1_sync:fuzzkit	systems/outside/d1/d1_sync/tests/d1_sync_fuzz_model.c	start_model	{"limit":20}
-1	21	function-length	//systems/outside/icash/icash_parse_menu:fuzzkit	systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_fuzz_doc.c	put_row	{"limit":20}
-1	21	function-length	//systems/outside/shared/outside_venue:model	systems/outside/shared/outside_venue/tests/outside_venue_model_book.c	store_texts	{"limit":20}
-1	22	function-length	//systems/outside/sync/sync_view:model	systems/outside/sync/sync_view/tests/sync_view_model.c	put_line	{"limit":20}
-1	23	function-length	//systems/venue/calendar/cal:model	systems/venue/calendar/cal/tests/cal_model.c	decide_text	{"limit":20}
-1	21	function-length	//systems/venue/calendar/calendar_view:model	systems/venue/calendar/calendar_view/tests/calendar_view_model.c	vm_iso	{"limit":20}
-1	24	function-length	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_get.c	put_change	{"limit":20}
-1	30	function-length	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_get.c	put_comments	{"limit":20}
-1	25	function-length	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_get.c	put_history	{"limit":20}
-1	21	function-length	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_reply.c	changed	{"limit":20}
-1	26	function-length	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_reply.c	put_request_reason	{"limit":20}
-1	24	function-length	//systems/venue/feedback/requests:model	systems/venue/feedback/requests/tests/requests_model.c	fold_commented	{"limit":20}
-1	22	function-length	//systems/venue/feedback/requests:model	systems/venue/feedback/requests/tests/requests_model.c	fold_edited	{"limit":20}
-1	26	function-length	//systems/venue/feedback/requests:model	systems/venue/feedback/requests/tests/requests_model.c	fold_opened	{"limit":20}
-1	23	function-length	//systems/venue/feedback/requests:model	systems/venue/feedback/requests/tests/requests_model.c	fold_status_set	{"limit":20}
-1	22	function-length	//systems/venue/people/people:model	systems/venue/people/people/tests/people_expect_caller.c	add_caller	{"limit":20}
-1	21	function-length	//systems/venue/reservations/resv_change:model	systems/venue/reservations/resv_change/tests/resv_change_fuzz_records.c	book_record	{"limit":20}
-1	22	function-length	//systems/venue/shared/venue_calendar:model	systems/venue/shared/venue_calendar/tests/venue_calendar_model.c	apply_brand	{"limit":20}
-1	23	function-length	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model.c	model_expect_of	{"limit":20}
-1	22	function-length	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model_rest.c	model_set_position	{"limit":20}
-1	23	function-length	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model_rest.c	set_defaults	{"limit":20}
-1	24	function-length	//systems/venue/staff/assign:model	systems/venue/staff/assign/tests/assign_fuzz_put.c	assign_reason	{"limit":20}
-1	22	function-length	//systems/venue/staff/contracts:bench	systems/venue/staff/contracts/tests/contracts_bench.c	direct_step	{"limit":20}
-1	22	function-length	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_decide.c	fuzz_decide_role	{"limit":20}
-1	21	function-length	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_gen.c	fuzz_put_request	{"limit":20}
-1	21	function-length	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_gen.c	fuzz_stored_fact	{"limit":20}
-1	23	function-length	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_model.c	place_approval	{"limit":20}
-1	22	function-length	//systems/venue/staff/labourwatch:model	systems/venue/staff/labourwatch/tests/labourwatch_model_tick.c	pick_finding	{"limit":20}
-1	27	function-length	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c	rm_contract_line	{"limit":20}
-1	22	function-length	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c	set_role	{"limit":20}
-1	21	function-length	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model_export.c	approved_cell	{"limit":20}
-1	21	function-length	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model_export.c	period_cell	{"limit":20}
-1	30	function-length	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model_export.c	rm_blocking	{"limit":20}
-1	23	function-length	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model_export.c	when	{"limit":20}
-1	22	function-length	//systems/venue/staff/view_report:bench	systems/venue/staff/view_report/tests/view_report_bench_reply.c	vr_direct_bytes	{"limit":20}
-1	21	function-length	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model.c	header	{"limit":20}
-1	28	function-length	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model.c	vm_person_line	{"limit":20}
-1	22	function-length	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_lists.c	vm_lists	{"limit":20}
-1	22	function-length	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_render.c	chosen_series	{"limit":20}
-1	24	function-length	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_writes.c	followers	{"limit":20}
-1	21	function-length	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_writes.c	overlaps	{"limit":20}
-1	23	function-length	//systems/venue/system:bench	systems/venue/system/tests/venue_bench.c	describe_routes	{"limit":20}
-1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_close	{"clashes":"ask_close_emit_books_monthend_confirm"}
-1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_confirm	{"clashes":"ask_close_emit_books_monthend_close"}
-1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_set_device	{"clashes":"ask_close_emit_books_monthend_set_supplier_class"}
-1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_set_supplier_class	{"clashes":"ask_close_emit_books_monthend_set_device"}
-1	0	identifier-collision	//systems/money/books/ask_close:ask_close	systems/money/books/ask_close/src/ask_close_glue.c	ask_close_emit_books_monthend_submit_fiscal_report	{"clashes":"ask_close_emit_books_monthend_set_device"}
-1	0	identifier-collision	//systems/money/books/monthend:monthend	systems/money/books/monthend/src/monthend_glue.c	monthend_emit_books_monthend_rejected	{"clashes":"monthend_emit_books_monthend_reopened"}
-1	0	identifier-collision	//systems/money/books/monthend:monthend	systems/money/books/monthend/src/monthend_glue.c	monthend_emit_books_monthend_reopened	{"clashes":"monthend_emit_books_monthend_rejected"}
-1	0	identifier-collision	//systems/money/shared/money_ledger_shared:money_ledger_shared	systems/money/shared/money_ledger_shared/src/money_ledger_shared_fold.c	money_ledger_shared_ledger_on_entry_added	{"clashes":"money_ledger_shared_ledger_on_entry_voided"}
-1	0	identifier-collision	//systems/money/shared/money_ledger_shared:money_ledger_shared	systems/money/shared/money_ledger_shared/src/money_ledger_shared_fold.c	money_ledger_shared_ledger_on_entry_voided	{"clashes":"money_ledger_shared_ledger_on_entry_added"}
-1	0	identifier-collision	//systems/money/shared/money_sales_shared:money_sales_shared	systems/money/shared/money_sales_shared/src/money_sales_shared_fold.c	money_sales_shared_sales_on_night_totals_dropped	{"clashes":"money_sales_shared_sales_on_night_totals_set"}
-1	0	identifier-collision	//systems/money/shared/money_sales_shared:money_sales_shared	systems/money/shared/money_sales_shared/src/money_sales_shared_fold.c	money_sales_shared_sales_on_night_totals_set	{"clashes":"money_sales_shared_sales_on_night_totals_dropped"}
-1	0	identifier-collision	//systems/money/shared/money_venue:money_venue	systems/money/shared/money_venue/src/money_venue_glue.h	money_venue_venue_on_calendar_event_named	{"clashes":"money_venue_venue_on_calendar_event_removed"}
-1	0	identifier-collision	//systems/money/shared/money_venue:money_venue	systems/money/shared/money_venue/src/money_venue_glue.h	money_venue_venue_on_calendar_event_removed	{"clashes":"money_venue_venue_on_calendar_event_named"}
-1	0	identifier-collision	//systems/money/shared/money_venue:money_venue	systems/money/shared/money_venue/src/money_venue_glue.h	money_venue_venue_on_calendar_event_series_set	{"clashes":"money_venue_venue_on_calendar_event_named"}
-1	0	identifier-collision	//systems/money/shared/money_venue:money_venue	systems/money/shared/money_venue/src/money_venue_glue.h	money_venue_venue_on_calendar_event_set	{"clashes":"money_venue_venue_on_calendar_event_named"}
-1	0	identifier-collision	//systems/money/shared/money_venue:money_venue	systems/money/shared/money_venue/src/money_venue_glue.h	money_venue_venue_on_calendar_event_slugged	{"clashes":"money_venue_venue_on_calendar_event_named"}
-1	0	identifier-collision	//systems/money/shared/money_venue:money_venue	systems/money/shared/money_venue/src/money_venue_glue.h	money_venue_venue_on_shifts_row_dropped	{"clashes":"money_venue_venue_on_shifts_row_set"}
-1	0	identifier-collision	//systems/money/shared/money_venue:money_venue	systems/money/shared/money_venue/src/money_venue_glue.h	money_venue_venue_on_shifts_row_set	{"clashes":"money_venue_venue_on_shifts_row_dropped"}
-1	0	identifier-collision	//systems/outside/d1/d1_parse:d1_parse	systems/outside/d1/d1_parse/src/d1_parse_glue.c	d1_parse_emit_calendar_put_event	{"clashes":"d1_parse_emit_calendar_put_event_series"}
-1	0	identifier-collision	//systems/outside/d1/d1_parse:d1_parse	systems/outside/d1/d1_parse/src/d1_parse_glue.c	d1_parse_emit_calendar_put_event_series	{"clashes":"d1_parse_emit_calendar_put_event"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_menu:icash_parse_menu	systems/outside/icash/icash_parse_menu/src/icash_parse_menu_glue.c	icash_parse_menu_emit_put_category	{"clashes":"icash_parse_menu_emit_put_category_name"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_menu:icash_parse_menu	systems/outside/icash/icash_parse_menu/src/icash_parse_menu_glue.c	icash_parse_menu_emit_put_category_name	{"clashes":"icash_parse_menu_emit_put_category"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_menu:icash_parse_menu	systems/outside/icash/icash_parse_menu/src/icash_parse_menu_glue.h	icash_parse_menu_menu_on_put_category	{"clashes":"icash_parse_menu_menu_on_put_category_name"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_menu:icash_parse_menu	systems/outside/icash/icash_parse_menu/src/icash_parse_menu_glue.h	icash_parse_menu_menu_on_put_category_name	{"clashes":"icash_parse_menu_menu_on_put_category"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_menu:icash_parse_menu	systems/outside/icash/icash_parse_menu/src/icash_parse_menu_glue.h	icash_parse_menu_menu_on_put_item	{"clashes":"icash_parse_menu_menu_on_put_item_name"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_menu:icash_parse_menu	systems/outside/icash/icash_parse_menu/src/icash_parse_menu_glue.h	icash_parse_menu_menu_on_put_item_name	{"clashes":"icash_parse_menu_menu_on_put_item"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_receipts:icash_parse_receipts	systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_fold.c	icash_parse_receipts_receipts_on_go	{"clashes":"icash_parse_receipts_receipts_on_parse_next"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_receipts:icash_parse_receipts	systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_fold.c	icash_parse_receipts_receipts_on_parse_next	{"clashes":"icash_parse_receipts_receipts_on_go"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_receipts:icash_parse_receipts	systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_fold.c	icash_parse_receipts_receipts_on_pull_again	{"clashes":"icash_parse_receipts_receipts_on_go"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_receipts:icash_parse_receipts	systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_fold.c	icash_parse_receipts_receipts_on_result	{"clashes":"icash_parse_receipts_receipts_on_go"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_receipts:icash_parse_receipts	systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_fold.c	icash_parse_receipts_receipts_on_rt_started	{"clashes":"icash_parse_receipts_receipts_on_go"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_receipts:icash_parse_receipts	systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_glue.c	icash_parse_receipts_emit_parse_next	{"clashes":"icash_parse_receipts_emit_parse_slice"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_receipts:icash_parse_receipts	systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_glue.c	icash_parse_receipts_emit_parse_slice	{"clashes":"icash_parse_receipts_emit_parse_next"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_receipts:icash_parse_receipts	systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_glue.h	icash_parse_receipts_receipts_on_put_receipt	{"clashes":"icash_parse_receipts_receipts_on_go"}
-1	0	identifier-collision	//systems/outside/icash/icash_parse_receipts:icash_parse_receipts	systems/outside/icash/icash_parse_receipts/src/icash_parse_receipts_glue.h	icash_parse_receipts_receipts_on_put_taken_up_to	{"clashes":"icash_parse_receipts_receipts_on_go"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_bank.c	outside_money_money_on_cardpay_sale_set	{"clashes":"outside_money_money_on_cardpay_taken_up_to"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_bank.c	outside_money_money_on_cardpay_taken_up_to	{"clashes":"outside_money_money_on_cardpay_sale_set"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_category_fold.c	outside_money_money_on_pos_category_applied	{"clashes":"outside_money_money_on_pos_category_change_set"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_category_fold.c	outside_money_money_on_pos_category_change_set	{"clashes":"outside_money_money_on_pos_category_applied"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_category_fold.c	outside_money_money_on_pos_category_dropped	{"clashes":"outside_money_money_on_pos_category_applied"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_category_fold.c	outside_money_money_on_pos_category_failed	{"clashes":"outside_money_money_on_pos_category_applied"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_category_fold.c	outside_money_money_on_pos_category_gone	{"clashes":"outside_money_money_on_pos_category_applied"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_category_fold.c	outside_money_money_on_pos_category_set	{"clashes":"outside_money_money_on_pos_category_applied"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_glue.h	outside_money_money_on_pos_change_applied	{"clashes":"outside_money_money_on_pos_change_failed"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_glue.h	outside_money_money_on_pos_change_failed	{"clashes":"outside_money_money_on_pos_change_applied"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_glue.h	outside_money_money_on_pos_change_named	{"clashes":"outside_money_money_on_pos_change_applied"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_glue.h	outside_money_money_on_pos_change_set	{"clashes":"outside_money_money_on_pos_change_applied"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_glue.h	outside_money_money_on_pos_group_dropped	{"clashes":"outside_money_money_on_pos_group_set"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_glue.h	outside_money_money_on_pos_group_set	{"clashes":"outside_money_money_on_pos_group_dropped"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_glue.h	outside_money_money_on_pos_item_dropped	{"clashes":"outside_money_money_on_pos_item_gone"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_glue.h	outside_money_money_on_pos_item_gone	{"clashes":"outside_money_money_on_pos_item_dropped"}
-1	0	identifier-collision	//systems/outside/shared/outside_money:outside_money	systems/outside/shared/outside_money/src/outside_money_glue.h	outside_money_money_on_pos_item_set	{"clashes":"outside_money_money_on_pos_item_dropped"}
-1	0	identifier-collision	//systems/outside/shared/outside_status:outside_status	systems/outside/shared/outside_status/src/outside_status_glue.h	outside_status_status_on_icash_ended	{"clashes":"outside_status_status_on_icash_started"}
-1	0	identifier-collision	//systems/outside/shared/outside_status:outside_status	systems/outside/shared/outside_status/src/outside_status_glue.h	outside_status_status_on_icash_started	{"clashes":"outside_status_status_on_icash_ended"}
-1	0	identifier-collision	//systems/outside/shared/outside_venue:outside_venue	systems/outside/shared/outside_venue/src/outside_venue_glue.h	outside_venue_venue_on_calendar_event_named	{"clashes":"outside_venue_venue_on_calendar_event_removed"}
-1	0	identifier-collision	//systems/outside/shared/outside_venue:outside_venue	systems/outside/shared/outside_venue/src/outside_venue_glue.h	outside_venue_venue_on_calendar_event_removed	{"clashes":"outside_venue_venue_on_calendar_event_named"}
-1	0	identifier-collision	//systems/outside/shared/outside_venue:outside_venue	systems/outside/shared/outside_venue/src/outside_venue_glue.h	outside_venue_venue_on_calendar_event_series_set	{"clashes":"outside_venue_venue_on_calendar_event_named"}
-1	0	identifier-collision	//systems/outside/shared/outside_venue:outside_venue	systems/outside/shared/outside_venue/src/outside_venue_glue.h	outside_venue_venue_on_calendar_event_set	{"clashes":"outside_venue_venue_on_calendar_event_named"}
-1	0	identifier-collision	//systems/outside/shared/outside_venue:outside_venue	systems/outside/shared/outside_venue/src/outside_venue_glue.h	outside_venue_venue_on_calendar_event_slugged	{"clashes":"outside_venue_venue_on_calendar_event_named"}
-1	0	identifier-collision	//systems/outside/shared/outside_venue:outside_venue	systems/outside/shared/outside_venue/src/outside_venue_glue.h	outside_venue_venue_on_calendar_series_removed	{"clashes":"outside_venue_venue_on_calendar_event_named"}
-1	0	identifier-collision	//systems/outside/shared/outside_venue:outside_venue	systems/outside/shared/outside_venue/src/outside_venue_glue.h	outside_venue_venue_on_calendar_series_set	{"clashes":"outside_venue_venue_on_calendar_event_named"}
-1	0	identifier-collision	//systems/outside/shared/outside_venue:outside_venue	systems/outside/shared/outside_venue/src/outside_venue_glue.h	outside_venue_venue_on_reservations_applied	{"clashes":"outside_venue_venue_on_reservations_change_forgotten"}
-1	0	identifier-collision	//systems/outside/shared/outside_venue:outside_venue	systems/outside/shared/outside_venue/src/outside_venue_glue.h	outside_venue_venue_on_reservations_change_forgotten	{"clashes":"outside_venue_venue_on_reservations_applied"}
-1	0	identifier-collision	//systems/outside/shared/outside_venue:outside_venue	systems/outside/shared/outside_venue/src/outside_venue_glue.h	outside_venue_venue_on_reservations_failed	{"clashes":"outside_venue_venue_on_reservations_applied"}
-1	0	identifier-collision	//systems/outside/shared/outside_venue:outside_venue	systems/outside/shared/outside_venue/src/outside_venue_glue.h	outside_venue_venue_on_reservations_removed	{"clashes":"outside_venue_venue_on_reservations_applied"}
-1	0	identifier-collision	//systems/outside/shared/outside_venue:outside_venue	systems/outside/shared/outside_venue/src/outside_venue_glue.h	outside_venue_venue_on_reservations_requested	{"clashes":"outside_venue_venue_on_reservations_applied"}
-1	0	identifier-collision	//systems/outside/shared/outside_venue:outside_venue	systems/outside/shared/outside_venue/src/outside_venue_glue.h	outside_venue_venue_on_reservations_set	{"clashes":"outside_venue_venue_on_reservations_applied"}
-1	0	identifier-collision	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_glue.c	viva_parse_emit_bank_cardpay_put_sale	{"clashes":"viva_parse_emit_bank_cardpay_put_taken_up_to"}
-1	0	identifier-collision	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_glue.c	viva_parse_emit_bank_cardpay_put_taken_up_to	{"clashes":"viva_parse_emit_bank_cardpay_put_sale"}
-1	0	identifier-collision	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_glue.c	viva_parse_emit_bank_wallet_put_balance	{"clashes":"viva_parse_emit_bank_wallet_put_beneficiary"}
-1	0	identifier-collision	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_glue.c	viva_parse_emit_bank_wallet_put_beneficiary	{"clashes":"viva_parse_emit_bank_wallet_put_balance"}
-1	0	identifier-collision	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_glue.c	viva_parse_emit_bank_wallet_put_beneficiary_name	{"clashes":"viva_parse_emit_bank_wallet_put_balance"}
-1	0	identifier-collision	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_glue.c	viva_parse_emit_bank_wallet_put_txn	{"clashes":"viva_parse_emit_bank_wallet_put_balance"}
 1	0	indirect-cycle-possible	//lib/io/osal:osal	lib/io/osal/src/sys.c	s_thread_create	{"caller":"s_thread_create","caller_file":"lib/io/osal/src/sys.c","path":["s_thread_create"],"sites":["lib/io/osal/src/sys.c callback:pthread_create"]}
 1	165	line-length	//lib/fmt/hmac:hmac	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	165	line-length	//lib/io/rs256:rs256	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	165	line-length	//lib/rt/evcat:evcat	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
 1	165	line-length	//lib/view/declare:declare	gate/third_party/mbedtls/gate_mbedtls_config.h		{"limit":160}
-1	6	parameter-count	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	start	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_list	{"limit":4}
 1	5	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_read	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_read_at	{"limit":4}
 1	5	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	k_replace	{"limit":4}
 1	6	parameter-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	o_tstart	{"limit":4}
-1	5	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256	{"limit":4}
-1	6	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	hmac_sha256_verify	{"limit":4}
-1	5	parameter-count	//lib/fmt/hmac:hmac	lib/fmt/hmac/src/hmac.c	sha256_cat	{"limit":4}
 1	6	parameter-count	//lib/io/osal:osal	lib/io/osal/src/osal.c	op_thread_start	{"limit":4}
 1	6	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/ops_at.c	posix_fs_op_read_at	{"limit":4}
 1	6	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_list	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/posix_fs.c	op_read_all	{"limit":4}
 1	5	parameter-count	//lib/io/posix_fs:posix_fs	lib/io/posix_fs/src/replace.c	posix_fs_op_replace	{"limit":4}
-1	6	parameter-count	//lib/io/tls_stream:cert_test	lib/io/tls_stream/tests/cert_test.c	run	{"limit":4}
-1	5	parameter-count	//lib/io/tls_stream:host_test	lib/io/tls_stream/tests/host_test.c	ask	{"limit":4}
-1	5	parameter-count	//lib/io/tls_stream:wall_bound_test	lib/io/tls_stream/tests/wall_bound_test.c	run	{"limit":4}
 1	5	parameter-count	//lib/rt/rawfile:rawfile_fixture	lib/rt/rawfile/tests/rawfile_fixture.c	tear_read_all	{"limit":4}
 1	6	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_list	{"limit":4}
 1	5	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_read_all	{"limit":4}
 1	6	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_read_at	{"limit":4}
 1	5	parameter-count	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c	kfs_replace	{"limit":4}
-1	0	plain-char-arithmetic	//systems/money/pos/view_categories:model	systems/money/pos/view_categories/tests/view_categories_model.c		{}
-1	0	plain-char-arithmetic	//systems/money/pos/view_products:model	systems/money/pos/view_products/tests/view_products_model.c		{}
-1	0	plain-char-arithmetic	//systems/outside/d1/d1_request:fuzzkit	systems/outside/d1/d1_request/tests/d1_request_model_push.c		{}
-1	0	plain-char-arithmetic	//systems/venue/calendar/calendar_view:model	systems/venue/calendar/calendar_view/tests/calendar_view_model.c		{}
-1	0	plain-char-arithmetic	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c		{}
-1	0	plain-char-arithmetic	//systems/venue/staff/view_report:fuzz_kit	systems/venue/staff/view_report/tests/view_report_fuzz_check.c		{}
 1	0	plain-integer-type	//lib/drv/blobs:blobs	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
 1	0	plain-integer-type	//lib/drv/blobs:blobs_kit	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
 1	0	plain-integer-type	//lib/fmt/hmac:hmac	gate/third_party/mbedtls/gate_mbedtls_config.h	mbedtls_gate_time_unset	{"type":"long","where":"return"}
@@ -298,8 +32,6 @@
 1	0	platform-asserts-missing	//apps/club/clubd:clubd			{"header":"rt/platform.h"}
 1	0	platform-asserts-missing	//apps/demo/exit:demo_bench			{"header":"rt/platform.h"}
 1	0	platform-asserts-missing	//apps/demo/root:demo			{"header":"rt/platform.h"}
-2	0	pointer-cast	//apps/demo/exit:bench	apps/demo/exit/bench/bench_probe.c		{"cast":"byte-to-object","source":"const void *","target":"const int64_t *"}
-2	0	pointer-cast	//apps/demo/exit:demo_bench	apps/demo/exit/bench/demo_bench.c		{"cast":"byte-to-object","source":"const void *","target":"const bench_result *"}
 2	0	pointer-cast	//apps/demo/exit:variant	apps/demo/exit/variant/variant_counter.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"unsigned char *"}
 2	0	pointer-cast	//apps/demo/exit:variant	apps/demo/exit/variant/variant_counter.c		{"cast":"pointer-to-integer","source":"const unsigned char *","target":"unsigned long"}
 1	0	pointer-cast	//lib/base/core:core	lib/base/core/src/arena.c		{"cast":"pointer-to-integer","source":"unsigned char *","target":"unsigned long"}
@@ -307,11 +39,6 @@
 1	0	pointer-cast	//lib/drv/secrets:secrets	lib/drv/secrets/src/secrets_taken.c		{"cast":"pointer-to-integer","source":"const secrets *","target":"unsigned long"}
 1	0	pointer-cast	//lib/drv/secrets:secrets_kit	lib/drv/secrets/tests/secrets_kit.c		{"cast":"pointer-to-integer","source":"const char *","target":"unsigned long"}
 1	0	pointer-cast	//lib/drv/secrets:secrets_kit	lib/drv/secrets/tests/secrets_kit.c		{"cast":"pointer-to-integer","source":"secrets *","target":"unsigned long"}
-1	0	pointer-cast	//lib/edge/access:access	lib/edge/access/src/access_frame.c		{"cast":"byte-to-object","source":"void *","target":"edgetoken_result_t *"}
-1	0	pointer-cast	//lib/edge/access:access	lib/edge/access/src/access_frame.c		{"cast":"byte-to-object","source":"void *","target":"httpsrv_req_t *"}
-1	0	pointer-cast	//lib/edge/access:access	lib/edge/access/src/access_frame.c		{"cast":"pointer-to-integer","source":"unsigned char *","target":"unsigned long"}
-1	0	pointer-cast	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_doc.c		{"cast":"byte-to-object","source":"void *","target":"rs256_key_t *"}
-1	0	pointer-cast	//lib/fmt/keyset:keyset	lib/fmt/keyset/src/keyset_doc.c		{"cast":"pointer-to-integer","source":"uint8_t *","target":"unsigned long"}
 2	0	pointer-cast	//lib/io/httpsx:httpsx	lib/io/httpsx/src/httpsx.c		{"cast":"unrelated-object","source":"httpsx_t *","target":"httpsx_obj_t *"}
 3	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/osal.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"void *"}
 2	0	pointer-cast	//lib/io/osal:osal	lib/io/osal/src/osal.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
@@ -323,16 +50,6 @@
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/pnet.c		{"cast":"unrelated-object","source":"tls_stream_tctx_t *","target":"pnet_t *"}
 1	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c		{"cast":"unrelated-object","source":"const tls_stream_t *","target":"const tls_obj_t *"}
 2	0	pointer-cast	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c		{"cast":"unrelated-object","source":"tls_stream_t *","target":"tls_obj_t *"}
-1	0	pointer-cast	//lib/mod/mcpserve/reply:bench	lib/mod/mcpserve/reply/tests/reply_fixture.c		{"cast":"byte-to-object","source":"void *","target":"reply_calls *"}
-2	0	pointer-cast	//lib/mod/mcpserve/reply:bench	lib/mod/mcpserve/reply/tests/reply_menu.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"void *"}
-2	0	pointer-cast	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_menu.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"void *"}
-1	0	pointer-cast	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_menu.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
-1	0	pointer-cast	//lib/mod/mcpserve:pair	lib/mod/mcpserve/tests/mcpserve_pair.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"declare_table *"}
-1	0	pointer-cast	//lib/mod/mcpserve:pair	lib/mod/mcpserve/tests/mcpserve_pair.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"endpoints_state *"}
-2	0	pointer-cast	//lib/mod/mcpserve:pair	lib/mod/mcpserve/tests/mcpserve_pair.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
-1	0	pointer-cast	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_answer.c		{"cast":"byte-to-object","source":"const void *","target":"const keyset_session_t *"}
-1	0	pointer-cast	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_wire.c		{"cast":"byte-to-object","source":"void *","target":"const core_str_t *"}
-1	0	pointer-cast	//lib/mod/signin/fetch:fetch	lib/mod/signin/fetch/src/signin_fetch_wire.c		{"cast":"byte-to-object","source":"void *","target":"keyset_session_t *"}
 1	0	pointer-cast	//lib/rt/evhost:evhost	lib/rt/evhost/src/evhost_config.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/pair_modules.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"unsigned char *"}
 1	0	pointer-cast	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/pair_modules.c		{"cast":"pointer-to-integer","source":"const unsigned char *","target":"unsigned long"}
@@ -350,9 +67,9 @@
 1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_acts.c		{"cast":"pointer-to-integer","source":"const unsigned char *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_acts.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_cheats.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"ev_view *"}
-4	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_cheats.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"unsigned char *"}
+1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_cheats.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"unsigned char *"}
 1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_cheats.c		{"cast":"pointer-to-integer","source":"const ev_view *","target":"unsigned long"}
-4	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_cheats.c		{"cast":"pointer-to-integer","source":"const unsigned char *","target":"unsigned long"}
+1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_cheats.c		{"cast":"pointer-to-integer","source":"const unsigned char *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_more.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"unsigned char *"}
 1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_more.c		{"cast":"pointer-to-integer","source":"const unsigned char *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/evstep:lab	lib/rt/evstep/tests/lab_script.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"probe_seen *"}
@@ -365,141 +82,5 @@
 1	0	pointer-cast	//lib/rt/evtest:evtest	lib/rt/evtest/src/evtest_open.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/rt/rawfile:rawfile	lib/rt/rawfile/src/rawfile_bytes.c		{"cast":"pointer-to-integer","source":"const void *","target":"unsigned long"}
 1	0	pointer-cast	//lib/sim/simfs:simfs	lib/sim/simfs/src/simfs.c		{"cast":"pointer-to-integer","source":"void *","target":"unsigned long"}
-2	0	pointer-cast	//systems/outside/d1/d1_sync:fuzzkit	systems/outside/d1/d1_sync/tests/d1_sync_fuzz_host.c		{"cast":"unrelated-object","source":"ev_out *","target":"host_turn *"}
-2	0	pointer-cast	//systems/outside/icash/icash_parse_menu:fuzzkit	systems/outside/icash/icash_parse_menu/tests/icash_parse_menu_fuzz_host.c		{"cast":"unrelated-object","source":"ev_out *","target":"host_turn *"}
-2	0	pointer-cast	//systems/outside/icash/icash_parse_receipts:fuzzkit	systems/outside/icash/icash_parse_receipts/tests/icash_parse_receipts_fuzz_host.c		{"cast":"unrelated-object","source":"ev_out *","target":"host_turn *"}
-1	0	pointer-cast	//systems/outside/icash/icash_request:icash_request	systems/outside/icash/icash_request/src/icash_request_on.c		{"cast":"byte-to-object","source":"void *","target":"icash_request_work *"}
-2	0	pointer-cast	//systems/outside/icash/icash_sync:fuzzkit	systems/outside/icash/icash_sync/tests/icash_sync_fuzz_host.c		{"cast":"unrelated-object","source":"ev_out *","target":"host_turn *"}
-2	0	pointer-cast	//systems/outside/viva/viva_parse:fuzzkit	systems/outside/viva/viva_parse/tests/viva_parse_fuzz_host.c		{"cast":"byte-to-object","source":"void *","target":"host_turn *"}
-1	0	pointer-cast	//systems/outside/viva/viva_parse:fuzzkit	systems/outside/viva/viva_parse/tests/viva_parse_fuzz_model.c		{"cast":"integer-to-pointer","source":"unsigned long","target":"viva_parse_walk *"}
-1	0	pointer-cast	//systems/outside/viva/viva_parse:fuzzkit	systems/outside/viva/viva_parse/tests/viva_parse_fuzz_model.c		{"cast":"pointer-to-integer","source":"const viva_parse_walk *","target":"unsigned long"}
-1	0	pointer-cast	//systems/outside/viva/viva_parse:fuzzkit	systems/outside/viva/viva_parse/tests/viva_parse_fuzz_state.c		{"cast":"byte-to-object","source":"const void *","target":"const ev_step_refused *"}
-1	0	pointer-cast	//systems/outside/viva/viva_parse:fuzzkit	systems/outside/viva/viva_parse/tests/viva_parse_fuzz_state.c		{"cast":"byte-to-object","source":"const void *","target":"const outcall_answered *"}
-1	0	pointer-cast	//systems/outside/viva/viva_parse:fuzzkit	systems/outside/viva/viva_parse/tests/viva_parse_fuzz_state.c		{"cast":"byte-to-object","source":"const void *","target":"const viva_parse_slice *"}
-1	0	pointer-cast	//systems/outside/viva/viva_parse:viva_parse	systems/outside/viva/viva_parse/src/viva_parse_on.c		{"cast":"byte-to-object","source":"void *","target":"viva_parse_walker *"}
-1	0	pointer-cast	//systems/outside/viva/viva_request:viva_request	systems/outside/viva/viva_request/src/viva_request_on.c		{"cast":"byte-to-object","source":"void *","target":"viva_request_work *"}
-2	0	pointer-cast	//systems/outside/viva/viva_sync:fuzzkit	systems/outside/viva/viva_sync/tests/viva_sync_fuzz_host.c		{"cast":"unrelated-object","source":"ev_out *","target":"host_turn *"}
-1	0	reserved-identifier	//lib/rt/evtest:rest	lib/rt/evtest/tests/rest_catalog.c	tower_foreign_catalog	{}
-1	0	reserved-identifier	//lib/rt/evtest:rest	lib/rt/evtest/tests/rest_catalog.c	tower_rest_catalog	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_admit	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_ask	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_ask_bytes	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_book_state	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_conn	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_fold_known	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_is_known	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_kit	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_only_known	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_only_refused	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_bench.c	members_bench_open	{}
-1	0	reserved-identifier	//systems/demo_tally/counts/counts_members:bench	systems/demo_tally/counts/counts_members/tests/members_direct.c	members_bench_direct	{}
-1	23	statement-count	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_rig.c	config_in	{"limit":20}
-1	22	statement-count	//apps/demo/exit:exit_kit	apps/demo/exit/tests/exit_walk.c	keep_record	{"limit":20}
-1	33	statement-count	//lib/base/core:buf_truncate_test	lib/base/core/tests/buf_truncate_test.c	run_sequence	{"limit":30}
-1	31	statement-count	//lib/base/ports:ports_compile_test	lib/base/ports/tests/ports_compile_test.c	t_kfs	{"limit":30}
-1	23	statement-count	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/fixture_host.c	host_config	{"limit":20}
-1	23	statement-count	//lib/drv/blobs:blobs_kit	lib/drv/blobs/tests/reader_app.c	reader_host_config	{"limit":20}
-1	23	statement-count	//lib/drv/clock:clock_kit	lib/drv/clock/tests/kit_host.c	host_config	{"limit":20}
-1	23	statement-count	//lib/drv/https:https_kit	lib/drv/https/tests/fixture_host.c	host_config	{"limit":20}
-1	23	statement-count	//lib/drv/loop:loop_kit	lib/drv/loop/tests/fixture_host.c	host_config	{"limit":20}
-1	25	statement-count	//lib/drv/socket:socket_kit	lib/drv/socket/tests/fixture_host.c	host_config	{"limit":20}
-1	35	statement-count	//lib/io/tls_stream:heap_test	lib/io/tls_stream/tests/heap_test.c	t_neighbouring_free_blocks_merge_and_an_exact_fit_is_reused	{"limit":30}
-1	24	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_read	{"limit":20}
-1	21	statement-count	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/src/tls_stream.c	port_write	{"limit":20}
-1	22	statement-count	//lib/mod/mcpserve:bench	lib/mod/mcpserve/tests/mcpserve_bench.c	bench_pack	{"limit":20}
-1	23	statement-count	//lib/rt/evhost:host_kit	lib/rt/evhost/tests/kit.c	config_in	{"limit":20}
-1	22	statement-count	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	make_config	{"limit":20}
-1	22	statement-count	//systems/demo_front/system:rig	systems/demo_front/system/tests/front_rig.c	pack_call	{"limit":20}
-1	24	statement-count	//systems/front/notify/alerts:model	systems/front/notify/alerts/tests/alerts_model.c	model_fold_opened	{"limit":20}
-1	22	statement-count	//systems/front/system:rig	systems/front/system/tests/front_rig.c	make_config	{"limit":20}
-1	22	statement-count	//systems/front/system:rig	systems/front/system/tests/front_rig.c	pack_call	{"limit":20}
-1	26	statement-count	//systems/money/bank/bank_ask:model	systems/money/bank/bank_ask/tests/bank_ask_model.c	mark_paid	{"limit":20}
-1	21	statement-count	//systems/money/bank/bank_ask:model	systems/money/bank/bank_ask/tests/bank_ask_model.c	wallet	{"limit":20}
-1	21	statement-count	//systems/money/bank/bank_ask:model	systems/money/bank/bank_ask/tests/bank_ask_model_request.c	model_request_payment	{"limit":20}
-1	23	statement-count	//systems/money/bank/view_card:model	systems/money/bank/view_card/tests/view_card_model_card.c	model_card_income	{"limit":20}
-1	22	statement-count	//systems/money/bank/view_card:model	systems/money/bank/view_card/tests/view_card_model_wallet.c	put_txns	{"limit":20}
-1	22	statement-count	//systems/money/books/ask_match:model	systems/money/books/ask_match/tests/ask_match_model_match.c	model_match	{"limit":20}
-1	26	statement-count	//systems/money/books/fiscal:model	systems/money/books/fiscal/tests/fiscal_fuzz_inputs.c	fuzz_call	{"limit":20}
-1	28	statement-count	//systems/money/books/planner:fuzz_model	systems/money/books/planner/tests/planner_fuzz_stored.c	wild_other	{"limit":20}
-1	21	statement-count	//systems/money/books/recon:model	systems/money/books/recon/tests/recon_fuzz_world.c	read_input_dissolve	{"limit":20}
-1	23	statement-count	//systems/money/books/rules:model	systems/money/books/rules/tests/rules_fuzz_decode.c	fuzz_decode	{"limit":20}
-1	23	statement-count	//systems/money/books/rules:model	systems/money/books/rules/tests/rules_model_docs.c	model_iban_rule	{"limit":20}
-1	21	statement-count	//systems/money/books/view_devices:bench	systems/money/books/view_devices/tests/view_devices_bench.c	devices_door	{"limit":20}
-1	27	statement-count	//systems/money/books/view_devices:model	systems/money/books/view_devices/tests/view_devices_model_device.c	model_device_line	{"limit":20}
-1	22	statement-count	//systems/money/books/view_devices:model	systems/money/books/view_devices/tests/view_devices_model_register.c	model_month_tool	{"limit":20}
-1	22	statement-count	//systems/money/books/view_export:model	systems/money/books/view_export/tests/view_export_model_cash.c	model_cash	{"limit":20}
-1	21	statement-count	//systems/money/books/view_export:model	systems/money/books/view_export/tests/view_export_model_manifest.c	put_closed	{"limit":20}
-1	23	statement-count	//systems/money/books/view_lines:model	systems/money/books/view_lines/tests/view_lines_model_account.c	model_account_line	{"limit":20}
-1	23	statement-count	//systems/money/books/view_lines:model	systems/money/books/view_lines/tests/view_lines_model_account.c	model_accounts	{"limit":20}
-1	28	statement-count	//systems/money/books/view_lines:model	systems/money/books/view_lines/tests/view_lines_model_account.c	warnings	{"limit":20}
-1	27	statement-count	//systems/money/books/view_lines:model	systems/money/books/view_lines/tests/view_lines_model_batch.c	model_batch_text	{"limit":20}
-1	21	statement-count	//systems/money/books/view_lines:model	systems/money/books/view_lines/tests/view_lines_model_lines.c	bank_line	{"limit":20}
-1	24	statement-count	//systems/money/books/view_lines:model	systems/money/books/view_lines/tests/view_lines_model_write.c	model_statement	{"limit":20}
-1	22	statement-count	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_apply.c	head_text	{"limit":20}
-1	21	statement-count	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_fail.c	model_failure_of	{"limit":20}
-1	24	statement-count	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_fail.c	model_failure_words	{"limit":20}
-1	24	statement-count	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_lines.c	cash_line	{"limit":20}
-1	24	statement-count	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_match.c	model_matched	{"limit":20}
-1	22	statement-count	//systems/money/books/view_match:model	systems/money/books/view_match/tests/view_match_model_suggest.c	items	{"limit":20}
-1	21	statement-count	//systems/money/books/view_pnl:bench	systems/money/books/view_pnl/tests/view_pnl_bench.c	publish	{"limit":20}
-1	25	statement-count	//systems/money/books/view_status:bench	systems/money/books/view_status/tests/view_status_bench.c	publish	{"limit":20}
-1	24	statement-count	//systems/money/invoices/view_files:bench	systems/money/invoices/view_files/tests/view_files_story.c	primary_invoice	{"limit":20}
-1	22	statement-count	//systems/money/invoices/view_files:model	systems/money/invoices/view_files/tests/view_files_model_line.c	fmodel_put_checks	{"limit":20}
-1	24	statement-count	//systems/money/invoices/view_list:bench	systems/money/invoices/view_list/tests/view_list_story.c	primary_invoice	{"limit":20}
-1	21	statement-count	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_change.c	correct	{"limit":20}
-1	22	statement-count	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_change.c	link_refused	{"limit":20}
-1	21	statement-count	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_get.c	model_put_cash_candidates	{"limit":20}
-1	24	statement-count	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_get.c	model_put_cash_entry	{"limit":20}
-1	22	statement-count	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_line.c	model_put_checks	{"limit":20}
-1	25	statement-count	//systems/money/invoices/view_list:model	systems/money/invoices/view_list/tests/view_list_model_reply.c	get_file	{"limit":20}
-1	23	statement-count	//systems/money/money/view_cash_books:model	systems/money/money/view_cash_books/tests/view_cash_books_model_balance.c	put_since	{"limit":20}
-1	23	statement-count	//systems/money/money/view_cash_write:model	systems/money/money/view_cash_write/tests/view_cash_write_model.c	changed_heads	{"limit":20}
-1	21	statement-count	//systems/money/money/view_cash_write:model	systems/money/money/view_cash_write/tests/view_cash_write_model.c	split_expected	{"limit":20}
-1	21	statement-count	//systems/money/money/view_cash_write:model	systems/money/money/view_cash_write/tests/view_cash_write_model_moved.c	cwm_moved	{"limit":20}
-1	21	statement-count	//systems/money/money/view_cash_write:model	systems/money/money/view_cash_write/tests/view_cash_write_model_refusal.c	void_refusal	{"limit":20}
-1	25	statement-count	//systems/money/money/view_money:model	systems/money/money/view_money/tests/view_money_model_list.c	add_night	{"limit":20}
-1	26	statement-count	//systems/money/money/view_money:model	systems/money/money/view_money/tests/view_money_model_list.c	put_line	{"limit":20}
-1	24	statement-count	//systems/money/pos/changes:model	systems/money/pos/changes/tests/changes_model_lists.c	model_listing	{"limit":20}
-1	22	statement-count	//systems/money/pos/changes:model	systems/money/pos/changes/tests/changes_model_results.c	model_category_done	{"limit":20}
-1	22	statement-count	//systems/money/shared/money_bank:model	systems/money/shared/money_bank/tests/money_bank_model_preset.c	export_requests	{"limit":20}
-1	27	statement-count	//systems/money/shared/money_invoices:model	systems/money/shared/money_invoices/tests/money_invoices_model.c	file_added	{"limit":20}
-1	23	statement-count	//systems/money/shared/money_venue:fuzzkit	systems/money/shared/money_venue/tests/money_venue_fuzz_build.c	build_calendar	{"limit":20}
-1	23	statement-count	//systems/money/shared/money_venue:fuzzkit	systems/money/shared/money_venue/tests/money_venue_fuzz_build.c	build_roster	{"limit":20}
-1	23	statement-count	//systems/money/shared/money_venue:model	systems/money/shared/money_venue/tests/money_venue_model_roster.c	apply_defaults	{"limit":20}
-1	23	statement-count	//systems/money/shared/money_venue:model	systems/money/shared/money_venue/tests/money_venue_model_roster.c	apply_row	{"limit":20}
-1	21	statement-count	//systems/outside/d1/d1_parse:fuzzkit	systems/outside/d1/d1_parse/tests/d1_parse_fuzz_raw.c	fold_extremes	{"limit":20}
-1	22	statement-count	//systems/outside/shared/outside_money:model	systems/outside/shared/outside_money/tests/outside_money_model_money.c	model_money_apply	{"limit":20}
-1	22	statement-count	//systems/outside/sync/sync_view:model	systems/outside/sync/sync_view/tests/sync_view_model.c	put_line	{"limit":20}
-1	29	statement-count	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_get.c	put_comments	{"limit":20}
-1	23	statement-count	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_get.c	put_history	{"limit":20}
-1	24	statement-count	//systems/venue/feedback/feedback_view:model	systems/venue/feedback/feedback_view/tests/feedback_view_model_reply.c	put_request_reason	{"limit":20}
-1	21	statement-count	//systems/venue/feedback/requests:model	systems/venue/feedback/requests/tests/requests_fuzz_records.c	pick_call	{"limit":20}
-1	21	statement-count	//systems/venue/feedback/requests:model	systems/venue/feedback/requests/tests/requests_model.c	fold_opened	{"limit":20}
-1	22	statement-count	//systems/venue/reservations/resv_change:model	systems/venue/reservations/resv_change/tests/resv_change_fuzz_records.c	call_of	{"limit":20}
-1	21	statement-count	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model_rest.c	set_defaults	{"limit":20}
-1	21	statement-count	//systems/venue/staff/ask_shifts:model	systems/venue/staff/ask_shifts/tests/ask_shifts_model_shift.c	send	{"limit":20}
-1	21	statement-count	//systems/venue/staff/assign:model	systems/venue/staff/assign/tests/assign_fuzz_put.c	add_reason	{"limit":20}
-1	22	statement-count	//systems/venue/staff/assign:model	systems/venue/staff/assign/tests/assign_fuzz_put.c	assign_reason	{"limit":20}
-1	21	statement-count	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_decide.c	fuzz_decide_role	{"limit":20}
-1	22	statement-count	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_gen.c	fuzz_put_request	{"limit":20}
-1	24	statement-count	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_gen.c	mutate_request	{"limit":20}
-1	23	statement-count	//systems/venue/staff/contracts:model	systems/venue/staff/contracts/tests/contracts_fuzz_gen.c	perturb_rows	{"limit":20}
-1	24	statement-count	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model.c	rm_contract_line	{"limit":20}
-1	25	statement-count	//systems/venue/staff/view_records:model	systems/venue/staff/view_records/tests/view_records_model_export.c	rm_blocking	{"limit":20}
-1	25	statement-count	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model.c	vm_person_line	{"limit":20}
-1	24	statement-count	//systems/venue/staff/view_shifts:model	systems/venue/staff/view_shifts/tests/view_shifts_model_writes.c	followers	{"limit":20}
-2	0	unchecked-narrowing-cast	//lib/drv/https:https_fuzz_kit	lib/drv/https/tests/fuzz_net.c		{"cast":"to-enum","source":"unsigned char","target":"https_outcome"}
-1	0	unchecked-narrowing-cast	//lib/drv/root:root_kit	lib/drv/root/tests/fixture_run.c		{"cast":"to-enum","source":"unsigned int","target":"simfs_fault_kind_t"}
-1	0	unchecked-narrowing-cast	//lib/rt/evtest:evtest	lib/rt/evtest/src/evtest_need_state.c		{"cast":"narrowing","source":"unsigned long","target":"unsigned int"}
 1	0	unchecked-narrowing-cast	//systems/money/shared/money_sales_shared:money_sales_shared	systems/money/shared/money_sales_shared/src/money_sales_shared_tally.c		{"cast":"narrowing","source":"long","target":"unsigned int"}
-2	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_lines.c		{"cast":"narrowing","source":"long","target":"short"}
-1	0	unchecked-narrowing-cast	//systems/venue/staff/ask_shifts:ask_shifts	systems/venue/staff/ask_shifts/src/ask_shifts_shift.c		{"cast":"narrowing","source":"long","target":"short"}
-1	0	union-not-allowed	//apps/club/app:app	apps/club/app/club_host.c		{}
 1	0	union-not-allowed	//apps/demo/app:app	apps/demo/app/demo_served_host.c		{}
-1	0	union-not-allowed	//lib/drv/root:root	lib/io/httpsx/httpsx.h		{}
-2	0	union-not-allowed	//lib/fmt/jdom:jdom	lib/fmt/jdom/src/internal.h		{}
-1	0	union-not-allowed	//lib/io/httpsx:httpsx	lib/io/httpsx/httpsx.h		{}
-1	0	union-not-allowed	//lib/io/httpsx:httpsx	lib/io/tls_stream/tls_stream.h		{}
-1	0	union-not-allowed	//lib/io/tls_stream:tls_stream	lib/io/tls_stream/tls_stream.h		{}
-1	0	union-not-allowed	//systems/money/books/monthend:model	systems/money/books/monthend/tests/monthend_fuzz.h		{}
-1	0	variadic-definition	//systems/money/money/view_cash_books:model	systems/money/money/view_cash_books/tests/view_cash_books_model.c	model_put	{"type":"unsigned_long ( char * , unsigned_long , char * , ... )"}

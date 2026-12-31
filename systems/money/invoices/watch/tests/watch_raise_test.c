@@ -23,7 +23,7 @@ static uint64_t raise_seq_at(int64_t now_s) {
 }
 
 static uint32_t outputs(void) {
-    return evtest_output_count(&bench_kit()->bench);
+    return evtest_output_count(&watch_bench_kit()->bench);
 }
 
 static void keep_before(void) {
@@ -85,7 +85,7 @@ static void t_a_refusal_routed_back_forwards_nothing(ctest_t *test) {
     CHECK(test, overdue_open(1));
     CHECK_EQ_I64(test, watch_bench_refusal(raise_seq_at(BENCH_NOW_S), BENCH_SYSTEM), EVTEST_OK);
     CHECK_EQ_U64(test, outputs(), 1);
-    CHECK(test, evtest_output(&bench_kit()->bench, 0, &head, &payload));
+    CHECK(test, evtest_output(&watch_bench_kit()->bench, 0, &head, &payload));
     CHECK(test, head.kind / EV_SCOPE_KINDS == INVOICES_SCOPE);
 }
 
@@ -144,7 +144,7 @@ static void t_a_refused_step_leaves_the_conversation_open(ctest_t *test) {
     CHECK_EQ_I64(test, watch_bench_tick(BENCH_NOW_S), EVTEST_REFUSED);
     watch_bench_refusing(false);
     CHECK_EQ_U64(test, outputs(), 1);
-    CHECK(test, evtest_output(&bench_kit()->bench, 0, &head, &payload));
+    CHECK(test, evtest_output(&watch_bench_kit()->bench, 0, &head, &payload));
     CHECK_EQ_U64(test, head.kind, EV_KIND_STEP_REFUSED);
     CHECK(test, unchanged());
     CHECK_EQ_I64(test, watch_bench_tick(LATER_S), EVTEST_OK);

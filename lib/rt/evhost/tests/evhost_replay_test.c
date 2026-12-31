@@ -91,9 +91,9 @@ static uint32_t step_groups(void) {
 }
 
 static void start(void) {
-    kit_reset();
+    evhost_kit_reset();
     wide_reset();
-    config = kit_config(&wide_application);
+    config = evhost_kit_config(&wide_application);
 }
 
 static void t_a_file_written_after_replays_same(ctest_t *test) {

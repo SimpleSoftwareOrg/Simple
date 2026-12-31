@@ -1,3 +1,4 @@
+#include "systems/outside/sync/sync_view/src/sync_view_glue.h"
 #include "systems/outside/sync/sync_view/tests/sync_view_bench.h"
 
 #include <string.h>
@@ -239,11 +240,9 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
 
 static void run_direct(const sync_answered *answered, const ev_view *view, view_bench_book *book) {
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
-    unsigned char payload[SYNC_ANSWERED_BYTES];
     ev_head head = {.len = SYNC_ANSWERED_BYTES + view->tail_bytes, .kind = SYNC_ANSWERED, .seq = 1, .time_us = 1};
-    memcpy(payload, answered, sizeof payload);
     memset(book, 0, sizeof *book);
-    sync_view_module.handlers[0].handle(view, &head, payload, &out);
+    sync_view_on_sync_answered(view, &head, answered, &out);
 }
 
 void sync_view_bench_direct(const sync_answered *answered, const char *tail, uint32_t tail_bytes, view_bench_book *book) {

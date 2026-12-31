@@ -15,6 +15,7 @@
 #include "lib/base/core/units.h"
 #include "lib/io/posix_net/posix_net.h"
 #include "lib/io/posix_net/posix_net_pair.h"
+#include "lib/io/posix_net/src/look_up.h"
 
 _Static_assert(sizeof(struct sockaddr_in) == sizeof(struct sockaddr), "ipv4 sockaddr matches sockaddr");
 
@@ -65,7 +66,10 @@ static int64_t look_up(int family, const char *host, struct addrinfo **list) {
     memset(&hints, 0, sizeof hints);
     hints.ai_family = family;
     hints.ai_socktype = SOCK_STREAM;
+    pnet_look_up_times before;
+    pnet_look_up_begins(&before);
     int rc = getaddrinfo(host, NULL, &hints, list);
+    pnet_look_up_ends(&before);
     return rc == 0 ? 0 : gai_errno(rc);
 }
 
@@ -80,10 +84,14 @@ static size_t store_list(struct addrinfo *list, pnet_addr_t *out, size_t cap) {
     return count;
 }
 
+static int family_for(const char *host) {
+    return pnet_look_up_is_short() && strchr(host, ':') == NULL ? AF_INET : AF_UNSPEC;
+}
+
 static int64_t s_resolve(void *ctx, const char *host, pnet_addr_buf_t dest, size_t *n) {
     (void)ctx;
     struct addrinfo *list = NULL;
-    int64_t rc = look_up(AF_UNSPEC, host, &list);
+    int64_t rc = look_up(family_for(host), host, &list);
     if (rc != 0) {
         return rc;
     }
@@ -124,11 +132,12 @@ static int connect_v4(int fd, const pnet_addr_t *addr, uint16_t port) {
 
 static int connect_v6(int fd, const pnet_addr_t *addr, uint16_t port) {
     struct sockaddr_in6 sa;
+    const void *where = &sa;
     memset(&sa, 0, sizeof sa);
     sa.sin6_family = AF_INET6;
     core_store_be16((unsigned char *)&sa.sin6_port, port);
     memcpy(&sa.sin6_addr, addr->ip, sizeof sa.sin6_addr);
-    return connect(fd, (const struct sockaddr *)(const void *)&sa, sizeof sa);
+    return connect(fd, where, sizeof sa);
 }
 
 static void send_small_writes_at_once(int fd) {

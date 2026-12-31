@@ -5,6 +5,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/mod/press/catalog/press_catalog.h"
 #include "lib/mod/screenbook/screenbook.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/view/rows/rows.h"
 #include "systems/screens/book/screens_ask/screens_ask.h"
 #include "systems/screens/book/screens_people/screens_people.h"
@@ -42,13 +43,13 @@ static bool screens_bench_open(void) {
 }
 
 static bool fold(uint16_t kind, const void *payload, size_t bytes) {
-    evtest_event event = {.kind = kind, .len = bytes & UINT32_MAX, .payload = payload, .time_us = screens_bench_time_us, .stored = true};
+    evtest_event event = {.kind = kind, .len = testfit_u32(bytes), .payload = payload, .time_us = screens_bench_time_us, .stored = true};
     return evtest_kit_fold(&kit, &event) == EVTEST_OK;
 }
 
 static bool person(uint32_t number, const char *name, const char *email) {
     static unsigned char payload[PEOPLE_ROOM];
-    people_added added = {.person = number, .name_bytes = strlen(name) & UINT16_MAX, .email_bytes = strlen(email) & UINT16_MAX};
+    people_added added = {.person = number, .name_bytes = testfit_u16(strlen(name)), .email_bytes = testfit_u16(strlen(email))};
     memcpy(payload, &added, sizeof added);
     memcpy(payload + sizeof added, name, added.name_bytes);
     memcpy(payload + sizeof added + added.name_bytes, email, added.email_bytes);
@@ -91,7 +92,7 @@ evtest_rc screens_bench_raw(const call_request *call, const void *tail, uint32_t
 }
 
 evtest_rc screens_bench_send(const screens_bench_call *call) {
-    uint32_t length = strlen(call->arguments) & UINT32_MAX;
+    uint32_t length = testfit_u32(strlen(call->arguments));
     const call_request request = {.ticket = {.conn = call->conn, .person = call->person, .tool = call->tool, .caller = call->caller},
                                   .starts = 1, .address = {.system = BENCH_SYSTEM, .slot = BENCH_SLOT}, .args_bytes = length};
     return screens_bench_raw(&request, call->arguments, length);

@@ -257,13 +257,17 @@ static uint8_t take_program(exploreplan_book *book, exploreplan_word *word) {
     return 0;
 }
 
-uint8_t exploreplan_take_told(exploreplan_book *book, const ev_head *head,
-                              const explore_version_told *event, ev_bytes tail) {
-    if (!explore_version_told_sound(event) || tail.len != event->name_bytes) return EXPLORE_REFUSED_CONTRADICTS;
-    exploreplan_pass_time(book, head);
-    if (event->what == EXPLORE_TOLD_SCREENS) return take_screens(book, head, event);
-    exploreplan_word word = {.head = head, .event = event,
+static uint8_t told_refusal(exploreplan_book *book, const exploreplan_telling *telling) {
+    const explore_version_told *event = telling->event;
+    if (!explore_version_told_sound(event) || telling->tail.len != event->name_bytes) return EXPLORE_REFUSED_CONTRADICTS;
+    exploreplan_pass_time(book, telling->head);
+    if (event->what == EXPLORE_TOLD_SCREENS) return take_screens(book, telling->head, event);
+    exploreplan_word word = {.head = telling->head, .event = event,
                              .ref = {.project = event->project, .kind = event->kind,
-                                     .name_bytes = event->name_bytes, .name = tail.bytes}};
+                                     .name_bytes = event->name_bytes, .name = telling->tail.bytes}};
     return take_program(book, &word);
+}
+
+void exploreplan_take_told(exploreplan_book *book, exploreplan_telling *telling) {
+    telling->refused = told_refusal(book, telling);
 }

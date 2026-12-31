@@ -1,3 +1,4 @@
+#include "systems/venue/reservations/reservations_ask/src/reservations_ask_glue.h"
 #include "systems/venue/reservations/reservations_ask/tests/reservations_ask_bench.h"
 
 #include <string.h>
@@ -95,11 +96,11 @@ evtest_rc ask_bench_ask(uint16_t tool, const char *arguments) {
     return reserve_ask_bench_send(&call, arguments, length, false);
 }
 
-uint32_t ask_bench_outputs(void) {
+uint32_t reservations_ask_bench_outputs(void) {
     return evtest_output_count(&kit.bench);
 }
 
-uint16_t ask_bench_output_kind(uint32_t index) {
+uint16_t reservations_ask_bench_output_kind(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (!evtest_output(&kit.bench, index, &head, &payload)) return EV_NO_KIND;
@@ -188,12 +189,10 @@ void reserve_ask_bench_direct(const ask_bench_scene *scene, const call_request *
     ev_view view = {.reads = reads, .read_count = book->without_state ? 0u : 2u, .tail = scene->tail,
                     .tail_bytes = scene->tail_bytes};
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
-    unsigned char payload[CALL_REQUEST_BYTES];
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = RESERVATIONS_CALL_ASKED, .seq = 1, .time_us = 1};
     bool without_state = book->without_state;
-    memcpy(payload, call, sizeof payload);
     memset(book, 0, sizeof *book);
     book->without_state = without_state;
     book->scratch_bytes = scene->scratch_bytes;
-    reservations_ask_module.handlers[0].handle(&view, &head, payload, &out);
+    reservations_ask_on_call_asked(&view, &head, call, &out);
 }

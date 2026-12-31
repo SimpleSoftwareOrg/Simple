@@ -23,9 +23,9 @@ static _Alignas(8) unsigned char file_bytes[FILE_ROOM];
 
 static void open_checked(ctest_t *test) {
     evhost_config config;
-    kit_reset();
+    evhost_kit_reset();
     memset(&pair_knob, 0, sizeof pair_knob);
-    config = kit_config(&pair_application);
+    config = evhost_kit_config(&pair_application);
     config.check_states = true;
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
 }

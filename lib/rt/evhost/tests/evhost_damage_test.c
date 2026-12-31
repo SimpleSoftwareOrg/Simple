@@ -17,8 +17,8 @@ static bool area_zero(void) {
 }
 
 static void open_checked(ctest_t *test, bool check_states) {
-    kit_reset();
-    config = kit_config(&pair_application);
+    evhost_kit_reset();
+    config = evhost_kit_config(&pair_application);
     config.check_states = check_states;
     CHECK_EQ_I64(test, kit_open(&config, NULL), EVHOST_OK);
 }
@@ -91,12 +91,12 @@ static void t_damage_resealed_earlier_step_without_the_check_is_committed(ctest_
 
 static void t_damage_in_the_start_group_fails_the_open(ctest_t *test) {
     uint64_t size;
-    kit_reset();
+    evhost_kit_reset();
     CHECK_EQ_I64(test, kit_open_app(&pair_application), EVHOST_OK);
     evhost_close(&kit_host);
     size = kit_file_size();
     pair_knob.started_cheat = CHEAT_RESEAL;
-    config = kit_config(&pair_application);
+    config = evhost_kit_config(&pair_application);
     CHECK_EQ_I64(test, kit_open(&config, &report), EVHOST_DAMAGED);
     CHECK(test, !kit_lock_held());
     CHECK(test, kit_file_size() > size);

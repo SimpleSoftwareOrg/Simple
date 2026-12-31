@@ -23,7 +23,7 @@ static void check_key_pair(ctest_t *test, uint32_t start, uint16_t key_code) {
 static void t_ascii_typing_uses_us_layout_shift_and_one_pace(ctest_t *test) {
     const unsigned char text[] = {'A', 'b', '!'};
     memset(&typing_trace, 0, sizeof typing_trace);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_set_seed(101), EVTEST_OK);
     CHECK_EQ_I64(test, bench_type(text, 3), EVTEST_OK);
     CHECK(test, bench_drain_sent(&typing_trace));
@@ -42,7 +42,7 @@ static void t_ascii_typing_uses_us_layout_shift_and_one_pace(ctest_t *test) {
 static void t_cyrillic_uses_the_right_alt_layer(ctest_t *test) {
     const unsigned char text[] = {0xD0, 0x9F, 0xD1, 0x80};
     memset(&typing_trace, 0, sizeof typing_trace);
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_type(text, 4), EVTEST_OK);
     CHECK(test, bench_drain_sent(&typing_trace));
     CHECK_EQ_U64(test, typing_trace.count, 11);
@@ -59,7 +59,7 @@ static void t_cyrillic_uses_the_right_alt_layer(ctest_t *test) {
 
 static void t_a_character_that_needs_a_number_is_refused_before_the_first_key(ctest_t *test) {
     const unsigned char text[] = {'h', 0xC3, 0xA9};
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_type(text, 3), EVTEST_OK);
     CHECK(test, bench_out_refused(5));
 }
@@ -67,7 +67,7 @@ static void t_a_character_that_needs_a_number_is_refused_before_the_first_key(ct
 static void t_a_line_break_and_a_tab_are_refused_before_the_first_key(ctest_t *test) {
     const unsigned char line[] = {'a', '\n'};
     const unsigned char tab[] = {'a', '\t'};
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_type(line, 2), EVTEST_OK);
     CHECK(test, bench_out_refused(5));
     CHECK_EQ_I64(test, bench_type(tab, 2), EVTEST_OK);
@@ -79,7 +79,7 @@ static void t_invalid_utf8_and_empty_text_refused(ctest_t *test) {
     const unsigned char overlong[] = {0xC0, 0xAF};
     const unsigned char surrogate[] = {0xED, 0xA0, 0x80};
     const unsigned char ctrl[] = {0x07};
-    CHECK(test, bench_open());
+    CHECK(test, input_bench_open());
     CHECK_EQ_I64(test, bench_type(bad_lead, 0), EVTEST_OK);
     CHECK(test, bench_out_refused(5));
     CHECK_EQ_I64(test, bench_type(bad_lead, 1), EVTEST_OK);

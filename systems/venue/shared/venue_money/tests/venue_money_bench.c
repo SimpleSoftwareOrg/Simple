@@ -89,7 +89,9 @@ evtest_rc venue_money_bench_step(uint16_t kind, const void *bytes, uint32_t leng
 }
 
 venue_money_hour venue_money_bench_hour(uint16_t seed, uint32_t index) {
-    return (venue_money_hour){.receipts = (seed + index) & UINT16_MAX, .reserved = 0, .cents = (int32_t)((seed + index) * 100u)};
+    uint32_t total = (uint32_t)seed + index;
+    uint16_t receipts = testfit_u16(total % (UINT16_MAX + 1u));
+    return (venue_money_hour){.receipts = receipts, .reserved = 0, .cents = (int32_t)(total * 100u)};
 }
 
 static uint32_t pack(const money_sales_night_figures *fixed, const venue_money_hour *hours, uint32_t bytes) {

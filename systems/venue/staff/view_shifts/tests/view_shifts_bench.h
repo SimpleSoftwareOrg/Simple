@@ -62,7 +62,7 @@ __attribute__((warn_unused_result)) venue_people_people *vb_people(void);
 __attribute__((warn_unused_result)) bool vb_scene(void);
 __attribute__((warn_unused_result)) bool vb_publish(void);
 __attribute__((warn_unused_result)) const evtest *vb_get(void);
-__attribute__((warn_unused_result)) evtest_kit *vb_kit(void);
+__attribute__((warn_unused_result)) evtest_kit *view_shifts_vb_kit(void);
 __attribute__((warn_unused_result)) unsigned char *vb_scratch(size_t *bytes);
 __attribute__((warn_unused_result)) view_shifts_scratch *vb_view_scratch(void);
 __attribute__((warn_unused_result)) int64_t vb_local(const char *date, int32_t hour, int32_t minute);

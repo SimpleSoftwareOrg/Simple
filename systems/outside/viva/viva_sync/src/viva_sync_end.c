@@ -5,6 +5,8 @@
 
 enum { HTTP_UNAUTHORIZED = 401 };
 
+static const uint32_t viva_sync_window_scale = 2;
+
 static void begin_failing(viva_sync_sync *sync, const ev_head *head) {
     int64_t moment = viva_sync_seconds(head->time_us);
     if (sync->failing == 0) {
@@ -41,7 +43,8 @@ static void sales_done(viva_sync_sync *sync, const viva_done *done) {
         sync->pass_active = 0;
     }
     if (done->rows >= VIVA_SYNC_WINDOW_GROW_ROWS || window >= VIVA_SYNC_WINDOW_MAX_S) return;
-    sync->window_s = window * 2 < VIVA_SYNC_WINDOW_MAX_S ? window * 2 : VIVA_SYNC_WINDOW_MAX_S;
+    sync->window_s = window * viva_sync_window_scale < VIVA_SYNC_WINDOW_MAX_S ? window * viva_sync_window_scale
+                                                                              : VIVA_SYNC_WINDOW_MAX_S;
 }
 
 static void account_done(viva_sync_sync *sync, const viva_done *done) {
@@ -84,7 +87,7 @@ static void turn_account_off(viva_sync_sync *sync) {
 }
 
 static void halve_window(viva_sync_sync *sync) {
-    uint32_t half = viva_sync_window_s(sync) / 2;
+    uint32_t half = viva_sync_window_s(sync) / viva_sync_window_scale;
     sync->window_s = half > VIVA_SYNC_WINDOW_MIN_S ? half : VIVA_SYNC_WINDOW_MIN_S;
 }
 

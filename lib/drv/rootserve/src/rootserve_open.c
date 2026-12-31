@@ -7,9 +7,23 @@
 enum { CUT_OFFSET_AT = 16, CUT_OFFSET_BYTES = 8, BYTE_BITS = 8 };
 
 static const char CUT_NAME[] = "events.raw.cut";
+static const char MARK_NAME[] = "events.raw.poisoned";
 
-static int32_t poisoned(const root_crew *crew) {
+static bool is_marked(const root_crew *crew) {
+    const ports_kfs_t data = crew->memory->data;
+    size_t size = 0;
+    const ports_kfs_err_t result = data.ops->read_all(data.ctx, core_str_from_cstr(MARK_NAME), NULL, 0, &size);
+    return result == PORTS_KFS_OK || result == PORTS_KFS_E_TOO_BIG;
+}
+
+int32_t root_poisoned(const root_crew *crew) {
     core_buf_t line;
+    crew->memory->disk_failed = true;
+    crew->memory->poisoned = is_marked(crew);
+    if (!crew->memory->poisoned) {
+        root_warn(crew, "the event file could not be written to the disk and no mark of that could be left; the next start reads it again");
+        return ROOT_EXIT_HOST;
+    }
     root_line_open(crew, &line);
     root_line_put(&line, "the event file is poisoned; reboot or verify it, then run ");
     root_line_put(&line, crew->program);
@@ -18,8 +32,7 @@ static int32_t poisoned(const root_crew *crew) {
     return ROOT_EXIT_FAILED;
 }
 
-static int32_t open_failed(const root_crew *crew, evhost_rc result) {
-    if (result == EVHOST_POISONED) return poisoned(crew);
+static int32_t say_open_failed(const root_crew *crew, evhost_rc result) {
     if (result == EVHOST_LOCKED) {
         return root_fail_on(crew, "another server is already running on ", core_str_from_cstr(crew->memory->lock_key));
     }
@@ -32,6 +45,15 @@ static int32_t open_failed(const root_crew *crew, evhost_rc result) {
                                "(EVHOST_GROUP); every event is kept; start the build that made it, or use an empty --dir");
     }
     return root_fail_on(crew, "cannot open the event file: ", core_str_from_cstr(root_host_rc_name(result)));
+}
+
+static int32_t open_failed(const root_crew *crew, evhost_rc result) {
+    int32_t code;
+    if (result == EVHOST_POISONED) return root_poisoned(crew);
+    if (result == EVHOST_LOCKED) crew->memory->outside_failed = true;
+    crew->memory->disk_failed = result == EVHOST_IO || result == EVHOST_NO_SPACE || result == EVHOST_UNSAVED;
+    code = say_open_failed(crew, result);
+    return crew->memory->disk_failed ? ROOT_EXIT_HOST : code;
 }
 
 static bool cut_offset(const root_crew *crew, uint64_t *offset) {
@@ -80,11 +102,18 @@ static void say_newer(const root_crew *crew) {
     root_line_say(crew, &line, false);
 }
 
+static evhost_rc opened(root_memory *memory) {
+    evhost_rc result = evhost_open(&memory->host, &memory->hosting, &memory->report);
+    memory->hosting.resume = NULL;
+    memory->resume = NULL;
+    return result;
+}
+
 int32_t root_events_open(const root_crew *crew) {
     root_memory *memory = crew->memory;
     evhost_rc result;
     if (memory->wiring.store_count > 0) evhost_set_blobs(&memory->host, blobs_window, &memory->stores);
-    result = evhost_open(&memory->host, &memory->hosting, &memory->report);
+    result = opened(memory);
     if (memory->report.saved && memory->report.torn_bytes > 0) say_cut(crew);
     if (result != EVHOST_OK) return open_failed(crew, result);
     say_newer(crew);

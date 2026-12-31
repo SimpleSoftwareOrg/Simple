@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/shline/src/shline_internal.h"
 
 static shline_frame *shline_top(shline_reader *reader) {
@@ -51,7 +52,7 @@ static bool shline_form_opens(shline_reader *reader, shline_sign sign, size_t pl
     if (!shline_add(reader, kinds[sign], &form)) {
         return false;
     }
-    reader->line->nodes[form].place = place & UINT32_MAX;
+    reader->line->nodes[form].place = core_at_most_u32(place, SHLINE_BYTES);
     if (sign == SHLINE_SIGN_FOR && !shline_for_head(reader, form)) {
         return false;
     }
@@ -68,7 +69,7 @@ static bool shline_pipe_opens(shline_reader *reader, size_t place) {
     if (!shline_add(reader, SHLINE_PIPE, &frame->pipe)) {
         return false;
     }
-    reader->line->nodes[frame->pipe].place = place & UINT32_MAX;
+    reader->line->nodes[frame->pipe].place = core_at_most_u32(place, SHLINE_BYTES);
     reader->line->nodes[frame->pipe].join = frame->join;
     frame->join = SHLINE_ALWAYS;
     return true;

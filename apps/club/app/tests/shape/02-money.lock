@@ -67,6 +67,7 @@ declare money 2 1 tool 17 set_income_vat
 declare money 2 1 tool 18 list_costs
 declare money 2 1 tool 19 set_salaried_person
 declare money 2 1 tool 20 set_cost
+declare money 2 1 tool 21 set_night_costs
 declare money 2 2 tool 0 list_products
 declare money 2 2 tool 1 list_categories
 declare money 2 2 tool 2 add_product

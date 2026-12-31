@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { AREA_BYTES = 262144, JOURNAL_BYTES = 8388608, STEP_BYTES = 65536, MILLIS = 1000, KINDS = 64, HASH_FILL = 0x5C };
 
@@ -44,7 +45,7 @@ static const unsigned char *blob_of(void *context, const unsigned char *hash, ui
     hash_of(blobs, newest);
     *bytes = 0;
     if (memcmp(newest, hash, sizeof newest) != 0) return NULL;
-    *bytes = table_bytes & UINT32_MAX;
+    *bytes = testfit_u32(table_bytes);
     return (const unsigned char *)table;
 }
 
@@ -204,7 +205,7 @@ bool limits_bench_ask(void) {
 }
 
 bool limits_bench_store(uint64_t run, uint8_t stream) {
-    proc_output_stored stored = {.run_id = run, .length = table_bytes & UINT32_MAX, .stream = stream};
+    proc_output_stored stored = {.run_id = run, .length = testfit_u32(table_bytes), .stream = stream};
     blobs++;
     hash_of(blobs, stored.hash);
     return step(CREW_KIND_PROC_OUTPUT_STORED, &stored, sizeof stored);

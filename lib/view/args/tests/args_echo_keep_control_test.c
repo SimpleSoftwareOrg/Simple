@@ -30,9 +30,9 @@ static void t_money_unknown_key_of_each_action(ctest_t *test) {
 }
 
 static void t_money_cuts_a_long_key_on_a_character(ctest_t *test) {
-    const char *key = kit_join("x", kit_repeat("\xc3\xa9", 32));
+    const char *key = args_kit_join("x", kit_repeat("\xc3\xa9", 32));
     CHECK_EQ_STR(test, kit_unknown(kit_object(key, "1"), &money_get_keys),
-                 kit_join(kit_join("unknown argument: x", kit_repeat("\xc3\xa9", 31)), "."));
+                 args_kit_join(args_kit_join("unknown argument: x", kit_repeat("\xc3\xa9", 31)), "."));
 }
 
 static void t_cash_unknown_key_comes_before_any_value(ctest_t *test) {
@@ -43,11 +43,11 @@ static void t_cash_unknown_key_comes_before_any_value(ctest_t *test) {
 }
 
 static void t_cash_cuts_a_long_key_to_64_bytes_on_a_character(ctest_t *test) {
-    const char *key = kit_join("a", kit_repeat("\xd0\x96", 40));
+    const char *key = args_kit_join("a", kit_repeat("\xd0\x96", 40));
     CHECK_EQ_STR(test, kit_unknown(kit_object(key, "1"), &cash_balance_keys),
-                 kit_join(kit_join("unknown argument: a", kit_repeat("\xd0\x96", 31)), "."));
+                 args_kit_join(args_kit_join("unknown argument: a", kit_repeat("\xd0\x96", 31)), "."));
     CHECK_EQ_STR(test, kit_unknown(kit_object(kit_repeat("b", 70), "1"), &cash_counts_keys),
-                 kit_join(kit_join("unknown argument: ", kit_repeat("b", 64)), "."));
+                 args_kit_join(args_kit_join("unknown argument: ", kit_repeat("b", 64)), "."));
 }
 
 static void t_keep_control_keeps_control_bytes_and_marks_no_cut(ctest_t *test) {

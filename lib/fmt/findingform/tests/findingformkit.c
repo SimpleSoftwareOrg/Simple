@@ -1,4 +1,5 @@
 #include "lib/fmt/findingform/tests/findingformkit.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <string.h>
 
@@ -7,7 +8,7 @@ enum { FINDINGFORMKIT_BASE_SECOND = 0x1d, FINDINGFORMKIT_PATCH_SECOND = 0x1c };
 static findingform kit_seen;
 
 void findingformkit_pair(uint8_t *bytes, size_t count, uint32_t first, uint32_t second) {
-    for (size_t place = 0; place < count; place++) bytes[place] = (place % 2u == 0u ? first : second) & UINT8_MAX;
+    for (size_t place = 0; place < count; place++) bytes[place] = testfit_low_u8(place % 2u == 0u ? first : second);
 }
 
 void findingformkit_change(findingform_change *change) {

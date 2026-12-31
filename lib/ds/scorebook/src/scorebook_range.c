@@ -27,6 +27,8 @@ scorebook_range scorebook_range_of(uint32_t hits, uint32_t of) {
     uint64_t side;
     if (of == 0 || of > SCOREBOOK_OF_MOST || hits > of) return (scorebook_range){0, SCOREBOOK_WHOLE_PPM};
     side = SCORE_HUNDREDTHS * root_of((uint64_t)SPREAD_EACH * hits * (of - hits) / of + SPREAD_ALWAYS) / HUNDRED;
-    return (scorebook_range){(middle - side) * SCOREBOOK_WHOLE_PPM / whole & UINT32_MAX,
-                             ((middle + side) * SCOREBOOK_WHOLE_PPM + whole - 1u) / whole & UINT32_MAX};
+    uint64_t low = (middle - side) * SCOREBOOK_WHOLE_PPM / whole;
+    uint64_t high = ((middle + side) * SCOREBOOK_WHOLE_PPM + whole - 1u) / whole;
+    return (scorebook_range){low <= SCOREBOOK_WHOLE_PPM ? low & UINT32_MAX : SCOREBOOK_WHOLE_PPM,
+                             high <= SCOREBOOK_WHOLE_PPM ? high & UINT32_MAX : SCOREBOOK_WHOLE_PPM};
 }

@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/fmt/landorder/src/landorder_walk.h"
 
@@ -114,11 +115,10 @@ static landorder_fault landorder_take_large(core_str_t value, char *into) {
 
 static landorder_fault landorder_take_number(core_str_t value, char *into) {
     uint64_t number = 0;
-    uint32_t small;
-    if (!landorder_number_of(value, UINT32_MAX, &number)) {
+    uint32_t small = 0;
+    if (!landorder_number_of(value, UINT32_MAX, &number) || !core_narrow_u32(number, &small)) {
         return LANDORDER_BAD_VALUE;
     }
-    small = number & UINT32_MAX;
     memcpy(into, &small, sizeof small);
     return LANDORDER_FINE;
 }
@@ -198,16 +198,27 @@ static landorder_fault landorder_take_end(landorder_walk *walk) {
     return walk->rest.len == 0u ? LANDORDER_FINE : LANDORDER_TEXT_AFTER_END;
 }
 
+static landorder_fault landorder_take_lines(landorder_walk *walk) {
+    const landorder_field *field;
+    size_t offset;
+    landorder_fault fault = LANDORDER_FINE;
+    landorder_walk_start(walk);
+    while (fault == LANDORDER_FINE && landorder_walk_next(walk, &field, &offset)) {
+        fault = landorder_take_line(walk, field, offset);
+    }
+    return fault;
+}
+
 static landorder_fault landorder_take_all(landorder_walk *walk) {
     landorder_fault fault = landorder_take_head(walk);
     if (fault == LANDORDER_FINE) {
-        fault = landorder_walk_lines(walk);
+        fault = landorder_take_lines(walk);
     }
     return fault == LANDORDER_FINE ? landorder_take_end(walk) : fault;
 }
 
 landorder_refusal landorder_read(landorder *order, landorder_form form, core_str_t text) {
-    landorder_walk walk = {.shape = landorder_shape_of(form), .line = landorder_take_line, .rest = text, .number = 1};
+    landorder_walk walk = {.shape = landorder_shape_of(form), .rest = text, .number = 1};
     landorder_fault fault;
     memset(order, 0, sizeof *order);
     if (text.len > LANDORDER_BYTES) {

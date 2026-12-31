@@ -25,7 +25,7 @@ c_library(
     name = "evfollow_kit",
     srcs = ["tests/evfollow_kit.c"],
     headers = ["tests/evfollow_kit.h"],
-    deps = [],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":evfollow",
         "//lib/base/core:core",

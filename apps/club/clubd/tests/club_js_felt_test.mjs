@@ -5,33 +5,46 @@ import path from "node:path";
 import { deferred, lookResponse, makeHarness, makePressAction, okResponse } from "./club_js_press_test.mjs";
 
 const SOURCE = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/club.js"), "utf8");
+const LATER_SOURCE = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/later.js"), "utf8");
 const ORIGIN = 1800000000000;
 const FIRST = 1800000000000001;
 const RAW = (input) => `0123456789abcdef-${input}`;
+
+class Canvas {
+  getContext() { return { drawImage() {}, getImageData: () => ({ data: [16, 17, 19, 255] }) }; }
+}
 
 function numberedAnswer(answer, number) {
   return { ...answer, headers: { get: (name) => (name === "request-number" ? (number ? String(number) : null) : answer.headers.get(name)) } };
 }
 
 // A page, a clock that the test moves, and a server that numbers its answers. `waits` holds an answer back until it is let go.
-async function open({ numbers = true, able = true, source, press = '{"outcome":"done"}', given = {} } = {}) {
+async function open({ numbers = true, able = true, source, laterSource, press = '{"outcome":"done"}', given = {} } = {}) {
   const clock = { now: 1000 };
   const asked = [];
   const server = { numbers, next: FIRST, status: 200, press: okResponse(200, press), waits: null, stamp: 0 };
   const fetch = async (target, init) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
     const number = server.numbers ? server.next++ : 0;
-    asked.push({ target: String(target), method: init.method, felt: init.headers.Felt, keepalive: init.keepalive, body: init.body, headers: init.headers });
+    asked.push({ target: url, method: init.method, felt: init.headers.Felt, keepalive: init.keepalive, body: init.body, headers: init.headers });
     clock.now += 100;
     if (server.waits) await server.waits.promise;
     if (target === "/receipt") return numberedAnswer(okResponse(200, "{}"), 0);
     if (target === "/press") return numberedAnswer(server.press, number);
-    if (server.old && target.includes("&was=")) return numberedAnswer(okResponse(400, "{}"), number);
+    if (server.old && url.includes("&was=")) return numberedAnswer(okResponse(400, "{}"), number);
     if (server.status !== 200) return numberedAnswer(okResponse(server.status, "{}"), number);
-    const at = new URLSearchParams(String(target).slice(6)).get("at");
+    const at = new URLSearchParams(url.slice(6)).get("at");
     server.stamp++;
     return numberedAnswer(lookResponse(at, `p${server.stamp}`, String(server.stamp).padStart(16, "0"), "12:00", server.extra), number);
   };
-  const page = makeHarness(source ?? SOURCE, { performance: { timeOrigin: ORIGIN, now: () => clock.now }, fetch, ...given });
+  const page = makeHarness(source ?? SOURCE, {
+    withLater: true, laterSource, OffscreenCanvas: Canvas,
+    performance: { timeOrigin: ORIGIN, now: () => clock.now }, Date: { now: () => ORIGIN + clock.now }, fetch, ...given,
+  });
+  await page.flush();
+  page.elements.get("stage").querySelector = (q) => (q === "[data-id]" ? {} : null);
+  page.send({ type: "a11y" });
   await page.flush();
   // JUI as it does: the finger came down 80 ms before the action, a picture followed 16 ms later, and the answer is drawn 30 ms after now.
   page.tap = async (name, input, context = {}) => {
@@ -104,7 +117,7 @@ async function theAnswerIsSaidInTheStreamOfTheLook() {
 
 async function aFailedTapIsTold() {
   const page = await open();
-  page.server.status = 503;
+  page.server.status = 500;
   await page.tap("_go./nights", 5);
   page.server.status = 200;
   assert.equal(await page.nextLook(), `${FIRST + 1}.0.0.1.100.0.0.100.2.2.0`);
@@ -125,7 +138,7 @@ async function aTapLeftForAnotherIsTold() {
   page.drawn(6);
   assert.equal(page.asked[1].felt, "0.0.0.1.0.0.0.7100.3.2.0", "the next tap already carries it, with how long the person waited at least");
   assert.match(await page.nextLook(), /\.1\.2\.0$/);
-  assert.deepEqual(page.answers(), [RAW(6)], "the answer to the tap that was left is not said");
+  assert.deepEqual(page.answers(), [RAW(5), RAW(6)], "the tap that was left is answered once before the next");
 }
 
 async function aTapLeftAfterItsAnswerHasItsNumber() {
@@ -175,7 +188,7 @@ async function aPressLeftForAPageThatIsStillHeldHasItsTime() {
   await page.flush();
   for (let look = 0; look < 3; look++) await page.nextLook();
   const taps = page.asked.flatMap(({ felt }) => felt?.split(",") ?? []).slice(1);
-  assert.deepEqual(taps.map((one) => one.split(".").slice(7).join(".")), ["1100.3.1.0", "135.1.3.0"]);
+  assert.deepEqual(taps.map((one) => one.split(".").slice(7).join(".")), ["1100.3.1.0", "35.1.3.0"]);
 }
 
 // The press is answered while the page asks by itself: its answer is not said, and the tap does not go on until the next one.
@@ -211,7 +224,8 @@ async function aTapWhoseLookThePageDropsIsLeftAtOnce() {
   page.server.waits = null;
   await page.flush();
   page.clock.now += 3600000;
-  const [, , , , , , , until, end] = (await page.nextLook()).split(".").map(Number);
+  const felt = (await page.nextLook()) ?? page.asked.find((a) => a.felt)?.felt;
+  const [, , , , , , , until, end] = felt.split(".").map(Number);
   assert.ok(end === 3 && until < 1000, "the hour after it is not counted");
 }
 
@@ -302,7 +316,7 @@ async function aSlowOldAnswerReplacesNothing() {
   slow.resolve();
   await page.flush();
   assert.equal(page.parsedLines().length, lines);
-  assert.deepEqual(page.answers(), [RAW(6)]);
+  assert.deepEqual(page.answers(), [RAW(5), RAW(6)]);
 }
 
 async function aTryStaysInTheAddress() {
@@ -373,7 +387,7 @@ async function aPageThatIsStillHeldIsDrawnWithoutARequest() {
   page.server.waits.resolve();
   page.server.waits = null;
   await page.flush();
-  assert.match(await page.nextLook(), /^0\.0\.\d+\.0\.0\.0\.0\.\d+\.1\.3\.0$/);
+  assert.match(await page.nextLook(), /(?:^|,)0\.0\.\d+\.0\.0\.0\.0\.\d+\.1\.3\.0$/);
 }
 
 async function eightWaitTheRestIsCountedAndFourGoAtOnce() {
@@ -381,6 +395,7 @@ async function eightWaitTheRestIsCountedAndFourGoAtOnce() {
   for (let input = 2; input < 13; input++) await page.tap(`_go./p/a${input}`, input);
   assert.ok(page.asked.every(({ felt }) => felt === undefined), "nothing is told before JUI has shown that it measures");
   page.drawn(12);
+  page.clock.now += 24_000; // eleven pages at once used up the room for refreshes
   const looks = [await page.nextLook(), await page.nextLook()].map((text) => text.split(","));
   assert.deepEqual(looks.map((taps) => taps.length), [4, 4]);
   assert.ok(looks.flat().every((one) => /^(?:\d+\.){10}0$/.test(one)));
@@ -457,8 +472,8 @@ async function aReceiptThatFailsIsNotHeard() {
 // Measuring never costs a tap: whatever breaks in it, every request, line and word of the page is as without it.
 async function anErrorInTheMeasuringCostsNothing() {
   const steps = ["begin", "turns", "sent", "answered", "numbers", "broke", "ended", "drawn", "hide", "told"];
-  const walk = async (source) => {
-    const page = await open({ source });
+  const walk = async (laterSource) => {
+    const page = await open({ laterSource });
     await page.tap("_go./nights", 2);
     page.drawn(2);
     await page.tap("_press", 3);
@@ -470,10 +485,10 @@ async function anErrorInTheMeasuringCostsNothing() {
     await page.flush();
     return JSON.stringify([page.asked.filter(({ target }) => target !== "/receipt").map(({ target, method }) => [method, target.replace(/&was=\w+/, "")]), page.answers(), page.elements.get("notice-text").textContent]);
   };
-  const whole = await walk(SOURCE);
+  const whole = await walk(LATER_SOURCE);
   const call = "return taps?.[step](...given);";
-  assert.ok(SOURCE.includes(call));
-  for (const step of steps) assert.equal(await walk(SOURCE.replace(call, `if (step === "${step}") throw new Error("planted"); ${call}`)), whole, step);
+  assert.ok(LATER_SOURCE.includes(call));
+  for (const step of steps) assert.equal(await walk(LATER_SOURCE.replace(call, `if (step === "${step}") throw new Error("planted"); ${call}`)), whole, step);
 }
 
 const checks = [

@@ -19,8 +19,9 @@ __attribute__((warn_unused_result)) int16_t testfit_signed_i16(int64_t value);
 __attribute__((warn_unused_result)) uint32_t testfit_signed_u32(int64_t value);
 __attribute__((warn_unused_result)) int32_t testfit_signed_i32(int64_t value);
 
-/* The low 8 or 32 bits, the rest dropped on purpose: for a model of a counter that wraps around. */
+/* The low 8, 16 or 32 bits, the rest dropped on purpose: for a model of a counter that wraps around. */
 __attribute__((warn_unused_result)) uint8_t testfit_low_u8(int64_t value);
+__attribute__((warn_unused_result)) uint16_t testfit_low_u16(int64_t value);
 __attribute__((warn_unused_result)) uint32_t testfit_low_u32(int64_t value);
 __attribute__((warn_unused_result)) int32_t testfit_low_i32(int64_t value);
 

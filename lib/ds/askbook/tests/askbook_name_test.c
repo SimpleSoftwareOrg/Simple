@@ -34,7 +34,7 @@ static void refused_fact(ctest_t *test, const askbook_fact *fact, askbook_rc wan
 
 static void check_own_kind(ctest_t *test, askbook_kind kind) {
     begin();
-    CHECK_EQ_U64(test, kit_ask_kind(&g_book, FIRST, kind), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask_kind(&g_book, FIRST, kind), ASKBOOK_APPLIED);
     g_fact = kit_word(FIRST, ASKBOOK_OWN_WORDS);
     g_fact.team = true;
     if (kind == ASKBOOK_CHOOSE) {
@@ -48,17 +48,17 @@ static void check_own_kind(ctest_t *test, askbook_kind kind) {
 }
 
 static void check_own_edges(ctest_t *test) {
-    askbook_question fault = kit_question(FIRST, ASKBOOK_CHOOSE);
+    askbook_question fault = askbook_kit_question(FIRST, ASKBOOK_CHOOSE);
     fault.asker = ASKBOOK_FAULTS;
     fault.undo = ASKBOOK_LASTS;
     fault.choices = 0;
     fault.recommended = 0;
     begin();
-    CHECK_EQ_U64(test, kit_ask(&g_book, &fault), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &fault), ASKBOOK_APPLIED);
     g_fact = kit_word(FIRST, ASKBOOK_OWN_WORDS);
     refused_fact(test, &g_fact, ASKBOOK_NO_OWN_WORDS);
     begin();
-    CHECK_EQ_U64(test, kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask_kind(&g_book, FIRST, ASKBOOK_CHOOSE), ASKBOOK_APPLIED);
     g_fact = kit_decision(FIRST, 0);
     g_fact.answer = ASKBOOK_OWN_WORDS;
     refused_fact(test, &g_fact, ASKBOOK_NO_OWN_WORDS);
@@ -89,37 +89,37 @@ static askbook_question named_question(uint64_t seq) {
 static void check_other_parts(ctest_t *test) {
     askbook_question part = named_question(6);
     part.about_kind = 3;
-    CHECK_EQ_U64(test, kit_ask(&g_book, &part), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &part), ASKBOOK_APPLIED);
     part = named_question(7);
     part.about = 6;
-    CHECK_EQ_U64(test, kit_ask(&g_book, &part), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &part), ASKBOOK_APPLIED);
     part = named_question(8);
     part.about_part = 5;
-    CHECK_EQ_U64(test, kit_ask(&g_book, &part), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &part), ASKBOOK_APPLIED);
     part = named_question(9);
     part.own = 2;
-    CHECK_EQ_U64(test, kit_ask(&g_book, &part), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &part), ASKBOOK_APPLIED);
 }
 
 static void t_the_same_question_in_two_projects_is_two(ctest_t *test) {
     static askbook_question part;
     part = named_question(FIRST);
     begin();
-    CHECK_EQ_U64(test, kit_ask(&g_book, &part), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &part), ASKBOOK_APPLIED);
     part = named_question(SECOND);
     memcpy(&g_before, &g_book, sizeof g_before);
-    CHECK_EQ_U64(test, kit_ask(&g_book, &part), ASKBOOK_SAME_QUESTION);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &part), ASKBOOK_SAME_QUESTION);
     CHECK_EQ_MEM(test, &g_book, sizeof g_book, &g_before, sizeof g_before);
     CHECK(test, askbook_named(&g_book, &part) == &g_book.asks[0]);
     part = named_question(3);
     part.project = KIT_PROJECT + 1;
-    CHECK_EQ_U64(test, kit_ask(&g_book, &part), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &part), ASKBOOK_APPLIED);
     part = named_question(4);
     part.asker = KIT_ASKER + 1;
-    CHECK_EQ_U64(test, kit_ask(&g_book, &part), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &part), ASKBOOK_APPLIED);
     part = named_question(5);
     part.item = kit_key(KIT_ITEM + 1);
-    CHECK_EQ_U64(test, kit_ask(&g_book, &part), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &part), ASKBOOK_APPLIED);
     check_other_parts(test);
 }
 
@@ -129,16 +129,16 @@ static void t_a_name_is_free_when_it_is_settled(ctest_t *test) {
     first = named_question(FIRST);
     second = named_question(SECOND);
     begin();
-    CHECK_EQ_U64(test, kit_ask(&g_book, &first), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &first), ASKBOOK_APPLIED);
     CHECK_EQ_U64(test, kit_say(&g_book, FIRST, ASKBOOK_YES), ASKBOOK_APPLIED);
-    CHECK_EQ_U64(test, kit_ask(&g_book, &second), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &second), ASKBOOK_APPLIED);
     g_fact = kit_take_back(FIRST, KIT_PERSON);
     refused_fact(test, &g_fact, ASKBOOK_SAME_QUESTION);
     begin();
     first.own = 0;
     second.own = 0;
-    CHECK_EQ_U64(test, kit_ask(&g_book, &first), ASKBOOK_APPLIED);
-    CHECK_EQ_U64(test, kit_ask(&g_book, &second), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &first), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask(&g_book, &second), ASKBOOK_APPLIED);
     CHECK_EQ_U64(test, g_book.open, 2);
 }
 
@@ -163,7 +163,7 @@ static askbook_rc send_reply(uint64_t time_s) {
 
 static void t_the_time_starts_anew_with_the_reply(ctest_t *test) {
     begin();
-    CHECK_EQ_U64(test, kit_ask_kind(&g_book, FIRST, ASKBOOK_CONFIRM_EXAMPLES), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask_kind(&g_book, FIRST, ASKBOOK_CONFIRM_EXAMPLES), ASKBOOK_APPLIED);
     CHECK_EQ_U64(test, send_reply(ASK_BACK_S), ASKBOOK_NO_QUESTION_BACK);
     g_fact = kit_word(FIRST, ASKBOOK_QUESTION_BACK);
     g_fact.time_s = ASK_BACK_S;
@@ -173,7 +173,7 @@ static void t_the_time_starts_anew_with_the_reply(ctest_t *test) {
     CHECK_EQ_U64(test, send_reply(REPLY_S + 10), ASKBOOK_NO_QUESTION_BACK);
     CHECK_EQ_U64(test, kit_silent(&g_book, FIRST, REPLAY_DUE_S), ASKBOOK_APPLIED);
     begin();
-    CHECK_EQ_U64(test, kit_ask_kind(&g_book, FIRST, ASKBOOK_CONFIRM_EXAMPLES), ASKBOOK_APPLIED);
+    CHECK_EQ_U64(test, askbook_kit_ask_kind(&g_book, FIRST, ASKBOOK_CONFIRM_EXAMPLES), ASKBOOK_APPLIED);
     g_fact = kit_word(FIRST, ASKBOOK_LATER);
     g_fact.time_s = REPLY_S;
     CHECK_EQ_U64(test, askbook_apply(&g_book, &g_fact), ASKBOOK_APPLIED);

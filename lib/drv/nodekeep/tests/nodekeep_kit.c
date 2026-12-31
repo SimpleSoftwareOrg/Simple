@@ -28,7 +28,7 @@ static bool on_frame(void *context, const unsigned char *frame, uint32_t len) {
     return true;
 }
 
-bool kit_restart(kit *bench) {
+bool nodekeep_kit_restart(kit *bench) {
     const nodekeep_setup setup = {
         .files = simfs_port(&bench->place.machine.disk), .boxes = world_port(&bench->place), .line = {bench, on_frame},
         .size = {.memory_bytes = KIT_MEMORY, .disk_bytes = KIT_MEMORY, .network_bytes = KIT_MEMORY, .cpu_milli = KIT_MEMORY,
@@ -38,13 +38,13 @@ bool kit_restart(kit *bench) {
 }
 
 bool kit_reboot(kit *bench) {
-    return world_reboot(&bench->place) && kit_restart(bench);
+    return world_reboot(&bench->place) && nodekeep_kit_restart(bench);
 }
 
-bool kit_open(kit *bench) {
+bool nodekeep_kit_open(kit *bench) {
     memset(bench, 0, sizeof *bench);
     bench->want = (nodework_want){.demand = {.memory_bytes = 1}, .wall_limit_ms = KIT_WALL_MS, .node = KIT_NODE, .spec_digest = {1}};
-    return world_open(&bench->place) && kit_restart(bench);
+    return world_open(&bench->place) && nodekeep_kit_restart(bench);
 }
 
 bool kit_pass(kit *bench, uint64_t milliseconds) {

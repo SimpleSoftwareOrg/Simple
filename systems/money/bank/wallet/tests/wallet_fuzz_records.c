@@ -132,8 +132,8 @@ static uint32_t build_txn(const uint8_t *seed, stream *source) {
     txn.amount_cents = amounts[next(source) % AMOUNTS];
     txn.balance_after_cents = amounts[next(source) % AMOUNTS];
     txn.wallet = seed[3];
-    txn.subtype = next(source) & UINT16_MAX;
-    txn.type = next(source) & UINT8_MAX;
+    txn.subtype = testfit_u16((uint32_t)testfit_low_u8(next(source)) | ((uint32_t)testfit_low_u8(next(source)) << 8u));
+    txn.type = testfit_low_u8(next(source));
     put_text(txn.text, BANK_TXN_TEXT_MAX, names[next(source) % NAMES]);
     txn.text_len = text_length(txn.text, BANK_TXN_TEXT_MAX);
     if (next(source) % 6u == 0) txn.text_len = lengths[next(source) % LENGTHS];
