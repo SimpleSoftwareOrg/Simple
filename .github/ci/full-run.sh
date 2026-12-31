@@ -3,7 +3,7 @@
 # since the last full run that ended green or red, at least 3 hours (FULL_EVERY seconds) after the last one was started, however that ended, and never while
 # one is going. A last run that ended on the machine (main-red.sh: no test failed) judged nothing, so the same commit is due again. When GitHub
 # does not answer, or not with what it should, the run is started: one too many costs places, one too few hides a red main. ci.yml lets one full run go
-# at a time, and no newer one cancels it. Exits 1 when the run could not be started. GH_TOKEN with actions: write, issues: read.
+# at a time, and no newer one cancels it. Exits 1 when the run could not be started. GH_TOKEN with actions: write, issues: read. A test hands in FULL_RUN_NOW, the seconds since 1970.
 # Called by main-full.yml, tested by main-red-test.sh.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,7 +19,7 @@ due() { # due: why a run is to be started; ends the script when none is
   run="$(awk '$4 == "going" { print $2; exit }' <<< "$runs")"
   [ -z "$run" ] || no "full run $run is still going"
   read -r created run commit end <<< "$runs"
-  age=$(($(date -u +%s) - $(date -u -d "$created" +%s)))
+  age=$((${FULL_RUN_NOW:-$(date -u +%s)} - $(date -u -d "$created" +%s)))
   [ "$age" -ge "$every" ] || no "full run $run was started $((age / 60)) minutes ago, the next one comes $((every / 60)) minutes after it"
   read -r created run commit end < <(awk '$4 == "success" || $4 == "failure"' <<< "$runs") || { why="none has ended green or red yet"; return; }
   if [ "$commit" != "$head" ]; then why="main moved since full run $run ($end)"; return; fi
