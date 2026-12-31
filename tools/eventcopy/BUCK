@@ -1,0 +1,81 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "eventcopy_lib",
+    srcs = [
+        "src/ec_cmds.c",
+        "src/ec_give.c",
+        "src/ec_io.c",
+        "src/ec_proc.c",
+        "src/ec_stream.c",
+        "src/ec_take.c",
+    ],
+    headers = [
+        "eventcopy.h",
+        "src/ec_internal.h",
+    ],
+    deps = [
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_flock:posix_flock",
+        "//lib/io/posix_fs:posix_fs",
+        "//tools/machinewatch:childrun",
+        "//tools/machinewatch:timerkit",
+        "//tools/machinewatch:timerutil",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
+        "//lib/fmt/sha256:sha256_steps",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "eventcopy",
+    srcs = ["src/ec_main.c"],
+    deps = [
+        ":eventcopy_lib",
+        "//tools/machinewatch:timerutil",
+    ],
+)
+
+c_library(
+    name = "ec_test_kit",
+    srcs = ["tests/ec_test_kit.c"],
+    headers = ["tests/ec_test_kit.h"],
+    exported_deps = [
+        ":eventcopy_lib",
+        "//tools/machinewatch:timerkit",
+        "//tools/machinewatch:timerutil",
+    ],
+)
+
+c_test(
+    name = "eventcopy_test",
+    srcs = ["tests/eventcopy_test.c"],
+    deps = [
+        ":ec_test_kit",
+    ],
+)
+
+c_test(
+    name = "eventcopy_more_test",
+    srcs = ["tests/eventcopy_more_test.c"],
+    deps = [
+        ":ec_test_kit",
+        "//lib/io/posix_flock:posix_flock",
+        "//tools/machinewatch:childrun",
+    ],
+)
+
+c_test(
+    name = "eventcopy_edges_test",
+    srcs = ["tests/eventcopy_edges_test.c"],
+    deps = [
+        ":ec_test_kit",
+        "//tools/machinewatch:childrun",
+    ],
+)

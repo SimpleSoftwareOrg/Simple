@@ -52,8 +52,6 @@ apps/factory/image/tests/test_*.py
 apps/factory/keep/**
 tools/farcopy/**
 tools/findticket/**
-tools/machinewatch/**
 tools/nightfind/**
-tools/quietpush/**
 tools/screenparts/parts.json
 tools/startcopy/**

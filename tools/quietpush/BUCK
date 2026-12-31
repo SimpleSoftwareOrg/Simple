@@ -1,0 +1,59 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "quietpush_lib",
+    srcs = [
+        "src/qp_codec.c",
+        "src/qp_proc.c",
+        "src/qp_run.c",
+        "src/qp_settings.c",
+        "src/qp_url.c",
+    ],
+    headers = ["quietpush.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/url:url",
+        "//lib/io/posix_clock:posix_clock",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/ds/linematch:linematch",
+        "//lib/io/posix_flock:posix_flock",
+        "//lib/io/posix_proc:posix_proc",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "quietpush",
+    srcs = ["src/qp_main.c"],
+    deps = [
+        ":quietpush_lib",
+        "//lib/io/posix_clock:posix_clock",
+    ],
+)
+
+c_library(
+    name = "qp_kit",
+    srcs = ["tests/qp_kit.c"],
+    headers = ["tests/qp_kit.h"],
+    deps = ["//lib/io/posix_listen:posix_listen"],
+    exported_deps = [":quietpush_lib"],
+)
+
+c_test(name = "qp_pure_test", srcs = ["tests/qp_pure_test.c"], deps = [":quietpush_lib"])
+c_test(name = "qp_url_test", srcs = ["tests/qp_url_test.c"], deps = [":quietpush_lib"])
+c_test(name = "qp_flow_test", srcs = ["tests/qp_flow_test.c"], deps = [":qp_kit"])
+c_test(name = "qp_edges_test", srcs = ["tests/qp_edges_test.c"], deps = [":qp_kit"])
+c_test(
+    name = "qp_sign_test",
+    srcs = ["tests/qp_sign_test.c"],
+    deps = [
+        ":qp_kit",
+        "//lib/fmt/claims:claims",
+        "//lib/io/es256:es256",
+    ],
+)
