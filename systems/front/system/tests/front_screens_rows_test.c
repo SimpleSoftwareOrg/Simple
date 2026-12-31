@@ -48,7 +48,7 @@ static void front_screens_rows_bind_pinned(ctest_t *test) {
 
 static void front_screens_rows_totals_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, FRONT_FAMILIES, 23);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, 246);
+    CHECK_EQ_U64(test, FRONT_ACTIONS, 247);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
 }

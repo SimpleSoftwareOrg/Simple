@@ -8,16 +8,17 @@
 #include "systems/front/system/tests/golden_rows.h"
 
 enum { TRADE_FAMILY_INDEX = 15, TRADE_ACTION_INDEX = 99, TRADE_ACTIONS = 5, BACKFILL_ACTION_INDEX = 120, BACKFILL_ACTION_ROWS = 1,
-       ATTEND_ACTION_INDEX = 131, ATTEND_ACTIONS = 3, SCHEME_ACTION_INDEX = 145, SCHEME_ACTIONS = 2, TRADE_BIND_INDEX = 4, TRADE_SERVE_INSTANCE = 1 };
+       ATTEND_ACTION_INDEX = 131, ATTEND_ACTIONS = 3, SCHEME_ACTION_INDEX = 145, SCHEME_ACTIONS = 2,
+       FREE_ACTION_INDEX = 246, FREE_ACTIONS = 1, TRADE_BIND_INDEX = 4, TRADE_SERVE_INSTANCE = 1 };
 
 static void t_the_sales_family_row_is_pinned(ctest_t *test) {
     const declare_family *family = &front_table.families[TRADE_FAMILY_INDEX];
     CHECK_EQ_U64(test, TRADE_FAMILY_INDEX, FRONT_LEGACY_FAMILIES);
     CHECK_EQ_STR(test, family->name, "sales");
     CHECK_EQ_STR(test, family->title, "Sales detail");
-    CHECK_EQ_STR(test, family->summary, "Sales per receipt and per product, from the point of sale. Reads, except set_entries and set_scheme "
-                 "(immediate; they change only how visitors are counted) and backfill (runs in the background without "
-                 "waiting; it only adds detail).");
+    CHECK_EQ_STR(test, family->summary, "Sales per receipt and per product, from the point of sale. Reads, except set_entries, set_scheme and "
+                 "set_free (immediate; they change only how visitors are counted) and backfill (runs in the background "
+                 "without waiting; it only adds detail).");
     CHECK_EQ_U64(test, family->order, TRADE_FAMILY_INDEX);
 }
 
@@ -39,7 +40,7 @@ static uint32_t sales_action_count(void) {
 
 static void t_the_sales_action_rows_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, TRADE_ACTION_INDEX, FRONT_LEGACY_ACTIONS);
-    CHECK_EQ_U64(test, sales_action_count(), TRADE_ACTIONS + BACKFILL_ACTION_ROWS + ATTEND_ACTIONS + SCHEME_ACTIONS);
+    CHECK_EQ_U64(test, sales_action_count(), TRADE_ACTIONS + BACKFILL_ACTION_ROWS + ATTEND_ACTIONS + SCHEME_ACTIONS + FREE_ACTIONS);
     for (uint32_t index = 0; index < TRADE_ACTIONS; index++) {
         const declare_action *action = &front_table.actions[TRADE_ACTION_INDEX + index];
         CHECK_EQ_STR(test, action->family, sales_actions[index].family);
@@ -85,6 +86,15 @@ static void t_the_scheme_actions_are_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, first[1].tool, "list_sales_schemes");
 }
 
+static void t_the_free_action_follows_the_screens_rows(ctest_t *test) {
+    const declare_action *action = &front_table.actions[FREE_ACTION_INDEX];
+    CHECK_EQ_STR(test, front_table.actions[FREE_ACTION_INDEX - 1u].family, "screens");
+    CHECK_EQ_STR(test, action->family, "sales");
+    CHECK_EQ_STR(test, action->name, "set_free");
+    CHECK_EQ_STR(test, action->summary, "Set free entrances entered by hand for a night.");
+    CHECK_EQ_STR(test, action->tool, "set_free_entrances");
+}
+
 static void t_the_trade_serve_bind_is_slot_5_to_call_request_5(ctest_t *test) {
     const ev_instance *serve = &front_system.subsystems[0].instances[TRADE_SERVE_INSTANCE];
     CHECK_EQ_U64(test, TRADE_BIND_INDEX, FRONT_LEGACY_SERVE_BINDS);
@@ -98,5 +108,6 @@ CTEST_SUITE("front_trade_rows", {"the_sales_family_row_is_pinned", t_the_sales_f
             {"the_backfill_action_follows_the_supply_rows", t_the_backfill_action_follows_the_supply_rows},
             {"the_attendance_actions_follow_the_article_actions", t_the_attendance_actions_follow_the_article_actions},
             {"the_scheme_actions_are_pinned", t_the_scheme_actions_are_pinned},
+            {"the_free_action_follows_the_screens_rows", t_the_free_action_follows_the_screens_rows},
             {"the_sales_action_rows_are_pinned", t_the_sales_action_rows_are_pinned},
             {"the_trade_serve_bind_is_slot_5_to_call_request_5", t_the_trade_serve_bind_is_slot_5_to_call_request_5})

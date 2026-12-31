@@ -459,6 +459,7 @@ const declare_action front_actions[FRONT_ACTIONS] = {
      .summary = "Set bar, door and visitors of one past night that has no point-of-sale receipts."},
 #include "systems/front/system/front_actions_costs.h"
 #include "systems/front/shared/front_screens/front_actions_screens.h"
+    {.family = "sales", .name = "set_free", .summary = "Set free entrances entered by hand for a night.", .tool = "set_free_entrances"},
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {
