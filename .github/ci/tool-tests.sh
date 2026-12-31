@@ -34,11 +34,11 @@ judge() { # judge NAME: waits for it; red unless it ended with 0 and at least on
   local name="$1" status=0
   wait "${running[$name]}" || status=$?
   if [ "${name%.sh}" != "$name" ]; then
-    if [ "$status" -ne 0 ] || ! grep -qE '^test_[A-Za-z0-9_]+: [1-9][0-9]* passed, 0 failed$' "$work/$name"; then
+    if [ "$status" -ne 0 ] || ! grep -qE '^test_[A-Za-z0-9_]+: [1-9][0-9]* passed(, [0-9]+ skipped)?, 0 failed$' "$work/$name"; then
       wrong "$name failed (exit $status)"
       cat "$work/$name"
     else
-      echo "tool tests: $name: $(grep -E '^test_[A-Za-z0-9_]+: [1-9][0-9]* passed, 0 failed$' "$work/$name" | tail -n 1)"
+      echo "tool tests: $name: $(grep -E '^test_[A-Za-z0-9_]+: [1-9][0-9]* passed(, [0-9]+ skipped)?, 0 failed$' "$work/$name" | tail -n 1)"
     fi
   elif [ "$status" -ne 0 ] || ! grep -qE '^Ran [1-9]' "$work/$name" || ! grep -qE '(^|[.]{3} )ok$' "$work/$name"; then
     wrong "$name failed (exit $status)"
@@ -79,6 +79,10 @@ fi
 if differs '^(gate|\.gitmodules|tools/[^/]+|tools/tests/.+|lib/mod/http/catalog/.+|\.github/ci/tool-tests\.sh)$'; then
   for file in tools/tests/test_*.py; do
     begin "$file" tools/tests python3 -B -m unittest -v "$(basename "$file" .py)"
+  done
+  for file in tools/tests/test_*.sh; do
+    [ -f "$file" ] || continue
+    begin "$file" tools/tests bash "$(basename "$file")"
   done
 else
   echo "tool tests: no checker and no test of one changed"

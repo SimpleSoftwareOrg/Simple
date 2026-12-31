@@ -101,9 +101,6 @@ lines	tools/startcopy/startcopy	347
 lines	tools/startcopy/tests/test_startcopy.py	255
 lines	tools/tagtypedefs.py	340
 lines	tools/tests/fixturetree.py	129
-lines	tools/tests/test_debtcheck.py	610
-lines	tools/tests/test_debtlists.py	136
-lines	tools/tests/test_debtpolicy.py	91
 lines	tools/tests/test_evborders.py	1016
 lines	tools/tests/test_evlimits.py	543
 lines	tools/tests/test_evlock.py	588
