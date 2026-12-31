@@ -282,8 +282,8 @@ static void t_a_book_that_cannot_be_kept_says_so(ctest_t *test) {
 static void t_a_spent_book_that_cannot_remove_is_wiped_and_unusable(ctest_t *test) {
     CHECK(test, start_with(true));
     CHECK_EQ_I64(test, secrets_book_kit_set(2, "123456789"), SECRETS_KEY_OK);
-    kit_store()->keys.book.changes = UINT64_MAX;
-    CHECK(test, simfs_fault(book_kit_disk(), &(simfs_fault_t){SIMFS_FAULT_DIE, 1}));
+    kit_store()->keys.book.changes = UINT64_MAX - 1u;
+    CHECK(test, simfs_fault(book_kit_disk(), &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, 1}));
     CHECK_EQ_I64(test, secrets_book_kit_set(7, new_value), SECRETS_KEY_E_UNSURE);
     CHECK_EQ_I64(test, kit_store()->keys.state, SECRETS_BOOK_UNUSABLE);
     CHECK(test, alpha_is_silent());

@@ -196,7 +196,7 @@ static void t_a_failed_unpin_is_counted(ctest_t *test) {
     memset(d_bytes, 'd', sizeof d_bytes);
     CHECK(test, outstore_kit_fault(OUTBOOK_MEMORY, SIMFS_FAULT_NO_SPACE, 120u));
     CHECK(test, outstore_kit_fault(OUTBOOK_DISK, SIMFS_FAULT_NO_SPACE, 0u));
-    CHECK(test, outstore_kit_fault(OUTSTORE_KIT_INDEX, SIMFS_FAULT_FSYNC_IO, 2u));
+    CHECK(test, outstore_kit_fault(OUTSTORE_KIT_INDEX, SIMFS_FAULT_FSYNC_IO, 3u));
     CHECK_EQ_I64(test, outstore_put(outstore_kit_store(0), (core_str_t){d_bytes, sizeof d_bytes}, &owner, &digest), OUTSTORE_NO_ROOM);
     CHECK_EQ_U64(test, outstore_kit_store(0)->unpin_failed, 1u);
 }

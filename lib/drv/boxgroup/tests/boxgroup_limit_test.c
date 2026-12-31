@@ -144,8 +144,7 @@ static void t_failed_cleanup_after_not_limited_marks_left_behind(ctest_t *test) 
     CHECK(test, !group->left_behind);
     CHECK_EQ_U64(test, group->not_handed_down, 0);
     group = boxgroupkit_begin("cpu io pids", true);
-    kit->refused_path = boxgroupkit_box;
-    kit->refusal = -EBUSY;
+    kit->remove_refusal = -EBUSY;
     CHECK_EQ_I64(test, boxgroup_open(group), BOXGROUP_NOT_LIMITED);
     CHECK(test, group->left_behind);
 }
