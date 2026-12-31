@@ -519,7 +519,7 @@ jobs:
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-checks-debt-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-checks-debt-1' || 'prod-checks-debt-2') || (endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '3')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'pr-checks-3' || 'pr-checks-4' }}
       queue: max
-    timeout-minutes: 30
+    timeout-minutes: 70 # a gate step touches nearly every package and is judged twice, here and at the base; a cut run has no verdict
     env:
       EVENT: ${{ github.event_name }}
     steps:
