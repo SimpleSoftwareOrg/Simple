@@ -17,7 +17,7 @@ class Fake {
   showModal() { this.shown = true; }
 }
 
-async function run(answers, presses, action = ACTION) {
+async function run(answers, presses, action = ACTION, lines) {
   const seen = { sent: [], fed: [], said: [], boxes: [], looks: 0 };
   const waits = [];
   globalThis.formDevice = {
@@ -44,7 +44,8 @@ async function run(answers, presses, action = ACTION) {
     },
     feed: async (lines) => seen.fed.push(...lines.map((line) => JSON.parse(line).updateDataModel)),
     noted: (kind, words) => seen.said.push(kind === "left" ? `stays: ${words}` : words),
-    look: async (at) => (seen.at = at, seen.looks++), over: (status) => (seen.over = status), hex: () => "cd", here: { me: "7", at: "/shifts?after=b7.120,try=12.before" },
+    look: async (at) => (seen.at = at, seen.looks++), over: (status) => (seen.over = status), hex: () => "cd",
+    here: { me: "7", at: "/shifts?after=b7.120,try=12.before", lines },
   });
   return seen;
 }
@@ -62,6 +63,20 @@ const faulty = await run([{ outcome: "faults", words: "Look.", faults: { bar: "T
 assert.deepEqual(faulty.fed, [{ surfaceId: "p1", path: "/b3/form/faults", value: { bar: "Too much." } }]);
 assert.deepEqual(faulty.said, ["Look."]);
 assert.equal(faulty.looks, 0);
+
+const surface = (surfaceId, components, kind = "createSurface") => JSON.stringify({ version: "1.0", [kind]: { surfaceId, components } });
+const barLines = [surface("p1", [
+  { id: "b3__bar", component: "FormItem", error: { "@path": "/b3/form/faults/bar" } },
+  { id: "b30__date", component: "FormItem", error: { "@path": "/b30/form/faults/date" } },
+])];
+const hiddenFault = await run([{ outcome: "faults", words: "Look.", faults: { date: "Bad date.", bar: "Too much." } }], [], ACTION, barLines);
+assert.deepEqual(hiddenFault.fed, [{ surfaceId: "p1", path: "/b3/form/faults", value: { date: "Bad date.", bar: "Too much." } }]);
+assert.deepEqual(hiddenFault.said, ["Look. date: Bad date."]);
+assert.deepEqual((await run([{ outcome: "faults", words: "Look.", faults: { bar: "Too much." } }], [], ACTION, barLines)).said, ["Look."]);
+const otherSurface = [surface("p2", [{ id: "b3__date", component: "FormItem", error: { "@path": "/b3/form/faults/date" } }], "updateComponents")];
+assert.deepEqual((await run([{ outcome: "faults", words: "", faults: { date: "Bad date." } }], [], ACTION, otherSurface)).said, ["date: Bad date."]);
+const afterBad = ["{", surface("p1", [{ id: "b3__date", component: "FormItem", error: { "@path": "/b3/form/faults/date" } }], "updateComponents")];
+assert.deepEqual((await run([{ outcome: "faults", words: "Look.", faults: { date: "Bad date." } }], [], ACTION, afterBad)).said, ["Look."]);
 
 for (const press of ["no", "cancel"]) {
   const closed = await run([ASK, { outcome: "closed" }], [press]);
