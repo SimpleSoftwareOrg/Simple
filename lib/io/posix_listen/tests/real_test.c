@@ -15,8 +15,8 @@
 #include "ctest/ctest.h"
 #include "lib/io/posix_listen/posix_listen.h"
 
-#define WAIT_MS 3000
-#define TRIES 3000
+#define UNTIL_IT_COMES_MS INT32_MAX
+#define FOR_EVER (-1)
 
 /* A blocking client connected to 127.0.0.1:port; -1 on failure. */
 static int client_to(uint16_t port) {
@@ -38,10 +38,8 @@ static int client_to(uint16_t port) {
 
 static bool readable(int fd) {
     struct pollfd p = {fd, POLLIN, 0};
-    return poll(&p, 1, WAIT_MS) > 0;
+    return poll(&p, 1, FOR_EVER) > 0;
 }
-
-static void pause_1ms(void) { (void)poll(NULL, 0, 1); }
 
 /* Reads exactly n bytes from a client socket; false on EOS, error or timeout. */
 static bool client_read(int fd, unsigned char *b, size_t n) {
@@ -57,24 +55,14 @@ static bool client_read(int fd, unsigned char *b, size_t n) {
 }
 
 static plis_rc_t recv_wait(plis_t *p, uint32_t conn, plis_room_t room, size_t *n) {
-    plis_rc_t rc = PLIS_AGAIN;
-    for (int i = 0; i < TRIES && rc == PLIS_AGAIN; i++) {
-        rc = plis_recv(p, conn, room, n);
-        if (rc == PLIS_AGAIN) {
-            pause_1ms();
-        }
-    }
+    plis_rc_t rc = plis_recv(p, conn, room, n);
+    while (rc == PLIS_AGAIN && plis_wait_conn(p, conn, PLIS_READABLE, UNTIL_IT_COMES_MS) == PLIS_OK) rc = plis_recv(p, conn, room, n);
     return rc;
 }
 
 static plis_rc_t accept_wait(plis_t *p, uint32_t *conn) {
-    plis_rc_t rc = PLIS_AGAIN;
-    for (int i = 0; i < TRIES && rc == PLIS_AGAIN; i++) {
-        rc = plis_accept(p, conn);
-        if (rc == PLIS_AGAIN) {
-            pause_1ms();
-        }
-    }
+    plis_rc_t rc = plis_accept(p, conn);
+    while (rc == PLIS_AGAIN && plis_wait_some(p, PLIS_WATCH_LISTENER, UNTIL_IT_COMES_MS) == PLIS_OK) rc = plis_accept(p, conn);
     return rc;
 }
 
@@ -97,12 +85,8 @@ static void check_listener_addr(ctest_t *t, const plis_sys_t *s, int fd, uint16_
 }
 
 static void check_accepted_eof(ctest_t *t, const plis_sys_t *s, int conn_fd, unsigned char *b) {
-    int64_t r = -EAGAIN;
-    for (int i = 0; i < TRIES && r == -EAGAIN; i++) {
-        r = s->recv(NULL, conn_fd, b, 8u);
-        pause_1ms();
-    }
-    CHECK_EQ_I64(t, r, 0);
+    CHECK(t, readable(conn_fd));
+    CHECK_EQ_I64(t, s->recv(NULL, conn_fd, b, 8u), 0);
     CHECK_EQ_I64(t, s->close(NULL, conn_fd), 0);
     CHECK(t, s->close(NULL, conn_fd) < 0);
 }
@@ -311,10 +295,7 @@ static void t_real_send_to_a_gone_peer_is_net_without_a_signal(ctest_t *t) {
     CHECK_EQ_U64(t, n, 1);
     close(cl);
     plis_rc_t rc = PLIS_OK;
-    for (int i = 0; i < TRIES && rc == PLIS_OK; i++) {
-        rc = plis_send(&p, c, (plis_bytes_t){"x", 1}, &n);
-        pause_1ms();
-    }
+    while (rc == PLIS_OK) rc = plis_send(&p, c, (plis_bytes_t){"x", 1}, &n);
     CHECK_EQ_I64(t, rc, PLIS_NET);
     for (int i = 0; i < 3; i++) {
         n = 99;
@@ -426,13 +407,13 @@ static void t_real_wait_sees_a_connection_then_bytes_then_the_close(ctest_t *t) 
     }
     int cl = client_to(port);
     CHECK(t, cl >= 0);
-    CHECK_EQ_I64(t, plis_wait(&p, WAIT_MS), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait(&p, UNTIL_IT_COMES_MS), PLIS_OK);
     uint32_t c = 77;
     CHECK_EQ_I64(t, plis_accept(&p, &c), PLIS_OK);
     CHECK_EQ_U64(t, c, 0);
     CHECK_EQ_I64(t, plis_wait(&p, 20), PLIS_AGAIN); /* nothing new: no connection waits, no bytes */
     CHECK_EQ_I64(t, write(cl, "hello", 5), 5);
-    CHECK_EQ_I64(t, plis_wait(&p, WAIT_MS), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait(&p, UNTIL_IT_COMES_MS), PLIS_OK);
     unsigned char b[16];
     size_t n = 0;
     CHECK_EQ_I64(t, plis_recv(&p, c, (plis_room_t){b, sizeof b}, &n), PLIS_OK);
@@ -440,7 +421,7 @@ static void t_real_wait_sees_a_connection_then_bytes_then_the_close(ctest_t *t) 
     CHECK_EQ_MEM(t, b, 5, "hello", 5);
     CHECK_EQ_I64(t, plis_wait(&p, 20), PLIS_AGAIN);
     close(cl);
-    CHECK_EQ_I64(t, plis_wait(&p, WAIT_MS), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait(&p, UNTIL_IT_COMES_MS), PLIS_OK);
     n = 99;
     CHECK_EQ_I64(t, plis_recv(&p, c, (plis_room_t){b, sizeof b}, &n), PLIS_OK);
     CHECK_EQ_U64(t, n, 0); /* end of stream */

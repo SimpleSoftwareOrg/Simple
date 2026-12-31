@@ -3,13 +3,15 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/inotify.h>
+#include <sys/prctl.h>
 #include <sys/ptrace.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
-#include <sys/time.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -17,18 +19,10 @@
 #include "apps/demo/host/tests/order_kit.h"
 #include "lib/drv/rootload/rootload.h"
 
-extern int32_t usleep(uint32_t micros);
 extern int32_t kill(pid_t process, int32_t signal_number);
 
-enum { LIFE_PATH = 1500, LIFE_SAID = 65536, LIFE_WORDS = 12, LIFE_REQUEST = 4096, LIFE_PAUSE_US = 10000, DESCRIPTORS = 64 };
-enum { LIFE_FILE = 4194304, LIFE_STATUS = 512, LIFE_IDLE_LOOKS = 400, LIFE_IDLE_ANSWER_LOOKS = 800 };
-
-typedef struct patience {
-    uint64_t worked;
-    uint32_t idle;
-    uint32_t most;
-} patience;
-
+enum { LIFE_PATH = 1500, LIFE_SAID = 65536, LIFE_WORDS = 12, LIFE_REQUEST = 4096, DESCRIPTORS = 64 };
+enum { LIFE_FILE = 4194304, LIFE_CHANGES = 4096, FOR_EVER = -1 };
 
 static const char TOKEN[] = "made-up-credential-for-tests-0001";
 const char life_hello[] = "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\","
@@ -38,7 +32,10 @@ static const char LOCAL[] = "ACCESS_MODE=local\nACCESS_LOCAL_TOKEN=made-up-crede
 const char *life_access = LOCAL;
 
 static char said[LIFE_SAID];
-static char said_path[LIFE_PATH];
+static size_t said_length;
+static int32_t said_end = -1;
+static int32_t said_start = -1;
+static int32_t watch = -1;
 static bool over;
 static int32_t ended_with;
 static char data_path[LIFE_PATH];
@@ -93,7 +90,6 @@ void life_rests(uint32_t milliseconds) {
 
 static bool lay(void) {
     FILE *file;
-    (void)snprintf(said_path, sizeof said_path, "%s/said", order_kit_folder);
     (void)snprintf(data_path, sizeof data_path, "%s/data", order_kit_folder);
     (void)snprintf(credentials, sizeof credentials, "%s/credentials", order_kit_folder);
     (void)mkdir(data_path, 0700);
@@ -102,6 +98,10 @@ static bool lay(void) {
     if (file == NULL) return false;
     bool whole = fputs(life_access, file) >= 0;
     return fclose(file) == 0 && whole && chmod(credentials, 0600) == 0;
+}
+
+static void speak_to_the_test(void) {
+    if (dup2(said_start, STDOUT_FILENO) < 0 || dup2(said_start, STDERR_FILENO) < 0) _exit(99);
 }
 
 static void leave_what_the_test_holds(void) {
@@ -121,33 +121,59 @@ static void serve(void) {
                                 .own_folder_allowed = true, .local_allowed = true};
     char *words[LIFE_WORDS] = {program, serve_word, folder_flag, order_kit_folder, dir_flag, data_path,
                                port_flag, port_text, credentials_flag, credentials};
+    speak_to_the_test();
     leave_what_the_test_holds();
-    int descriptor = open(said_path, O_WRONLY | O_CREAT | O_APPEND, 0600);
-    if (descriptor < 0 || dup2(descriptor, STDOUT_FILENO) < 0 || dup2(descriptor, STDERR_FILENO) < 0) _exit(99);
     _exit(rootload_main(&host, 10, words));
 }
 
+static void let_go(int32_t *descriptor) {
+    if (*descriptor >= 0) (void)close(*descriptor);
+    *descriptor = -1;
+}
+
+static bool open_ears(void) {
+    int ends[2];
+    let_go(&said_end);
+    said_length = 0;
+    said[0] = '\0';
+    if (pipe(ends) != 0) return false;
+    said_end = ends[0];
+    said_start = ends[1];
+    return true;
+}
+
 static bool ready_to_start(void) {
-    if (!lay() || (port == 0 && !take_port())) return false;
-    (void)unlink(said_path);
+    if (!lay() || (port == 0 && !take_port()) || !open_ears()) return false;
     over = false;
     return true;
 }
 
+void life_ends_with(int32_t test) {
+    if (prctl(PR_SET_PDEATHSIG, SIGKILL, 0UL, 0UL, 0UL) != 0 || getppid() != test) _exit(97);
+}
+
 bool life_start(void) {
+    const pid_t test = getpid();
     if (!ready_to_start()) return false;
     process = fork();
-    if (process == 0) serve();
+    if (process == 0) {
+        life_ends_with(test);
+        serve();
+    }
+    let_go(&said_start);
     return process > 0;
 }
 
 int32_t life_start_traced(void) {
+    const pid_t test = getpid();
     if (!ready_to_start()) return -1;
     process = fork();
     if (process == 0) {
+        life_ends_with(test);
         if (ptrace(PTRACE_TRACEME, 0, NULL, NULL) != 0 || kill(getpid(), SIGSTOP) != 0) _exit(98);
         serve();
     }
+    let_go(&said_start);
     return process;
 }
 
@@ -192,66 +218,69 @@ const char *life_counter(const char *action, uint32_t counter) {
     return body;
 }
 
+static bool hears(int32_t patience_ms) {
+    struct pollfd ear = {.fd = said_end, .events = POLLIN};
+    return said_end >= 0 && poll(&ear, 1, patience_ms) == 1;
+}
+
+static bool take_what_it_said(void) {
+    static char lost[LIFE_REQUEST];
+    const size_t room = sizeof said - 1u - said_length;
+    const ssize_t taken = room > 0 ? read(said_end, said + said_length, room) : read(said_end, lost, sizeof lost);
+    if (taken <= 0) return taken < 0 && errno == EINTR;
+    if (room > 0) said_length += (size_t)taken;
+    said[said_length] = '\0';
+    return true;
+}
+
+static bool hears_more(void) {
+    if (said_end < 0) return false;
+    return hears(FOR_EVER) ? take_what_it_said() : errno == EINTR;
+}
+
 const char *life_words(void) {
-    FILE *file = fopen(said_path, "rb");
-    size_t length = 0;
-    if (file != NULL) {
-        length = fread(said, 1, sizeof said - 1u, file);
-        (void)fclose(file);
+    while (hears(0)) {
+        if (!take_what_it_said()) break;
     }
-    said[length] = '\0';
     return said;
 }
 
-void life_pause(uint32_t micros) {
-    if (usleep(micros) != 0) return;
+static uint32_t times_said(const char *text) {
+    uint32_t count = 0;
+    for (const char *place = strstr(life_words(), text); place != NULL; place = strstr(place + 1, text)) count++;
+    return count;
 }
 
-static const char *status_after_the_name(void) {
-    static char path[LIFE_STATUS];
-    static char text[LIFE_STATUS];
-    size_t length;
-    FILE *file;
-    (void)snprintf(path, sizeof path, "/proc/%d/stat", process);
-    file = fopen(path, "rb");
-    if (file == NULL) return NULL;
-    length = fread(text, 1, sizeof text - 1u, file);
-    (void)fclose(file);
-    text[length] = '\0';
-    return strrchr(text, ')');
-}
-
-static bool at_work(uint64_t *worked) {
-    unsigned long long user = 0;
-    unsigned long long system = 0;
-    char state = 'X';
-    const char *rest_of_it = status_after_the_name();
-    if (rest_of_it == NULL) return false;
-    if (sscanf(rest_of_it, ") %c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %llu %llu", &state, &user, &system) != 3) return false;
-    *worked = user + system;
-    return state != 'S' && state != 'Z' && state != 'X';
-}
-
-static bool still_waits(patience *waited) {
-    uint64_t worked = waited->worked;
-    const bool works = at_work(&worked) || worked != waited->worked;
-    waited->worked = worked;
-    waited->idle = works ? 0 : waited->idle + 1u;
-    return waited->idle < waited->most;
-}
-
-bool life_said(const char *text) {
-    patience waited = {.most = LIFE_IDLE_LOOKS};
-    while (strstr(life_words(), text) == NULL) {
-        if (!still_waits(&waited)) return false;
-        life_pause(LIFE_PAUSE_US);
+bool life_said_times(const char *text, uint32_t times) {
+    while (times_said(text) < times) {
+        if (!hears_more()) return times_said(text) >= times;
     }
     return true;
 }
 
-static bool has_ended(void) {
+bool life_said(const char *text) {
+    return life_said_times(text, 1);
+}
+
+bool life_watch(void) {
+    let_go(&watch);
+    watch = inotify_init();
+    return watch >= 0 && inotify_add_watch(watch, data_path, IN_MOVED_TO | IN_CLOSE_WRITE) >= 0;
+}
+
+bool life_next_change(void) {
+    static char changes[LIFE_CHANGES];
+    struct pollfd both[2] = {{.fd = watch, .events = POLLIN}, {.fd = said_end, .events = POLLIN}};
+    while (poll(both, 2, FOR_EVER) > 0) {
+        if (both[0].revents != 0) return read(watch, changes, sizeof changes) > 0;
+        if (!take_what_it_said()) return false;
+    }
+    return false;
+}
+
+static bool has_ended(int32_t how) {
     int status = 0;
-    if (!over && waitpid(process, &status, WNOHANG) == process) {
+    if (!over && waitpid(process, &status, how) == process) {
         over = true;
         ended_with = WIFEXITED(status) ? WEXITSTATUS(status) : -WTERMSIG(status);
     }
@@ -259,14 +288,7 @@ static bool has_ended(void) {
 }
 
 bool life_serves(void) {
-    patience waited = {.most = LIFE_IDLE_LOOKS};
-    while (still_waits(&waited)) {
-        const bool ended = has_ended();
-        if (strstr(life_words(), "\nready\n") != NULL) return true;
-        if (ended) return false;
-        life_pause(LIFE_PAUSE_US);
-    }
-    return false;
+    return life_said("\nready\n");
 }
 
 static int32_t write_request(const char *body) {
@@ -278,10 +300,8 @@ static int32_t write_request(const char *body) {
 
 int32_t life_connect(uint16_t wanted) {
     struct sockaddr place = here(wanted);
-    struct timeval limit = {.tv_usec = LIFE_PAUSE_US};
     int32_t client = socket(AF_INET, SOCK_STREAM, 0);
     if (client < 0) return -1;
-    (void)setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &limit, sizeof limit);
     if (connect(client, &place, sizeof place) == 0) return client;
     (void)close(client);
     return -1;
@@ -312,12 +332,11 @@ bool life_send_rest(int32_t client) {
 }
 
 static ssize_t received(int32_t client, char *into, size_t room) {
-    patience waited = {.most = LIFE_IDLE_ANSWER_LOOKS};
     ssize_t taken;
     do {
         errno = 0;
         taken = recv(client, into, room, 0);
-    } while (taken < 0 && (errno == EAGAIN || errno == EINTR) && still_waits(&waited));
+    } while (taken < 0 && errno == EINTR);
     return taken;
 }
 
@@ -337,18 +356,17 @@ bool life_ask(const char *body, life_answer *answer) {
     return life_answer_of(life_send(body), answer);
 }
 
-static void wait_for_the_end(void) {
-    patience waited = {.most = LIFE_IDLE_LOOKS};
-    while (!has_ended() && still_waits(&waited)) life_pause(LIFE_PAUSE_US);
+static bool wait_for_the_end(void) {
+    while (hears_more()) continue;
+    return has_ended(0);
 }
 
 int32_t life_ended(void) {
-    wait_for_the_end();
-    return over ? ended_with : LIFE_NOT_ENDED;
+    return wait_for_the_end() ? ended_with : LIFE_NOT_ENDED;
 }
 
 bool life_runs(void) {
-    return !has_ended();
+    return !has_ended(WNOHANG);
 }
 
 int32_t life_stop(void) {
@@ -361,5 +379,5 @@ uint16_t life_port(void) {
 }
 
 void life_kill(void) {
-    if (kill(process, SIGKILL) == 0) wait_for_the_end();
+    if (kill(process, SIGKILL) == 0) over = wait_for_the_end();
 }

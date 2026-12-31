@@ -50,8 +50,6 @@ calls	tools/lake/parquet/lake.sh	1
 calls	tools/lake/straywork/tests/straylook_test.c	1
 calls	tools/landfit/tests/real_git.sh	3
 calls	tools/mcp-conformance.sh	1
-calls	tools/realgit/run.sh	1
-calls	tools/realgit/tests/real_git.sh	1
 calls	tools/wave5-check.sh	7
 lines	.github/ci/gate-record	735
 lines	apps/factory/image/factory-downloads	198
@@ -85,8 +83,6 @@ lines	tools/farcopy/farcopy	329
 lines	tools/farcopy/tests/test_farcopy.py	281
 lines	tools/findticket/findticket	334
 lines	tools/findticket/tests/test_findticket.py	273
-lines	tools/graphask/graphask-compare	269
-lines	tools/graphask/tests/test_graphask_compare.py	264
 lines	tools/lake/figures/figures.py	142
 lines	tools/lake/figures/tests/test_figures.py	295
 lines	tools/lake/parquet/merge.py	119
@@ -100,16 +96,11 @@ lines	tools/pair/cases.py	31
 lines	tools/pair/pair.py	271
 lines	tools/quietpush/quietpush	254
 lines	tools/quietpush/tests/test_quietpush.py	225
-lines	tools/realgit/limit.py	72
-lines	tools/realgit/tests/test_realgit.py	338
 lines	tools/screenblocks.py	324
 lines	tools/startcopy/startcopy	347
 lines	tools/startcopy/tests/test_startcopy.py	255
 lines	tools/tagtypedefs.py	340
 lines	tools/tests/fixturetree.py	129
-lines	tools/tests/test_debtcheck.py	610
-lines	tools/tests/test_debtlists.py	136
-lines	tools/tests/test_debtpolicy.py	91
 lines	tools/tests/test_evborders.py	1016
 lines	tools/tests/test_evlimits.py	543
 lines	tools/tests/test_evlock.py	588

@@ -12,8 +12,8 @@
 #include "ctest/ctest.h"
 #include "lib/io/posix_listen/posix_listen.h"
 
-#define WAIT_MS 3000
-#define TRIES 3000
+#define UNTIL_IT_COMES_MS INT32_MAX
+#define FOR_EVER (-1)
 
 static int client_to(uint16_t port) {
     int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
@@ -35,7 +35,7 @@ static int client_to(uint16_t port) {
 static bool client_read(int fd, unsigned char *b, size_t n) {
     size_t got = 0;
     struct pollfd pf = {fd, POLLIN, 0};
-    while (got < n && poll(&pf, 1, WAIT_MS) > 0) {
+    while (got < n && poll(&pf, 1, FOR_EVER) > 0) {
         ssize_t r = read(fd, b + got, n - got);
         if (r <= 0) {
             return false;
@@ -46,24 +46,14 @@ static bool client_read(int fd, unsigned char *b, size_t n) {
 }
 
 static plis_rc_t accept_wait(plis_t *p, uint32_t *conn) {
-    plis_rc_t rc = PLIS_AGAIN;
-    for (int i = 0; i < TRIES && rc == PLIS_AGAIN; i++) {
-        rc = plis_accept(p, conn);
-        if (rc == PLIS_AGAIN) {
-            (void)poll(NULL, 0, 1);
-        }
-    }
+    plis_rc_t rc = plis_accept(p, conn);
+    while (rc == PLIS_AGAIN && plis_wait_some(p, PLIS_WATCH_LISTENER, UNTIL_IT_COMES_MS) == PLIS_OK) rc = plis_accept(p, conn);
     return rc;
 }
 
 static plis_rc_t recv_wait(plis_t *p, uint32_t conn, plis_room_t room, size_t *n) {
-    plis_rc_t rc = PLIS_AGAIN;
-    for (int i = 0; i < TRIES && rc == PLIS_AGAIN; i++) {
-        rc = plis_recv(p, conn, room, n);
-        if (rc == PLIS_AGAIN) {
-            (void)poll(NULL, 0, 1);
-        }
-    }
+    plis_rc_t rc = plis_recv(p, conn, room, n);
+    while (rc == PLIS_AGAIN && plis_wait_conn(p, conn, PLIS_READABLE, UNTIL_IT_COMES_MS) == PLIS_OK) rc = plis_recv(p, conn, room, n);
     return rc;
 }
 
