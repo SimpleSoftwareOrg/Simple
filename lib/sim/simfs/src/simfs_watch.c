@@ -12,7 +12,8 @@ static bool should_fail(simfs_watch *watch, simfs_watch_call call) {
     if (watch->probe_only && !call.is_probe) return false;
     if (watch->fail_kind != SIMFS_WATCH_ANY && watch->fail_kind != call.kind) return false;
     watch->seen++;
-    if (watch->fail_at != 0 && watch->seen == watch->fail_at) {
+    if (watch->fail_at == 0 || watch->seen < watch->fail_at) return false;
+    if (watch->seen == watch->fail_at || watch->lasting) {
         watch->hit = true;
         return true;
     }

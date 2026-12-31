@@ -99,6 +99,26 @@ static void t_fail_kind_and_fail_at_match_each_kind(ctest_t *test) {
     CHECK(test, watch.hit && watch.seen == 1);
 }
 
+static void t_lasting_fails_every_later_call_of_its_kind(ctest_t *test) {
+    char buffer[BUF_BYTES];
+    size_t got = 0;
+    CHECK(test, start_first());
+    CHECK_EQ_I64(test, put_file(first_port, "file", "data"), PORTS_KFS_OK);
+    watch = (simfs_watch){.fail_kind = SIMFS_WATCH_READ_AT, .fail_at = 2, .lasting = true};
+    simfs_watch_set(&first_fs, &watch);
+    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), 0, buffer, 2, &got), PORTS_KFS_OK);
+    CHECK(test, !watch.hit);
+    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), 0, buffer, 2, &got), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), 0, buffer, 2, &got), PORTS_KFS_E_IO);
+    CHECK(test, watch.hit && watch.seen == 3);
+    CHECK(test, file_equals(first_port, "file", "data"));
+    watch.lasting = false;
+    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), 0, buffer, 2, &got), PORTS_KFS_OK);
+    watch = (simfs_watch){.fail_kind = SIMFS_WATCH_READ_AT, .lasting = true};
+    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), 0, buffer, 2, &got), PORTS_KFS_OK);
+    CHECK(test, !watch.hit && watch.seen == 1);
+}
+
 static void t_probe_only_filters_read_all_with_null_buffer(ctest_t *test) {
     char buffer[BUF_BYTES];
     size_t got = 0;
@@ -262,6 +282,7 @@ static void t_watch_runs_before_argument_checks_when_alive(ctest_t *test) {
 CTEST_SUITE("simfs_watch",
             {"seen_counts_only_the_six_watched_calls", t_seen_counts_only_the_six_watched_calls},
             {"fail_kind_and_fail_at_match_each_kind", t_fail_kind_and_fail_at_match_each_kind},
+            {"lasting_fails_every_later_call_of_its_kind", t_lasting_fails_every_later_call_of_its_kind},
             {"probe_only_filters_read_all_with_null_buffer", t_probe_only_filters_read_all_with_null_buffer},
             {"name_len_filters_seen_and_fail_removes_only", t_name_len_filters_seen_and_fail_removes_only},
             {"replace_after_and_no_space_semantics", t_replace_after_and_no_space_semantics},
