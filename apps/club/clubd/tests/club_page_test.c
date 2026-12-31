@@ -420,7 +420,7 @@ static const char *const club_press_pieces[] = {
     "if (notes.cannot) return;",
     "request(\"/press\", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag)",
     "const HARMLESS = \"knowhow.read\";",
-    "if (notes.cannot || top()?.at !== h.at) return felt(\"ended\", tag, \"left\");",
+    "if (asking || top()?.at !== h.at) { defer.push({ here: h, tag, done }); return felt(\"ended\", tag, \"left\"); }",
     "const answeredTo = (tag) => `{\"version\":\"1.0\",\"juiAnswered\":{\"press\":\"${tag}\"}}`;",
     "if (tag) { lines.push(answeredTo(tag)); if (askTag === tag) askTag = null; }",
     "const { tap, thing, seen } = context;",

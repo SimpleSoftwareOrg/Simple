@@ -57,6 +57,8 @@ def faults(jobs):
                 found.append(f"{name}: '{words}' is to run '{when}': only a script that chooses itself gets the base by the event")
             if "continue-on-error" in step or "|| true" in step["run"]:
                 found.append(f"{name}: '{words}' could fail unseen")
+            if words == 'tools/nopython/check.sh --base "$BASE"' and step["run"].strip() != words:
+                found.append(f"{name}: '{words}' must be the whole step with no fallback")
     for name in names:
         for at, step in enumerate(jobs[name]["steps"]):
             if "run" in step and (name, at) not in used:
@@ -98,6 +100,7 @@ CASES = {
     "a checks job that calls itself tested": lambda jobs: jobs["checks"]["env"].update({"TESTED": "true"}),
     "a checks job that asks for another event": lambda jobs: step_of(jobs, "checks-tools", "tested.sh").update({"env": dict(ASK["env"], EVENT="push")}),
     "a job without guard.sh": lambda jobs: jobs["checks-debt"]["steps"].pop(1),
+    "a no-python check with a fallback": lambda jobs: step_of(jobs, "checks", "tools/nopython/check.sh").update({"run": 'if true; then tools/nopython/check.sh --base "$BASE"\nelse tools/nopython/check.sh; fi'}),
 }
 for name, change in CASES.items():
     if len(broken(change)) <= len(bad):

@@ -34,4 +34,4 @@ On any code but 0 the output is not complete and must be thrown away. All memory
 
 ## Tests
 
-`usage_windows_test`: rows, order, equal times, a failing output. `tools/lake/usage/command/tests` runs the program itself.
+`usage_windows_test`: rows, order, equal times, a failing output. (`tools/lake/usage/command`: removed on 31 December 2026, last in 63113b7d2.)

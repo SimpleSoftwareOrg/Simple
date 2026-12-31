@@ -56,6 +56,7 @@ static const ev_bind front_serve_binds[] = {{MCPSERVE_ENVELOPE_SLOT_FIRST, MCP_C
 
 static const ev_bind front_press_binds[FRONT_PRESS_BINDS] = {{PRESS_REQUEST_SLOT_FIRST + MCP_CALL_REQUEST_2 - MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_2},
                                                              {PRESS_REQUEST_SLOT_FIRST + MCP_CALL_REQUEST_4 - MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_4},
+                                                             {PRESS_REQUEST_SLOT_FIRST + MCP_CALL_REQUEST_5 - MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_5},
                                                              {PRESS_REQUEST_SLOT_FIRST + MCP_CALL_REQUEST_6 - MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_6},
                                                              {PRESS_REQUEST_SLOT_FIRST + MCP_CALL_REQUEST_7 - MCP_CALL_REQUEST_1, MCP_CALL_REQUEST_7},
                                                              {PRESS_REQUEST_SLOT_FIRST + FRONT_SCREENS_ENVELOPE, MCP_CALL_REQUEST_9}};

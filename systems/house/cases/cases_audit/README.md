@@ -18,7 +18,7 @@ that leaves a window is not lost. This is the one `cases` table that overwrites 
 What left a window is counted: `cases_audit_older_calls` for each window (a shared refused row counts all its calls), and
 `cases_audit_older_of` for the allowed calls of one case (1,024 cases). `get_case_audit` prints the time of the oldest row
 it still holds and these counts, so a busy case that pushes out another one's rows shows in the other one's count.
-The full trail of one case, of any age, comes from the event log offline: `tools/lake/cases/README.md`.
+The full trail of one case, of any age, came from `tools/lake/cases` (removed on 31 December 2026, last in 63113b7d2).
 
 ## Flood protection
 

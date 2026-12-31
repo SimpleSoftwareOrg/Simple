@@ -378,7 +378,7 @@ from `config.wall` at the push. `evhost_open` and every close or failure clear t
 or recovered. The extra entry is counted in the space reserve: `evhost_drain_bytes(config)`, the one function for
 `D`, adds one `step_bytes` for every system that has a marked kind, and `lib/drv/root` calls it.
 
-Measured on the perf drive (`tools/bench/perf`, the real-file drive of `perf.py`, 250 calls, the club with the
+Measured on the perf drive (`tools/bench/perf`, whose `perf.py` was removed on 31 December 2026, last in 63113b7d2, 250 calls, the club with the
 mark against the wave5 tip without it): one call at a time 8.00 to 6.00 syncs a call; four together 2.04 to 2.03 (both
 group sizes). With the close in the inbox instead (before BS2) four together cost 3.01: four requests right after a
 held close did not fit Front's 4 inputs and every batch split 3 + 1. With 16 MiB groups `P` (67,207,512 bytes) passed
@@ -837,13 +837,11 @@ needs product code (a CRC loop that does not compare once per byte), not the kit
 Before = `6c0098d1` (groups cut at `step_bytes`), after = P714; both built in release, run on the same machine pinned
 to core 11 with `taskset`, times the best of five with the case's base subtracted. The machine was shared: the load
 average beside the drive runs was 10 to 100 before and 60 to 144 after, beside the replay runs 22 to 72 and 15 to
-34, so the times are rough; the sync and byte counts do not depend on load. Commands (`<w>` =
-`/data/simple-cache/P714/work-<side>`, `<b>` its binaries, seed `parity_old seed <w>/seed`):
-`python3 -I -B tools/bench/perf/perf.py --work <w> --core 11 --bin <b> --only entries --only bytes --only drive
---only idle --only replay`, with `ACTIONS` cut to the seven changing actions (the `people.list`, `reservations.get`
-and `reservations.list` samples stop with "did not come to rest" in `e2e_app sim` before and after alike, at
-about 26 MB of file), and `perf_bench drive <case> <dir> <1|4>` on four `people.update` or four `reservations.book`
-calls and on a case of two ticks, from the base file of the bench.
+34, so the times are rough; the sync and byte counts do not depend on load. They were run with `tools/bench/perf/perf.py`
+(removed on 31 December 2026, last in 63113b7d2; entries, bytes, drive, idle, replay; `ACTIONS` cut to the seven changing
+actions, since `people.list`, `reservations.get` and `reservations.list` stop with "did not come to rest" in `e2e_app sim`
+before and after alike, at about 26 MB of file), and `perf_bench drive <case> <dir> <1|4>` on four `people.update` or four
+`reservations.book` calls and on a case of two ticks, from the base file of the bench.
 
 | Figure | Before | After |
 |---|---|---|

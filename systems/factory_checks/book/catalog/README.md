@@ -156,7 +156,7 @@ A row, 88 bytes:
 | 82 | `later_2` u16 | 0 to 0 | | |
 | 84 | `later_4` u32 | 0 to 0 | | |
 
-- **Which runs count: those on an edit and those after the landing,** in every field of the row. Runs before good have no figures here; whoever wants them later has `later_4`. **A trial of old code (`checkproof`) never counts, in no field:** else 300 good old versions in one evening would make a new check rare that hardly ever saw an edit. The place of a run stands in the lines of the runs.
+- **Which runs count: those on an edit and those after the landing,** in every field of the row. Runs before good have no figures here; whoever wants them later has `later_4`. **A trial of old code never counts, in no field** (`checkproof` removed on 31 December 2026, last in 63113b7d2): else 300 good old versions in one evening would make a new check rare that hardly ever saw an edit. The place of a run stands in the lines of the runs.
 - **One question runs a check once,** also when a test ran in the release and in the sanitizer build: the times are added, and one red mode makes it red.
 - `catches` + `false_alarms` + `unsteady` + `given_up` is at most `reds`; the rest is still open. "Reds with a known end" (R12, `noisy`) are the first three together.
 - **Neither count is `runs`, and they are not the same.** Each time may be missing in the line of a run: the waiting time of a test comes from who started it, its processor time is often not known. With one count for both, either the average is too small, or no test ever waits "1 second or more" and none becomes rare. Each count is 0 exactly when its time is 0, is at most `runs`, and a time is at least its count.
@@ -185,7 +185,7 @@ A check was left out, and it would have seen the fault.
 | 68 | `later_4` u32 | 0 to 0 | | |
 
 - **`how` 4 is no slip.** When a build has more reds than the answer can name (64 today), nobody knows here whether the check was left out. It brings a drawn check back, and is never counted as missed.
-- **A slip once for each check and tree.** The same slip comes from `checklines` at once and from `tools/lake/checks` later. Both must name the red tree, else it counts twice.
+- **A slip once for each check and tree.** The same slip comes from `checklines` at once and from a lake check later (`tools/lake/checks` removed on 31 December 2026, last in 63113b7d2). Both must name the red tree, else it counts twice.
 - **`how` 1 to 3 after a `how` 4 for the same pair is new,** gets its record and counts as missed: only now is it known that the check had been left out. The other way round, 4 after 1 to 3, says less than the book knows, and is left out. So is a repeat of the same sort.
 - So the book remembers two lists: the last 1,024 pairs that were slips, and the last 1,024 with `how` 4. Two and not one with a mark: a broken header brings hundreds of the second sort at once and must not push a slip out, which would then count twice.
 - One list names a pair once. A program that knows both reasons prints 1.

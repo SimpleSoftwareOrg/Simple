@@ -241,7 +241,7 @@ const face_deed club_deeds_rest[CLUB_DEEDS_REST] = {
     {.action = "sales.set_scheme", .verb = "Replace the prices", .danger = FACE_ASKED_WITH_CARE, .twice = FACE_HARMLESS,
      .finish = FACE_AT_ONCE, .proof_read = "sales.schemes",
      .ask = "To set the prices at the door, ask Claude: \"The quiz nights cost 8 euro for one person.\""},
-    {.action = "sales.set_free", .verb = "Save free entrances", .danger = FACE_ASKED_WITH_CARE, .twice = FACE_HARMLESS,
+    {.action = "sales.set_free", .verb = "Save the free entrances", .danger = FACE_ASKED_WITH_CARE, .twice = FACE_HARMLESS,
      .finish = FACE_AT_ONCE, .proof_read = "sales.attendance",
      .ask = "To enter free entrances for a night, ask Claude: \"Twelve people came in free on 9 January.\""},
     {.action = "cases.set_person", .verb = "Save the person", .danger = FACE_ASKED_WITH_CARE, .twice = FACE_BOOKS_TWICE,

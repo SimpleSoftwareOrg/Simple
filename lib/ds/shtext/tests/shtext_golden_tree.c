@@ -1,3 +1,4 @@
+/* Kept by hand (generator removed on 31 December 2026, last in 63113b7d2). */
 #include "lib/ds/shtext/tests/shtext_golden.h"
 
 const shtext_golden_file shtext_golden_files[] = {

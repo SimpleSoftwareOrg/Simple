@@ -1,3 +1,4 @@
+/* Kept by hand (generator removed on 31 December 2026, last in 63113b7d2). */
 #include "lib/ds/rulesteps/tests/rulesteps_gate.h"
 
 const rulesteps_gate_flag rulesteps_gate_flags[RULESTEPS_GATE_FLAGS] = {

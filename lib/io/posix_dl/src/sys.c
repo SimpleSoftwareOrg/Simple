@@ -75,6 +75,7 @@ void pdl_sys_drop(int32_t copy) {
 }
 
 void pdl_sys_never_again(pdl_span place) {
+    if (place.start >= place.end) return;
     const uintptr_t first = place.start / PAGE * PAGE;
     const uintptr_t pages = (place.end - first + PAGE - 1u) / PAGE;
     void *wanted = NULL;

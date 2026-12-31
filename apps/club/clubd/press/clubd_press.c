@@ -19,6 +19,7 @@ _Static_assert((int)CLUBD_PRESS_POSTING + 1 == (int)FRONT_PRESS_POSTING, "the sw
 _Static_assert((int)CLUBD_PRESS_NOTIFICATIONS + 1 == (int)FRONT_PRESS_NOTIFICATIONS, "the switch and the table name the same families");
 _Static_assert((int)CLUBD_PRESS_MONEY + 1 == (int)FRONT_PRESS_MONEY, "the switch and the table name the same families");
 _Static_assert((int)CLUBD_PRESS_SCREENS + 1 == (int)FRONT_PRESS_SCREENS, "the switch and the table name the same families");
+_Static_assert((int)CLUBD_PRESS_SALES + 1 == (int)FRONT_PRESS_SALES, "the switch and the table name the same families");
 _Static_assert(CLUBD_PRESS_ARGS_BYTES >= PRESS_ASK_ARGS_MAX, "a seat has room for the arguments of a post");
 _Static_assert(offsetof(clubd_press_seat, args) >= sizeof(press_asked), "a seat keeps the event and its arguments");
 
@@ -84,6 +85,7 @@ static bool seat_is_on(const clubd_press_desk *desk, uint16_t family) {
     case FRONT_PRESS_NOTIFICATIONS: return seat_family_on(desk, CLUBD_PRESS_NOTIFICATIONS);
     case FRONT_PRESS_MONEY: return seat_family_on(desk, CLUBD_PRESS_MONEY);
     case FRONT_PRESS_SCREENS: return seat_family_on(desk, CLUBD_PRESS_SCREENS);
+    case FRONT_PRESS_SALES: return seat_family_on(desk, CLUBD_PRESS_SALES);
     default: return false;
     }
 }
