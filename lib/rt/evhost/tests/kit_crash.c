@@ -25,24 +25,24 @@ static const crash_input SECOND_INPUTS[] = {
     {FRONT, ACT_ORDER, 9}, {FRONT, ACT_EFFECT, 10}, {BACK, 0, 11}, {FRONT, ACT_REPLY, 12},
 };
 
-static bool is_fault(evhost_rc rc) {
-    return rc == EVHOST_IO || rc == EVHOST_POISONED || rc == EVHOST_UNSAVED;
+static bool is_fault(evhost_rc result) {
+    return result == EVHOST_IO || result == EVHOST_POISONED || result == EVHOST_UNSAVED;
 }
 
-static void require_open(evhost_rc rc) {
-    rigor_require(rc == EVHOST_OK || is_fault(rc));
+static void require_open(evhost_rc result) {
+    rigor_require(result == EVHOST_OK || is_fault(result));
 }
 
-static void require_push(bool was_open, evhost_rc rc) {
-    rigor_require(was_open ? rc == EVHOST_OK : rc == EVHOST_NOT_OPEN);
+static void require_push(bool was_open, evhost_rc result) {
+    rigor_require(was_open ? result == EVHOST_OK : result == EVHOST_NOT_OPEN);
 }
 
-static void require_drain(bool was_open, evhost_rc rc) {
-    rigor_require(was_open ? (rc == EVHOST_IDLE || is_fault(rc)) : rc == EVHOST_NOT_OPEN);
+static void require_drain(bool was_open, evhost_rc result) {
+    rigor_require(was_open ? (result == EVHOST_IDLE || is_fault(result)) : result == EVHOST_NOT_OPEN);
 }
 
-static void require_run(bool was_open, evhost_rc rc) {
-    rigor_require(was_open ? (rc == EVHOST_OK || is_fault(rc)) : rc == EVHOST_NOT_OPEN);
+static void require_run(bool was_open, evhost_rc result) {
+    rigor_require(was_open ? (result == EVHOST_OK || is_fault(result)) : result == EVHOST_NOT_OPEN);
 }
 
 static void push_all(const crash_input *inputs, uint32_t count) {
