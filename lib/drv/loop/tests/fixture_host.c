@@ -229,14 +229,14 @@ evhost_rc fx_push(uint16_t system, uint32_t act, uint64_t value) {
 uint64_t fx_file(unsigned char *into, uint64_t cap) {
     ports_kfs_t files = simfs_port(&fx_fs);
     size_t got = 0;
-    if (files.ops->read_all(files.ctx, file_name(), into, (size_t)cap, &got) != PORTS_KFS_OK) return 0;
+    if (files.ops->read_all(files.ctx, file_name(), (ports_room_t){into, (size_t)cap}, &got) != PORTS_KFS_OK) return 0;
     return got;
 }
 
 uint64_t fx_file_size(void) {
     ports_kfs_t files = simfs_port(&fx_fs);
     size_t size = 0;
-    ports_kfs_err_t result = files.ops->read_all(files.ctx, file_name(), NULL, 0, &size);
+    ports_kfs_err_t result = files.ops->read_all(files.ctx, file_name(), (ports_room_t){NULL, 0}, &size);
     if (result != PORTS_KFS_OK && result != PORTS_KFS_E_TOO_BIG) return 0;
     return size;
 }

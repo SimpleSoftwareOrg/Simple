@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/rootkeys/rootkeys.h"
 #include "lib/drv/rootkeys/src/rootkeys_internal.h"
 
@@ -40,7 +41,8 @@ static bool root_keys_input(const ev_system *system, uint16_t kind) {
 static bool root_keys_heard(const root_key_page *page, const ev_application *application) {
     const keyserve_events *events = &page->events;
     const ev_system *system;
-    if (page->rules == NULL || page->asks.page == NULL || events->page == NULL || events->valid == NULL) return false;
+    if (page->rules == NULL || page->asks.ops == NULL || page->asks.ops->page == NULL) return false;
+    if (events->ops == NULL || events->ops->page == NULL || events->ops->valid == NULL) return false;
     if (events->system >= application->system_count) return false;
     system = application->systems[events->system];
     return system != NULL && root_keys_input(system, events->changed_kind) && root_keys_input(system, events->page_kind);
@@ -143,14 +145,15 @@ static bool root_keys_seatable(const root_driver_spec *drivers, uint8_t count) {
 }
 
 static void root_keys_table(root_keys *keys, const root_driver_spec *drivers, uint8_t count) {
-    const uint8_t socket_slot = (count - 1u) & UINT8_MAX;
+    uint8_t socket_slot = 0;
+    if (count == 0 || count >= DRVLOOP_DRIVERS || !core_narrow_u8(count - 1u, &socket_slot)) return;
     for (uint8_t index = 0; index < count; index++) {
         keys->table[index] = drivers[index];
         if (drivers[index].slot == socket_slot) keys->table[index].slot = count;
     }
     keys->table[count] = (root_driver_spec){.driver_id = ROOT_DRIVER_KEYS, .slot = socket_slot, .port = root_keys_port,
                                             .wire = root_keys_wire_nothing, .inlet = root_keys_inlet};
-    keys->table_count = (count + 1u) & UINT8_MAX;
+    keys->table_count = core_at_most_u8(count + 1u, DRVLOOP_DRIVERS);
 }
 
 void root_keys_seat(const root_crew *crew, const root_driver_spec *drivers, uint8_t count) {

@@ -21,7 +21,7 @@ static bool number_until(core_str_t *rest, const char *end, uint64_t *number) {
 static bool mark_read(const ports_kfs_t *data, rootplan_mark *mark) {
     size_t length = 0;
     core_str_t rest;
-    if (data->ops->read_all(data->ctx, core_str_from_cstr(MARK_FILE), text, MARK_BYTES, &length) != PORTS_KFS_OK) return false;
+    if (data->ops->read_all(data->ctx, core_str_from_cstr(MARK_FILE), (ports_room_t){text, MARK_BYTES}, &length) != PORTS_KFS_OK) return false;
     rest = (core_str_t){text, length};
     if (!number_until(&rest, " ", &mark->number) || !number_until(&rest, " ", &mark->tries)) return false;
     return number_until(&rest, "\n", &mark->ends) && rest.len == 0;
@@ -29,7 +29,7 @@ static bool mark_read(const ports_kfs_t *data, rootplan_mark *mark) {
 
 static rootplan_loaded answer_read(const ports_kfs_t *data, rootanswer *answer) {
     size_t length = 0;
-    const ports_kfs_err_t result = data->ops->read_all(data->ctx, core_str_from_cstr(ANSWER_FILE), text, sizeof text, &length);
+    const ports_kfs_err_t result = data->ops->read_all(data->ctx, core_str_from_cstr(ANSWER_FILE), (ports_room_t){text, sizeof text}, &length);
     if (result == PORTS_KFS_E_NOT_FOUND) return ROOTPLAN_LOADED;
     if (result != PORTS_KFS_OK && result != PORTS_KFS_E_TOO_BIG) return ROOTPLAN_UNREAD;
     return result == PORTS_KFS_OK && rootanswer_read((core_str_t){text, length}, answer) ? ROOTPLAN_LOADED : ROOTPLAN_DAMAGED;
@@ -47,7 +47,7 @@ rootplan_loaded rootplan_load(rootplan *plan, const ports_kfs_t *data) {
 
 static ports_kfs_err_t write_whole(const ports_kfs_t *data, const char *name, const core_buf_t *line) {
     const core_str_t whole = core_buf_str(line);
-    return data->ops->replace(data->ctx, core_str_from_cstr(name), whole.ptr, whole.len, FILE_MODE);
+    return data->ops->replace(data->ctx, core_str_from_cstr(name), (ports_bytes_t){whole.ptr, whole.len}, FILE_MODE);
 }
 
 bool rootplan_keep(rootplan *plan, const ports_kfs_t *data) {

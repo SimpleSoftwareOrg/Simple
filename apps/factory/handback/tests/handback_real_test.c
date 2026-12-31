@@ -67,7 +67,7 @@ static bool seed_file(void) {
 static uint64_t file_bytes(void) {
     ports_kfs_t files = posix_fs_port(&seed_files);
     size_t bytes = 0;
-    (void)files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), NULL, 0, &bytes);
+    (void)files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), (ports_room_t){NULL, 0}, &bytes);
     return bytes;
 }
 

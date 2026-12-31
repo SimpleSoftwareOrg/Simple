@@ -126,8 +126,11 @@ bool demo_probe_check(void *context, char *problem, uint32_t capacity) {
     return valid;
 }
 
+static const pageserve_asks_ops demo_probe_asks_ops = {
+    .person = nobody, .begin = begin_nothing, .step = no_step, .drop = drop_nothing, .page_name = name_of};
+
 const root_club_page demo_probe_page = {
-    .asks = {.person = nobody, .begin = begin_nothing, .step = no_step, .drop = drop_nothing, .page_name = name_of},
+    .asks = {.ops = &demo_probe_asks_ops},
     .told = told_probe,
     .owned = owned_probe,
     .need_of = no_need,

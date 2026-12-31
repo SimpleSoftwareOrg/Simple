@@ -91,14 +91,14 @@ bool starter_note_keep(starter *self) {
     core_buf_start(&into, self->scratch, STARTER_NOTE_BYTES);
     if (!starter_note_write(&self->note, &into)) return false;
     text = core_buf_str(&into);
-    return files.ops->replace(files.ctx, core_str_from_cstr(note_name), text.ptr, text.len, NOTE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(note_name), (ports_bytes_t){text.ptr, text.len}, NOTE_MODE) == PORTS_KFS_OK;
 }
 
 static bool note_load(starter *self) {
     const ports_kfs_t files = posix_fs_port(&self->folders[0]);
     size_t bytes = 0;
     const ports_kfs_err_t said =
-        files.ops->read_all(files.ctx, core_str_from_cstr(note_name), self->scratch, STARTER_NOTE_BYTES, &bytes);
+        files.ops->read_all(files.ctx, core_str_from_cstr(note_name), (ports_room_t){self->scratch, STARTER_NOTE_BYTES}, &bytes);
     self->note_missing = said == PORTS_KFS_E_NOT_FOUND;
     self->note_whole = false;
     if (said == PORTS_KFS_OK) {

@@ -18,7 +18,7 @@ rawfile_rc rawfile_open_checks(const rawfile_open_args *args) {
 
 static rawfile_rc probe_size(const rawfile_open_args *args, uint64_t *size, bool *found) {
     size_t bytes = 0;
-    ports_kfs_err_t err = args->files.ops->read_all(args->files.ctx, args->name, NULL, 0, &bytes);
+    ports_kfs_err_t err = args->files.ops->read_all(args->files.ctx, args->name, (ports_room_t){NULL, 0}, &bytes);
     *found = err != PORTS_KFS_E_NOT_FOUND;
     if (!*found) return RAWFILE_OK;
     if (err != PORTS_KFS_OK && err != PORTS_KFS_E_TOO_BIG) return rawfile_rc_of(err);
@@ -43,7 +43,7 @@ rawfile_rc rawfile_read_header(rawfile_walk_state *walk, uint32_t *group_max, ui
     size_t got = 0;
     ports_kfs_err_t err;
     if (walk->size < RAWFILE_HEADER_BYTES) return RAWFILE_CORRUPT;
-    err = args->files.ops->read_at(args->files.ctx, args->name, 0, args->buffer, RAWFILE_HEADER_BYTES, &got);
+    err = args->files.ops->read_at(args->files.ctx, args->name, (ports_kfs_window_t){0, args->buffer, RAWFILE_HEADER_BYTES}, &got);
     if (err != PORTS_KFS_OK) return rawfile_rc_of(err);
     if (got != RAWFILE_HEADER_BYTES) return RAWFILE_IO;
     if (!rawfile_header_check(args->buffer, group_max, value)) return RAWFILE_CORRUPT;

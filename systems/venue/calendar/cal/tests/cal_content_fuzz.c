@@ -45,11 +45,13 @@ static const ev_handler *find_handler(uint16_t kind) {
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
+static const ev_out_ops fuzz_out_ops = {.reserve = fuzz_reserve, .commit = fuzz_commit};
+
 static void step_one(uint16_t kind, uint32_t length) {
     const ev_handler *handler = find_handler(kind);
     ev_view_read reads[2];
     ev_view view;
-    ev_out out = {.reserve = fuzz_reserve, .commit = fuzz_commit};
+    ev_out out = {.ops = &fuzz_out_ops};
     ev_head head = {.len = length, .kind = kind, .seq = 1u, .time_us = 1};
     uint32_t tail_bytes;
     if (handler == NULL || length < handler->least) return;

@@ -25,16 +25,16 @@ bool clubd_look_kit_begin(uint32_t seat, const char *address, uint32_t person) {
     memset(one, 0, sizeof *one);
     one->step = PAGESERVE_MORE;
     if (!core_buf_init(&one->lines, one->bytes, sizeof one->bytes - 1u)) return false;
-    asks->turn_to(asks->context, seat);
-    return asks->begin(asks->context, &ask);
+    asks->ops->turn_to(asks->context, seat);
+    return asks->ops->begin(asks->context, &ask);
 }
 
 bool look_kit_step(uint32_t seat) {
     const pageserve_asks *asks = &clubd_blocks_page.asks;
     look_kit_one *one = &look_kit_seats[seat];
     if (one->step != PAGESERVE_MORE || one->steps == LOOK_KIT_STEPS) return false;
-    asks->turn_to(asks->context, seat);
-    one->step = asks->step(asks->context, &one->lines);
+    asks->ops->turn_to(asks->context, seat);
+    one->step = asks->ops->step(asks->context, &one->lines);
     one->steps++;
     return one->step == PAGESERVE_MORE;
 }

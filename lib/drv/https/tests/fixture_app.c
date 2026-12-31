@@ -7,7 +7,7 @@
 #include "lib/sim/testfit/testfit.h"
 
 fx_book fx_books[FX_SUBSYSTEMS];
-fx_answer_seen fx_on_answer;
+const fx_answer_ops *fx_on_answer;
 
 static const ev_entry *const book_entries[] = {&outcall_request_entry, &outcall_answered_entry, &io_blob_stored_entry,
                                               &outcall_request_blobs_entry, &outcall_answered_blobs_entry,
@@ -23,7 +23,7 @@ static void fold_answered(void *state, const ev_head *head, const unsigned char 
     book->answered++;
     book->last.len = head->len <= FX_PAYLOAD_BYTES ? head->len : FX_PAYLOAD_BYTES;
     memcpy(book->last.bytes, payload, book->last.len);
-    if (fx_on_answer != NULL) fx_on_answer(testfit_signed_u8(book - fx_books), payload, head->len);
+    if (fx_on_answer != NULL && fx_on_answer->seen != NULL) fx_on_answer->seen(testfit_signed_u8(book - fx_books), payload, head->len);
 }
 
 static void fold_stored(void *state, const ev_head *head, const unsigned char *payload) {

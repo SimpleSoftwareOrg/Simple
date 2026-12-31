@@ -66,11 +66,13 @@ static void view_reads(ev_view_read reads[READS]) {
     }
 }
 
+static const ev_out_ops sink_out_ops = {.reserve = sink_reserve, .commit = sink_commit, .scratch = sink_scratch};
+
 uint32_t world_send(uint16_t kind, const void *payload, uint32_t length) {
     static _Alignas(8) unsigned char copy[COPY_BYTES];
     ev_view_read reads[READS];
     ev_view view = {.reads = reads, .read_count = READS, .system = WORLD_SYSTEM};
-    ev_out out = {.reserve = sink_reserve, .commit = sink_commit, .scratch = sink_scratch, .host = NULL};
+    ev_out out = {.ops = &sink_out_ops, .host = NULL};
     ev_head head = {.len = length, .kind = kind, .seq = world_now()->next_seq, .time_us = world_time_us()};
     const ev_handler *handler = handler_of(kind);
     reserves = 0;

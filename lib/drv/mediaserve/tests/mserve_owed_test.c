@@ -72,7 +72,7 @@ static void t_a_file_of_a_refused_upload_that_stays_goes_after_a_minute(ctest_t 
     porter_mind = PORTER_REFUSES_RECORD;
     CHECK_EQ_U64(test, uploaded(), MEDIA_STATUS_CONFLICT);
     CHECK(test, owes_the_second(0));
-    CHECK(test, port.idle_ms(port.self) > 0);
+    CHECK(test, port.ops->idle_ms(port.self) > 0);
     CHECK(test, owes_the_second(MINUTE_MS));
     refusing = false;
     CHECK(test, owes_the_second(MINUTE_MS - SOON_MS));
@@ -126,7 +126,7 @@ static void t_a_full_list_keeps_the_place_but_no_part_and_no_room(ctest_t *test)
     CHECK(test, owes_the_second(0));
     CHECK_EQ_U64(test, porter_driver.uploads.rows[0].stage, MBOOK_STAGE_CLEARING);
     CHECK_EQ_U64(test, promised() + mediakit_count().stagings, 0);
-    CHECK(test, port.rests(port.self));
+    CHECK(test, port.ops->rests(port.self));
     porter_driver.owed_count = 0;
     CHECK(test, owes_the_second(MINUTE_MS));
     CHECK(test, holds_nothing(0));
@@ -288,7 +288,7 @@ static void t_many_failing_owed_files_list_once_per_minute(ctest_t *test) {
     porter_driver.owed_armed = true;
     porter_wait(MINUTE_MS);
     porter_turn();
-    while (port.idle_ms(port.self) == 0 && zero_waits < 300) {
+    while (port.ops->idle_ms(port.self) == 0 && zero_waits < 300) {
         zero_waits++;
         porter_turn();
     }
@@ -317,7 +317,7 @@ static void t_a_clock_at_max_does_not_spin(ctest_t *test) {
     now = porter_driver.config.mono.ops->now_ms(porter_driver.config.mono.ctx);
     porter_wait(UINT64_MAX - now);
     CHECK(test, owes_the_second(0));
-    CHECK(test, port.idle_ms(port.self) > 0);
+    CHECK(test, port.ops->idle_ms(port.self) > 0);
 }
 
 static void arm_owed_at_now(void) {

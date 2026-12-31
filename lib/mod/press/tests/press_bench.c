@@ -1,4 +1,5 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/press/src/press_glue.h"
 #include "lib/mod/press/tests/press_bench.h"
 
 #include <stddef.h>
@@ -241,6 +242,8 @@ static void press_direct_commit(ev_out *out) {
     box->commits++;
 }
 
+static const ev_out_ops press_direct_out_ops = {.reserve = press_direct_reserve, .commit = press_direct_commit};
+
 void press_bench_direct_asked(const press_state *state, const press_asked *event, const unsigned char *tail,
                               uint32_t tail_bytes) {
     ev_view_read reads[2] = {
@@ -251,12 +254,12 @@ void press_bench_direct_asked(const press_state *state, const press_asked *event
                          PRESS_BENCH_TICK, PRESS_BENCH_REQUEST_1, PRESS_BENCH_REQUEST_2};
     ev_view view = {.reads = reads, .slots = slots, .tail = tail, .read_count = 2,
                     .tail_bytes = tail_bytes, .slot_count = 6, .system = 1, .base = EV_SCOPE_FIRST_SUBSYSTEM * EV_SCOPE_KINDS};
-    ev_out out = {.reserve = press_direct_reserve, .commit = press_direct_commit, .host = &press_bench_direct};
+    ev_out out = {.ops = &press_direct_out_ops, .host = &press_bench_direct};
     ev_head head = {.len = sizeof *event + tail_bytes, .kind = PRESS_BENCH_ASKED, .seq = 1, .time_us = press_bench_base_time};
     memset(&press_bench_direct, 0, sizeof press_bench_direct);
     memcpy(press_bench_wire_buf, event, sizeof *event);
     if (tail_bytes > 0u && tail != NULL) memcpy(press_bench_wire_buf + sizeof *event, tail, tail_bytes);
-    press_module.handlers[0].handle(&view, &head, press_bench_wire_buf, &out);
+    press_on_asked(&view, &head, event, &out);
 }
 
 const press_direct_out *press_bench_direct_result(void) {

@@ -62,10 +62,12 @@ static void own_drop(void *context, const pageserve_press_handle *handle) {
     seat->drops++;
 }
 
+static const pageserve_presses_ops own_press_ops = {.begin = own_begin, .step = own_step, .drop = own_drop};
+
 static bool own_start(void) {
     memset(&taker, 0, sizeof taker);
     if (!pageserve_kit_start()) return false;
-    pageserve_kit_driver.config.presses = (pageserve_presses){.context = &taker, .begin = own_begin, .step = own_step, .drop = own_drop};
+    pageserve_kit_driver.config.presses = (pageserve_presses){.context = &taker, .ops = &own_press_ops};
     return true;
 }
 

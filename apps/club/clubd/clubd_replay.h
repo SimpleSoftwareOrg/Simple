@@ -17,10 +17,8 @@ typedef struct clubd_line {
     bool lost;
 } clubd_line;
 
-typedef struct clubd_status_sink {
-    void *context;
-    void (*line)(void *context, clubd_line *line);
-} clubd_status_sink;
+typedef struct clubd_status_sink_ops { void (*line)(void *context, clubd_line *line); } clubd_status_sink_ops;
+typedef struct clubd_status_sink { void *context; const clubd_status_sink_ops *ops; } clubd_status_sink;
 
 __attribute__((warn_unused_result)) const evreplay *clubd_replay_run(ports_kfs_t files, evreplay_report *report);
 void clubd_put_word(core_buf_t *text, const char *word);

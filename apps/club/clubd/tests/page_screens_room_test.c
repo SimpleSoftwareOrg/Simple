@@ -30,14 +30,14 @@ static bool room_begin(void) {
                                .person = {.number = ROOM_READER, .standing = PAGESERVE_KNOWN}, .wide = 412, .line = 38,
                                .now_utc = hostsim_wall_ms(&clubd_kit_sim) / 1000};
     memset(room_lines, 0, sizeof room_lines);
-    room_asks()->turn_to(room_asks()->context, ROOM_PLACE);
-    return core_buf_init(&room_out, room_lines, sizeof room_lines - 1u) && room_asks()->begin(room_asks()->context, &ask);
+    room_asks()->ops->turn_to(room_asks()->context, ROOM_PLACE);
+    return core_buf_init(&room_out, room_lines, sizeof room_lines - 1u) && room_asks()->ops->begin(room_asks()->context, &ask);
 }
 
 static pageserve_step room_steps(uint32_t most) {
     pageserve_step step = PAGESERVE_MORE;
-    room_asks()->turn_to(room_asks()->context, ROOM_PLACE);
-    for (uint32_t count = 0; count < most && step == PAGESERVE_MORE; count++) step = room_asks()->step(room_asks()->context, &room_out);
+    room_asks()->ops->turn_to(room_asks()->context, ROOM_PLACE);
+    for (uint32_t count = 0; count < most && step == PAGESERVE_MORE; count++) step = room_asks()->ops->step(room_asks()->context, &room_out);
     return step;
 }
 

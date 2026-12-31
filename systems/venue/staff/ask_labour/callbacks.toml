@@ -1,0 +1,4 @@
+[module."//systems/venue/staff/ask_labour:model"]
+callbacks = [
+    "ev_fold.fold",
+]

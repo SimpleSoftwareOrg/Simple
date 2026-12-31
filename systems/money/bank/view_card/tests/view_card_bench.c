@@ -315,6 +315,8 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return direct_without_scratch ? NULL : scratch;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 void card_direct_run(const bank_answered_card *answered, const card_direct *given, card_book *book) {
     const ev_view_read reads[SHARED_COUNT] = {
         {.state = given->without_bank ? NULL : &bank_live.bank, .bytes = sizeof bank_live.bank},
@@ -322,7 +324,7 @@ void card_direct_run(const bank_answered_card *answered, const card_direct *give
         {.state = given->without_wallet ? NULL : &wallet_live.book, .bytes = sizeof wallet_live.book}};
     ev_view view = {.tail = (const unsigned char *)given->tail, .tail_bytes = given->tail_bytes, .reads = reads,
                     .read_count = SHARED_COUNT};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = book};
     ev_head head = {.len = testfit_u32(sizeof(bank_answered_card) + given->tail_bytes), .kind = BANK_ANSWERED_CARD, .seq = 1,
                     .time_us = given->time_us};
     memset(book, 0, sizeof *book);

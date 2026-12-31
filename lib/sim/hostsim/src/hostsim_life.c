@@ -71,7 +71,9 @@ static void wipe(void *bytes, size_t len) {
 }
 
 static void process_ended(hostsim *sim) {
-    if (sim->config.process_ended != NULL) sim->config.process_ended(sim->config.process_context);
+    if (sim->config.process_ended != NULL && sim->config.process_ended->ended != NULL) {
+        sim->config.process_ended->ended(sim->config.process_context);
+    }
 }
 
 static int32_t finish(hostsim *sim, int32_t code) {
@@ -214,7 +216,7 @@ static bool clock_asked(const drvclock *clock_driver, uint64_t now) {
 static bool driver_idle(const hostsim *sim, uint8_t index) {
     const root_memory *memory = &sim->memory;
     const drv *driver = &memory->loop.drivers[index];
-    return driver->idle_ms(driver->self) != 0 && !driver->busy(driver->self);
+    return driver->ops->idle_ms(driver->self) != 0 && !driver->ops->busy(driver->self);
 }
 
 static bool drivers_idle(const hostsim *sim) {

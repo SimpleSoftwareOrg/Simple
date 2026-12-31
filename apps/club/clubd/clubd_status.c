@@ -58,7 +58,7 @@ static int32_t say_systems(clubd_status_sink sink, const outside_status_status *
 int32_t clubd_status_print(ports_kfs_t files, clubd_status_sink sink, evreplay_report *report) {
     const evreplay *replay;
     const outside_status_status *status;
-    if (sink.line == NULL || report == NULL || files.ops == NULL) return CLUBD_STATUS_FAILED;
+    if (sink.ops == NULL || sink.ops->line == NULL || report == NULL || files.ops == NULL) return CLUBD_STATUS_FAILED;
     replay = clubd_replay_run(files, report);
     if (replay == NULL) {
         return clubd_say_failed(sink, "clubd status: cannot read the event file: replay result ", (uint64_t)report->result);

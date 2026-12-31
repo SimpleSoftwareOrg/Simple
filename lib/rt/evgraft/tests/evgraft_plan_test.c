@@ -38,13 +38,15 @@ static void rec_commit(ev_out *out) {
     rec->count++;
 }
 
+static const ev_out_ops rec_out_ops = {.reserve = rec_reserve, .commit = rec_commit};
+
 static void run_demo_events(const evplan *plan, rec_out *rec, unsigned char fold_state[GRAFT_DESK_STATE_BYTES]) {
     const evplan_instance *desk = evplan_instance_at(plan, GRAFT_KIOSK_INDEX, 0);
     graft_ask_ev ask = {.request = 7, .amount = 42};
     graft_added_ev added = {.request = 7, .total = 52};
     ev_head head = {.len = sizeof ask, .kind = GRAFT_DESK_ASK, .seq = 1, .time_us = 100};
     memset(rec, 0, sizeof *rec);
-    rec->base = (ev_out){.reserve = rec_reserve, .commit = rec_commit, .host = rec};
+    rec->base = (ev_out){.ops = &rec_out_ops, .host = rec};
     desk->module->handlers[0].handle(&desk->view, &head, (const unsigned char *)&ask, &rec->base);
     desk->module->handlers[1].handle(&desk->view, &head, (const unsigned char *)&added, &rec->base);
     memset(fold_state, 0, GRAFT_DESK_STATE_BYTES);

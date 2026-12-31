@@ -188,6 +188,9 @@ __attribute__((warn_unused_result)) bool desk_kit_replay_matches_live(desk_root_
 __attribute__((warn_unused_result)) uint32_t desk_kit_u32_of(size_t value, size_t limit);
 __attribute__((warn_unused_result)) uint16_t desk_kit_u16_of(size_t value);
 __attribute__((warn_unused_result)) uint8_t desk_kit_u8_of(uint32_t value);
+__attribute__((warn_unused_result)) bool desk_kit_open_place(void *context, uint8_t place, core_str_t path, ports_kfs_t *out_files);
+void desk_kit_close_places(void *context);
+__attribute__((warn_unused_result)) bool desk_kit_stopping(void *context);
 extern const qmp_port_ops desk_kit_qmp_ops;
 __attribute__((warn_unused_result)) https_outcome desk_kit_https_exchange(void *context, const https_exchange *call, https_reply *reply);
 

@@ -113,7 +113,8 @@ static bool hwfolder_next(core_str_t prefix) {
     char last[PORTS_KFS_NAME_MAX];
     memcpy(last, after.ptr, after.len);
     after.ptr = last;
-    hwfolder_require(hwfolder_inner->list(&hwfolder_files, after.len == 0u ? prefix : after, &hwfolder_entry, 1, &count, &more) == PORTS_KFS_OK);
+    ports_kfs_page_t page = {&hwfolder_entry, 1, &count, &more};
+    hwfolder_require(hwfolder_inner->list(&hwfolder_files, after.len == 0u ? prefix : after, page) == PORTS_KFS_OK);
     return count == 1u && core_str_starts_with(core_str_from_cstr(hwfolder_entry.name), prefix);
 }
 

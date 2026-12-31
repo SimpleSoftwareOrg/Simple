@@ -21,7 +21,7 @@ is the fallback).
 | Call | Does |
 |---|---|
 | `drvclock_init(driver, config)` | copies the bindings, sets the inlet over the driver's 16-byte buffer; false (driver zeroed, every call answers as uninitialised) for a NULL driver or config, a NULL host, a clock port without `now_ms`, more than `DRVCLOCK_BINDINGS` (32) bindings, a NULL table with a count, a system at or past `EV_MAX_SYSTEMS`, a tick kind below `EV_SCOPE_KINDS` (a runtime kind), a wake kind equal to the tick kind or of another scope (another subsystem), two bindings with one (system, tick kind) or one (system, wake kind) |
-| `drvclock_driver(driver)` | the `drv` `{self, take, idle_ms, turn, busy, inlet}`; `inlet` is the driver's own, for slot 0 (P722) |
+| `drvclock_driver(driver)` | the `drv` `{self, ops, inlet}` with `ops = {take, idle_ms, turn, busy}`; `inlet` is the driver's own, for slot 0 (P722) |
 | `drvclock_due(driver, b)` | `due[b]`, 0 for none, an unknown binding or an uninitialised driver |
 | `drvclock_last(driver, b)` | `last[b]`, the `at_s` of its last pushed tick in this process, 0 before the first |
 | `drvclock_holding(driver, b)` | true while a tick of `b` is held (added for 5.2's cover, "pushed or held and not yet stepped") |

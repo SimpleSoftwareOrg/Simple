@@ -7,7 +7,7 @@
 #include "lib/sim/testfit/testfit.h"
 
 typedef struct kit_walk {
-    kit_visit_fn visit;
+    const kit_visit_ops *ops;
     void *context;
 } kit_walk;
 
@@ -23,11 +23,11 @@ static bool step(void *context, const rawfile_record *record) {
                        .bytes = record->size,
                        .payload_bytes = record->head.len, .payload = record->payload};
     if (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED) seen.kind = 0;
-    return walk->visit(walk->context, &seen);
+    return walk->ops->visit(walk->context, &seen);
 }
 
-bool demo_root_kit_records(kit_visit_fn visit, void *context) {
-    kit_walk walk = {.visit = visit, .context = context};
+bool demo_root_kit_records(const kit_visit_ops *ops, void *context) {
+    kit_walk walk = {.ops = ops, .context = context};
     return hostsim_records(&kit_sim, step, &walk) == RAWFILE_OK;
 }
 
@@ -38,9 +38,11 @@ static bool count_kind(void *context, const kit_record *record) {
     return true;
 }
 
+static const kit_visit_ops count_kind_ops = {count_kind};
+
 uint32_t kit_kinds_in_file(uint16_t system, uint16_t kind) {
     kit_count count = {.system = system, .kind = kind, .count = 0};
-    if (!demo_root_kit_records(count_kind, &count)) return UINT32_MAX;
+    if (!demo_root_kit_records(&count_kind_ops, &count)) return UINT32_MAX;
     return count.count;
 }
 

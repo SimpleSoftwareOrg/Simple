@@ -73,7 +73,7 @@ static void t_answers_wait_for_a_full_inbox_and_keep_their_order(ctest_t *test) 
     for (uint64_t stream = 1; stream <= ALL; stream++) CHECK(test, desk_write(stream));
     CHECK_EQ_U64(test, desk_queued(), DESK_INBOX);
     CHECK_EQ_U64(test, desk_driver.pending_count, EXPORTS_ANSWERS);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 0);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 0);
     CHECK(test, desk_write(ALL + 1));
     CHECK_EQ_U64(test, desk_made, ALL);
     for (uint32_t round = 0; round < ALL; round++) {
@@ -83,27 +83,27 @@ static void t_answers_wait_for_a_full_inbox_and_keep_their_order(ctest_t *test) 
     CHECK(test, desk_run());
     CHECK_EQ_U64(test, desk.written, ALL);
     CHECK_EQ_U64(test, desk.last.stream, ALL);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
 }
 
 static void t_low_space_lets_the_driver_sleep(ctest_t *test) {
     drv port = exports_driver(&desk_driver);
     begin(test);
     for (uint64_t stream = 1; stream <= DESK_INBOX + 2; stream++) CHECK(test, desk_write(stream));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 0);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 0);
     desk_turn(true);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
-    CHECK(test, !port.busy(port.self));
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
+    CHECK(test, !port.ops->busy(port.self));
     desk_turn(false);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 0);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 0);
 }
 
 static void expect_refused(ctest_t *test, const exports_config *config) {
     drv port = exports_driver(&desk_driver);
     evhost_delivery delivery = {.system = 0};
     CHECK(test, !exports_init(&desk_driver, config));
-    CHECK(test, port.take(port.self, &delivery));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    CHECK(test, port.ops->take(port.self, &delivery));
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
 }
 
 static void t_a_wrong_configuration_does_not_start(ctest_t *test) {
@@ -114,7 +114,7 @@ static void t_a_wrong_configuration_does_not_start(ctest_t *test) {
     config.host = NULL;
     expect_refused(test, &config);
     config = desk_config();
-    config.source.make = NULL;
+    config.source.ops = NULL;
     expect_refused(test, &config);
     config = desk_config();
     config.mono.ops = NULL;

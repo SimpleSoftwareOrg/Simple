@@ -36,13 +36,15 @@ static const ev_handler *direct_handler(uint16_t kind) {
     return NULL;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit};
+
 void ledger_direct_handle(const bench_record *request, int64_t time_us, direct_sink *sink) {
     const ev_handler *handler = direct_handler(request->kind);
     uint32_t fixed = handler == NULL ? 0u : handler->least;
     ev_view_read reads[1] = {{.state = &direct_state.ledger, .bytes = sizeof direct_state.ledger}};
     ev_view view = {.reads = reads, .read_count = 1, .system = BENCH_SYSTEM, .tail = request->bytes + fixed,
                     .tail_bytes = request->length - fixed};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = sink};
+    ev_out out = {.ops = &direct_out_ops, .host = sink};
     ev_head head = {.len = request->length, .kind = request->kind, .seq = direct_seq++, .time_us = time_us};
     memset(sink, 0, sizeof *sink);
     if (handler == NULL || request->length < fixed) return;

@@ -16,9 +16,13 @@ enum { DRVLOOP_SLOW_MS = 50, DRVLOOP_SLOW_EVERY_MS = 60000 };
 
 typedef enum { DRVLOOP_OK = 0, DRVLOOP_ARG, DRVLOOP_HOST, DRVLOOP_DRIVER, DRVLOOP_LOW_SPACE } drvloop_rc;
 
+typedef struct drvloop_wait_ops {
+    void (*wait)(void *context, drv_watch *watches, uint32_t count, uint32_t timeout_ms);
+} drvloop_wait_ops;
+
 typedef struct drvloop_wait_port {
     void *context;
-    void (*wait)(void *context, drv_watch *watches, uint32_t count, uint32_t timeout_ms);
+    const drvloop_wait_ops *ops;
 } drvloop_wait_port;
 
 typedef struct drvloop_slow_port {

@@ -21,13 +21,13 @@ static bool settings_more(const char *more) {
     core_buf_put_str(&line, core_str_from_cstr(j1_sim.credentials));
     core_buf_put_str(&line, core_str_from_cstr(more));
     if (core_buf_overflow(&line)) return false;
-    return secrets.ops->replace(secrets.ctx, core_str_from_cstr("credentials"), text, core_buf_len(&line), 0600) == PORTS_KFS_OK;
+    return secrets.ops->replace(secrets.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){text, core_buf_len(&line)}, 0600) == PORTS_KFS_OK;
 }
 
 
 static bool events_kept(events_copy *copy) {
     ports_kfs_t data = hostsim_files(&j1_sim, HOSTSIM_PLACE_DATA);
-    return data.ops->read_all(data.ctx, core_str_from_cstr("events.raw"), copy->bytes, sizeof copy->bytes, &copy->len) == PORTS_KFS_OK;
+    return data.ops->read_all(data.ctx, core_str_from_cstr("events.raw"), (ports_room_t){copy->bytes, sizeof copy->bytes}, &copy->len) == PORTS_KFS_OK;
 }
 
 

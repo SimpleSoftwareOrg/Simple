@@ -64,7 +64,8 @@ static bool loopcli_is_asked(const loopcli *cli, const ports_kfs_t *files, core_
     const json_value_t *root = NULL;
     core_str_t asked;
     size_t length = 0;
-    if (files->ops->read_all(files->ctx, core_str_from_cstr("request.json"), work->line, sizeof work->line, &length) != PORTS_KFS_OK) return false;
+    if (files->ops->read_all(files->ctx, core_str_from_cstr("request.json"),
+            (ports_room_t){work->line, sizeof work->line}, &length) != PORTS_KFS_OK) return false;
     if (json_parse(&work->arena[LOOPWORK_SMALL], (core_str_t){work->line, length}, NULL, (json_output_t){&root, NULL}) != JSON_OK) return false;
     if (json_obj_get(root, core_str_from_cstr("taken_back")) != NULL) *trouble = "the question was taken back, no answer is needed";
     return json_get_str(json_obj_get(root, core_str_from_cstr("digest")), &asked) && asked.len > 0 && core_str_eq(asked, digest);
@@ -112,7 +113,7 @@ static bool loopcli_write_verdict(const loopcli *cli, const ports_kfs_t *files, 
     text = core_buf_str(&into);
     loopcli_name_file(said, &name);
     if (!json_w_done(&writer) || core_buf_overflow(&name)) return false;
-    return files->ops->replace(files->ctx, core_buf_str(&name), text.ptr, text.len, LOOPCLI_VERDICT_MODE) == PORTS_KFS_OK;
+    return files->ops->replace(files->ctx, core_buf_str(&name), (ports_bytes_t){text.ptr, text.len}, LOOPCLI_VERDICT_MODE) == PORTS_KFS_OK;
 }
 
 static bool loopcli_say(const char **trouble, const char *words) {

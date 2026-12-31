@@ -16,7 +16,7 @@ static void tell(accountsim *sim, uint32_t session, accountsim_word word, uint64
                                   .account = row->place.account,
                                   .machine = row->place.machine,
                                   .word = word};
-    sim->hooks.told(sim->hooks.context, &news);
+    sim->hooks.ops->told(sim->hooks.context, &news);
 }
 
 static void stand(accountsim *sim, uint32_t session, accountsim_word word, uint64_t back_ms) {

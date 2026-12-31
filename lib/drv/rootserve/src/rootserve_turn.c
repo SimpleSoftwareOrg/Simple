@@ -30,8 +30,11 @@ static uint32_t custom_stop_cause(const root_memory *memory) {
     uint8_t count = 0;
     const root_driver_spec *drivers = root_active_drivers(memory, &count);
     for (uint8_t index = 0; index < count; index++) {
-        const drv_inlet *inlet = drivers[index].inlet != NULL ? drivers[index].inlet(memory) : NULL;
-        uint32_t code = inlet != NULL ? failed_push(inlet) : EVHOST_OK;
+        const root_driver_spec *spec = &drivers[index];
+        const drv_inlet *inlet = NULL;
+        uint32_t code;
+        if (spec->inlet != NULL) inlet = spec->inlet(memory);
+        code = inlet != NULL ? failed_push(inlet) : EVHOST_OK;
         if (code != EVHOST_OK) return code;
     }
     return failed_push(&memory->issuer_inlet);

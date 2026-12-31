@@ -34,7 +34,8 @@ static bool loopwork_read_all(loopwork *work, const loopbook_ticket *ticket, con
     core_buf_put_str(&into, looptext_cut_bytes(core_str_from_cstr(ticket->digest), LOOPPICK_NAMED));
     core_buf_put_char(&into, '.');
     if (work->verdicts.count == LOOPPICK_VERDICTS) return true;
-    if (files->ops->list(files->ctx, core_buf_str(&into), work->said, LOOPPICK_VERDICTS - work->verdicts.count, &count, &more) != PORTS_KFS_OK) {
+    if (files->ops->list(files->ctx, core_buf_str(&into),
+            (ports_kfs_page_t){work->said, LOOPPICK_VERDICTS - work->verdicts.count, &count, &more}) != PORTS_KFS_OK) {
         return loopwork_fail(work, "cannot list the answers of the readers", (core_str_t){NULL, 0});
     }
     for (uint32_t index = 0; index < count && looptext_begins(core_str_from_cstr(work->said[index].name), core_buf_cstr(&into)); index++) {

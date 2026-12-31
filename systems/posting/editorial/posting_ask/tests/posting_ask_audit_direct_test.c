@@ -57,9 +57,14 @@ static void posting_ask_audit_mock_reset(bool real_scratch) {
     posting_ask_audit_mock_real_scratch = real_scratch;
 }
 
+static const ev_out_ops posting_ask_audit_mock_out_ops = {
+    .reserve = posting_ask_audit_mock_reserve,
+    .commit = posting_ask_audit_mock_commit,
+    .scratch = posting_ask_audit_mock_scratch,
+};
+
 static ev_out posting_ask_audit_mock_out(void) {
-    return (ev_out){.reserve = posting_ask_audit_mock_reserve, .commit = posting_ask_audit_mock_commit,
-                    .scratch = posting_ask_audit_mock_scratch, .host = NULL};
+    return (ev_out){.ops = &posting_ask_audit_mock_out_ops, .host = NULL};
 }
 
 static bool posting_ask_audit_mock_get(uint16_t kind, const unsigned char **out_payload, uint32_t *out_len) {

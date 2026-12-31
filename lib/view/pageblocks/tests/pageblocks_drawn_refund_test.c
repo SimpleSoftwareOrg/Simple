@@ -232,11 +232,13 @@ static void pbref_prepare(uint32_t second_emoji) {
     pbref_prepare_rules();
 }
 
+static const pageblocks_asks_ops pbref_asks_ops = {.now = pbref_now, .plan = pbref_plan, .read = pbref_read};
+
 static bool pbref_run(uint32_t second_emoji) {
     core_buf_t lines;
     pbref_prepare(second_emoji);
     pageblocks_ask ask = {.asking = &pbref_one.asking, .address = core_str_from_cstr("/"), .now_utc = PBREF_NOW, .wide = 900};
-    pageblocks_asks asks = {.context = &pbref_one, .rules = &pbref_one.rules, .now = pbref_now, .plan = pbref_plan, .read = pbref_read};
+    pageblocks_asks asks = {.context = &pbref_one, .ops = &pbref_asks_ops, .rules = &pbref_one.rules};
     memset(pbref_lines, 0, sizeof pbref_lines);
     if (!core_buf_init(&lines, pbref_lines, sizeof pbref_lines)) return false;
     if (!pageblocks_open(&pbref_look, pbref_arena, sizeof pbref_arena)) return false;
@@ -289,7 +291,7 @@ static void pbref_test_unreadable_returns_places(ctest_t *test) {
     pbref_prepare_rules();
     core_buf_t lines;
     pageblocks_ask ask = {.asking = &pbref_one.asking, .address = core_str_from_cstr("/"), .now_utc = PBREF_NOW, .wide = 900};
-    pageblocks_asks asks = {.context = &pbref_one, .rules = &pbref_one.rules, .now = pbref_now, .plan = pbref_plan, .read = pbref_read};
+    pageblocks_asks asks = {.context = &pbref_one, .ops = &pbref_asks_ops, .rules = &pbref_one.rules};
     memset(pbref_lines, 0, sizeof pbref_lines);
     CHECK(test, core_buf_init(&lines, pbref_lines, sizeof pbref_lines));
     CHECK(test, pageblocks_open(&pbref_look, pbref_arena, sizeof pbref_arena));
@@ -353,7 +355,7 @@ static bool pbref_run_compose(core_str_t input, bool use_drawn, bool *lost) {
     pbref_one.rules.letters = &pbref_compose_face;
     pbref_one.rules.drawn = use_drawn ? drawnsigns_of(core_str_from_cstr("8ae52da769e7")) : NULL;
     pageblocks_ask ask = {.asking = &pbref_one.asking, .address = core_str_from_cstr("/"), .now_utc = PBREF_NOW, .wide = 900};
-    pageblocks_asks asks = {.context = &pbref_one, .rules = &pbref_one.rules, .now = pbref_now, .plan = pbref_plan, .read = pbref_read};
+    pageblocks_asks asks = {.context = &pbref_one, .ops = &pbref_asks_ops, .rules = &pbref_one.rules};
     memset(pbref_lines, 0, sizeof pbref_lines);
     if (!core_buf_init(&lines, pbref_lines, sizeof pbref_lines)) return false;
     if (!pageblocks_open(&pbref_look, pbref_arena, sizeof pbref_arena)) return false;
@@ -416,7 +418,7 @@ static void pbref_test_no_letters_no_compose(ctest_t *test) {
     pbref_one.rules.letters = NULL;
     pbref_one.rules.drawn = NULL;
     pageblocks_ask ask = {.asking = &pbref_one.asking, .address = core_str_from_cstr("/"), .now_utc = PBREF_NOW, .wide = 900};
-    pageblocks_asks asks = {.context = &pbref_one, .rules = &pbref_one.rules, .now = pbref_now, .plan = pbref_plan, .read = pbref_read};
+    pageblocks_asks asks = {.context = &pbref_one, .ops = &pbref_asks_ops, .rules = &pbref_one.rules};
     memset(pbref_lines, 0, sizeof pbref_lines);
     CHECK(test, core_buf_init(&lines, pbref_lines, sizeof pbref_lines));
     CHECK(test, pageblocks_open(&pbref_look, pbref_arena, sizeof pbref_arena));

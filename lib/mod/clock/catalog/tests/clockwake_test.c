@@ -36,11 +36,11 @@ static void sink_commit(ev_out *out) {
     into->count++;
 }
 
+static const ev_out_ops sink_out_ops = {.reserve = sink_reserve, .commit = sink_commit};
+
 static void sink_open(sink *into) {
     memset(into, 0, sizeof *into);
-    into->out.reserve = sink_reserve;
-    into->out.commit = sink_commit;
-    into->out.host = into;
+    into->out = (ev_out){.ops = &sink_out_ops, .host = into};
 }
 
 static clockwake_need need_of(uint32_t seconds, bool data_time) {

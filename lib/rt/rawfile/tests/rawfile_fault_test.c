@@ -25,7 +25,7 @@ static bool mark_reads(const char *want) {
     ports_kfs_t port = fixture_port();
     char text[32];
     size_t size = 0;
-    if (port.ops->read_all(port.ctx, mark_name(), text, sizeof text, &size) != PORTS_KFS_OK) return false;
+    if (port.ops->read_all(port.ctx, mark_name(), (ports_room_t){text, sizeof text}, &size) != PORTS_KFS_OK) return false;
     return size == strlen(want) && memcmp(text, want, size) == 0;
 }
 
@@ -117,7 +117,7 @@ static void t_failed_truncate_poisons_guard_and_disk(ctest_t *test) {
 
 static bool make_mark(void) {
     ports_kfs_t port = fixture_port();
-    return port.ops->replace(port.ctx, mark_name(), "7\n", 2, 0600) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, mark_name(), (ports_bytes_t){"7\n", 2}, 0600) == PORTS_KFS_OK;
 }
 
 static void t_writable_open_of_a_marked_file_is_poisoned(ctest_t *test) {

@@ -40,7 +40,7 @@ static ports_kfs_err_t kit_truncate(void *context, core_str_t name, uint64_t siz
 static ports_kfs_err_t kit_remove(void *context, core_str_t name) {
     ports_kfs_err_t result = kit_inner->remove(context, name);
     size_t size = 0;
-    bool gone = result == PORTS_KFS_E_IO && kit_inner->read_all(context, name, NULL, 0, &size) == PORTS_KFS_E_NOT_FOUND;
+    bool gone = result == PORTS_KFS_E_IO && kit_inner->read_all(context, name, (ports_room_t){NULL, 0}, &size) == PORTS_KFS_E_NOT_FOUND;
     kit_removed += result == PORTS_KFS_OK || gone ? 1u : 0u;
     return result;
 }
@@ -112,7 +112,8 @@ bool measurekit_has(const char *name) {
 uint32_t measurekit_names(void) {
     uint32_t count = 0;
     bool more = false;
-    require(kit_inner->list(&kit_files, (core_str_t){NULL, 0}, kit_list, KIT_FILES, &count, &more) == PORTS_KFS_OK && !more);
+    ports_kfs_page_t page = {kit_list, KIT_FILES, &count, &more};
+    require(kit_inner->list(&kit_files, (core_str_t){NULL, 0}, page) == PORTS_KFS_OK && !more);
     return count;
 }
 

@@ -245,9 +245,11 @@ static bool clubd_page_names(clubd_page_desk *desk, core_str_t names, core_str_t
     return clubd_page_after(names, after);
 }
 
+static const pagelook_asks_ops clubd_page_asks_ops = {.read = clubd_page_asked};
+
 bool clubd_page_begin(void *context, const pageserve_ask *ask) {
     clubd_page_desk *desk = context;
-    const pagelook_asks asks = {.context = desk, .read = clubd_page_asked};
+    const pagelook_asks asks = {.context = desk, .ops = &clubd_page_asks_ops};
     core_str_t path = ask->address;
     core_str_t names = {0};
     core_str_t after = {0};

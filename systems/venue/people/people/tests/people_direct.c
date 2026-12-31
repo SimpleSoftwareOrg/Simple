@@ -23,13 +23,15 @@ static const ev_handler *direct_find(uint16_t kind) {
     return NULL;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit};
+
 void people_direct_run(const direct_call *call, direct_sink *sink) {
     static const people_owners nobody;
     ev_view_read reads[3] = {{.state = call->seed, .bytes = sizeof(people_seed)},
                              {.state = call->people, .bytes = sizeof(venue_people_people)},
                              {.state = call->owners == NULL ? &nobody : call->owners, .bytes = sizeof(people_owners)}};
     ev_view view = {.reads = reads, .read_count = 3, .tail = call->tail, .tail_bytes = call->tail_bytes};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = sink};
+    ev_out out = {.ops = &direct_out_ops, .host = sink};
     ev_head head = {.len = call->payload_bytes, .kind = call->kind, .seq = 1, .time_us = 1};
     const ev_handler *handler = direct_find(call->kind);
     memset(sink, 0, sizeof *sink);

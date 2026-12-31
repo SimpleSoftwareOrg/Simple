@@ -82,12 +82,14 @@ static bool sign_judge(void *context, const evrehearse_step *step) {
     return false;
 }
 
+static const evrehearse_judge_ops sign_judge_ops = {.judge = sign_judge};
+
 static evrehearse_rc rehearse_with(sign_text text, uint32_t kinds) {
     evrehearse_config config;
     rehearse_sign_set(text);
     config = rehearse_kit_config(&rehearse_sign_app);
     memset(&seen, 0, sizeof seen);
-    config.judge = sign_judge;
+    config.judge = &sign_judge_ops;
     config.kinds = rehearse_sign_kinds;
     config.kind_count = kinds;
     return rehearse_kit_run(&config);

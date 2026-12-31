@@ -30,8 +30,7 @@ enum {
 typedef struct evstep_work evstep_work;
 
 typedef struct evstep_blob_call {
-    evstep_blob_fn blobs;
-    void *context;
+    const evstep_engine *engine;
     const unsigned char *payload;
     uint32_t len;
     uint32_t windows;

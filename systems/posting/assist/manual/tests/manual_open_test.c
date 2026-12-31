@@ -41,12 +41,14 @@ static void *manual_cap_scratch(ev_out *evout, uint32_t *bytes) {
     return &test_outcome;
 }
 
+static const ev_out_ops manual_cap_out_ops = {.reserve = manual_cap_reserve, .commit = manual_cap_commit, .scratch = manual_cap_scratch};
+
 static void manual_cap_tick(void) {
     clock_tick tick = {.at_s = 10u};
     ev_head head = {.kind = ASSIST_CLOCK_TICK, .len = sizeof tick, .seq = 1u};
     ev_view_read reads[2] = {{&manual_pc_state, sizeof manual_pc_state, 0}, {&test_state, sizeof test_state, 0}};
     ev_view view = {.reads = reads, .read_count = 2};
-    ev_out evout = {manual_cap_reserve, manual_cap_commit, manual_cap_scratch, NULL};
+    ev_out evout = {.ops = &manual_cap_out_ops, .host = NULL};
     manual_module.handlers[1].handle(&view, &head, (const unsigned char *)&tick, &evout);
     manual_module.selectors[0].folds[5].fold(&test_state, &head, (const unsigned char *)&tick);
 }

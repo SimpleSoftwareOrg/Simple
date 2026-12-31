@@ -191,13 +191,13 @@ bool listkit_write_log(void) {
 bool listkit_read(listkit_file *file) {
     ports_kfs_t files = simfs_port(&kit_files);
     memset(file, 0, sizeof *file);
-    return files.ops->read_all(files.ctx, fleet_host.file_name, file->bytes, sizeof file->bytes, &file->length) == PORTS_KFS_OK;
+    return files.ops->read_all(files.ctx, fleet_host.file_name, (ports_room_t){file->bytes, sizeof file->bytes}, &file->length) == PORTS_KFS_OK;
 }
 
 bool listkit_put(const listkit_file *file) {
     ports_kfs_t files = simfs_port(&kit_files);
     if (!listkit_empty()) return false;
-    return files.ops->replace(files.ctx, fleet_host.file_name, file->bytes, file->length, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, fleet_host.file_name, (ports_bytes_t){file->bytes, file->length}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 static bool see_record(void *context, const rawfile_record *record) {

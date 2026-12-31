@@ -367,11 +367,15 @@ static void desk_setup_audit_fuzz_direct_flags(uint8_t mode) {
     desk_setup_audit_fuzz_direct_scratch_bytes = mode == 5u ? 1u : 65536u;
 }
 
+static const ev_out_ops desk_setup_audit_fuzz_direct_out_ops = {
+    .reserve = desk_setup_audit_fuzz_direct_reserve,
+    .commit = desk_setup_audit_fuzz_direct_commit,
+    .scratch = desk_setup_audit_fuzz_direct_scratch,
+};
+
 static void desk_setup_audit_fuzz_direct_invoke(const call_request *req, const unsigned char *tail,
                                                 uint32_t tail_bytes, uint8_t mode) {
-    ev_out out = {.reserve = desk_setup_audit_fuzz_direct_reserve,
-                  .commit = desk_setup_audit_fuzz_direct_commit,
-                  .scratch = desk_setup_audit_fuzz_direct_scratch, .host = NULL};
+    ev_out out = {.ops = &desk_setup_audit_fuzz_direct_out_ops, .host = NULL};
     ev_head head = {.kind = ASSIST_CALL_ASKED, .len = 32u, .time_us = 100};
     ev_view view = desk_setup_audit_fuzz_direct_view(tail, tail_bytes);
     memcpy(desk_setup_audit_fuzz_request_bytes, req, sizeof *req);

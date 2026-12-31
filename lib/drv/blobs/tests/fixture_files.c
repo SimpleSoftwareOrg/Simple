@@ -146,13 +146,13 @@ static core_str_t text_of(const char *name) {
 bool fx_file_exists(const char *name) {
     ports_kfs_t files = simfs_port(&fx_blob_fs);
     size_t size = 0;
-    ports_kfs_err_t probe = files.ops->read_all(files.ctx, text_of(name), NULL, 0, &size);
+    ports_kfs_err_t probe = files.ops->read_all(files.ctx, text_of(name), (ports_room_t){NULL, 0}, &size);
     return probe == PORTS_KFS_OK || probe == PORTS_KFS_E_TOO_BIG;
 }
 
 bool fx_write_file(const char *name, const unsigned char *bytes, uint32_t len) {
     ports_kfs_t files = simfs_port(&fx_blob_fs);
-    return files.ops->replace(files.ctx, text_of(name), bytes, len, BLOBS_FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, text_of(name), (ports_bytes_t){bytes, len}, BLOBS_FILE_MODE) == PORTS_KFS_OK;
 }
 
 bool fx_file_is(const unsigned char *hash, const unsigned char *bytes, uint32_t len) {
@@ -160,7 +160,7 @@ bool fx_file_is(const unsigned char *hash, const unsigned char *bytes, uint32_t 
     char name[NAME_BYTES + 1];
     size_t got = 0;
     fx_name_of(hash, name);
-    if (files.ops->read_all(files.ctx, text_of(name), read_back, sizeof read_back, &got) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, text_of(name), (ports_room_t){read_back, sizeof read_back}, &got) != PORTS_KFS_OK) return false;
     return got == len && memcmp(read_back, bytes, len) == 0;
 }
 
@@ -170,7 +170,7 @@ static bool final_sound(const ports_kfs_dirent_t *entry) {
     char name[NAME_BYTES + 1];
     size_t got = 0;
     core_str_t key = {.ptr = entry->name, .len = entry->name_len};
-    if (files.ops->read_all(files.ctx, key, read_back, sizeof read_back, &got) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, key, (ports_room_t){read_back, sizeof read_back}, &got) != PORTS_KFS_OK) return false;
     fx_hash(read_back, testfit_u32(got), hash);
     fx_name_of(hash, name);
     return memcmp(name, entry->name, NAME_BYTES) == 0;
@@ -197,7 +197,7 @@ fx_census fx_count_files(void) {
     bool more = true;
     while (more) {
         uint32_t count = 0;
-        if (files.ops->list(files.ctx, text_of(after), page, CENSUS_PAGE, &count, &more) != PORTS_KFS_OK) {
+        if (files.ops->list(files.ctx, text_of(after), (ports_kfs_page_t){page, CENSUS_PAGE, &count, &more}) != PORTS_KFS_OK) {
             census.unsound++;
             return census;
         }

@@ -21,7 +21,7 @@ rawfile_rc rawfile_begin(rawfile_walk_state *walk) {
     size_t got = 0;
     ports_kfs_err_t err;
     if (!rawfile_place_given(place)) return RAWFILE_OK;
-    err = args->files.ops->read_at(args->files.ctx, args->name, place->offset, args->buffer, RAWFILE_COMMIT_BYTES, &got);
+    err = args->files.ops->read_at(args->files.ctx, args->name, (ports_kfs_window_t){place->offset, args->buffer, RAWFILE_COMMIT_BYTES}, &got);
     if (err != PORTS_KFS_OK) return rawfile_rc_of(err);
     if (got != RAWFILE_COMMIT_BYTES || !place_fits(walk, place)) return RAWFILE_PLACE;
     walk->start = place->offset + RAWFILE_COMMIT_BYTES;

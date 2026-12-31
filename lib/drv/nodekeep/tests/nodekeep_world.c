@@ -20,10 +20,10 @@ static world_life *life_of(world *place, uint64_t seq) {
 static bool write_name(world *place, const char *name, size_t bytes) {
     const ports_kfs_t disk = simfs_port(&place->machine.disk);
     const core_str_t file = core_str_from_cstr(name);
-    if (disk.ops->replace(disk.ctx, file, place->bytes, bytes, FILE_MODE) == PORTS_KFS_OK) return true;
+    if (disk.ops->replace(disk.ctx, file, (ports_bytes_t){place->bytes, bytes}, FILE_MODE) == PORTS_KFS_OK) return true;
     if (!place->keeps_disk) return false;
     place->node_killed = true;
-    return simfs_revive(&place->machine.disk) && disk.ops->replace(disk.ctx, file, place->bytes, bytes, FILE_MODE) == PORTS_KFS_OK;
+    return simfs_revive(&place->machine.disk) && disk.ops->replace(disk.ctx, file, (ports_bytes_t){place->bytes, bytes}, FILE_MODE) == PORTS_KFS_OK;
 }
 
 static bool write_kind(world *place, uint64_t seq, attemptfile_kind kind, size_t bytes) {
@@ -126,20 +126,20 @@ static bool start_over(world *place, uint64_t seq) {
     return world_appear(place, seq);
 }
 
-static bool port_start(void *context, const attemptfile_spec *spec) {
+bool world_box_start(void *context, const attemptfile_spec *spec) {
     world *place = context;
     place->starts++;
     return !place->refuses_start && start_over(place, spec->key.seq);
 }
 
-static void port_stop(void *context, const attemptfile_key *key) {
+void world_box_stop(void *context, const attemptfile_key *key) {
     world *place = context;
     place->stops++;
     place->held_stop = key->seq;
     if (!place->holds_stops) world_let_stop(place);
 }
 
-static nodekeep_box port_state(void *context, const attemptfile_key *key) {
+nodekeep_box world_box_state(void *context, const attemptfile_key *key) {
     world *place = context;
     boxsim_state state;
     if (key->cluster != WORLD_CLUSTER || key->epoch != WORLD_EPOCH) return NODEKEEP_BOX_ALIVE;
@@ -152,7 +152,7 @@ static nodekeep_box port_state(void *context, const attemptfile_key *key) {
     return state == BOXSIM_STARTING ? NODEKEEP_BOX_STARTING : NODEKEEP_BOX_ALIVE;
 }
 
-static uint32_t port_list(void *context, attemptfile_key *keys, uint32_t capacity) {
+uint32_t world_box_list(void *context, attemptfile_key *keys, uint32_t capacity) {
     const world *place = context;
     uint64_t names[BOXSIM_BOXES];
     uint32_t count = boxsim_list(&place->boxes, names, capacity < BOXSIM_BOXES ? capacity : BOXSIM_BOXES);
@@ -164,7 +164,7 @@ static uint32_t port_list(void *context, attemptfile_key *keys, uint32_t capacit
     return place->counts_too_many ? 2u * capacity : count;
 }
 
-static bool port_forget(void *context, const attemptfile_key *key) {
+bool world_box_forget(void *context, const attemptfile_key *key) {
     world *place = context;
     if (place->refuses_forget || boxsim_state_of(&place->boxes, key->seq) != BOXSIM_GONE) return false;
     life_of(place, key->seq)->forgotten++;
@@ -173,16 +173,21 @@ static bool port_forget(void *context, const attemptfile_key *key) {
     return true;
 }
 
+static const nodekeep_boxes_ops world_boxes_ops = {
+    world_box_start, world_box_stop, world_box_state, world_box_list, world_box_forget};
+
 nodekeep_boxes world_port(world *place) {
-    return (nodekeep_boxes){place, port_start, port_stop, port_state, port_list, port_forget};
+    return (nodekeep_boxes){place, &world_boxes_ops};
 }
+
+static const boxsim_hooks_ops world_box_ops = {.started = begins, .ended = ends};
 
 bool world_open(world *place) {
     simrng_t random;
     memset(place, 0, sizeof *place);
     place->run_ms = 1000;
     simrng_seed(&random, SEED);
-    return boxsim_init(&place->boxes, &machinesim_profiles[0], &(boxsim_hooks){place, begins, ends}, 0) &&
+    return boxsim_init(&place->boxes, &machinesim_profiles[0], &(boxsim_hooks){place, &world_box_ops}, 0) &&
            machinesim_init(&place->machine, &(machinesim_setup){.profile = &machinesim_profiles[0],
                                                                 .random = &random,
                                                                 .storage = place->storage,

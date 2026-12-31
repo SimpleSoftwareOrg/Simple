@@ -42,6 +42,11 @@ typedef struct world {
 } world;
 
 __attribute__((warn_unused_result)) bool world_open(world *place);
+__attribute__((warn_unused_result)) bool world_box_start(void *context, const attemptfile_spec *spec);
+void world_box_stop(void *context, const attemptfile_key *key);
+__attribute__((warn_unused_result)) nodekeep_box world_box_state(void *context, const attemptfile_key *key);
+__attribute__((warn_unused_result)) uint32_t world_box_list(void *context, attemptfile_key *keys, uint32_t capacity);
+__attribute__((warn_unused_result)) bool world_box_forget(void *context, const attemptfile_key *key);
 __attribute__((warn_unused_result)) nodekeep_boxes world_port(world *place);
 __attribute__((warn_unused_result)) bool world_reboot(world *place);
 __attribute__((warn_unused_result)) bool world_revive(world *place);

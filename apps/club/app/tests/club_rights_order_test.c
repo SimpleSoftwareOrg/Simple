@@ -36,7 +36,7 @@ static bool club_rights_write_creds(const char *owners) {
                            "ACCESS_MODE=enforce\nCLUB_OWNERS=%s\n",
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr, (int)reader.len, reader.ptr, owners);
     if (written <= 0 || (size_t)written >= sizeof club_rights_text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), club_rights_text, (size_t)written, 0600) ==
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){club_rights_text, (size_t)written}, 0600) ==
            PORTS_KFS_OK;
 }
 

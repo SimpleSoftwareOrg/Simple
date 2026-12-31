@@ -58,7 +58,8 @@ static tailcopy_rc tailcopy_book_bad_row(const tailcopy *copy, size_t got, uint6
     size_t extra = 0;
     if (got % TAILCOPY_BOOK_ROW != 0u) return TAILCOPY_DAMAGED;
     if (got < TAILCOPY_WORK_BYTES) return tailcopy_book_trunc(copy, row_pos);
-    if (copy->config.book.ops->read_at(copy->config.book.ctx, tailcopy_book_name(), base_off + got, &probe, 1u, &extra) != PORTS_KFS_OK) return TAILCOPY_DISK;
+    if (copy->config.book.ops->read_at(copy->config.book.ctx, tailcopy_book_name(),
+            (ports_kfs_window_t){base_off + got, &probe, 1u}, &extra) != PORTS_KFS_OK) return TAILCOPY_DISK;
     return extra == 0u ? tailcopy_book_trunc(copy, row_pos) : TAILCOPY_DAMAGED;
 }
 
@@ -83,7 +84,7 @@ tailcopy_rc tailcopy_book_load(tailcopy *copy, uint64_t now_ms) {
     size_t got = TAILCOPY_WORK_BYTES;
     if (book.ops == NULL) return TAILCOPY_OK;
     while (got == TAILCOPY_WORK_BYTES) {
-        ports_kfs_err_t err = book.ops->read_at(book.ctx, tailcopy_book_name(), offset, copy->work, TAILCOPY_WORK_BYTES, &got);
+        ports_kfs_err_t err = book.ops->read_at(book.ctx, tailcopy_book_name(), (ports_kfs_window_t){offset, copy->work, TAILCOPY_WORK_BYTES}, &got);
         tailcopy_rc res;
         if (err == PORTS_KFS_E_NOT_FOUND) return TAILCOPY_OK;
         if (err != PORTS_KFS_OK) return TAILCOPY_DISK;
@@ -100,7 +101,7 @@ static tailcopy_rc tailcopy_book_compact(tailcopy *copy) {
     ports_kfs_t book = copy->config.book;
     size_t bytes = (size_t)copy->drop_end * TAILCOPY_BOOK_ROW;
     for (uint32_t idx = 0; idx < copy->drop_end; idx++) copy->drops[idx].check = tailcopy_row_sum(&copy->drops[idx]);
-    if (book.ops->replace(book.ctx, tailcopy_book_name(), copy->drops, bytes, BOOK_MODE) != PORTS_KFS_OK) return TAILCOPY_DISK;
+    if (book.ops->replace(book.ctx, tailcopy_book_name(), (ports_bytes_t){copy->drops, bytes}, BOOK_MODE) != PORTS_KFS_OK) return TAILCOPY_DISK;
     copy->records = copy->drop_end;
     return TAILCOPY_OK;
 }

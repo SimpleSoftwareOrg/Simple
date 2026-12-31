@@ -111,8 +111,8 @@ static void watch(uint32_t seconds) {
     while (now_ms() < end) {
         drv_turn turn = {.wait_ms = 0, .accept = true};
         uint32_t idle;
-        port.turn(port.self, &turn);
-        idle = port.idle_ms(port.self);
+        port.ops->turn(port.self, &turn);
+        idle = port.ops->idle_ms(port.self);
         if (idle > 0) (void)poll(NULL, 0, idle < LONGEST_WAIT_MS ? (int)idle : LONGEST_WAIT_MS);
     }
 }

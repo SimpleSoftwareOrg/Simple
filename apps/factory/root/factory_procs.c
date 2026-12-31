@@ -84,14 +84,14 @@ static bool factory_key_make(char *key, ports_kfs_t data, ports_random_t source)
     if (source.ops == NULL || source.ops->fill(source.ctx, bytes, sizeof bytes) != PORTS_RANDOM_OK) return false;
     for (size_t index = 0; index < sizeof bytes; index++) key[index] = FACTORY_KEY_LETTERS[bytes[index] % FACTORY_KEY_ALPHABET];
     key[FACTORY_KEY_BYTES] = 0;
-    return data.ops->replace(data.ctx, name, key, FACTORY_KEY_BYTES, FACTORY_KEY_MODE) == PORTS_KFS_OK;
+    return data.ops->replace(data.ctx, name, (ports_bytes_t){key, FACTORY_KEY_BYTES}, FACTORY_KEY_MODE) == PORTS_KFS_OK;
 }
 
 bool factory_procs_key(char *key, ports_kfs_t data, ports_random_t source) {
     size_t got = 0;
     ports_kfs_err_t said;
     if (key == NULL || data.ops == NULL) return false;
-    said = data.ops->read_all(data.ctx, core_str_from_cstr(FACTORY_KEY_FILE), key, FACTORY_KEY_BYTES + 1u, &got);
+    said = data.ops->read_all(data.ctx, core_str_from_cstr(FACTORY_KEY_FILE), (ports_room_t){key, FACTORY_KEY_BYTES + 1u}, &got);
     if (said == PORTS_KFS_E_NOT_FOUND) return factory_key_make(key, data, source);
     if (said != PORTS_KFS_OK || !factory_key_sound(key, got)) return false;
     key[FACTORY_KEY_BYTES] = 0;
@@ -103,6 +103,13 @@ void factory_procs_use(const factory_procs_ports *ports) {
     if (ports != NULL) factory_procs.ports = *ports;
 }
 
+static const procd_dirs_ops factory_procs_dirs_table = {
+    .open_dir = factory_dirs_open,
+    .close_dir = factory_dirs_close,
+};
+
+static const procd_scan_ops factory_procs_scan_table = {pproc_scan_libc};
+
 static void factory_procs_ports_of(void) {
     factory_procs.dirs = (factory_dirs){.sys = &posix_fs_sys_libc, .root = factory_procs.work_root,
                                         .key = factory_procs.agent.key, .toolchains = factory_procs.agent.toolchains,
@@ -111,8 +118,8 @@ static void factory_procs_ports_of(void) {
                                         .model = {.sys = &factory_model_sys_libc}};
     if (factory_procs.ported) return;
     factory_procs.ports = (factory_procs_ports){
-        .sys = &pproc_sys_libc, .sys_ctx = NULL, .scan = pproc_scan_libc,
-        .dirs = {.open_dir = factory_dirs_open, .close_dir = factory_dirs_close, .ctx = &factory_procs.dirs},
+        .sys = &pproc_sys_libc, .sys_ctx = NULL, .scan = &factory_procs_scan_table,
+        .dirs_ops = &factory_procs_dirs_table, .dirs_ctx = &factory_procs.dirs,
         .program_sys = &factory_program_sys_libc, .program_ctx = NULL};
 }
 
@@ -128,7 +135,9 @@ static procd_kinds factory_procs_kinds(void) {
 static procd_config factory_procs_config(const root_crew *crew) {
     procd_config config = {
         .host = &crew->memory->host, .mono = crew->world->mono, .sys = factory_procs.ports.sys,
-        .sys_ctx = factory_procs.ports.sys_ctx, .dirs = factory_procs.ports.dirs, .programs = factory_procs.programs.rows,
+        .sys_ctx = factory_procs.ports.sys_ctx,
+        .dirs = {.ops = factory_procs.ports.dirs_ops, .ctx = factory_procs.ports.dirs_ctx},
+        .programs = factory_procs.programs.rows,
         .work_root = factory_procs.work_root, .kinds = factory_procs_kinds(), .program_count = factory_procs.programs.row_count,
         .kill_grace_ms = PROCD_KILL_GRACE_MS, .drain_grace_ms = PROCD_DRAIN_GRACE_MS, .poll_ms = PROCD_POLL_MS,
         .watches = false, .store = &crew->memory->stores, .run_limit = FACTORY_RUN_LIMIT, .flush_ms = PROCD_FLUSH_MS,
@@ -305,10 +314,10 @@ static bool factory_procs_rows(const root_crew *crew) {
 }
 
 static bool factory_procs_hooks(void) {
-    procd_dirs dirs = factory_procs.ports.dirs;
-    int64_t descriptor = dirs.open_dir(dirs.ctx, FACTORY_HOOKS_HANDLE, sizeof FACTORY_HOOKS_HANDLE - 1u);
+    void *ctx = factory_procs.ports.dirs_ctx;
+    int64_t descriptor = factory_procs.ports.dirs_ops->open_dir(ctx, FACTORY_HOOKS_HANDLE, sizeof FACTORY_HOOKS_HANDLE - 1u);
     if (descriptor < 0) return false;
-    dirs.close_dir(dirs.ctx, descriptor);
+    factory_procs.ports.dirs_ops->close_dir(ctx, descriptor);
     return true;
 }
 

@@ -56,9 +56,11 @@ static bool never_busy(const void *self) {
     return false;
 }
 
+static const drv_ops drvclock_ops = {.take = drvclock_take, .idle_ms = drvclock_idle_ms,
+                                     .turn = drvclock_turn, .busy = never_busy};
+
 drv drvclock_driver(drvclock *clock_driver) {
-    drv port = {.self = clock_driver, .take = drvclock_take, .idle_ms = drvclock_idle_ms, .turn = drvclock_turn,
-                .busy = never_busy, .inlet = NULL};
+    drv port = {.self = clock_driver, .ops = &drvclock_ops, .inlet = NULL};
     if (clock_driver != NULL) port.inlet = &clock_driver->inlet;
     return port;
 }

@@ -61,7 +61,7 @@ static core_str_t S(const char *c) {
 }
 
 static kerr_t put(const char *nm, const char *d) {
-    return g_k.ops->replace(g_k.ctx, S(nm), d, strlen(d), 0644);
+    return g_k.ops->replace(g_k.ctx, S(nm), (ports_bytes_t){d, strlen(d)}, 0644);
 }
 
 static kerr_t app(const char *nm, const char *d) {
@@ -73,7 +73,7 @@ static kerr_t del(const char *nm) {
 }
 
 static kerr_t get(const char *nm, char *buf, size_t cap, size_t *n) {
-    return g_k.ops->read_all(g_k.ctx, S(nm), buf, cap, n);
+    return g_k.ops->read_all(g_k.ctx, S(nm), (ports_room_t){buf, cap}, n);
 }
 
 static uint64_t freeb(void) {
@@ -108,7 +108,7 @@ static void snap(char *out, size_t cap) {
     bool more = true;
     size_t o = 0;
     out[0] = 0;
-    while (more && guard++ < 100 && g_k.ops->list(g_k.ctx, after, e, 3, &n, &more) == E_OK) {
+    while (more && guard++ < 100 && g_k.ops->list(g_k.ctx, after, (ports_kfs_page_t){e, 3, &n, &more}) == E_OK) {
         for (i = 0; i < n; i++) {
             size_t m = 0;
             if (get(e[i].name, c, sizeof c - 1, &m) != E_OK || m != e[i].size) {
@@ -210,10 +210,10 @@ static void check_zero_ops(ctest_t *t, ports_kfs_t k, size_t *n, uint32_t *cnt) 
     uint64_t fb = 5;
     core_str_t nm = {"a", 1};
     core_str_t none = {NULL, 0};
-    CHECK_EQ_I64(t, k.ops->read_all(k.ctx, nm, buf, sizeof buf, n), E_ARG);
-    CHECK_EQ_I64(t, k.ops->replace(k.ctx, nm, "x", 1, 0644), E_ARG);
+    CHECK_EQ_I64(t, k.ops->read_all(k.ctx, nm, (ports_room_t){buf, sizeof buf}, n), E_ARG);
+    CHECK_EQ_I64(t, k.ops->replace(k.ctx, nm, (ports_bytes_t){"x", 1}, 0644), E_ARG);
     CHECK_EQ_I64(t, k.ops->append_sync(k.ctx, nm, "x", 1), E_ARG);
-    CHECK_EQ_I64(t, k.ops->list(k.ctx, none, g_e, 2, cnt, &more), E_ARG);
+    CHECK_EQ_I64(t, k.ops->list(k.ctx, none, (ports_kfs_page_t){g_e, 2, cnt, &more}), E_ARG);
     CHECK_EQ_I64(t, k.ops->remove(k.ctx, nm), E_ARG);
     CHECK_EQ_I64(t, k.ops->free_bytes(k.ctx, &fb), E_ARG);
     CHECK_EQ_U64(t, fb, 5);
@@ -248,7 +248,7 @@ static void t_null_ctx(ctest_t *t) {
     uint64_t fb = 0;
     core_str_t nm = {"a", 1};
     CHECK(t, rig(NF, CAP));
-    CHECK_EQ_I64(t, k.ops->read_all(NULL, nm, buf, sizeof buf, &n), E_ARG);
+    CHECK_EQ_I64(t, k.ops->read_all(NULL, nm, (ports_room_t){buf, sizeof buf}, &n), E_ARG);
     CHECK_EQ_I64(t, k.ops->free_bytes(NULL, &fb), E_ARG);
     CHECK_EQ_I64(t, k.ops->remove(NULL, nm), E_ARG);
 }

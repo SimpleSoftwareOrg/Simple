@@ -46,10 +46,14 @@ typedef struct boxsim_end {
     uint64_t memory_bytes;
 } boxsim_end;
 
-typedef struct boxsim_hooks {
-    void *ctx;
+typedef struct boxsim_hooks_ops {
     bool (*started)(void *ctx, uint64_t name);
     void (*ended)(void *ctx, uint64_t name, const boxsim_end *end);
+} boxsim_hooks_ops;
+
+typedef struct boxsim_hooks {
+    void *ctx;
+    const boxsim_hooks_ops *ops;
 } boxsim_hooks;
 
 typedef struct boxsim_box {

@@ -47,13 +47,15 @@ bool root_exports_init(const root_crew *crew) {
     return exports_init(&memory->media.maker, &config);
 }
 
+static const mserve_keys_ops root_media_keys_ops = {.keys = root_keys_of};
+
 bool root_media_init(const root_crew *crew) {
     root_memory *memory = crew->memory;
     const edge_access_config *edge = &memory->access.edge;
     const root_shelf shelf = {.suffix = MEDIA_SUFFIX, .problem = NO_FILES, .store = &memory->media.stored,
                               .cap_bytes = MEDIA_CAP_BYTES, .place = ROOT_PLACE_MEDIA};
     mserve_config config = {.host = &memory->host, .listener = crew->world->media_listener, .mono = crew->world->mono,
-                            .wall = crew->world->wall, .keys = root_keys_of, .keys_context = memory,
+                            .wall = crew->world->wall, .keys_ops = &root_media_keys_ops, .keys_context = memory,
                             .kinds = memory->wiring.media, .media = &memory->media.stored,
                             .exports = &memory->media.kept_exports, .page = memory->media.page,
                             .script = memory->media.script, .fate = memory->media.fate,

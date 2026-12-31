@@ -110,7 +110,7 @@ static ports_stream_err_t configure(tls_obj_t *o, core_str_t host)
     if (defaults != 0 || mbedtls_ssl_setup(&o->ssl, &o->conf) != 0 || mbedtls_ssl_set_hostname(&o->ssl, name) != 0) {
         return PORTS_STREAM_E_NET;
     }
-    mbedtls_ssl_set_bio(&o->ssl, o, tls_bio_send, tls_bio_recv, NULL);
+    tls_bio_bind(o);
     return PORTS_STREAM_OK;
 }
 

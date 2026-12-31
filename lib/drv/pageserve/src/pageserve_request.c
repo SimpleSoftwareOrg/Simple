@@ -55,7 +55,7 @@ __attribute__((noinline)) static uint16_t pageserve_look_status(pageserve *drive
         slot->target.trouble_count = 0;
         return slot->target.ahead ? PAGESERVE_TOO_MANY : 0;
     }
-    slot->person = asks->person(asks->context, (core_str_t){.ptr = slot->email, .len = slot->email_len});
+    slot->person = asks->ops->person(asks->context, (core_str_t){.ptr = slot->email, .len = slot->email_len});
     if (mark && slot->person.standing != PAGESERVE_KNOWN) return PAGESERVE_FORBIDDEN;
     kind = slot->target.ahead ? PAGESERVE_KIND_AHEAD : PAGESERVE_KIND_LOOK;
     if (mark) kind = PAGESERVE_KIND_RECEIPT;

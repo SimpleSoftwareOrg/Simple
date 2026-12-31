@@ -269,7 +269,7 @@ static void run_once(void) {
 static void read_image(const char *name, fuzz_image *image) {
     ports_kfs_t files = simfs_port(&kit_fs);
     size_t size = 0;
-    ports_kfs_err_t result = files.ops->read_all(files.ctx, core_str_from_cstr(name), image->bytes, IMAGE_BYTES, &size);
+    ports_kfs_err_t result = files.ops->read_all(files.ctx, core_str_from_cstr(name), (ports_room_t){image->bytes, IMAGE_BYTES}, &size);
     require(result == PORTS_KFS_OK || result == PORTS_KFS_E_NOT_FOUND);
     image->size = result == PORTS_KFS_OK ? size : 0;
 }

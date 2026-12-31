@@ -45,7 +45,7 @@ bool pagelook_begin(pagelook *look, const pagelook_page *page, const pagelook_as
     if (look == NULL) return false;
     pagelook_drop(look);
     if (look->bytes == NULL || page == NULL || ask == NULL || asks == NULL) return false;
-    if (asks->read == NULL || !look_page_whole(page) || !look_ask_whole(ask)) return false;
+    if (asks->ops == NULL || asks->ops->read == NULL || !look_page_whole(page) || !look_ask_whole(ask)) return false;
     look->page = *page;
     look->ask = *ask;
     look->told.base_offset_s = ask->base_offset_s;

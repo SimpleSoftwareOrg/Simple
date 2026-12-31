@@ -200,7 +200,7 @@ static void t_open_refuses_a_poisoned_guard_and_a_poison_mark(ctest_t *test) {
     CHECK_EQ_I64(test, report.file, RAWFILE_POISONED);
     kit_guard.poisoned = false;
     files = simfs_port(&kit_fs);
-    CHECK_EQ_I64(test, files.ops->replace(files.ctx, (core_str_t){mark, sizeof mark - 1u}, "64\n", 3, 0600),
+    CHECK_EQ_I64(test, files.ops->replace(files.ctx, (core_str_t){mark, sizeof mark - 1u}, (ports_bytes_t){"64\n", 3}, 0600),
                  PORTS_KFS_OK);
     expect_open(test, &config, EVHOST_POISONED);
     CHECK(test, !kit_guard.poisoned);

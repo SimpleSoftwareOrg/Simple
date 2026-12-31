@@ -120,13 +120,15 @@ static pagelook_state kit_read(void *context, const pagelook_ask *ask, const pag
     return read->state;
 }
 
+static const pagelook_asks_ops kit_asks_ops = {.read = kit_read};
+
 look_kit *pagelook_look_kit_begin(void) {
     kit_all = (look_kit){0};
     kit_all.page = (pagelook_page){.document = core_str_from_cstr((const char *)first_json), .screen = core_str_from_cstr("first"),
                                    .owners = core_str_from_cstr("Linden"), .rules = &kit_rules, .words = look_kit_words, .word_count = KIT_READS};
     kit_all.ask = (pagelook_ask){.route = core_str_from_cstr("/"), .title = core_str_from_cstr("Friday 26 December"), .number = 7,
                                  .read_at = core_str_from_cstr("23:40"), .person = core_str_from_cstr("Ash")};
-    kit_all.asks = (pagelook_asks){.context = &kit_all, .read = kit_read};
+    kit_all.asks = (pagelook_asks){.context = &kit_all, .ops = &kit_asks_ops};
     kit_all.reads[KIT_NEXT] = (look_kit_read){.title = "Winter Session", .hidden = look_kit_mark, .count = 1, .state = PAGELOOK_READ};
     kit_all.reads[KIT_NIGHTS] = (look_kit_read){.title = "Lantern Night", .hidden = look_kit_mark, .count = 3, .helpers = 1, .state = PAGELOOK_READ};
     return &kit_all;

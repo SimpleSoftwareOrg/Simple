@@ -13,7 +13,7 @@ bool root_page_room_fits(void *room, size_t given, size_t bytes, size_t align) {
 
 static bool alone_fits(const root_club_page *page) {
     if (page->room_bytes == 0) return true;
-    if (page->presses.begin != NULL && page->presses.context != page->asks.context) return false;
+    if (page->presses.ops != NULL && page->presses.ops->begin != NULL && page->presses.context != page->asks.context) return false;
     return root_page_room_fits(page->asks.context, page->room_given, page->room_bytes, page->room_align);
 }
 

@@ -50,7 +50,7 @@ static uint32_t loopwork_hang_count(const char *file, const char *words) {
     const ports_kfs_t home = simfs_port(&loopwork_hang_stage.home.files);
     uint32_t count = 0;
     size_t length = 0;
-    if (home.ops->read_all(home.ctx, core_str_from_cstr(file), text, sizeof text - 1u, &length) != PORTS_KFS_OK) return 0;
+    if (home.ops->read_all(home.ctx, core_str_from_cstr(file), (ports_room_t){text, sizeof text - 1u}, &length) != PORTS_KFS_OK) return 0;
     text[length] = '\0';
     for (const char *place = strstr(text, words); place != NULL; place = strstr(place + 1, words)) count++;
     return count;

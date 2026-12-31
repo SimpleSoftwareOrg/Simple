@@ -11,6 +11,8 @@ callbacks = [
 
 [module."//lib/drv/blobs:blobs_kit"]
 callbacks = [
+    "drv_ops.take",
+    "drv_ops.turn",
     "ports_kfs_ops_t.free_bytes",
     "ports_kfs_ops_t.list",
     "ports_kfs_ops_t.read_all",

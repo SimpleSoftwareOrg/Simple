@@ -93,7 +93,8 @@ static void fold(uint16_t kind, const void *payload, uint32_t bytes, int64_t tim
     const ev_selector *selector = &recipes_drained_module.selectors[0];
     ev_head head = head_at(kind, bytes, time_s);
     for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) selector->folds[index].fold(&staged_drained, &head, payload);
+        const ev_fold *row = &selector->folds[index];
+        if (row->kind == kind) row->fold(&staged_drained, &head, payload);
     }
 }
 
@@ -142,13 +143,15 @@ static void *scratch_of(ev_out *out, uint32_t *bytes) {
     return scratch;
 }
 
+static const ev_out_ops reserve_out_ops = {.reserve = reserve, .commit = commit, .scratch = scratch_of};
+
 const drained_bench_run *drained_bench_handle(uint16_t handler, int64_t time_s) {
     static const unsigned char zero[NIGHT_SOLD_ROOM];
     ev_view_read reads[3] = {{.state = &staged_drained, .bytes = sizeof staged_drained},
                              {.state = &staged_recipes, .bytes = sizeof staged_recipes},
                              {.state = &staged_sold, .bytes = sizeof staged_sold}};
     ev_view view = {.reads = reads, .read_count = 3};
-    ev_out out = {.reserve = reserve, .commit = commit, .scratch = scratch_of, .host = &run};
+    ev_out out = {.ops = &reserve_out_ops, .host = &run};
     const ev_handler *row = &recipes_drained_module.handlers[handler];
     ev_head head = head_at(row->kind, row->least, time_s);
     memset(&run, 0, sizeof run);

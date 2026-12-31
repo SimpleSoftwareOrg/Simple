@@ -37,7 +37,7 @@ enum {
 typedef struct dw_sys_scan_t {
     disk_watch_sys_ctx_t *sys;
     uint64_t root_dev;
-    disk_watch_entry_cb callback;
+    const disk_watch_entry_ops_t *ops;
     void *cb_ctx;
     bool broken;
 } dw_sys_scan_t;
@@ -190,7 +190,7 @@ static bool dw_sys_handle_dirent(dw_sys_scan_t *scan, int32_t dir_fd, const char
         return true;
     }
     disk_watch_entry_t entry = {name, strlen(name), (uint64_t)child.st_dev, (uint64_t)child.st_ino};
-    return scan->callback(scan->cb_ctx, &entry);
+    return scan->ops->handle(scan->cb_ctx, &entry);
 }
 
 static bool dw_sys_scan_batch(dw_sys_scan_t *scan, int32_t dir_fd, size_t len) {
@@ -231,7 +231,7 @@ static bool dw_sys_list_folders(void *ctx, const disk_watch_list_req_t *req) {
         (void)close(dir_fd);
         return false;
     }
-    dw_sys_scan_t scan = {sys, req->root_dev, req->callback, req->cb_ctx, false};
+    dw_sys_scan_t scan = {sys, req->root_dev, req->ops, req->cb_ctx, false};
     bool ok_read = dw_sys_read_dir(&scan, dir_fd);
     (void)close(dir_fd);
     return ok_read;
@@ -247,7 +247,7 @@ static uint64_t dw_sys_wrap_now(void *ctx) {
     if (wrap->walk_aborted) {
         return wrap->walk_start_ms + wrap->walk_limit_ms;
     }
-    if (wrap->on_tick != NULL && !wrap->on_tick(wrap->tick_ctx)) {
+    if (wrap->tick_ops != NULL && !wrap->tick_ops->on_tick(wrap->tick_ctx)) {
         wrap->walk_aborted = true;
         return wrap->walk_start_ms + wrap->walk_limit_ms;
     }
@@ -261,7 +261,7 @@ static void dw_sys_wrap_rest(void *ctx, uint64_t millis) {
         uint64_t chunk = left > DW_SYS_REST_CHUNK_MS ? DW_SYS_REST_CHUNK_MS : left;
         dw_sys_rest_ms(NULL, chunk);
         left -= chunk;
-        if (wrap->on_tick != NULL && !wrap->on_tick(wrap->tick_ctx)) {
+        if (wrap->tick_ops != NULL && !wrap->tick_ops->on_tick(wrap->tick_ctx)) {
             wrap->walk_aborted = true;
             return;
         }
@@ -281,7 +281,7 @@ static bool dw_sys_join_path(char *out, size_t cap, const disk_watch_measure_req
 }
 
 static void dw_sys_init_wrap(disk_watch_wrap_t *wrap, const disk_watch_measure_req_t *req) {
-    wrap->on_tick = req->on_tick;
+    wrap->tick_ops = req->tick_ops;
     wrap->tick_ctx = req->tick_ctx;
     wrap->walk_start_ms = 0u;
     wrap->walk_limit_ms = req->limit_ms;

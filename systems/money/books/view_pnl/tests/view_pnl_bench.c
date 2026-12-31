@@ -326,6 +326,8 @@ static void fill_direct_reads(ev_view_read reads[VP_READS], const vp_direct *giv
     }
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 void vp_direct_run(const books_answered *answered, const vp_direct *given, vp_capture *capture) {
     ev_view_read reads[VP_READS];
     ev_view view = {.tail = given->tail, .tail_bytes = given->tail_bytes, .reads = reads, .read_count = VP_READS};
@@ -333,7 +335,7 @@ void vp_direct_run(const books_answered *answered, const vp_direct *given, vp_ca
     ev_out out;
     memset(capture, 0, sizeof *capture);
     direct_without_scratch = given->without_scratch;
-    out = (ev_out){.reserve = direct_reserve, .commit = direct_commit, .host = capture, .scratch = direct_scratch};
+    out = (ev_out){.ops = &direct_out_ops, .host = capture};
     fill_direct_reads(reads, given);
     view_pnl_on_answered(&view, &head, answered, &out);
 }

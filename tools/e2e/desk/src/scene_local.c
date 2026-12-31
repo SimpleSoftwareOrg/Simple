@@ -100,7 +100,7 @@ static bool desk_scene_place_crop_blob(desk_scene *scene, const void *bytes, siz
     desk_scene_hex_lower(digest, WORK_HASH_BYTES, name);
     name[64] = '\0';
     files = simfs_port(&scene->blob_fs);
-    return files.ops->replace(files.ctx, core_str_from_cstr(name), bytes, length, 0600u) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes, length}, 0600u) == PORTS_KFS_OK;
 }
 
 bool desk_scene_place_local_crop(desk_scene *scene, uint32_t case_id) {

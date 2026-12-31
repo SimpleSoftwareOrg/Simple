@@ -153,6 +153,8 @@ static void nt_done_err_check_only_refused_counter(ctest_t *test) {
     CHECK(test, memcmp(&nt_done_err_people, &nt_done_err_before.people, sizeof nt_done_err_before.people) == 0);
 }
 
+static const ev_out_ops nt_done_err_out_ops = {.reserve = nt_done_err_reserve, .commit = nt_done_err_commit, .scratch = nt_done_err_no_scratch};
+
 static void nt_done_err_run_view_with(ctest_t *test, const unsigned char *answered_bytes, uint32_t answered_len,
                                       const char *expected) {
     static const uint16_t indices[2] = {0u, 1u};
@@ -163,8 +165,7 @@ static void nt_done_err_run_view_with(ctest_t *test, const unsigned char *answer
     ev_view view = {.reads = reads, .slots = indices, .read_count = 2u, .slot_count = 2u,
                     .tail = answered_bytes + NOTIFY_ANSWERED_BYTES,
                     .tail_bytes = answered_len - NOTIFY_ANSWERED_BYTES, .system = BENCH_SYSTEM};
-    ev_out out = {.reserve = nt_done_err_reserve, .commit = nt_done_err_commit,
-                  .scratch = nt_done_err_no_scratch, .host = &nt_done_err_view_sink};
+    ev_out out = {.ops = &nt_done_err_out_ops, .host = &nt_done_err_view_sink};
     ev_head head = {.kind = NOTIFY_ANSWERED, .len = answered_len, .seq = 2u,
                     .time_us = (int64_t)BENCH_NOW_S * 1000000};
     call_reply fixed;
@@ -193,8 +194,7 @@ static void nt_done_err_run_view_no_list(ctest_t *test, const unsigned char *ans
     ev_view view = {.reads = reads, .slots = indices, .read_count = 2u, .slot_count = 2u,
                     .tail = answered_bytes + NOTIFY_ANSWERED_BYTES,
                     .tail_bytes = answered_len - NOTIFY_ANSWERED_BYTES, .system = BENCH_SYSTEM};
-    ev_out out = {.reserve = nt_done_err_reserve, .commit = nt_done_err_commit,
-                  .scratch = nt_done_err_no_scratch, .host = &nt_done_err_view_sink};
+    ev_out out = {.ops = &nt_done_err_out_ops, .host = &nt_done_err_view_sink};
     ev_head head = {.kind = NOTIFY_ANSWERED, .len = answered_len, .seq = 2u,
                     .time_us = (int64_t)BENCH_NOW_S * 1000000};
     call_reply fixed;
@@ -219,8 +219,7 @@ static void nt_done_err_run_alerts(ctest_t *test, const unsigned char *mark_byte
     ev_view view = {.reads = reads, .slots = indices, .read_count = 1u, .slot_count = 1u,
                     .tail = mark_bytes + NOTIFY_MARK_DONE_BYTES,
                     .tail_bytes = mark_len - NOTIFY_MARK_DONE_BYTES, .system = BENCH_SYSTEM};
-    ev_out out = {.reserve = nt_done_err_reserve, .commit = nt_done_err_commit,
-                  .scratch = nt_done_err_no_scratch, .host = &nt_done_err_alerts_sink};
+    ev_out out = {.ops = &nt_done_err_out_ops, .host = &nt_done_err_alerts_sink};
     ev_head head = {.kind = NOTIFY_MARK_DONE, .len = mark_len, .seq = 2u,
                     .time_us = (int64_t)BENCH_NOW_S * 1000000};
     memset(&nt_done_err_alerts_sink, 0, sizeof nt_done_err_alerts_sink);

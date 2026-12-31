@@ -214,9 +214,11 @@ static bool fake_busy(const void *self) {
     return false;
 }
 
+static const drv_ops fake_ops = {.take = fake_take, .idle_ms = fake_idle, .turn = fake_turn, .busy = fake_busy};
+
 static drv fake_port(const root_crew *crew) {
     (void)crew;
-    return (drv){.self = &fake_state, .take = fake_take, .idle_ms = fake_idle, .turn = fake_turn, .busy = fake_busy};
+    return (drv){.self = &fake_state, .ops = &fake_ops};
 }
 
 static bool fake_wire(root_wiring *wiring, const ev_system *system, const root_wish *wish) {

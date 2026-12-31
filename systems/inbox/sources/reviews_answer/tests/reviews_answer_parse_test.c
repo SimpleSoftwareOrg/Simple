@@ -92,6 +92,8 @@ static void reviews_answer_test_parse_item_no_text_and_bad(ctest_t *test) {
                                                  item), REVIEWS_ANSWER_ITEM_BAD);
 }
 
+static const reviews_answer_sink_ops reviews_answer_test_sink_ops = {.sink = reviews_answer_test_sink};
+
 static void reviews_answer_test_parse_reviews_array_cutoff(ctest_t *test) {
     static const char body[] =
         "[{\"reviewId\":\"a\",\"name\":\"accounts/100001/locations/200002/reviews/a\","
@@ -100,7 +102,7 @@ static void reviews_answer_test_parse_reviews_array_cutoff(ctest_t *test) {
         "\"starRating\":\"FOUR\",\"updateTime\":\"2026-02-01T05:00:00Z\"}]";
     CHECK(test, reviews_answer_test_begin_array(body));
     reviews_answer_test_work.cutoff.utc = 1769922000;
-    reviews_answer_test_work.sink = reviews_answer_test_sink;
+    reviews_answer_test_work.sink = &reviews_answer_test_sink_ops;
     reviews_answer_test_work.sink_context = &reviews_answer_test_seen;
     CHECK(test, reviews_answer_parse_reviews_array(&reviews_answer_test_work, core_str_from_cstr(body)));
     CHECK_EQ_U64(test, reviews_answer_test_work.sum.reviews, 2);
@@ -141,14 +143,14 @@ static void reviews_answer_test_parse_reviews_array_page_limit(ctest_t *test) {
     static char body[10000];
     CHECK(test, reviews_answer_test_many_body(body, sizeof body, 50));
     CHECK(test, reviews_answer_test_begin_array(body));
-    reviews_answer_test_work.sink = reviews_answer_test_sink;
+    reviews_answer_test_work.sink = &reviews_answer_test_sink_ops;
     reviews_answer_test_work.sink_context = &reviews_answer_test_seen;
     CHECK(test, reviews_answer_parse_reviews_array(&reviews_answer_test_work, core_str_from_cstr(body)));
     CHECK_EQ_U64(test, reviews_answer_test_work.sum.accepted, 50);
     CHECK_EQ_U64(test, reviews_answer_test_seen.count, 50);
     CHECK(test, reviews_answer_test_many_body(body, sizeof body, 51));
     CHECK(test, reviews_answer_test_begin_array(body));
-    reviews_answer_test_work.sink = reviews_answer_test_sink;
+    reviews_answer_test_work.sink = &reviews_answer_test_sink_ops;
     reviews_answer_test_work.sink_context = &reviews_answer_test_seen;
     CHECK(test, !reviews_answer_parse_reviews_array(&reviews_answer_test_work, core_str_from_cstr(body)));
 }
@@ -218,7 +220,7 @@ static void reviews_answer_test_parse_envelope(ctest_t *test) {
     static const char bad[] = "{\"reviews\":[]} trailing";
     reviews_answer_test_reset(body);
     CHECK(test, reviews_answer_parse_envelope(&reviews_answer_test_work, core_str_from_cstr(body),
-                                              reviews_answer_test_sink, &reviews_answer_test_seen));
+                                              &reviews_answer_test_sink_ops, &reviews_answer_test_seen));
     CHECK_EQ_U64(test, reviews_answer_test_work.sum.accepted, 1);
     CHECK_EQ_U64(test, reviews_answer_test_work.sum.reviews, 1);
     CHECK_EQ_U64(test, reviews_answer_test_work.sum.has_reviews, 1);
@@ -228,7 +230,7 @@ static void reviews_answer_test_parse_envelope(ctest_t *test) {
     CHECK_EQ_MEM(test, reviews_answer_test_work.token_enc, 10, "tok%2B%2F1", 10);
     CHECK_EQ_U64(test, reviews_answer_test_seen.count, 1);
     CHECK(test, !reviews_answer_parse_envelope(&reviews_answer_test_work, core_str_from_cstr(bad),
-                                               reviews_answer_test_sink, &reviews_answer_test_seen));
+                                               &reviews_answer_test_sink_ops, &reviews_answer_test_seen));
 }
 
 static void reviews_answer_test_parse_envelope_error_and_empty(ctest_t *test) {

@@ -19,6 +19,30 @@ typedef struct change_lent {
 static change_lent lent;
 static pageblocks_asks change_kit_asks;
 
+static bool change_base_now(void *ctx, const pageblocks_ask *ask, pageblocks_moment *moment) {
+    return change_kit_asks.ops->now(ctx, ask, moment);
+}
+
+static pageblocks_found change_base_plan(void *ctx, const pageaddress *addr, const pageblocks_ask *ask, pageblocks_plan *plan) {
+    return change_kit_asks.ops->plan(ctx, addr, ask, plan);
+}
+
+static pageblocks_state change_base_read(void *ctx, const pageblocks_ask *ask, const pageblocks_source *src, pageblocks_answer *ans) {
+    return change_kit_asks.ops->read(ctx, ask, src, ans);
+}
+
+static bool change_base_opened(void *ctx, const pageblocks_ask *ask, const pageblocks_source *src) {
+    return change_kit_asks.ops->opened(ctx, ask, src);
+}
+
+static bool change_base_leads(void *ctx, const pageblocks_ask *ask, const pageaddress_row *page) {
+    return change_kit_asks.ops->leads(ctx, ask, page);
+}
+
+static bool change_base_late(void *ctx) {
+    return change_kit_asks.ops->late(ctx);
+}
+
 static core_str_t change_lend(core_str_t text) {
     core_str_t own = {.ptr = lent.bytes + lent.used, .len = text.len};
     if (lent.used + text.len + 1 > sizeof lent.bytes) return (core_str_t){0};
@@ -60,7 +84,7 @@ static void change_lend_page(blockpage_page *page) {
 }
 
 static pageblocks_found change_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
-    pageblocks_found found = change_kit_asks.plan(context, address, ask, plan);
+    pageblocks_found found = change_kit_asks.ops->plan(context, address, ask, plan);
     memset(&lent, 0, sizeof lent);
     change_lend_page(&plan->page);
     plan->thing = change_lend(plan->thing);
@@ -117,8 +141,10 @@ static void t_the_texts_of_a_plan_may_go_after_the_step_that_took_them(ctest_t *
     blocks_kit_block(kit, PART_LINKS);
     kit->blocks[3].values[0] = (pageblocks_value){.name = core_str_from_cstr("many"), .value = core_str_from_cstr("8")};
     kit->blocks[3].value_count = 1;
+    static const pageblocks_asks_ops ops = {.now = change_base_now, .plan = change_plan, .read = change_base_read,
+                                            .opened = change_base_opened, .leads = change_base_leads, .late = change_base_late};
     change_kit_asks = kit->asks;
-    kit->asks.plan = change_plan;
+    kit->asks.ops = &ops;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_says("All loans") && blocks_kit_says("Welcome back") && blocks_kit_says("Two more are drafts"));
     CHECK(test, blocks_kit_says("Show ") && blocks_kit_says("https://keys.example.org/"));
@@ -255,7 +281,7 @@ static void t_a_recorded_look_is_written_down_once_when_the_page_begins_anew(cte
 
 static bool change_opened(void *context, const pageblocks_ask *ask, const pageblocks_source *source) {
     blocks_kit *kit = context;
-    bool opened = change_kit_asks.opened(context, ask, source);
+    bool opened = change_kit_asks.ops->opened(context, ask, source);
     kit->store++;
     return opened;
 }
@@ -265,8 +291,10 @@ static void t_writing_a_look_down_is_no_change_of_the_page(ctest_t *test) {
     blocks_kit_block(kit, PART_CASE);
     blocks_kit_give(kit, BLOCKS_READERS);
     kit->thing = core_str_from_cstr("1");
+    static const pageblocks_asks_ops ops = {.now = change_base_now, .plan = change_base_plan, .read = change_base_read,
+                                            .opened = change_opened, .leads = change_base_leads, .late = change_base_late};
     change_kit_asks = kit->asks;
-    kit->asks.opened = change_opened;
+    kit->asks.ops = &ops;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK_EQ_U64(test, kit->steps, 4);
     CHECK_EQ_U64(test, kit->reads[BLOCKS_CASE].calls, 1);
@@ -298,7 +326,7 @@ static void change_fill_blocks(pageblocks_plan *plan) {
 
 static pageblocks_found change_full_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
     static char names[CHANGE_NOTES][CHANGE_NAME];
-    pageblocks_found found = change_kit_asks.plan(context, address, ask, plan);
+    pageblocks_found found = change_kit_asks.ops->plan(context, address, ask, plan);
     core_str_t text = change_long();
     for (uint32_t index = 0; index < CHANGE_ENTRIES; index++) lent.entries[index] = (blockpage_entry){.address = {"/loans", 6}, .title = text};
     for (uint32_t index = 0; index < CHANGE_NOTES; index++) {
@@ -326,8 +354,10 @@ static void t_the_longest_plan_has_room_and_what_is_left_out_is_named(ctest_t *t
     blocks_kit *kit = blocks_kit_begin();
     while (kit->block_count < BLOCKPAGE_BLOCKS) blocks_kit_block(kit, PART_TEAM);
     kit->ask.wide = 390;
+    static const pageblocks_asks_ops ops = {.now = change_base_now, .plan = change_full_plan, .read = change_base_read,
+                                            .opened = change_base_opened, .leads = change_base_leads, .late = change_base_late};
     change_kit_asks = kit->asks;
-    kit->asks.plan = change_full_plan;
+    kit->asks.ops = &ops;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_sound() && blocks_kit_says("Left out: entries of the menu, notes"));
     CHECK(test, blocks_kit_count("wwwww\\u2026") + blocks_kit_count("wwwww\u2026") > 0);

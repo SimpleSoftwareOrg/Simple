@@ -138,8 +138,7 @@ static bool keep_run(life_run *run) {
     const hostsim_line *last = hostsim_line_at(&fix_sim, hostsim_line_count(&fix_sim) - 1u);
     run->lines = hostsim_line_count(&fix_sim);
     if (last != NULL) memcpy(run->last, last->text, sizeof run->last);
-    return files.ops->read_at(files.ctx, core_str_from_cstr("events.raw"), 0, run->bytes, sizeof run->bytes,
-                              &run->len) == PORTS_KFS_OK;
+    return files.ops->read_at(files.ctx, core_str_from_cstr("events.raw"), (ports_kfs_window_t){0, run->bytes, sizeof run->bytes}, &run->len) == PORTS_KFS_OK;
 }
 
 static void t_a_stepped_process_writes_what_root_run_writes(ctest_t *test) {

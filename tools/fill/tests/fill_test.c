@@ -32,11 +32,13 @@ static void collect_line(void *context, clubd_line *line) {
     if (line->error && !line->lost) said_errors++;
 }
 
+static const clubd_status_sink_ops collect_sink_ops = {collect_line};
+
 static clubd_status_sink fresh_sink(uint32_t lines) {
     said_count = 0;
     said_errors = 0;
     said_room = lines;
-    return (clubd_status_sink){NULL, collect_line};
+    return (clubd_status_sink){NULL, &collect_sink_ops};
 }
 
 static uint32_t count_lines(const char *text) {

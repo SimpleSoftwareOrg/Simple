@@ -145,10 +145,12 @@ static void t_insufficient_request_scratch_is_refused_as_over_limit(ctest_t *tes
     outcall_result result;
     unsigned char request_bytes[sizeof request];
     memset(&view, 0, sizeof view);
-    out.reserve = request_refusal_reserve;
-    out.commit = request_refusal_commit;
-    out.scratch = request_refusal_small_scratch;
-    out.host = NULL;
+    static const ev_out_ops request_refusal_out_ops = {
+        .reserve = request_refusal_reserve,
+        .commit = request_refusal_commit,
+        .scratch = request_refusal_small_scratch,
+    };
+    out = (ev_out){.ops = &request_refusal_out_ops, .host = NULL};
     request_refusal_event_count = 0;
     request_refusal_event_kind = 0;
     request_refusal_event_bytes = 0;

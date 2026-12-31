@@ -1,0 +1,5 @@
+[module."//lib/sim/landline:world"]
+callbacks = [
+    "order_world_ops.build",
+    "order_world_ops.run",
+]

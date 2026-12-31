@@ -22,11 +22,13 @@ static void advice_full_pairs_log(ctest_t *test, const advice_context *context,
                   (unsigned)context->tool, detail);
 }
 
+static const advice_report_ops advice_full_pairs_log_ops = {.report = advice_full_pairs_log};
+
 static void advice_full_slice(ctest_t *test, const advice_full_spec *spec) {
     char history[16];
     size_t stop = spec->first_idx + spec->count;
     advice_stats_reset();
-    advice_set_reporter(advice_full_pairs_log);
+    advice_set_reporter(&advice_full_pairs_log_ops);
     for (size_t first = spec->first_idx; first < stop && ADVICE_FULL_PAIR_ACTS[first] != '\0'; first++) {
         for (size_t second = 0u; ADVICE_FULL_PAIR_ACTS[second] != '\0'; second++) {
             (void)snprintf(history, sizeof history, "%s%c%c", spec->start,

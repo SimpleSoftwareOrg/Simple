@@ -150,7 +150,7 @@ static bool hold_fake_list(void *ctx, const disk_watch_list_req_t *req) {
         disk_watch_entry_t entry = {
             fake->folders[idx].name, fake->folders[idx].name_len, 42u, fake->folders[idx].ino,
         };
-        if (!req->callback(req->cb_ctx, &entry)) {
+        if (!req->ops->handle(req->cb_ctx, &entry)) {
             break;
         }
     }

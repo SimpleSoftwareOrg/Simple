@@ -101,8 +101,9 @@ static void invented_knowhow_dispatch(invented_knowhow_stores *stores, const ev_
     for (uint16_t sel = 0u; sel < knowhow_keep_module.selector_count; sel++) {
         const ev_selector *selector = &knowhow_keep_module.selectors[sel];
         for (uint16_t idx = 0u; idx < selector->fold_count; idx++) {
-            if (selector->folds[idx].kind == head->kind) {
-                selector->folds[idx].fold(targets[sel], head, payload);
+            const ev_fold *fold = &selector->folds[idx];
+            if (fold->kind == head->kind) {
+                fold->fold(targets[sel], head, payload);
             }
         }
     }

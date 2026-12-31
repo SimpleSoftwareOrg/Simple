@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/trade/shared/trade_text/trade_text.h"
 
 static uint8_t row_flags(const mix_put_receipt_lines *event) {
@@ -127,7 +128,7 @@ static bool put_next(mix_sales_book *book, const mix_put_receipt_lines *event, e
         row->flags |= MIX_ROW_MORE;
         return false;
     }
-    row->line_count = (row->line_count + event->line_count) & UINT8_MAX;
+    row->line_count = core_at_most_u8((uint32_t)row->line_count + event->line_count, UINT8_MAX);
     put_lines(book, row, event, tail);
     return true;
 }

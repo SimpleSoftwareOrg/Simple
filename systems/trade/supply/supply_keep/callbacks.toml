@@ -1,0 +1,4 @@
+[module."//systems/trade/supply/supply_keep:kit"]
+callbacks = [
+    "ev_fold.fold",
+]

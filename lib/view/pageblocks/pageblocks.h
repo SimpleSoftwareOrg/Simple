@@ -144,15 +144,19 @@ typedef struct pageblocks_rules {
     uint16_t viewer_classes;
 } pageblocks_rules;
 
-typedef struct pageblocks_asks {
-    void *context;
-    const pageblocks_rules *rules;
+typedef struct pageblocks_asks_ops {
     bool (*now)(void *context, const pageblocks_ask *ask, pageblocks_moment *moment);
     pageblocks_found (*plan)(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan);
     pageblocks_state (*read)(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer);
     bool (*opened)(void *context, const pageblocks_ask *ask, const pageblocks_source *source);
     bool (*leads)(void *context, const pageblocks_ask *ask, const pageaddress_row *page);
     bool (*late)(void *context);
+} pageblocks_asks_ops;
+
+typedef struct pageblocks_asks {
+    void *context;
+    const pageblocks_asks_ops *ops;
+    const pageblocks_rules *rules;
 } pageblocks_asks;
 
 typedef struct pageblocks_slot {

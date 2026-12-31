@@ -31,7 +31,7 @@ typedef struct kit_hook {
     size_t program;
     uint32_t target;
     uint32_t seen;
-    outstore_kit_hook_fn hook_fn;
+    const outstore_kit_hook_ops *hook_ops;
     void *context;
 } kit_hook;
 
@@ -63,13 +63,13 @@ static uint64_t tell_time(void *context) {
 }
 
 static void fire_hook(kit_hook *hook) {
-    outstore_kit_hook_fn hook_fn = hook->hook_fn;
+    const outstore_kit_hook_ops *hook_ops = hook->hook_ops;
     void *context = hook->context;
     hook->armed = false;
-    hook->hook_fn = NULL;
+    hook->hook_ops = NULL;
     hook->context = NULL;
     hook_ran = true;
-    hook_fn(context);
+    hook_ops->run(context);
 }
 
 static void maybe_hook(kit_hook *hook, size_t program) {
@@ -207,7 +207,7 @@ static int64_t kit_open_file(void *context, outbook_place place, const char *nam
     if (all_dead) return -(int64_t)EIO;
     const ports_kfs_t base = simfs_port(&disks[place]);
     size_t count = 0u;
-    const ports_kfs_err_t err = base.ops->read_at(base.ctx, core_str_from_cstr(name), 0u, NULL, 0u, &count);
+    const ports_kfs_err_t err = base.ops->read_at(base.ctx, core_str_from_cstr(name), (ports_kfs_window_t){0u, NULL, 0u}, &count);
     if (err == PORTS_KFS_E_NOT_FOUND) return -(int64_t)ENOENT;
     if (err != PORTS_KFS_OK) return -(int64_t)EIO;
     return 100 + (int64_t)place;
@@ -215,6 +215,8 @@ static int64_t kit_open_file(void *context, outbook_place place, const char *nam
 
 static const ports_clock_ops_t clock_ops = {.now_ms = tell_time};
 static const ports_lock_ops_t lock_ops = {.acquire = lock_acquire, .release = lock_release, .held = lock_held};
+
+static const outstore_opener_ops kit_opener_ops = {kit_open_file};
 
 static ports_kfs_t port_for(uint32_t folder) {
     return (ports_kfs_t){&wrap_ops, &disks[folder]};
@@ -271,7 +273,7 @@ bool outstore_kit_init_store(size_t program, uint64_t memory_limit, uint64_t dis
     opener_ctxs[program].program = program;
     const outstore_config config = {
         {port_for(OUTBOOK_MEMORY), port_for(OUTBOOK_DISK)},
-        {&opener_ctxs[program], kit_open_file},
+        {&opener_ctxs[program], &kit_opener_ops},
         &indexes[program],
         {memory_limit, disk_limit},
         (uint64_t)OUTSTORE_KIT_HOUR * HOUR_S,
@@ -326,14 +328,14 @@ bool outstore_kit_fault(uint32_t folder, simfs_fault_kind_t kind, uint64_t arg) 
 }
 
 
-void outstore_kit_hook_io(size_t program, uint32_t call_number, outstore_kit_hook_fn hook_fn, void *context) {
+void outstore_kit_hook_io(size_t program, uint32_t call_number, const outstore_kit_hook_ops *hook_ops, void *context) {
     hook_ran = false;
-    io_hook = (kit_hook){hook_fn != NULL, program, call_number, 0u, hook_fn, context};
+    io_hook = (kit_hook){hook_ops != NULL && hook_ops->run != NULL, program, call_number, 0u, hook_ops, context};
 }
 
-void outstore_kit_hook_lock(size_t program, uint32_t call_number, outstore_kit_hook_fn hook_fn, void *context) {
+void outstore_kit_hook_lock(size_t program, uint32_t call_number, const outstore_kit_hook_ops *hook_ops, void *context) {
     hook_ran = false;
-    lock_hook = (kit_hook){hook_fn != NULL, program, call_number, 0u, hook_fn, context};
+    lock_hook = (kit_hook){hook_ops != NULL && hook_ops->run != NULL, program, call_number, 0u, hook_ops, context};
 }
 
 outindex_digest outstore_kit_digest(const void *bytes, size_t len) {
@@ -360,7 +362,7 @@ void outstore_kit_hex(char text[OUTSTORE_NAME_BYTES], const outindex_digest *dig
 bool outstore_kit_has_name(uint32_t folder, const char *name) {
     const ports_kfs_t base = simfs_port(&disks[folder]);
     size_t count = 0u;
-    return base.ops->read_at(base.ctx, core_str_from_cstr(name), 0u, NULL, 0u, &count) == PORTS_KFS_OK;
+    return base.ops->read_at(base.ctx, core_str_from_cstr(name), (ports_kfs_window_t){0u, NULL, 0u}, &count) == PORTS_KFS_OK;
 }
 
 bool outstore_kit_has(outbook_place place, const outindex_digest *digest) {
@@ -371,7 +373,7 @@ bool outstore_kit_has(outbook_place place, const outindex_digest *digest) {
 
 bool outstore_kit_write_name(uint32_t folder, const char *name, core_str_t bytes) {
     const ports_kfs_t base = simfs_port(&disks[folder]);
-    return base.ops->replace(base.ctx, core_str_from_cstr(name), bytes.ptr, bytes.len, FILE_MODE) == PORTS_KFS_OK;
+    return base.ops->replace(base.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes.ptr, bytes.len}, FILE_MODE) == PORTS_KFS_OK;
 }
 
 bool outstore_kit_write_raw(outbook_place place, const outindex_digest *digest, core_str_t bytes) {
@@ -390,7 +392,7 @@ bool outstore_kit_remove_raw(outbook_place place, const outindex_digest *digest)
 size_t outstore_kit_read_name(uint32_t folder, const char *name, uint8_t *buffer, size_t cap) {
     const ports_kfs_t base = simfs_port(&disks[folder]);
     size_t len = 0u;
-    return base.ops->read_all(base.ctx, core_str_from_cstr(name), buffer, cap, &len) == PORTS_KFS_OK ? len : 0u;
+    return base.ops->read_all(base.ctx, core_str_from_cstr(name), (ports_room_t){buffer, cap}, &len) == PORTS_KFS_OK ? len : 0u;
 }
 
 size_t outstore_kit_read_raw(outbook_place place, const outindex_digest *digest, uint8_t *buffer, size_t cap) {

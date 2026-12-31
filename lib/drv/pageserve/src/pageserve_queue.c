@@ -23,12 +23,13 @@ void pageserve_look_enter(pageserve *driver, uint32_t index) {
 }
 
 static uint32_t pageserve_places(const pageserve *driver) {
-    return driver->config.asks.turn_to == NULL ? 1 : driver->config.asks.places;
+    const pageserve_asks *asks = &driver->config.asks;
+    return asks->ops == NULL || asks->ops->turn_to == NULL ? 1 : asks->places;
 }
 
 void pageserve_turn_to(const pageserve *driver, uint32_t index) {
     const pageserve_asks *asks = &driver->config.asks;
-    if (asks->turn_to != NULL) asks->turn_to(asks->context, driver->slots[index].place);
+    if (asks->ops != NULL && asks->ops->turn_to != NULL) asks->ops->turn_to(asks->context, driver->slots[index].place);
 }
 
 static bool pageserve_place_taken(const pageserve *driver, uint32_t place) {
@@ -97,7 +98,7 @@ static bool pageserve_look_begin(pageserve *driver, uint32_t index) {
     slot->place = pageserve_place_free(driver);
     pageserve_turn_to(driver, index);
     plis_begins(driver->config.listener, index);
-    if (!driver->config.asks.begin(driver->config.asks.context, &ask)) return false;
+    if (!driver->config.asks.ops->begin(driver->config.asks.context, &ask)) return false;
     slot->phase = PAGESERVE_WORKING;
     return true;
 }
@@ -111,14 +112,14 @@ void pageserve_look_late(pageserve *driver, uint32_t index) {
     bool working = driver->slots[index].phase == PAGESERVE_WORKING;
     if (working) pageserve_turn_to(driver, index);
     pageserve_look_failed(driver, index);
-    if (working) driver->config.asks.drop(driver->config.asks.context);
+    if (working) driver->config.asks.ops->drop(driver->config.asks.context);
 }
 
 static void pageserve_look_step(pageserve *driver, uint32_t index) {
     pageserve_slot *slot = &driver->slots[index];
     uint64_t start = pageserve_now(driver);
     pageserve_turn_to(driver, index);
-    pageserve_step step = driver->config.asks.step(driver->config.asks.context, &slot->lines);
+    pageserve_step step = driver->config.asks.ops->step(driver->config.asks.context, &slot->lines);
     bool sound = !core_buf_overflow(&slot->lines);
     pageserve_tally_step(driver, index, pageserve_now(driver) - start);
     if (step == PAGESERVE_MORE || step == PAGESERVE_WAITS) {

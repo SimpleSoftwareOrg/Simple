@@ -48,13 +48,13 @@ static void fuzz_check_disk(uint32_t folder, bool force) {
     fuzz_disk_steps[folder] = steps;
     while (more) {
         uint32_t count = 0;
-        if (disk.ops->list(disk.ctx, (core_str_t){after, after_len}, fuzz_entries, 16u, &count, &more) != PORTS_KFS_OK) return;
+        if (disk.ops->list(disk.ctx, (core_str_t){after, after_len}, (ports_kfs_page_t){fuzz_entries, 16u, &count, &more}) != PORTS_KFS_OK) return;
         for (uint32_t index = 0; index < count; index++) {
             size_t got = 0;
             unsigned char hash[LISTFRAME_DIGEST_BYTES];
             char hex[65];
             const core_str_t name = {fuzz_entries[index].name, fuzz_entries[index].name_len};
-            fuzz_require(disk.ops->read_all(disk.ctx, name, fuzz_buf, sizeof fuzz_buf, &got) == PORTS_KFS_OK);
+            fuzz_require(disk.ops->read_all(disk.ctx, name, (ports_room_t){fuzz_buf, sizeof fuzz_buf}, &got) == PORTS_KFS_OK);
             fuzz_require(sha256_of(fuzz_buf, got, hash));
             blobcopy_kit_hex(hex, hash);
             fuzz_require(name.len == 64u && memcmp(name.ptr, hex, 64u) == 0);
@@ -90,7 +90,7 @@ static void fuzz_judge(bool force) {
 static void fuzz_put_lead(uint32_t file_id) {
     ports_kfs_t disk = simfs_port(&blobcopy_kit_world.sides[BLOBCOPY_KIT_LEAD].disks[BLOBCOPY_KIT_DOCS]);
     fuzz_require(disk.ops->replace(disk.ctx, core_str_from_cstr(fuzz_cache_names[file_id]),
-                                   fuzz_cache_data[file_id], fuzz_sizes[file_id], 0600u) == PORTS_KFS_OK);
+            (ports_bytes_t){fuzz_cache_data[file_id], fuzz_sizes[file_id]}, 0600u) == PORTS_KFS_OK);
     fuzz_lead_has[file_id] = true;
 }
 

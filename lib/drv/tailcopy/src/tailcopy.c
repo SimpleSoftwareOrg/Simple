@@ -16,7 +16,7 @@ static uint32_t tailcopy_count_bits(uint32_t mask) {
 static bool tailcopy_peers_ok(uint32_t peers) { return (peers & 1u) == 0u && tailcopy_count_bits(peers) <= TAILCOPY_MACHINES; }
 
 static bool tailcopy_callbacks_ok(const tailcopy_config *config) {
-    return config != NULL && config->sys != NULL && config->send != NULL && config->tell != NULL;
+    return config != NULL && config->sys != NULL && config->ops != NULL && config->ops->send != NULL && config->ops->tell != NULL;
 }
 
 static tailcopy_rc tailcopy_check_config(const tailcopy_config *config) {
@@ -115,7 +115,7 @@ void tailcopy_machines(tailcopy *copy, uint32_t machines) {
 }
 
 void tailcopy_tell(const tailcopy *copy, tailcopy_says what, core_str_t name, uint32_t machine) {
-    copy->config.tell(copy->config.context, what, name, machine);
+    copy->config.ops->tell(copy->config.context, what, name, machine);
 }
 
 bool tailcopy_can_send(const tailcopy *copy, uint32_t machine) {
@@ -140,11 +140,8 @@ bool tailcopy_out(tailcopy *copy, uint32_t machine, const listframe *frame) {
     if (machine != copy->config.machine && copy->in_turn && copy->frames == 0u) return false;
     if (listframe_write(copy->frame, &length, frame) != LISTFRAME_OK) return false;
     if (machine == copy->config.machine) return tailcopy_ring_push(copy, copy->frame, length);
-    sent = copy->config.send(copy->config.context, machine, copy->frame, length);
-    if (sent && copy->in_turn) {
-        copy->frames--;
-        copy->sent_turn++;
-    }
+    sent = copy->config.ops->send(copy->config.context, machine, copy->frame, length);
+    if (sent && copy->in_turn) { copy->frames--; copy->sent_turn++; }
     return sent;
 }
 

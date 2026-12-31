@@ -158,6 +158,10 @@ typedef struct posting_page_show_input {
 
 typedef void (*posting_page_place_fn)(const void *ctx, uint32_t index, posting_page_show_place *place);
 
+typedef struct posting_page_place_ops {
+    posting_page_place_fn get_place;
+} posting_page_place_ops;
+
 typedef struct posting_page_show_work {
     posting_columns_show show;
     posting_columns_note notes[POSTING_PAGE_NOTES_MAX];
@@ -174,7 +178,7 @@ typedef struct posting_page_show_work {
 typedef struct posting_page_show_room {
     posting_page_room wait;
     const void *place_ctx;
-    posting_page_place_fn get_place;
+    const posting_page_place_ops *place_ops;
     char *prices;
     char *ticket;
     char *pic_addr;

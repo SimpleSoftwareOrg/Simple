@@ -16,7 +16,7 @@ int64_t figurefile_ms(int64_t seconds, int64_t milliseconds) {
 }
 
 static bool figurefile_ports_fit(const figurefile_config *config) {
-    if (config->sys == NULL || config->sys->see == NULL || config->sys->read == NULL || config->take == NULL) return false;
+    if (config->sys == NULL || config->sys->see == NULL || config->sys->read == NULL || config->take == NULL || config->take->take == NULL) return false;
     if (config->mono.ops == NULL || config->mono.ops->now_ms == NULL) return false;
     return config->wall.ops != NULL && config->wall.ops->now_utc != NULL;
 }
@@ -116,7 +116,9 @@ static bool figurefile_driver_busy(const void *self) {
     return false;
 }
 
+static const drv_ops figurefile_ops = {.take = figurefile_driver_take, .idle_ms = figurefile_driver_idle,
+                                       .turn = figurefile_driver_turn, .busy = figurefile_driver_busy};
+
 drv figurefile_driver(figurefile *files) {
-    return (drv){.self = files, .take = figurefile_driver_take, .idle_ms = figurefile_driver_idle, .turn = figurefile_driver_turn,
-                 .busy = figurefile_driver_busy};
+    return (drv){.self = files, .ops = &figurefile_ops};
 }

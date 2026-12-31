@@ -44,8 +44,7 @@ static bool desk_net_test_init(void) {
 
 static bool desk_net_test_write(const char *text) {
     ports_kfs_t port = simfs_port(&desk_net_test_fs);
-    return port.ops->replace(port.ctx, core_str_from_cstr("refused"), text, strlen(text),
-                             0644u) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, core_str_from_cstr("refused"), (ports_bytes_t){text, strlen(text)}, 0644u) == PORTS_KFS_OK;
 }
 
 static core_str_t desk_net_test_run(const desk_net_test_case *test_case) {

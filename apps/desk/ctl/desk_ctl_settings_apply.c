@@ -292,8 +292,7 @@ static bool desk_cfg_stat_ref(desk_ctl_state *ctl, core_str_t fname, desk_ctl_pa
 bool desk_cfg_read_checked(desk_ctl_state *ctl, const desk_cfg_read_req *req,
                                   size_t *out_len, desk_ctl_parse_err *err) {
     if (!desk_cfg_stat_ref(ctl, req->file_name, err)) return false;
-    if (ctl->settings_files.ops->read_all(ctl->settings_files.ctx, req->file_name,
-                                          ctl->file_buf, req->max_bytes, out_len) != PORTS_KFS_OK) {
+    if (ctl->settings_files.ops->read_all(ctl->settings_files.ctx, req->file_name, (ports_room_t){ctl->file_buf, req->max_bytes}, out_len) != PORTS_KFS_OK) {
         desk_ctl_set_err(err, 0u, "ref_file_read_failed");
         return false;
     }
@@ -350,9 +349,8 @@ static bool desk_cfg_validate_stat(desk_ctl_state *ctl, const desk_ctl_stat_info
 
 static bool desk_cfg_read_settings_bytes(desk_ctl_state *ctl, size_t *got,
                                          uint8_t digest[WORK_HASH_BYTES], desk_ctl_parse_err *err) {
-    if (ctl->settings_files.ops->read_all(ctl->settings_files.ctx,
-                                          core_str_from_cstr(ctl->settings_file_name),
-                                          ctl->file_buf, DESK_CTL_SETTINGS_FILE_MAX, got) != PORTS_KFS_OK) {
+    if (ctl->settings_files.ops->read_all(ctl->settings_files.ctx, core_str_from_cstr(ctl->settings_file_name),
+            (ports_room_t){ctl->file_buf, DESK_CTL_SETTINGS_FILE_MAX}, got) != PORTS_KFS_OK) {
         desk_ctl_set_err(err, 0u, "settings_read_failed");
         return false;
     }

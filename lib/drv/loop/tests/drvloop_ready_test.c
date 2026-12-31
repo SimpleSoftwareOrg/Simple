@@ -61,6 +61,11 @@ static void ready_wait(void *context, drv_watch *watches, uint32_t count, uint32
     fx_advance(timeout_ms);
 }
 
+static const drvloop_wait_ops ready_wait_ops = {.wait = ready_wait};
+
+static const drv_ops ready_ops = {.take = ready_take, .idle_ms = ready_idle, .turn = ready_turn,
+                                  .busy = ready_busy, .report = ready_report};
+
 static bool open_ready_loop(void) {
     drv ports[1];
     drvloop_config config;
@@ -68,14 +73,12 @@ static bool open_ready_loop(void) {
     memset(&ready_script_state, 0, sizeof ready_script_state);
     memset(&ready_driver_state, 0, sizeof ready_driver_state);
     config = fx_loop_config();
-    ports[0] = (drv){.self = &ready_driver_state, .take = ready_take, .idle_ms = ready_idle,
-                     .turn = ready_turn, .busy = ready_busy, .inlet = NULL,
-                     .report = ready_report, .watch_max = 1};
+    ports[0] = (drv){.self = &ready_driver_state, .ops = &ready_ops, .inlet = NULL, .watch_max = 1};
     config.drivers = ports;
     config.driver_count = 1;
     config.bindings = NULL;
     config.binding_count = 0;
-    config.wait = (drvloop_wait_port){.context = &ready_script_state, .wait = ready_wait};
+    config.wait = (drvloop_wait_port){.context = &ready_script_state, .ops = &ready_wait_ops};
     if (!drvloop_init(&fx_loop, &config)) return false;
     return fx_reopen();
 }
@@ -95,5 +98,17 @@ static void t_a_report_that_leaves_ready_alone_sees_it_cleared(ctest_t *test) {
     CHECK_EQ_U64(test, ready_driver_state.last_turn.watches[0].ready, 0);
 }
 
+static void t_a_wait_table_without_its_function_is_refused(ctest_t *test) {
+    static const drvloop_wait_ops empty_ops = {.wait = NULL};
+    drvloop_config config;
+    loop_fx_reset();
+    config = fx_loop_config();
+    config.wait = (drvloop_wait_port){.context = &ready_script_state, .ops = &empty_ops};
+    CHECK(test, !drvloop_init(&fx_loop, &config));
+    config.wait.ops = &ready_wait_ops;
+    CHECK(test, drvloop_init(&fx_loop, &config));
+}
+
 CTEST_SUITE("drvloop_ready",
-            {"a_report_that_leaves_ready_alone_sees_it_cleared", t_a_report_that_leaves_ready_alone_sees_it_cleared})
+            {"a_report_that_leaves_ready_alone_sees_it_cleared", t_a_report_that_leaves_ready_alone_sees_it_cleared},
+            {"a_wait_table_without_its_function_is_refused", t_a_wait_table_without_its_function_is_refused})

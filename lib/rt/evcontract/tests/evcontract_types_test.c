@@ -132,15 +132,15 @@ static void t_a_fold_thunk_of_the_fold_type_folds_fixed_part_and_tail(ctest_t *t
     CHECK(test, !ev_time_known(&head));
 }
 
+static const ev_out_ops area_out_ops = {
+    .reserve = area_reserve,
+    .commit = area_commit,
+    .scratch = no_scratch,
+};
+
 static ev_out area_out(out_area *area) {
-    ev_out out;
     memset(area, 0, sizeof *area);
-    memset(&out, 0, sizeof out);
-    out.reserve = area_reserve;
-    out.commit = area_commit;
-    out.scratch = no_scratch;
-    out.host = area;
-    return out;
+    return (ev_out){.ops = &area_out_ops, .host = area};
 }
 
 static ev_view tally_view(const ev_view_read *read, const uint16_t *slot, const unsigned char *record) {

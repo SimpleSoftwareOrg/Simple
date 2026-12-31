@@ -113,10 +113,14 @@ static void desk_setup_audit_envelope_call_raw(const ev_view *view, const ev_hea
     desk_setup_module.handlers[0].handle(view, head, desk_setup_audit_envelope_request_bytes, out);
 }
 
+static const ev_out_ops desk_setup_audit_envelope_out_ops = {
+    .reserve = desk_setup_audit_envelope_reserve,
+    .commit = desk_setup_audit_envelope_commit,
+    .scratch = desk_setup_audit_envelope_scratch,
+};
+
 static void desk_setup_audit_envelope_invoke(const ev_view *view, const call_request *req) {
-    ev_out out = {.reserve = desk_setup_audit_envelope_reserve,
-                  .commit = desk_setup_audit_envelope_commit,
-                  .scratch = desk_setup_audit_envelope_scratch, .host = NULL};
+    ev_out out = {.ops = &desk_setup_audit_envelope_out_ops, .host = NULL};
     ev_head head = {.kind = ASSIST_CALL_ASKED, .len = 32u, .time_us = 100};
     desk_setup_audit_envelope_call_raw(view, &head, req, &out);
 }
@@ -371,9 +375,7 @@ static void t_desk_setup_audit_direct_emit_reserve_failure_show(ctest_t *test) {
 
 static void t_desk_setup_audit_direct_null_view_dropped(ctest_t *test) {
     call_request req = desk_setup_audit_envelope_request(3u, "{}");
-    ev_out out = {.reserve = desk_setup_audit_envelope_reserve,
-                  .commit = desk_setup_audit_envelope_commit,
-                  .scratch = desk_setup_audit_envelope_scratch, .host = NULL};
+    ev_out out = {.ops = &desk_setup_audit_envelope_out_ops, .host = NULL};
     ev_head head = {.kind = ASSIST_CALL_ASKED, .len = 32u, .time_us = 100};
     CHECK(test, desk_setup_audit_open_seeded(&desk_setup_audit_envelope_bench,
                                              "owner@venue-example.test", "owner@venue-example.test"));

@@ -13,6 +13,8 @@ callbacks = [
 
 [module."//lib/drv/keystore:keystore_kit"]
 callbacks = [
+    "drv_ops.idle_ms",
+    "drv_ops.turn",
     "ports_clock_ops_t.now_ms",
 ]
 
@@ -23,5 +25,7 @@ callbacks = [
 
 [module."//lib/drv/keystore:keystore_try"]
 callbacks = [
+    "drv_ops.idle_ms",
+    "drv_ops.turn",
     "ports_clock_ops_t.now_ms",
 ]

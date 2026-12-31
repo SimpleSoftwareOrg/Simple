@@ -24,6 +24,9 @@ static void die_memory_hook(void *context) {
     (void)outstore_kit_write_name(OUTBOOK_MEMORY, "dead", (core_str_t){"x", 1u});
 }
 
+static const outstore_kit_hook_ops settle_program_zero_ops = {settle_program_zero};
+static const outstore_kit_hook_ops die_memory_hook_ops = {die_memory_hook};
+
 static ports_kfs_err_t fault_remove(void *context, core_str_t name) {
     (void)context;
     (void)name;
@@ -77,7 +80,7 @@ static void t_nothing_is_lost_while_it_moves(ctest_t *test) {
     outstore_kit_reset();
     CHECK(test, outstore_kit_seed_abc());
     CHECK(test, outstore_kit_init_store(0, 80u, 100u));
-    outstore_kit_hook_io(1, 1u, settle_program_zero, NULL);
+    outstore_kit_hook_io(1, 1u, &settle_program_zero_ops, NULL);
     CHECK_EQ_I64(test, outstore_open(outstore_kit_store(1), &a_digest, &descriptor), OUTSTORE_OK);
     CHECK_EQ_I64(test, descriptor, 101);
     CHECK(test, outstore_kit_hooked());
@@ -92,7 +95,7 @@ static void t_verify_io_error_is_failed(ctest_t *test) {
     const outindex_digest a_digest = outstore_kit_letter('a');
     memset(bad, 'x', sizeof bad);
     CHECK(test, outstore_kit_write_raw(OUTBOOK_MEMORY, &a_digest, (core_str_t){bad, sizeof bad}));
-    outstore_kit_hook_lock(1, 1u, die_memory_hook, NULL);
+    outstore_kit_hook_lock(1, 1u, &die_memory_hook_ops, NULL);
     CHECK_EQ_I64(test, outstore_open(outstore_kit_store(1), &a_digest, &descriptor), OUTSTORE_FAILED);
     CHECK(test, outstore_kit_hooked());
     CHECK(test, simfs_revive(outstore_kit_disk(OUTBOOK_MEMORY)));

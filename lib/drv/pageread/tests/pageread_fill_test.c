@@ -23,6 +23,8 @@ static void fill_from_place(void *context, const evhost_delivery *event, pagerea
     }
 }
 
+static const pageread_fill_ops fill_from_place_ops = {fill_from_place};
+
 static bool fill_start(bool with_fill) {
     static kit_ask ask;
     pageread_kit_reset();
@@ -31,7 +33,7 @@ static bool fill_start(bool with_fill) {
     }
     ask = pageread_kit_question(PAGEREAD_KIND_READY, PAGETREE_ROLE_ENTRY, "Title");
     fill_asked.len = pageread_kit_wire(&ask, 7u, fill_asked.bytes);
-    pageread_kit.driver.config.fill = with_fill ? fill_from_place : NULL;
+    pageread_kit.driver.config.fill = with_fill ? &fill_from_place_ops : NULL;
     pageread_kit.driver.config.fill_context = with_fill ? &fill_asked : NULL;
     return true;
 }

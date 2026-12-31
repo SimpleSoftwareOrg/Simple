@@ -207,7 +207,7 @@ static void fuzz_raw(const uint8_t *data, size_t size, const char *kind, uint64_
     measureprint_kit_begin();
     measureprint_kit_commit();
     port = measureprint_kit_folder();
-    fuzz_require(port.ops->replace(port.ctx, core_str_from_cstr("m.raw"), data, size, RAWFILE_FILE_MODE) == PORTS_KFS_OK);
+    fuzz_require(port.ops->replace(port.ctx, core_str_from_cstr("m.raw"), (ports_bytes_t){data, size}, RAWFILE_FILE_MODE) == PORTS_KFS_OK);
     result = measureprint_kit_run(kind, after);
     fuzz_check_shape(measureprint_kit_text());
     strcpy(fuzz_first, measureprint_kit_text());

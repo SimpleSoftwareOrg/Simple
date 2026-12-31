@@ -54,7 +54,7 @@ static bool loopwork_leave_has(const char *file, const char *words) {
     static char text[LOOPSTAGE_TEXT];
     const ports_kfs_t home = simfs_port(&loopwork_leave_stage.home.files);
     size_t length = 0;
-    if (home.ops->read_all(home.ctx, core_str_from_cstr(file), text, sizeof text, &length) != PORTS_KFS_OK) return false;
+    if (home.ops->read_all(home.ctx, core_str_from_cstr(file), (ports_room_t){text, sizeof text}, &length) != PORTS_KFS_OK) return false;
     return looptext_has((core_str_t){text, length}, words);
 }
 

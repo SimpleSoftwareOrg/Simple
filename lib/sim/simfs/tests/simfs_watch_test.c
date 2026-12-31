@@ -35,13 +35,13 @@ static bool start_first(void) {
 }
 
 static ports_kfs_err_t put_file(ports_kfs_t port, const char *name, const char *text) {
-    return port.ops->replace(port.ctx, text_of(name), text, strlen(text), 0644);
+    return port.ops->replace(port.ctx, text_of(name), (ports_bytes_t){text, strlen(text)}, 0644);
 }
 
 static bool file_equals(ports_kfs_t port, const char *name, const char *expected) {
     char buffer[BUF_BYTES];
     size_t got = 0;
-    if (port.ops->read_all(port.ctx, text_of(name), buffer, sizeof buffer, &got) != PORTS_KFS_OK) return false;
+    if (port.ops->read_all(port.ctx, text_of(name), (ports_room_t){buffer, sizeof buffer}, &got) != PORTS_KFS_OK) return false;
     return got == strlen(expected) && memcmp(buffer, expected, got) == 0;
 }
 
@@ -52,7 +52,7 @@ static bool arm_fault(simfs_t *disk, simfs_fault_kind_t kind, uint64_t arg) {
 
 static ports_kfs_err_t call_list(ports_kfs_t port, uint32_t *count, bool *more) {
     static ports_kfs_dirent_t entries[LIST_CAP];
-    return port.ops->list(port.ctx, text_of(""), entries, LIST_CAP, count, more);
+    return port.ops->list(port.ctx, text_of(""), (ports_kfs_page_t){entries, LIST_CAP, count, more});
 }
 
 static void t_seen_counts_only_the_six_watched_calls(ctest_t *test) {
@@ -66,8 +66,8 @@ static void t_seen_counts_only_the_six_watched_calls(ctest_t *test) {
     CHECK_EQ_I64(test, put_file(first_port, "alpha", "hello"), PORTS_KFS_OK);
     CHECK_EQ_I64(test, first_port.ops->append_sync(first_port.ctx, text_of("alpha"), "!", 1), PORTS_KFS_OK);
     CHECK_EQ_I64(test, first_port.ops->truncate(first_port.ctx, text_of("alpha"), 5), PORTS_KFS_OK);
-    CHECK_EQ_I64(test, first_port.ops->read_all(first_port.ctx, text_of("alpha"), buffer, sizeof buffer, &got), PORTS_KFS_OK);
-    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("alpha"), 1, buffer, 3, &got), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, first_port.ops->read_all(first_port.ctx, text_of("alpha"), (ports_room_t){buffer, sizeof buffer}, &got), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("alpha"), (ports_kfs_window_t){1, buffer, 3}, &got), PORTS_KFS_OK);
     CHECK_EQ_I64(test, call_list(first_port, &count, &more), PORTS_KFS_OK);
     CHECK_EQ_I64(test, first_port.ops->free_bytes(first_port.ctx, &free_bytes), PORTS_KFS_OK);
     CHECK_EQ_I64(test, first_port.ops->remove(first_port.ctx, text_of("alpha")), PORTS_KFS_OK);
@@ -87,9 +87,9 @@ static void t_fail_kind_and_fail_at_match_each_kind(ctest_t *test) {
     CHECK_EQ_I64(test, put_file(first_port, "file", "data"), PORTS_KFS_OK);
     watch = (simfs_watch){.fail_kind = SIMFS_WATCH_READ_AT, .fail_at = 2};
     simfs_watch_set(&first_fs, &watch);
-    CHECK_EQ_I64(test, first_port.ops->read_all(first_port.ctx, text_of("file"), buffer, sizeof buffer, &got), PORTS_KFS_OK);
-    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), 0, buffer, 2, &got), PORTS_KFS_OK);
-    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), 0, buffer, 2, &got), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(test, first_port.ops->read_all(first_port.ctx, text_of("file"), (ports_room_t){buffer, sizeof buffer}, &got), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), (ports_kfs_window_t){0, buffer, 2}, &got), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), (ports_kfs_window_t){0, buffer, 2}, &got), PORTS_KFS_E_IO);
     CHECK(test, watch.hit && watch.seen == 2);
     watch = (simfs_watch){.fail_kind = SIMFS_WATCH_LIST, .fail_at = 1};
     CHECK_EQ_I64(test, call_list(first_port, &count, &more), PORTS_KFS_E_IO);
@@ -127,11 +127,11 @@ static void t_probe_only_filters_read_all_with_null_buffer(ctest_t *test) {
     CHECK_EQ_I64(test, put_file(first_port, "note", "body"), PORTS_KFS_OK);
     watch = (simfs_watch){.fail_kind = SIMFS_WATCH_ANY, .fail_at = 1, .probe_only = true};
     simfs_watch_set(&first_fs, &watch);
-    CHECK_EQ_I64(test, first_port.ops->read_all(first_port.ctx, text_of("note"), buffer, sizeof buffer, &got), PORTS_KFS_OK);
-    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("note"), 0, NULL, 0, &got), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, first_port.ops->read_all(first_port.ctx, text_of("note"), (ports_room_t){buffer, sizeof buffer}, &got), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("note"), (ports_kfs_window_t){0, NULL, 0}, &got), PORTS_KFS_OK);
     CHECK_EQ_I64(test, first_port.ops->free_bytes(first_port.ctx, &free_bytes), PORTS_KFS_OK);
     CHECK_EQ_U64(test, watch.seen, 0);
-    CHECK_EQ_I64(test, first_port.ops->read_all(first_port.ctx, text_of("note"), NULL, 0, &got), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(test, first_port.ops->read_all(first_port.ctx, text_of("note"), (ports_room_t){NULL, 0}, &got), PORTS_KFS_E_IO);
     CHECK(test, watch.hit && watch.seen == 1);
 }
 
@@ -185,7 +185,7 @@ static void t_remove_after_and_fail_removes_semantics(ctest_t *test) {
     CHECK(test, file_equals(first_port, "keep", "abc"));
     watch = (simfs_watch){.fail_kind = SIMFS_WATCH_REMOVE, .fail_at = 1, .after = true, .no_space = true};
     CHECK_EQ_I64(test, first_port.ops->remove(first_port.ctx, text_of("keep")), PORTS_KFS_E_IO);
-    CHECK_EQ_I64(test, first_port.ops->read_all(first_port.ctx, text_of("keep"), NULL, 0, &got), PORTS_KFS_E_NOT_FOUND);
+    CHECK_EQ_I64(test, first_port.ops->read_all(first_port.ctx, text_of("keep"), (ports_room_t){NULL, 0}, &got), PORTS_KFS_E_NOT_FOUND);
     watch = (simfs_watch){.fail_kind = SIMFS_WATCH_REMOVE, .fail_at = 1, .after = true};
     CHECK_EQ_I64(test, first_port.ops->remove(first_port.ctx, text_of("missing")), PORTS_KFS_E_IO);
     CHECK(test, watch.hit && watch.removes == 1 && watch.seen == 1);
@@ -202,8 +202,8 @@ static void t_list_flags_count_before_failure_and_skip_seen(ctest_t *test) {
     simfs_watch_set(&first_fs, &watch);
     CHECK_EQ_I64(test, call_list(first_port, &count, &more), PORTS_KFS_OK);
     CHECK(test, count == 0 && more && watch.lists == 1 && watch.seen == 0 && !watch.hit);
-    CHECK_EQ_I64(test, first_port.ops->list(first_port.ctx, text_of(""), NULL, 1, NULL, &more), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(test, first_port.ops->list(first_port.ctx, text_of(""), NULL, 1, &count, NULL), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(test, first_port.ops->list(first_port.ctx, text_of(""), (ports_kfs_page_t){NULL, 1, NULL, &more}), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(test, first_port.ops->list(first_port.ctx, text_of(""), (ports_kfs_page_t){NULL, 1, &count, NULL}), PORTS_KFS_E_ARG);
     watch = (simfs_watch){.fail_kind = SIMFS_WATCH_LIST, .fail_at = 1, .fail_lists = true, .empty_more = true};
     CHECK_EQ_I64(test, call_list(first_port, &count, &more), PORTS_KFS_E_IO);
     CHECK(test, watch.lists == 1 && watch.seen == 0 && !watch.hit);
@@ -237,7 +237,7 @@ static void t_dead_and_invalid_disks_leave_watch_untouched(ctest_t *test) {
     CHECK(test, start_first());
     simfs_watch_set(NULL, &watch);
     simfs_watch_set(&blank, &watch);
-    CHECK_EQ_I64(test, simfs_port(&blank).ops->list(simfs_port(&blank).ctx, text_of(""), NULL, 1, &count, &more), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(test, simfs_port(&blank).ops->list(simfs_port(&blank).ctx, text_of(""), (ports_kfs_page_t){NULL, 1, &count, &more}), PORTS_KFS_E_ARG);
     watch = (simfs_watch){.fail_kind = SIMFS_WATCH_ANY, .fail_at = 1, .empty_more = true, .no_space = true};
     simfs_watch_set(&first_fs, &watch);
     CHECK(test, arm_fault(&first_fs, SIMFS_FAULT_DIE, 1));
@@ -271,12 +271,12 @@ static void t_watch_runs_before_argument_checks_when_alive(ctest_t *test) {
     CHECK(test, start_first());
     watch = (simfs_watch){.fail_kind = SIMFS_WATCH_READ_ALL, .fail_at = 1};
     simfs_watch_set(&first_fs, &watch);
-    CHECK_EQ_I64(test, first_port.ops->read_all(first_port.ctx, text_of(".bad"), NULL, 0, NULL), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(test, first_port.ops->read_all(first_port.ctx, text_of(".bad"), (ports_room_t){NULL, 0}, NULL), PORTS_KFS_E_IO);
     CHECK(test, watch.hit && watch.seen == 1);
     watch = (simfs_watch){.fail_kind = SIMFS_WATCH_REPLACE, .fail_at = 1, .after = true};
-    CHECK_EQ_I64(test, first_port.ops->replace(first_port.ctx, text_of(".bad"), NULL, 0, 0644), PORTS_KFS_E_NAME);
+    CHECK_EQ_I64(test, first_port.ops->replace(first_port.ctx, text_of(".bad"), (ports_bytes_t){NULL, 0}, 0644), PORTS_KFS_E_NAME);
     CHECK(test, watch.hit && watch.seen == 1);
-    CHECK_EQ_I64(test, first_port.ops->read_all(first_port.ctx, text_of(".bad"), NULL, 0, &got), PORTS_KFS_E_NAME);
+    CHECK_EQ_I64(test, first_port.ops->read_all(first_port.ctx, text_of(".bad"), (ports_room_t){NULL, 0}, &got), PORTS_KFS_E_NAME);
 }
 
 CTEST_SUITE("simfs_watch",

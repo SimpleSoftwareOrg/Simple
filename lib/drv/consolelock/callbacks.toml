@@ -5,6 +5,7 @@ callbacks = [
 
 [module."//lib/drv/consolelock:consolelock_kit"]
 callbacks = [
+    "drv_ops.take",
     "ports_kfs_ops_t.read_all",
     "ports_kfs_ops_t.remove",
     "ports_kfs_ops_t.replace",

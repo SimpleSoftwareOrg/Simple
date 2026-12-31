@@ -68,7 +68,7 @@ static bool folder_read(reqtime_store *store, int64_t today) {
     while (more && memcmp(last.name, NAME_HEAD, NAME_HEAD_BYTES) == 0) {
         core_str_t after = {last.name, last.name_len};
         uint32_t count = 0;
-        ports_kfs_err_t result = posix_fs_ops.list(store->files, after, store->entries, REQTIME_ENTRIES, &count, &more);
+        ports_kfs_err_t result = posix_fs_ops.list(store->files, after, (ports_kfs_page_t){store->entries, REQTIME_ENTRIES, &count, &more});
         if (result != PORTS_KFS_OK || count > REQTIME_ENTRIES) return false;
         for (uint32_t index = 0; index < count; index++) count_entry(store, &store->entries[index], today);
         if (count == 0) return true;

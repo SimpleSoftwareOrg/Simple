@@ -6,11 +6,11 @@ static outstore_rc write_bytes(outstore *store, core_str_t name, core_str_t byte
     const ports_kfs_t memory = store->config.folders[OUTBOOK_MEMORY];
     const ports_kfs_t disk = store->config.folders[OUTBOOK_DISK];
     if (bytes.len <= store->config.limits[OUTBOOK_MEMORY]) {
-        const ports_kfs_err_t err = memory.ops->replace(memory.ctx, name, bytes.ptr, bytes.len, OUTSTORE_FILE_MODE);
+        const ports_kfs_err_t err = memory.ops->replace(memory.ctx, name, (ports_bytes_t){bytes.ptr, bytes.len}, OUTSTORE_FILE_MODE);
         if (err == PORTS_KFS_OK) return OUTSTORE_OK;
         if (err != PORTS_KFS_E_NO_SPACE) return OUTSTORE_FAILED;
     }
-    const ports_kfs_err_t err = disk.ops->replace(disk.ctx, name, bytes.ptr, bytes.len, OUTSTORE_FILE_MODE);
+    const ports_kfs_err_t err = disk.ops->replace(disk.ctx, name, (ports_bytes_t){bytes.ptr, bytes.len}, OUTSTORE_FILE_MODE);
     if (err == PORTS_KFS_OK) return OUTSTORE_OK;
     return err == PORTS_KFS_E_NO_SPACE ? OUTSTORE_NO_ROOM : OUTSTORE_FAILED;
 }

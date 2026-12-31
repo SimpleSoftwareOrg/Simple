@@ -86,7 +86,7 @@ static bool around_ready(const char *more) {
     if (!core_buf_init(&text, around_text, sizeof around_text) || !core_buf_init(&reason, why, sizeof why)) return false;
     core_buf_put_str(&text, core_str_from_cstr(AROUND_PAGES));
     core_buf_put_str(&text, core_str_from_cstr(more));
-    if (files.ops->replace(files.ctx, core_str_from_cstr("credentials"), around_text, core_buf_len(&text), 0600) != PORTS_KFS_OK) return false;
+    if (files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){around_text, core_buf_len(&text)}, 0600) != PORTS_KFS_OK) return false;
     return secrets_load(&around_memory.store, files, core_str_from_cstr("credentials"), &reason) == SECRETS_OK;
 }
 

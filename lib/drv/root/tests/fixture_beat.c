@@ -225,7 +225,7 @@ static int64_t net_send(void *context, int handle, const void *buffer, size_t le
     if (room == 0) return -EAGAIN;
     if (len > room) len = room;
     memcpy(beat_client_answer.text + beat_client_answer.len, buffer, len);
-    beat_client_answer.len += len & UINT32_MAX;
+    beat_client_answer.len += testfit_u32(len);
     return (int64_t)len;
 }
 
@@ -276,7 +276,7 @@ void beat_client(const char *request) {
     memset(peer.request, 0, sizeof peer.request);
     if (len > sizeof peer.request) len = sizeof peer.request;
     memcpy(peer.request, request, len);
-    peer.request_len = len & UINT32_MAX;
+    peer.request_len = testfit_u32(len);
     peer.taken = 0;
     peer.waiting = true;
 }

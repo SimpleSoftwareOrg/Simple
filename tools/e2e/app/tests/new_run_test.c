@@ -41,7 +41,7 @@ static unsigned char second_file[FILE_ROOM];
 static size_t read_file(unsigned char *room) {
     ports_kfs_t files = newkit_files();
     size_t length = 0;
-    if (files.ops->read_all(files.ctx, e2e_file_name(), room, FILE_ROOM, &length) != PORTS_KFS_OK) {
+    if (files.ops->read_all(files.ctx, e2e_file_name(), (ports_room_t){room, FILE_ROOM}, &length) != PORTS_KFS_OK) {
         return 0;
     }
     return length;
@@ -93,7 +93,7 @@ static void t_a_placed_file_is_where_the_next_run_starts(ctest_t *test) {
     size_t length = 0;
     CHECK_EQ_I64(test, newkit_run(simulated_case), E2E_OK);
     files = newkit_files();
-    CHECK_EQ_I64(test, files.ops->read_all(files.ctx, e2e_file_name(), placed, sizeof placed, &length), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, files.ops->read_all(files.ctx, e2e_file_name(), (ports_room_t){placed, sizeof placed}, &length), PORTS_KFS_OK);
     CHECK(test, newkit_fresh_files());
     newkit_prepare();
     CHECK(test, !e2e_place(NULL, (core_str_t){(const char *)placed, length}));

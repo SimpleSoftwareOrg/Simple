@@ -127,11 +127,16 @@ static const unsigned char vault_html[] = "<!doctype html><title>Vault</title>";
 static const unsigned char vault_script[] = "'use strict';";
 static const unsigned char vault_style[] = "body{margin:0}";
 
+static const keyserve_asks_ops vault_asks_ops = {
+    .owner = vault_owner, .known = vault_known, .page = vault_address};
+
+static const keyserve_events_ops vault_events_ops = {
+    .changed = vault_changed_write, .page = vault_page_write, .valid = vault_valid};
+
 root_key_page vault_plan = {
     .rules = vault_rules_of,
-    .asks = {.context = NULL, .owner = vault_owner, .known = vault_known, .page = vault_address},
-    .events = {.system = VAULT_SYSTEM, .changed_kind = VAULT_CHANGED, .page_kind = VAULT_PAGE, .changed = vault_changed_write,
-               .page = vault_page_write, .valid = vault_valid},
+    .asks = {.context = NULL, .ops = &vault_asks_ops},
+    .events = {.system = VAULT_SYSTEM, .changed_kind = VAULT_CHANGED, .page_kind = VAULT_PAGE, .ops = &vault_events_ops},
     .page = {vault_html, sizeof vault_html - 1u}, .script = {vault_script, sizeof vault_script - 1u},
     .style = {vault_style, sizeof vault_style - 1u}};
 
@@ -150,13 +155,13 @@ static bool vault_credentials_write(const char *lines) {
 
 bool vault_put(const char *name, const char *text) {
     ports_kfs_t files = hostsim_files(&fix_sim, HOSTSIM_PLACE_KEYS);
-    return files.ops->replace(files.ctx, core_str_from_cstr(name), text, strlen(text), 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(name), (ports_bytes_t){text, strlen(text)}, 0600) == PORTS_KFS_OK;
 }
 
 bool vault_has(const char *name) {
     ports_kfs_t files = hostsim_files(&fix_sim, HOSTSIM_PLACE_KEYS);
     size_t len = 0;
-    return files.ops->read_at(files.ctx, core_str_from_cstr(name), 0, NULL, 0, &len) == PORTS_KFS_OK;
+    return files.ops->read_at(files.ctx, core_str_from_cstr(name), (ports_kfs_window_t){0, NULL, 0}, &len) == PORTS_KFS_OK;
 }
 
 bool vault_drop(const char *name) {

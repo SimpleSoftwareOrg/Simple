@@ -124,9 +124,9 @@ static void t_port_polls_and_takes_nothing(ctest_t *test) {
     CHECK(test, uistream_init(&stream, &config));
     const drv port = uistream_driver(&stream);
     CHECK(test, port.self == &stream);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UISTREAM_POLL_MS);
-    CHECK(test, !port.busy(port.self));
-    CHECK(test, port.take(port.self, NULL));
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UISTREAM_POLL_MS);
+    CHECK(test, !port.ops->busy(port.self));
+    CHECK(test, port.ops->take(port.self, NULL));
     CHECK(test, port.inlet == NULL);
     CHECK_EQ_U64(test, uistream_inlet(&stream)->capacity, UISTREAM_EVENT_BYTES);
     CHECK(test, uistream_inlet(&stream)->host == &host);
@@ -140,7 +140,7 @@ static void t_turn_without_host_does_nothing(ctest_t *test) {
     const drv port = uistream_driver(&stream);
     client = hostsim_unix_client_at(&twin, START_MS + 10, NULL, 0);
     hostsim_unix_advance(&twin, 20);
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
     CHECK_EQ_U64(test, asks, 0);
     CHECK(test, !hostsim_unix_client_of(&twin, client)->accepted);
 }
@@ -153,7 +153,7 @@ static void t_null_arguments(ctest_t *test) {
     CHECK(test, uistream_slot_of(NULL, 0) == NULL);
     CHECK(test, uistream_slot_of(&stream, UI_MAX_CONN) == NULL);
     CHECK(test, uistream_slot_of(&stream, 0) != NULL);
-    port.turn(port.self, NULL);
+    port.ops->turn(port.self, NULL);
     CHECK_EQ_U64(test, asks, 0);
 }
 

@@ -73,7 +73,8 @@ static void step_places(evrehearse *run, bool wanted) {
 
 static bool step_asks(const evrehearse *run) {
     evrehearse_why why = run->step.place.why;
-    return run->config.judge != NULL && why != EVREHEARSE_SAME && why != EVREHEARSE_NO_ANSWER;
+    return run->config.judge != NULL && run->config.judge->judge != NULL &&
+           why != EVREHEARSE_SAME && why != EVREHEARSE_NO_ANSWER;
 }
 
 static void step_judge(evrehearse *run) {
@@ -84,7 +85,7 @@ static void step_judge(evrehearse *run) {
         run->report.unanswered++;
         if (run->step.place.why != EVREHEARSE_SAME) run->step.place.why = EVREHEARSE_NO_ANSWER;
     }
-    if (step_asks(run)) wanted = run->config.judge(run->config.judge_context, &run->step);
+    if (step_asks(run)) wanted = run->config.judge->judge(run->config.judge_context, &run->step);
     step_places(run, wanted);
     step_count(&run->report.counts, run, wanted);
     step_count(&row->counts, run, wanted);

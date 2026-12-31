@@ -106,7 +106,8 @@ void ledger_scene_deliver(money_ledger_shared_ledger *ledger, int64_t time_us, c
     const ev_selector *selector = &money_ledger_shared_module.selectors[0];
     ev_head head = {.len = fact->length, .kind = fact->kind, .seq = 1, .time_us = time_us};
     for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == fact->kind) selector->folds[index].fold(ledger, &head, fact->bytes);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind == fact->kind) fold->fold(ledger, &head, fact->bytes);
     }
 }
 

@@ -37,13 +37,7 @@ static ports_kfs_err_t open_existing(const posix_fs_t *f, const char *nm, posix_
     return PORTS_KFS_OK;
 }
 
-typedef struct read_at_req_t {
-    uint64_t offset;
-    void *buf;
-    size_t cap;
-} read_at_req_t;
-
-static ports_kfs_err_t read_at_window(const posix_fs_t *f, int32_t fd, read_at_req_t req, size_t *n) {
+static ports_kfs_err_t read_at_window(const posix_fs_t *f, int32_t fd, ports_kfs_window_t req, size_t *n) {
     int64_t size = posix_fs_c_fsize(f, fd);
     if (size < 0) {
         return posix_fs_map(size);
@@ -57,12 +51,12 @@ static ports_kfs_err_t read_at_window(const posix_fs_t *f, int32_t fd, read_at_r
     return st;
 }
 
-ports_kfs_err_t posix_fs_op_read_at(void *ctx, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *n) {
+ports_kfs_err_t posix_fs_op_read_at(void *ctx, core_str_t name, ports_kfs_window_t window, size_t *n) {
     const posix_fs_t *f = ctx;
     char nm[PORTS_KFS_NAME_MAX + 1u];
     ports_kfs_err_t st;
     int fd = -1;
-    if (f == NULL || n == NULL || (cap > 0u && buf == NULL)) {
+    if (f == NULL || n == NULL || (window.cap > 0u && window.buf == NULL)) {
         return PORTS_KFS_E_ARG;
     }
     st = posix_fs_gate_name(f, name, nm);
@@ -72,7 +66,7 @@ ports_kfs_err_t posix_fs_op_read_at(void *ctx, core_str_t name, uint64_t offset,
     if (st != PORTS_KFS_OK) {
         return st;
     }
-    st = read_at_window(f, fd, (read_at_req_t){offset, buf, cap}, n);
+    st = read_at_window(f, fd, window, n);
     posix_fs_c_close(f, fd);
     return st;
 }

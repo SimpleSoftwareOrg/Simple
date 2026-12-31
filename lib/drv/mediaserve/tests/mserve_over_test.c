@@ -16,7 +16,7 @@ static porter_client *waits;
 static void turn_shut(void) {
     drv port = mserve_driver(&porter_driver);
     drv_turn turn = {.starts = evhost_starts(&porter_host), .shut = true};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 static bool one_waits_silent(void) {
@@ -36,7 +36,7 @@ static bool two_ask_while_shut(void) {
 
 static bool may_change(void) {
     drv port = mserve_driver(&porter_driver);
-    return port.rests(port.self) && port.calm(port.self);
+    return port.ops->rests(port.self) && port.ops->calm(port.self);
 }
 
 static bool the_next_takes(drv_open left) {
@@ -77,7 +77,7 @@ static bool half_request_ready(void) {
 
 static bool holds_open(const mserve *driver) {
     drv port = mserve_driver(&porter_driver);
-    return !port.calm(driver) && !port.rests(driver) && mserve_still_open(driver).fresh == 0;
+    return !port.ops->calm(driver) && !port.ops->rests(driver) && mserve_still_open(driver).fresh == 0;
 }
 
 static void advance_shut(uint64_t wait_ms) {
@@ -103,13 +103,13 @@ static void mserve_over_an_open_upload_is_waited_for(ctest_t *test) {
     drv port = mserve_driver(&porter_driver);
     uint32_t upload;
     CHECK(test, porter_start());
-    CHECK(test, port.calm(port.self));
+    CHECK(test, port.ops->calm(port.self));
     upload = porter_loaded(SMALL, 1);
     CHECK(test, porter_settle(TURNS));
-    CHECK(test, !port.calm(port.self) && !port.rests(port.self));
+    CHECK(test, !port.ops->calm(port.self) && !port.ops->rests(port.self));
     CHECK_EQ_U64(test, porter_status(porter_settle_one(porter_done(upload))), MEDIA_STATUS_OK);
     CHECK(test, porter_settle(TURNS));
-    CHECK(test, port.calm(port.self) && port.rests(port.self));
+    CHECK(test, port.ops->calm(port.self) && port.ops->rests(port.self));
 }
 
 static bool a_piece_was_read(void) {
@@ -198,7 +198,7 @@ static void mserve_over_an_upload_finishing_while_shut_records_once(ctest_t *tes
     drv port = mserve_driver(&porter_driver);
     porter_client *done = NULL;
     CHECK(test, upload_storing(&done));
-    CHECK(test, !port.rests(port.self) && !done->closed);
+    CHECK(test, !port.ops->rests(port.self) && !done->closed);
     settle_shut(TURNS);
     CHECK(test, porter_status(done) == MEDIA_STATUS_OK && porter_book.recorded == 1 && may_change());
 }
@@ -240,7 +240,7 @@ static void mserve_over_an_ended_permit_holds_the_exchange(ctest_t *test) {
     low.starts = evhost_starts(&porter_host);
     fresh->window = PORTER_OUT_BYTES;
     porter_turn_as(&low);
-    CHECK(test, !port.calm(port.self) && !port.rests(port.self));
+    CHECK(test, !port.ops->calm(port.self) && !port.ops->rests(port.self));
     settle_shut(TURNS);
     CHECK(test, porter_book.sent == 1 && may_change());
 }

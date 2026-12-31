@@ -19,7 +19,7 @@ static void turn_without_host(void) {
     const drv port = nodelink_driver(&kit.link);
     const drv_turn turn = {.starts = evhost_starts(&kit.host)};
     link_pass(1000);
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 static void t_full(ctest_t *test) {
@@ -38,7 +38,7 @@ static void t_full(ctest_t *test) {
     }
     port = nodelink_driver(&kit.link);
     CHECK(test, evhost_is_open(&kit.host));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 0u);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 0u);
     CHECK_EQ_U64(test, link_seen()->reports, 0u);
     CHECK(test, kit.queue_count > REPORTS - KIT_INBOX_INPUTS - 1u);
     CHECK_EQ_U64(test, kit.nodes[0].beats, STUCK_SECONDS * 1000u / NODELINK_BEAT_MS);

@@ -25,7 +25,7 @@ static void start(nodekeep *node, nodekeep_try *row) {
     nodekeep_found found;
     nodekeep_read(node, &key, &found);
     row->stopping = false;
-    if (!node->failed && boxes->start(boxes->context, &found.spec)) row->box = NODEKEEP_BOX_STARTING;
+    if (!node->failed && boxes->ops->start(boxes->context, &found.spec)) row->box = NODEKEEP_BOX_STARTING;
 }
 
 static void run(nodekeep *node, const nodework_want *want) {
@@ -53,7 +53,7 @@ static void stop(nodekeep *node, const attemptfile_key *key) {
     if (!node->failed && nodekeep_never_ran(row)) nodekeep_deny(node, key, NODEWORK_STOPPED);
     if (node->failed || row->box == NODEKEEP_BOX_GONE || row->seen.phase == NODEWORK_ENDED) return;
     row->stopping = true;
-    node->setup.boxes.stop(node->setup.boxes.context, key);
+    node->setup.boxes.ops->stop(node->setup.boxes.context, key);
 }
 
 static void forget(nodekeep *node, const attemptfile_key *key) {

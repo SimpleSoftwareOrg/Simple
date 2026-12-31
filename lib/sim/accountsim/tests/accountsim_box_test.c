@@ -30,13 +30,16 @@ static uint64_t next_of_both(void) {
     return box_ms < session_ms ? box_ms : session_ms;
 }
 
+static const boxsim_hooks_ops box_hooks_ops = {.started = box_started, .ended = box_ended};
+static const accountsim_kit_ops box_kit_ops = {.answer = run_in_a_box};
+
 static void begin(uint32_t sessions) {
     static const machinesim_profile profile = {.cores_milli = 1000, .speed_permille = 1000, .disk_ops = 1, .network_bytes = 1};
     static const boxsim_script script = {.steps = {{.work = {1000}, .most = {1000}}}, .step_count = 1, .start_ms = 100};
-    const boxsim_hooks hooks = {NULL, box_started, box_ended};
+    const boxsim_hooks hooks = {NULL, &box_hooks_ops};
     accountsim_kit_lay(&g_kit, 1);
     g_kit.turns[0] = (accountsim_turn){.think_ms = 500, .box = &script};
-    g_kit.answer = run_in_a_box;
+    g_kit.ops = &box_kit_ops;
     (void)accountsim_kit_open(&g_kit, 1, 0);
     (void)boxsim_init(&g_boxes, &profile, &hooks, 0);
     for (uint32_t session = 0; session < sessions; session++) (void)accountsim_kit_start(&g_kit, session, 0);

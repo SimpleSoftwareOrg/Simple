@@ -359,9 +359,10 @@ __attribute__((noinline)) static uint64_t blocks_live(clubd_blocks_desk *desk, c
     return blocks_line_mark(desk, ports);
 }
 
+static const pageblocks_asks_ops blocks_asks_ops = {.now = blocks_now, .plan = blocks_plan, .read = blocks_read, .leads = blocks_leads};
+
 static bool blocks_begin_own(clubd_blocks_desk *desk, const pageserve_ask *ask) {
-    const pageblocks_asks asks = {.context = desk, .rules = desk->plan->rules, .now = blocks_now, .plan = blocks_plan, .read = blocks_read,
-                                  .leads = blocks_leads};
+    const pageblocks_asks asks = {.context = desk, .ops = &blocks_asks_ops, .rules = desk->plan->rules};
     clubd_blocks_seat *seat = blocks_seat_of(desk);
     may_person person;
     bool viewer = ask->person.standing == PAGESERVE_VIEWER;

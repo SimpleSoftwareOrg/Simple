@@ -23,8 +23,9 @@ static void reviews_answer_audit_root_reset(void) {
 
 static bool reviews_answer_audit_root_parse_envelope(const char *body) {
     reviews_answer_audit_root_reset();
+    static const reviews_answer_sink_ops sink_ops = {.sink = reviews_answer_audit_root_sink};
     return reviews_answer_parse_envelope(&reviews_answer_audit_root_work, core_str_from_cstr(body),
-                                         reviews_answer_audit_root_sink, NULL);
+                                         &sink_ops, NULL);
 }
 
 static bool reviews_answer_audit_root_raw_body(char *room, size_t cap, const char *key, const char *raw_value) {

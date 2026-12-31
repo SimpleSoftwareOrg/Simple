@@ -30,7 +30,7 @@ static bool boxout_chain_file(boxout *out, core_str_t name) {
     for (uint64_t offset = 0; offset < size; offset += BOXOUT_BLOCK_BYTES) {
         size_t wanted = size - offset < BOXOUT_BLOCK_BYTES ? (size_t)(size - offset) : BOXOUT_BLOCK_BYTES;
         size_t got = 0;
-        ports_kfs_err_t result = files->ops->read_at(files->ctx, name, offset, out->block + SHA256_BYTES, wanted, &got);
+        ports_kfs_err_t result = files->ops->read_at(files->ctx, name, (ports_kfs_window_t){offset, out->block + SHA256_BYTES, wanted}, &got);
         if (result != PORTS_KFS_OK || got != wanted || !boxout_chain(out, got)) {
             return false;
         }

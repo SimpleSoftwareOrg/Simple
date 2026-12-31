@@ -58,19 +58,19 @@ static void rows_write_led(rows_pen *pen, const rows_field *column, core_str_t l
     else json_w_string(pen->writer, place.len > 0 && rows_letters_good(place) ? place : pen->words->broken);
 }
 
-static rows_words_fn rows_cleaner_for(const rows_words *words, const rows_field *column) {
-    if (column->whole != 0 && words->shown_whole != NULL) return words->shown_whole;
-    return words->shown;
-}
-
 static void rows_write_clean(rows_pen *pen, const rows_field *column, core_str_t text, core_str_t raw) {
-    core_str_t clean = pen->words->broken;
-    rows_words_fn cleaner = rows_cleaner_for(pen->words, column);
-    if (rows_letters_good(text)) clean = cleaner(pen->words->context, column->kind, text);
-    else if (cleaner == pen->words->shown_whole) (void)cleaner(pen->words->context, column->kind, text);
+    const rows_words *words = pen->words;
+    core_str_t clean = words->broken;
+    bool whole = column->whole != 0 && words->shown_whole != NULL;
+    if (!rows_letters_good(text)) {
+        if (whole) (void)words->shown_whole(words->context, column->kind, text);
+    } else {
+        clean = whole ? words->shown_whole(words->context, column->kind, text)
+                      : words->shown(words->context, column->kind, text);
+    }
     bool kept = rows_letters_good(clean) && (column->kind == ROWS_COLUMN_WORDS || core_str_eq(clean, raw));
     if (column->kind == ROWS_COLUMN_LINK) kept = kept && rows_link_sound(raw);
-    json_w_string(pen->writer, kept ? clean : pen->words->broken);
+    json_w_string(pen->writer, kept ? clean : words->broken);
 }
 
 static void rows_write_number(rows_pen *pen, const rows_field *column, const rows_item *item) {

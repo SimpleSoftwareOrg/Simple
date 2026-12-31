@@ -1,0 +1,4 @@
+[module."//systems/trade/mix/mix_sales:kit"]
+callbacks = [
+    "ev_fold.fold",
+]

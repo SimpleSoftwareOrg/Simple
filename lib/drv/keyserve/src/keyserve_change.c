@@ -93,7 +93,7 @@ static uint16_t keyserve_commit_status(keyserve *driver, keyserve_slot *slot) {
     const keyserve_asks *asks = &driver->config.asks;
     int64_t now_utc = 0;
     uint16_t status;
-    if (asks->owner(asks->context, (core_str_t){.ptr = slot->email, .len = slot->email_len}) != slot->person) return KEYSERVE_FORBIDDEN;
+    if (asks->ops->owner(asks->context, (core_str_t){.ptr = slot->email, .len = slot->email_len}) != slot->person) return KEYSERVE_FORBIDDEN;
     if (!keyserve_rate_allows(driver, slot->person)) return KEYSERVE_TOO_MANY;
     if (!keyserve_ready(driver) || !keyserve_wall(driver, &now_utc)) return KEYSERVE_UNAVAILABLE;
     status = keyserve_same_change(driver, &slot->address);

@@ -27,11 +27,13 @@ static void squeeze(uint32_t turn) {
     }
 }
 
+static const fx_turn_ops squeeze_ops = {.on_turn = squeeze};
+
 static void begin(void) {
     root_fx_reset();
     low_from = 0;
     back_from = 0;
-    fx_on_turn = squeeze;
+    fx_on_turn = &squeeze_ops;
 }
 
 static uint32_t low_lines(uint64_t *first_ms, uint64_t *last_ms, uint64_t *least_gap) {
@@ -115,10 +117,12 @@ static void read_space(uint32_t turn) {
     if (fx_memory.listening) space_seen = evhost_space_read(&fx_memory.host, &seen_space);
 }
 
+static const fx_turn_ops read_space_ops = {.on_turn = read_space};
+
 static void t_the_push_mark_counts_the_drain_bound(ctest_t *test) {
     root_fx_reset();
     space_seen = false;
-    fx_on_turn = read_space;
+    fx_on_turn = &read_space_ops;
     CHECK_EQ_I64(test, fx_serve(2), ROOT_EXIT_OK);
     CHECK(test, space_seen);
     CHECK_EQ_U64(test, seen_space.push_mark, fx_push_mark());

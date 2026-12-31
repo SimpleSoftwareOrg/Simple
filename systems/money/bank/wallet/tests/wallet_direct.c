@@ -23,11 +23,13 @@ static const ev_handler *direct_find(uint16_t kind) {
     return NULL;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit};
+
 const direct_sink *wallet_direct_run(const direct_call *call) {
     static direct_sink sink;
     ev_view_read reads[1] = {{.state = call->book, .bytes = sizeof(wallet_book)}};
     ev_view view = {.reads = reads, .read_count = call->book == NULL ? 0u : 1u};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = &sink};
+    ev_out out = {.ops = &direct_out_ops, .host = &sink};
     ev_head head = {.len = call->payload_bytes, .kind = call->kind, .seq = 1, .time_us = 1};
     const ev_handler *handler = direct_find(call->kind);
     memset(&sink, 0, sizeof sink);

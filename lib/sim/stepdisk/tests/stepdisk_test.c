@@ -18,7 +18,7 @@ static core_str_t book(void) {
 static uint64_t size_now(void) {
     ports_kfs_t port = stepdisk_port(&g_disk);
     size_t bytes = 0;
-    ports_kfs_err_t result = port.ops->read_all(port.ctx, book(), NULL, 0, &bytes);
+    ports_kfs_err_t result = port.ops->read_all(port.ctx, book(), (ports_room_t){NULL, 0}, &bytes);
     return result == PORTS_KFS_OK || result == PORTS_KFS_E_TOO_BIG ? bytes : UINT64_MAX;
 }
 
@@ -30,7 +30,7 @@ static ports_kfs_err_t append(const char *text) {
 static ports_kfs_err_t read_book(size_t *bytes) {
     ports_kfs_t port = stepdisk_port(&g_disk);
     char into[16] = {0};
-    return port.ops->read_at(port.ctx, book(), 0, into, sizeof into, bytes);
+    return port.ops->read_at(port.ctx, book(), (ports_kfs_window_t){0, into, sizeof into}, bytes);
 }
 
 static void cut_to_two(void) {
@@ -44,18 +44,21 @@ static void look(void) {
     g_seen = size_now();
 }
 
+static const stepdisk_ops cut_to_two_ops = {.call = cut_to_two};
+static const stepdisk_ops look_ops = {.call = look};
+
 static void t_a_call_comes_before_or_after_the_size(ctest_t *test) {
     size_t bytes = 0;
     CHECK(test, stepdisk_open(&g_disk));
     CHECK_EQ_I64(test, append("123456"), PORTS_KFS_OK);
     g_calls = 0;
-    stepdisk_at_step(&g_disk, 1, cut_to_two);
+    stepdisk_at_step(&g_disk, 1, &cut_to_two_ops);
     CHECK(test, stepdisk_waits(&g_disk));
     CHECK_EQ_I64(test, read_book(&bytes), PORTS_KFS_OK);
     CHECK_EQ_U64(test, bytes, 2);
     CHECK(test, !stepdisk_waits(&g_disk));
     CHECK_EQ_I64(test, append("3456"), PORTS_KFS_OK);
-    stepdisk_at_step(&g_disk, 2, cut_to_two);
+    stepdisk_at_step(&g_disk, 2, &cut_to_two_ops);
     CHECK_EQ_I64(test, read_book(&bytes), PORTS_KFS_E_IO);
     CHECK_EQ_U64(test, size_now(), 2);
     CHECK_EQ_U64(test, g_calls, 2);
@@ -66,7 +69,7 @@ static void t_a_failed_sync_shows_the_bytes_first(ctest_t *test) {
     CHECK(test, stepdisk_open(&g_disk));
     CHECK_EQ_I64(test, append("12"), PORTS_KFS_OK);
     g_calls = 0;
-    stepdisk_fail_sync(&g_disk, 2, look);
+    stepdisk_fail_sync(&g_disk, 2, &look_ops);
     CHECK_EQ_I64(test, append("34"), PORTS_KFS_OK);
     CHECK_EQ_I64(test, append("56"), PORTS_KFS_E_IO);
     CHECK_EQ_U64(test, g_seen, 6);

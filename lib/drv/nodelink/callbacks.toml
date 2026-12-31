@@ -1,6 +1,8 @@
 [module."//lib/drv/nodelink:link"]
 callbacks = [
-    "nodelink_wire.take",
+    "nodelink_wire_ops.send",
+    "nodelink_wire_ops.take",
+    "nodelink_wire_ops.wait",
     "ports_clock_ops_t.now_ms",
 ]
 

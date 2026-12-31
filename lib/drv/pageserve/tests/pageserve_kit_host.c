@@ -169,8 +169,9 @@ pageserve_config pageserve_kit_config(void) {
     config.signin.site.token.audience = hostsim_setting("page_audience");
     config.signin.context = &pageserve_kit_keys;
     config.signin.keys = pageserve_kit_signin;
+    static const pageserve_sink_ops kit_sink_ops = {.say = pageserve_kit_say};
     config.asks = pageserve_kit_asks();
-    config.sink.say = pageserve_kit_say;
+    config.sink.ops = &kit_sink_ops;
     config.shell = (pageserve_text){.bytes = SHELL, .len = sizeof SHELL - 1u};
     return config;
 }
@@ -217,13 +218,13 @@ bool pageserve_kit_restart(void) {
 void pageserve_kit_turn_away(uint32_t away_ms) {
     drv port = pageserve_driver(&pageserve_kit_driver);
     drv_turn turn = {.starts = evhost_starts(&pageserve_kit_host), .accept = false, .low_space = pageserve_kit_low_space, .away_ms = away_ms};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 void pageserve_kit_turn_outside(uint32_t outside_ms) {
     drv port = pageserve_driver(&pageserve_kit_driver);
     drv_turn turn = {.starts = evhost_starts(&pageserve_kit_host), .low_space = pageserve_kit_low_space, .away_ms = outside_ms, .outside_ms = outside_ms};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 void pageserve_kit_turns(uint32_t rounds) {
@@ -236,5 +237,5 @@ void pageserve_kit_wait(uint64_t millis) {
 
 uint32_t pageserve_kit_idle(void) {
     drv port = pageserve_driver(&pageserve_kit_driver);
-    return port.idle_ms(port.self);
+    return port.ops->idle_ms(port.self);
 }

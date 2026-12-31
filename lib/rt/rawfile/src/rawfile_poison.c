@@ -23,7 +23,7 @@ rawfile_rc rawfile_mark_probe(const rawfile_open_args *args, rawfile_opened *ope
     size_t size = 0;
     ports_kfs_err_t err;
     if (!rawfile_mark_name(args->name, mark, &mark_name)) return RAWFILE_ARG;
-    err = args->files.ops->read_all(args->files.ctx, mark_name, NULL, 0, &size);
+    err = args->files.ops->read_all(args->files.ctx, mark_name, (ports_room_t){NULL, 0}, &size);
     if (err == PORTS_KFS_E_NOT_FOUND) return RAWFILE_OK;
     if (err != PORTS_KFS_OK && err != PORTS_KFS_E_TOO_BIG) return rawfile_rc_of(err);
     if (!args->read_only) return RAWFILE_POISONED;
@@ -52,7 +52,7 @@ void rawfile_mark_write(ports_kfs_t files, core_str_t name, uint64_t synced_end)
     uint32_t bytes;
     if (!rawfile_mark_name(name, mark, &mark_name)) return;
     bytes = decimal_of(synced_end, text);
-    (void)files.ops->replace(files.ctx, mark_name, text, bytes, RAWFILE_FILE_MODE);
+    (void)files.ops->replace(files.ctx, mark_name, (ports_bytes_t){text, bytes}, RAWFILE_FILE_MODE);
 }
 
 rawfile_rc rawfile_unpoison(ports_kfs_t files, core_str_t name) {

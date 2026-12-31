@@ -59,9 +59,13 @@ typedef enum { PAGELOOK_FAILED = 0, PAGELOOK_DENIED, PAGELOOK_READ } pagelook_st
 
 typedef enum { PAGELOOK_MORE = 0, PAGELOOK_DONE, PAGELOOK_BROKEN } pagelook_turn;
 
+typedef struct pagelook_asks_ops {
+    pagelook_state (*read)(void *context, const pagelook_ask *ask, const pagelook_source *source, pagelook_answer *answer);
+} pagelook_asks_ops;
+
 typedef struct pagelook_asks {
     void *context;
-    pagelook_state (*read)(void *context, const pagelook_ask *ask, const pagelook_source *source, pagelook_answer *answer);
+    const pagelook_asks_ops *ops;
 } pagelook_asks;
 
 typedef struct pagelook_words {

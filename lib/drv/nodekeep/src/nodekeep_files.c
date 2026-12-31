@@ -17,7 +17,7 @@ static core_str_t name_of(char name[ATTEMPTFILE_NAME_BYTES], const attemptfile_k
 
 static void put(nodekeep *node, core_str_t name, size_t bytes) {
     const ports_kfs_t files = node->setup.files;
-    if (!node->failed && files.ops->replace(files.ctx, name, node->bytes, bytes, FILE_MODE) != PORTS_KFS_OK) node->failed = true;
+    if (!node->failed && files.ops->replace(files.ctx, name, (ports_bytes_t){node->bytes, bytes}, FILE_MODE) != PORTS_KFS_OK) node->failed = true;
 }
 
 static bool store(nodekeep *node, core_str_t name, size_t bytes) {
@@ -29,7 +29,7 @@ static bool fetch(nodekeep *node, core_str_t name, core_str_t *text) {
     const ports_kfs_t files = node->setup.files;
     size_t bytes = 0;
     ports_kfs_err_t said = PORTS_KFS_E_IO;
-    if (!node->failed) said = files.ops->read_all(files.ctx, name, node->bytes, sizeof node->bytes, &bytes);
+    if (!node->failed) said = files.ops->read_all(files.ctx, name, (ports_room_t){node->bytes, sizeof node->bytes}, &bytes);
     if (said != PORTS_KFS_OK && said != PORTS_KFS_E_NOT_FOUND) node->failed = true;
     *text = (core_str_t){(const char *)node->bytes, bytes};
     return said == PORTS_KFS_OK;
@@ -120,7 +120,7 @@ void nodekeep_find_files(nodekeep *node) {
     while (more && !node->failed) {
         const core_str_t after = {last.name, last.name_len};
         uint32_t count = 0;
-        expect(node, files.ops->list(files.ctx, after, node->listing, NODEKEEP_LISTING, &count, &more) == PORTS_KFS_OK);
+        expect(node, files.ops->list(files.ctx, after, (ports_kfs_page_t){node->listing, NODEKEEP_LISTING, &count, &more}) == PORTS_KFS_OK);
         if (node->failed || count == 0u) return;
         look_at_page(node, count);
         last = node->listing[count - 1u];

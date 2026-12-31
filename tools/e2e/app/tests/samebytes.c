@@ -124,7 +124,7 @@ static bool hash_file(ports_kfs_t files, core_str_t name, char hex[HEX_BYTES + 1
         size_t room = sizeof file_buf - (size_t)offset;
         size_t want = room < CHUNK_BYTES ? room : CHUNK_BYTES;
         if (want == 0) return false;
-        if (files.ops->read_at(files.ctx, name, offset, file_buf + offset, want, &got) != PORTS_KFS_OK) return false;
+        if (files.ops->read_at(files.ctx, name, (ports_kfs_window_t){offset, file_buf + offset, want}, &got) != PORTS_KFS_OK) return false;
         offset += got;
     }
     if (!sha256_of(file_buf, (size_t)offset, digest)) return false;
@@ -153,7 +153,7 @@ static bool collect_place(uint8_t place_id, const char *place, uint32_t *added) 
     bool more = true;
     *added = 0;
     while (more) {
-        if (files.ops->list(files.ctx, after, dirents, DIRENTS, &count, &more) != PORTS_KFS_OK) return false;
+        if (files.ops->list(files.ctx, after, (ports_kfs_page_t){dirents, DIRENTS, &count, &more}) != PORTS_KFS_OK) return false;
         if (count == 0) return true;
         for (uint32_t index = 0; index < count; index++) {
             if (!add_entry(files, place, dirents[index].name)) return false;

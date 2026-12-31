@@ -129,9 +129,10 @@ static bool reviews_answer_audit_item_envelope_parse(const char *item_body) {
     if (!reviews_answer_audit_item_envelope_build(reviews_answer_audit_item_envelope,
                                                   sizeof reviews_answer_audit_item_envelope, item_body)) return false;
     reviews_answer_audit_item_reset();
+    static const reviews_answer_sink_ops sink_ops = {.sink = reviews_answer_audit_item_sink};
     return reviews_answer_parse_envelope(&reviews_answer_audit_item_work,
                                          core_str_from_cstr(reviews_answer_audit_item_envelope),
-                                         reviews_answer_audit_item_sink, NULL);
+                                         &sink_ops, NULL);
 }
 
 static reviews_answer_audit_item_spec reviews_answer_audit_item_valid_spec(void) {

@@ -171,12 +171,14 @@ static void keep_handled(const unsigned char *payload, uint32_t length) {
     handled_bytes = length;
 }
 
+static const ev_out_ops fake_out_ops = {.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
+
 static bool handle(const ev_head *head, const unsigned char *payload) {
     ev_view_read reads[2] = {{.state = &state.walk, .bytes = sizeof state.walk},
                              {.state = &state.brands, .bytes = sizeof state.brands}};
     ev_view view = {.reads = reads, .read_count = 2, .blob = fake_blob, .system = SYSTEM};
     static ev_out out;
-    out = (ev_out){.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
+    out = (ev_out){.ops = &fake_out_ops};
     uint32_t first = record_count, used = area_used;
     calling = handler_of(head->kind);
     if (calling == NULL || head->len < calling->least) return false;

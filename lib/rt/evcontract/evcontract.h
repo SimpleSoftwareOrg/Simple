@@ -47,6 +47,12 @@ typedef unsigned char *(*ev_reserve_fn)(ev_out *out, uint16_t kind, uint32_t len
 typedef void (*ev_commit_fn)(ev_out *out);
 typedef void *(*ev_scratch_fn)(ev_out *out, uint32_t *bytes);
 
+typedef struct ev_out_ops {
+    ev_reserve_fn reserve;
+    ev_commit_fn commit;
+    ev_scratch_fn scratch;
+} ev_out_ops;
+
 struct ev_view {
     const ev_view_read *reads;
     const uint16_t *slots;
@@ -62,26 +68,16 @@ struct ev_view {
 };
 
 struct ev_out {
-    ev_reserve_fn reserve;
-    ev_commit_fn commit;
-    ev_scratch_fn scratch;
+    const ev_out_ops *ops;
     void *host;
 };
 
 typedef void (*ev_handle_fn)(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out);
 typedef void (*ev_fold_fn)(void *state, const ev_head *head, const unsigned char *payload);
 
-__attribute__((warn_unused_result)) static inline unsigned char *ev_reserve(ev_out *out, uint16_t kind, uint32_t len) {
-    return out->reserve(out, kind, len);
-}
-
-static inline void ev_commit(ev_out *out) {
-    out->commit(out);
-}
-
-__attribute__((warn_unused_result)) static inline void *ev_scratch(ev_out *out, uint32_t *bytes) {
-    return out->scratch(out, bytes);
-}
+__attribute__((warn_unused_result)) unsigned char *ev_reserve(ev_out *out, uint16_t kind, uint32_t len);
+void ev_commit(ev_out *out);
+__attribute__((warn_unused_result)) void *ev_scratch(ev_out *out, uint32_t *bytes);
 
 __attribute__((warn_unused_result)) static inline const void *ev_view_state(const ev_view *view, uint32_t index, uint32_t bytes) {
     if (index >= view->read_count || view->reads[index].bytes != bytes) return NULL;
@@ -93,11 +89,7 @@ __attribute__((warn_unused_result)) static inline const unsigned char *ev_view_t
     return view->tail;
 }
 
-__attribute__((warn_unused_result)) static inline const unsigned char *ev_view_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes) {
-    *bytes = 0;
-    if (view->blob == NULL) return NULL;
-    return view->blob(view, hash, bytes);
-}
+__attribute__((warn_unused_result)) const unsigned char *ev_view_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes);
 
 __attribute__((warn_unused_result)) static inline uint16_t ev_view_kind(const ev_view *view, uint16_t index) {
     if (index >= view->slot_count) return EV_NO_KIND;

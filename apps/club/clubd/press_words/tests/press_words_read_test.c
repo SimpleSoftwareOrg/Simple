@@ -55,6 +55,8 @@ static void read_world(void) {
     read_book.articles[0].access = HOUSE_ARTICLE_STAFF;
 }
 
+static const ev_out_ops read_out_ops = {.reserve = read_reserve, .commit = read_commit, .scratch = read_room};
+
 static core_str_t read_call(ctest_t *test, const char *args, uint32_t reads, uint8_t failed) {
     const ev_view_read states[4] = {{&read_roles, sizeof read_roles, 0}, {&read_book, sizeof read_book, 0},
                                     {&read_text, sizeof read_text, 0}, {&read_receipts, sizeof read_receipts, 0}};
@@ -65,7 +67,7 @@ static core_str_t read_call(ctest_t *test, const char *args, uint32_t reads, uin
     const ev_head head = {.len = sizeof call + call.args_bytes, .seq = 1};
     call_reply reply;
     core_buf_t text;
-    read_box = (read_out){.out = {.reserve = read_reserve, .commit = read_commit, .scratch = read_room, .host = &read_box}};
+    read_box = (read_out){.out = {.ops = &read_out_ops, .host = &read_box}};
     knowhow_ask_module.handlers[0].handle(&view, &head, (const unsigned char *)&call, &read_box.out);
     CHECK(test, read_box.bytes >= sizeof reply);
     memcpy(&reply, read_box.reply, sizeof reply);

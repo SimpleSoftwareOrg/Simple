@@ -45,10 +45,12 @@ static bool reviews_answer_audit_comment_build(char *room, size_t cap, const cha
     return true;
 }
 
+static const reviews_answer_sink_ops reviews_answer_audit_comment_sink_ops = {.sink = reviews_answer_audit_comment_sink};
+
 static bool reviews_answer_audit_comment_parse(const char *body) {
     reviews_answer_audit_comment_reset();
     return reviews_answer_parse_envelope(&reviews_answer_audit_comment_work, core_str_from_cstr(body),
-                                         reviews_answer_audit_comment_sink, NULL);
+                                         &reviews_answer_audit_comment_sink_ops, NULL);
 }
 
 static void reviews_answer_audit_comment_scratch_limit_accepted(ctest_t *test) {
@@ -192,7 +194,7 @@ static void reviews_answer_audit_comment_privacy_no_text_or_name(ctest_t *test) 
     reviews_answer_audit_comment_work.target_account_bytes = (uint8_t)strlen(account);
     reviews_answer_audit_comment_work.target_location_bytes = (uint8_t)strlen(location);
     CHECK(test, reviews_answer_parse_envelope(&reviews_answer_audit_comment_work, core_str_from_cstr(body),
-                                               reviews_answer_audit_comment_sink, NULL));
+                                               &reviews_answer_audit_comment_sink_ops, NULL));
     CHECK_EQ_U64(test, reviews_answer_audit_comment_sink_count, 1);
     reviews_answer_audit_comment_privacy_check_markers(test);
     CHECK_EQ_U64(test, reviews_answer_audit_comment_last.review_id_len, 14);

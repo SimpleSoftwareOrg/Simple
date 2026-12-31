@@ -44,7 +44,7 @@ static straykeep_found straykeep_read_day(straykeep *keep, int32_t day, strayday
     if (!straykeep_put_name(&buffer, STRAYKEEP_DAY, day)) {
         return STRAYKEEP_BROKEN;
     }
-    read = keep->folder.ops->read_all(keep->folder.ctx, core_buf_str(&buffer), keep->line, sizeof keep->line, &size);
+    read = keep->folder.ops->read_all(keep->folder.ctx, core_buf_str(&buffer), (ports_room_t){keep->line, sizeof keep->line}, &size);
     if (read == PORTS_KFS_E_NOT_FOUND) {
         return STRAYKEEP_MISSING;
     }
@@ -79,7 +79,7 @@ static void straykeep_tidy(straykeep *keep, int32_t today) {
     core_str_t after = core_str_from_cstr("stray");
     uint32_t count = 0;
     bool more = true;
-    while (more && keep->folder.ops->list(keep->folder.ctx, after, keep->entry, STRAYKEEP_PAGE, &count, &more) == PORTS_KFS_OK
+    while (more && keep->folder.ops->list(keep->folder.ctx, after, (ports_kfs_page_t){keep->entry, STRAYKEEP_PAGE, &count, &more}) == PORTS_KFS_OK
            && straykeep_tidy_page(keep, count, today)) {
         after = (core_str_t){last, keep->entry[count - 1u].name_len};
         memcpy(last, keep->entry[count - 1u].name, after.len);
@@ -136,7 +136,7 @@ static bool straykeep_save_day(straykeep *keep) {
         return false;
     }
     text = core_buf_str(&line);
-    if (keep->folder.ops->replace(keep->folder.ctx, core_buf_str(&file), text.ptr, text.len, STRAYKEEP_MODE) != PORTS_KFS_OK) {
+    if (keep->folder.ops->replace(keep->folder.ctx, core_buf_str(&file), (ports_bytes_t){text.ptr, text.len}, STRAYKEEP_MODE) != PORTS_KFS_OK) {
         return false;
     }
     keep->marked = keep->day.strays > 0u;

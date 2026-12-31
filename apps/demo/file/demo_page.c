@@ -59,8 +59,11 @@ static uint8_t no_need(core_str_t name) {
     return ROOT_PAGE_NEED_NONE;
 }
 
+static const pageserve_asks_ops demo_asks_ops = {
+    .person = nobody, .begin = begin_nothing, .step = no_step, .drop = drop_nothing, .page_name = name_of};
+
 const root_club_page demo_page = {
-    .asks = {.person = nobody, .begin = begin_nothing, .step = no_step, .drop = drop_nothing, .page_name = name_of},
+    .asks = {.ops = &demo_asks_ops},
     .told = told_nothing,
     .owned = is_owned,
     .need_of = no_need,

@@ -104,12 +104,14 @@ static void *direct_scratch_of(ev_out *out, uint32_t *bytes) {
     return direct_scratch_bytes == 0u ? NULL : direct_scratch;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_of};
+
 void invoices_ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book) {
     const ev_view_read reads[ASK_BENCH_READS] = {
         {.state = ask_bench_invoices(), .bytes = sizeof(money_invoices_slice)},
         {.state = ask_bench_ledger(), .bytes = sizeof(money_ledger_shared_ledger)}};
     ev_view view = {.reads = reads, .read_count = scene->reads, .tail = scene->tail, .tail_bytes = scene->tail_bytes};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch_of};
+    ev_out out = {.ops = &direct_out_ops, .host = book};
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = INVOICES_CALL_ASKED, .seq = 1, .time_us = 1780000000000000};
     memset(book, 0, sizeof *book);
     direct_scratch_bytes = scene->scratch_bytes;

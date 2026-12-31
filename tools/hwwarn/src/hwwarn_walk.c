@@ -11,7 +11,7 @@ enum { BACK_MS = 7 * HWWARN_HOUR_MS + HWWARN_DAY_MS };
 static hwwarn_code read_file(hwwarn *warn, core_str_t name) {
     size_t size = 0;
     core_str_t rest;
-    ports_kfs_err_t read = warn->folder.ops->read_all(warn->folder.ctx, name, warn->text, sizeof warn->text, &size);
+    ports_kfs_err_t read = warn->folder.ops->read_all(warn->folder.ctx, name, (ports_room_t){warn->text, sizeof warn->text}, &size);
     if (read == PORTS_KFS_E_NOT_FOUND) return HWWARN_DONE;
     if (read != PORTS_KFS_OK) return HWWARN_INPUT;
     rest = (core_str_t){warn->text, size};
@@ -44,7 +44,7 @@ hwwarn_code hwwarn_walk(hwwarn *warn) {
     (void)core_buf_init(&first, last, sizeof last);
     after = begin_after(warn, &first);
     while (more && code == HWWARN_DONE) {
-        ports_kfs_err_t listed = warn->folder.ops->list(warn->folder.ctx, after, warn->entry, HWWARN_PAGE, &count, &more);
+        ports_kfs_err_t listed = warn->folder.ops->list(warn->folder.ctx, after, (ports_kfs_page_t){warn->entry, HWWARN_PAGE, &count, &more});
         if (listed != PORTS_KFS_OK || count == 0) return listed == PORTS_KFS_OK ? HWWARN_DONE : HWWARN_INPUT;
         code = read_page(warn, count);
         after = (core_str_t){last, warn->entry[count - 1].name_len};

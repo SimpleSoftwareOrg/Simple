@@ -178,15 +178,6 @@ fragments = [
     "systems/front/system/front_families_trade.h",
 ]
 
-# Exceptions the lead adds at merge, each for a function whose signature an interface it does not own fixes.
-# The one below implements a member of ports_kfs_ops_t (lib/base/ports/ports.h) in a test wrapper.
-[[limits.allow]]
-file = "lib/rt/rawfile/tests/rawfile_fixture.c"
-function = "tear_read_all"
-measure = "parameter-count"
-allowed = 5
-reason = "implements ports_kfs_ops_t.read_all"
-
 [[application]]
 name = "shop"
 root = "apps/shop"

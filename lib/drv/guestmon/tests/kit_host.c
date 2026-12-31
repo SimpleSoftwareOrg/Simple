@@ -318,18 +318,18 @@ bool guestmon_kit_deliver_raw(uint16_t kind, const void *payload, uint32_t len, 
     kit_delivery_seq++;
     delivery.head = (ev_head){.len = len, .kind = kind, .seq = kit_delivery_seq};
     delivery.payload = payload;
-    return port.take(port.self, &delivery);
+    return port.ops->take(port.self, &delivery);
 }
 
 void guestmon_kit_write_shot(const char *name, const unsigned char *bytes, size_t len) {
     ports_kfs_t shots = simfs_port(&guestmon_kit.shot_fs);
-    (void)shots.ops->replace(shots.ctx, core_str_from_cstr(name), bytes, len, 0600u);
+    (void)shots.ops->replace(shots.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes, len}, 0600u);
 }
 
 bool guestmon_kit_shot_exists(const char *name) {
     ports_kfs_t shots = simfs_port(&guestmon_kit.shot_fs);
     size_t size = 0u;
-    ports_kfs_err_t status = shots.ops->read_all(shots.ctx, core_str_from_cstr(name), NULL, 0u, &size);
+    ports_kfs_err_t status = shots.ops->read_all(shots.ctx, core_str_from_cstr(name), (ports_room_t){NULL, 0u}, &size);
     return status == PORTS_KFS_OK || status == PORTS_KFS_E_TOO_BIG;
 }
 

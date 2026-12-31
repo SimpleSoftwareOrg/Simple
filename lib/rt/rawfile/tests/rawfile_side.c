@@ -45,7 +45,7 @@ static void store32(unsigned char *bytes, uint32_t value) {
 
 static ports_kfs_err_t read_whole(ports_kfs_t port, core_str_t name, unsigned char *into, uint64_t *size) {
     size_t got = 0;
-    ports_kfs_err_t err = port.ops->read_all(port.ctx, name, into, SIDE_IMAGE_BYTES, &got);
+    ports_kfs_err_t err = port.ops->read_all(port.ctx, name, (ports_room_t){into, SIDE_IMAGE_BYTES}, &got);
     *size = err == PORTS_KFS_OK ? got : 0;
     return err;
 }

@@ -37,6 +37,9 @@ static void close_none(void *ctx, int64_t descriptor) {
     (void)descriptor;
 }
 
+static const procd_dirs_ops none_dirs_ops = {open_none, close_none};
+static const procd_scan_ops real_scan_ops = {pproc_scan_libc};
+
 static procd_config base_config(void) {
     rows[0] = (procd_program){.name = "echo", .path = "/sim/bin/echo", .templates = run_args,
                               .environment = lang_env, .template_count = 1u, .env_count = 1u};
@@ -46,7 +49,7 @@ static procd_config base_config(void) {
                          EV_SCOPE_KINDS + 6u, EV_SCOPE_KINDS + 7u, EV_SCOPE_KINDS + 8u, EV_SCOPE_KINDS + 9u,
                          EV_SCOPE_KINDS + 10u, EV_SCOPE_KINDS + 11u};
     return (procd_config){.host = &host, .mono = {&clock_ops, NULL}, .sys = &pproc_sys_libc,
-                          .dirs = {open_none, close_none, NULL}, .store = &store, .programs = rows,
+                          .dirs = {&none_dirs_ops, NULL}, .store = &store, .programs = rows,
                           .work_root = "/work", .kinds = kinds, .program_count = 2u};
 }
 
@@ -59,9 +62,9 @@ static void t_a_valid_config_is_accepted(ctest_t *test) {
     procd_config config = base_config();
     CHECK(test, procd_init(&driver, &config));
     drv port = procd_driver(&driver);
-    CHECK(test, port.report == NULL);
+    CHECK(test, port.ops->report == NULL);
     CHECK_EQ_U64(test, port.watch_max, 0u);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
     CHECK_EQ_U64(test, procd_active(&driver), 0u);
     CHECK_EQ_U64(test, driver.config.kill_grace_ms, 5000u);
     CHECK_EQ_U64(test, driver.config.drain_grace_ms, 1000u);
@@ -72,7 +75,7 @@ static void t_a_valid_config_is_accepted(ctest_t *test) {
     config.watches = true;
     CHECK(test, procd_init(&driver, &config));
     port = procd_driver(&driver);
-    CHECK(test, port.report != NULL);
+    CHECK(test, port.ops->report != NULL);
     CHECK_EQ_U64(test, port.watch_max, 24u);
     CHECK(test, !procd_init(&driver, NULL));
     CHECK(test, !procd_init(NULL, &config));
@@ -137,7 +140,7 @@ static void t_kinds_and_ports_are_checked_at_init(ctest_t *test) {
     config.sys = NULL;
     CHECK(test, refuses(&config));
     config = base_config();
-    config.dirs.open_dir = NULL;
+    config.dirs.ops = NULL;
     CHECK(test, refuses(&config));
     config = base_config();
     config.kinds.system = 16u;
@@ -151,6 +154,21 @@ static void t_kinds_and_ports_are_checked_at_init(ctest_t *test) {
     config = base_config();
     config.store = NULL;
     CHECK(test, refuses(&config));
+}
+
+static void t_a_folder_port_with_a_gap_is_refused(ctest_t *test) {
+    procd_config config = base_config();
+    const procd_dirs_ops whole = *config.dirs.ops;
+    procd_dirs_ops without_open = whole;
+    without_open.open_dir = NULL;
+    config.dirs.ops = &without_open;
+    CHECK(test, refuses(&config));
+    procd_dirs_ops without_close = whole;
+    without_close.close_dir = NULL;
+    config.dirs.ops = &without_close;
+    CHECK(test, refuses(&config));
+    config.dirs.ops = &whole;
+    CHECK(test, procd_init(&driver, &config));
 }
 
 static void t_graces_and_root_are_checked_at_init(ctest_t *test) {
@@ -206,7 +224,7 @@ static void t_an_instance_key_is_checked_at_init(ctest_t *test) {
     procd_config config = base_config();
     config.instance = "kitkey01";
     CHECK(test, refuses(&config));
-    config.scan = pproc_scan_libc;
+    config.scan = &real_scan_ops;
     CHECK(test, procd_init(&driver, &config));
     config.instance = "";
     CHECK(test, refuses(&config));
@@ -226,6 +244,7 @@ CTEST_SUITE("procd_rows",
             {"rows_are_checked_at_init", t_rows_are_checked_at_init},
             {"templates_and_environment_are_checked_at_init", t_templates_and_environment_are_checked_at_init},
             {"kinds_and_ports_are_checked_at_init", t_kinds_and_ports_are_checked_at_init},
+            {"a_folder_port_with_a_gap_is_refused", t_a_folder_port_with_a_gap_is_refused},
             {"graces_and_root_are_checked_at_init", t_graces_and_root_are_checked_at_init},
             {"values_are_checked_by_type", t_values_are_checked_by_type},
             {"an_instance_key_is_checked_at_init", t_an_instance_key_is_checked_at_init})

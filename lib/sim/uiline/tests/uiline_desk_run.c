@@ -105,8 +105,10 @@ int32_t uilinedesk_start(void) {
     return hostsim_start(&uilinedesk_sim);
 }
 
+static const hostsim_process_ops process_ended_ops = {.ended = process_ended};
+
 bool uilinedesk_open(uint32_t pad, uint64_t seed) {
-    hostsim_config config = {.root = &root, .process_ended = process_ended, .process_context = &uilinedesk_line};
+    hostsim_config config = {.root = &root, .process_ended = &process_ended_ops, .process_context = &uilinedesk_line};
     screen_pad = pad;
     if (!table_build()) return false;
     root = (root_config){.host = uilinedesk_hosting(), .program = "linedesk", .drivers = table,

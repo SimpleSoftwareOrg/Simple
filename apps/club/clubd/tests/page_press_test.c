@@ -81,7 +81,8 @@ static uint32_t press_in_log(uint16_t kind) {
     size_t size = 0;
     uint64_t place = RAWFILE_HEADER_BYTES;
     uint32_t found = 0;
-    if (files.ops->read_at(files.ctx, core_str_from_cstr("events.raw"), 0, press_log, sizeof press_log, &size) != PORTS_KFS_OK) return PRESS_BAD;
+    if (files.ops->read_at(files.ctx, core_str_from_cstr("events.raw"),
+            (ports_kfs_window_t){0, press_log, sizeof press_log}, &size) != PORTS_KFS_OK) return PRESS_BAD;
     while (place < size && rawfile_parse(press_log + place, (uint32_t)(size - place), place, &record)) {
         found += press_is_first(&record) && record.system == CLUB_FRONT + 1u && record.head.kind == kind ? 1u : 0u;
         place += record.size;

@@ -140,14 +140,14 @@ bool fixture_make_file(rawfile *file, uint32_t groups, uint32_t per_group) {
 uint64_t fixture_size(void) {
     ports_kfs_t port = fixture_port();
     size_t size = 0;
-    ports_kfs_err_t err = port.ops->read_all(port.ctx, fixture_name(), NULL, 0, &size);
+    ports_kfs_err_t err = port.ops->read_all(port.ctx, fixture_name(), (ports_room_t){NULL, 0}, &size);
     return err == PORTS_KFS_OK || err == PORTS_KFS_E_TOO_BIG ? size : UINT64_MAX;
 }
 
 bool fixture_read(uint64_t offset, unsigned char *into, uint32_t count) {
     ports_kfs_t port = fixture_port();
     size_t got = 0;
-    return port.ops->read_at(port.ctx, fixture_name(), offset, into, count, &got) == PORTS_KFS_OK && got == count;
+    return port.ops->read_at(port.ctx, fixture_name(), (ports_kfs_window_t){offset, into, count}, &got) == PORTS_KFS_OK && got == count;
 }
 
 bool fixture_append_raw(const unsigned char *bytes, uint32_t count) {
@@ -157,13 +157,13 @@ bool fixture_append_raw(const unsigned char *bytes, uint32_t count) {
 
 bool fixture_replace_raw(const unsigned char *bytes, uint32_t count) {
     ports_kfs_t port = fixture_port();
-    return port.ops->replace(port.ctx, fixture_name(), bytes, count, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, fixture_name(), (ports_bytes_t){bytes, count}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 bool fixture_exists(core_str_t name) {
     ports_kfs_t port = fixture_port();
     size_t size = 0;
-    ports_kfs_err_t err = port.ops->read_all(port.ctx, name, NULL, 0, &size);
+    ports_kfs_err_t err = port.ops->read_all(port.ctx, name, (ports_room_t){NULL, 0}, &size);
     return err == PORTS_KFS_OK || err == PORTS_KFS_E_TOO_BIG;
 }
 
@@ -189,8 +189,8 @@ static bool tear_refuses(const tear_state *tear, core_str_t name) {
     return memcmp(name.ptr, tear->refused.ptr, name.len) == 0;
 }
 
-static ports_kfs_err_t tear_read_all(void *ctx, core_str_t name, void *buf, size_t cap, size_t *bytes) {
-    simfs_read read = {.buffer = buf, .capacity = cap, .bytes = bytes};
+static ports_kfs_err_t tear_read_all(void *ctx, core_str_t name, ports_room_t room, size_t *bytes) {
+    simfs_read read = {.buffer = room.buf, .capacity = room.cap, .bytes = bytes};
     if (tear_refuses(tear_active, name)) return tear_active->refusal;
     return simfs_read_all(ctx, name, &read);
 }

@@ -28,8 +28,7 @@ static bool deskcrop_existing_equal(const deskcrop_work *work, size_t existing_l
 static bool deskcrop_store_in_dir(deskcrop_work *work, ports_kfs_t files, core_str_t name,
                                   deskcrop_error *error) {
     size_t existing_length = 0u;
-    ports_kfs_err_t status = files.ops->read_all(files.ctx, name, work->existing,
-                                                 sizeof work->existing, &existing_length);
+    ports_kfs_err_t status = files.ops->read_all(files.ctx, name, (ports_room_t){work->existing, sizeof work->existing}, &existing_length);
     if (status == PORTS_KFS_OK) {
         if (deskcrop_existing_equal(work, existing_length)) return true;
         return deskcrop_fail(error, "blob already exists with different bytes");
@@ -38,8 +37,7 @@ static bool deskcrop_store_in_dir(deskcrop_work *work, ports_kfs_t files, core_s
         return deskcrop_fail(error, "blob already exists with different bytes");
     }
     if (status != PORTS_KFS_E_NOT_FOUND) return deskcrop_fail(error, "cannot check existing blob");
-    if (files.ops->replace(files.ctx, name, work->crop, work->crop_length,
-                           DESKCROP_BLOB_MODE) != PORTS_KFS_OK) {
+    if (files.ops->replace(files.ctx, name, (ports_bytes_t){work->crop, work->crop_length}, DESKCROP_BLOB_MODE) != PORTS_KFS_OK) {
         return deskcrop_fail(error, "cannot write blob");
     }
     return true;

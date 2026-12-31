@@ -16,7 +16,7 @@ static ports_kfs_err_t open_at(const char *dir, uint16_t mode) {
 
 static ports_kfs_err_t put_one(void) {
     ports_kfs_t p = posix_fs_port(&g_fs);
-    return p.ops->replace(p.ctx, NM("k"), "x", 1, 0600u);
+    return p.ops->replace(p.ctx, NM("k"), (ports_bytes_t){"x", 1}, 0600u);
 }
 
 static void t_open_existing_directory(ctest_t *t) {
@@ -155,7 +155,7 @@ static void t_an_object_can_be_reopened_after_close(ctest_t *t) {
     ports_kfs_t p = posix_fs_port(&g_fs);
     size_t n = 0;
     unsigned char b[4];
-    CHECK_EQ_I64(t, p.ops->read_all(p.ctx, NM("k"), b, sizeof b, &n), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, p.ops->read_all(p.ctx, NM("k"), (ports_room_t){b, sizeof b}, &n), PORTS_KFS_OK);
     CHECK_EQ_U64(t, n, 1);
     posix_fs_close(&g_fs);
 }
@@ -170,7 +170,7 @@ static void t_a_leftover_temp_is_not_touched_by_open_and_never_listed(ctest_t *t
     CHECK_EQ_STR(t, kf_log(&g_kf), "D");
     CHECK(t, kf_has(&g_kf, ".k.tmp"));
     ports_kfs_t p = posix_fs_port(&g_fs);
-    CHECK_EQ_I64(t, p.ops->list(p.ctx, NM(""), ent, 4, &cnt, &more), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, p.ops->list(p.ctx, NM(""), (ports_kfs_page_t){ent, 4, &cnt, &more}), PORTS_KFS_OK);
     CHECK_EQ_U64(t, cnt, 0);
     CHECK(t, !more);
     CHECK_EQ_I64(t, put_one(), PORTS_KFS_OK); /* the next replace truncates and then renames it away */
@@ -187,7 +187,7 @@ static void t_two_objects_are_independent(ctest_t *t) {
     kf_init(&other);
     CHECK_EQ_I64(t, posix_fs_open(&ofs, kf_sys(), &other, (posix_fs_dir_t){"/fake", 0700u}), PORTS_KFS_OK);
     ports_kfs_t po = posix_fs_port(&ofs);
-    CHECK_EQ_I64(t, po.ops->replace(po.ctx, NM("only-in-other"), "x", 1, 0600u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, po.ops->replace(po.ctx, NM("only-in-other"), (ports_bytes_t){"x", 1}, 0600u), PORTS_KFS_OK);
     CHECK(t, kf_has(&other, "only-in-other"));
     CHECK_EQ_U64(t, kf_dent_count(&g_rig.kf), 0);
     CHECK_EQ_STR(t, kf_log(&g_rig.kf), "");

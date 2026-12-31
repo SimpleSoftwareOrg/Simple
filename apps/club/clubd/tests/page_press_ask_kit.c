@@ -210,7 +210,7 @@ uint32_t page_ask_in_log(uint16_t kind) {
     size_t size = 0;
     uint64_t place = RAWFILE_HEADER_BYTES;
     uint32_t found = 0;
-    if (files.ops->read_at(files.ctx, core_str_from_cstr("events.raw"), 0, page_ask_log, sizeof page_ask_log, &size) != PORTS_KFS_OK) {
+    if (files.ops->read_at(files.ctx, core_str_from_cstr("events.raw"), (ports_kfs_window_t){0, page_ask_log, sizeof page_ask_log}, &size) != PORTS_KFS_OK) {
         return PAGE_ASK_BAD_COUNT;
     }
     while (place < size && size - place <= UINT32_MAX &&

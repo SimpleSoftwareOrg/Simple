@@ -17,8 +17,8 @@ static void reset_out(void) {
 /* Operation 0..3 take a name (read_all, replace, append_sync, remove); 4 is free_bytes. Arguments are valid. */
 static ports_kfs_err_t call_named(ports_kfs_t p, int which, core_str_t name) {
     switch (which) {
-    case 0: return p.ops->read_all(p.ctx, name, g_buf, 16, &g_n);
-    case 1: return p.ops->replace(p.ctx, name, "x", 1, 0600u);
+    case 0: return p.ops->read_all(p.ctx, name, (ports_room_t){g_buf, 16}, &g_n);
+    case 1: return p.ops->replace(p.ctx, name, (ports_bytes_t){"x", 1}, 0600u);
     case 2: return p.ops->append_sync(p.ctx, name, "x", 1);
     default: return p.ops->remove(p.ctx, name);
     }
@@ -79,7 +79,7 @@ static void t_port_of_null_fs_answers_arg(ctest_t *t) {
     for (int w = 0; w < 4; w++) {
         CHECK_EQ_I64(t, call_named(p, w, NM("k")), PORTS_KFS_E_ARG);
     }
-    CHECK_EQ_I64(t, p.ops->list(p.ctx, NM(""), ent, 1, &cnt, &more), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, p.ops->list(p.ctx, NM(""), (ports_kfs_page_t){ent, 1, &cnt, &more}), PORTS_KFS_E_ARG);
     CHECK_EQ_I64(t, p.ops->free_bytes(p.ctx, &fr), PORTS_KFS_E_ARG);
     CHECK(t, g_n == 99u && cnt == 99u && more && fr == 99u);
     CHECK_EQ_STR(t, kf_log(&g_rig.kf), "");
@@ -104,15 +104,15 @@ static void t_null_pointer_arguments(ctest_t *t) {
     kit_rig_open(t, &g_rig);
     p = g_rig.port;
     reset_out();
-    CHECK_EQ_I64(t, p.ops->read_all(p.ctx, NM("k"), g_buf, 8, NULL), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, p.ops->read_all(p.ctx, NM("k"), NULL, 8, &g_n), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, p.ops->replace(p.ctx, NM("k"), NULL, 1, 0600u), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, p.ops->read_all(p.ctx, NM("k"), (ports_room_t){g_buf, 8}, NULL), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, p.ops->read_all(p.ctx, NM("k"), (ports_room_t){NULL, 8}, &g_n), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, p.ops->replace(p.ctx, NM("k"), (ports_bytes_t){NULL, 1}, 0600u), PORTS_KFS_E_ARG);
     CHECK_EQ_I64(t, p.ops->append_sync(p.ctx, NM("k"), NULL, 1), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, p.ops->list(p.ctx, NM(""), NULL, 2, &cnt, &more), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, p.ops->list(p.ctx, NM(""), ent, 2, NULL, &more), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, p.ops->list(p.ctx, NM(""), ent, 2, &cnt, NULL), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, p.ops->list(p.ctx, NM(""), ent, 0, &cnt, &more), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, p.ops->list(p.ctx, (core_str_t){NULL, 3}, ent, 2, &cnt, &more), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, p.ops->list(p.ctx, NM(""), (ports_kfs_page_t){NULL, 2, &cnt, &more}), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, p.ops->list(p.ctx, NM(""), (ports_kfs_page_t){ent, 2, NULL, &more}), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, p.ops->list(p.ctx, NM(""), (ports_kfs_page_t){ent, 2, &cnt, NULL}), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, p.ops->list(p.ctx, NM(""), (ports_kfs_page_t){ent, 0, &cnt, &more}), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, p.ops->list(p.ctx, (core_str_t){NULL, 3}, (ports_kfs_page_t){ent, 2, &cnt, &more}), PORTS_KFS_E_ARG);
     CHECK_EQ_I64(t, p.ops->free_bytes(p.ctx, NULL), PORTS_KFS_E_ARG);
     CHECK(t, cnt == 99u && more && fr == 99u);
     check_untouched(t);
@@ -126,9 +126,9 @@ static void t_cap_one_without_a_buffer_and_after_one_without_bytes(ctest_t *t) {
     CHECK(t, kf_put(&g_rig.kf, "k", "x", 1));
     kf_log_reset(&g_rig.kf);
     reset_out();
-    CHECK_EQ_I64(t, g_rig.port.ops->read_all(g_rig.port.ctx, NM("k"), NULL, 1, &g_n), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, g_rig.port.ops->read_all(g_rig.port.ctx, NM("k"), (ports_room_t){NULL, 1}, &g_n), PORTS_KFS_E_ARG);
     CHECK_EQ_U64(t, g_n, 99u);
-    CHECK_EQ_I64(t, g_rig.port.ops->list(g_rig.port.ctx, (core_str_t){NULL, 1}, ent, 1, &cnt, &more), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, g_rig.port.ops->list(g_rig.port.ctx, (core_str_t){NULL, 1}, (ports_kfs_page_t){ent, 1, &cnt, &more}), PORTS_KFS_E_ARG);
     CHECK(t, cnt == 99u && more);
     CHECK_EQ_STR(t, kf_log(&g_rig.kf), "");
 }
@@ -140,11 +140,11 @@ static void t_null_pointers_with_zero_length_are_fine(ctest_t *t) {
     bool more = true;
     kit_rig_open(t, &g_rig);
     p = g_rig.port;
-    CHECK_EQ_I64(t, p.ops->replace(p.ctx, NM("k"), NULL, 0, 0600u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, p.ops->replace(p.ctx, NM("k"), (ports_bytes_t){NULL, 0}, 0600u), PORTS_KFS_OK);
     CHECK_EQ_I64(t, p.ops->append_sync(p.ctx, NM("j"), NULL, 0), PORTS_KFS_OK);
-    CHECK_EQ_I64(t, p.ops->read_all(p.ctx, NM("k"), NULL, 0, &g_n), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, p.ops->read_all(p.ctx, NM("k"), (ports_room_t){NULL, 0}, &g_n), PORTS_KFS_OK);
     CHECK_EQ_U64(t, g_n, 0);
-    CHECK_EQ_I64(t, p.ops->list(p.ctx, (core_str_t){NULL, 0}, ent, 2, &cnt, &more), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, p.ops->list(p.ctx, (core_str_t){NULL, 0}, (ports_kfs_page_t){ent, 2, &cnt, &more}), PORTS_KFS_OK);
     CHECK_EQ_U64(t, cnt, 2);
 }
 
@@ -153,17 +153,17 @@ static void t_null_pointer_arguments_beat_a_bad_name(ctest_t *t) {
     kit_rig_open(t, &g_rig);
     p = g_rig.port;
     reset_out();
-    CHECK_EQ_I64(t, p.ops->read_all(p.ctx, NM(".bad"), g_buf, 8, NULL), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, p.ops->replace(p.ctx, NM(".bad"), NULL, 1, 0600u), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, p.ops->read_all(p.ctx, NM(".bad"), (ports_room_t){g_buf, 8}, NULL), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, p.ops->replace(p.ctx, NM(".bad"), (ports_bytes_t){NULL, 1}, 0600u), PORTS_KFS_E_ARG);
     CHECK_EQ_I64(t, p.ops->append_sync(p.ctx, NM("a/b"), NULL, 1), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, p.ops->replace(p.ctx, NM(".bad"), "x", (size_t)POSIX_FS_MAX_SIZE + 1u, 0600u), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, p.ops->replace(p.ctx, NM(".bad"), (ports_bytes_t){"x", (size_t)POSIX_FS_MAX_SIZE + 1u}, 0600u), PORTS_KFS_E_ARG);
     check_untouched(t);
 }
 
 static void t_oversize_is_arg(ctest_t *t) {
     kit_rig_open(t, &g_rig);
     ports_kfs_t p = g_rig.port;
-    CHECK_EQ_I64(t, p.ops->replace(p.ctx, NM("k"), "x", (size_t)POSIX_FS_MAX_SIZE + 1u, 0600u), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, p.ops->replace(p.ctx, NM("k"), (ports_bytes_t){"x", (size_t)POSIX_FS_MAX_SIZE + 1u}, 0600u), PORTS_KFS_E_ARG);
     CHECK_EQ_I64(t, p.ops->append_sync(p.ctx, NM("k"), "x", (size_t)POSIX_FS_MAX_SIZE + 1u), PORTS_KFS_E_ARG);
     CHECK_EQ_I64(t, p.ops->append_sync(p.ctx, NM("k"), "x", SIZE_MAX), PORTS_KFS_E_ARG);
     CHECK_EQ_STR(t, kf_log(&g_rig.kf), "");
@@ -210,8 +210,8 @@ static void t_valid_names_are_accepted_and_case_sensitive(ctest_t *t) {
         CHECK(t, kf_is(&g_rig.kf, z, "x", 1));
         CHECK_EQ_I64(t, call_named(g_rig.port, 3, s), PORTS_KFS_OK);
     }
-    CHECK_EQ_I64(t, g_rig.port.ops->replace(g_rig.port.ctx, NM("Ab"), "1", 1, 0600u), PORTS_KFS_OK);
-    CHECK_EQ_I64(t, g_rig.port.ops->replace(g_rig.port.ctx, NM("ab"), "22", 2, 0600u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, g_rig.port.ops->replace(g_rig.port.ctx, NM("Ab"), (ports_bytes_t){"1", 1}, 0600u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, g_rig.port.ops->replace(g_rig.port.ctx, NM("ab"), (ports_bytes_t){"22", 2}, 0600u), PORTS_KFS_OK);
     CHECK(t, kf_is(&g_rig.kf, "Ab", "1", 1) && kf_is(&g_rig.kf, "ab", "22", 2));
 }
 
@@ -228,7 +228,7 @@ static void t_closed_object_is_e_io_without_seam_calls(ctest_t *t) {
     for (int w = 0; w < 4; w++) {
         CHECK_EQ_I64(t, call_named(p, w, NM("k")), PORTS_KFS_E_IO);
     }
-    CHECK_EQ_I64(t, p.ops->list(p.ctx, NM(""), ent, 1, &cnt, &more), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(t, p.ops->list(p.ctx, NM(""), (ports_kfs_page_t){ent, 1, &cnt, &more}), PORTS_KFS_E_IO);
     CHECK_EQ_I64(t, p.ops->free_bytes(p.ctx, &fr), PORTS_KFS_E_IO);
     CHECK(t, cnt == 99u && more && fr == 99u);
     check_untouched(t);
@@ -243,9 +243,9 @@ static void t_failed_open_leaves_a_closed_object(ctest_t *t) {
     kf_init(&kf);
     CHECK_EQ_I64(t, posix_fs_open(&fs, kf_sys(), &kf, (posix_fs_dir_t){"/x/y", 0700u}), PORTS_KFS_E_IO);
     kf_log_reset(&kf);
-    CHECK_EQ_I64(t, posix_fs_port(&fs).ops->replace(&fs, NM("k"), "x", 1, 0600u), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(t, posix_fs_port(&fs).ops->replace(&fs, NM("k"), (ports_bytes_t){"x", 1}, 0600u), PORTS_KFS_E_IO);
     CHECK_EQ_I64(t, posix_fs_open(&fs, kf_sys(), &kf, (posix_fs_dir_t){"/fake", 0700u}), PORTS_KFS_OK);
-    CHECK_EQ_I64(t, posix_fs_port(&fs).ops->replace(&fs, NM("k"), "x", 1, 0600u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, posix_fs_port(&fs).ops->replace(&fs, NM("k"), (ports_bytes_t){"x", 1}, 0600u), PORTS_KFS_OK);
     posix_fs_close(&fs);
 }
 

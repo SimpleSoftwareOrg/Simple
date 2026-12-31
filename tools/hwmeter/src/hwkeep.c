@@ -25,7 +25,7 @@ static void hwkeep_lose(hwkeep *keep, uint32_t lines) {
 }
 
 static ports_kfs_err_t hwkeep_probe(const hwkeep *keep, const hwkeep_file *file, size_t *size) {
-    ports_kfs_err_t found = keep->folder.ops->read_all(keep->folder.ctx, core_str_from_cstr(file->name), NULL, 0, size);
+    ports_kfs_err_t found = keep->folder.ops->read_all(keep->folder.ctx, core_str_from_cstr(file->name), (ports_room_t){NULL, 0}, size);
     return found == PORTS_KFS_E_TOO_BIG ? PORTS_KFS_OK : found;
 }
 
@@ -80,7 +80,7 @@ static void hwkeep_tidy(hwkeep *keep, hwname_kind kind) {
     uint32_t left = HWKEEP_REMOVED_MAX;
     uint32_t count = 0;
     bool more = true;
-    while (more && keep->folder.ops->list(keep->folder.ctx, after, keep->entry, HWKEEP_PAGE, &count, &more) == PORTS_KFS_OK
+    while (more && keep->folder.ops->list(keep->folder.ctx, after, (ports_kfs_page_t){keep->entry, HWKEEP_PAGE, &count, &more}) == PORTS_KFS_OK
            && hwkeep_tidy_page(keep, kind, count, &left)) {
         after = (core_str_t){last, keep->entry[count - 1u].name_len};
         memcpy(last, keep->entry[count - 1u].name, after.len);
