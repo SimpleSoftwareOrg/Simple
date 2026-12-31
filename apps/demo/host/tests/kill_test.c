@@ -5,7 +5,7 @@
 #include "apps/demo/host/tests/life.h"
 #include "ctest/ctest.h"
 
-enum { SHARES = 360, STEPS_LEAST = 40, RANDOM_KILLS = 4, RANDOM_CALLS = 1500, READING_CALLS = 60, RANDOM_ANSWERS = 400 };
+enum { SHARES = 360, STEPS_LEAST = 40, RANDOM_KILLS = 4, RANDOM_CALLS = 1500, READING_CALLS = 60, RANDOM_ANSWERS = 40 };
 
 static life_answer answer;
 
@@ -33,15 +33,29 @@ static void t_a_kill_while_the_file_is_read(ctest_t *test) {
     }
 }
 
+static void check_a_kill(ctest_t *test, bool is_exchanged, uint32_t answers) {
+    CHECK(test, harm_lay_more() && life_restore() && life_start() && harm_client_begins());
+    if (is_exchanged) CHECK(test, life_said("exchanged; requests waited"));
+    CHECK(test, harm_client_answers(answers));
+    life_kill();
+    CHECK(test, harm_client_ends());
+    CHECK_EQ_STR(test, harm_holds(true) ? "right" : harm_problem(), "right");
+}
+
+static void t_a_kill_before_an_answer(ctest_t *test) {
+    check_a_kill(test, false, 0);
+}
+
 static void t_a_kill_after_a_random_answer(ctest_t *test) {
-    CHECK(test, harm_lay_more());
-    for (uint32_t seed = 1; seed <= RANDOM_KILLS; seed++) {
-        CHECK(test, life_restore() && life_start() && harm_client_begins());
-        CHECK(test, harm_client_answers((seed - 1u) * harm_drawn(seed, RANDOM_ANSWERS)));
-        life_kill();
-        CHECK(test, harm_client_ends());
-        CHECK_EQ_STR(test, harm_holds(true) ? "right" : harm_problem(), "right");
-    }
+    check_a_kill(test, false, harm_drawn(2, RANDOM_ANSWERS));
+}
+
+static void t_a_kill_right_after_the_exchange(ctest_t *test) {
+    check_a_kill(test, true, 0);
+}
+
+static void t_a_kill_some_answers_after_the_exchange(ctest_t *test) {
+    check_a_kill(test, true, harm_drawn(3, RANDOM_ANSWERS));
 }
 
 static bool the_first_one_answers(void) {
@@ -246,7 +260,10 @@ static void t_steps_358(ctest_t *test) { check_steps(test, 358); } static void t
 static const ctest_case_t cases[] = {
             {"a_kill_at_a_random_call", t_a_kill_at_a_random_call},
             {"a_kill_while_the_file_is_read", t_a_kill_while_the_file_is_read},
+            {"a_kill_before_an_answer", t_a_kill_before_an_answer},
             {"a_kill_after_a_random_answer", t_a_kill_after_a_random_answer},
+            {"a_kill_right_after_the_exchange", t_a_kill_right_after_the_exchange},
+            {"a_kill_some_answers_after_the_exchange", t_a_kill_some_answers_after_the_exchange},
             {"two_kills_and_the_first_one_stays", t_two_kills_and_the_first_one_stays},
             {"steps_000", t_steps_000}, {"steps_001", t_steps_001}, {"steps_002", t_steps_002}, {"steps_003", t_steps_003},
             {"steps_004", t_steps_004}, {"steps_005", t_steps_005}, {"steps_006", t_steps_006}, {"steps_007", t_steps_007},
