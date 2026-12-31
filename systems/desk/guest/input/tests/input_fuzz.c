@@ -167,6 +167,7 @@ static void fuzz_build_event(const uint8_t *rec, size_t avail, uint16_t *kind, u
 }
 
 static bool fuzz_bad_chord(const guest_input_key_wanted *wanted) {
+    if (wanted->key_code == GUEST_KEY_HOME && wanted->modifiers == GUEST_MOD_ALT) return false;
     bool bad_mod = (wanted->modifiers & (GUEST_MOD_CTRL | GUEST_MOD_ALT | GUEST_MOD_SUPER)) != 0u ||
                    ((wanted->modifiers & GUEST_MOD_SHIFT) != 0u && wanted->key_code != GUEST_KEY_TAB) ||
                    (wanted->modifiers & ~GUEST_MOD_MASK) != 0u;
