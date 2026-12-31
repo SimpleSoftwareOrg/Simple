@@ -183,22 +183,28 @@ static bool fold_tg_call(const ev_head *head, const unsigned char *payload) {
         telegram_gos_on_answered(&tg_state.gos, head, &event);
         return true;
     }
+    return false;
+}
+
+static bool fold_tg_out(const ev_head *head, const unsigned char *payload) {
     if (head->kind == CHANNELS_OUTCALL_RESULT && head->len >= sizeof(outcall_result)) {
         outcall_result event;
         memcpy(&event, payload, sizeof event);
         telegram_gos_on_result(&tg_state.gos, head, &event);
         return true;
     }
-    return false;
-}
-
-static void fold_tg_event(const ev_head *head, const unsigned char *payload) {
-    if (fold_tg_call(head, payload)) return;
     if (head->kind == CHANNELS_OUTCALL_DONE && head->len >= sizeof(outcall_done)) {
         outcall_done event;
         memcpy(&event, payload, sizeof event);
         telegram_gos_on_done(&tg_state.gos, head, &event);
-    } else if (head->kind == EV_KIND_STARTED && head->len >= sizeof(ev_started)) {
+        return true;
+    }
+    return false;
+}
+
+static void fold_tg_event(const ev_head *head, const unsigned char *payload) {
+    if (fold_tg_call(head, payload) || fold_tg_out(head, payload)) return;
+    if (head->kind == EV_KIND_STARTED && head->len >= sizeof(ev_started)) {
         ev_started event;
         memcpy(&event, payload, sizeof event);
         telegram_gos_on_started(&tg_state.gos, head, &event);
