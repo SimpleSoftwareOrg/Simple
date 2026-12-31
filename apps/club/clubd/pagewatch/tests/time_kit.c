@@ -144,16 +144,12 @@ clubd_pagewatch_world time_kit_world(void) {
                                    .off_bits = TIME_OFF_SYSTEM_ON, .has_keys = true};
 }
 
-bool time_kit_setup(void) {
+static bool time_club_ready(void) {
     static char lines[1024];
     const char *const parts[] = {TIME_MORE, "KEYSTORE_SOCKET=/made/up/store.sock\nKEYSTORE_ROLE=", made_role,
                                  "\nKEYSTORE_SECRET=", made_secret, "\n", keys_kit_lines};
     core_buf_t buf;
     bool ready;
-    time_kit.failed = false;
-    time_kit.first_fail[0] = '\0';
-    time_keys = (keycard_ask){.linked = true, .state = KEYCARD_OPEN, .late_limit_s = 60,
-                              .entries = {"telegram-bot-token-test"}, .held = {KEYCARD_HELD_THERE}};
     if (!core_buf_init(&buf, lines, sizeof lines)) return false;
     for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) core_buf_put_str(&buf, core_str_from_cstr(parts[index]));
     if (core_buf_overflow(&buf) || !time_store_fill()) return false;
@@ -162,14 +158,27 @@ bool time_kit_setup(void) {
     ready = till_kit_club(lines);
     keys_kit_local = NULL;
     keys_kit_local_context = NULL;
-    if (!ready || !time_seed_calendar_and_shifts() || !time_seed_posts_and_knowhow()) return false;
+    return ready;
+}
+
+static bool time_follow_open(void) {
     const evfollow_args args = {.files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA),
                                 .name = core_str_from_cstr("events.raw"),
                                 .buffer = time_follow_buf, .buffer_bytes = sizeof time_follow_buf};
-    if (evfollow_open(&time_follower, &args) != EVFOLLOW_OK) return false;
+    return evfollow_open(&time_follower, &args) == EVFOLLOW_OK;
+}
+
+bool time_kit_setup(void) {
+    clubd_pagewatch_world world;
+    time_kit.failed = false;
+    time_kit.first_fail[0] = '\0';
+    time_keys = (keycard_ask){.linked = true, .state = KEYCARD_OPEN, .late_limit_s = 60,
+                              .entries = {"telegram-bot-token-test"}, .held = {KEYCARD_HELD_THERE}};
+    if (!time_club_ready() || !time_seed_calendar_and_shifts() || !time_seed_posts_and_knowhow()) return false;
+    if (!time_follow_open()) return false;
     time_kit.start = (hostsim_wall_ms(&clubd_kit_sim) / 1000 / TIME_MINUTE_S + 1) * TIME_MINUTE_S;
     time_kit.now = time_kit.start;
-    const clubd_pagewatch_world world = time_kit_world();
+    world = time_kit_world();
     return clubd_pagewatch_init(&time_kit.watch, &world);
 }
 

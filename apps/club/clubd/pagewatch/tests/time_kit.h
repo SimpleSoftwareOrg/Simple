@@ -28,9 +28,9 @@ extern time_kit_state time_kit;
 extern const time_kit_page time_kit_pages[TIME_KIT_PAGES];
 
 __attribute__((warn_unused_result)) bool time_kit_setup(void);
-clubd_pagewatch_world time_kit_world(void);
-const char *time_kit_address_of(const time_kit_page *page);
+__attribute__((warn_unused_result)) clubd_pagewatch_world time_kit_world(void);
+__attribute__((warn_unused_result)) const char *time_kit_address_of(const time_kit_page *page);
 __attribute__((warn_unused_result)) bool time_kit_draw(const char *address, char out[PAGE_KIT_REPLY_BYTES]);
-int64_t time_kit_next_step(int64_t current);
+__attribute__((warn_unused_result)) int64_t time_kit_next_step(int64_t current);
 
 #endif
