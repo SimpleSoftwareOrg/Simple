@@ -489,9 +489,7 @@ jobs:
           git show "$BASE:tools/checks/corners.tsv" > "$RUNNER_TEMP/corners.before.tsv"
           python3 -I -B tools/checks/known.py check --before "$RUNNER_TEMP/corners.before.tsv"
       - name: No new Python files or python/uv/pip calls (tools/nopython/check.sh)
-        run: |
-          if git cat-file -e "$BASE:tools/nopython/left.tsv" 2> /dev/null; then tools/nopython/check.sh --base "$BASE"
-          else tools/nopython/check.sh; fi
+        run: tools/nopython/check.sh --base "$BASE"
       - name: The cases of the no-Python check, when it changes (tools/nopython/check-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/when.sh nopython-test tools/nopython -- timeout 120 tools/nopython/check-test.sh
