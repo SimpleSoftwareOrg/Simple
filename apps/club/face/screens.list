@@ -101,3 +101,5 @@ source money 47 bank.card_check
 block money 52 night_result
 block money 53 night_income
 block money 54 night_set_income
+block money 55 night_set_cost
+block money 56 night_set_free
