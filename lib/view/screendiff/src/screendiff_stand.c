@@ -1,7 +1,7 @@
 #include "lib/view/screendiff/src/screendiff_internal.h"
 
 static const json_value_t *stand_part(const diff_side *side, uint32_t index) {
-    uint32_t own = json_len(side->list) & UINT32_MAX;
+    uint32_t own = core_at_most_u32(json_len(side->list), UINT32_MAX);
     return index < own ? json_at(side->list, index) : json_at(side->base, index - own);
 }
 
@@ -33,7 +33,7 @@ static void stand_walk(diff_side *side) {
 }
 
 static bool stand_side(diff_work *work, diff_side *side) {
-    side->count = (json_len(side->list) + json_len(side->base)) & UINT32_MAX;
+    side->count = core_at_most_u32(json_len(side->list) + json_len(side->base), UINT32_MAX);
     side->names = diff_take(work, (side->count + 1) * sizeof *side->names, _Alignof(core_str_t));
     side->stands = diff_take(work, side->count + 1, _Alignof(bool));
     side->open = diff_take(work, (side->count + 1) * sizeof *side->open, _Alignof(uint32_t));

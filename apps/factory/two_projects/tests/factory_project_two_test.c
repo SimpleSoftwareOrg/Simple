@@ -468,8 +468,7 @@ static void t_a_start_right_before_a_hold_works_to_its_end(ctest_t *test) {
     clients[0] = posted(ASK_SECOND, 0);
     clients[1] = posted(HOLD, 1);
     CHECK(test, hostsim_settle(&sim_host) == HOSTSIM_RUNNING && ran(RUN_MS));
-    CHECK(test, heard(clients[0], "started for issue 12") && heard(clients[1], "project Kettle (2) is held"));
-    CHECK_EQ_U64(test, newest()->phase, RUN_PHASE_READY);
+    CHECK(test, heard(clients[0], "started for issue 12") && heard(clients[1], "project Kettle (2) is held") && newest()->phase == RUN_PHASE_READY);
 }
 
 static void t_a_retry_in_a_held_project_is_refused_after_a_restart(ctest_t *test) {
