@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -uo pipefail
+if [[ -e "$1.fail" ]]; then
+  printf 'https://tickets/8\n'
+  exit 1
+fi
+raw="$(cat -- "$3"; printf x)"
+body="${raw%x}"
+printf '%s|%s\n' "$2" "$body" >> "$1"
+printf 'made it\nhttps://tickets/7\n'
+printf 'a newer version is there\n' >&2

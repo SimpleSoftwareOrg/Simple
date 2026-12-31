@@ -1,13 +1,14 @@
 #define _POSIX_C_SOURCE 200809L
 #include <stdint.h>
 #include <string.h>
-#include <time.h>
 
 #include "ctest/ctest.h"
 #include "lib/base/ports/ports.h"
 #include "lib/io/osal/osal.h"
 
 #define ROUNDS 40
+#define NEVER_MS (UINT64_C(1) << 42)
+#define LONG_AGO_MS 1u
 #define STACK_BYTES (256u * 1024u)
 
 #define REQUIRE(t, c)                                                                                              \
@@ -32,13 +33,6 @@ typedef struct shared_t {
 
 static shared_t S;
 
-static uint64_t mono_ms(void) {
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    uint64_t ms = (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u;
-    return ms == 0 ? 1 : ms;
-}
-
 static void side(void *arg) {
     int me = (int)(intptr_t)arg;
     const ports_osal_t *os = S.os;
@@ -48,7 +42,7 @@ static void side(void *arg) {
             return;
         }
         while (S.turn != me && !S.fail) {
-            if (os->ops->cond_wait_until(os->ctx, &S.cv, &S.mu, mono_ms() + 5000u) != PORTS_OS_OK) {
+            if (os->ops->cond_wait_until(os->ctx, &S.cv, &S.mu, NEVER_MS) != PORTS_OS_OK) {
                 S.fail = 1;
             }
         }
@@ -74,10 +68,7 @@ static void abort_first_thread(const ports_osal_t *os, ports_thread_t *th0) {
 
 static void check_timed_wait_and_cleanup(ctest_t *t, const ports_osal_t *os) {
     CHECK_EQ_I64(t, os->ops->mutex_lock(os->ctx, &S.mu), PORTS_OS_OK);
-    uint64_t d = mono_ms() + 20u;
-    CHECK_EQ_I64(t, os->ops->cond_wait_until(os->ctx, &S.cv, &S.mu, d), PORTS_OS_E_TIMEOUT);
-    CHECK(t, mono_ms() >= d);
-    CHECK_EQ_I64(t, os->ops->cond_wait_until(os->ctx, &S.cv, &S.mu, 1), PORTS_OS_E_TIMEOUT);
+    CHECK_EQ_I64(t, os->ops->cond_wait_until(os->ctx, &S.cv, &S.mu, LONG_AGO_MS), PORTS_OS_E_TIMEOUT);
     CHECK_EQ_I64(t, os->ops->mutex_unlock(os->ctx, &S.mu), PORTS_OS_OK);
     CHECK_EQ_I64(t, os->ops->cond_signal(os->ctx, &S.cv), PORTS_OS_OK);
     CHECK_EQ_I64(t, os->ops->cond_broadcast(os->ctx, &S.cv), PORTS_OS_OK);

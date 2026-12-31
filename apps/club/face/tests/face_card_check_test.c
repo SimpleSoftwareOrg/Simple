@@ -353,6 +353,18 @@ static void t_while_receipts_are_missing_nobody_is_told_to_enter(ctest_t *test) 
     CHECK(test, strstr(said, "Look there before you enter one.") != NULL && strstr(said, CHECK_ENTER) == NULL);
 }
 
+static void t_while_the_bank_is_not_all_in_no_receipt_is_doubted(ctest_t *test) {
+    face_day_answer answer;
+    const char *said;
+    clear_books();
+    seed_missing_and_extra();
+    sheet_kit_bank()->taken_up_to_utc = check_moment(CHECK_AT_0105);
+    CHECK(test, collect_check(true, false, &answer));
+    said = drawn_words(test, &answer);
+    CHECK(test, strstr(said, "Card terminal payments are not all in yet.") != NULL);
+    CHECK(test, strstr(said, CHECK_EXTRA_HEAD) == NULL && strstr(said, CHECK_EXTRA_LINE) == NULL);
+}
+
 static void seed_groups(uint32_t count) {
     clear_books();
     for (uint32_t index = 1; index <= count; index++) {
@@ -423,6 +435,7 @@ CTEST_SUITE("face_card_check",
             {"while_receipts_are_missing_nobody_is_told_to_enter", t_while_receipts_are_missing_nobody_is_told_to_enter},
             {"a_doubtful_till_never_says_enter_these", t_a_doubtful_till_never_says_enter_these},
             {"money_given_back_is_not_a_payment_to_enter", t_money_given_back_is_not_a_payment_to_enter},
+            {"while_the_bank_is_not_all_in_no_receipt_is_doubted", t_while_the_bank_is_not_all_in_no_receipt_is_doubted},
             {"twelve_and_fifteen_groups_show_cap_and_more", t_twelve_and_fifteen_groups_show_cap_and_more},
             {"an_empty_night_is_silent", t_an_empty_night_is_silent},
             {"a_full_page_fits_its_weight", t_a_full_page_fits_its_weight})

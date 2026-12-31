@@ -8,11 +8,12 @@
 #include "apps/demo/file/demo_a_so_bytes.h"
 #include "apps/demo/host/tests/life.h"
 #include "apps/demo/host/tests/order_kit.h"
+#include "apps/demo/host/tests/steps.h"
 #include "ctest/ctest.h"
 #include "lib/drv/rootload/rootload.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 
-enum { PATH_BYTES = 2000, HALF_A_SECOND_US = 500000, HALVES_HELD = 6, HALVES_WATCHED = 5 };
+enum { PATH_BYTES = 2000, RESTS_HELD = 30, RESTS_WATCHED = 25 };
 
 static const char PORT_TAKEN[] = "the port is in use";
 
@@ -29,9 +30,8 @@ static bool served_once(void) {
 }
 
 static bool waits_because(const char *sentence) {
-    if (!life_start() || !life_said(sentence)) return false;
-    for (uint32_t half = 0; half < HALVES_HELD; half++) life_pause(HALF_A_SECOND_US);
-    return strstr(life_words(), "serving http") == NULL;
+    if (!steps_begin(life_start_traced()) || !steps_until_said(sentence)) return false;
+    return steps_until_rested(RESTS_HELD) && steps_let_go() && strstr(life_words(), "serving http") == NULL;
 }
 
 static bool comes_back(void) {
@@ -75,13 +75,17 @@ static bool waits_and_is_freed(void) {
     return held >= 0 && life_start() && life_said(PORT_TAKEN) && close(held) == 0;
 }
 
+static bool rests_on_although_it_is_free(void) {
+    const int32_t held = life_hold_port();
+    if (held < 0 || !steps_begin(life_start_traced()) || !steps_until_said(PORT_TAKEN) || close(held) != 0) return false;
+    return steps_until_rested(RESTS_WATCHED) && steps_let_go() && life_runs();
+}
+
 static void t_the_third_wait_is_not_cut_short(ctest_t *test) {
     CHECK(test, served_once());
     CHECK(test, waits_and_is_freed() && comes_back());
     CHECK(test, waits_and_is_freed() && comes_back());
-    CHECK(test, waits_and_is_freed());
-    for (uint32_t half = 0; half < HALVES_WATCHED; half++) life_pause(HALF_A_SECOND_US);
-    CHECK(test, life_runs());
+    CHECK(test, rests_on_although_it_is_free());
     CHECK_EQ_I64(test, life_stop(), ROOT_EXIT_AGAIN);
 }
 
