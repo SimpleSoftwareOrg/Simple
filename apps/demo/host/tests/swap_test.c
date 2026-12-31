@@ -54,12 +54,16 @@ static bool answered_by_b(int32_t client) {
     return life_answer_of(client, &answer) && strstr(answer.text, "\"0.2.0\"") != NULL;
 }
 
+static bool serves_rounds(void) {
+    return life_start() && life_serves() && rounds(ROUNDS_AFTER);
+}
+
 static void t_an_exchange_under_traffic_loses_nothing(ctest_t *test) {
     order_kit_file one = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 1};
     order_kit_file two = {.bytes = demo_b_so_bytes, .size = demo_b_so_bytes_len, .number = 2};
     int32_t slow;
     CHECK(test, order_kit_give(one));
-    CHECK(test, life_start() && life_serves() && rounds(ROUNDS_AFTER));
+    CHECK(test, serves_rounds());
     slow = life_send_half(life_hello);
     CHECK(test, slow >= 0 && order_kit_give(two));
     CHECK(test, rounds_until_b() && rounds(ROUNDS_AFTER));

@@ -12,6 +12,7 @@ typedef struct steps_order {
     steps_harm harm;
     uint32_t harm_at;
     uint32_t runs_on;
+    uint32_t rests_on;
     uint32_t after_exchange;
     uint32_t files_before;
     bool from_its_opening;

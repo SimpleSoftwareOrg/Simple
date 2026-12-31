@@ -3,11 +3,11 @@
 #include "apps/demo/host/tests/harm_kit.h"
 #include "ctest/ctest.h"
 
-enum { SHARES = 96, LEAST = 10, RUNS_ON = 250 };
+enum { SHARES = 96, LEAST = 10, RUNS_ON = 250, RESTS_ON = 3 };
 
 static void check(ctest_t *test, harm_share kind) {
-    const steps_order order = {.harm = kind.order.harm, .runs_on = RUNS_ON, .after_exchange = HARM_AFTER_EXCHANGE, .files_before = HARM_FILES_BEFORE,
-                               .from_its_opening = true};
+    const steps_order order = {.harm = kind.order.harm, .runs_on = RUNS_ON, .rests_on = RESTS_ON, .after_exchange = HARM_AFTER_EXCHANGE,
+                               .files_before = HARM_FILES_BEFORE, .from_its_opening = true};
     CHECK_EQ_STR(test, harm_over((harm_share){.order = order, .gives_way = kind.gives_way, .first = kind.first, .shares = SHARES, .least = LEAST}), "right");
 }
 

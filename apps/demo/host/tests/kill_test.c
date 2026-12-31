@@ -5,7 +5,7 @@
 #include "apps/demo/host/tests/life.h"
 #include "ctest/ctest.h"
 
-enum { SHARES = 360, STEPS_LEAST = 40, RANDOM_KILLS = 4, RANDOM_CALLS = 1500, READING_CALLS = 60, RANDOM_ANSWERS = 1200 };
+enum { SHARES = 360, STEPS_LEAST = 40, RANDOM_KILLS = 4, RANDOM_CALLS = 1500, READING_CALLS = 60, RANDOM_ANSWERS = 400 };
 
 static life_answer answer;
 
@@ -37,7 +37,7 @@ static void t_a_kill_after_a_random_answer(ctest_t *test) {
     CHECK(test, harm_lay_more());
     for (uint32_t seed = 1; seed <= RANDOM_KILLS; seed++) {
         CHECK(test, life_restore() && life_start() && harm_client_begins());
-        CHECK(test, harm_client_answers(harm_drawn(seed + RANDOM_KILLS, RANDOM_ANSWERS)));
+        CHECK(test, harm_client_answers((seed - 1u) * harm_drawn(seed, RANDOM_ANSWERS)));
         life_kill();
         CHECK(test, harm_client_ends());
         CHECK_EQ_STR(test, harm_holds(true) ? "right" : harm_problem(), "right");

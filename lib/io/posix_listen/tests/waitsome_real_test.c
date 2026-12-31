@@ -29,8 +29,9 @@ static int client_to(uint16_t port) {
 }
 
 static plis_rc_t accept_wait(plis_t *p, uint32_t *conn) {
-    const plis_rc_t rc = plis_wait(p, UNTIL_IT_COMES_MS);
-    return rc == PLIS_OK ? plis_accept(p, conn) : rc;
+    plis_rc_t rc = plis_accept(p, conn);
+    while (rc == PLIS_AGAIN && plis_wait_some(p, PLIS_WATCH_LISTENER, UNTIL_IT_COMES_MS) == PLIS_OK) rc = plis_accept(p, conn);
+    return rc;
 }
 
 static bool accepted_client(ctest_t *t, plis_t *p, int *client, uint32_t *conn) {

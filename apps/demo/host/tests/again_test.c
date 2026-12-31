@@ -10,7 +10,7 @@
 #include "lib/drv/rootsetup/rootsetup.h"
 
 enum { SHARES = 8, KILLS_LEAST = 20, WRITES_LEAST = 3, CALLS_AFTER = 8 };
-enum { ENDS_WITHIN = 5000, PATH_BYTES = 2000, FULL_AT = 40, FULL_ENDS = 4 };
+enum { ENDS_WITHIN = 5000, RESTS_MOST = 50, PATH_BYTES = 2000, FULL_AT = 40, FULL_ENDS = 4 };
 
 static life_answer said;
 
@@ -101,7 +101,8 @@ static void t_a_way_back_without_its_file_changes_nothing(ctest_t *test) {
 }
 
 static bool ends_by_a_full_disk(void) {
-    const steps_order order = {.harm = STEPS_FULL, .harm_at = FULL_AT, .runs_on = ENDS_WITHIN, .after_exchange = HARM_POINTS_MOST, .until_ready = true};
+    const steps_order order = {.harm = STEPS_FULL, .harm_at = FULL_AT, .runs_on = ENDS_WITHIN, .rests_on = RESTS_MOST,
+                               .after_exchange = HARM_POINTS_MOST, .until_ready = true};
     steps_seen steps;
     int32_t process = life_start_traced();
     if (process < 0 || !harm_client_begins()) return false;
@@ -118,7 +119,8 @@ static void t_a_full_disk_is_no_verdict_on_the_new_one(ctest_t *test) {
 }
 
 static void check_start(ctest_t *test, harm_share kind) {
-    const steps_order order = {.harm = kind.order.harm, .runs_on = kind.order.runs_on, .after_exchange = CALLS_AFTER, .until_ready = true};
+    const steps_order order = {.harm = kind.order.harm, .runs_on = kind.order.runs_on, .rests_on = RESTS_MOST,
+                               .after_exchange = CALLS_AFTER, .until_ready = true};
     CHECK_EQ_STR(test, harm_over((harm_share){.order = order, .settled = true, .first = kind.first, .shares = SHARES, .least = kind.least}), "right");
 }
 

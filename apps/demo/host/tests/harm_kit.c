@@ -22,6 +22,7 @@ enum { SPREAD = 1327217885, ANSWER_ONCE = 1, DECIMAL = 10 };
 
 typedef struct client_seen {
     volatile bool over;
+    volatile bool paced;
     volatile uint32_t steps;
     uint32_t asked;
     uint32_t twice;
@@ -42,11 +43,23 @@ static uint32_t times(const char *text, const char *word) {
     return found;
 }
 
+static bool it_rested(void) {
+    char news[NEWS_BYTES];
+    const ssize_t taken = read(of_steps[0], news, sizeof news);
+    return taken <= 0 || memchr(news, STEPS_TOLD_REST, (size_t)taken) != NULL;
+}
+
+static void wait_to_be_heard(void) {
+    bool goes_on = !seen->paced;
+    if (goes_on && sched_yield() != 0) _exit(1);
+    while (!goes_on) goes_on = it_rested();
+}
+
 static void ask_once(void) {
     uint32_t index = seen->asked % COUNTERS;
     int32_t connection = life_send(life_counter("add", index + 1u));
     if (connection < 0) {
-        if (sched_yield() != 0) _exit(1);
+        wait_to_be_heard();
         return;
     }
     seen->asked++;
@@ -54,12 +67,6 @@ static void ask_once(void) {
     if (life_answer_of(connection, &answer) && strstr(answer.text, "(changed by 1)") != NULL) seen->acked[index]++;
     if (times(answer.text, "HTTP/1.1 ") > ANSWER_ONCE) seen->twice++;
     if (write(of_answers[1], "a", 1) != 1) _exit(1);
-}
-
-static bool it_rested(void) {
-    char news[NEWS_BYTES];
-    const ssize_t taken = read(of_steps[0], news, sizeof news);
-    return taken <= 0 || memchr(news, STEPS_TOLD_REST, (size_t)taken) != NULL;
 }
 
 static void wait_for_steps(void) {
@@ -295,6 +302,7 @@ const char *harm_at(steps_order order, steps_seen *steps) {
     if (process < 0 || !harm_client_begins()) return "it did not start";
     order.counted = &seen->steps;
     order.told = of_steps[1];
+    seen->paced = true;
     *steps = steps_follow(process, order);
     if (!steps->ended || !harm_client_ends()) return "it was not followed to its end";
     if (!is_stopped_well(&order, steps) || !is_ended_well_by_the_disk(&order, steps)) return problem;

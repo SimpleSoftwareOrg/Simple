@@ -22,6 +22,7 @@ typedef struct walk {
     steps_seen seen;
     uint32_t left;
     uint32_t runs_on;
+    uint32_t rests_on;
     bool exchanged;
     bool rests;
 } walk;
@@ -31,6 +32,7 @@ static walk followed;
 static const int64_t leaving_a_trace[] = {SYS_write,     SYS_pwrite64, SYS_writev,  SYS_fsync, SYS_fdatasync, SYS_rename, SYS_renameat,
                                           SYS_renameat2, SYS_unlinkat, SYS_openat,  SYS_mkdirat, SYS_ftruncate, SYS_sendto, SYS_sendmsg,
                                           SYS_accept4,   SYS_shutdown, SYS_close,   SYS_munmap, SYS_madvise};
+static const int64_t sleeping[] = {SYS_nanosleep, SYS_clock_nanosleep};
 static const int64_t writing_files[] = {SYS_write, SYS_pwrite64, SYS_fsync, SYS_fdatasync, SYS_rename, SYS_renameat, SYS_renameat2, SYS_ftruncate};
 
 static bool is_one_of(int64_t call, const int64_t *calls, size_t count) {
@@ -52,6 +54,7 @@ static bool writes_a_file(int32_t process, int64_t call) {
 }
 
 static bool goes_to_rest(int32_t process, int64_t call) {
+    if (is_one_of(call, sleeping, sizeof sleeping / sizeof sleeping[0])) return true;
     return call == SYS_poll && ptrace(PTRACE_PEEKUSER, process, REGISTER_BYTES * RDX, NULL) > 0;
 }
 
@@ -108,6 +111,7 @@ static void harm(walk *now, int64_t call) {
     bool first = !now->seen.harmed;
     now->seen.harmed = true;
     if (first) now->runs_on = now->order.runs_on;
+    if (first) now->rests_on = now->order.rests_on;
     if (how == STEPS_STOP && first && kill(now->process, SIGTERM) != 0) now->runs_on = 0;
     if (how == STEPS_FAIL && first) refuse_call(now, -EIO);
     if (how == STEPS_FULL && call != SYS_ftruncate) refuse_call(now, -ENOSPC);
@@ -126,9 +130,11 @@ static bool takes_a_call(walk *now, int64_t *call) {
     now->signal_number = 0;
     if (begins_a_call(now->process, call)) {
         now->rests = goes_to_rest(now->process, *call);
+        if (now->rests) tell(now, STEPS_TOLD_REST);
         return true;
     }
-    if (waited_for_nothing(now)) tell(now, STEPS_TOLD_REST);
+    if (*call == SYS_listen) tell(now, STEPS_TOLD_REST);
+    if (now->rests_on > 0 && waited_for_nothing(now)) now->rests_on--;
     return false;
 }
 
@@ -150,7 +156,7 @@ static void take_stop(walk *now) {
 }
 
 static bool goes_on(const walk *now) {
-    return now->seen.harmed ? now->runs_on > 0 : now->left > 0;
+    return now->seen.harmed ? now->runs_on > 0 && now->rests_on > 0 : now->left > 0;
 }
 
 steps_seen steps_follow(int32_t process, steps_order order) {
