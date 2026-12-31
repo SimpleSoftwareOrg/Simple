@@ -125,9 +125,9 @@ fresh "call-pip"
 printf '%s install pkg\n' "$pipword" > "$repo/d.sh" && git -C "$repo" add d.sh
 expect_rc "new pip call" 1 '^d\.sh:1: no-python: '
 
-fresh "call-pytest"
+fresh "call-pyt"
 printf '%s tests\n' "$pyt" > "$repo/e.sh" && git -C "$repo" add e.sh
-expect_rc "new pytest call" 1 '^e\.sh:1: no-python: '
+expect_rc "new $pyt call" 1 '^e\.sh:1: no-python: '
 
 # 6. Multiple call places on one line, shrink calls, remove calls
 fresh "grow-calls-same-line"
