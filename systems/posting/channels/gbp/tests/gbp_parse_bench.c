@@ -253,6 +253,8 @@ static void bench_fill_reads(ev_view_read reads[3]) {
     reads[2] = (ev_view_read){&bench_sends_state, bench_u32(sizeof bench_sends_state), 0};
 }
 
+static const ev_out_ops fake_out_ops = {.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
+
 evtest_rc gbp_pbench_step_answered_declared(const outcall_answered *event, core_str_t tail,
                                             uint32_t declared_bytes) {
     outcall_answered copy = *event;
@@ -260,7 +262,7 @@ evtest_rc gbp_pbench_step_answered_declared(const outcall_answered *event, core_
     ev_view evview = {.reads = reads, .read_count = 3,
                       .tail = (const unsigned char *)tail.ptr, .tail_bytes = bench_u32(tail.len)};
     ev_head head;
-    ev_out evout = {fake_reserve, fake_commit, fake_scratch, NULL};
+    ev_out evout = {.ops = &fake_out_ops, .host = NULL};
     if (tail.len > OUTCALL_ANSWERED_TAIL_MAX) return EVTEST_INVALID;
     bench_fill_reads(reads);
     copy.body_bytes = declared_bytes;

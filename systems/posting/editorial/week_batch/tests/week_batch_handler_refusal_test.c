@@ -112,11 +112,16 @@ static const posts_entry *week_batch_handler_approved_post(void) {
     return entry;
 }
 
+static const ev_out_ops week_batch_handler_out_ops = {
+    .reserve = week_batch_handler_reserve,
+    .commit = week_batch_handler_commit,
+    .scratch = week_batch_handler_scratch,
+};
+
 static void week_batch_handler_post_event(ctest_t *test, uint16_t kind) {
     ev_view_read reads[4];
     ev_view view;
-    ev_out out = {.reserve = week_batch_handler_reserve, .commit = week_batch_handler_commit,
-                  .scratch = week_batch_handler_scratch, .host = NULL};
+    ev_out out = {.ops = &week_batch_handler_out_ops, .host = NULL};
     ev_handle_fn handle = week_batch_handler_for(kind);
     editorial_post_approved event;
     ev_head head;
@@ -191,8 +196,7 @@ static void t_week_batch_handler_refusal_post_week_day_invalid(ctest_t *test) {
 static void t_week_batch_handler_refusal_rule_set_channel_invalid(ctest_t *test) {
     ev_view_read reads[4];
     ev_view view;
-    ev_out out = {.reserve = week_batch_handler_reserve, .commit = week_batch_handler_commit,
-                  .scratch = week_batch_handler_scratch, .host = NULL};
+    ev_out out = {.ops = &week_batch_handler_out_ops, .host = NULL};
     ev_handle_fn handle;
     editorial_rule_week_batch event;
     ev_head head;
@@ -232,8 +236,7 @@ static void t_week_batch_handler_refusal_schedule_too_late(ctest_t *test) {
 static void t_week_batch_handler_refusal_unknown_post(ctest_t *test) {
     ev_view_read reads[4];
     ev_view view;
-    ev_out out = {.reserve = week_batch_handler_reserve, .commit = week_batch_handler_commit,
-                  .scratch = week_batch_handler_scratch, .host = NULL};
+    ev_out out = {.ops = &week_batch_handler_out_ops, .host = NULL};
     ev_handle_fn handle;
     editorial_post_approved event;
     ev_head head;
@@ -252,8 +255,7 @@ static void t_week_batch_handler_refusal_unknown_post(ctest_t *test) {
 
 static void t_week_batch_handler_refusal_missing_view_state(ctest_t *test) {
     ev_view view;
-    ev_out out = {.reserve = week_batch_handler_reserve, .commit = week_batch_handler_commit,
-                  .scratch = week_batch_handler_scratch, .host = NULL};
+    ev_out out = {.ops = &week_batch_handler_out_ops, .host = NULL};
     ev_handle_fn handle;
     editorial_post_approved event;
     ev_head head;

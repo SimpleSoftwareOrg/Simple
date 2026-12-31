@@ -133,10 +133,12 @@ static void direct_reads(ev_view_read *reads) {
     reads[5] = (ev_view_read){.state = images.venue, .bytes = sizeof(money_venue_venue)};
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_of};
+
 void ask_match_ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book) {
     ev_view_read reads[ASK_BENCH_READS];
     ev_view view = {.reads = reads, .read_count = scene->reads, .tail = scene->tail, .tail_bytes = scene->tail_bytes};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch_of};
+    ev_out out = {.ops = &direct_out_ops, .host = book};
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = BOOKS_CALL_ASKED, .seq = 1, .time_us = scene->time_us};
     direct_reads(reads);
     memset(book, 0, sizeof *book);

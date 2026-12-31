@@ -211,9 +211,11 @@ static const ev_handler *handler_row(uint16_t kind) {
     return NULL;
 }
 
+static const ev_out_ops sink_out_ops = {.reserve = sink_reserve, .commit = sink_commit, .scratch = sink_scratch};
+
 bool payreq_direct_handle(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
     const ev_handler *row = handler_row(kind);
-    ev_out out = {.reserve = sink_reserve, .commit = sink_commit, .scratch = sink_scratch, .host = NULL};
+    ev_out out = {.ops = &sink_out_ops, .host = NULL};
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = time_us};
     ev_view view;
     sink_reset(row);

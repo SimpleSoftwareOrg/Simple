@@ -157,9 +157,11 @@ static const ev_handler *received_of(const ev_module *module) {
     return NULL;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_of};
+
 static uint32_t direct_run(const ev_module *module, const ev_view *view, const ev_head *head) {
     direct_book book = {0, 0};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_of, .host = &book};
+    ev_out out = {.ops = &direct_out_ops, .host = &book};
     const ev_handler *handler = received_of(module);
     if (handler == NULL) return UINT32_MAX;
     memcpy(direct_payload, pair_room, head->len);

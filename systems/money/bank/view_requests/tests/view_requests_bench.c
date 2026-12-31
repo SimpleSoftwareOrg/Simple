@@ -317,6 +317,8 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return direct_without_scratch ? NULL : scratch;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 void rqb_direct_run(const bank_answered_requests *answered, const rqb_direct *given, rqb_book *book) {
     const ev_view_read reads[READ_COUNT] = {
         {.state = given->without_bank ? NULL : &bank_live.bank, .bytes = sizeof bank_live.bank},
@@ -326,7 +328,7 @@ void rqb_direct_run(const bank_answered_requests *answered, const rqb_direct *gi
         {.state = given->without_reasons ? NULL : &reasons_live, .bytes = sizeof reasons_live}};
     ev_view view = {.tail = (const unsigned char *)given->tail, .tail_bytes = given->tail_bytes, .reads = reads,
                     .read_count = READ_COUNT};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = book};
     ev_head head = {.len = testfit_u32(sizeof(bank_answered_requests) + given->tail_bytes), .kind = BANK_ANSWERED_REQUESTS, .seq = 1,
                     .time_us = given->time_us};
     memset(book, 0, sizeof *book);

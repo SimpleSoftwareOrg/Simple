@@ -91,12 +91,17 @@ static void mbridge_test_fuzz_payload(unsigned char *buffer, const uint8_t *data
     if (take > 0U) memcpy(buffer, data, take);
 }
 
+static const ev_out_ops mbridge_test_fuzz_out_ops = {
+    .reserve = mbridge_test_fuzz_reserve,
+    .commit = mbridge_test_fuzz_commit,
+    .scratch = mbridge_test_fuzz_scratch,
+};
+
 static void mbridge_test_fuzz_call(const ev_handler *handler, const void *payload, uint32_t len) {
     ev_head head = {.len = len, .kind = handler->kind, .seq = 1, .time_us = 123456789};
     ev_view view;
     ev_view_read read;
-    ev_out out = {.reserve = mbridge_test_fuzz_reserve, .commit = mbridge_test_fuzz_commit,
-                  .scratch = mbridge_test_fuzz_scratch, .host = &mbridge_test_fuzz_out};
+    ev_out out = {.ops = &mbridge_test_fuzz_out_ops, .host = &mbridge_test_fuzz_out};
     memset(&view, 0, sizeof view);
     memset(&read, 0, sizeof read);
     if (mbridge_test_fuzz_view_state != NULL) {

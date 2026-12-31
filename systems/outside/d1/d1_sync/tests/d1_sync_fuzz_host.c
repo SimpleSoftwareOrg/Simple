@@ -144,6 +144,8 @@ static bool accepted(const ev_handler *row, const fuzz_record *record, bool stor
     return stored || evcat_values(row->entry, record->payload, record->length) == EVCAT_VALID;
 }
 
+static const ev_out_ops host_out_ops = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch};
+
 bool d1_sync_fuzz_host_deliver(const d1_sync_sync *sync, uint16_t kind, const fuzz_record *record, bool stored) {
     static const uint16_t slots[] = {BENCH_RUN_WANTED};
     const ev_handler *row = handler_of(kind);
@@ -151,7 +153,7 @@ bool d1_sync_fuzz_host_deliver(const d1_sync_sync *sync, uint16_t kind, const fu
                             {.state = &worlds_venue[world], .bytes = sizeof worlds_venue[world]}};
     ev_view view = {.reads = reads, .slots = slots, .read_count = 2, .slot_count = 1, .system = BENCH_SYSTEM};
     static host_turn turn;
-    turn = (host_turn){.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = &turn},
+    turn = (host_turn){.out = {.ops = &host_out_ops, .host = &turn},
                        .row = row};
     ev_head head = {.len = record->length, .kind = kind, .seq = record->seq, .time_us = record->time_us};
     output_count = 0;

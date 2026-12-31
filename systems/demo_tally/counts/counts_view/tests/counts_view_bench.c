@@ -104,9 +104,11 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return NULL;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 void counts_view_bench_direct(const counts_answered *answered, const char *tail, uint32_t tail_bytes, view_bench_book *book) {
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = book};
     ev_head head = {.len = COUNTS_ANSWERED_BYTES + tail_bytes, .kind = COUNTS_ANSWERED, .seq = 1, .time_us = 1};
     memset(book, 0, sizeof *book);
     counts_view_on_counts_answered(&view, &head, answered, &out);

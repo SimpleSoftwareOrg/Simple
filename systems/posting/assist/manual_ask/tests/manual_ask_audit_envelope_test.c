@@ -75,9 +75,14 @@ static void *manual_ask_audit_env_scratch(ev_out *out, uint32_t *bytes) {
     return &manual_ask_audit_env_scratch_area;
 }
 
+static const ev_out_ops manual_ask_audit_env_out_ops = {
+    .reserve = manual_ask_audit_env_reserve,
+    .commit = manual_ask_audit_env_commit,
+    .scratch = manual_ask_audit_env_scratch,
+};
+
 static ev_out manual_ask_audit_env_make_out(void) {
-    ev_out out = {.reserve = manual_ask_audit_env_reserve, .commit = manual_ask_audit_env_commit,
-                  .scratch = manual_ask_audit_env_scratch, .host = NULL};
+    ev_out out = {.ops = &manual_ask_audit_env_out_ops, .host = NULL};
     return out;
 }
 

@@ -33,8 +33,9 @@ static void *direct_no_scratch(ev_out *out, uint32_t *bytes) {
 
 void counts_ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book) {
     ev_view view = {.tail = scene->tail, .tail_bytes = scene->tail_bytes};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book,
-                  .scratch = scene->with_scratch ? direct_scratch : direct_no_scratch};
+    static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+    static const ev_out_ops direct_no_scratch_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_no_scratch};
+    ev_out out = {.ops = scene->with_scratch ? &direct_out_ops : &direct_no_scratch_out_ops, .host = book};
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = COUNTS_CALL_ASKED, .seq = 1, .time_us = 1};
     memset(book, 0, sizeof *book);
     counts_ask_on_call_asked(&view, &head, call, &out);

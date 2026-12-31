@@ -69,11 +69,13 @@ static void *give_room(ev_out *out, uint32_t *bytes) {
     return &room;
 }
 
+static const ev_out_ops keep_out_ops = {.reserve = keep_reserve, .commit = keep_commit, .scratch = give_room};
+
 static uint32_t press_sends(core_str_t action) {
     ui_action event = {.bytes = action.len & UINT32_MAX};
     ev_view view = {.tail = (const unsigned char *)action.ptr, .tail_bytes = event.bytes};
     ev_head head = {.seq = 1u};
-    ev_out out = {.reserve = keep_reserve, .commit = keep_commit, .scratch = give_room};
+    ev_out out = {.ops = &keep_out_ops};
     sent_count = 0;
     screen_run_on_action(&view, &head, &event, &out);
     return sent_count;

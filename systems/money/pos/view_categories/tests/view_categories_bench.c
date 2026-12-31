@@ -99,12 +99,14 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return scratch;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 const vc_direct_run *vc_direct(const vc_direct_input *input) {
     static vc_direct_run run;
     const ev_view_read reads[1] = {{.state = input->menu, .bytes = sizeof empty_menu}};
     ev_view view = {.reads = reads, .read_count = input->menu == NULL ? 0u : 1u, .tail = input->tail,
                     .tail_bytes = input->tail_bytes};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = &run, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = &run};
     ev_head head = {.len = testfit_u32(sizeof(pos_answered_categories) + input->tail_bytes), .kind = POS_ANSWERED_CATEGORIES,
                     .seq = 1, .time_us = 1};
     memset(&run, 0, sizeof run);

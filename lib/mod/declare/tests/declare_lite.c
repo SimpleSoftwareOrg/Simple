@@ -107,11 +107,13 @@ typedef struct lite_call {
     ev_head head;
 } lite_call;
 
+static const ev_out_ops lite_out_ops = {.reserve = lite_reserve, .commit = lite_commit, .scratch = lite_scratch};
+
 static void handle_begin(lite_call *call, uint32_t bytes) {
     call->reads[0] = (ev_view_read){&state.table, sizeof(declare_table), 0};
     call->reads[1] = (ev_view_read){&state.progress, sizeof(declare_progress), 0};
     call->view = (ev_view){.reads = call->reads, .read_count = 2};
-    call->out = (ev_out){.reserve = lite_reserve, .commit = lite_commit, .scratch = lite_scratch, .host = NULL};
+    call->out = (ev_out){.ops = &lite_out_ops, .host = NULL};
     call->head = (ev_head){.len = bytes, .kind = 0, .reserved = 0, .seq = next_seq++, .cause = 0, .time_us = 0};
     wake_state = WAKE_NONE;
     last_wake = false;

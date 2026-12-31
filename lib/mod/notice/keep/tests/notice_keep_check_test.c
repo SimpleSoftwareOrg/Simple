@@ -155,6 +155,8 @@ static void *drop_system_scratch(ev_out *out, uint32_t *bytes) {
     return &room;
 }
 
+static const ev_out_ops drop_system_out_ops = {.reserve = drop_system_reserve, .commit = drop_system_commit, .scratch = drop_system_scratch};
+
 static void t_a_system_above_the_limit_drops_the_raise(ctest_t *test) {
     static notice_book book;
     static notice_keep_table table;
@@ -163,7 +165,7 @@ static void t_a_system_above_the_limit_drops_the_raise(ctest_t *test) {
     const ev_view view = {.reads = reads, .read_count = 3, .system = (uint16_t)UINT8_MAX + 1u};
     const ev_head head = {.seq = 1};
     const notice_raise event = {.kind = MACHINE};
-    ev_out out = {.reserve = drop_system_reserve, .commit = drop_system_commit, .scratch = drop_system_scratch};
+    ev_out out = {.ops = &drop_system_out_ops};
     drop_system_emits = 0;
     keep_on_raise(&view, &head, &event, &out);
     CHECK_EQ_U64(test, drop_system_emits, 0);

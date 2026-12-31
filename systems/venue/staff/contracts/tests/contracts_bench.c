@@ -387,12 +387,14 @@ static evtest_rc replay_direct_outputs(int64_t time_us) {
     return EVTEST_OK;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit};
+
 static evtest_rc direct_step(const evtest_event *event, uint32_t fixed_bytes) {
     ev_view_read reads[3] = {{.state = &contracts_instance_state.book, .bytes = sizeof(contracts_book)},
                              {.state = &shifts_instance_state.roster, .bytes = sizeof(shifts_roster)},
                              {.state = &people_state.people, .bytes = sizeof(venue_people_people)}};
     ev_view view = {.reads = reads, .read_count = 3, .tail = sent + fixed_bytes, .tail_bytes = event->len - fixed_bytes};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit};
+    ev_out out = {.ops = &direct_out_ops};
     ev_head head = {.len = event->len, .kind = event->kind, .seq = 1, .time_us = event->time_us};
     const ev_handler *handler = handler_of(event->kind);
     seen_count = 0;
