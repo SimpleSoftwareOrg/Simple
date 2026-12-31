@@ -6,13 +6,11 @@ pkg=//systems/money/books/view_export
 export BUCK2_BIN=${BUCK2_BIN:-/home/mihail/orca-docker/dev-image/buck2}
 mutate() {
     local file=$1 from=$2 to=$3
-    /usr/bin/python3 -I - "$src/$file" "$from" "$to" <<'PY'
-import sys
-path, old, new = (value.replace("\\n", "\n") for value in sys.argv[1:4])
-text = open(path).read()
-assert text.count(old) == 1, old
-open(path, "w").write(text.replace(old, new))
-PY
+    from=${from//'\n'/$'\n'} to=${to//'\n'/$'\n'}
+    local text rest
+    text=$(cat "$src/$file" && echo x) && text=${text%x} && rest=${text#*"$from"}
+    if [ "$rest" = "$text" ] || [[ $rest == *"$from"* ]]; then echo "does not stand once in $file: $from" >&2; return 1; fi
+    printf '%s' "${text%%"$from"*}$to$rest" > "$src/$file"
 }
 run() {
     local results tests=survived fuzz=survived bin
