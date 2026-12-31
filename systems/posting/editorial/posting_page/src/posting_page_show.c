@@ -309,11 +309,8 @@ static void posting_page_build_one_place(const posting_page_show_input *input, u
     const posting_page_show_place *src = &local_place;
     uint8_t state;
     char *chan_dst = room->place_chan + (size_t)index * room->place_chan_cap;
-    if (room->place_ops != NULL && room->place_ops->get_place != NULL) {
-        room->place_ops->get_place(room->place_ctx, index, &local_place);
-    } else if (input->places != NULL) {
-        src = &input->places[index];
-    }
+    if (room->place_ops != NULL && room->place_ops->get_place != NULL) room->place_ops->get_place(room->place_ctx, index, &local_place);
+    else if (input->places != NULL) src = &input->places[index];
     state = posting_page_state_of_word(src->word_kind);
     if (state == POSTING_COLUMNS_STATE_NONE) state = posting_page_state_of_group(src->group, src->wait_reason);
     *dest = (posting_columns_place){.has_item_id = 1u, .since = src->since,
