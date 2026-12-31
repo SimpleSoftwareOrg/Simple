@@ -130,9 +130,27 @@ const ev_entry mix_scheme_set_entry = {
     .tail_record_bytes = sizeof(mix_scheme_row), .tail_fields = mix_scheme_row_fields,
     .tail_field_count = sizeof mix_scheme_row_fields / sizeof mix_scheme_row_fields[0]};
 
+static const ev_field mix_free_set_fields[] = {
+    {.name = "night", .scalar = EV_I32, .offset = offsetof(mix_free_set, night), .count = 1,
+     .bounded = true, .low = MIX_NIGHT_MIN, .high = MIX_NIGHT_MAX},
+    {.name = "people", .scalar = EV_U16, .offset = offsetof(mix_free_set, people), .count = 1,
+     .bounded = true, .low = 0, .high = MIX_FREE_PEOPLE_MAX},
+    {.name = "reason_bytes", .scalar = EV_U8, .role = EV_TAIL_PART, .offset = offsetof(mix_free_set, reason_bytes), .count = 1,
+     .bounded = true, .low = 0, .high = MIX_FREE_REASON_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(mix_free_set, reserved), .count = 1},
+};
+
+const ev_entry mix_free_set_entry = {
+    .name = "mix.free_set", .border = EV_INTERNAL, .use = EV_CONSUMED,
+    .fixed_bytes = sizeof(mix_free_set),
+    .fields = mix_free_set_fields,
+    .field_count = sizeof mix_free_set_fields / sizeof mix_free_set_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = MIX_FREE_REASON_MAX};
+
 static const ev_entry *const mix_entries[] = {&mix_put_receipt_lines_entry, &clock_tick_entry, &call_asked_entry, &call_reply_entry,
                                               &declare_row_entry, &clock_wake_entry, &mix_night_sold_entry,
-                                              &mix_backfill_wanted_entry, &mix_entries_set_entry, &mix_scheme_set_entry};
+                                              &mix_backfill_wanted_entry, &mix_entries_set_entry, &mix_scheme_set_entry,
+                                              &mix_free_set_entry};
 
 static const ev_catalog *const mix_libraries[] = {&clock_library, &call_library, &declare_library};
 
