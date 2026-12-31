@@ -25,7 +25,14 @@ if [ -n "${FUZZ_NAMES_ONLY+set}" ]; then
   [ -z "${FUZZ_PASSED:-}" ] || [ ! -f "$FUZZ_PASSED" ] || fuzz_mounts=(-v "$FUZZ_PASSED:$FUZZ_PASSED:ro")
   echo "in-image: Docker $(docker version --format '{{.Client.Version}}, server {{.Server.Version}}' 2> /dev/null || echo unknown), .github/ci/fuzz-seccomp.json"
 fi
-exec docker run --rm --init "${seccomp[@]}" --network host --user "$(id -u):$(id -g)" \
+# The folders of the tests lie in memory: hundreds of thousands of syncs of the runner's disk are most of what some of them wait for, and a test kills
+# processes, never the machine. Buck2 gives each action its folder below buck-out/v2/tmp.
+memory=()
+if [ "${1:-}" = .github/ci/test.sh ]; then
+  mkdir -p "$root/buck-out/v2/tmp"
+  memory=(--tmpfs "$root/buck-out/v2/tmp:rw,exec,size=6g,mode=0755,uid=$(id -u),gid=$(id -g)")
+fi
+exec docker run --rm --init "${seccomp[@]}" "${memory[@]}" --network host --user "$(id -u):$(id -g)" \
   -e HOME="$home" -e TMPDIR="$home" -e BUCK2_BIN=/opt/buck2 -e GIT_DIR=/nonexistent-for-buck2-identity \
   -e TEST_JOBS="${TEST_JOBS:-2}" -e TEST_REPORTS="${TEST_REPORTS:-}" -e FUZZ_RUNS="${FUZZ_RUNS:-20000}" -e FUZZ_SECONDS="${FUZZ_SECONDS:-60}" -e FUZZ_NAMES_ONLY="${FUZZ_NAMES_ONLY:-}" -e XZ_DEFAULTS=-T0 \
   "${fuzz_env[@]}" \
