@@ -148,12 +148,16 @@ bool tailcopy_out(tailcopy *copy, uint32_t machine, const listframe *frame) {
     return sent;
 }
 
+static void tailcopy_say_out(tailcopy *copy, uint32_t machine) {
+    if (!tailcopy_out(copy, machine, &copy->parsed) && copy->unsent < UINT64_MAX) copy->unsent++;
+}
+
 void tailcopy_say_at(tailcopy *copy, uint32_t machine, core_str_t name, const listframe_tail_at *body) {
     memset(&copy->parsed, 0, sizeof copy->parsed);
     copy->parsed.kind = LISTFRAME_TAIL_AT;
     copy->parsed.name = name;
     copy->parsed.body.tail_at = *body;
-    (void)tailcopy_out(copy, machine, &copy->parsed);
+    tailcopy_say_out(copy, machine);
 }
 
 void tailcopy_say_drop(tailcopy *copy, uint32_t machine, core_str_t name, listframe_drop_step step) {
@@ -162,7 +166,7 @@ void tailcopy_say_drop(tailcopy *copy, uint32_t machine, core_str_t name, listfr
     copy->parsed.name = name;
     copy->parsed.body.tail_drop.generation = 1u;
     copy->parsed.body.tail_drop.step = step & UINT16_MAX;
-    (void)tailcopy_out(copy, machine, &copy->parsed);
+    tailcopy_say_out(copy, machine);
 }
 
 void tailcopy_frame(tailcopy *copy, uint32_t machine, const listframe *frame, uint64_t now_ms) {
