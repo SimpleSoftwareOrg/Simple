@@ -173,7 +173,8 @@ static int64_t fail_trial_and_plain(void *context, ptwin_area place, int32_t fil
 }
 
 static void t_failed_plain_fallback_marks_twin_unusable(ctest_t *test) {
-    ptwin_sys sys = fake_sys;
+    static ptwin_sys sys;
+    sys = fake_sys;
     sys.map = fail_trial_and_plain;
     world = (fake_world){.page = PTWIN_KIT_PAGE, .fails_at = NEVER};
     CHECK_EQ_I64(test, ptwin_open(&twin, &sys, &world, whole), PTWIN_E_SYSTEM);
