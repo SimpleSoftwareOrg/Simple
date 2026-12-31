@@ -372,7 +372,7 @@ static void t_a_refused_emoji_claim_is_dropped_and_retried_once(ctest_t *test) {
                                   "    if (claimed) emoji = false;\n    older ||= sent.includes(\"&was=\");\n    if (!asks) charts = \"\";\n"
                                   "    return look(goal, tag);\n  }\n", 0);
     size_t refuse = club_next(look, "  if (answer.status !== 200) {\n    felt(\"ended\", tag, \"failed\");\n"
-                                  "    refused(answer.status);\n    return settle(sent, began);\n  }\n", 0);
+                                  "    refused(answer.status);\n    flushDeferred(true);\n    return settle(sent, began);\n  }\n", 0);
     CHECK(test, look.len > 0);
     CHECK(test, claim < ask && ask < drop && drop < refuse && refuse < look.len);
 }
@@ -407,7 +407,6 @@ static const char *const club_press_pieces[] = {
     "if (notes.cannot || top()?.at !== here.at) return felt(\"ended\", tag, \"left\");",
     "const answeredTo = (tag) => `{\"version\":\"1.0\",\"juiAnswered\":{\"press\":\"${tag}\"}}`;",
     "if (tag) out.push(answeredTo(tag));",
-    "if (out.length) feed(out);",
     "const { tap, thing, seen } = context;",
     "const raw = action?.metadata?.extensions?.org_simplesoftware_jui_press;",
     "const hit = /^([0-9a-f]{16})-([1-9]\\d{0,9})$/.exec(typeof raw === \"string\" ? raw : \"\");",

@@ -34,7 +34,7 @@ export function makeNotes() {
     const note = parsed(raw);
     if (!valid(number, note)) {
       target.delete(number);
-      return localStorage.removeItem(`was.${number}`);
+      return forget(number);
     }
     if (note.t > Date.now()) {
       note.t = Date.now();
