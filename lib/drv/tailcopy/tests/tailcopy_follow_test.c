@@ -399,7 +399,8 @@ static void t_a_check_waits_for_its_own_answer(ctest_t *test) {
 static void t_a_strange_generation_ends_in_a_new_copy(ctest_t *test) {
     uint32_t raw_len = 0;
     unsigned char byte_z = 'z';
-    test_frame = (listframe){.kind = LISTFRAME_TAIL, .name = cstr("sessions/1/g"), .bytes = &byte_z, .count = 1u, .body = {.tail = {.generation = 2u, .whole = 1u}}};
+    test_frame = (listframe){.kind = LISTFRAME_TAIL, .name = cstr("sessions/1/g"), .bytes = &byte_z,
+                             .count = 1u, .body = {.tail = {.generation = 2u, .whole = 1u}}};
     setup_pair(2u);
     fill_pat(buf_one, 5000u, 8u);
     CHECK(test, tailcopy_kit_put(&world.disks[0], TEST_SET, cstr("g"), (tailcopy_kit_blob){buf_one, 5000u}));
