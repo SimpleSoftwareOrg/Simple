@@ -45,6 +45,7 @@ static bool add_origin(root_args *args, core_str_t value) {
 static bool media_option(root_args *args, core_str_t option, core_str_t value) {
     if (same(option, "--media-port") && args->media_port == 0) return port_of(value, &args->media_port);
     if (same(option, "--hooks-port") && args->hooks_port == 0) return port_of(value, &args->hooks_port);
+    if (same(option, "--line-port") && args->line_port == 0) return port_of(value, &args->line_port);
     if (!same(option, "--media-origin") || args->media_origin.ptr != NULL) return false;
     args->media_origin = value;
     return true;
@@ -58,6 +59,11 @@ static bool media_whole(const root_args *args) {
 static bool hooks_whole(const root_args *args) {
     if (args->hooks_port == 0) return true;
     return args->hooks_port != args->port && args->hooks_port != args->media_port;
+}
+
+static bool line_whole(const root_args *args) {
+    if (args->line_port == 0) return true;
+    return args->line_port != args->port && args->line_port != args->media_port && args->line_port != args->hooks_port;
 }
 
 static bool take_option(root_args *args, core_str_t option, core_str_t value) {
@@ -77,7 +83,7 @@ static bool take_option(root_args *args, core_str_t option, core_str_t value) {
 
 static bool arguments_whole(const root_args *args) {
     if (args->dir == NULL || args->port == 0) return false;
-    return media_whole(args) && hooks_whole(args);
+    return media_whole(args) && hooks_whole(args) && line_whole(args);
 }
 
 enum { COMMAND_AT = 1, OPTIONS_AT, WORDS_AN_OPTION = 2 };

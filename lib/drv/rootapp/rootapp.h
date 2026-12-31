@@ -27,6 +27,7 @@ typedef struct rootapp {
     root_config config;
     root_club_page page;
     root_club_page switched;
+    root_line line;
     root_key_page key_page;
     const root_config *foreign;
     char sentence[ROOTAPP_SENTENCE_BYTES];

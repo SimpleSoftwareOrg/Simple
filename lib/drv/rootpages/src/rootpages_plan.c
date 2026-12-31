@@ -34,7 +34,7 @@ static bool root_pages_any(const root_memory *memory, const root_pages_lines *li
     return root_pages_line(memory, "PAGE_OFF").ptr != NULL || root_pages_line(memory, "PAGE_PRESS").ptr != NULL;
 }
 
-enum { MAIN_PORT_AT, MEDIA_PORT_AT, HOOKS_PORT_AT, KEYS_PORT_AT };
+enum { MAIN_PORT_AT, MEDIA_PORT_AT, HOOKS_PORT_AT, LINE_PORT_AT, KEYS_PORT_AT };
 enum { KEYS_ORIGIN_AT, MEDIA_ORIGIN_AT, NAMED_ORIGINS_AT };
 
 static void root_pages_beside(const root_memory *memory, root_pages_around *around) {
@@ -46,6 +46,7 @@ static void root_pages_beside(const root_memory *memory, root_pages_around *arou
     around->ports[MAIN_PORT_AT] = args->port;
     around->ports[MEDIA_PORT_AT] = args->media_port;
     around->ports[HOOKS_PORT_AT] = args->hooks_port;
+    around->ports[LINE_PORT_AT] = args->line_port;
     around->ports[KEYS_PORT_AT] = root_port_named(memory, "KEYS_PORT");
     around->origins[KEYS_ORIGIN_AT] = root_pages_line(memory, "KEYS_ORIGIN");
     around->origins[MEDIA_ORIGIN_AT] = args->media_origin;

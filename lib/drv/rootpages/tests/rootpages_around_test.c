@@ -100,6 +100,7 @@ static void t_without_a_neighbour_in_the_way_the_pages_are_planned(ctest_t *test
     CHECK(test, around_ready("KEYS_PORT=18100\nKEYS_ORIGIN=https://keys.example.org\nKEYS_AUDIENCE=keys\n"));
     around_memory.args.media_port = 18102;
     around_memory.args.hooks_port = 18103;
+    around_memory.args.line_port = 18104;
     around_memory.args.media_origin = core_str_from_cstr("https://media.example.org");
     CHECK_EQ_STR(test, around_taken(), "");
     CHECK(test, around_memory.pages.planned);
@@ -124,6 +125,9 @@ static void t_every_other_port_is_taken(ctest_t *test) {
     CHECK_EQ_STR(test, around_taken(), AROUND_PORT);
     CHECK(test, around_ready(""));
     around_memory.args.hooks_port = 18101;
+    CHECK_EQ_STR(test, around_taken(), AROUND_PORT);
+    CHECK(test, around_ready(""));
+    around_memory.args.line_port = 18101;
     CHECK_EQ_STR(test, around_taken(), AROUND_PORT);
     CHECK(test, around_ready("KEYS_PORT=18101\n"));
     CHECK_EQ_STR(test, around_taken(), AROUND_PORT);

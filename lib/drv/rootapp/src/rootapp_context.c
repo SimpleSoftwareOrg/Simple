@@ -21,5 +21,10 @@ bool rootapp_contexts(rootapp *application) {
         config->key_page = &application->key_page;
         if (!seated(application, &application->key_page.asks.context) || !seated(application, &application->key_page.screen.context)) return false;
     }
+    if (config->line != NULL) {
+        application->line = *config->line;
+        config->line = &application->line;
+        if (!seated(application, &application->line.context)) return false;
+    }
     return seated(application, &config->media_fate.context) && seated(application, &config->exports.context);
 }

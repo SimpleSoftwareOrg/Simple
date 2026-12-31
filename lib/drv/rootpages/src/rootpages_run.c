@@ -20,7 +20,7 @@ static void root_pages_say(void *context, bool error, core_str_t text) {
     root_line_say(crew, &line, error);
 }
 
-static webhead_site root_pages_site(const root_memory *memory) {
+webhead_site root_pages_site(const root_memory *memory) {
     const root_pages *pages = &memory->pages;
     return (webhead_site){.origin = pages->origin,
                           .token = {memory->access.edge.issuer, pages->audience},
