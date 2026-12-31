@@ -39,20 +39,38 @@ static void t_free_entrances_are_set_shown_and_counted_in_attendance(ctest_t *te
     CHECK(test, strstr(answer.text, "per visitor income 8.54 EUR, bar 0.14 EUR, receipts 0.03\n") != NULL);
 }
 
-static void t_the_same_number_gives_no_new_event_and_zero_takes_it_back(ctest_t *test) {
+static void t_zero_on_empty_night_gives_no_new_event(ctest_t *test) {
     attend_answer answer;
     CHECK(test, start_sixty_eight_and_one());
     answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":0}");
-    CHECK(test, answer.replied && !answer.is_error && !answer.free_sent);
+    CHECK(test, answer.replied);
+    CHECK(test, !answer.is_error);
+    CHECK(test, !answer.free_sent);
     CHECK_EQ_U64(test, answer.outputs, 1);
     CHECK(test, strstr(answer.text, "was 0, still 0 (unchanged).\n") != NULL);
+}
+
+static void t_the_same_number_gives_no_new_event(ctest_t *test) {
+    attend_answer answer;
+    CHECK(test, start_sixty_eight_and_one());
     answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":12}");
-    CHECK(test, answer.free_sent && attend_fold_outputs());
+    CHECK(test, answer.free_sent);
+    CHECK(test, attend_fold_outputs());
     answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":12,\"reason\":\"ignored\"}");
-    CHECK(test, !answer.is_error && !answer.free_sent);
+    CHECK(test, !answer.is_error);
+    CHECK(test, !answer.free_sent);
     CHECK(test, strstr(answer.text, "was 12, still 12 (unchanged).\n") != NULL);
+}
+
+static void t_zero_takes_the_entry_back(ctest_t *test) {
+    attend_answer answer;
+    CHECK(test, start_sixty_eight_and_one());
+    answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":12}");
+    CHECK(test, answer.free_sent);
+    CHECK(test, attend_fold_outputs());
     answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":0}");
-    CHECK(test, answer.free_sent && attend_fold_outputs());
+    CHECK(test, answer.free_sent);
+    CHECK(test, attend_fold_outputs());
     CHECK(test, strstr(answer.text, "was 12, now 0.\nAttendance, night of 2026-01-09: 69 visitors (68 paid, 1 comp)\n") != NULL);
 }
 
@@ -129,7 +147,9 @@ static void t_only_a_person_may_set_free_and_a_full_table_refuses(ctest_t *test)
 
 CTEST_SUITE("mix_attend_free",
             {"free_entrances_are_set_shown_and_counted_in_attendance", t_free_entrances_are_set_shown_and_counted_in_attendance},
-            {"the_same_number_gives_no_new_event_and_zero_takes_it_back", t_the_same_number_gives_no_new_event_and_zero_takes_it_back},
+            {"zero_on_empty_night_gives_no_new_event", t_zero_on_empty_night_gives_no_new_event},
+            {"the_same_number_gives_no_new_event", t_the_same_number_gives_no_new_event},
+            {"zero_takes_the_entry_back", t_zero_takes_the_entry_back},
             {"nights_shows_free_entrances_even_without_receipts", t_nights_shows_free_entrances_even_without_receipts},
             {"an_hour_view_leaves_out_whole_night_free_entrances", t_an_hour_view_leaves_out_whole_night_free_entrances},
             {"bad_arguments_and_future_nights_are_refused", t_bad_arguments_and_future_nights_are_refused},
