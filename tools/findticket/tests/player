@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -uo pipefail
+rules="$1"
+scenario="$2"
+red=0
+while IFS= read -r rule; do
+  if grep -qF -- "$rule" "$scenario"; then
+    printf '  one [light] frame 9 (after line 7): %s: button: out of sight; see /secret/place.png\n' "$rule"
+    red=1
+  fi
+done < <(jq -r 'keys_unsorted[]' "$rules")
+code="$(jq -r '.exit // empty' "$rules")"
+if [[ -n $code ]]; then exit "$code"; fi
+if (( red )); then exit 1; fi
+exit 0

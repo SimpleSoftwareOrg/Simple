@@ -35,7 +35,7 @@ checks	untested	.github/ci/shape.sh "$BASE"
 checks	untested	.github/ci/reads-test.sh
 checks	untested	.github/ci/reads.sh "$BASE"
 every	untested	.github/ci/setup.sh
-checks	untested	python3 -I -B tools/checks/known.py check --before "$RUNNER_TEMP/corners.before.tsv"
+checks	untested	bash tools/checks/known.sh check --before "$RUNNER_TEMP/corners.before.tsv"
 checks	always	tools/nopython/check.sh --base "$BASE"
 checks	reads	timeout 120 tools/nopython/check-test.sh
 checks-tools	itself	.github/ci/tool-tests.sh "$BASE"
@@ -44,6 +44,7 @@ checks	reads	.github/ci/select-test.sh first
 checks-debt	reads	.github/ci/select-test.sh second
 checks-debt	ratchet	echo "debt tools in $((SECONDS - start)) s"
 checks-debt	ratchet	tools/wave5-check.sh "$BASE" debt
+checks-debt	reads	-- .github/ci/debt-tests.sh
 checks	untested	tools/wave5-check.sh "$BASE" rest
 checks-git	itself	tools/realgit/run.sh "$BASE"
 checks-debt	reads	echo needed=true
