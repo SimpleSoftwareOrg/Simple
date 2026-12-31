@@ -78,8 +78,8 @@ static bool silent(uint64_t now_ms) {
 
 static bool stops(void) {
     uint32_t before = tried;
-    alivebeat_stopping(&beat);
-    return one_more(before, "STOPPING=1");
+    bool sent = alivebeat_stopping(&beat);
+    return sent && one_more(before, "STOPPING=1");
 }
 
 static bool runs(const char *watchdog_us) {
@@ -166,7 +166,7 @@ static void use_all(void) {
     alivebeat_turn_done(&beat);
     alivebeat_appended(&beat, true);
     alivebeat_send(&beat, BEGIN_MS + 15000);
-    alivebeat_stopping(&beat);
+    if (alivebeat_stopping(&beat)) tried++;
 }
 
 static void t_without_the_names_nothing_is_sent(ctest_t *test) {
@@ -208,7 +208,7 @@ static void t_ready_is_said_once(ctest_t *test) {
 static void t_stopping_is_said_once_and_last(ctest_t *test) {
     CHECK(test, runs("30000000"));
     CHECK(test, stops());
-    alivebeat_stopping(&beat);
+    CHECK(test, !alivebeat_stopping(&beat));
     alivebeat_turn_done(&beat);
     CHECK(test, silent(BEGIN_MS + 90000));
     alivebeat_ready(&beat);
@@ -220,8 +220,8 @@ static void t_stopping_is_said_once_and_last(ctest_t *test) {
     CHECK(test, silent(BEGIN_MS));
     begin_usual("30000000");
     refused = 1u << 1;
-    CHECK(test, stops());
-    alivebeat_stopping(&beat);
+    CHECK(test, !stops());
+    CHECK(test, !alivebeat_stopping(&beat));
     CHECK_EQ_U64(test, tried, 1);
 }
 

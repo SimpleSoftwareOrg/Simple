@@ -58,8 +58,10 @@ void alivebeat_send(alivebeat *beat, uint64_t now_ms) {
     beat->turn_done = false;
 }
 
-void alivebeat_stopping(alivebeat *beat) {
-    if (beat->state == ALIVEBEAT_OFF || beat->state == ALIVEBEAT_STOPPED) return;
-    (void)say(beat, "STOPPING=1");
+bool alivebeat_stopping(alivebeat *beat) {
+    bool sent;
+    if (beat->state == ALIVEBEAT_OFF || beat->state == ALIVEBEAT_STOPPED) return false;
+    sent = say(beat, "STOPPING=1");
     beat->state = ALIVEBEAT_STOPPED;
+    return sent;
 }

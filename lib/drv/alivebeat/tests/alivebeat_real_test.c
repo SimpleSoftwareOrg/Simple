@@ -68,7 +68,7 @@ static void t_a_real_socket_gets_three_words(ctest_t *test) {
     alivebeat_send(&beat, BEGIN_MS);
     alivebeat_turn_done(&beat);
     alivebeat_send(&beat, BEGIN_MS + 15000);
-    alivebeat_stopping(&beat);
+    CHECK(test, alivebeat_stopping(&beat));
     CHECK(test, hears(listener, "READY=1"));
     CHECK(test, hears(listener, "WATCHDOG=1"));
     CHECK(test, hears(listener, "STOPPING=1"));

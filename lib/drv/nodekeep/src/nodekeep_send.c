@@ -13,21 +13,26 @@ static bool send(nodekeep *node, const nodeframe_body *body) {
     return nodeframe_write(node->frame, &len, body) == NODEFRAME_OK && line->send(line->context, node->frame, len);
 }
 
+static void note_unsent(nodekeep *node, bool sent) {
+    if (!sent && node->unsent < UINT64_MAX) node->unsent++;
+}
+
 void nodekeep_send_refused(nodekeep *node, const attemptfile_key *key, uint8_t reason) {
     const nodework_refused refused = {.key = {key->seq, key->cluster, key->epoch}, .node = node->setup.node, .reason = reason};
-    (void)send(node, &(nodeframe_body){(const unsigned char *)&refused, sizeof refused, NODEFRAME_REFUSED});
+    note_unsent(node, send(node, &(nodeframe_body){(const unsigned char *)&refused, sizeof refused, NODEFRAME_REFUSED}));
 }
 
 static void send_beat(nodekeep *node, uint64_t now_ms) {
     const nodework_beat beat = {.boot = node->setup.boot, .starts = node->starts, .own_ms = now_ms, .heard_ms = node->heard_ms,
                                 .heard_starts = node->heard_starts, .node = node->setup.node};
-    (void)send(node, &(nodeframe_body){(const unsigned char *)&beat, sizeof beat, NODEFRAME_BEAT});
+    note_unsent(node, send(node, &(nodeframe_body){(const unsigned char *)&beat, sizeof beat, NODEFRAME_BEAT}));
 }
 
 static bool send_report(nodekeep *node) {
     nodework_report head = {.boot = node->setup.boot, .starts = node->starts, .size = node->setup.size, .node = node->setup.node};
     const uint32_t one = sizeof(nodework_seen);
     uint32_t bytes = sizeof head;
+    bool sent;
     node->reports++;
     head.number = node->reports;
     for (uint32_t index = 0; index < NODEKEEP_TRIES; index++) {
@@ -38,7 +43,9 @@ static bool send_report(nodekeep *node) {
         head.count++;
     }
     memcpy(node->report, &head, sizeof head);
-    return send(node, &(nodeframe_body){node->report, bytes, NODEFRAME_REPORT});
+    sent = send(node, &(nodeframe_body){node->report, bytes, NODEFRAME_REPORT});
+    note_unsent(node, sent);
+    return sent;
 }
 
 void nodekeep_send_signs(nodekeep *node, uint64_t now_ms) {
