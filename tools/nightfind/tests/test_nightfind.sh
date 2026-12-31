@@ -5,6 +5,9 @@ set -uo pipefail
 export LC_ALL=C
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 TOOL="${NIGHTFIND_TOOL:-$HERE/../nightfind}"
+# shellcheck source=tools/testtime/until.sh
+. "$HERE/../../testtime/until.sh"
+export TEST_PID=$$ # a program that hangs is a `tail` that ends with this test at the latest
 export NIGHTFIND_LOOK_SECONDS="${NIGHTFIND_LOOK_SECONDS:-0.05}"
 SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/nightfind-test.XXXXXX")"
 trap 'if ! chmod -R u+rwX "$SCRATCH" 2>/dev/null; then :; fi # a case may leave a room read-only
@@ -136,61 +139,20 @@ finds_marks() {
   done | LC_ALL=C sort
 }
 
-wait_for_file() {
-  local path=$1 tries=${2:-200} count=0
-  while [ "$count" -lt "$tries" ]; do
-    if [ -e "$path" ]; then return 0; fi
-    sleep 0.05
-    count=$((count + 1))
-  done
-  fail "file $path did not appear"
-}
+wait_for_file() { testtime_until test -e "$1" || fail "file $1 did not appear"; }
 
 wait_for_line() { # the first whole line or word of a file that a program begins to write
-  local path=$1 count=0
-  while [ "$count" -lt 200 ]; do
-    if [ -s "$path" ]; then return 0; fi
-    sleep 0.05
-    count=$((count + 1))
-  done
-  fail "file $path stayed empty"
-}
-
-process_gone() {
-  local pid=$1 statefile="/proc/$1/stat" line
-  if [ ! -e "$statefile" ]; then return 0; fi
-  line=$(cat -- "$statefile" 2>/dev/null || printf '')
-  case $line in
-    *") Z "*) return 0 ;;
-    *") X "*) return 0 ;;
-  esac
-  return 1
-}
-
-gone() {
-  local pid=$1 tries=0
-  while [ "$tries" -lt 100 ]; do
-    if process_gone "$pid"; then return 0; fi
-    sleep 0.05
-    tries=$((tries + 1))
-  done
-  return 1
+  testtime_until test -s "$1" || fail "file $1 stayed empty"
 }
 
 must_gone() {
   local pid=$1
-  if ! gone "$pid"; then fail "process $pid still runs"; fi
+  if ! testtime_until testtime_pid_gone "$pid"; then fail "process $pid still runs"; fi
 }
 
 wait_bg() {
-  local tries=0
   if [ -z "$BG_PID" ]; then return 0; fi
-  while [ "$tries" -lt 400 ]; do
-    if process_gone "$BG_PID"; then break; fi
-    sleep 0.05
-    tries=$((tries + 1))
-  done
-  if ! process_gone "$BG_PID"; then
+  if ! testtime_until testtime_pid_gone "$BG_PID"; then
     printf 'FAIL %s: nightfind still runs\n' "$CURRENT_TEST" >&2
     if ! kill -KILL "$BG_PID" 2>/dev/null; then :; fi # tear down after failure
     return 1
@@ -231,13 +193,21 @@ advance_clock() {
   "$ROOM/clock_is" "$1"
 }
 
+looked() { # looked N: so many times nightfind has looked at the machine and begun nothing
+  [ -f "$ROOM/looks" ] && [ "$(wc -c < "$ROOM/looks")" -ge "$1" ]
+}
+
 run_blocked() {
   # a night that begins nothing ends when the stop signal arrives
   write_settings "${RULES-}"
-  "$TOOL" run "$ROOM/settings" 1 > "$ROOM/out" 2> "$ROOM/err" &
+  make_program "$ROOM/fakebin/sleep" <<PROG
+printf x >> "$ROOM/looks"
+exec "$(command -v sleep)" "\$@"
+PROG
+  rm -f "$ROOM/looks"
+  PATH="$ROOM/fakebin:$PATH" "$TOOL" run "$ROOM/settings" 1 > "$ROOM/out" 2> "$ROOM/err" &
   BG_PID=$!
-  wait_for_file "$STATE/lock"
-  sleep 0.3
+  testtime_until looked 4 || fail "it did not look four times"
   if ! kill -TERM "$BG_PID" 2>/dev/null; then :; fi
   wait_bg
   read_into OUT "$ROOM/out"
@@ -323,7 +293,7 @@ PROG
 printf 'found rule on Box x at step 1: y\n'
 mkfifo pipe
 "$TEST_ROOM/clock_is" 3
-sleep 50
+tail --pid="$TEST_PID" -f /dev/null
 PROG
   RULES=$'grace 1\nmost 2\n'
   run_tool run 6
@@ -338,7 +308,7 @@ test_a_run_that_hangs_makes_room_for_the_next() {
 printf x >> "$TEST_ROOM/begun"
 now=$(cat "$TEST_ROOM/uptime")
 "$TEST_ROOM/clock_is" "$((now + 5))"
-sleep 100000
+tail --pid="$TEST_PID" -f /dev/null
 PROG
   RULES=$'grace 1\nworkers 1\n'
   run_tool run 8
@@ -359,7 +329,7 @@ test_a_line_cut_by_the_end_is_no_find() {
   program cut <<'PROG'
 printf 'found rule on Text x\nfound rule on Bu'
 "$TEST_ROOM/clock_is" 3
-sleep 50
+tail --pid="$TEST_PID" -f /dev/null
 PROG
   RULES=$'grace 1\nmost 1\n'
   run_tool run 4
@@ -408,12 +378,13 @@ test_twenty_finds_are_enough() {
 
 test_a_child_that_a_run_leaves_is_ended() {
   program leaves <<'PROG'
-( sleep 10 ) &
+( tail --pid="$TEST_PID" -f /dev/null ) &
 printf '%s ' "$!" >> "$TEST_ROOM/pids"
-while [ ! -e "$TEST_ROOM/go" ]; do sleep 0.05; done
+read -r _ < "$TEST_ROOM/go"
 PROG
+  mkfifo "$ROOM/go"
   begin 40 ""
-  touch "$ROOM/go"
+  echo go > "$ROOM/go"
   must_gone "$CHILD_PID"
 }
 
@@ -500,11 +471,11 @@ PROG
 test_a_run_makes_room_when_the_memory_goes() {
   program long <<'PROG'
 printf '%s ' "$$" >> "$TEST_ROOM/pids"
-sleep 50
+tail --pid="$TEST_PID" -f /dev/null
 PROG
   begin 40 $'seconds 50\n'
   memory 13
-  if ! process_gone "$CHILD_PID"; then :; else fail "killed too early"; fi
+  if ! testtime_pid_gone "$CHILD_PID"; then :; else fail "killed too early"; fi
   memory 11
   must_gone "$CHILD_PID"
   assert_eq "no finds" "$(finds_marks)" ""
@@ -513,7 +484,7 @@ PROG
 test_a_stop_ends_the_programs_and_leaves_no_rest() {
   program long <<'PROG'
 printf '%s ' "$$" >> "$TEST_ROOM/pids"
-sleep 50
+tail --pid="$TEST_PID" -f /dev/null
 PROG
   begin 40 $'seconds 50\n'
   if ! kill -TERM "$BG_PID" 2>/dev/null; then :; fi # the stop signal must be delivered
@@ -578,7 +549,7 @@ test_two_at_once_and_wrong_settings() {
 test_a_program_that_ignores_term_is_ended() {
   program stubborn <<'PROG'
 trap '' TERM
-sleep 50 &
+tail --pid="$TEST_PID" -f /dev/null &
 printf '%s %s\n' "$$" "$!" >> "$TEST_ROOM/pids"
 now=$(cat "$TEST_ROOM/uptime")
 "$TEST_ROOM/clock_is" "$((now + 3))"
@@ -594,7 +565,7 @@ PROG
 
 test_a_program_that_starts_a_child_and_goes_leaves_nothing() {
   program goes <<'PROG'
-( sleep 50 ) &
+( tail --pid="$TEST_PID" -f /dev/null ) &
 printf '%s\n' "$!" >> "$TEST_ROOM/pids"
 "$TEST_ROOM/clock_is" 2
 exit 0
@@ -669,7 +640,7 @@ test_a_state_folder_that_cannot_be_written_is_refused() {
 test_two_nightfinds_at_once() {
   program long <<'PROG'
 printf '%s ' "$$" >> "$TEST_ROOM/pids"
-sleep 50
+tail --pid="$TEST_PID" -f /dev/null
 PROG
   begin 40 $'seconds 50\n'
   RULES=""
@@ -715,12 +686,12 @@ test_a_run_ended_before_setsid_is_ended() {
   make_program "$ROOM/fakebin/setsid" <<PROG
 : > "$TEST_ROOM/stuck"
 printf '%s\n' "\$\$" > "$TEST_ROOM/fake-pid"
-while [ ! -e "$TEST_ROOM/go" ]; do sleep 0.05; done
+tail --pid="$TEST_PID" -f /dev/null
 exec "$realsetsid" "\$@"
 PROG
   program long <<'PROG'
 printf '%s ' "$$" >> "$TEST_ROOM/pids"
-sleep 50
+tail --pid="$TEST_PID" -f /dev/null
 PROG
   write_settings $'seconds 50\nworkers 1\n'
   PATH="$ROOM/fakebin:$PATH" "$TOOL" run "$ROOM/settings" 40 > "$ROOM/out" 2> "$ROOM/err" &
@@ -736,7 +707,7 @@ PROG
 
 test_a_grandchild_with_its_own_session_does_not_hold_the_lock() {
   make_program "$BIN/session_child" <<'PROG'
-( setsid sleep 50 ) &
+( setsid tail --pid="$TEST_PID" -f /dev/null ) &
 printf '%s\n' "$!" >> "$TEST_ROOM/grandchildren"
 now=$(cat "$TEST_ROOM/uptime")
 "$TEST_ROOM/clock_is" "$((now + 2))"
@@ -764,9 +735,9 @@ PROG
 
 test_no_process_of_a_run_stays_alive() {
   program family <<'PROG'
-sleep 50 &
+tail --pid="$TEST_PID" -f /dev/null &
 printf '%s ' "$!" >> "$TEST_ROOM/pids"
-sleep 50 &
+tail --pid="$TEST_PID" -f /dev/null &
 printf '%s ' "$!" >> "$TEST_ROOM/pids"
 wait
 PROG
