@@ -126,14 +126,11 @@ bool face_is_money(const face_look *look) {
 }
 
 bool face_collect_money(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
-    if (ask->look == &club_look_bank_card_check) {
-        if (ask->viewer || (!ask->owner && !ask->card_check)) return false;
-        return money_bank_card_check(from, ask, answer);
-    }
     if (!ask->owner) return false;
     if (ask->look == &club_look_money_night) return money_night_sum(from, ask, answer);
     if (ask->viewer) return false;
     if (ask->look == &club_look_money_month) return money_month(from, ask, answer);
+    if (ask->look == &club_look_bank_card_check) return money_bank_card_check(from, ask, answer);
     if (ask->look == &club_look_money_night_costs) return money_night_costs(from, ask, answer);
     if (ask->look == &club_look_money_night_tips) return money_night_tips(from, ask, answer);
     return money_night_sold(from, ask, answer);

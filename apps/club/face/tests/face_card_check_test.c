@@ -26,7 +26,6 @@ enum {
     CHECK_AT_0012 = 43920,
     CHECK_AT_0105 = 47100,
     CHECK_MANY_GROUPS = 15,
-    CHECK_AREAS_MAX = 16,
     CHECK_TWELVE = VIEW_CARD_SHEET_GROUPS_MAX,
     CHECK_SHAPE_MISSING = 2,
     CHECK_SHAPE_EXTRA = 3
@@ -98,23 +97,6 @@ static void mark_final(void) {
     sheet_kit_sales()->taken_up_to_utc = end_utc;
 }
 
-static const may_needs *armed_front_needs(void) {
-    static may_area rows[CHECK_AREAS_MAX];
-    static may_areas areas;
-    static may_needs needs;
-    if (needs.areas == NULL) {
-        needs = front_needs;
-        areas = *front_needs.areas;
-        for (size_t index = 0; index < areas.count && index < CHECK_AREAS_MAX; index++) {
-            rows[index] = areas.rows[index];
-            rows[index].armed = 1;
-        }
-        areas.rows = rows;
-        needs.areas = &areas;
-    }
-    return &needs;
-}
-
 static face_day_kit *check_kit(const may_person *person, uint32_t width) {
     face_day_kit *kit = face_day_kit_begin("till_check");
     face_money_stage_begin();
@@ -123,7 +105,6 @@ static face_day_kit *check_kit(const may_person *person, uint32_t width) {
     kit->night = core_str_from_cstr("2027-01-16");
     kit->ask.wide = width;
     kit->ask.address = core_str_from_cstr("/night/2027-01-16");
-    kit->rules.needs = armed_front_needs();
     kit->person = *person;
     return kit;
 }
@@ -137,14 +118,14 @@ static may_person area_person(uint16_t area) {
 static const may_person OWNER_PERSON = {.person = STAGE_ANNA, .flags = MAY_IS_ACTIVE | MAY_IS_OWNER};
 static const may_person PLAIN_PERSON = {.person = STAGE_BORIS + 1, .flags = MAY_IS_ACTIVE};
 
-static bool collect_check(bool owner, bool card_check, bool viewer, face_day_answer *answer) {
+static bool collect_check(bool owner, bool viewer, face_day_answer *answer) {
     static unsigned char place[ROWS_TAIL_MAX];
     static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char arena_bytes[CHECK_ARENA_BYTES];
     static face_day_scratch scratch;
     core_arena_t arena;
     const json_value_t *arguments = NULL;
     const face_day_from from = {.state = face_money_stage_state, .scratch = &scratch};
-    face_day_ask ask = {.look = &club_look_bank_card_check, .owner = owner, .card_check = card_check,
+    face_day_ask ask = {.look = &club_look_bank_card_check, .owner = owner,
                         .viewer = viewer, .now_utc = 1800000000};
     if (!core_arena_init(&arena, arena_bytes, sizeof arena_bytes)) return false;
     if (json_parse(&arena, core_str_from_cstr("{\"night\":\"2027-01-16\"}"), NULL,
@@ -160,6 +141,14 @@ static core_str_t word_as_is(void *context, uint8_t kind, core_str_t text) {
     return text;
 }
 
+static void open_check(json_writer_t *writer) {
+    json_w_begin_object(writer);
+    json_w_key(writer, core_str_from_cstr("check"));
+    json_w_begin_object(writer);
+    json_w_key(writer, core_str_from_cstr("rows"));
+    json_w_begin_array(writer);
+}
+
 static const char *check_data_json(const face_day_answer *answer) {
     static char out_bytes[CHECK_JSON_BYTES];
     static char word_place[128];
@@ -172,11 +161,7 @@ static const char *check_data_json(const face_day_answer *answer) {
     if (!rows_data_open(&data, answer->place, answer->bytes, &view_card_check_table)) return "bad open";
     if (!rows_data_next(&data, &row)) return "{\"check\":{\"rows\":[]}}";
     if (!core_buf_init(&out, out_bytes, sizeof out_bytes) || !json_w_init(&writer, &out)) return "no room";
-    json_w_begin_object(&writer);
-    json_w_key(&writer, core_str_from_cstr("check"));
-    json_w_begin_object(&writer);
-    json_w_key(&writer, core_str_from_cstr("rows"));
-    json_w_begin_array(&writer);
+    open_check(&writer);
     if (!rows_data_write(&data, row, &words, &writer)) return "bad write";
     json_w_end_array(&writer);
     json_w_end_object(&writer);
@@ -202,9 +187,7 @@ static void seed_missing_and_extra(void) {
     mark_final();
 }
 
-static void t_check_table_is_sound_open_and_without_totals(ctest_t *test) {
-    may_person night = area_person(PEOPLE_AREA_NIGHT);
-    may_asking asking = {.person = &night, .now_s = 1800000000, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
+static void t_check_table_is_open_and_without_totals(ctest_t *test) {
     for (uint32_t index = 0; index < view_card_check_table.column_count; index++) {
         const char *name = view_card_check_table.columns[index].name;
         CHECK_EQ_U64(test, view_card_check_table.columns[index].class, ROWS_CLASS_OPEN);
@@ -212,13 +195,17 @@ static void t_check_table_is_sound_open_and_without_totals(ctest_t *test) {
         CHECK(test, strstr(name, "missing_cents") == NULL && strstr(name, "extra_cents") == NULL);
         CHECK(test, strstr(name, "missing_count") == NULL && strstr(name, "extra_count") == NULL);
     }
+}
+
+static void t_check_is_read_by_owners_alone(ctest_t *test) {
+    may_person night = area_person(PEOPLE_AREA_NIGHT);
+    may_asking asking = {.person = &night, .now_s = 1800000000, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
     CHECK(test, rows_table_sound(&view_card_check_table) && rows_table_facts(&view_card_check_table));
     CHECK(test, rows_table_ids(&view_card_check_table, 1) && rows_table_ids(&view_card_check_table, 2));
     CHECK(test, rows_table_ids(&view_card_check_table, 3));
     CHECK(test, !may_decide(&front_needs, &asking, core_str_from_cstr("bank.card_check")).allowed);
-    CHECK(test, !may_decide(&front_needs, &asking, core_str_from_cstr("bank.card_income")).allowed);
-    CHECK(test, may_decide(armed_front_needs(), &asking, core_str_from_cstr("bank.card_check")).allowed);
-    CHECK(test, may_decide(armed_front_needs(), &asking, core_str_from_cstr("bank.card_income")).allowed);
+    asking.person = &OWNER_PERSON;
+    CHECK(test, may_decide(&front_needs, &asking, core_str_from_cstr("bank.card_check")).allowed);
 }
 
 static void t_four_situations_are_drawn_in_plain_english(ctest_t *test) {
@@ -228,11 +215,11 @@ static void t_four_situations_are_drawn_in_plain_english(ctest_t *test) {
     add_sale(1, CHECK_AT_2310, 12500);
     add_receipt(1, CHECK_AT_2310, 12500);
     mark_final();
-    CHECK(test, collect_check(true, false, false, &answer));
+    CHECK(test, collect_check(true, false, &answer));
     CHECK_EQ_STR(test, drawn_words(test, &answer), CHECK_EVERY);
     clear_books();
     seed_missing_and_extra();
-    CHECK(test, collect_check(true, false, false, &answer));
+    CHECK(test, collect_check(true, false, &answer));
     said = drawn_words(test, &answer);
     CHECK(test, strstr(said, CHECK_MISSING_LINE) != NULL && strstr(said, CHECK_ENTER) != NULL);
     CHECK(test, strstr(said, CHECK_EXTRA_HEAD) != NULL && strstr(said, CHECK_EXTRA_LINE) != NULL);
@@ -242,7 +229,7 @@ static void t_four_situations_are_drawn_in_plain_english(ctest_t *test) {
 static void check_incomplete(ctest_t *test, const char *expected) {
     face_day_answer answer;
     const char *said;
-    CHECK(test, collect_check(false, true, false, &answer));
+    CHECK(test, collect_check(true, false, &answer));
     said = drawn_words(test, &answer);
     CHECK(test, strstr(said, expected) != NULL && strstr(said, CHECK_EVERY) == NULL);
 }
@@ -273,51 +260,57 @@ static void t_truncated_night_is_flagged_and_not_complete(ctest_t *test) {
     }
     add_sale(CARDPAY_NIGHT_SALES_MAX + 1u, CARDPAY_NIGHT_SALES_MAX + 1, 900);
     mark_final();
-    CHECK(test, collect_check(true, false, false, &answer));
+    CHECK(test, collect_check(true, false, &answer));
     said = drawn_words(test, &answer);
     CHECK(test, strstr(said, "Not every payment could be checked") != NULL && strstr(said, CHECK_EVERY) == NULL);
 }
 
-static void t_night_and_bank_see_groups_without_totals(ctest_t *test) {
-    static const char *const hidden[] = {"15500", "155.00", "13400", "134.00", "3000", "30.00", "1800", "18.00",
-                                         "viva_cents", "receipts_cents", "missing_cents", "extra_cents"};
-    static const uint16_t areas[2] = {PEOPLE_AREA_NIGHT, PEOPLE_AREA_BANK};
-    for (uint32_t idx = 0; idx < 2; idx++) {
-        may_person person = area_person(areas[idx]);
-        face_day_kit *kit = check_kit(&person, 390);
-        seed_missing_and_extra();
-        CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-        CHECK(test, face_day_kit_says("\"cents\":1000,\"times_count\":3,\"times\":\"23:41, 00:12, 01:05\""));
-        CHECK(test, face_day_kit_says("\"cents\":900,\"times_count\":2,\"times\":\"23:10, 23:11\""));
-        for (size_t bad = 0; bad < sizeof hidden / sizeof hidden[0]; bad++) {
-            CHECK_EQ_STR(test, face_day_kit_says(hidden[bad]) ? hidden[bad] : "", "");
-        }
-    }
-}
-
-static void t_person_without_area_sees_and_learns_nothing(ctest_t *test) {
+static void check_learns_nothing(ctest_t *test, const may_person *person) {
     static char empty_reply[PAGEBLOCKS_LINES_BYTES];
-    face_day_kit *kit = check_kit(&PLAIN_PERSON, 390);
-    face_day_answer answer;
+    face_day_kit *kit = check_kit(person, 390);
     CHECK(test, face_day_kit_run(kit));
     memcpy(empty_reply, face_day_kit_lines(), sizeof empty_reply);
-    kit = check_kit(&PLAIN_PERSON, 390);
+    kit = check_kit(person, 390);
     seed_missing_and_extra();
     CHECK(test, face_day_kit_run(kit));
     CHECK_EQ_STR(test, face_day_kit_lines(), empty_reply);
-    CHECK(test, !collect_check(false, false, false, &answer) && answer.bytes == 0);
-    CHECK(test, !collect_check(true, true, true, &answer) && answer.bytes == 0);
-    CHECK(test, !face_day_kit_says("1000") && !face_day_kit_says("23:41") && !face_day_kit_says("missing"));
 }
 
-static void t_owner_sees_all_on_check_and_sheet_stays_money(ctest_t *test) {
+static void t_only_an_owner_sees_and_others_learn_nothing(ctest_t *test) {
+    static may_person person;
+    face_day_answer answer;
+    check_learns_nothing(test, &PLAIN_PERSON);
+    person = area_person(PEOPLE_AREA_NIGHT);
+    check_learns_nothing(test, &person);
+    person = area_person(PEOPLE_AREA_BANK);
+    check_learns_nothing(test, &person);
+    CHECK(test, !collect_check(false, false, &answer) && answer.bytes == 0);
+    CHECK(test, !collect_check(true, true, &answer) && answer.bytes == 0);
+}
+
+static void t_an_owner_sees_the_groups_without_totals(ctest_t *test) {
+    static const char *const hidden[] = {"15500", "155.00", "13400", "134.00", "3000", "30.00", "1800", "18.00",
+                                         "viva_cents", "receipts_cents", "missing_cents", "extra_cents"};
     face_day_kit *kit = check_kit(&OWNER_PERSON, 1280);
     seed_missing_and_extra();
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
     CHECK(test, face_day_kit_says("\"cents\":1000,\"times_count\":3,\"times\":\"23:41, 00:12, 01:05\""));
     CHECK(test, face_day_kit_says("\"cents\":900,\"times_count\":2,\"times\":\"23:10, 23:11\""));
-    CHECK(test, view_card_sheet_night_table.columns[0].class == ROWS_CLASS_MONEY);
-    CHECK(test, rows_table_sound(&view_card_sheet_night_table));
+    for (size_t bad = 0; bad < sizeof hidden / sizeof hidden[0]; bad++) {
+        CHECK_EQ_STR(test, face_day_kit_says(hidden[bad]) ? hidden[bad] : "", "");
+    }
+}
+
+static void t_while_receipts_are_missing_nobody_is_told_to_enter(ctest_t *test) {
+    face_day_answer answer;
+    const char *said;
+    clear_books();
+    seed_missing_and_extra();
+    sheet_kit_sales()->taken_up_to_utc = check_moment(CHECK_AT_0105);
+    CHECK(test, collect_check(true, false, &answer));
+    said = drawn_words(test, &answer);
+    CHECK(test, strstr(said, "Till receipts are not all in yet.") != NULL && strstr(said, CHECK_MISSING_LINE) != NULL);
+    CHECK(test, strstr(said, "Look there before you enter one.") != NULL && strstr(said, CHECK_ENTER) == NULL);
 }
 
 static void seed_groups(uint32_t count) {
@@ -335,11 +328,11 @@ static void t_twelve_and_fifteen_groups_show_cap_and_more(ctest_t *test) {
     rows_place row = {0};
     const char *said;
     seed_groups(CHECK_TWELVE);
-    CHECK(test, collect_check(true, false, false, &answer));
+    CHECK(test, collect_check(true, false, &answer));
     said = drawn_words(test, &answer);
     CHECK(test, strstr(said, "more amounts") == NULL && strstr(check_data_json(&answer), "\"missing_cut\":false") != NULL);
     seed_groups(CHECK_MANY_GROUPS);
-    CHECK(test, collect_check(true, false, false, &answer));
+    CHECK(test, collect_check(true, false, &answer));
     said = drawn_words(test, &answer);
     CHECK(test, strstr(said, "And 3 more amounts not shown.") != NULL);
     CHECK(test, rows_data_open(&data, answer.place, answer.bytes, &view_card_check_table) && rows_data_next(&data, &row));
@@ -358,29 +351,36 @@ static uint32_t weight_at(uint32_t place) {
     return value;
 }
 
-static void t_empty_night_is_silent_and_full_page_fits_weight(ctest_t *test) {
+static void t_an_empty_night_is_silent(ctest_t *test) {
     face_day_answer answer;
     clear_books();
-    CHECK(test, collect_check(true, false, false, &answer) && answer.bytes == 0);
-    for (uint32_t width = 0; width < DAY_KIT_WIDTHS; width++) {
-        face_day_kit *kit = check_kit(&OWNER_PERSON, face_day_kit_widths[width]);
-        seed_groups(CHECK_MANY_GROUPS);
-        face_day_kit_block(kit, "night_plan");
-        face_day_kit_block(kit, "night_money");
-        CHECK(test, face_day_kit_run(kit) && face_day_kit_says("\"drop\":[]"));
-        CHECK(test, weight_at(1) > 0 && weight_at(1) <= SCREENFRAME_ROOM_VALUES);
-        CHECK(test, weight_at(2) > 0 && weight_at(2) <= SCREENFRAME_ROOM_BYTES);
-        CHECK(test, weight_at(3) > 0 && weight_at(3) + CHECK_SPARE <= SCREENFRAME_ROOM_KEPT);
-    }
+    CHECK(test, collect_check(true, false, &answer) && answer.bytes == 0);
+}
+
+static void check_full_page(ctest_t *test, uint32_t width) {
+    face_day_kit *kit = check_kit(&OWNER_PERSON, width);
+    seed_groups(CHECK_MANY_GROUPS);
+    face_day_kit_block(kit, "night_plan");
+    face_day_kit_block(kit, "night_money");
+    CHECK(test, face_day_kit_run(kit) && face_day_kit_says("\"drop\":[]"));
+    CHECK(test, weight_at(1) > 0 && weight_at(1) <= SCREENFRAME_ROOM_VALUES);
+    CHECK(test, weight_at(2) > 0 && weight_at(2) <= SCREENFRAME_ROOM_BYTES);
+    CHECK(test, weight_at(3) > 0 && weight_at(3) + CHECK_SPARE <= SCREENFRAME_ROOM_KEPT);
+}
+
+static void t_a_full_page_fits_its_weight(ctest_t *test) {
+    for (uint32_t width = 0; width < DAY_KIT_WIDTHS; width++) check_full_page(test, face_day_kit_widths[width]);
 }
 
 CTEST_SUITE("face_card_check",
-            {"check_table_is_sound_open_and_without_totals", t_check_table_is_sound_open_and_without_totals},
+            {"check_table_is_open_and_without_totals", t_check_table_is_open_and_without_totals},
+            {"check_is_read_by_owners_alone", t_check_is_read_by_owners_alone},
             {"four_situations_are_drawn_in_plain_english", t_four_situations_are_drawn_in_plain_english},
             {"incomplete_facts_never_say_all_payments_are_in", t_incomplete_facts_never_say_all_payments_are_in},
             {"truncated_night_is_flagged_and_not_complete", t_truncated_night_is_flagged_and_not_complete},
-            {"night_and_bank_see_groups_without_totals", t_night_and_bank_see_groups_without_totals},
-            {"person_without_area_sees_and_learns_nothing", t_person_without_area_sees_and_learns_nothing},
-            {"owner_sees_all_on_check_and_sheet_stays_money", t_owner_sees_all_on_check_and_sheet_stays_money},
+            {"only_an_owner_sees_and_others_learn_nothing", t_only_an_owner_sees_and_others_learn_nothing},
+            {"an_owner_sees_the_groups_without_totals", t_an_owner_sees_the_groups_without_totals},
+            {"while_receipts_are_missing_nobody_is_told_to_enter", t_while_receipts_are_missing_nobody_is_told_to_enter},
             {"twelve_and_fifteen_groups_show_cap_and_more", t_twelve_and_fifteen_groups_show_cap_and_more},
-            {"empty_night_is_silent_and_full_page_fits_weight", t_empty_night_is_silent_and_full_page_fits_weight})
+            {"an_empty_night_is_silent", t_an_empty_night_is_silent},
+            {"a_full_page_fits_its_weight", t_a_full_page_fits_its_weight})

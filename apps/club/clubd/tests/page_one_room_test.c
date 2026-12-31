@@ -149,7 +149,7 @@ static void t_the_room_has_the_rules_of_the_linked_pages(ctest_t *test) {
 static void t_the_check_needs_nothing_told(ctest_t *test) {
     char problem[ONE_SAID_BYTES] = {0};
     memset(&one_room, ONE_LAST_RUN, sizeof one_room);
-    CHECK(test, clubd_page_room_check(&one_room, problem, sizeof problem));
+    CHECK_EQ_STR(test, clubd_page_room_check(&one_room, problem, sizeof problem) ? "" : problem, "");
     CHECK_EQ_STR(test, problem, "");
 }
 
