@@ -436,45 +436,56 @@ static bool time_check_idle_step(uint64_t since, int32_t club_day_at_since) {
     return true;
 }
 
-static void t_twenty_six_hours_by_minute_false(ctest_t *test) {
+typedef struct time_false_walk {
     uint64_t since;
     int32_t club_day;
-    uint32_t steps = 0;
-    uint32_t day_changes = 0;
-    uint32_t next_event = 0;
+    uint32_t steps;
+    uint32_t day_changes;
+    uint32_t next_event;
+} time_false_walk;
+
+static bool time_false_step(ctest_t *test, time_false_walk *walk) {
+    clubd_pagewatch_world world;
+    int32_t day_now;
+    time_now = time_next_step(time_now);
+    world = time_world();
+    CHECK(test, clubd_pagewatch_sync(&time_watch, &world));
+    if (clubd_pagewatch_now(&time_watch) > walk->since) time_now_advanced += 1u;
+    walk->steps += 1u;
+    if (!time_check_idle_step(walk->since, walk->club_day)) return false;
+    if (time_watch.system_mark_version > walk->since) walk->since = clubd_pagewatch_now(&time_watch);
+    day_now = words_shown_day(time_now, VENUE_CALENDAR_UTC_OFFSET_S);
+    if (day_now != walk->club_day) {
+        walk->day_changes += 1u;
+        walk->since = clubd_pagewatch_now(&time_watch);
+        walk->club_day = day_now;
+        return true;
+    }
+    if (walk->next_event < TIME_EVENT_COUNT && walk->steps == 10u + walk->next_event * 30u) {
+        if (!time_check_event(walk->since, walk->next_event)) return false;
+        walk->next_event += 1u;
+        walk->since = clubd_pagewatch_now(&time_watch);
+    }
+    return true;
+}
+
+static void t_twenty_six_hours_by_minute_false(ctest_t *test) {
+    time_false_walk walk = {0};
     time_sys_mark_moves = 0;
     time_false_events_ok = 0;
     time_now_advanced = 0;
     time_non_sys_idle_changes = 0;
     CHECK(test, time_setup());
-    since = clubd_pagewatch_now(&time_watch);
+    walk.since = clubd_pagewatch_now(&time_watch);
     time_last_sys_mark = time_watch.last_system_mark;
-    club_day = words_shown_day(time_now, VENUE_CALENDAR_UTC_OFFSET_S);
+    walk.club_day = words_shown_day(time_now, VENUE_CALENDAR_UTC_OFFSET_S);
     while (time_now < time_start + TIME_SPAN_S) {
-        clubd_pagewatch_world world;
-        time_now = time_next_step(time_now);
-        world = time_world();
-        CHECK(test, clubd_pagewatch_sync(&time_watch, &world));
-        if (clubd_pagewatch_now(&time_watch) > since) time_now_advanced += 1u;
-        steps += 1u;
-        if (!time_check_idle_step(since, club_day)) break;
-        if (time_watch.system_mark_version > since) {
-            since = clubd_pagewatch_now(&time_watch);
-        }
-        if (words_shown_day(time_now, VENUE_CALENDAR_UTC_OFFSET_S) != club_day) {
-            day_changes += 1u;
-            since = clubd_pagewatch_now(&time_watch);
-            club_day = words_shown_day(time_now, VENUE_CALENDAR_UTC_OFFSET_S);
-        } else if (next_event < TIME_EVENT_COUNT && steps == 10u + next_event * 30u) {
-            if (!time_check_event(since, next_event)) break;
-            next_event += 1u;
-            since = clubd_pagewatch_now(&time_watch);
-        }
+        if (!time_false_step(test, &walk)) break;
     }
     fprintf(stderr, "pagewatch time false: steps=%u now_advanced=%u day_changes=%u events_ok=%u sys_mark_moves=%u non_sys_idle=%u\n",
-            steps, time_now_advanced, day_changes, time_false_events_ok, time_sys_mark_moves, time_non_sys_idle_changes);
+            walk.steps, time_now_advanced, walk.day_changes, time_false_events_ok, time_sys_mark_moves, time_non_sys_idle_changes);
     CHECK_EQ_STR(test, time_first_fail, "");
-    CHECK(test, !time_failed && time_now_advanced > 0 && day_changes == 1u && time_false_events_ok == TIME_EVENT_COUNT);
+    CHECK(test, !time_failed && time_now_advanced > 0 && walk.day_changes == 1u && time_false_events_ok == TIME_EVENT_COUNT);
     CHECK_EQ_U64(test, time_non_sys_idle_changes, 0);
 }
 
