@@ -30,7 +30,7 @@ check "a main without a list cannot be compared, said last" "$unknown" "$(last_l
 listed "$(row small-1.2.3/bin/small)"$'\n'"$(row wide-1/wide)"
 await grep -q "$wanted small-1.2.3 wide-1;" "$work/out"
 await tip_is "$mirror" "$(commit_file "$source" one-more)"
-sleep 2
+await tip_is "$mirror" "$(commit_file "$source" two-more)"
 check "programs that are not in the folder are said once" 1 "$(lines "$wanted small-1.2.3 wide-1;")"
 leaves "and the factory goes on"
 compared
@@ -47,7 +47,8 @@ await grep -q "$wanted wide-1;" "$work/out"
 leaves "a program with another sum counts as missing"
 holds wide-1/wide '#!/bin/sh'
 compared
-sleep 2
+await tip_is "$mirror" "$(commit_file "$source" checked-all)"
+await tip_is "$mirror" "$(commit_file "$source" checked-all-done)"
 check "a folder with every program is no line" "0 0" "$(lines "$wanted") $(lines "$unknown")"
 listed "$(row small-1.2.4/bin/small)"$'\n'"$(row wide-1/wide)"
 await grep -q "$wanted small-1.2.4;" "$work/out"

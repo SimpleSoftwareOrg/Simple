@@ -100,6 +100,7 @@ typedef struct sessionplay_work {
     uint32_t order[SESSIONPLAY_JOBS];
     uint32_t inverse[SESSIONPLAY_JOBS];
     uint32_t job_count;
+    uint64_t sim_steps;
     placesim_sessions sessions;
     placesim_plan plan;
     placesim_result result;

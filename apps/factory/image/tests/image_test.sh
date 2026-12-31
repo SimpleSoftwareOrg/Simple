@@ -5,6 +5,8 @@ signs="${2:?usage: image_test.sh TAG SIGNS}"
 [ -x "$signs" ] || { echo "image_test: $signs is no program: b2 build //apps/factory/image:image-signs" >&2; exit 2; }
 docker version > /dev/null 2>&1 || { echo "image_test: no docker here, so nothing was checked" >&2; exit 2; }
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=tools/testtime/until.sh
+. "$here/../../../../tools/testtime/until.sh"
 work="$(mktemp -d "${TMPDIR:-/tmp}/factory-image.XXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
 [ "$(stat -f -c %T "$work")" != tmpfs ] || { echo "image_test: $work is in memory, one check needs a disk: set TMPDIR" >&2; exit 2; }
@@ -213,10 +215,13 @@ check "no token is in the stream or the log" 0 "$(cat "$work/out" "$work/err" | 
 check "a token split over two texts leaves the rest readable" "I say [login] and no more." \
   "$(jq -rj 'select(.step_update.step_index == 2) | .step_update.text_delta' "$work/out")"
 check "a token without an end is not held for ever" "[login]" "$(inside "${with_login[@]}" "$tag" bash -c '
-  { jq -ncr --arg part "$(printf "a%.0s" {1..100})" "range(200) | {event: \"step_update\", step_update: {step_index: 1, step_type: \"agent_response\",
-    state: \"ACTIVE\", text_delta: (if . == 0 then \"ya29.\" else \$part end)}}"; sleep 40; } \
-    | timeout 20 factory-log --agy-login /run/factory/agy-login/antigravity-cli/antigravity-oauth-token-unified 2> /dev/null &
-  wait $!' | jq -rj .step_update.text_delta)"
+  mkfifo /tmp/in /tmp/hang
+  { trap "exit 0" TERM; jq -ncr --arg part "$(printf "a%.0s" {1..100})" "range(200) | {event: \"step_update\", step_update: {step_index: 1, step_type: \"agent_response\",
+    state: \"ACTIVE\", text_delta: (if . == 0 then \"ya29.\" else \$part end)}}"; exec 8<> /tmp/hang; read -r _ <&8; } > /tmp/in &
+  writer=$!
+  timeout 20 factory-log --agy-login /run/factory/agy-login/antigravity-cli/antigravity-oauth-token-unified < /tmp/in 2> /dev/null || true
+  kill -TERM "$writer" 2> /dev/null || true
+  wait "$writer" 2> /dev/null || true' | jq -rj .step_update.text_delta)"
 check "the tokens' places are marked" 1 "$(grep -c '^run_command DONE: cat \[login\] \[login\] \[login\] \[login\] \[login\]$' "$work/err")"
 check "no sign-in address is shown" 0 "$(cat "$work/out" "$work/err" | grep -c 'accounts\.invalid\|https:' || true)"
 check "but that there was something is said" 1 "$(grep -c '^factory-agent: agy wrote to its error output' "$work/err")"
@@ -392,7 +397,7 @@ chmod 000 "$work/told"
 : > "$work/want"
 hands_out "a report that cannot be read"
 chmod 644 "$work/told"
-for ends in 'exit 1' 'kill -SEGV $$' 'exec sleep 100'; do
+for ends in 'exit 1' 'kill -SEGV $$' 'exec sh -c '\''f=$(mktemp -u); mkfifo "$f"; exec 8<> "$f"; read -r _ <&8'\'''; do
   printf '#!/bin/sh\nprintf "{\\"half\\":"\necho told >&2\n%s\n' "$ends" > "$work/jq"
   chmod 755 "$work/jq"
   hands_out "a jq that does \"$ends\"" --volume="$work/jq:/usr/bin/jq:ro"
@@ -474,12 +479,10 @@ check "the largest allowed patch is whole" 262144 "$(stat -c %s "$work/out")"
 check "a brief without a base is refused" 65 "$(status inside "$tag" factory-harvest)"
 stays="factory-image-stays-$$"
 docker run --init --name "$stays" --network=none --user=1000:1000 --cap-drop=ALL "$tag" \
-  bash -c 'trap "" TERM; sleep 300' > /dev/null 2>&1 &
+  bash -c 'trap "" TERM; mkfifo /tmp/stay; exec 8<> /tmp/stay; read -r _ <&8' > /dev/null 2>&1 &
 client=$!
-for _ in $(seq 60); do
-  [ -z "$(docker ps -q --filter "name=^$stays\$")" ] || break
-  sleep 1
-done
+container_up() { [ -n "$(docker ps -q --filter "name=^$stays\$")" ]; }
+TESTTIME_UNTIL_TRIES=60 TESTTIME_UNTIL_STEP=1 testtime_until container_up || true
 kill -KILL "$client"
 wait "$client" 2> /dev/null || true
 check "a container outlives its killed client" 1 "$(docker ps -q --filter "name=^$stays\$" | grep -c .)"

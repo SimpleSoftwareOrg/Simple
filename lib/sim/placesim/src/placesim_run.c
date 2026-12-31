@@ -100,9 +100,11 @@ placesim_rc placesim_run(placesim *sim, const placesim_plan *plan, placesim_resu
     memset(result, 0, sizeof *result);
     memset(&sim->loads, 0, sizeof sim->loads);
     memset(&sim->session_loads, 0, sizeof sim->session_loads);
+    sim->steps = 0;
     if (checked != PLACESIM_OK || plan->job_count == 0) return checked;
     start(sim, plan);
     for (uint64_t next = next_ms(sim); next != PLACESIM_NEVER; next = next_ms(sim)) {
+        sim->steps++;
         pass_time(sim, next);
         step(sim);
     }

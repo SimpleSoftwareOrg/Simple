@@ -4,6 +4,8 @@ usage="usage: reader_test.sh IMAGE HAPROXY-TREE GITLEAKS SCAN-KEY VERDICT (the b
 [ "$#" = 5 ] && [ -x "$2/usr/sbin/haproxy" ] && [ -x "$3" ] && [ -x "$4" ] && [ -x "$5" ] || { echo "$usage" >&2; exit 2; }
 image="$1" tree="$2" verdict="$5"
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+# shellcheck source=tools/testtime/until.sh
+. "$here/../../../tools/testtime/until.sh"
 work="$(mktemp -d "${TMPDIR:-/tmp}/factory-reader-test.XXXXXX")"
 way=""
 stands() { # FILE SENTENCE: it stands there, however its lines are broken
@@ -67,7 +69,7 @@ printf 'The word is two now.\nNobody else reads it.\n' > "$work/piece/public.md"
 printf 'The word three comes later.\n' > "$work/piece/later.md"
 "$here/../out/factory-out" --dir "$work/way" --haproxy "$tree" --program claude --to 127.0.0.1:9 > "$work/said-by-out" 2>&1 &
 way=$!
-for _ in $(seq 100); do [ ! -S "$work/way/box/out.sock" ] || break; sleep 0.1; done
+TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.1 testtime_until test -S "$work/way/box/out.sock" || true
 cat > "$work/build/stub" << 'S'
 #!/usr/bin/env bash
 set -uo pipefail
@@ -174,7 +176,7 @@ check "a reading with a key: thrown away" "gone gone" "$(left reading.txt) $(lef
 check "a yes of a program that failed" 1 "$(reads "$approve"$'\n'ends=4)"
 check "a yes of a program that failed does not stay" gone "$(left answer.txt)"
 seconds=8
-check "a reader that takes too long" 124 "$(reads "$approve"$'\n''sleep 60')"
+check "a reader that takes too long" 124 "$(reads "$approve"$'\n''f="$(mktemp -u)"; mkfifo "$f"; exec 8<> "$f"; read -r _ <&8')"
 check "its box is gone" 0 "$(docker ps -a --filter "ancestor=$stubbed" --quiet | wc -l)"
 seconds=120
 check "nothing is left beside the piece" 0 "$(find "$work/piece" -name 'box.*' | wc -l)"
