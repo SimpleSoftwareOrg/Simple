@@ -21,37 +21,14 @@
 
 enum { CLUB_VERSION_SIGNS = 12, CLUB_PRELOADS = 3 };
 
-static core_str_t club_html(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_page, .len = clubd_club_page_len};
-}
-
-static core_str_t club_js(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_script, .len = clubd_club_script_len};
-}
-
-static core_str_t club_later(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_later, .len = clubd_club_later_len};
-}
-
-static core_str_t club_press(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_press, .len = clubd_club_press_len};
-}
-
-static core_str_t club_notes(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_notes, .len = clubd_club_notes_len};
-}
-
-static core_str_t club_pages(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_pages, .len = clubd_club_pages_len};
-}
-
-static core_str_t club_line(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_line, .len = clubd_club_line_len};
-}
-
-static core_str_t club_css(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_style, .len = clubd_club_style_len};
-}
+static core_str_t club_html(void) { return (core_str_t){.ptr = (const char *)clubd_club_page, .len = clubd_club_page_len}; }
+static core_str_t club_js(void) { return (core_str_t){.ptr = (const char *)clubd_club_script, .len = clubd_club_script_len}; }
+static core_str_t club_later(void) { return (core_str_t){.ptr = (const char *)clubd_club_later, .len = clubd_club_later_len}; }
+static core_str_t club_press(void) { return (core_str_t){.ptr = (const char *)clubd_club_press, .len = clubd_club_press_len}; }
+static core_str_t club_notes(void) { return (core_str_t){.ptr = (const char *)clubd_club_notes, .len = clubd_club_notes_len}; }
+static core_str_t club_pages(void) { return (core_str_t){.ptr = (const char *)clubd_club_pages, .len = clubd_club_pages_len}; }
+static core_str_t club_line(void) { return (core_str_t){.ptr = (const char *)clubd_club_line, .len = clubd_club_line_len}; }
+static core_str_t club_css(void) { return (core_str_t){.ptr = (const char *)clubd_club_style, .len = clubd_club_style_len}; }
 
 static size_t club_next(core_str_t text, const char *words, size_t from) {
     size_t len = strlen(words);
