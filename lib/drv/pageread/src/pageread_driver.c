@@ -69,11 +69,11 @@ static void pageread_keep(pageread *driver, const evhost_delivery *delivery) {
 
 static void pageread_take_wanted(pageread *driver, const evhost_delivery *delivery) {
     evhost_delivery question = *delivery;
-    if (driver->config.fill == NULL) {
+    if (driver->config.fill == NULL || driver->config.fill->fill == NULL) {
         pageread_keep(driver, delivery);
         return;
     }
-    driver->config.fill(driver->config.fill_context, delivery, &driver->filled);
+    driver->config.fill->fill(driver->config.fill_context, delivery, &driver->filled);
     question.payload = driver->filled.bytes;
     question.head.len = driver->filled.len;
     pageread_keep(driver, &question);
