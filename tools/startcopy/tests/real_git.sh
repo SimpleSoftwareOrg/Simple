@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The tests of startcopy with a real box. Where a user may not make namespaces, as on GitHub's machines, root runs them:
 # the box drops all rights either way, and the tests look at that from inside.
+# reads: tools/startcopy tools/testtime
 # needs: //tools/startcopy:boxgate //tools/startcopy:keys
 set -euo pipefail
 tests=tools/startcopy/tests/test_startcopy.sh

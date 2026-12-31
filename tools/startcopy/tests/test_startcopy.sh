@@ -20,6 +20,8 @@ KEYS="$(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 tool="$here/startcopy"
 [ -f "$tool" ] || { echo "test_startcopy: no startcopy at $tool" >&2; exit 2; }
+# shellcheck source=tools/testtime/until.sh
+. "$here/../testtime/until.sh"
 
 passed=0 failed=0 skipped=0 current="" number=0
 ok() { passed=$((passed + 1)); }
@@ -61,7 +63,8 @@ ways=$(sed -n 's/^[[:space:]]*\([^[:space:]]*\):.*/\1/p' /proc/net/dev | tr '\n'
 { printf 'events %s\n' "$events"; printf 'blobs %s\n' "$blobs"; printf 'secret %s\n' "$secret"
   printf 'home %s\n' "$home"; printf 'names %s\n' "$names"; printf 'others %s\n' "$others"; printf 'ways %s\n' "$ways"; } > "$state/answer.new"
 mv "$state/answer.new" "$state/answer"
-while :; do sleep 0.05; done
+mkfifo hold
+read -r _ <> hold # nobody writes: only the signal ends it
 TAIL
     chmod +x "$room/program"
 }
@@ -144,8 +147,7 @@ assert_fails() { # assert_fails WORDS [WANT] [SECONDS] [MORE]
 
 wait_for() { # wait_for DESCRIPTION CMD...: polls CMD (with trailing args) until it is true
     local description="$1"; shift
-    local attempt
-    for attempt in $(seq 1 3000); do "$@" && return 0; sleep 0.01; done
+    testtime_until "$@" && return 0
     bad "did not happen: $description"; return 1
 }
 
@@ -223,11 +225,21 @@ test_a_folder_that_the_program_closed_goes_too() {
 }
 
 test_it_waits_while_the_copy_is_at_work() {
-    ( flock 9; sleep 0.4 ) 9>"$room/copy/lock" &
-    local holder=$!
-    local output; run_tool '^events '; output="$tool_output"
-    wait "$holder" 2>/dev/null || true
-    [[ "$output" == ok\ * ]] && ok || bad "rc=$tool_rc: $output"
+    local real_flock lock_fd tool_pid
+    real_flock="$(command -v flock)"
+    printf '#!/usr/bin/env bash\n"%s" "$@" || { : > "%s/refused"; exit 1; }\n' "$real_flock" "$room" > "$bin/flock"
+    chmod +x "$bin/flock"
+    write_settings '^events '
+    exec {lock_fd}>"$room/copy/lock"
+    "$real_flock" "$lock_fd"
+    STARTCOPY_BOXGATE="$BOXGATE" PATH="$bin:$PATH" "$tool" "$room/settings" {lock_fd}>&- > "$room/out" 2>&1 &
+    tool_pid=$!
+    wait_for "the copy's lock was refused once" test -e "$room/refused"
+    [ ! -s "$room/out" ] && ok || bad "it did not wait: $(cat "$room/out")"
+    exec {lock_fd}>&-
+    wait "$tool_pid"
+    [[ "$(cat "$room/out")" == ok\ * ]] && ok || bad "after the lock: $(cat "$room/out")"
+    rm -f "$bin/flock"
 }
 
 test_a_signal_while_it_tidies_leaves_nothing() {
@@ -292,7 +304,8 @@ nested_rc=$(unshare --user --map-root-user --mount true 2>/dev/null; echo $?)
 [ "$mount_rc" != 0 ] && mount_rc=True || mount_rc=False
 [ "$nested_rc" != 0 ] && nested_rc=True || nested_rc=False
 { printf 'mount %s\nnested %s\n' "$mount_rc" "$nested_rc"; ./keys; } > "$state/answer"
-while :; do sleep 0.05; done
+mkfifo hold
+read -r _ <> hold # nobody writes: only the signal ends it
 EOF
     chmod +x "$room/program"
     write_settings '^mount True$|^nested True$|^keyctl \[-1, 1\]$'
@@ -384,7 +397,8 @@ state=state
 end() { printf 'ended\n' >> "$state/events.raw"; exit 0; }
 trap end TERM
 ./keys > "$state/answer"
-while :; do sleep 0.05; done
+mkfifo hold
+read -r _ <> hold # nobody writes: only the signal ends it
 EOF
     chmod +x "$room/program"
     write_settings '^add_key \[-1, 1\]$|^request_key \[-1, 1\]$|^keyctl \[-1, 1\]$'
@@ -405,7 +419,8 @@ end() { printf 'ended\n' >> "$state/events.raw"; exit 0; }
 trap end TERM
 locks=$(ls -l /proc/$$/fd 2>/dev/null | grep -c 'lock' || true)
 printf 'locks %s\n' "$locks" > "$state/answer"
-while :; do sleep 0.05; done
+mkfifo hold
+read -r _ <> hold # nobody writes: only the signal ends it
 EOF
     chmod +x "$room/program"
     write_settings '^locks 0$'
@@ -447,7 +462,8 @@ state=state
 end() { printf 'ended\n' >> "$state/events.raw"; exit 0; }
 trap end TERM
 printf -- '-marker\n' > "$state/answer"
-while :; do sleep 0.05; done
+mkfifo hold
+read -r _ <> hold # nobody writes: only the signal ends it
 EOF
     chmod +x "$room/program"
     run_tool '-marker'
@@ -474,7 +490,7 @@ a_signal_before_the_group_is_made_still_ends_the_box() {
 #!/usr/bin/env bash
 folder="\${@: -1}"
 echo \$\$ > "\$folder/../slowpid"
-sleep 60
+tail --pid=$$ -f /dev/null
 exec "$real_setsid" "\$@"
 EOF
     chmod +x "$bin/setsid"
