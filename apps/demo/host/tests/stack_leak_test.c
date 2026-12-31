@@ -27,7 +27,7 @@ enum {
     WORD_COUNT = 8,
     FOLDER_MODE = 0700,
     CREDS_MODE = 0600,
-    LIMIT_MS = 7000,
+    LOOKS_MOST = 400,
     HOST_SCAN_BYTES = 16384
 };
 
@@ -64,10 +64,9 @@ static pdl_span span_one;
 static pdl_span span_two;
 static leak_report child_report;
 static bool stop_sent;
-static bool clock_started;
 static int32_t mem_fd = -1;
 static uintptr_t stack_buf[HOST_SCAN_BYTES / sizeof(uintptr_t)];
-static uint64_t start_ms;
+static uint32_t looks;
 static char data_dir[PATH_ROOM];
 static char creds_path[PATH_ROOM];
 static char port_text[16];
@@ -213,16 +212,13 @@ static rootswap_found wrapped_look(void *context, const rootswap_sight *sight, c
     uintptr_t local_marker = 0;
     rootswap_found found;
     child_report.stack_look = pown_address(&local_marker);
-    if (!clock_started) {
-        clock_started = true;
-        start_ms = sight->now_ms;
-    }
     maybe_order_two();
     if (child_report.back_mode ? back_done() : forward_done()) {
         finish_child(true);
         return ROOTSWAP_NOTHING;
     }
-    if (sight->now_ms - start_ms >= LIMIT_MS) {
+    looks++;
+    if (looks >= LOOKS_MOST) {
         finish_child(false);
         return ROOTSWAP_NOTHING;
     }
