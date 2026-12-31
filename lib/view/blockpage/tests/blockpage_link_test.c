@@ -80,10 +80,11 @@ static void t_an_address_has_200_bytes_at_most(ctest_t *test) {
 
 static blockpage_kit *link_two_lists(const char *last_tone) {
     static const char list[] = "{'id':'^','component':'Column','children':{'path':'/nights/rows','componentId':'<'}}";
-    static const char row[] = "{'id':'^','component':'Column','children':['^_a','^_b','^_c','^_d']},"
+    static const char row[] = "{'id':'^','component':'Column','children':['^_a','^_b','^_c','^_d','^_e','^_f']},"
                               "{'id':'^_a','component':'Text','juiVerbatim':true,'juiTone':'quiet','text':{'@path':'title'}},"
                               "{'id':'^_b','component':'Text','juiVerbatim':true,'juiTone':'quiet','text':{'@path':'title'}},"
                               "{'id':'^_c','component':'Text','juiVerbatim':true,'juiTone':'quiet','text':{'@path':'title'}},"
+                              "{'id':'^_e','component':'Divider'},{'id':'^_f','component':'Divider'},"
                               "{'id':'^_d','component':'Text','juiVerbatim':true,'juiTone':'<','text':{'@path':'title'}}";
     const screendoc_kit_shape parts[] = {
         {"{'id':'^','component':'Column','children':['list','again']}", "root", "", ""},
@@ -113,7 +114,7 @@ static void t_two_lists_with_the_same_form_of_rows_write_it_once(ctest_t *test) 
         kept[index] = blockpage_kit_build()->room.kept;
         rows[index] = json_len(blockpage_kit_at(kit, "b1/nights/rows"));
     }
-    CHECK_EQ_U64(test, parts[1], parts[0] + 5);
+    CHECK_EQ_U64(test, parts[1], parts[0] + 7);
     CHECK(test, kept[1] > kept[0] + 300);
     CHECK_EQ_U64(test, rows[1], rows[0]);
     CHECK(test, rows[0] > 3 && rows[0] < 40);
