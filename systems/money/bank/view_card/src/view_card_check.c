@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/view/words/words.h"
 #include "systems/money/bank/view_card/src/view_card_glue.h"
 #include "systems/money/bank/view_card/src/view_card_sheet_part.h"
@@ -40,8 +41,7 @@ static int64_t sample_utc_of(const cardpay_match *match, uint16_t index, bool mi
 
 static void sort_sample_times(const cardpay_match *match, const view_card_group *group, bool missing,
                               int64_t sorted[VIEW_CARD_GROUP_TIMES_MAX]) {
-    uint16_t count = group->sample_count > VIEW_CARD_GROUP_TIMES_MAX ? (uint16_t)VIEW_CARD_GROUP_TIMES_MAX
-                                                                     : group->sample_count;
+    uint16_t count = core_at_most_u16(group->sample_count, VIEW_CARD_GROUP_TIMES_MAX);
     for (uint16_t slot = 0; slot < count; slot++) {
         int64_t utc = sample_utc_of(match, group->sample[slot], missing);
         uint16_t inner = slot;
@@ -58,8 +58,7 @@ static core_str_t format_group_times(const cardpay_match *match, const view_card
     int64_t sorted[VIEW_CARD_GROUP_TIMES_MAX] = {0};
     char clock[WORDS_CLOCK_BYTES];
     core_buf_t out;
-    uint16_t count = group->sample_count > VIEW_CARD_GROUP_TIMES_MAX ? (uint16_t)VIEW_CARD_GROUP_TIMES_MAX
-                                                                     : group->sample_count;
+    uint16_t count = core_at_most_u16(group->sample_count, VIEW_CARD_GROUP_TIMES_MAX);
     sort_sample_times(match, group, missing, sorted);
     if (!core_buf_init(&out, place, CHECK_TIMES_BYTES)) return (core_str_t){0};
     for (uint16_t slot = 0; slot < count; slot++) {
