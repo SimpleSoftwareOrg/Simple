@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/apart.h"
 #include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/drv/secrets/src/secrets_internal.h"
@@ -45,9 +46,7 @@ static bool printable(core_str_t text) {
 }
 
 bool secrets_outside(const secrets *store, core_str_t view) {
-    uintptr_t start = (uintptr_t)view.ptr;
-    uintptr_t first = (uintptr_t)store;
-    return start + view.len <= first || start >= first + sizeof *store;
+    return core_apart(view.ptr, view.len, store, sizeof *store);
 }
 
 static secrets_rc check_views(const secrets *store, core_str_t name, core_str_t host, core_str_t value) {

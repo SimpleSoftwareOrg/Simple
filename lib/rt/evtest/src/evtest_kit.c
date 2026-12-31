@@ -24,7 +24,7 @@ static ev_refusal refusal_of(uint16_t reason) {
 }
 
 static bool extra_holds(const evtest_kit_config *extra) {
-    if (extra == NULL || (uintptr_t)extra->journal % EV_ALIGN != 0) return false;
+    if (extra == NULL || !__builtin_is_aligned(extra->journal, EV_ALIGN)) return false;
     return extra->journal != NULL || extra->journal_bytes == 0;
 }
 

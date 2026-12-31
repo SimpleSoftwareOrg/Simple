@@ -12,9 +12,10 @@ typedef struct pageserve_share {
 
 static const pageserve_share PAGESERVE_SHARES[PAGESERVE_KINDS] = {
     [PAGESERVE_KIND_LOOK] = {0, PAGESERVE_LOOKS},
-    [PAGESERVE_KIND_CHANGE] = {PAGESERVE_LOOKS, PAGESERVE_CHANGES},
-    [PAGESERVE_KIND_RECEIPT] = {PAGESERVE_LOOKS + PAGESERVE_CHANGES, PAGESERVE_RECEIPTS},
-    [PAGESERVE_KIND_PICTURE] = {PAGESERVE_LOOKS + PAGESERVE_CHANGES + PAGESERVE_RECEIPTS, PAGESERVE_PICTURES}};
+    [PAGESERVE_KIND_AHEAD] = {PAGESERVE_LOOKS, PAGESERVE_AHEAD},
+    [PAGESERVE_KIND_CHANGE] = {PAGESERVE_LOOKS + PAGESERVE_AHEAD, PAGESERVE_CHANGES},
+    [PAGESERVE_KIND_RECEIPT] = {PAGESERVE_LOOKS + PAGESERVE_AHEAD + PAGESERVE_CHANGES, PAGESERVE_RECEIPTS},
+    [PAGESERVE_KIND_PICTURE] = {PAGESERVE_LOOKS + PAGESERVE_AHEAD + PAGESERVE_CHANGES + PAGESERVE_RECEIPTS, PAGESERVE_PICTURES}};
 
 static void pageserve_counter_expire(pageserve_counter *counter, uint32_t kind, uint64_t now) {
     pageserve_share share = PAGESERVE_SHARES[kind];
@@ -58,4 +59,8 @@ bool pageserve_rate_take(pageserve *driver, uint32_t number, pageserve_kind kind
     counter->stamps[share.start + (uint32_t)(counter->first[kind] + counter->count[kind]) % share.most] = now;
     counter->count[kind]++;
     return true;
+}
+
+bool pageserve_rate_take_look(pageserve *driver, uint32_t number, bool ahead) {
+    return pageserve_rate_take(driver, number, ahead ? PAGESERVE_KIND_AHEAD : PAGESERVE_KIND_LOOK);
 }

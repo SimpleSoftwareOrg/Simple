@@ -24,6 +24,7 @@ static const char *const card_kind_words[TIMEROW_KINDS] = {
     [TIMEROW_HOOK] = "hook",
     [TIMEROW_KEYS] = "other",
     [TIMEROW_TURN] = "other",
+    [TIMEROW_AHEAD] = "other",
 };
 
 static void card_word(rows *builder, uint8_t key, const char *word) {

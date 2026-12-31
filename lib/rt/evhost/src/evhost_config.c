@@ -7,7 +7,7 @@
 enum { NAME_CONTROL_BELOW = 0x20, NAME_DELETE = 0x7f };
 
 static bool aligned(const void *pointer) {
-    return pointer != NULL && (uintptr_t)pointer % EVHOST_ALIGN == 0;
+    return pointer != NULL && __builtin_is_aligned(pointer, EVHOST_ALIGN);
 }
 
 static bool files_hold(const ports_kfs_ops_t *ops) {

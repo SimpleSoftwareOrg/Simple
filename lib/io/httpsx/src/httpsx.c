@@ -11,10 +11,16 @@ static void *(*const volatile wipe_with)(void *, int, size_t) = memset;
 _Static_assert(sizeof(httpsx_obj_t) <= sizeof(httpsx_t), "httpsx_obj_t fits HTTPSX_STATE_BYTES");
 _Static_assert(HTTPSX_HEAP_BYTES >= TLS_STREAM_HEAP_BYTES(VENDORED_BUNDLE_MAX), "the arena holds the bundle");
 
+static httpsx_obj_t *room_of(httpsx_t *x)
+{
+    void *room = x->opaque.bytes;
+    return room;
+}
+
 static httpsx_obj_t *obj_of(httpsx_t *x)
 {
-    httpsx_obj_t *o = (httpsx_obj_t *) x;
-    return x != NULL && o->magic == k_magic ? o : NULL;
+    httpsx_obj_t *o = x == NULL ? NULL : room_of(x);
+    return o != NULL && o->magic == k_magic ? o : NULL;
 }
 
 static core_str_t trusted(core_str_t ca_pem)
@@ -54,11 +60,12 @@ static bool config_ok(const httpsx_config_t *c, core_str_t ca)
 
 bool httpsx_init(httpsx_t *x, const httpsx_config_t *cfg)
 {
-    httpsx_obj_t *o = (httpsx_obj_t *) x;
+    httpsx_obj_t *o;
     if (x == NULL) {
         return false;
     }
     memset(x, 0, sizeof *x);
+    o = room_of(x);
     if (cfg == NULL || !config_ok(cfg, trusted(cfg->ca_pem))) {
         return false;
     }

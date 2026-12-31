@@ -30,6 +30,7 @@ typedef struct pageserve_target {
     bool ground;
     bool emoji;
     bool charts;
+    bool ahead;
     uint8_t trouble_count;
     uint8_t troubles[PAGESERVE_TROUBLES];
     char address[PAGESERVE_AT_BYTES];

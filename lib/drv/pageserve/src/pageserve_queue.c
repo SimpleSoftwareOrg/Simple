@@ -11,7 +11,7 @@ bool pageserve_looking(const pageserve_slot *slot) {
 void pageserve_look_enter(pageserve *driver, uint32_t index) {
     pageserve_slot *slot = &driver->slots[index];
     pageserve_wipe(slot->head, sizeof slot->head);
-    pageserve_tally_troubles(driver, &slot->target);
+    if (!slot->target.ahead) pageserve_tally_troubles(driver, &slot->target);
     if (!core_buf_init(&slot->lines, slot->text, sizeof slot->text)) {
         pageserve_close(driver, index);
         return;
@@ -144,7 +144,7 @@ void pageserve_look_work(pageserve *driver) {
     }
     driver->press_turn = true;
     if (driver->slots[index].phase == PAGESERVE_WAITING && !pageserve_look_begin(driver, index)) {
-        if (!pageserve_viewing(&driver->slots[index])) pageserve_tally_refused(driver, PAGESERVE_BAD_REQUEST);
+        if (!pageserve_viewing(&driver->slots[index]) && !driver->slots[index].target.ahead) pageserve_tally_refused(driver, PAGESERVE_BAD_REQUEST);
         pageserve_refuse(driver, index, PAGESERVE_BAD_REQUEST);
     } else {
         pageserve_look_step(driver, index);
