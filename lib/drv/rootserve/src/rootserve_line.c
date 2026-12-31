@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/rootpages/rootpages.h"
 #include "lib/drv/rootserve/rootserve.h"
 #include "lib/fmt/wsframe/wsframe.h"
@@ -161,7 +162,7 @@ static bool line_seatable(const root_driver_spec *drivers, uint8_t count) {
 }
 
 static void line_table(root_pageline *lines, const root_driver_spec *drivers, uint8_t count) {
-    const uint8_t socket_slot = (count - 1u) & UINT8_MAX;
+    const uint8_t socket_slot = core_low_u8(count - 1u);
     for (uint8_t index = 0; index < count; index++) {
         lines->table[index] = drivers[index];
         if (drivers[index].slot == socket_slot) lines->table[index].slot = count;
@@ -169,7 +170,7 @@ static void line_table(root_pageline *lines, const root_driver_spec *drivers, ui
     lines->table[count] = (root_driver_spec){.driver_id = ROOT_DRIVER_LINE, .slot = socket_slot, .start = root_line_init,
                                              .port = line_port, .wire = line_wire_nothing,
                                              .failure = "cannot start: the line driver did not initialise"};
-    lines->table_count = (count + 1u) & UINT8_MAX;
+    lines->table_count = core_low_u8(count + 1u);
 }
 
 int32_t root_line_seat(const root_crew *crew, const root_driver_spec *drivers, uint8_t count) {

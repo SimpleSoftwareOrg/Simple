@@ -106,16 +106,16 @@ static void t_lasting_fails_every_later_call_of_its_kind(ctest_t *test) {
     CHECK_EQ_I64(test, put_file(first_port, "file", "data"), PORTS_KFS_OK);
     watch = (simfs_watch){.fail_kind = SIMFS_WATCH_READ_AT, .fail_at = 2, .lasting = true};
     simfs_watch_set(&first_fs, &watch);
-    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), 0, buffer, 2, &got), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), (ports_kfs_window_t){.buf = buffer, .cap = 2}, &got), PORTS_KFS_OK);
     CHECK(test, !watch.hit);
-    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), 0, buffer, 2, &got), PORTS_KFS_E_IO);
-    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), 0, buffer, 2, &got), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), (ports_kfs_window_t){.buf = buffer, .cap = 2}, &got), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), (ports_kfs_window_t){.buf = buffer, .cap = 2}, &got), PORTS_KFS_E_IO);
     CHECK(test, watch.hit && watch.seen == 3);
     CHECK(test, file_equals(first_port, "file", "data"));
     watch.lasting = false;
-    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), 0, buffer, 2, &got), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), (ports_kfs_window_t){.buf = buffer, .cap = 2}, &got), PORTS_KFS_OK);
     watch = (simfs_watch){.fail_kind = SIMFS_WATCH_READ_AT, .lasting = true};
-    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), 0, buffer, 2, &got), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, first_port.ops->read_at(first_port.ctx, text_of("file"), (ports_kfs_window_t){.buf = buffer, .cap = 2}, &got), PORTS_KFS_OK);
     CHECK(test, !watch.hit && watch.seen == 1);
 }
 

@@ -160,9 +160,11 @@ static const unsigned char SW_SHELL_BYTES[] = "<html>000000000000</html>";
 static const unsigned char SW_ASSET_BYTES[] = "x";
 static const pageserve_file SW_PAGE_FILES[] = {
     {.name = "app.js", .type = "text/javascript", .bytes = SW_ASSET_BYTES, .len = sizeof SW_ASSET_BYTES - 1u}};
-static const pageserve_asks_ops asks_a = {.person = person_a, .begin = page_begin_ok, .step = page_step_done, .drop = page_drop_none, .page_name = page_name_home};
+static const pageserve_asks_ops asks_a = {.person = person_a, .begin = page_begin_ok, .step = page_step_done, .drop = page_drop_none,
+                                          .page_name = page_name_home};
 static const root_line line_a = {.mark = mark_a, .state = state_a};
-static const pageserve_asks_ops asks_b = {.person = person_b, .begin = page_begin_ok, .step = page_step_done, .drop = page_drop_none, .page_name = page_name_home};
+static const pageserve_asks_ops asks_b = {.person = person_b, .begin = page_begin_ok, .step = page_step_done, .drop = page_drop_none,
+                                          .page_name = page_name_home};
 static const root_line line_b = {.mark = mark_b, .state = state_b};
 static const root_club_page page_a = {
     .line = &line_a,

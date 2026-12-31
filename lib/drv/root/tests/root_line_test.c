@@ -202,13 +202,10 @@ static const root_line stand_line = {.mark = stand_mark, .state = stand_state};
 static const pageserve_asks_ops stand_asks_ops = {.person = stand_person, .begin = stand_begin, .step = stand_step, .drop = stand_drop,
                                                  .page_name = stand_page_name};
 static const root_club_page stand_page = {
-    .line = &stand_line,
-    .asks = {.ops = &stand_asks_ops},
-    .owned = stand_owned,
+    .line = &stand_line, .asks = {.ops = &stand_asks_ops}, .owned = stand_owned,
     .shell = {.bytes = STAND_SHELL_BYTES, .len = sizeof STAND_SHELL_BYTES - 1u},
     .files = STAND_FILES,
-    .file_count = 1, .files_mark = "000000000000",
-    .viewers = true};
+    .file_count = 1, .files_mark = "000000000000", .viewers = true};
 static root_club_page served_page;
 
 static bool load_keys(void) {
