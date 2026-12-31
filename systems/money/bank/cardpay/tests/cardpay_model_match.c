@@ -127,21 +127,30 @@ static uint64_t apart(int64_t left, int64_t right) {
     return (uint64_t)right - (uint64_t)left;
 }
 
+typedef struct model_counts {
+    uint32_t near;
+    uint32_t far;
+    uint32_t late;
+} model_counts;
+
 static bool may_pair(const cardpay_match *match, uint32_t sale_at, uint32_t receipt_at) {
     const bank_cardpay_sale *sale = match->viva[sale_at];
     const money_sales_shared_kept *receipt = match->fiscal[receipt_at];
-    return receipt->card_cents == sale->amount_cents &&
-           apart(receipt->complete_utc, sale->ins_utc) <= CARDPAY_MATCH_FAR_S;
+    return receipt->card_cents == sale->amount_cents;
 }
 
-static bool pair_agrees(const cardpay_match *match, uint32_t sale_at, uint32_t *near, uint32_t *far) {
+static bool pair_agrees(const cardpay_match *match, uint32_t sale_at, model_counts *counts) {
     uint32_t receipt_at = (uint32_t)match->viva_pair[sale_at] - 1u;
+    uint64_t distance;
     if (receipt_at >= match->fiscal_receipts || match->fiscal_pair[receipt_at] != sale_at + 1u) return false;
     if (!may_pair(match, sale_at, receipt_at)) return false;
-    if (apart(match->fiscal[receipt_at]->complete_utc, match->viva[sale_at]->ins_utc) <= CARDPAY_MATCH_NEAR_S) {
-        (*near)++;
+    distance = apart(match->fiscal[receipt_at]->complete_utc, match->viva[sale_at]->ins_utc);
+    if (distance <= CARDPAY_MATCH_NEAR_S) {
+        counts->near++;
+    } else if (distance <= CARDPAY_MATCH_FAR_S) {
+        counts->far++;
     } else {
-        (*far)++;
+        counts->late++;
     }
     return true;
 }
@@ -154,20 +163,21 @@ static bool nothing_left_could_pair(const cardpay_match *match, uint32_t sale_at
 }
 
 static bool viva_pairs_agree(const cardpay_match *match) {
-    uint32_t near = 0;
-    uint32_t far = 0;
+    model_counts counts = {0, 0, 0};
     uint32_t left = 0;
     int64_t left_cents = 0;
     for (uint32_t sale_at = 0; sale_at < match->viva_sales; sale_at++) {
         if (match->viva_pair[sale_at] != 0) {
-            if (!pair_agrees(match, sale_at, &near, &far)) return false;
+            if (!pair_agrees(match, sale_at, &counts)) return false;
             continue;
         }
         if (!nothing_left_could_pair(match, sale_at)) return false;
         left++;
         left_cents += match->viva[sale_at]->amount_cents;
     }
-    if (near != match->matched_near || far != match->matched_far) return false;
+    if (counts.near != match->matched_near || counts.far != match->matched_far || counts.late != match->matched_late) {
+        return false;
+    }
     return left == match->viva_left && left_cents == match->viva_left_cents;
 }
 
@@ -183,7 +193,7 @@ static bool fiscal_pairs_agree(const cardpay_match *match) {
         left++;
         left_cents += match->fiscal[receipt_at]->card_cents;
     }
-    if (paired != match->matched_near + match->matched_far) return false;
+    if (paired != match->matched_near + match->matched_far + match->matched_late) return false;
     return left == match->fiscal_left && left_cents == match->fiscal_left_cents;
 }
 
@@ -202,7 +212,7 @@ static uint32_t closest(const cardpay_match *match, uint32_t sale_at, uint64_t w
         if (chosen.fiscal[receipt_at] != 0 || match->fiscal[receipt_at]->card_cents != match->viva[sale_at]->amount_cents) {
             continue;
         }
-        if (distance > window_s || distance >= best_apart) continue;
+        if (distance > window_s || (best != UINT32_MAX && distance >= best_apart)) continue;
         best = receipt_at;
         best_apart = distance;
     }
@@ -224,13 +234,15 @@ static bool choices_agree(const cardpay_match *match) {
     memset(&chosen, 0, sizeof chosen);
     choose_round(match, CARDPAY_MATCH_NEAR_S);
     choose_round(match, CARDPAY_MATCH_FAR_S);
+    choose_round(match, UINT64_MAX);
     if (memcmp(chosen.viva, match->viva_pair, sizeof chosen.viva) != 0) return false;
     return memcmp(chosen.fiscal, match->fiscal_pair, sizeof chosen.fiscal) == 0;
 }
 
 static bool empty_lists(const cardpay_match *match) {
     return match->viva_sales == 0 && match->fiscal_receipts == 0 && match->matched_near == 0 &&
-           match->matched_far == 0 && match->viva_left == 0 && match->fiscal_left == 0 && match->truncated == 0;
+           match->matched_far == 0 && match->matched_late == 0 && match->viva_left == 0 && match->fiscal_left == 0 &&
+           match->truncated == 0;
 }
 
 static bool whole(const model_night *night) {

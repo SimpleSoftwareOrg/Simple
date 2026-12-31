@@ -47,6 +47,7 @@ static void t_exact_pairs_pair_one_to_one_in_round_one(ctest_t *test) {
     CHECK_EQ_U64(test, match_out.fiscal_receipts, 3);
     CHECK_EQ_U64(test, match_out.matched_near, 3);
     CHECK_EQ_U64(test, match_out.matched_far, 0);
+    CHECK_EQ_U64(test, match_out.matched_late, 0);
     CHECK_EQ_U64(test, match_out.viva_pair[1], 2);
     CHECK_EQ_U64(test, match_out.fiscal_pair[2], 3);
     CHECK_EQ_U64(test, match_out.viva_left + match_out.fiscal_left, 0);
@@ -90,13 +91,14 @@ static void t_round_two_pairs_within_an_hour_after_round_one(ctest_t *test) {
     CHECK(test, match());
     CHECK_EQ_U64(test, match_out.matched_near, 1);
     CHECK_EQ_U64(test, match_out.matched_far, 2);
+    CHECK_EQ_U64(test, match_out.matched_late, 1);
     CHECK_EQ_U64(test, match_out.viva_pair[1], 2);
     CHECK_EQ_U64(test, match_out.viva_pair[0], 1);
     CHECK_EQ_U64(test, match_out.viva_pair[2], 3);
-    CHECK_EQ_U64(test, match_out.viva_pair[3], 0);
-    CHECK_EQ_U64(test, match_out.viva_left, 1);
-    CHECK_EQ_I64(test, match_out.viva_left_cents, 400);
-    CHECK_EQ_U64(test, match_out.fiscal_left, 1);
+    CHECK_EQ_U64(test, match_out.viva_pair[3], 4);
+    CHECK_EQ_U64(test, match_out.viva_left, 0);
+    CHECK_EQ_I64(test, match_out.viva_left_cents, 0);
+    CHECK_EQ_U64(test, match_out.fiscal_left, 0);
 }
 
 static void t_equal_amounts_in_a_burst_pair_in_time_order(ctest_t *test) {
@@ -121,7 +123,7 @@ static void t_a_receipt_paid_by_two_cards_leaves_all_three_unpaired(ctest_t *tes
     viva(2, 30, 1200);
     fiscal(11, 60, 3000);
     CHECK(test, match());
-    CHECK_EQ_U64(test, match_out.matched_near + match_out.matched_far, 0);
+    CHECK_EQ_U64(test, match_out.matched_near + match_out.matched_far + match_out.matched_late, 0);
     CHECK_EQ_U64(test, match_out.viva_left, 2);
     CHECK_EQ_I64(test, match_out.viva_left_cents, 3000);
     CHECK_EQ_U64(test, match_out.fiscal_left, 1);
@@ -167,14 +169,14 @@ static void t_a_night_not_whole_on_either_side_gives_totals_without_pairs(ctest_
     CHECK(test, match());
     CHECK_EQ_U64(test, match_out.viva_whole, 0);
     CHECK_EQ_U64(test, match_out.fiscal_whole, 1);
-    CHECK_EQ_U64(test, match_out.viva_sales + match_out.fiscal_receipts + match_out.matched_near, 0);
+    CHECK_EQ_U64(test, match_out.viva_sales + match_out.fiscal_receipts + match_out.matched_near + match_out.matched_late, 0);
     CHECK_EQ_I64(test, match_out.viva_cents, 900);
     direct_bank()->frozen_up_to_night = 0;
     direct_sales()->frozen_up_to_night = NIGHT;
     CHECK(test, match());
     CHECK_EQ_U64(test, match_out.viva_whole, 1);
     CHECK_EQ_U64(test, match_out.fiscal_whole, 0);
-    CHECK_EQ_U64(test, match_out.viva_sales + match_out.fiscal_receipts + match_out.matched_near, 0);
+    CHECK_EQ_U64(test, match_out.viva_sales + match_out.fiscal_receipts + match_out.matched_near + match_out.matched_late, 0);
     CHECK_EQ_I64(test, match_out.fiscal_card_cents, 900);
 }
 
@@ -225,6 +227,73 @@ static void t_more_than_1024_receipts_is_truncated(ctest_t *test) {
     CHECK_EQ_U64(test, match_out.fiscal_left, CARDPAY_NIGHT_RECEIPTS_MAX);
 }
 
+static void t_a_batch_rung_up_hours_later_leaves_only_the_real_surplus(ctest_t *test) {
+    enum { DOOR_PAYMENTS = 10, DOOR_RECEIPTS = 8, DOOR_CENTS = 500, BATCH_DELAY_S = 18000, STEP_S = 300 };
+    reset();
+    for (uint32_t index = 0; index < DOOR_PAYMENTS; index++) viva(index + 1u, (int64_t)index * STEP_S, DOOR_CENTS);
+    for (uint32_t index = 0; index < DOOR_RECEIPTS; index++) {
+        fiscal(index + 1u, BATCH_DELAY_S + (int64_t)index, DOOR_CENTS);
+    }
+    CHECK(test, match());
+    CHECK_EQ_U64(test, match_out.matched_near + match_out.matched_far, 0);
+    CHECK_EQ_U64(test, match_out.matched_late, DOOR_RECEIPTS);
+    CHECK_EQ_U64(test, match_out.viva_left, DOOR_PAYMENTS - DOOR_RECEIPTS);
+    CHECK_EQ_I64(test, match_out.viva_left_cents, (DOOR_PAYMENTS - DOOR_RECEIPTS) * DOOR_CENTS);
+    CHECK_EQ_U64(test, match_out.fiscal_left, 0);
+    CHECK_EQ_U64(test, match_out.viva_pair[0], 1);
+    CHECK_EQ_U64(test, match_out.viva_pair[DOOR_PAYMENTS - 1u], 0);
+}
+
+static void t_round_three_pairs_nearest_and_breaks_ties_to_lower_index(ctest_t *test) {
+    enum { AMOUNT = 1100, GAP_S = 5000 };
+    reset();
+    viva(1, 0, AMOUNT);
+    fiscal(11, -GAP_S, AMOUNT);
+    fiscal(12, GAP_S, AMOUNT);
+    CHECK(test, match());
+    CHECK_EQ_U64(test, match_out.matched_late, 1);
+    CHECK_EQ_U64(test, match_out.viva_pair[0], 1);
+    CHECK_EQ_U64(test, match_out.fiscal_pair[1], 0);
+    reset();
+    viva(1, 0, AMOUNT);
+    fiscal(11, -GAP_S - 10, AMOUNT);
+    fiscal(12, GAP_S, AMOUNT);
+    CHECK(test, match());
+    CHECK_EQ_U64(test, match_out.matched_late, 1);
+    CHECK_EQ_U64(test, match_out.viva_pair[0], 2);
+}
+
+static void t_surplus_on_both_sides_at_once(ctest_t *test) {
+    enum { BATCH_S = 14400, SHARED_CENTS = 500, EXTRA_VIVA = 700, EXTRA_FISCAL = 900 };
+    reset();
+    viva(1, 0, SHARED_CENTS);
+    viva(2, 60, SHARED_CENTS);
+    viva(3, 120, EXTRA_VIVA);
+    fiscal(11, BATCH_S, SHARED_CENTS);
+    fiscal(12, BATCH_S + 60, EXTRA_FISCAL);
+    CHECK(test, match());
+    CHECK_EQ_U64(test, match_out.matched_near + match_out.matched_far, 0);
+    CHECK_EQ_U64(test, match_out.matched_late, 1);
+    CHECK_EQ_U64(test, match_out.viva_left, 2);
+    CHECK_EQ_I64(test, match_out.viva_left_cents, SHARED_CENTS + EXTRA_VIVA);
+    CHECK_EQ_U64(test, match_out.fiscal_left, 1);
+    CHECK_EQ_I64(test, match_out.fiscal_left_cents, EXTRA_FISCAL);
+}
+
+static void t_1024_late_rows_on_each_side_pair_in_round_three(ctest_t *test) {
+    enum { BATCH_S = 14400, BASE_CENTS = 100 };
+    reset();
+    for (uint32_t number = 1; number <= CARDPAY_NIGHT_SALES_MAX; number++) {
+        viva(number, (int64_t)number, BASE_CENTS + (int32_t)number);
+        fiscal(number, BATCH_S + (int64_t)number, BASE_CENTS + (int32_t)number);
+    }
+    CHECK(test, match());
+    CHECK_EQ_U64(test, match_out.truncated, 0);
+    CHECK_EQ_U64(test, match_out.matched_near + match_out.matched_far, 0);
+    CHECK_EQ_U64(test, match_out.matched_late, CARDPAY_NIGHT_SALES_MAX);
+    CHECK_EQ_U64(test, match_out.viva_left + match_out.fiscal_left, 0);
+}
+
 CTEST_SUITE("cardpay_match",
     {"exact_pairs_pair_one_to_one_in_round_one", t_exact_pairs_pair_one_to_one_in_round_one},
     {"a_sale_pairs_the_receipt_nearest_in_time", t_a_sale_pairs_the_receipt_nearest_in_time},
@@ -239,4 +308,10 @@ CTEST_SUITE("cardpay_match",
     {"without_sales_there_are_no_receipts_and_bad_input_is_false",
      t_without_sales_there_are_no_receipts_and_bad_input_is_false},
     {"1024_on_each_side_is_whole_and_one_more_is_truncated", t_1024_on_each_side_is_whole_and_one_more_is_truncated},
-    {"more_than_1024_receipts_is_truncated", t_more_than_1024_receipts_is_truncated})
+    {"more_than_1024_receipts_is_truncated", t_more_than_1024_receipts_is_truncated},
+    {"a_batch_rung_up_hours_later_leaves_only_the_real_surplus",
+     t_a_batch_rung_up_hours_later_leaves_only_the_real_surplus},
+    {"round_three_pairs_nearest_and_breaks_ties_to_lower_index",
+     t_round_three_pairs_nearest_and_breaks_ties_to_lower_index},
+    {"surplus_on_both_sides_at_once", t_surplus_on_both_sides_at_once},
+    {"1024_late_rows_on_each_side_pair_in_round_three", t_1024_late_rows_on_each_side_pair_in_round_three})
