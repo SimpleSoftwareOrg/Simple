@@ -18,21 +18,21 @@ static bool line_sound(const root_line *line) {
     return line != NULL && line->mark != NULL && line->state != NULL;
 }
 
-int32_t root_line_take(const root_crew *crew, const root_line *line) {
+int32_t root_line_take(const root_crew *crew) {
     root_memory *memory = crew->memory;
     root_pageline *lines = &memory->pageline;
     lines->line = NULL;
     lines->planned = false;
     if (memory->args.line_port == 0) return ROOT_GOING;
-    if (!line_sound(line)) {
-        root_warn(crew, LINE_NO_HANDLER);
-        return ROOT_GOING;
-    }
     if (!memory->pages.planned) {
         root_warn(crew, LINE_NO_SITE);
         return ROOT_GOING;
     }
-    lines->line = line;
+    if (!line_sound(memory->pages.page->line)) {
+        root_warn(crew, LINE_NO_HANDLER);
+        return ROOT_GOING;
+    }
+    lines->line = memory->pages.page->line;
     lines->planned = true;
     return ROOT_GOING;
 }
@@ -199,7 +199,7 @@ static uint64_t line_mark(void *context) {
     uint64_t mark;
     if (line == NULL || line->mark == NULL) return 0;
     memory->pageline.in_call = true;
-    mark = line->mark(line->context, &memory->pages.ports);
+    mark = line->mark(memory->pages.page->asks.context, &memory->pages.ports);
     memory->pageline.in_call = false;
     return mark;
 }
@@ -211,7 +211,7 @@ static pageline_state line_state(void *context, pageline_person person, core_str
     pageline_state state;
     if (line == NULL || line->state == NULL) return PAGELINE_PAGE_GONE;
     memory->pageline.in_call = true;
-    state = line->state(line->context, &ask);
+    state = line->state(memory->pages.page->asks.context, &ask);
     memory->pageline.in_call = false;
     return state;
 }

@@ -37,7 +37,7 @@ __attribute__((warn_unused_result)) bool root_media_init(const root_crew *crew);
 __attribute__((warn_unused_result)) bool root_hooks_init(const root_crew *crew);
 __attribute__((warn_unused_result)) bool root_wire_hooks(root_wiring *wiring, const ev_system *system, const root_wish *wish);
 void root_hooks_listen(const root_crew *crew);
-__attribute__((warn_unused_result)) int32_t root_line_take(const root_crew *crew, const root_line *line);
+__attribute__((warn_unused_result)) int32_t root_line_take(const root_crew *crew);
 __attribute__((warn_unused_result)) int32_t root_line_seat(const root_crew *crew, const root_driver_spec *drivers, uint8_t count);
 __attribute__((warn_unused_result)) bool root_line_init(const root_crew *crew);
 void root_line_listen(const root_crew *crew);

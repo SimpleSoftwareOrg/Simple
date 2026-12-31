@@ -175,14 +175,14 @@ static pageserve_person stand_person(void *context, core_str_t email) {
 
 static bool stand_owned(void *context) { (void)context; return true; }
 
-static uint64_t stand_mark(const void *context, const root_page_ports *ports) {
+static uint64_t stand_mark(void *context, const root_page_ports *ports) {
     (void)context;
     (void)ports;
     app_state.mark_calls++;
     return app_state.mark;
 }
 
-static pageline_state stand_state(const void *context, const root_line_ask *ask) {
+static pageline_state stand_state(void *context, const root_line_ask *ask) {
     (void)context;
     app_state.state_calls++;
     if (!core_str_eq(ask->address, core_str_from_cstr("/nights"))) return PAGELINE_PAGE_SAME;
@@ -198,7 +198,9 @@ static const unsigned char STAND_SHELL_BYTES[] = "<html>000000000000</html>";
 static const unsigned char STAND_ASSET_BYTES[] = "x";
 static const pageserve_file STAND_FILES[] = {
     {.name = "app.js", .type = "text/javascript", .bytes = STAND_ASSET_BYTES, .len = sizeof STAND_ASSET_BYTES - 1u}};
+static const root_line stand_line = {.mark = stand_mark, .state = stand_state};
 static const root_club_page stand_page = {
+    .line = &stand_line,
     .asks = {.person = stand_person, .begin = stand_begin, .step = stand_step, .drop = stand_drop, .page_name = stand_page_name},
     .owned = stand_owned,
     .shell = {.bytes = STAND_SHELL_BYTES, .len = sizeof STAND_SHELL_BYTES - 1u},
@@ -206,7 +208,14 @@ static const root_club_page stand_page = {
     .file_count = 1,
     .files_mark = "000000000000",
     .viewers = true};
-static const root_line stand_line = {.mark = stand_mark, .state = stand_state};
+static const root_club_page page_without_line = {
+    .asks = {.person = stand_person, .begin = stand_begin, .step = stand_step, .drop = stand_drop, .page_name = stand_page_name},
+    .owned = stand_owned,
+    .shell = {.bytes = STAND_SHELL_BYTES, .len = sizeof STAND_SHELL_BYTES - 1u},
+    .files = STAND_FILES,
+    .file_count = 1,
+    .files_mark = "000000000000",
+    .viewers = true};
 
 static bool load_keys(void) {
     static unsigned char scratch[KEYSET_SCRATCH_BYTES];
@@ -248,8 +257,7 @@ static bool prepare(bool with_page, bool with_line) {
     if (!plis_init(&line_listener, line_net_table(), NULL) || !fx_listener_init(&page_listener)) return false;
     fx_world.line_listener = &line_listener;
     fx_world.pages_listener = &page_listener;
-    fx_config.club_page = &stand_page;
-    fx_config.line = with_line ? &stand_line : NULL;
+    fx_config.club_page = with_line ? &stand_page : &page_without_line;
     return true;
 }
 

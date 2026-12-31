@@ -4,6 +4,7 @@ c_library(
     name = "rootpages",
     srcs = [
         "src/rootpages_lines.c",
+        "src/rootpages_log.c",
         "src/rootpages_plan.c",
         "src/rootpages_ports.c",
         "src/rootpages_run.c",

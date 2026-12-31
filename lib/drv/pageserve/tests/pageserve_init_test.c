@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/pageserve/tests/pageserve_kit.h"
 
-enum { INIT_FILES = 9, INIT_SHELL = 4097 };
+enum { INIT_FILES = 10, INIT_SHELL = 4097 };
 
 static pageserve pageserve_spare;
 static pageserve_config setup;
@@ -112,7 +112,7 @@ static void pageserve_the_shell_has_at_most_4096_bytes(ctest_t *test) {
     CHECK(test, !pageserve_setup_starts());
 }
 
-static void pageserve_files_are_one_to_eight(ctest_t *test) {
+static void pageserve_files_are_one_to_nine(ctest_t *test) {
     setup = pageserve_kit_config();
     for (uint32_t index = 0; index < INIT_FILES; index++) {
         init_files[index] = setup.files[0];
@@ -120,9 +120,9 @@ static void pageserve_files_are_one_to_eight(ctest_t *test) {
         init_files[index].name = init_names[index];
     }
     setup.files = init_files;
-    setup.file_count = 8;
-    CHECK(test, pageserve_setup_starts());
     setup.file_count = 9;
+    CHECK(test, pageserve_setup_starts());
+    setup.file_count = 10;
     CHECK(test, !pageserve_setup_starts());
     setup.file_count = 0;
     CHECK(test, !pageserve_setup_starts());
@@ -162,6 +162,6 @@ CTEST_SUITE("pageserve_init",
             {"only_an_https_origin_starts", pageserve_only_an_https_origin_starts},
             {"the_shell_needs_the_place_of_the_mark", pageserve_the_shell_needs_the_place_of_the_mark},
             {"the_shell_has_at_most_4096_bytes", pageserve_the_shell_has_at_most_4096_bytes},
-            {"files_are_one_to_eight", pageserve_files_are_one_to_eight},
+            {"files_are_one_to_nine", pageserve_files_are_one_to_nine},
             {"a_file_needs_a_plain_name_and_type", pageserve_a_file_needs_a_plain_name_and_type},
             {"the_listener_has_a_backlog_of_16", pageserve_the_listener_has_a_backlog_of_16})

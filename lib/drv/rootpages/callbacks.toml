@@ -1,5 +1,7 @@
 [module."//lib/drv/rootpages:rootpages"]
 callbacks = [
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.read_at",
     "root_club_page.need_of",
     "root_club_page.off_note",
     "root_club_page.owned",

@@ -90,15 +90,10 @@ static size_t state_place(uint16_t system) {
     return place;
 }
 
-static pageline_state line_state(const void *context, const root_line_ask *ask) {
-    return state_of(context) != NULL && ask == NULL ? PAGELINE_PAGE_SAME : PAGELINE_PAGE_GONE;
-}
-
 static void t_a_page_reads_the_state_in_the_memory_of_the_program(ctest_t *test) {
     static const unsigned char hash[] = {1};
     static const root_key_page keys = {.asks = {.context = &file_system, .known = known}, .screen = {.context = &file_system, .write = writes}};
-    static const root_line line = {.context = &file_system, .state = line_state};
-    static const root_config config = {.host = &file_host, .key_page = &keys, .line = &line, .media_fate = {.context = &file_system, .look = fate}};
+    static const root_config config = {.host = &file_host, .key_page = &keys, .media_fate = {.context = &file_system, .look = fate}};
     const root_config *taken = &application.config;
     CHECK_EQ_STR(test, seated_words(&config), "ready");
     CHECK_EQ_U64(test, fate(&file_system, hash), 0);
@@ -107,7 +102,6 @@ static void t_a_page_reads_the_state_in_the_memory_of_the_program(ctest_t *test)
     CHECK_EQ_U64(test, taken->key_page->asks.known(taken->key_page->asks.context, 2), MARK + 2u);
     CHECK(test, state_place(0) != state_place(1) && state_place(1) < sizeof states);
     CHECK(test, taken->key_page->screen.write(taken->key_page->screen.context, NULL, NULL));
-    CHECK_EQ_I64(test, taken->line->state(taken->line->context, NULL), PAGELINE_PAGE_SAME);
 }
 
 static void t_a_context_that_nobody_gave_stays_away(ctest_t *test) {
@@ -122,10 +116,8 @@ static void t_a_context_that_is_none_of_the_systems_is_refused(ctest_t *test) {
     static const char SENTENCE[] = "the application names a state that is none of its systems";
     static const root_key_page asks = {.asks = {.context = states}};
     static const root_key_page screen = {.asks = {.context = &file_system}, .screen = {.context = states}};
-    static const root_line bad_line = {.context = states};
     static const root_config wrong[] = {{.host = &file_host, .key_page = &asks},
                                  {.host = &file_host, .key_page = &screen},
-                                 {.host = &file_host, .line = &bad_line},
                                  {.host = &file_host, .check_context = states},
                                  {.host = &file_host, .media_fate = {.context = states}},
                                  {.host = &file_host, .exports = {.context = states}}};

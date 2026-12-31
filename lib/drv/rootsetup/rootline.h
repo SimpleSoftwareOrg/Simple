@@ -15,9 +15,8 @@ typedef struct root_line_ask {
 } root_line_ask;
 
 typedef struct root_line {
-    const void *context;
-    uint64_t (*mark)(const void *context, const root_page_ports *ports);
-    pageline_state (*state)(const void *context, const root_line_ask *ask);
+    uint64_t (*mark)(void *context, const root_page_ports *ports);
+    pageline_state (*state)(void *context, const root_line_ask *ask);
 } root_line;
 
 #endif

@@ -61,6 +61,13 @@ static void check_swapped_gone(ctest_t *test) {
     CHECK(test, sw_seen_b.person_calls > 0);
 }
 
+static void check_ports_of_the_new_app(ctest_t *test) {
+    CHECK(test, sw_seen_a.mark_context == &sw_seen_a && sw_seen_b.mark_context == &sw_seen_b && sw_seen_b.state_context == &sw_seen_b);
+    CHECK(test, sw_seen_b.has_line);
+    CHECK(test, sw_seen_b.log.plan == &rootswap_one.running.memory->host.plan && sw_seen_a.log.plan != sw_seen_b.log.plan);
+    CHECK(test, sw_seen_b.log.starts > sw_seen_a.log.starts);
+}
+
 static void t_twenty_open_lines_swap_to_new_app(ctest_t *test) {
     CHECK(test, sw_line_start(true));
     CHECK(test, sw_line_open_all());
@@ -75,6 +82,25 @@ static void t_twenty_open_lines_swap_to_new_app(ctest_t *test) {
         CHECK_EQ_I64(test, rootswap_turn(&rootswap_one), ROOT_GOING);
     }
     check_swapped_gone(test);
+    check_ports_of_the_new_app(test);
+}
+
+static void t_the_log_that_a_page_gets_can_only_be_read(ctest_t *test) {
+    unsigned char byte = 0;
+    size_t len = 0;
+    CHECK(test, sw_line_start(true));
+    CHECK(test, sw_line_open_all());
+    simclock_advance(&fx_clock, PAGELINE_POLL_MS);
+    CHECK_EQ_I64(test, rootswap_turn(&rootswap_one), ROOT_GOING);
+    const ports_kfs_t files = sw_seen_a.log.files;
+    const core_str_t name = sw_seen_a.log.name;
+    CHECK(test, sw_seen_a.has_line && sw_seen_a.log.end > 0);
+    CHECK_EQ_I64(test, files.ops->read_at(files.ctx, name, 0, &byte, sizeof byte, &len), PORTS_KFS_OK);
+    CHECK_EQ_U64(test, len, sizeof byte);
+    CHECK_EQ_I64(test, files.ops->append_sync(files.ctx, name, &byte, sizeof byte), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(test, files.ops->replace(files.ctx, name, &byte, sizeof byte, 0600), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(test, files.ops->truncate(files.ctx, name, 0), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(test, files.ops->remove(files.ctx, name), PORTS_KFS_E_ARG);
 }
 
 static size_t sw_line_fragment(uint8_t first_byte, const char *text, unsigned char *out) {
@@ -166,7 +192,7 @@ static void check_no_old_app(ctest_t *test) {
     CHECK(test, !sw_line_has_old_app(&rootswap_memories[1].pageline, sizeof rootswap_memories[1].pageline));
     CHECK(test, !sw_line_has_old_app(&rootswap_one.parked_line, sizeof rootswap_one.parked_line));
     CHECK(test, !sw_line_has_old_app(&rootswap_memories[0].pageline, sizeof rootswap_memories[0].pageline));
-    CHECK(test, rootswap_memories[1].pageline.line == &sw_seats[1].line);
+    CHECK(test, rootswap_memories[1].pageline.line == sw_seats[1].page.line);
     CHECK(test, rootswap_memories[1].pageline.server.config.asks.context == &rootswap_memories[1]);
 }
 
@@ -226,6 +252,7 @@ static void t_new_host_without_line_port_closes_with_1001(ctest_t *test) {
 
 CTEST_SUITE("rootswap_line",
             {"twenty_open_lines_swap_to_new_app", t_twenty_open_lines_swap_to_new_app},
+            {"the_log_that_a_page_gets_can_only_be_read", t_the_log_that_a_page_gets_can_only_be_read},
             {"half_message_is_calm_and_carries_over", t_half_message_is_calm_and_carries_over},
             {"exchange_back_keeps_all_twenty_open_lines", t_exchange_back_keeps_all_twenty_open_lines},
             {"address_search_finds_no_old_app_pointer", t_address_search_finds_no_old_app_pointer},

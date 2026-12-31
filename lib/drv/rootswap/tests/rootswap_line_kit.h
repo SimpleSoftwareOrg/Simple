@@ -42,6 +42,11 @@ typedef struct sw_app_seen {
     uint32_t person_calls;
     uint32_t mark_calls;
     uint32_t state_calls;
+    const void *mark_context;
+    const void *state_context;
+    root_page_log log;
+    bool has_line;
+    uint8_t reserved[7];
 } sw_app_seen;
 
 extern sw_net sw_net_state;

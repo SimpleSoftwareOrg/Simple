@@ -69,7 +69,7 @@ int32_t root_access_check(root_job *job) {
     if (code != ROOT_GOING) return code;
     if (job->config->key_page != NULL) root_keys_take(&crew, job->config->key_page, job->config->host->application);
     root_pages_take(&crew, job->config->club_page);
-    return root_line_take(&crew, job->config->line);
+    return root_line_take(&crew);
 }
 
 static int32_t settings_check(root_job *job) {

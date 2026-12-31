@@ -54,7 +54,6 @@ typedef struct root_config {
     const root_key_page *key_page;
     const root_key_store *key_store;
     const root_club_page *club_page;
-    const root_line *line;
     const root_watch_plan *watch;
     const char *const *identifiers;
     uint16_t identifier_count;

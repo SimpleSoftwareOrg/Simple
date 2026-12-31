@@ -105,29 +105,31 @@ static bool owned_yes(void *context) {
     return true;
 }
 
-static uint64_t mark_a(const void *context, const root_page_ports *ports) {
-    (void)context;
-    (void)ports;
-    sw_seen_a.mark_calls++;
-    return sw_seen_a.mark;
+static uint64_t mark_for(sw_app_seen *seen, const void *context, const root_page_ports *ports) {
+    seen->mark_calls++;
+    seen->mark_context = context;
+    seen->log = ports->log(ports->context);
+    seen->has_line = ports->has_line(ports->context);
+    return seen->mark;
 }
 
-static uint64_t mark_b(const void *context, const root_page_ports *ports) {
-    (void)context;
-    (void)ports;
-    sw_seen_b.mark_calls++;
-    return sw_seen_b.mark;
+static uint64_t mark_a(void *context, const root_page_ports *ports) {
+    return mark_for(&sw_seen_a, context, ports);
 }
 
-static pageline_state state_a(const void *context, const root_line_ask *ask) {
-    (void)context;
+static uint64_t mark_b(void *context, const root_page_ports *ports) {
+    return mark_for(&sw_seen_b, context, ports);
+}
+
+static pageline_state state_a(void *context, const root_line_ask *ask) {
+    sw_seen_a.state_context = context;
     (void)ask;
     sw_seen_a.state_calls++;
     return sw_seen_a.state;
 }
 
-static pageline_state state_b(const void *context, const root_line_ask *ask) {
-    (void)context;
+static pageline_state state_b(void *context, const root_line_ask *ask) {
+    sw_seen_b.state_context = context;
     (void)ask;
     sw_seen_b.state_calls++;
     return sw_seen_b.state;
@@ -158,8 +160,11 @@ static const unsigned char SW_SHELL_BYTES[] = "<html>000000000000</html>";
 static const unsigned char SW_ASSET_BYTES[] = "x";
 static const pageserve_file SW_PAGE_FILES[] = {
     {.name = "app.js", .type = "text/javascript", .bytes = SW_ASSET_BYTES, .len = sizeof SW_ASSET_BYTES - 1u}};
+static const root_line line_a = {.mark = mark_a, .state = state_a};
+static const root_line line_b = {.mark = mark_b, .state = state_b};
 static const root_club_page page_a = {
-    .asks = {.person = person_a, .begin = page_begin_ok, .step = page_step_done, .drop = page_drop_none, .page_name = page_name_home},
+    .line = &line_a,
+    .asks = {.context = &sw_seen_a, .person = person_a, .begin = page_begin_ok, .step = page_step_done, .drop = page_drop_none, .page_name = page_name_home},
     .owned = owned_yes,
     .shell = {.bytes = SW_SHELL_BYTES, .len = sizeof SW_SHELL_BYTES - 1u},
     .files = SW_PAGE_FILES,
@@ -167,15 +172,22 @@ static const root_club_page page_a = {
     .files_mark = "000000000000",
     .viewers = true};
 static const root_club_page page_b = {
-    .asks = {.person = person_b, .begin = page_begin_ok, .step = page_step_done, .drop = page_drop_none, .page_name = page_name_home},
+    .line = &line_b,
+    .asks = {.context = &sw_seen_b, .person = person_b, .begin = page_begin_ok, .step = page_step_done, .drop = page_drop_none, .page_name = page_name_home},
     .owned = owned_yes,
     .shell = {.bytes = SW_SHELL_BYTES, .len = sizeof SW_SHELL_BYTES - 1u},
     .files = SW_PAGE_FILES,
     .file_count = 1,
     .files_mark = "000000000000",
     .viewers = true};
-static const root_line line_a = {.mark = mark_a, .state = state_a};
-static const root_line line_b = {.mark = mark_b, .state = state_b};
+static const root_club_page page_b_without_line = {
+    .asks = {.context = &sw_seen_b, .person = person_b, .begin = page_begin_ok, .step = page_step_done, .drop = page_drop_none, .page_name = page_name_home},
+    .owned = owned_yes,
+    .shell = {.bytes = SW_SHELL_BYTES, .len = sizeof SW_SHELL_BYTES - 1u},
+    .files = SW_PAGE_FILES,
+    .file_count = 1,
+    .files_mark = "000000000000",
+    .viewers = true};
 
 static uint8_t running_index(void) {
     return rootswap_one.running.config == &sw_seats[0].config ? 0 : 1;
@@ -226,10 +238,8 @@ static void build_bare(void) {
     cfg_a = fx_config;
     cfg_a.host = &bare_host;
     cfg_a.club_page = &page_a;
-    cfg_a.line = &line_a;
     cfg_b = cfg_a;
-    cfg_b.club_page = &page_b;
-    cfg_b.line = sw_cfg_b_has_line ? &line_b : NULL;
+    cfg_b.club_page = sw_cfg_b_has_line ? &page_b : &page_b_without_line;
 }
 
 static bool load_keys(void) {
@@ -278,7 +288,7 @@ static rootswap_found port_look(void *context, const rootswap_sight *sight, cons
     (void)sight;
     if (!sw_offer_cfg_b) return ROOTSWAP_NOTHING;
     sw_offer_cfg_b = false;
-    cfg_b.line = sw_cfg_b_has_line ? &line_b : NULL;
+    cfg_b.club_page = sw_cfg_b_has_line ? &page_b : &page_b_without_line;
     if (!seat_app(1, &cfg_b)) return ROOTSWAP_NOTHING;
     *config = &sw_seats[1].config;
     return ROOTSWAP_FOUND;
@@ -469,7 +479,7 @@ static uintptr_t word_of(const void *record, size_t offset) {
 }
 
 bool sw_line_has_old_app(const void *area, size_t len) {
-    const uintptr_t old_words[] = {pown_address(&line_a), pown_address(&page_a), pown_address(&sw_seats[0].line),
+    const uintptr_t old_words[] = {pown_address(&line_a), pown_address(&page_a),
                                    pown_address(&sw_seats[0].page), word_of(&line_a, offsetof(root_line, mark)),
                                    word_of(&line_a, offsetof(root_line, state)), word_of(&page_a, offsetof(root_club_page, asks.person))};
     for (size_t index = 0; index < sizeof old_words / sizeof old_words[0]; index++) {
