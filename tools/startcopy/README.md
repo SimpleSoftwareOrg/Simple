@@ -7,7 +7,8 @@ and writes one line. A timer does it once a week, without hands.
 startcopy SETTINGS
 ```
 
-It needs Python 3, `unshare` and `setpriv` of util-linux, `ip`, and a kernel that lets a user make namespaces.
+It needs bash 5, coreutils, awk, `unshare`, `setpriv`, `mount` and `pivot_root` of util-linux, `ip` of iproute2, a kernel that lets
+a user make namespaces, and the `boxgate` program that stands beside it (or in `STARTCOPY_BOXGATE`).
 
 ## What a trial does
 
@@ -70,4 +71,4 @@ This tool never moves anything: a person decides, and only when the first machin
 4. Start it as on the first machine, and ask it what `ask` asks.
 5. Point the copy at the new machine before the old one is switched on again.
 
-Tests: `python3 -I -B tools/startcopy/tests/test_startcopy.py`.
+Tests: `bash tools/startcopy/tests/test_startcopy.sh /path/to/boxgate /path/to/keys`.

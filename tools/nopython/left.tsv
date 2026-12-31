@@ -97,8 +97,6 @@ lines	tools/pair/pair.py	271
 lines	tools/quietpush/quietpush	254
 lines	tools/quietpush/tests/test_quietpush.py	225
 lines	tools/screenblocks.py	324
-lines	tools/startcopy/startcopy	347
-lines	tools/startcopy/tests/test_startcopy.py	255
 lines	tools/tagtypedefs.py	340
 lines	tools/tests/fixturetree.py	129
 lines	tools/tests/test_evborders.py	1016
