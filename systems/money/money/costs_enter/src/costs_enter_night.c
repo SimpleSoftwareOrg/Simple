@@ -122,7 +122,7 @@ static bool resolve_vat(costs_enter_night_call *call, costs_enter_call *sub, boo
         return true;
     }
     found = costs_enter_rate_of_night(sub);
-    if (!found.two && found.rate.kind == COSTS_RATE_AMOUNT) {
+    if (!found.two && !found.two_vat && found.rate.kind == COSTS_RATE_AMOUNT) {
         sub->said.vat = found.rate.vat;
         return true;
     }

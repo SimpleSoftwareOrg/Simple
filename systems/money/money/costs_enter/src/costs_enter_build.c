@@ -8,6 +8,7 @@
 
 static void note_rate(costs_enter_rate_search *found, const costs_rate_answer *rate) {
     if (found->met != 0 && (rate->kind != found->rate.kind || rate->amount != found->rate.amount)) found->two = true;
+    if (found->met != 0 && rate->vat != found->rate.vat) found->two_vat = true;
     found->rate = *rate;
     found->met++;
 }

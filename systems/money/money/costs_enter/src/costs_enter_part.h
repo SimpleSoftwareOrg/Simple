@@ -20,6 +20,7 @@ typedef struct costs_enter_rate_search {
     costs_rate_answer rate;
     uint32_t met;
     bool two;
+    bool two_vat;
 } costs_enter_rate_search;
 
 typedef struct costs_enter_fitting {
