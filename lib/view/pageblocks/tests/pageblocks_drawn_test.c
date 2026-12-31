@@ -222,7 +222,7 @@ static void pbd_setup(bool use_drawn, uint32_t block_count) {
         .classes = pbd_classes,
         .class_words = pbd_class_words,
         .letters = &pbd_one.letters,
-        .drawn = use_drawn ? drawnsigns_of(core_str_from_cstr("5efbd271afe0")) : NULL,
+        .drawn = use_drawn ? drawnsigns_of(core_str_from_cstr("0da5ac1d94d2")) : NULL,
         .base_offset_s = 7200,
     };
 }
@@ -480,7 +480,7 @@ static void pbd_test_begin_twice_without_open(ctest_t *test) {
 static void pbd_test_unknown_bundle_null(ctest_t *test) {
     CHECK(test, drawnsigns_of(core_str_from_cstr("bbbbbbbbbbbb")) == NULL);
     CHECK(test, drawnsigns_of(core_str_from_cstr("")) == NULL);
-    CHECK(test, drawnsigns_of(core_str_from_cstr("5efbd271afe0x")) == NULL);
+    CHECK(test, drawnsigns_of(core_str_from_cstr("0da5ac1d94d2x")) == NULL);
 }
 
 CTEST_SUITE("pageblocks_drawn",
