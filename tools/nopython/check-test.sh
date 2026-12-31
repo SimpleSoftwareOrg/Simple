@@ -182,6 +182,9 @@ call_cases=(
   "py3-c|$py3 -c \"ok\""
   "py-script|$py helper.py"
   "py3-default|\"\${PROGRAM:-$py3}\" -I tool"
+  "py3-default-unset|\"\${PROGRAM-$py3}\" -I tool"
+  "py3-default-quoted|\${PROGRAM:-\"$py3\"} -I tool"
+  "py3-default-set|: \${PROGRAM:=$py3 }"
   "py3-assign|program=\${PROGRAM:-/usr/bin/$py3}"
   "py3-heredoc|$py3<<'EOF'"
   "py3-herestr|$py3<<<\"print(1)\""
@@ -205,6 +208,9 @@ for item in "${call_cases[@]}"; do
   printf '%s\n' "$body" > "$repo/c.sh" && git -C "$repo" add c.sh
   expect_rc "call $label" 1 "^c\\.sh:1: no-python: .*${adv_pat}"
 done
+fresh honest-braces
+printf '%s\n' "ls tests/{c,$py}" "sed 's/{$py}/sh/g' file" "msg=\"\${MSG:-no $py}\"" "awk '{print $py}' file" "echo \"set \${$py} to empty\"" "runtime: {lang: $py}" > "$repo/c.sh" && git -C "$repo" add c.sh
+expect_rc "honest lines with braces" 0 '^$'
 
 fresh "call-bare-script-not-flagged"
 printf '%s myscript\n' "$py3" > "$repo/ok.sh" && git -C "$repo" add ok.sh
