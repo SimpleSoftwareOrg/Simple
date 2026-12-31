@@ -1,3 +1,4 @@
+#include "lib/mod/http/src/http_glue.h"
 #include "lib/mod/http/tests/http_direct.h"
 
 #include <string.h>
@@ -44,7 +45,15 @@ void http_direct_run(const http_direct_scene *scene, uint32_t handler, const voi
     ev_head head = {.len = fixed + scene->tail_bytes, .kind = 0, .seq = 1, .time_us = scene->time_us};
     memset(direct_payload, 0, sizeof direct_payload);
     memcpy(direct_payload, event, fixed);
-    http_module.handlers[handler].handle(&view, &head, direct_payload, &out);
+    if (handler == HTTP_DIRECT_RECEIVED) {
+        http_received received;
+        memcpy(&received, direct_payload, sizeof received);
+        http_on_received(&view, &head, &received, &out);
+    } else {
+        http_refused refused;
+        memcpy(&refused, direct_payload, sizeof refused);
+        http_on_refused(&view, &head, &refused, &out);
+    }
 }
 
 bool http_direct_sent(const http_direct_book *book, uint64_t conn, const char *bytes) {
