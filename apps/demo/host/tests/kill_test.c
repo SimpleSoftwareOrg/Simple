@@ -5,28 +5,33 @@
 #include "apps/demo/host/tests/life.h"
 #include "ctest/ctest.h"
 
-enum { RANDOM_KILLS = 4, RANDOM_CALLS = 1500, READING_CALLS = 60, RANDOM_ANSWERS = 40 };
+enum { RANDOM_CALLS = 1500, READING_CALLS = 60, RANDOM_ANSWERS = 40 };
 
 static life_answer answer;
 
-static void t_a_kill_at_a_random_call(ctest_t *test) {
+static void check_a_random_call(ctest_t *test, uint32_t seed) {
+    steps_seen steps = {.calls = 0};
+    const steps_order order = {.harm_at = harm_drawn(seed, RANDOM_CALLS), .after_exchange = HARM_AFTER_EXCHANGE, .every_call = true};
     CHECK(test, harm_lay_more());
-    for (uint32_t seed = 1; seed <= RANDOM_KILLS; seed++) {
-        steps_seen steps = {.calls = 0};
-        steps_order order = {.harm_at = harm_drawn(seed, RANDOM_CALLS), .after_exchange = HARM_AFTER_EXCHANGE, .every_call = true};
-        CHECK_EQ_STR(test, harm_at(order, &steps), "right");
-    }
+    CHECK_EQ_STR(test, harm_at(order, &steps), "right");
 }
 
-static void t_a_kill_while_the_file_is_read(ctest_t *test) {
+static void check_while_reading(ctest_t *test, uint32_t seed) {
+    steps_seen steps = {.calls = 0};
+    const steps_order order = {.harm_at = harm_drawn(seed, READING_CALLS), .after_exchange = HARM_AFTER_EXCHANGE,
+                               .files_before = HARM_FILES_BEFORE, .every_call = true};
     CHECK(test, harm_lay_more());
-    for (uint32_t seed = 1; seed <= RANDOM_KILLS; seed++) {
-        steps_seen steps = {.calls = 0};
-        steps_order order = {.harm_at = harm_drawn(seed, READING_CALLS), .after_exchange = HARM_AFTER_EXCHANGE,
-                             .files_before = HARM_FILES_BEFORE, .every_call = true};
-        CHECK_EQ_STR(test, harm_at(order, &steps), "right");
-    }
+    CHECK_EQ_STR(test, harm_at(order, &steps), "right");
 }
+
+static void t_a_random_call_1(ctest_t *test) { check_a_random_call(test, 1); }
+static void t_a_random_call_2(ctest_t *test) { check_a_random_call(test, 2); }
+static void t_a_random_call_3(ctest_t *test) { check_a_random_call(test, 3); }
+static void t_a_random_call_4(ctest_t *test) { check_a_random_call(test, 4); }
+static void t_while_the_file_is_read_1(ctest_t *test) { check_while_reading(test, 1); }
+static void t_while_the_file_is_read_2(ctest_t *test) { check_while_reading(test, 2); }
+static void t_while_the_file_is_read_3(ctest_t *test) { check_while_reading(test, 3); }
+static void t_while_the_file_is_read_4(ctest_t *test) { check_while_reading(test, 4); }
 
 static void check_a_kill(ctest_t *test, bool is_exchanged, uint32_t answers) {
     CHECK(test, harm_lay_more() && life_restore() && life_start() && harm_client_begins());
@@ -72,8 +77,14 @@ static void t_two_kills_and_the_first_one_stays(ctest_t *test) {
 }
 
 static const ctest_case_t cases[] = {
-            {"a_kill_at_a_random_call", t_a_kill_at_a_random_call},
-            {"a_kill_while_the_file_is_read", t_a_kill_while_the_file_is_read},
+            {"a_kill_at_a_random_call_1", t_a_random_call_1},
+            {"a_kill_at_a_random_call_2", t_a_random_call_2},
+            {"a_kill_at_a_random_call_3", t_a_random_call_3},
+            {"a_kill_at_a_random_call_4", t_a_random_call_4},
+            {"a_kill_while_the_file_is_read_1", t_while_the_file_is_read_1},
+            {"a_kill_while_the_file_is_read_2", t_while_the_file_is_read_2},
+            {"a_kill_while_the_file_is_read_3", t_while_the_file_is_read_3},
+            {"a_kill_while_the_file_is_read_4", t_while_the_file_is_read_4},
             {"a_kill_before_an_answer", t_a_kill_before_an_answer},
             {"a_kill_after_a_random_answer", t_a_kill_after_a_random_answer},
             {"a_kill_right_after_the_exchange", t_a_kill_right_after_the_exchange},
