@@ -1,0 +1,7 @@
+[module."//lib/rt/evcontract:evcontract"]
+callbacks = [
+    "ev_out_ops.commit",
+    "ev_out_ops.reserve",
+    "ev_out_ops.scratch",
+    "ev_view.blob",
+]
