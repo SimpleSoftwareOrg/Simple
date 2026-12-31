@@ -93,6 +93,7 @@ stands with the reason in `.github/ci/tool-tests-not-run.txt` and is printed as 
 
 **The tables of the checks.** `tools/checks/known.py check --before` in `checks` compares `tools/checks` with the tree and `corners.tsv` with the
 base's: a new folder two levels deep needs a line with the next number in the same change, and no number changes its path or loses its line.
+Beside it, `tools/nopython/check.sh --base` holds the tree and `tools/nopython/left.tsv` to no new or grown Python files or `python`/`uv`/`pip` call sites, and fails on shrunk counts until the list is lowered with `--write`. Its test `tools/nopython/check-test.sh` runs under `.github/ci/when.sh` whenever `tools/nopython` changes.
 
 **Tests with the real git.** The image has no git, so `tools/realgit/run.sh` in `checks-git` builds the programs that such tests name,
 in the image, and runs the `tests/real_git.sh` of the repository outside of it, four side by side. `tools/realgit/README.md` says how one is written.
