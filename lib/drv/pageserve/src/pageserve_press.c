@@ -41,7 +41,7 @@ uint16_t pageserve_press_status(pageserve *driver, pageserve_slot *slot, const w
     uint16_t status;
     slot->person = asks->person(asks->context, (core_str_t){.ptr = slot->email, .len = slot->email_len});
     if (slot->person.standing != PAGESERVE_KNOWN) return PAGESERVE_FORBIDDEN;
-    if (!pageserve_rate_take(driver, slot->person.number, PAGESERVE_KIND_CHANGE)) return PAGESERVE_TOO_MANY;
+    if (!pageserve_rate_take(&driver->counters, slot->person.number, PAGESERVE_KIND_CHANGE, pageserve_now(driver))) return PAGESERVE_TOO_MANY;
     if (!webhead_equal(fields->method, core_str_from_cstr(PAGESERVE_WRITING))) return PAGESERVE_METHOD;
     status = webhead_write_check(fields, driver->config.signin.site.origin, PAGESERVE_PRESS_BODY_MAX, body_len);
     return status != 0 ? status : pageserve_press_place_status(driver, slot->person.number);

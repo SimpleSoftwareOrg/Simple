@@ -78,6 +78,7 @@ typedef struct https_reply {
 typedef struct https_transport {
     void *context;
     https_outcome (*exchange)(void *context, const https_exchange *exchange, https_reply *reply);
+    bool (*at_hand)(const void *context, const https_wire *wire);
 } https_transport;
 
 typedef size_t (*https_settle_fn)(unsigned char *bytes, size_t len);
@@ -150,6 +151,7 @@ typedef struct https {
     https_fetched fetched[HTTPS_STORE_KEYS];
     https_digest used[HTTPS_USED_KEYS];
     uint64_t starts;
+    bool indoors;
     uint16_t first;
     uint16_t count;
     uint8_t identity_count;

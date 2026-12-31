@@ -2,6 +2,9 @@
 
 #include <string.h>
 
+#include "apps/demo/app/demo_app.h"
+#include "apps/demo/file/demo_settings.h"
+#include "apps/demo/root/demo_root.h"
 #include "apps/demo/root/tests/kit.h"
 
 static const char INITIALIZE[] =
@@ -59,6 +62,20 @@ static const char *last_line(void) {
     return line == NULL ? "it does not start" : line->text;
 }
 
+const root_config *served_run_linked(void) {
+    static root_config config;
+    static evhost_config hosting;
+    hosting = demo_served_host;
+    hosting.wait_kinds = demo_served_waits;
+    hosting.wait_kind_count = DEMO_SERVED_WAITS;
+    config = demo_root_config;
+    config.host = &hosting;
+    config.settings = demo_first_settings;
+    config.setting_count = DEMO_SETTINGS;
+    config.request_times = true;
+    return &config;
+}
+
 const char *served_run_take(served_run *run, const root_config *config) {
     uint32_t added;
     uint32_t hello;
@@ -74,7 +91,7 @@ const char *served_run_take(served_run *run, const root_config *config) {
 }
 
 const char *served_run_seat(rootapp *into, const rootapp_export *exported, const evseat_room *room) {
-    const rootapp_host host = {.room = room};
+    const rootapp_host host = {.room = room, .local_allowed = true};
     rootapp_state state = rootapp_begin(into, exported, &host);
     while (state == ROOTAPP_GOING) state = rootapp_turn(into);
     return state == ROOTAPP_READY ? "ready" : into->sentence;

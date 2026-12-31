@@ -48,8 +48,8 @@ const char *form_kit_take(form_kit_run *run, const root_config *config) {
 }
 
 const char *form_kit_seat(rootapp *into, const rootapp_export *exported) {
-    const rootapp_host host = {.room = club_host_rooms.room, .page_room = club_host_rooms.page_room,
-                               .page_room_bytes = club_host_rooms.page_room_bytes};
+    const rootapp_host host = {.room = &club_host_rooms.rooms[0], .page_room = club_host_rooms.page_rooms[0].start,
+                               .page_room_bytes = club_host_rooms.page_rooms[0].bytes};
     rootapp_state state = rootapp_begin(into, exported, &host);
     while (state == ROOTAPP_GOING) state = rootapp_turn(into);
     return state == ROOTAPP_READY ? "ready" : into->sentence;

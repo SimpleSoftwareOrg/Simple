@@ -8,6 +8,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/drv/mediaserve/mediaserve.h"
 
+void mserve_wipe(void *memory, size_t bytes);
 __attribute__((warn_unused_result)) uint64_t mserve_now(const mserve *driver);
 __attribute__((warn_unused_result)) uint64_t mserve_later(uint64_t moment, uint64_t span);
 __attribute__((warn_unused_result)) uint32_t mserve_find(const mserve *driver, uint64_t conn);
@@ -50,6 +51,7 @@ __attribute__((warn_unused_result)) bool mserve_owed_due(const mserve *driver, u
 void mserve_sure(mserve *driver);
 __attribute__((warn_unused_result)) bool mserve_storing(const mserve *driver);
 void mserve_sweep_begin(mserve *driver);
+void mserve_tidy_begin(mserve *driver);
 void mserve_store_turn(mserve *driver);
 void mserve_store_restart(mserve *driver);
 
@@ -64,10 +66,14 @@ void mserve_stream_file(mserve *driver, uint32_t index, uint32_t permit);
 __attribute__((warn_unused_result)) bool mserve_stream_next(mserve *driver, uint32_t index);
 void mserve_stream_end(mserve *driver, uint32_t index, mbook_end end);
 
-void mserve_push_waiting(mserve *driver);
+void mserve_push_waiting(mserve *driver, bool accept);
 void mserve_flights_clear(mserve *driver);
 __attribute__((warn_unused_result)) bool mserve_take(void *self, const evhost_delivery *delivery);
 
 void mserve_service(mserve *driver, uint32_t index);
+
+__attribute__((warn_unused_result)) bool mserve_open_slot(mserve *driver, uint32_t handle);
+__attribute__((warn_unused_result)) bool mserve_is_fresh(const mserve_slot *slot);
+__attribute__((warn_unused_result)) bool mserve_rests(const void *self);
 
 #endif

@@ -1,0 +1,100 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "rootswap",
+    srcs = [
+        "src/rootswap_answer.c",
+        "src/rootswap_main.c",
+        "src/rootswap_prepare.c",
+        "src/rootswap_signin.c",
+        "src/rootswap_start.c",
+        "src/rootswap_switch.c",
+        "src/rootswap_turn.c",
+        "src/rootswap_world.c",
+    ],
+    headers = ["rootswap.h", "src/rootswap_internal.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/drv/loop:loop",
+        "//lib/drv/rootserve:rootserve",
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/drv/roottimes:roottimes",
+        "//lib/fmt/cred:cred",
+        "//lib/io/posix_listen:posix_listen",
+        "//lib/io/posix_own:posix_own",
+    ],
+    exported_deps = [
+        "//lib/drv/root:root",
+        "//lib/drv/socket:socket",
+        "//lib/fmt/keyset:keyset",
+        "//lib/rt/evhost:evhost",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "swap_kit",
+    srcs = ["tests/swap_kit.c"],
+    headers = ["tests/swap_kit.h"],
+    deps = ["//lib/drv/root:root_kit", "//lib/drv/rootapp:rootapp", "//lib/drv/rootserve:rootserve", "//lib/sim/simfs:simfs"],
+    exported_deps = [":rootswap"],
+)
+
+c_test(name = "rootswap_test", srcs = ["tests/rootswap_test.c"], deps = [":swap_kit", "//lib/drv/root:root_kit"])
+
+c_test(
+    name = "rootswap_exports_test",
+    srcs = ["tests/rootswap_exports_test.c"],
+    deps = [":swap_kit", "//lib/drv/exports:exports_kit", "//lib/drv/root:root_kit"],
+)
+
+c_test(
+    name = "rootswap_held_test",
+    srcs = ["tests/rootswap_held_test.c"],
+    deps = [":swap_kit", "//lib/drv/root:root_kit", "//lib/mod/clock/catalog:catalog"],
+)
+
+c_test(
+    name = "rootswap_stack_test",
+    srcs = ["tests/rootswap_stack_test.c"],
+    deps = [":swap_kit", "//lib/drv/root:root_kit", "//lib/io/posix_own:stack_kit", "//lib/mod/clock/catalog:catalog"],
+)
+
+c_test(
+    name = "rootswap_signin_test",
+    srcs = ["tests/rootswap_signin_test.c"],
+    deps = [":swap_kit", "//lib/drv/root:root_kit", "//lib/fmt/keyset:doc_kit", "//lib/fmt/sha256:sha256"],
+)
+
+c_test(
+    name = "rootswap_fault_test",
+    srcs = ["tests/rootswap_fault_test.c"],
+    deps = [
+        ":swap_kit",
+        "//lib/drv/root:root_kit",
+        "//lib/drv/rootplan:rootplan",
+        "//lib/mod/clock/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "rootswap_retry_test",
+    srcs = ["tests/rootswap_retry_test.c"],
+    deps = [
+        ":swap_kit",
+        "//lib/base/core:core",
+        "//lib/drv/root:root_kit",
+        "//lib/drv/rootplan:rootplan",
+        "//lib/fmt/keyset:doc_kit",
+        "//lib/mod/clock/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "rootswap_pause_test",
+    srcs = ["tests/rootswap_pause_test.c"],
+    deps = [
+        ":swap_kit",
+        "//lib/drv/root:root_kit",
+    ],
+)

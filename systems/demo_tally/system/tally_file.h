@@ -4,5 +4,6 @@
 #include "lib/rt/evdecl/evdecl.h"
 
 extern const ev_system tally_file_system;
+extern const ev_system tally_more_file_system;
 
 #endif

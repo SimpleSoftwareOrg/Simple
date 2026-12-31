@@ -116,15 +116,14 @@ static bool desk_app_init_pages(desk_app *app) {
 }
 
 static bool desk_app_init_loop(desk_app *app) {
-    drv drivers[DESK_APP_LOOP_DRIVERS] = {
-        [DESK_APP_DRIVER_CLOCK] = drvclock_driver(&app->clock_drv),
-        [DESK_APP_DRIVER_BLOBS] = blobs_driver(&app->blobs_drv),
-        [DESK_APP_DRIVER_HTTPS] = https_driver(&app->https_drv),
-        [DESK_APP_DRIVER_FRAMECHECK] = framecheck_driver(&app->framecheck_drv),
-        [DESK_APP_DRIVER_PAGES] = pageread_driver(&app->memory->pages.reader),
-    };
+    drv *drivers = app->memory->loop_drivers;
     drv_binding bindings[DESK_APP_LOOP_BINDINGS_MOST];
     uint16_t count = desk_app_fill_bindings(app, bindings);
+    drivers[DESK_APP_DRIVER_CLOCK] = drvclock_driver(&app->clock_drv);
+    drivers[DESK_APP_DRIVER_BLOBS] = blobs_driver(&app->blobs_drv);
+    drivers[DESK_APP_DRIVER_HTTPS] = https_driver(&app->https_drv);
+    drivers[DESK_APP_DRIVER_FRAMECHECK] = framecheck_driver(&app->framecheck_drv);
+    drivers[DESK_APP_DRIVER_PAGES] = pageread_driver(&app->memory->pages.reader);
     drvloop_config cfg = {
         .host = &app->host, .mono = app->config.mono,
         .drivers = drivers, .bindings = bindings,

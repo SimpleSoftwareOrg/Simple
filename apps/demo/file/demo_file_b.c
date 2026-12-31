@@ -1,5 +1,6 @@
 #include "apps/demo/app/demo_app.h"
 #include "apps/demo/app/demo_served_sizes.h"
+#include "apps/demo/file/demo_settings.h"
 #include "lib/drv/rootapp/rootapp_export.h"
 #include "systems/demo_front/mcp/catalog/mcp_catalog.h"
 #include "systems/demo_front/system/front_file.h"
@@ -23,6 +24,8 @@ static const evhost_config file_host = {
     .window_bytes = SERVED_WINDOW_BYTES,
     .block_bytes = SERVED_BLOCK_BYTES,
     .group_steps = SERVED_GROUP_STEPS,
+    .wait_kinds = demo_served_waits,
+    .wait_kind_count = DEMO_SERVED_WAITS,
 };
 
 static const root_config file_config = {
@@ -36,6 +39,10 @@ static const root_config file_config = {
     .keys_selector = "signin.keys",
     .endpoints_selector = "endpoints.table",
     .pace_selector = "signin.pace",
+    .settings = demo_next_settings,
+    .setting_count = DEMO_SETTINGS,
+    .request_times = true,
+    .local_access = true,
 };
 
 const rootapp_export simple_application = {.contract = ROOTAPP_CONTRACT,

@@ -5,14 +5,6 @@
 #include "lib/drv/loop/drvloop.h"
 #include "lib/drv/loop/src/drvloop_internal.h"
 
-static bool any_busy(const drvloop *loop) {
-    for (uint8_t index = 0; index < loop->config.driver_count; index++) {
-        const drv *driver = &loop->drivers[index];
-        if (driver->busy(driver->self)) return true;
-    }
-    return false;
-}
-
 static uint32_t time_away(const drvloop *loop, uint8_t index, int64_t now) {
     uint64_t left = loop->turn_ended_ms[index];
     if (left == 0 || now <= 0 || (uint64_t)now <= left) return 0;
@@ -112,8 +104,10 @@ static void turn_one(drvloop *loop, uint8_t index, uint32_t wait_ms) {
     drv_turn turn = {.wait_ms = wait_ms, .away_ms = time_away(loop, index, began)};
     int64_t ended;
     turn.starts = evhost_starts(loop->config.host);
-    turn.accept = !any_busy(loop);
+    turn.accept = !loop->shut && !drvloop_is_busy(loop);
     turn.low_space = loop->low_space;
+    turn.indoors = loop->indoors;
+    turn.shut = loop->shut;
     turn.outside_ms = outside_since(loop, index);
     turn.watch_count = loop->watch_count[index];
     turn.watches = turn.watch_count == 0 ? NULL : &loop->watches[loop->watch_offset[index]];

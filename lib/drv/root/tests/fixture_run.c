@@ -146,6 +146,7 @@ static void default_world(void) {
 }
 
 static void reset_counters(void) {
+    fx_keep_keys(false);
     fx_requests = 0;
     fx_exchanges = 0;
     fx_exchanges_at_listen = 0;

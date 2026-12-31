@@ -32,4 +32,9 @@ void hookserve_read_head(hookserve *driver, uint32_t index);
 void hookserve_begin_body(hookserve *driver, uint32_t index);
 void hookserve_read_body(hookserve *driver, uint32_t index);
 
+__attribute__((warn_unused_result)) bool hookserve_open_slot(hookserve *driver, uint32_t handle);
+__attribute__((warn_unused_result)) bool hookserve_is_fresh(const hookserve_slot_t *slot);
+__attribute__((warn_unused_result)) bool hookserve_rests(const void *self);
+__attribute__((warn_unused_result)) bool hookserve_calm(const void *self);
+
 #endif

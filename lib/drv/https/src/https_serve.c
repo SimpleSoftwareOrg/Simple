@@ -64,6 +64,19 @@ static bool read_slot_request(const https_slot *slot, https_request *request) {
     return https_request_read(slot->bytes, slot->len, request);
 }
 
+__attribute__((noinline)) static bool transport_has(const https_transport *transport, const https_request *request) {
+    const https_wire wire = {.method = request->method, .host = request->host, .path = request->path, .content_type = request->type,
+                             .authorization = request->auth, .body = request->body};
+    return transport->at_hand(transport->context, &wire);
+}
+
+bool https_at_hand(const https *driver, const https_slot *slot) {
+    const https_transport *transport = &driver->config.transport;
+    https_request request;
+    if (transport->at_hand == NULL || slot->len == 0 || slot_mode(slot) != HTTPS_REQUEST_PLAIN) return false;
+    return https_request_read(slot->bytes, slot->len, &request) && transport_has(transport, &request);
+}
+
 static void refuse_header(https_call *call, https_header_rc code) {
     https *driver = call->driver;
     https_wipe(driver->work, sizeof driver->work);

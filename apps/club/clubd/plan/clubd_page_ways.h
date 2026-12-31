@@ -5,7 +5,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
-#include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/view/may/may.h"
 #include "lib/view/pageaddress/pageaddress.h"
 #include "lib/view/pageblocks/pageblocks.h"

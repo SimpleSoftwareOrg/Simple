@@ -73,6 +73,10 @@ let go (or that got an unexpected fate); a listing is no file. Files with fate 0
 them at the start. Without the function nothing is removed, and uploads cannot be switched on. A monotonic clock standing
 still or at its maximum only delays retries and hourly passes; a clock set back restarts future timers from now.
 
+When the application is exchanged while the program runs, an answer in work and an open upload are finished first. Permits are left
+behind on purpose: the next application asks again who may read. So is the list of files that could not be removed yet, as at a start
+of the program, and it does not hold the exchange.
+
 ## Conditions for switching it on
 
 The port options are the only switch: uploads go on and off with the listener. Tick a condition here when it holds.

@@ -75,6 +75,7 @@ static evhost_rc commit_group(evhost_group *group) {
     evhost *host = group->host;
     uint32_t digest = 0;
     rawfile_rc result;
+    if (host->sealed) return evhost_refuse_late(host);
     if (host->config.check_states) {
         bool walked = evhost_trail(host->area, 0, group->area.used, &digest);
         if (!walked || digest != group->trail) return EVHOST_DAMAGED;

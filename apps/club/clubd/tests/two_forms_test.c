@@ -120,10 +120,10 @@ static void t_the_pages_of_blocks_differ_in_their_room_alone(ctest_t *test) {
 }
 
 static void t_the_room_of_the_host_is_no_smaller_than_the_linked_one(ctest_t *test) {
-    CHECK(test, club_room.plan.kind_cap >= club_host.tables.kind_cap && club_room.plan.ref_cap >= club_host.tables.ref_cap);
-    CHECK(test, club_room.plan.instance_cap >= club_host.tables.instance_cap && club_room.head_cap >= club_host.head_cap);
-    CHECK(test, club_room.memory.size >= club_host.memory.size && club_room.scratch_bytes >= club_host.scratch_bytes);
-    CHECK(test, club_host_rooms.page_room_bytes >= sizeof(clubd_page_room));
+    CHECK(test, club_rooms[1].plan.kind_cap >= club_host.tables.kind_cap && club_rooms[1].plan.ref_cap >= club_host.tables.ref_cap);
+    CHECK(test, club_rooms[1].plan.instance_cap >= club_host.tables.instance_cap && club_rooms[1].head_cap >= club_host.head_cap);
+    CHECK(test, club_rooms[1].memory.size >= club_host.memory.size && club_rooms[1].scratch_bytes >= club_host.scratch_bytes);
+    CHECK(test, club_host_rooms.page_rooms[1].bytes >= sizeof(clubd_page_room));
 }
 
 static void t_the_host_takes_nothing_that_is_meant_for_tests(ctest_t *test) {

@@ -15,5 +15,6 @@ typedef struct rootorder {
 } rootorder;
 
 __attribute__((warn_unused_result)) bool rootorder_read(core_str_t text, rootorder *order);
+__attribute__((warn_unused_result)) bool rootorder_name(rootorder *order, const char *hex);
 
 #endif

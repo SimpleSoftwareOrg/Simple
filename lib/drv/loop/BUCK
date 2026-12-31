@@ -4,6 +4,7 @@ c_library(
     name = "loop",
     srcs = [
         "src/drvloop.c",
+        "src/drvloop_rest.c",
         "src/drvloop_run.c",
         "src/drvport.c",
     ],
@@ -60,6 +61,8 @@ c_test(name = "drvloop_deliver_test", srcs = ["tests/drvloop_deliver_test.c"], d
 c_test(name = "drvloop_again_test", srcs = ["tests/drvloop_again_test.c"], deps = _DEPS)
 
 c_test(name = "drvloop_first_test", srcs = ["tests/drvloop_first_test.c"], deps = _DEPS)
+
+c_test(name = "drvloop_rest_test", srcs = ["tests/drvloop_rest_test.c"], deps = _DEPS)
 
 c_test(name = "drvloop_turn_test", srcs = ["tests/drvloop_turn_test.c"], deps = _DEPS)
 

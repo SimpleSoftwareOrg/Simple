@@ -216,6 +216,7 @@ typedef struct keyserve {
     uint64_t starts;
     keyserve_opening opening;
     bool low_space;
+    bool shut;
     size_t address_len;
     char address[KEYSERVE_ADDRESS_BYTES];
     char run[KEYSERVE_RUN_SIGNS];
@@ -236,5 +237,7 @@ _Static_assert(KEYSERVE_RUN_SIGNS == 2 * KEYSERVE_RUN_BYTES, "a run is written i
 __attribute__((warn_unused_result)) bool keyserve_init(keyserve *driver, const keyserve_config *config);
 __attribute__((warn_unused_result)) bool keyserve_listen(keyserve *driver, uint16_t *port);
 __attribute__((warn_unused_result)) drv keyserve_driver(keyserve *driver);
+__attribute__((warn_unused_result)) drv_open keyserve_still_open(const keyserve *driver);
+void keyserve_take_over(keyserve *driver, drv_open left);
 
 #endif

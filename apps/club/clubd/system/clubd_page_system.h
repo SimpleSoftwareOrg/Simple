@@ -6,7 +6,7 @@
 #include "apps/club/clubd/figures/clubd_figures.h"
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/face/face_collect_day.h"
-#include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/drv/rootsetup/rootclubpage.h"
 
 typedef struct clubd_page_system {
     clubd_figures figures;

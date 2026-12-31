@@ -8,7 +8,7 @@ static const char LOOK[] = "/look?at=/&wide=412&line=38";
 
 static uint32_t pageserve_rate_filled(uint32_t number, pageserve_kind kind) {
     uint32_t count = 0;
-    while (count < 1000 && pageserve_rate_take(&pageserve_kit_driver, number, kind)) count++;
+    while (count < 1000 && pageserve_rate_take(&pageserve_kit_driver.counters, number, kind, pageserve_now(&pageserve_kit_driver))) count++;
     return count;
 }
 

@@ -19,8 +19,15 @@ uint64_t pageserve_later(uint64_t moment, uint64_t span) {
     return moment > UINT64_MAX - span ? UINT64_MAX : moment + span;
 }
 
+void pageserve_give_up(pageserve *driver, uint32_t index) {
+    pageserve_press_free(driver, index);
+    plis_drop_conn(driver->config.listener, index);
+    pageserve_wipe(&driver->slots[index], sizeof driver->slots[index]);
+    driver->ended_ms = pageserve_now(driver);
+}
+
 void pageserve_close(pageserve *driver, uint32_t index) {
-    pageserve_slot *slot = &driver->slots[index];
+    const pageserve_slot *slot = &driver->slots[index];
     if (slot->phase == PAGESERVE_WORKING) {
         if (slot->press) {
             pageserve_press_drop(driver, index);
@@ -29,13 +36,10 @@ void pageserve_close(pageserve *driver, uint32_t index) {
             driver->config.asks.drop(driver->config.asks.context);
         }
     }
-    pageserve_press_free(driver, index);
-    plis_drop_conn(driver->config.listener, index);
-    pageserve_wipe(slot, sizeof *slot);
-    driver->ended_ms = pageserve_now(driver);
+    pageserve_give_up(driver, index);
 }
 
-static bool pageserve_open_slot(pageserve *driver, uint32_t handle) {
+bool pageserve_open_slot(pageserve *driver, uint32_t handle) {
     pageserve_slot *slot;
     if (handle >= PAGESERVE_CONNECTIONS || driver->slots[handle].phase != PAGESERVE_FREE) {
         plis_drop_conn(driver->config.listener, handle);
@@ -113,7 +117,7 @@ void pageserve_service(pageserve *driver, uint32_t index) {
         pageserve_time_over(driver, index);
         return;
     }
-    if (slot->phase == PAGESERVE_HEAD) pageserve_read_head(driver, index);
+    if (slot->phase == PAGESERVE_HEAD && !(driver->shut && pageserve_is_fresh(slot))) pageserve_read_head(driver, index);
     if (slot->phase == PAGESERVE_PRESS_BODY) pageserve_read_body(driver, index);
     if (slot->phase == PAGESERVE_SENDING) pageserve_send(driver, index);
     if (slot->phase == PAGESERVE_DRAINING || pageserve_looking(slot)) pageserve_watch(driver, index);
