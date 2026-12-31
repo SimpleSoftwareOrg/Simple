@@ -66,7 +66,7 @@ set -euo pipefail
 printf '%s\n' "\$*" >>"$fx/logs/systemctl"
 cmd="\$1"
 case "\$cmd" in
-  reset-failed) exit 0 ;;
+  reset-failed) echo "Failed to reset failed state of unit \$2.service: Unit \$2.service not loaded." >&2; exit 1 ;;
   stop)
     unit="\$2"
     printf 'stopped %s\n' "\$unit" >>"$fx/logs/stopped"

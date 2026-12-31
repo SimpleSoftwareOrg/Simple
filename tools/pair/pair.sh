@@ -20,9 +20,9 @@ AWK_BIN="${PAIR_AWK:-awk}" SETPRIV_BIN="${PAIR_SETPRIV:-setpriv}" CHOWN_ENABLED=
 FAULTS=0 WORK="" PAGE_TMP="" TOKEN="" CLEANED=0 STARTED=()
 
 fault() { FAULTS=$((FAULTS + 1)); printf 'DIFFERENT: %s\n' "$1"; }
-port_of() { [[ "$1" == "clubd" ]] && printf '%s' "$PORT_CLUBD" || printf '%s' "$PORT_HOST"; }
-pair_now() { [[ -n "${PAIR_NOW:-}" ]] && printf '%s' "$PAIR_NOW" || date +%s; }
-pair_sleep() { [[ -n "${PAIR_SLEEP_CMD:-}" ]] && "$PAIR_SLEEP_CMD" "$1" || sleep "$1"; }
+port_of() { if [[ "$1" == "clubd" ]]; then printf '%s' "$PORT_CLUBD"; else printf '%s' "$PORT_HOST"; fi; }
+pair_now() { if [[ -n "${PAIR_NOW:-}" ]]; then printf '%s' "$PAIR_NOW"; else date +%s; fi; }
+pair_sleep() { "${PAIR_SLEEP_CMD:-sleep}" "$1"; }
 write_atomic() { local tmp="${1}.tmp.$$"; cat >"$tmp" && chmod "$2" "$tmp" && mv -f -- "$tmp" "$1"; }
 
 make_token() {
@@ -69,7 +69,7 @@ on_signal() { local code="$1" rc=0; pair_cleanup || rc=$?; trap - EXIT; exit "$(
 
 lay_out() {
   local digest name folder
-  rm -rf -- "$PLACE"; mkdir -p -m 0755 -- "$PLACE/app"
+  rm -rf -- "$PLACE"; mkdir -m 0755 -- "$PLACE" "$PLACE/app"
   cp -- "$1" "$PLACE/clubd"; cp -- "$2" "$PLACE/club_host"; cp -- "$5" "$PLACE/file_test"
   chmod 0755 -- "$PLACE/clubd" "$PLACE/club_host" "$PLACE/file_test"
   digest="$(sha256sum <"$3" | cut -d' ' -f1)"
@@ -130,7 +130,7 @@ start() {
   local name="$1" unit="club-pair-$1" setting sargs=() more=() port rc=0
   port="$(port_of "$name")"; for setting in "${SETTINGS[@]}"; do sargs+=(-p "$setting"); done
   [[ "$name" == "club_host" ]] && more=(--app-dir "$PLACE/app")
-  "$SYSTEMCTL_BIN" reset-failed "$unit"
+  "$SYSTEMCTL_BIN" reset-failed "$unit" 2>"$WORK/reset.err" || : # it is an error that nothing had failed before
   "$SYSTEMD_RUN_BIN" -q "--unit=$unit" "${sargs[@]}" -p "StateDirectory=$unit" -p "LoadCredential=made-up:${PLACE}/credentials" \
     "$PLACE/$name" serve "${more[@]}" --dir "$STATE_ROOT/$unit" --port "$port" --credentials "/run/credentials/${unit}.service/made-up" || rc=$?
   STARTED+=("$name"); (( rc == 0 )) || fault "$name failed to start (exit $rc)"
@@ -314,7 +314,8 @@ stop_service() {
     "$JOURNALCTL_BIN" "_PID=$pid" --no-pager -o cat >"$WORK/journal.out"
     LC_ALL=C grep -qF -- "$SECRET" "$WORK/journal.out" && fault "${name} writes a secret into its log"
   fi
-  "$SYSTEMCTL_BIN" stop "$unit"; result="$("$SYSTEMCTL_BIN" show -p Result --value "$unit")"
+  "$SYSTEMCTL_BIN" stop "$unit" || fault "${name} cannot be stopped"
+  result="$("$SYSTEMCTL_BIN" show -p Result --value "$unit")"
   [[ "$result" == "success" ]] || fault "${name} ends with ${result}"
 }
 
