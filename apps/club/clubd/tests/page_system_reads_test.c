@@ -94,7 +94,7 @@ static void t_an_open_alarm_marks_the_menu_of_the_owners(ctest_t *test) {
         {"/nights", "page02", "Earlier nights", "badge__"},
         {"/nights", "page02", "Earlier nights", "/system"},
     };
-    CHECK(test, page_ask_start("PAGE_BLOCKS=on\nPAGE_PRESS=screens\n"));
+    CHECK(test, page_ask_start("PAGE_BLOCKS=on\nPAGE_PRESS=screens\nPAGE_OFF=system-on\n"));
     CHECK_EQ_STR(test, reads_page_kept() ? "kept" : keys_kit_reply, "kept");
     page_screens_all(test, well, sizeof well / sizeof well[0]);
     CHECK(test, reads_alarms() != NULL);
