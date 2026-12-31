@@ -7,10 +7,9 @@
 #include "lib/drv/root/root.h"
 
 enum {
-    DEMO_PROBE_LEAVE_WORDS = 1,
+    DEMO_PROBE_PIECES = 2,
     DEMO_PROBE_SCAN_MARGIN = 16,
     DEMO_PROBE_WORDS = 2048,
-    DEMO_PROBE_LEAVE_FRAMES = 600,
     DEMO_PROBE_PAGE_ROOM_BYTES = 65536
 };
 
@@ -25,20 +24,17 @@ typedef struct demo_probe_page_room {
     bool taken;
     bool recorded[DEMO_PROBE_PHASES];
     uint32_t visits[DEMO_PROBE_PHASES];
-    uintptr_t sink;
     uintptr_t words[DEMO_PROBE_PHASES][DEMO_PROBE_WORDS];
 } demo_probe_page_room;
 
 typedef struct demo_probe_watch_room {
     uint32_t visits;
-    uintptr_t sink;
-    uintptr_t words[2][DEMO_PROBE_WORDS];
+    uintptr_t words[DEMO_PROBE_PIECES][DEMO_PROBE_WORDS];
 } demo_probe_watch_room;
 
 extern const root_club_page demo_probe_page;
 extern const root_watch_plan demo_probe_watch;
 
-__attribute__((warn_unused_result)) uintptr_t demo_probe_leave(uint32_t depth, uintptr_t seed);
 __attribute__((warn_unused_result)) bool demo_probe_check(void *context, char *problem, uint32_t capacity);
 
 #endif

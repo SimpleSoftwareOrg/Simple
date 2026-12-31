@@ -18,24 +18,6 @@ static void copy_bytes(void *into, const void *from, size_t size) {
     for (size_t index = 0; index < size; index++) target[index] = source[index];
 }
 
-__attribute__((noinline)) uintptr_t demo_probe_leave(uint32_t depth, uintptr_t seed) {
-    volatile uintptr_t frame[DEMO_PROBE_LEAVE_WORDS];
-    frame[0] = seed ^ depth;
-    frame[DEMO_PROBE_LEAVE_WORDS - 1u] = seed + depth;
-    if (depth == 0) return frame[0];
-    return demo_probe_leave(depth - 1u, frame[0]) + frame[DEMO_PROBE_LEAVE_WORDS - 1u];
-}
-
-__attribute__((noinline)) static uintptr_t leave_offset(uint32_t depth, uintptr_t seed) {
-    volatile uintptr_t pad[2] = {seed, depth};
-    return demo_probe_leave(depth, pad[0]) + pad[1];
-}
-
-__attribute__((noinline)) static uintptr_t leave_dense(uint32_t depth, uintptr_t seed) {
-    uintptr_t first = demo_probe_leave(depth, seed);
-    return first + leave_offset(depth, first);
-}
-
 __attribute__((noinline)) static uintptr_t stack_top(void) {
     uintptr_t marker = 0;
     const uintptr_t *place = &marker;
@@ -51,11 +33,21 @@ __attribute__((noinline)) static void scan_fresh(uintptr_t *into) {
     for (uint32_t index = 0; index < DEMO_PROBE_WORDS; index++) into[index] = words[index];
 }
 
+__attribute__((noinline)) static void leave_marks(void) {
+    const unsigned char *mark = SHELL;
+    uintptr_t low = stack_top() - DEMO_PROBE_SCAN_MARGIN - DEMO_PROBE_WORDS * sizeof low;
+    uintptr_t address = 0;
+    volatile uintptr_t *words = NULL;
+    copy_bytes(&address, &mark, sizeof address);
+    copy_bytes(&words, &low, sizeof words);
+    for (uint32_t index = 0; index < DEMO_PROBE_WORDS; index++) words[index] = address;
+}
+
 static void record_phase(demo_probe_page_room *room, demo_probe_phase phase) {
     scan_fresh(room->words[phase]);
     room->recorded[phase] = true;
     room->visits[phase]++;
-    room->sink += leave_dense(DEMO_PROBE_LEAVE_FRAMES, room->visits[phase] + (uintptr_t)phase);
+    leave_marks();
 }
 
 static pageserve_person nobody(void *context, core_str_t email) {
@@ -118,9 +110,9 @@ static void watch_piece(void *room, const evhost *host, int64_t now_us) {
     demo_probe_watch_room *watch_room = room;
     (void)host;
     (void)now_us;
-    if (watch_room->visits < 2u) scan_fresh(watch_room->words[watch_room->visits]);
+    if (watch_room->visits < DEMO_PROBE_PIECES) scan_fresh(watch_room->words[watch_room->visits]);
     watch_room->visits++;
-    watch_room->sink += leave_dense(DEMO_PROBE_LEAVE_FRAMES, watch_room->visits);
+    leave_marks();
 }
 
 static bool watch_next(root_watch_look *look) {
@@ -130,7 +122,7 @@ static bool watch_next(root_watch_look *look) {
 
 bool demo_probe_check(void *context, char *problem, uint32_t capacity) {
     const bool valid = demo_served_check(context, problem, capacity);
-    if (leave_dense(DEMO_PROBE_LEAVE_FRAMES, valid ? 1u : 2u) == 0) return false;
+    leave_marks();
     return valid;
 }
 

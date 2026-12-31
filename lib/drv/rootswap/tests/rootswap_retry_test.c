@@ -74,8 +74,7 @@ static drvloop *draining_loop;
 static bool busy_pending;
 static bool pushed_in_drain;
 static bool arm_stale_result;
-static bool hurry_at_end;
-static bool hurry_in_pause;
+static bool hurries_at_rest;
 static uint32_t held_count;
 
 static https_outcome silent_exchange(void *context, const root_asked *asked) {
@@ -236,7 +235,7 @@ static bool watch_wants_back(void *context, const rootswap_sight *sight) {
 }
 
 static void watch_ended(void *context, const rootswap_ended *how) {
-    if (how->end == ROOTSWAP_AT_START) hurry_at_end = rootswap_one.running.memory->loop.hurry;
+    if (how->end == ROOTSWAP_AT_START && rootswap_one.running.memory->loop.hurry) hurries_at_rest = true;
     if (!how->unblamed && (how->end == ROOTSWAP_REFUSED || how->end == ROOTSWAP_AT_START)) {
         const rootplan_ended ended = {.end = how->end == ROOTSWAP_AT_START ? ROOTPLAN_AT_START : ROOTPLAN_REFUSED,
                                       .digest = order_digest, .sentence = how->sentence};
@@ -261,8 +260,7 @@ static void reset_state(retry_place place, bool once) {
     busy_pending = false;
     pushed_in_drain = false;
     arm_stale_result = false;
-    hurry_at_end = false;
-    hurry_in_pause = false;
+    hurries_at_rest = false;
     held_count = 0;
 }
 
@@ -325,7 +323,7 @@ static bool setup_place(const place_row *row, bool once) {
 
 static void note_pause(void) {
     const bool pauses = rootswap_now(&rootswap_one) < rootswap_retry_of(&rootswap_one)->next_ms;
-    if (pauses && rootswap_one.step != ROOTSWAP_ANSWERING && rootswap_one.running.memory->loop.hurry) hurry_in_pause = true;
+    if (pauses && rootswap_one.step != ROOTSWAP_ANSWERING && rootswap_one.running.memory->loop.hurry) hurries_at_rest = true;
 }
 
 static bool advance_until_done(uint32_t seconds, bool stop_on_waits, uint32_t ends_before) {
@@ -379,7 +377,7 @@ static uint64_t lines_of(const place_row *row) {
 static void check_always_row(ctest_t *test, const place_row *row) {
     CHECK(test, setup_place(row, false) && advance_until_done(FAR_MS / STEP_MS, true, 0));
     CHECK(test, fault_fired && plan.answer.state == ROOTANSWER_WAITS && plan.answer.sentence[0] != '\0');
-    CHECK(test, !fx_data_has("application.try") && !hurry_at_end && !hurry_in_pause && held_count <= HELD_MOST);
+    CHECK(test, !fx_data_has("application.try") && !hurries_at_rest && held_count <= HELD_MOST);
     CHECK_EQ_U64(test, lines_of(row), row->always_lines);
     CHECK(test, next_order_switches());
 }
