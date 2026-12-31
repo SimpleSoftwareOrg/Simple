@@ -61,6 +61,8 @@ cp "$work/corp/a" "$work/corp/a2" && echo "x" >> "$work/corp/a2"
 make_given "$work/fx/given-a2" 15000 200000 3300 "$work/corp/a2" "$work/corp/b"
 ne "changed input changes key" "$base_key" "$(key_with "$here/fuzz-passed.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given-a2" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 1 15000 "$work/fx/seccomp")"
 ne "dropped input changes key" "$base_key" "$(key_with "$here/fuzz-passed.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given-one" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 1 15000 "$work/fx/seccomp")"
+make_given "$work/fx/given-runs" 20000 200000 3300 "$work/corp/a" "$work/corp/b"
+ne "other runs of the target alone change the key" "$base_key" "$(key_with "$here/fuzz-passed.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given-runs" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 1 15000 "$work/fx/seccomp")"
 ne "other tries changes key" "$base_key" "$(key_with "$here/fuzz-passed.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 1 5000 "$work/fx/seccomp")"
 ne "other kind changes key" "$base_key" "$(key_with "$here/fuzz-passed.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given" "$work/fx/unnamed" "$work/fx/sym" "$img" long 1 2000 "$work/fx/seccomp")"
 ne "other seed changes key" "$base_key" "$(key_with "$here/fuzz-passed.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 2 15000 "$work/fx/seccomp")"
@@ -380,6 +382,7 @@ is "red beside passed-before exits 1" 1 "$code"
 is "passed_t marked passed before" 1 "$(grep -c '^simple//made/up:pass_t	1	passed before (run 555)	ordinary	15000$' "$fe/out.verdicts" || true)"
 is "passed_t not in phase-2 build" 0 "$(grep -cx 'simple//made/up:pass_t' "$fe/build.calls" || true)"
 is "changed target still ran" 1 "$(grep -cx 'simple//made/up:chg_t' "$fe/build.calls" || true)"
+is "a failed run does not enter out.passed" 0 "$(grep -c 'simple//made/up:fail_t' "$fe/out.passed" || true)"
 is "a pass with fewer tries enters out.passed" 1 "$(grep -c '^new	[0-9a-f]\{64\}	simple//made/up:cut_t	600$' "$fe/out.passed" || true)"
 is "used entry recorded in out.passed" 1 "$(grep -c "^used	$pass_key	simple//made/up:pass_t	555$" "$fe/out.passed" || true)"
 is "log counts passed before apart" 1 "$(grep -c '1 passed before, 1 failed' "$fe/log" || true)"
@@ -396,6 +399,21 @@ is "the same share is left out" "0 1 0" "$(shares 1@5000)"
 is "another seed of the share runs" "0 1 1" "$(shares 1,2@5000)"
 is "the same seed with other tries runs" "0 0 1" "$(shares 1@7500)"
 is "the same seed with all tries runs" "0 0 1" "$(shares 1)"
+
+# what the run says it made decides: short of its budget, or a budget under the tries asked, is no pass; a run that adds nothing is made again with all
+cp "$fe/cut_t/run.sh" "$fe/cut_t/run.whole"
+made_up() { # made_up OLD NEW: cut_t with 5000 tries and OLD replaced by NEW in its script: exit code, passes, lines for the list, times it ran
+  local made_code=0
+  python3 -I -c 'import sys; a, b = sys.argv[3:5]; s = open(sys.argv[1]).read(); assert s.count(a) == 1, a; open(sys.argv[2], "w").write(s.replace(a, b))' "$fe/cut_t/run.whole" "$fe/cut_t/run.sh" "$1" "$2"
+  : > "$fe/cut_t/ran"
+  (cd "$fe" && FUZZ_RUNS=15000 FUZZ_PASSED="$fe/passed.tsv" GITHUB_RUN_ID=602 "$here/fuzz.sh" "$fe/made" simple//made/up:cut_t=1@5000) > "$fe/made.log" 2>&1 || made_code=$?
+  cp "$fe/cut_t/run.whole" "$fe/cut_t/run.sh"
+  echo "$made_code $(grep -c '	pass	' "$fe/made.verdicts") $(grep -c '^new	' "$fe/made.passed") $(grep -c ran "$fe/cut_t/ran")"
+}
+is "a whole run enters the list" "0 1 1 1" "$(made_up '"runs_done\":$8' '"runs_done\":$8')"
+is "fewer runs done than the budget: not in the list" "1 0 0 1" "$(made_up '"runs_done\":$8' '"runs_done\":4999')"
+is "a budget under the tries asked: not in the list" "1 0 0 1" "$(made_up '{\"budget\":$8,\"runs_done\":$8}' '{\"budget\":4999,\"runs_done\":4999}')"
+is "nothing added with fewer tries: once more with all, then in the list" "0 1 1 2" "$(made_up 'echo "pass" > "$4"' 'echo "pass" > "$4"; [ "$8" = 15000 ] || echo "fail rc=0" > "$4"')"
 
 # FUZZ_IMAGE_ID="" means not pinned image: do not read image.id from disk; target runs
 : > "$fe/build.calls"
