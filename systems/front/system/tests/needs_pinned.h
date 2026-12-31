@@ -131,7 +131,7 @@ static const needs_pinned_row needs_pinned[] = {
     {"sales.set_entries", "changes: night 2 or till 2"},
     {"sales.set_scheme", "changes: night 2"},
     {"sales.schemes", "looks: basic"},
-    {"sales.set_free", "changes: night 2"},
+    {"sales.set_free", "changes: owner"},
     {"knowhow.status", "looks: own"},
     {"knowhow.create", "changes: own"},
     {"knowhow.update", "changes: own"},

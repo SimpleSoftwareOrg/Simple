@@ -27,8 +27,7 @@ static const may_need front_needs_sales[] = {
     {.action = "sales.set_scheme", .kind = MAY_AREA, .rule = MAY_ALL, .writes = 1,
      .term = {{.area = PEOPLE_AREA_NIGHT, .level = MAY_CHANGE}}},
     {.action = "sales.schemes", .kind = MAY_BASIC},
-    {.action = "sales.set_free", .kind = MAY_AREA, .rule = MAY_ALL, .writes = 1,
-     .term = {{.area = PEOPLE_AREA_NIGHT, .level = MAY_CHANGE}}},
+    {.action = "sales.set_free", .kind = MAY_OWNER, .writes = 1},
 };
 
 static const front_why front_whys_sales[] = {
