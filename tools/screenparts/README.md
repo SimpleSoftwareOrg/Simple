@@ -8,7 +8,7 @@ have, a part that stands in more than one catalog, a needed setting left out, or
 
 Run it again when the pin of JUI changes. The present table is from
 
-- JUI `b27de5bc0394`, `catalogs/table/catalog.json`
+- JUI `5efbd271afe0`, `catalogs/table/catalog.json`
 - A2UI `1dec625a065ee1054d797fc96984462e84e77a51` (JUI's `conformance/a2ui.version`), `catalogs/basic/v1/catalog.json`
 
 A text that the schema describes as ISO 8601 is a day. A choice that the schema also takes from a function or from the data (`anyOf`) says so in the table.

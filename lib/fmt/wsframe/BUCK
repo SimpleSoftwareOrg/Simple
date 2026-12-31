@@ -1,0 +1,49 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "wsframe",
+    srcs = [
+        "src/wsframe_handshake.c",
+        "src/wsframe_read.c",
+        "src/wsframe_rules.c",
+        "src/wsframe_sha1.c",
+        "src/wsframe_write.c",
+    ],
+    headers = [
+        "wsframe.h",
+        "src/wsframe_rules.h",
+        "src/wsframe_sha1.h",
+    ],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "wsframe_kit",
+    srcs = ["tests/wsframe_kit.c"],
+    headers = ["tests/wsframe_kit.h"],
+    deps = [],
+    exported_deps = [":wsframe"],
+)
+
+_TEST_DEPS = [
+    ":wsframe",
+    ":wsframe_kit",
+]
+
+c_test(name = "wsframe_handshake_test", srcs = ["tests/wsframe_handshake_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "wsframe_read_test", srcs = ["tests/wsframe_read_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "wsframe_reject_test", srcs = ["tests/wsframe_reject_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "wsframe_utf8_test", srcs = ["tests/wsframe_utf8_test.c"], deps = _TEST_DEPS)
+
+c_test(name = "wsframe_write_test", srcs = ["tests/wsframe_write_test.c"], deps = _TEST_DEPS)
+
+c_fuzz(name = "wsframe_fuzz", srcs = ["tests/wsframe_fuzz.c"], deps = _TEST_DEPS)
