@@ -10,14 +10,22 @@
 #include "lib/view/rows/rows.h"
 #include "systems/trade/mix/mix_attend/mix_attend.h"
 
-enum { MIX_ATTEND_SHAPE_LINE = 1, MIX_ATTEND_KEY_DAY = 1, MIX_ATTEND_KEY_COUNT = 2, MIX_ATTEND_KEY_CENTS = 3, MIX_ATTEND_KEY_NAME = 4 };
+enum {
+    MIX_ATTEND_SHAPE_LINE = 1,
+    MIX_ATTEND_KEY_DAY = 1,
+    MIX_ATTEND_KEY_COUNT = 2,
+    MIX_ATTEND_KEY_CENTS = 3,
+    MIX_ATTEND_KEY_NAME = 4,
+    MIX_ATTEND_MILLI_PER_UNIT = 1000
+};
 
 typedef struct mix_attend_query {
     int32_t first;
     int32_t last;
     uint64_t hour;
     uint8_t hour_given;
-    uint8_t reserved[7];
+    uint8_t set_free;
+    uint8_t reserved[6];
 } mix_attend_query;
 
 typedef struct mix_attend_run {
@@ -25,8 +33,10 @@ typedef struct mix_attend_run {
     const mix_sales_book *book;
     const mix_attend_book *entries;
     const mix_scheme_book *schemes;
+    const mix_free_book *free_book;
     mix_attend_scratch *scratch;
     args_reader *reader;
+    int64_t now_us;
     mix_attend_query query;
     mix_entries_set wanted;
 } mix_attend_run;
@@ -34,6 +44,7 @@ typedef struct mix_attend_run {
 __attribute__((warn_unused_result)) bool mix_attend_parse_night(mix_attend_run *run);
 __attribute__((warn_unused_result)) bool mix_attend_parse_range(mix_attend_run *run);
 __attribute__((warn_unused_result)) bool mix_attend_parse_products(mix_attend_run *run);
+__attribute__((warn_unused_result)) bool mix_attend_parse_free(mix_attend_run *run);
 
 void mix_attend_scan(mix_attend_run *run);
 void mix_attend_mark(mix_attend_run *run);
@@ -46,6 +57,10 @@ __attribute__((warn_unused_result)) bool mix_attend_well_formed(const mix_entrie
 void mix_attend_fill_night(rows *builder, const void *subject);
 void mix_attend_fill_range(rows *builder, const void *subject);
 void mix_attend_fill_set(rows *builder, const void *subject);
+void mix_attend_fill_free(rows *builder, const void *subject);
+void mix_attend_set_free(mix_attend_run *run, ev_out *out);
+void mix_attend_reply(const call_request *call, const rows_reply *answer, ev_out *out);
+void mix_attend_fail(const call_request *call, core_str_t text, ev_out *out);
 
 void mix_attend_put_rule(rows *builder, const mix_attend_run *run);
 void mix_attend_put_category(rows *builder);
@@ -67,7 +82,9 @@ void mix_attend_entries_on_entries_set(mix_attend_book *book, const ev_head *hea
 __attribute__((warn_unused_result)) const mix_attend_book *mix_attend_read_entries(const ev_view *view);
 __attribute__((warn_unused_result)) const mix_sales_book *mix_attend_read_book(const ev_view *view);
 __attribute__((warn_unused_result)) const mix_scheme_book *mix_attend_read_schemes(const ev_view *view);
+__attribute__((warn_unused_result)) const mix_free_book *mix_attend_read_free(const ev_view *view);
 __attribute__((warn_unused_result)) bool mix_attend_emit_entries_set(ev_out *out, const mix_entries_set *event);
+__attribute__((warn_unused_result)) unsigned char *mix_attend_emit_free_set(ev_out *out, const mix_free_set *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *mix_attend_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 #endif

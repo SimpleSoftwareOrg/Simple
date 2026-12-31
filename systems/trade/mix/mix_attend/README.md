@@ -1,8 +1,8 @@
 # mix.attend
 
-The module of `trade.mix` that answers the attendance tools (feature plan R-6, F516). It reads `mix.book` (`mix.sales`) and `mix.schemes` (`mix.scheme`)
+The module of `trade.mix` that answers the attendance tools (feature plan R-6, F516). It reads `mix.book` (`mix.sales`), `mix.schemes` (`mix.scheme`) and `mix.free` (`mix.free`)
 and keeps one selector, `mix.entries`: the explicit list of entry products, folded from `mix.entries_set`, which it emits
-itself. It leaves every other tool alone, and the other modules leave these three alone. `money list` is not changed
+itself. It leaves every other tool alone, and the other modules leave these four alone. `money list` is not changed
 (decision D6); `list_sales_nights` is the range view.
 
 | Tool | Arguments | Answer |
@@ -10,6 +10,7 @@ itself. It leaves every other tool alone, and the other modules leave these thre
 | `list_sales_attendance` | `date` (required), `hour` 0..23 | the visitors (paid and comps); which entry products count; per entry product and unit price, the paid quantity and revenue; other free lines; income, bar income and receipts, and each per visitor |
 | `list_sales_nights` | `from_date` and `to_date` (required, at most 62 nights; the old `from`, `to` are still read) | one line per night with counted receipts: visitors (paid, comps), income, bar income, receipts, income and bar income per visitor; then the total over the range |
 | `set_sales_entries` | `products`: a list of 0..8 distinct point-of-sale product numbers (required) | emits `mix.entries_set` and names each product, or says it is not in the menu; the list replaces the one set before; an empty list leaves the category alone |
+| `set_free_entrances` | `date` (required, not in the future), `people` (required, 0..2,000; 0 takes the entry back), `reason` (optional, at most 200 bytes) | emits `mix.free_set` unless the number is unchanged; shows before, now and the night's visitors; only a person may |
 
 ## Rules
 
@@ -27,8 +28,10 @@ itself. It leaves every other tool alone, and the other modules leave these thre
   so are the figures per visitor. A ticket no row fits counts 1 and is marked "not in the price scheme"; with no scheme,
   or with two events whose series each have one, every ticket counts 1 and the answer says so. A comp counts 1 unless a row
   names its product. A returned ticket takes its visitors back. The schemes are today's, so past nights follow them too.
-- Visitors = paid + comps. Income and bar income are receipt totals without the
+- Visitors = paid + comps + free entered by hand (from `mix.free`). Income and bar income are receipt totals without the
   tips (`mix_sales_amounts_of`); whole-receipt discounts are said on their own line. A deleted line counts nowhere.
+  When free entrances were entered for a night (and no hour filter is given), the answer reads "N visitors (P paid, C comp[s], F free entered by hand)",
+  and `list_sales_nights` includes nights with free entrances even when they have no receipts.
 - Per visitor: income and bar income in EUR and receipts, in hundredths, rounded down; with no visitors the answer says
   "no visitors" instead.
 - A receipt whose lines have left the line ring is counted as a receipt, its lines are left out of the sums, and the

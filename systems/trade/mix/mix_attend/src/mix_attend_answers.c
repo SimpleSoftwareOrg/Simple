@@ -81,7 +81,7 @@ static bool put_nights(rows *builder, const mix_attend_run *run) {
     bool shown = false;
     for (int32_t night = run->query.first; night <= run->query.last; night++) {
         const mix_attend_sums *sums = &run->scratch->totals.nights[night - run->query.first];
-        if (sums->receipts == 0u) continue;
+        if (sums->receipts == 0u && sums->hand_free_milli == 0) continue;
         if (rows_shown(builder) > MIX_ATTEND_TEXT_STOP) {
             put_more(builder, night);
             return true;

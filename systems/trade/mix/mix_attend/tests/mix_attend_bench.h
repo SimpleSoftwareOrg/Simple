@@ -15,8 +15,11 @@ typedef struct attend_answer {
     bool is_error;
     bool entries_sent;
     bool scheme_sent;
+    bool free_sent;
     uint32_t outputs;
     mix_entries_set entries;
+    mix_free_set free_event;
+    const char *free_reason;
     const char *text;
 } attend_answer;
 
@@ -38,9 +41,11 @@ __attribute__((warn_unused_result)) bool attend_fold_entries(const mix_entries_s
 __attribute__((warn_unused_result)) attend_answer attend_ask(uint16_t tool, uint8_t caller, const char *args);
 __attribute__((warn_unused_result)) bool attend_event(uint8_t event, uint8_t series, int32_t night, const char *name);
 __attribute__((warn_unused_result)) bool attend_scheme(uint8_t series, int32_t night, int32_t from_night, const mix_scheme_row rows[2]);
+__attribute__((warn_unused_result)) bool attend_fold_free(const mix_free_set *event, const char *reason, int64_t time_us);
 __attribute__((warn_unused_result)) bool attend_fold(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
 __attribute__((warn_unused_result)) bool attend_fold_outputs(void);
 __attribute__((warn_unused_result)) const mix_scheme_book *attend_schemes(void);
+__attribute__((warn_unused_result)) const mix_free_book *attend_free(void);
 __attribute__((warn_unused_result)) const mix_attend_book *attend_entries(void);
 __attribute__((warn_unused_result)) const mix_attend_book *attend_entries_after(void);
 
