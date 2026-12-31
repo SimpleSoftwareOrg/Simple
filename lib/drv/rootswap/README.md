@@ -89,14 +89,14 @@ that said nothing yet, and one whose answer is written and that only waits for t
 
 | What runs | What happens |
 |---|---|
-| a request half received (head or body) | the exchange waits until it is whole, before anybody else has to wait (`drv.calm`), and while waiting new requests are served as always. Past 10 s after the order, once the door shuts for the drain, `drv.let_go` runs with the time of now and closes only a request that has itself reached its deadline (all four addresses, hooks included); nothing of it was accepted |
+| a request half received (head or body) | the exchange waits until it is whole, before anybody else has to wait (`drv.calm`), and while waiting new requests are served as always. Each server closes a slot past its own deadline in its own turn, also while the door is shut for the drain: half-sent heads at 10 s, partial bodies at 5 s for pages (`PAGESERVE_BODY_MS`) or 10 s stall for keys, hooks, and media (120 s total for media); nothing of it was accepted |
 | a page or an answer in work | it is finished in the drain |
-| an answer that the other side reads slowly | the exchange waits until it is read; past 10 s after the order, once the door shuts for the drain, `drv.let_go` closes only an answer that has itself been blocked past its deadline (all four addresses, hooks included) |
+| an answer that the other side reads slowly | the exchange waits until it is read; each server closes a blocked answer past its own deadline in its own turn, also while the door is shut for the drain (10 s stall; 30 s cap for pages, keys, and hooks, 600 s for a media stream; unsigned pages and keys close on the first blocked write) |
 | an upload of media, from its opening to the record of the file | the exchange waits until it has ended: the store keeps an open upload in memory only |
 | a media file that is being sent | the exchange waits until it is sent |
 | a permit to read a media file on in pieces | left behind on purpose: the module empties its own list at a start and could no longer withdraw a permit that the driver carried over, so access that was taken away would stay open for up to ten minutes; the next piece costs one more question |
 
-A younger half-request or blocked answer gets the hold to finish; if it does not, the hold ends and the next one comes after the growing pause, while the 10-minute limit from the order still stops endless halves. `drv.let_go` runs only while the door is shut for the drain, so no new request is read and dropped without an answer. Running media uploads keep their right to go on: an exchange that finds no moment between uploads for 10 minutes is refused, in words (Simple#2337). What is already owed (`upload.sent`, `upload.finished`) is written while the door is shut; nothing is erased or tidied until after `rootswap_let_in`.
+A younger half-request or blocked answer gets the hold to finish; if it does not, the hold ends and the next one comes after the growing pause, while the 10-minute limit from the order still stops endless halves. Running media uploads keep their right to go on: an exchange that finds no moment between uploads for 10 minutes is refused, in words (Simple#2337). What is already owed (`upload.sent`, `upload.finished`) is written while the door is shut; nothing is erased or tidied until after `rootswap_let_in`.
 
 Rate limits per person and open key forms begin anew after an exchange, as after every start. Driver buffers are wiped with `root_wipe` when the old application gives way, and `KEYS_DIR` is closed when the new application has no keys.
 

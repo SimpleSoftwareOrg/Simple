@@ -156,5 +156,5 @@ static void keyserve_turn(void *self, const drv_turn *turn) {
 drv keyserve_driver(keyserve *driver) {
     return (drv){.self = driver, .take = keyserve_take, .idle_ms = keyserve_idle, .turn = keyserve_turn,
                  .busy = keyserve_never_busy, .inlet = driver == NULL ? NULL : &driver->inlet,
-                 .rests = keyserve_rests, .calm = keyserve_calm, .let_go = keyserve_let_go};
+                 .rests = keyserve_rests, .calm = keyserve_calm};
 }

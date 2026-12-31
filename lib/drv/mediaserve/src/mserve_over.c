@@ -25,21 +25,6 @@ static bool mserve_owes(const mserve *driver) {
     return mbook_permit_ended(&driver->permits, &record) != MBOOK_NONE;
 }
 
-static bool mserve_slot_drops(const mserve_slot *slot) {
-    if (slot->phase == MSERVE_READING) return slot->head_len > 0;
-    if (slot->phase == MSERVE_RECEIVING) return slot->request.path.route != MEDIA_ROUTE_PART;
-    return slot->phase == MSERVE_SENDING && slot->blocked;
-}
-
-void mserve_drop_slow(void *self, uint64_t now_ms) {
-    mserve *driver = self;
-    if (driver == NULL) return;
-    for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) {
-        const mserve_slot *slot = &driver->slots[index];
-        if (now_ms >= slot->deadline_ms && mserve_slot_drops(slot)) mserve_close(driver, index);
-    }
-}
-
 bool mserve_rests(const void *self) {
     const mserve *driver = self;
     if (driver == NULL || driver->config.host == NULL) return true;

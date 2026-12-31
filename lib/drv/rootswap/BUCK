@@ -96,6 +96,5 @@ c_test(
     deps = [
         ":swap_kit",
         "//lib/drv/root:root_kit",
-        "//lib/mod/clock/catalog:catalog",
     ],
 )

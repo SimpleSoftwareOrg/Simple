@@ -283,68 +283,6 @@ static void t_a_busy_program_is_exchanged_10_s_after_the_order(ctest_t *test) {
     CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
 }
 
-static bool half_is_open;
-
-static bool is_calm_without_half(const void *self) {
-    (void)self;
-    return !half_is_open;
-}
-
-static void half_is_closed(void *self, uint64_t now_ms) {
-    (void)self;
-    (void)now_ms;
-    half_is_open = false;
-}
-
-static void t_half_a_request_is_waited_for_10_s_and_then_closed(ctest_t *test) {
-    drv *driver;
-    uint64_t ordered;
-    root_fx_reset();
-    CHECK(test, serves());
-    half_is_open = true;
-    driver = &rootswap_one.running.memory->loop.drivers[0];
-    driver->calm = is_calm_without_half;
-    driver->let_go = half_is_closed;
-    ordered = rootswap_now(&rootswap_one);
-    while (half_is_open && rootswap_now(&rootswap_one) < ordered + 2 * ROOTSWAP_REQUESTS_MS) {
-        CHECK(test, swap_kit.begins == 0);
-        simclock_advance(&fx_clock, SLOW_MS);
-        CHECK_EQ_I64(test, swap_kit_turns(1), ROOT_GOING);
-    }
-    CHECK(test, rootswap_now(&rootswap_one) - ordered >= ROOTSWAP_REQUESTS_MS);
-    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
-    CHECK(test, swap_kit.end == ROOTSWAP_SWITCHED && swap_kit_running() == 1);
-}
-
-static bool let_go_saw_open;
-
-static void record_shut_on_let_go(void *self, uint64_t now_ms) {
-    (void)self;
-    (void)now_ms;
-    if (!busy_loop->shut) let_go_saw_open = true;
-    half_is_open = false;
-}
-
-static void t_let_go_is_not_called_while_shut_is_false(ctest_t *test) {
-    drv *driver;
-    uint64_t ordered;
-    root_fx_reset();
-    CHECK(test, serves());
-    half_is_open = true;
-    let_go_saw_open = false;
-    busy_loop = &rootswap_one.running.memory->loop;
-    driver = &busy_loop->drivers[0];
-    driver->calm = is_calm_without_half;
-    driver->let_go = record_shut_on_let_go;
-    ordered = rootswap_now(&rootswap_one);
-    while (half_is_open && rootswap_now(&rootswap_one) < ordered + 2 * ROOTSWAP_REQUESTS_MS) {
-        simclock_advance(&fx_clock, SLOW_MS);
-        CHECK_EQ_I64(test, swap_kit_turns(1), ROOT_GOING);
-    }
-    CHECK(test, !half_is_open && !let_go_saw_open);
-    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
-}
-
 static uint32_t page_closes;
 static plis_t page_listener;
 
@@ -470,8 +408,6 @@ CTEST_SUITE("rootswap",
             {"a_write_behind_the_place_is_refused_and_seen", t_a_write_behind_the_place_is_refused_and_seen},
             {"a_new_one_without_its_tool_rows_gives_way", t_a_new_one_without_its_tool_rows_gives_way},
             {"a_look_into_the_past_is_left_to_a_start", t_a_look_into_the_past_is_left_to_a_start},
-            {"half_a_request_is_waited_for_10_s_and_then_closed", t_half_a_request_is_waited_for_10_s_and_then_closed},
-            {"let_go_is_not_called_while_shut_is_false", t_let_go_is_not_called_while_shut_is_false},
             {"the_way_back_closes_a_new_port_the_failed_one_opened", t_the_way_back_closes_a_new_port_the_failed_one_opened},
             {"keys_dir_is_closed_when_the_next_has_no_keys", t_keys_dir_is_closed_when_the_next_has_no_keys},
             {"driver_buffers_are_wiped_when_the_old_one_gives_way", t_driver_buffers_are_wiped_when_the_old_one_gives_way},

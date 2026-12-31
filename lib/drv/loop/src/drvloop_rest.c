@@ -25,14 +25,6 @@ bool drvloop_is_busy(const drvloop *loop) {
     return false;
 }
 
-void drvloop_let_go(drvloop *loop, uint64_t now_ms) {
-    if (loop == NULL) return;
-    for (uint8_t index = 0; index < loop->config.driver_count; index++) {
-        const drv *driver = &loop->drivers[index];
-        if (driver->let_go != NULL) driver->let_go(driver->self, now_ms);
-    }
-}
-
 bool drvloop_calm(const drvloop *loop) {
     if (loop == NULL) return false;
     for (uint8_t index = 0; index < loop->config.driver_count; index++) {

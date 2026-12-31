@@ -26,15 +26,6 @@ bool hookserve_calm(const void *self) {
     return true;
 }
 
-void hookserve_let_go(void *self, uint64_t now_ms) {
-    hookserve *driver = self;
-    if (driver == NULL) return;
-    for (uint32_t index = 0; index < HOOKSERVE_CONNECTIONS; index++) {
-        const hookserve_slot_t *slot = &driver->slots[index];
-        if (now_ms >= slot->deadline_ms && !hookserve_slot_calm(slot)) hookserve_close(driver, index);
-    }
-}
-
 bool hookserve_rests(const void *self) {
     const hookserve *driver = self;
     if (driver == NULL) return true;
