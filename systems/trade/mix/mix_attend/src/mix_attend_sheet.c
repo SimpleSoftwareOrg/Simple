@@ -104,8 +104,7 @@ static void put_hand_free(rows *builder, const mix_attend_door_read *read, bool 
 
 static bool no_door_said(const mix_attend_door_read *read) {
     const mix_attend_door_sums *sums = &read->scratch->sums;
-    bool nothing_sold = sums->night_receipts > 0u || sums->visitors.hand_free_milli > 0;
-    return read->door_cents == 0 && nothing_sold && sums->lines_gone == 0u && sums->paid_only == 0u;
+    return read->door_cents == 0 && sums->night_receipts > 0u && sums->lines_gone == 0u && sums->paid_only == 0u;
 }
 
 static void put_counts(rows *builder, const mix_attend_door_read *read) {

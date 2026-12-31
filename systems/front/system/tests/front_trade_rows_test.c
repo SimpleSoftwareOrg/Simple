@@ -9,7 +9,7 @@
 
 enum { TRADE_FAMILY_INDEX = 15, TRADE_ACTION_INDEX = 99, TRADE_ACTIONS = 5, BACKFILL_ACTION_INDEX = 120, BACKFILL_ACTION_ROWS = 1,
        ATTEND_ACTION_INDEX = 131, ATTEND_ACTIONS = 3, SCHEME_ACTION_INDEX = 145, SCHEME_ACTIONS = 2,
-       FREE_ACTION_INDEX = 246, FREE_ACTIONS = 1, TRADE_BIND_INDEX = 4, TRADE_SERVE_INSTANCE = 1 };
+       FREE_ACTION_INDEX = 247, FREE_ACTIONS = 1, TRADE_BIND_INDEX = 4, TRADE_SERVE_INSTANCE = 1 };
 
 static void t_the_sales_family_row_is_pinned(ctest_t *test) {
     const declare_family *family = &front_table.families[TRADE_FAMILY_INDEX];
@@ -86,9 +86,9 @@ static void t_the_scheme_actions_are_pinned(ctest_t *test) {
     CHECK_EQ_STR(test, first[1].tool, "list_sales_schemes");
 }
 
-static void t_the_free_action_follows_the_screens_rows(ctest_t *test) {
+static void t_the_free_action_is_the_last_row(ctest_t *test) {
     const declare_action *action = &front_table.actions[FREE_ACTION_INDEX];
-    CHECK_EQ_STR(test, front_table.actions[FREE_ACTION_INDEX - 1u].family, "screens");
+    CHECK_EQ_STR(test, front_table.actions[FREE_ACTION_INDEX - 1u].name, "set_night_costs");
     CHECK_EQ_STR(test, action->family, "sales");
     CHECK_EQ_STR(test, action->name, "set_free");
     CHECK_EQ_STR(test, action->summary, "Set free entrances entered by hand for a night.");
@@ -108,6 +108,6 @@ CTEST_SUITE("front_trade_rows", {"the_sales_family_row_is_pinned", t_the_sales_f
             {"the_backfill_action_follows_the_supply_rows", t_the_backfill_action_follows_the_supply_rows},
             {"the_attendance_actions_follow_the_article_actions", t_the_attendance_actions_follow_the_article_actions},
             {"the_scheme_actions_are_pinned", t_the_scheme_actions_are_pinned},
-            {"the_free_action_follows_the_screens_rows", t_the_free_action_follows_the_screens_rows},
+            {"the_free_action_is_the_last_row", t_the_free_action_is_the_last_row},
             {"the_sales_action_rows_are_pinned", t_the_sales_action_rows_are_pinned},
             {"the_trade_serve_bind_is_slot_5_to_call_request_5", t_the_trade_serve_bind_is_slot_5_to_call_request_5})

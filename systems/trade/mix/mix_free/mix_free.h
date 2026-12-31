@@ -9,10 +9,10 @@
 #include "systems/trade/mix/catalog/mix_catalog.h"
 
 enum {
-    MIX_FREE_NIGHTS = 512,
+    MIX_FREE_NIGHTS = 1024,
     MIX_FREE_REASON_ROOM = 208,
     MIX_FREE_NIGHT_BYTES = 224,
-    MIX_FREE_BOOK_BYTES = 114704
+    MIX_FREE_BOOK_BYTES = 229392
 };
 
 typedef struct mix_free_night {
@@ -36,7 +36,7 @@ typedef struct mix_free_state {
 } mix_free_state;
 
 _Static_assert(sizeof(mix_free_night) == MIX_FREE_NIGHT_BYTES, "a free-entrance night is 224 bytes");
-_Static_assert(sizeof(mix_free_book) == MIX_FREE_BOOK_BYTES, "the free-entrance book is 114,704 bytes");
+_Static_assert(sizeof(mix_free_book) == MIX_FREE_BOOK_BYTES, "the free-entrance book is 229,392 bytes");
 _Static_assert(offsetof(mix_free_night, set_us) == 0, "set_us is at 0");
 _Static_assert(offsetof(mix_free_night, night) == 8, "night is at 8");
 _Static_assert(offsetof(mix_free_night, people) == 12, "people is at 12");

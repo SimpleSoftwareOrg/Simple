@@ -34,7 +34,7 @@ static const clubd_screens_place clubd_screens_places[] = {
     {.name = "article", .line_bytes = 8596, .text_bytes = 8578, .number = 27, .kind = SCREENBOOK_BLOCK},
     {.name = "night_money", .line_bytes = 12937, .text_bytes = 12915, .number = 41, .kind = SCREENBOOK_BLOCK},
     {.name = "night_bar", .line_bytes = 7740, .text_bytes = 7720, .number = 42, .kind = SCREENBOOK_BLOCK},
-    {.name = "night_door", .line_bytes = 13682, .text_bytes = 13661, .number = 43, .kind = SCREENBOOK_BLOCK},
+    {.name = "night_door", .line_bytes = 13884, .text_bytes = 13863, .number = 43, .kind = SCREENBOOK_BLOCK},
     {.name = "night_costs", .line_bytes = 6681, .text_bytes = 6659, .number = 44, .kind = SCREENBOOK_BLOCK},
     {.name = "night_left", .line_bytes = 10579, .text_bytes = 10558, .number = 45, .kind = SCREENBOOK_BLOCK},
     {.name = "night_tips", .line_bytes = 3102, .text_bytes = 3081, .number = 46, .kind = SCREENBOOK_BLOCK},

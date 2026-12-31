@@ -412,6 +412,11 @@ static void t_the_facts_and_the_tool_tell_the_same_amounts(ctest_t *test) {
     }
 }
 
+static bool has_no(const char *facts, const char *name) {
+    const char *found = strstr(facts, name);
+    return found == NULL || strncmp(found + strlen(name), "null", 4) == 0;
+}
+
 static void t_hand_free_matches_the_tool_and_free_only_night_is_clear(ctest_t *test) {
     const mix_free_set with_reason = {.night = NIGHT, .people = 12, .reason_bytes = 11};
     mix_sales_book *book = a_night();
@@ -422,16 +427,30 @@ static void t_hand_free_matches_the_tool_and_free_only_night_is_clear(ctest_t *t
     CHECK(test, strstr(facts, "\"free_milli\":1000,\"free_most_milli\":1000,\"visitors_milli\":16000,") != NULL);
     book = attend_menu(entry_word);
     facts = door(book, 0);
-    CHECK(test, strstr(facts, "\"sold\":\"known\",\"door_cents\":0,\"has_lines\":false,\"receipts_cents\":0,") != NULL);
-    CHECK(test, strstr(facts, "\"band guests\",\"visitors_milli\":12000,\"visitors_most_milli\":12000,") != NULL);
-    CHECK(test, strstr(facts, "\"free_milli\":null,") != NULL);
+    CHECK(test, strstr(facts, "\"sold\":\"unknown\",\"door_cents\":0,") != NULL);
+    CHECK(test, has_no(facts, "\"visitors_most_milli\":") && strstr(facts, "\"visitors_milli\":12000,") != NULL);
+    CHECK(test, has_no(facts, "\"free_milli\":"));
     mix_attend_door_read read = {.book = book, .entries = &entries, .schemes = &schemes, .free_book = &free_book,
                                  .scratch = &sheet_scratch, .night = NIGHT, .money_unknown = true};
     CHECK(test, mix_attend_door_collect(&read, place, sizeof place, &bytes));
-    CHECK(test, strstr(sheet(bytes), "\"band guests\",\"visitors_milli\":12000,\"visitors_most_milli\":null,") != NULL);
+    CHECK(test, has_no(sheet(bytes), "\"visitors_most_milli\":") && strstr(sheet(bytes), "\"visitors_milli\":12000,") != NULL);
 }
 
-CTEST_SUITE("mix_attend_door", {"the_facts_and_the_tool_tell_the_same_amounts", t_the_facts_and_the_tool_tell_the_same_amounts},
+static void t_hand_free_counts_at_both_ends_of_a_range(ctest_t *test) {
+    mix_sales_book *book = a_night();
+    const char *facts = door_with_the_tools_scheme(book);
+    int64_t least = fact(facts, "\"visitors_milli\":");
+    int64_t most = fact(facts, "\"visitors_most_milli\":");
+    CHECK(test, least > 0 && most > least);
+    free_book.nights[0] = (mix_free_night){.night = NIGHT, .people = 12};
+    free_book.count = 1;
+    facts = door(book, 3100);
+    CHECK_EQ_I64(test, fact(facts, "\"visitors_milli\":"), least + 12000);
+    CHECK_EQ_I64(test, fact(facts, "\"visitors_most_milli\":"), most + 12000);
+}
+
+CTEST_SUITE("mix_attend_door", {"hand_free_counts_at_both_ends_of_a_range", t_hand_free_counts_at_both_ends_of_a_range},
+            {"the_facts_and_the_tool_tell_the_same_amounts", t_the_facts_and_the_tool_tell_the_same_amounts},
             {"hand_free_matches_the_tool_and_free_only_night_is_clear", t_hand_free_matches_the_tool_and_free_only_night_is_clear},
             {"the_table_holds_facts_and_all_but_the_night_is_money", t_the_table_holds_facts_and_all_but_the_night_is_money},
             {"the_door_of_a_night", t_the_door_of_a_night},

@@ -31,9 +31,9 @@ instances in all. Trade's largest bound is 789,072 (790,056 with F522's `mix.sch
 F526 binds `supply.article_set` to slot 0 of `recipes.keep` and slot 1 of `recipes.drained`, the bind from `supply` to
 `recipes`, so a product sold as it is bought drains itself. It is the first external kind of `trade.supply`.
 
-`mix.free` is appended as the eleventh instance of `mix` (selector `mix.free`, 114,704 bytes, 512 nights). `mix.attend`
+`mix.free` is appended as the eleventh instance of `mix` (selector `mix.free`, 229,392 bytes, 1,024 nights). `mix.attend`
 reads it and emits `mix.free_set` (at most 208 payload bytes). `declare_started_emits` is fixed, so `step_bytes` stays
-819,200; `trade_states` grows by 114,704 bytes (from 13,305,576 to 13,420,280).
+819,200; `trade_states` grows by 229,392 bytes (from 13,305,576 to 13,534,968).
 
 Trade is appended after Front, so an older build (from F500, forward reading) opens a file this build wrote and carries the
 system forward as a future system. New instances go after the last one.

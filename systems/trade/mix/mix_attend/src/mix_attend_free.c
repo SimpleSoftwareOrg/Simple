@@ -56,7 +56,7 @@ static uint8_t text_length(const char *text, uint8_t limit) {
 
 static bool reason_differs(const mix_free_night *kept, const mix_attend_scratch *scratch) {
     uint8_t kept_len = kept == NULL ? 0u : text_length(kept->reason, MIX_FREE_REASON_MAX);
-    if (scratch->free_reason_given == 0u) return false;
+    if (scratch->free_reason_given == 0u || (kept == NULL && scratch->free_people == 0u)) return false;
     if (kept_len != scratch->free_reason_bytes) return true;
     return kept_len > 0u && memcmp(kept->reason, scratch->reason, kept_len) != 0;
 }
@@ -87,7 +87,7 @@ static void finish_free(mix_attend_run *run, int32_t night) {
     run->scratch->free_changed =
         (run->scratch->free_before != run->scratch->free_people || reason_differs(kept, run->scratch)) ? 1u : 0u;
     if (run->scratch->free_changed != 0u && !mix_free_has_room(run->free_book, night)) {
-        args_fail(run->reader, "no more nights fit for free entrances; 512 are kept.");
+        args_fail(run->reader, "no more nights fit for free entrances; 1024 are kept.");
     }
 }
 

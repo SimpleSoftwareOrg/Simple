@@ -62,7 +62,7 @@ static bool tail_is_zero(const char *reason, size_t used) {
 
 static void t_the_book_layout_is_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(mix_free_night), 224);
-    CHECK_EQ_U64(test, sizeof(mix_free_book), 114704);
+    CHECK_EQ_U64(test, sizeof(mix_free_book), 229392);
     CHECK_EQ_U64(test, offsetof(mix_free_night, set_us), 0);
     CHECK_EQ_U64(test, offsetof(mix_free_night, night), 8);
     CHECK_EQ_U64(test, offsetof(mix_free_night, people), 12);

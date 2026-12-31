@@ -161,8 +161,8 @@ static void t_only_a_person_may_set_free_and_a_full_table_refuses(ctest_t *test)
     }
     answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":5}");
     CHECK(test, answer.is_error && !answer.free_sent);
-    CHECK_EQ_STR(test, answer.text, "Failed: no more nights fit for free entrances; 512 are kept.");
-    answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":0}");
+    CHECK_EQ_STR(test, answer.text, "Failed: no more nights fit for free entrances; 1024 are kept.");
+    answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":0,\"reason\":\"nobody\"}");
     CHECK(test, !answer.is_error && !answer.free_sent);
     answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-08\",\"people\":2}");
     CHECK(test, !answer.is_error && answer.free_sent);
