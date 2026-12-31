@@ -3,7 +3,7 @@
 
 void exploreplan_book_on_version_told(exploreplan_book *book, const ev_head *head,
                                       const explore_version_told *event, ev_bytes tail) {
-    (void)exploreplan_take_told(book, head, event, tail);
+    exploreplan_fold_told(book, head, event, tail);
 }
 
 static void note_emit_time(exploreplan_book *book, uint32_t target, int64_t emit_us) {

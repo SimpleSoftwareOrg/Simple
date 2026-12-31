@@ -108,12 +108,8 @@ static bool stops_have_room(const exploreplan_book *book) {
     return needed <= EXPLOREPLAN_MAX_STOPS;
 }
 
-static uint8_t take_screens(exploreplan_book *book, const ev_head *head, const explore_version_told *event) {
+static void apply_screens(exploreplan_book *book, const ev_head *head, const explore_version_told *event) {
     uint64_t last_version = book->next_version;
-    if (book->has_screens != 0 && memcmp(book->screens_digest, event->screens_digest, EXPLORE_DIGEST_BYTES) == 0) {
-        return 0;
-    }
-    if (!stops_have_room(book)) return EXPLORE_REFUSED_VERSIONS_FULL;
     book->has_screens = 1;
     book->screens_first = 0;
     memcpy(book->screens_digest, event->screens_digest, EXPLORE_DIGEST_BYTES);
@@ -122,7 +118,21 @@ static uint8_t take_screens(exploreplan_book *book, const ev_head *head, const e
         renew_row(book, row, EXPLORE_SCREEN_YES, head->seq);
         row = oldest_with_screen(book, last_version);
     }
+}
+
+static bool same_screens(const exploreplan_book *book, const explore_version_told *event) {
+    return book->has_screens != 0 && memcmp(book->screens_digest, event->screens_digest, EXPLORE_DIGEST_BYTES) == 0;
+}
+
+static uint8_t take_screens(exploreplan_book *book, const ev_head *head, const explore_version_told *event) {
+    if (same_screens(book, event)) return 0;
+    if (!stops_have_room(book)) return EXPLORE_REFUSED_VERSIONS_FULL;
+    apply_screens(book, head, event);
     return 0;
+}
+
+static void fold_screens(exploreplan_book *book, const ev_head *head, const explore_version_told *event) {
+    if (!same_screens(book, event) && stops_have_room(book)) apply_screens(book, head, event);
 }
 
 static void open_target(exploreplan_book *book, uint32_t target_idx, const exploreplan_word *word) {
@@ -191,27 +201,47 @@ static uint32_t find_row_place(const exploreplan_book *book) {
     return row_idx;
 }
 
-static uint8_t add_row(exploreplan_book *book, const exploreplan_word *word) {
+typedef struct exploreplan_place {
+    uint32_t row_idx;
+    uint32_t target_idx;
+} exploreplan_place;
+
+static bool resolve_add_place(const exploreplan_book *book, const exploreplan_word *word, exploreplan_place *place) {
+    place->row_idx = find_row_place(book);
+    if (place->row_idx == EXPLOREPLAN_NO_INDEX) return false;
+    place->target_idx = word->target_idx;
+    if (place->target_idx == EXPLOREPLAN_NO_INDEX) {
+        bool is_full = book->rows[place->row_idx].used != 0;
+        uint32_t releasing = is_full ? book->rows[place->row_idx].target_idx : EXPLOREPLAN_NO_INDEX;
+        place->target_idx = exploreplan_find_free_target(book, releasing);
+    }
+    return place->target_idx != EXPLOREPLAN_NO_INDEX;
+}
+
+static void commit_add_row(exploreplan_book *book, const exploreplan_word *word, const exploreplan_place *place) {
     exploreplan_off off = {.told = word->head->seq, .why = EXPLORE_TARGET_PLACE_NEEDED};
-    uint32_t target_idx = word->target_idx;
-    uint32_t row_idx = find_row_place(book);
-    if (row_idx == EXPLOREPLAN_NO_INDEX) return EXPLORE_REFUSED_VERSIONS_FULL;
-    bool is_full = book->rows[row_idx].used != 0;
-    uint32_t releasing = is_full ? book->rows[row_idx].target_idx : EXPLOREPLAN_NO_INDEX;
-    if (target_idx == EXPLOREPLAN_NO_INDEX) target_idx = exploreplan_find_free_target(book, releasing);
-    if (target_idx == EXPLOREPLAN_NO_INDEX) return EXPLORE_REFUSED_VERSIONS_FULL;
-    if (is_full) exploreplan_drop_row(book, row_idx, &off);
-    if (word->target_idx == EXPLOREPLAN_NO_INDEX) open_target(book, target_idx, word);
-    open_row(book, &book->rows[row_idx], target_idx, word);
+    if (book->rows[place->row_idx].used != 0) exploreplan_drop_row(book, place->row_idx, &off);
+    if (word->target_idx == EXPLOREPLAN_NO_INDEX) open_target(book, place->target_idx, word);
+    open_row(book, &book->rows[place->row_idx], place->target_idx, word);
+}
+
+static uint8_t add_row(exploreplan_book *book, const exploreplan_word *word) {
+    exploreplan_place place;
+    if (!resolve_add_place(book, word, &place)) return EXPLORE_REFUSED_VERSIONS_FULL;
+    commit_add_row(book, word, &place);
     return 0;
 }
 
-static uint8_t end_row(exploreplan_book *book, uint32_t row_idx, const exploreplan_word *word) {
+static void commit_end_row(exploreplan_book *book, uint32_t row_idx, const exploreplan_word *word) {
     exploreplan_off off = {.told = word->head->seq, .why = EXPLORE_TARGET_GONE};
     exploreplan_row *row = &book->rows[row_idx];
-    if (!exploreplan_can_leave(book, row)) return EXPLORE_REFUSED_VERSIONS_FULL;
     if (word->event->good_version != 0) row->good_version = word->event->good_version;
     exploreplan_drop_row(book, row_idx, &off);
+}
+
+static uint8_t end_row(exploreplan_book *book, uint32_t row_idx, const exploreplan_word *word) {
+    if (!exploreplan_can_leave(book, &book->rows[row_idx])) return EXPLORE_REFUSED_VERSIONS_FULL;
+    commit_end_row(book, row_idx, word);
     return 0;
 }
 
@@ -229,12 +259,14 @@ static uint8_t tell_row(exploreplan_book *book, exploreplan_row *row, const expl
     return 0;
 }
 
+static uint32_t existing_row(const exploreplan_book *book, const exploreplan_word *word) {
+    if (word->target_idx == EXPLOREPLAN_NO_INDEX) return EXPLOREPLAN_NO_INDEX;
+    return exploreplan_row_index_by_app(book, word->target_idx, word->event->app_digest);
+}
+
 static uint8_t place_word(exploreplan_book *book, const exploreplan_word *word) {
     uint8_t what = word->event->what;
-    uint32_t row_idx = EXPLOREPLAN_NO_INDEX;
-    if (word->target_idx != EXPLOREPLAN_NO_INDEX) {
-        row_idx = exploreplan_row_index_by_app(book, word->target_idx, word->event->app_digest);
-    }
+    uint32_t row_idx = existing_row(book, word);
     if (row_idx == EXPLOREPLAN_NO_INDEX) {
         return what == EXPLORE_TOLD_GONE || what == EXPLORE_TOLD_NOT_LIVE ? 0 : add_row(book, word);
     }
@@ -242,7 +274,30 @@ static uint8_t place_word(exploreplan_book *book, const exploreplan_word *word) 
     return tell_row(book, &book->rows[row_idx], word);
 }
 
-static uint8_t take_program(exploreplan_book *book, exploreplan_word *word) {
+static void fold_tell_row(exploreplan_book *book, exploreplan_row *row, const exploreplan_word *word) {
+    if (has_other_side(row, word)) {
+        if (!exploreplan_can_leave(book, row)) return;
+        renew_row(book, row, word->has_screen, word->head->seq);
+    }
+    change_row(row, word);
+}
+
+static void fold_word(exploreplan_book *book, const exploreplan_word *word) {
+    uint8_t what = word->event->what;
+    uint32_t row_idx = existing_row(book, word);
+    exploreplan_place place;
+    if (row_idx == EXPLOREPLAN_NO_INDEX) {
+        if (what != EXPLORE_TOLD_GONE && what != EXPLORE_TOLD_NOT_LIVE && resolve_add_place(book, word, &place)) {
+            commit_add_row(book, word, &place);
+        }
+    } else if (what == EXPLORE_TOLD_GONE) {
+        if (exploreplan_can_leave(book, &book->rows[row_idx])) commit_end_row(book, row_idx, word);
+    } else {
+        fold_tell_row(book, &book->rows[row_idx], word);
+    }
+}
+
+static uint8_t prepare_program(const exploreplan_book *book, exploreplan_word *word) {
     if (!exploreplan_name_key(&word->ref, &word->name_no)) return EXPLORE_REFUSED_CONTRADICTS;
     word->target_idx = exploreplan_target_index_by_ref(book, &word->ref, word->name_no);
     word->has_screen = word->event->has_screen;
@@ -250,20 +305,59 @@ static uint8_t take_program(exploreplan_book *book, exploreplan_word *word) {
         word->has_screen = book->targets[word->target_idx].has_screen;
     }
     if (word->has_screen == EXPLORE_SCREEN_YES && book->has_screens == 0) return EXPLORE_REFUSED_VERSION_NOT_KNOWN;
-    uint8_t reason = place_word(book, word);
-    if (reason != 0 || word->event->has_screen == EXPLORE_SCREEN_NOT_KNOWN) return reason;
-    uint32_t target_idx = exploreplan_target_index_by_ref(book, &word->ref, word->name_no);
-    if (target_idx != EXPLOREPLAN_NO_INDEX) book->targets[target_idx].has_screen = word->has_screen;
     return 0;
+}
+
+static void store_has_screen(exploreplan_book *book, const exploreplan_word *word) {
+    uint32_t target_idx;
+    if (word->event->has_screen == EXPLORE_SCREEN_NOT_KNOWN) return;
+    target_idx = exploreplan_target_index_by_ref(book, &word->ref, word->name_no);
+    if (target_idx != EXPLOREPLAN_NO_INDEX) book->targets[target_idx].has_screen = word->has_screen;
+}
+
+static uint8_t take_program(exploreplan_book *book, exploreplan_word *word) {
+    uint8_t reason = prepare_program(book, word);
+    if (reason != 0) return reason;
+    reason = place_word(book, word);
+    if (reason == 0) store_has_screen(book, word);
+    return reason;
+}
+
+static void fold_program(exploreplan_book *book, exploreplan_word *word) {
+    if (prepare_program(book, word) != 0) return;
+    fold_word(book, word);
+    store_has_screen(book, word);
+}
+
+static bool told_sound(const explore_version_told *event, ev_bytes tail) {
+    return explore_version_told_sound(event) && tail.len == event->name_bytes;
+}
+
+static exploreplan_word make_word(const ev_head *head, const explore_version_told *event, ev_bytes tail) {
+    return (exploreplan_word){.head = head, .event = event,
+                              .ref = {.project = event->project, .kind = event->kind,
+                                      .name_bytes = event->name_bytes, .name = tail.bytes}};
+}
+
+void exploreplan_fold_told(exploreplan_book *book, const ev_head *head,
+                           const explore_version_told *event, ev_bytes tail) {
+    exploreplan_word word;
+    if (!told_sound(event, tail)) return;
+    exploreplan_pass_time(book, head);
+    if (event->what == EXPLORE_TOLD_SCREENS) {
+        fold_screens(book, head, event);
+        return;
+    }
+    word = make_word(head, event, tail);
+    fold_program(book, &word);
 }
 
 uint8_t exploreplan_take_told(exploreplan_book *book, const ev_head *head,
                               const explore_version_told *event, ev_bytes tail) {
-    if (!explore_version_told_sound(event) || tail.len != event->name_bytes) return EXPLORE_REFUSED_CONTRADICTS;
+    exploreplan_word word;
+    if (!told_sound(event, tail)) return EXPLORE_REFUSED_CONTRADICTS;
     exploreplan_pass_time(book, head);
     if (event->what == EXPLORE_TOLD_SCREENS) return take_screens(book, head, event);
-    exploreplan_word word = {.head = head, .event = event,
-                             .ref = {.project = event->project, .kind = event->kind,
-                                     .name_bytes = event->name_bytes, .name = tail.bytes}};
+    word = make_word(head, event, tail);
     return take_program(book, &word);
 }
