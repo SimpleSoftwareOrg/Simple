@@ -124,11 +124,7 @@ select * from read_csv('hw1s-*.csv', header = true, delim = ',', auto_detect = f
     }) where whole = 1
 ```
 
-`tests/test_duckdb.py` compares this list with the header and runs the query on invented files, by hand, with the DuckDB of `tools/lake/parquet`
-(nothing is downloaded; without the variables it skips):
-
-    HWMETER=<hwmeter> HWMETER_UV=<uv> UV_CACHE_DIR=<cache> HWMETER_TEST_TMP=<folder> \
-      python3 -I -B -m unittest discover -s tools/hwmeter/tests
+`tests/test_duckdb.py`: removed on 31 December 2026, last in 63113b7d2.
 
 **send.** Each line goes as one `measure.machine` to the collector that listens at SOCKET; the event has a figure only for a known column. Nobody there, or nobody who reads: the looks go on at the same times, the newest lines are dropped after about 64 KiB and counted in `measure.lost`. `starts` in `measure.source` is the UTC time in ms of the start, because this program keeps no count.
 

@@ -52,47 +52,7 @@ stderr with their 1-based line number, and the tool exits with status `2`.
 Two `-` records in the same week with different `published_utc` values are allowed.
 An empty export file (`0` bytes) is valid and holds `0` records.
 
-### The line of a weekly message
-
-`weekly_line.py` makes the line for a message without an event from its text in a file, so that no line break and no
-time zone is worked out by hand. It reads the file and prints; it never writes, sends or opens the network:
-
-```
-python3 tools/postshadow/weekly_line.py telegram Europe/Berlin 2027-01-15T11:00 en round-up.txt poster-week > export.tsv
-```
-
-A clock time that the change of the clocks skips or shows twice is refused. Its test, by hand:
-`python3 -B tools/postshadow/tests/test_weekly_line.py -v`. `postshadow_weekly_test` reads the same line in C.
-
-### The lines of a channel's history
-
-`telegram_export.py` makes the lines from the history of one channel, exported by Telegram Desktop as JSON (`result.json`):
-
-```
-W="--zone Europe/Berlin --week 2027-01-11 --trial -1000000000000"
-python3 tools/postshadow/telegram_export.py table $W --name "Amber Hall" --lang en result.json > table.tsv
-python3 tools/postshadow/telegram_export.py lines $W --name "Amber Hall" --channel telegram result.json table.tsv > export.tsv
-```
-
-`--name` is the name of the channel as Telegram shows it, `--trial` the number of the channel where Simple posts for trial. The export of
-another channel is refused, and that of the trial channel always: Simple would be compared with itself and would always be right.
-
-The export knows no event, no language and no picture name, so a person completes the table between the two calls: message,
-language, event (`-` without one), a name for each picture (`?` until then), check. The language `skip` leaves a message out, and
-the program says so. The week goes from Monday to Sunday in the time zone named; the moment comes from `date_unixtime`, never from `date`,
-which is the clock of the computer that exported.
-
-**The check** is `ok`, or `?` and what the file cannot tell: a message was edited, forwarded, sent as a reply or has the words of an earlier one;
-Telegram does not show it (`unsupported`); numbers are missing between two messages (`gap:8-9`), as after a deletion; the file has
-no message before the week (`begin`) or after it (`end`), so it may begin late or stop early. A person looks at the channel and
-writes `ok` in place of the question mark. The words stay: an answer to another question does not count.
-`lines` says every question answered with ok once more, so that the result stands beside what was believed. A missing or hidden message that the
-other publisher did send makes the week a no.
-
-Bold and other marks are said on stderr and not compared. Nothing is written when a message has no row or a row no message,
-when a name is missing, when an address behind words is not shown as a whole, when a person stands behind a name (Simple sends plain
-text and would lose both), when a message has neither words nor a picture, or when it holds something that this program does not know. All reasons are named at once.
-Its test, by hand: `python3 -B tools/postshadow/tests/test_telegram_export.py -v`.
+`weekly_line.py`, `telegram_export.py`, and their Python tests: removed on 31 December 2026, last in 63113b7d2. (`postshadow_weekly_test` tests weekly lines in C.)
 
 ## Log reading and comparison
 

@@ -14,7 +14,7 @@ the program: no event file, no folder, no network. It knows nothing of who reads
 
 ## The listing
 
-Tabs between the words, a newline after every line, decimal numbers. `tools/lake/names/typed.py` refuses anything else.
+Tabs between the words, a newline after every line, decimal numbers. (`tools/lake/names/typed.py`: removed on 31 December 2026, last in 63113b7d2.)
 
 | Line | Words after the first |
 |---|---|

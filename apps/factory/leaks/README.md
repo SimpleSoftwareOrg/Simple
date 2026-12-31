@@ -18,6 +18,7 @@ factory-scan SECRET PATCH REPORT [PATCH]    # 0 clean, 1 a token is there, 2 cou
 factory-scan SECRET --plain FILE            # the same exits for one text that is neither a patch nor a report, such as a brief
 factory-scan --kind SECRET                  # prints "login" or "key"; 2 for any other file. It looks at no text
 factory-scan --self-test                    # 0 only if made-up tokens are found and a clean text is clean
+fetch-gitleaks.sh FILE                      # fetches pinned gitleaks 8.30.1 into FILE; checks archive and program against gitleaks.version
 tests/leaks_test.sh GITLEAKS SCAN           # SCAN: apps/factory/scan, built; a made-up login and key, no network; ends with "leaks_test: ok"
 ```
 

@@ -8,7 +8,7 @@ trap 'rm -rf "$work"' EXIT
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@localhost GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@localhost
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 n=0 bad=0
-good=tools/crew/one/tests/test_good.py reads=tools/graphask/tests/test_reads.py listed=tools/lake/two/tests/test_listed.py
+good=tools/lake/one/tests/test_good.py reads=tools/graphask/tests/test_reads.py listed=tools/lake/two/tests/test_listed.py
 list=.github/ci/tool-tests-not-run.txt
 
 write() { mkdir -p "$(dirname "$1")" && cat > "$1"; }
@@ -41,7 +41,6 @@ printf '#!/bin/sh\necho "a stand-in for this test"\n' > .github/ci/tool-tests-te
 printf '# invented\n%s  needs a program that is not here\n' "$listed" > "$list"
 python_test "$good" 'self.assertTrue(True)'
 python_test "$reads" 'self.assertTrue(True)'
-python_test tools/buildhand/tests/test_hand.py 'self.assertTrue(True)'
 sed -i '1a # reads: lib/read *.table' "$reads"
 echo 'raise RuntimeError("a program is missing")' | write "$listed"
 echo 1 | write lib/read/deep/words.txt
@@ -52,18 +51,18 @@ base="$(git rev-parse HEAD)"
 
 python_test tools/tests/test_checker.py 'self.assertTrue(True)'
 kept="$base" base=all && look
-is a_whole_run_starts_all_whatever_changed 0 "$good: Ran 1 test in " "$reads: Ran 1 test in " 'tests/test_checker.py: Ran 1 test in ' '^tool tests: 4 files in ' "not run: $listed: " '^a stand-in for this test$'
+is a_whole_run_starts_all_whatever_changed 0 "$good: Ran 1 test in " "$reads: Ran 1 test in " 'tests/test_checker.py: Ran 1 test in ' '^tool tests: 3 files in ' "not run: $listed: " '^a stand-in for this test$'
 base="$kept" && fresh
 echo 2 > lib/other/words.txt && look
 is a_change_elsewhere_starts_nothing 0 '^tool tests: 0 files in ' "not run: $listed: needs a program that is not here$" '!: Ran '
 
-fresh && python_test tools/crew/new/deep/tests/test_new.py 'self.assertTrue(True)' && look
+fresh && python_test tools/lake/new/deep/tests/test_new.py 'self.assertTrue(True)' && look
 is a_new_test_is_found_without_a_new_line 0 'new/deep/tests/test_new.py: Ran 1 test in .*, OK$' "$good: Ran 1 test in " "$reads: Ran 1 test in " \
-  '^tool tests: 4 files in ' "!$listed failed" '!stand-in'
+  '^tool tests: 3 files in ' "!$listed failed" '!stand-in'
 
-for folder in tools/crew tools/graphask tools/lake tools/buildhand; do
+for folder in tools/graphask tools/lake; do
   fresh && echo 1 | write "$folder/words.txt" && look
-  is a_change_below_each_folder_starts_all 0 "$good: Ran 1 test in " "$reads: Ran 1 test in " '^tool tests: 3 files in '
+  is a_change_below_each_folder_starts_all 0 "$good: Ran 1 test in " "$reads: Ran 1 test in " '^tool tests: 2 files in '
 done
 
 fresh && python_test tools/lake/red/tests/test_red.py 'self.fail("an invented failure")' && look
@@ -91,7 +90,7 @@ fresh && git rm -q "$reads" && look
 is a_folder_without_a_test_is_red 1 '^tool tests: git knows no tests/test_\*.py below tools/graphask$' "$good: Ran 1 test in "
 
 fresh && echo 'tools/lake/two/tests/test_gone.py  needs much' >> "$list" && look
-is each_line_of_the_list_exists 1 'test_gone.py is no test below tools/crew tools/graphask tools/lake tools/buildhand$' "not run: $listed: "
+is each_line_of_the_list_exists 1 'test_gone.py is no test below tools/graphask tools/lake$' "not run: $listed: "
 
 fresh && echo "$good" >> "$list" && look
 is a_line_without_a_reason_is_red 1 '^a stand-in for this test$' "$good has no reason or stands twice$"

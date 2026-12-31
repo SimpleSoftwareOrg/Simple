@@ -159,7 +159,7 @@ static void pbcut_prepare(size_t prefix_len, const char *sign, size_t sign_len) 
         .classes = pbcut_classes,
         .class_words = pbcut_class_words,
         .letters = &pbcut_one.letters,
-        .drawn = drawnsigns_of(core_str_from_cstr("0da5ac1d94d2")),
+        .drawn = drawnsigns_of(core_str_from_cstr("8ae52da769e7")),
         .base_offset_s = 7200,
     };
 }
@@ -257,7 +257,7 @@ static void pbcut_prepare_text(core_str_t body, const screenframe_letters *lette
         .classes = pbcut_classes,
         .class_words = pbcut_class_words,
         .letters = pbcut_keep_letters(letters),
-        .drawn = drawnsigns_of(core_str_from_cstr("0da5ac1d94d2")),
+        .drawn = drawnsigns_of(core_str_from_cstr("8ae52da769e7")),
         .base_offset_s = 7200,
     };
 }

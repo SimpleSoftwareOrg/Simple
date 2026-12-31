@@ -10,7 +10,7 @@ landmove [--git PROGRAM] --protected PATH ORDER_FILE
 - `ORDER_FILE` holds one `landorder move 1` (`lib/fmt/landorder`). It names the repository, so one program serves many projects, one in a call.
 - `--protected PATH` is the list of protected files **in the repository**, in the form of `lib/ds/guardfiles`. It is read from the old commit, never
   from the change. There is no default. Without a list in the old commit, every change needs the yes of an owner, also the one that brings it.
-- `--git PROGRAM` is an absolute path, `/usr/bin/git` when left out. git below 2.45 cannot read a home made by `tools/repohome` and is turned down.
+- `--git PROGRAM` is an absolute path, `/usr/bin/git` when left out. git below 2.45 is turned down. (`tools/repohome`: removed on 31 December 2026, last in 63113b7d2.)
 
 Standard output gets one whole `landorder moved 1` or nothing. `order` is the SHA-256 of the bytes of the order, `commit` is where the line stood when
 it was last read (zeros: not read), `landing` the highest number in the newest 64 messages with a line `Landing:` on it.
@@ -72,4 +72,4 @@ it was last read (zeros: not read), `landing` the highest number in the newest 6
 - `landmove_move_test`: each result and each silence of git. `landmove_proof_test`, `landmove_commits_test`, `landmove_agreed_test`, `landmove_guarded_test`: one
   thing wrong at a time, and the line did not move. `landmove_parse_test`: what git prints.
 - `landmove_fuzz`: an order with changed bytes: the line moved exactly when the answer says so.
-- `tests/real_git.sh`: homes made by `tools/repohome`, commits made by `tools/landfit`; a kill before and after each call of git, and 50 at any time.
+- `tests/real_git.sh` and `tests/landmove_real.py`: removed on 31 December 2026, last in 63113b7d2.
