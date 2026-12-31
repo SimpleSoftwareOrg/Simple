@@ -118,21 +118,13 @@ static void kit_start_server(qp_kit_room *room) {
     (void)close(pipe_fds[0]);
 }
 
-static void kit_lay_standin(qp_kit_room *room) {
-    static const char names[2][8] = {"openssl", "curl"};
-    char path[QP_PATH_BYTES];
-    size_t index;
-    for (index = 0; index < 2; index += 1) {
-        FILE *stream;
-        (void)snprintf(path, sizeof path, "%s/%s", room->root, names[index]);
-        stream = fopen(path, "wb");
-        if (stream == NULL) continue;
-        (void)fwrite(qp_standin_script, 1, qp_standin_script_len, stream);
-        (void)fclose(stream);
-        (void)chmod(path, 0755);
-    }
-    (void)snprintf(room->openssl_bin, sizeof room->openssl_bin, "%s/openssl", room->root);
-    (void)snprintf(room->curl_bin, sizeof room->curl_bin, "%s/curl", room->root);
+static void kit_lay_program(const char *root, const char *name, char out[QP_PATH_BYTES]) {
+    (void)snprintf(out, QP_PATH_BYTES, "%s/%s", root, name);
+    FILE *stream = fopen(out, "wb");
+    if (stream == NULL) return;
+    (void)fwrite(qp_standin_script, 1, qp_standin_script_len, stream);
+    (void)fclose(stream);
+    (void)chmod(out, 0755);
 }
 
 void qp_kit_init(qp_kit_room *room, const char *label) {
@@ -152,7 +144,8 @@ void qp_kit_init(qp_kit_room *room, const char *label) {
     qp_kit_write(room->log, "old alarm\n", 10);
     qp_kit_write(room->rec, "", 0);
     qp_kit_set_code(room, 201);
-    kit_lay_standin(room);
+    kit_lay_program(room->root, "openssl", room->openssl_bin);
+    kit_lay_program(room->root, "curl", room->curl_bin);
     kit_start_server(room);
 }
 
