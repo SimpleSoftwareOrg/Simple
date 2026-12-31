@@ -6,7 +6,7 @@
 #include "lib/drv/nodekeep/src/nodekeep_state.h"
 
 static void find_boxes(nodekeep *node) {
-    const uint32_t count = node->setup.boxes.list(node->setup.boxes.context, node->keys, NODEKEEP_BOXES);
+    const uint32_t count = node->setup.boxes.ops->list(node->setup.boxes.context, node->keys, NODEKEEP_BOXES);
     for (uint32_t index = 0; index < count && index < NODEKEEP_BOXES && !node->failed; index++) {
         const attemptfile_key *key = &node->keys[index];
         const bool ours = key->cluster == node->setup.cluster && key->epoch == node->setup.epoch;
@@ -54,7 +54,7 @@ bool nodekeep_take(nodekeep *node, const unsigned char *frame, uint32_t len) {
 
 static void watch(nodekeep *node, nodekeep_try *row) {
     const attemptfile_key key = nodekeep_key(&row->seen.key);
-    const nodekeep_box box = node->setup.boxes.state(node->setup.boxes.context, &key);
+    const nodekeep_box box = node->setup.boxes.ops->state(node->setup.boxes.context, &key);
     if (box != row->box || (box != NODEKEEP_BOX_STARTING && row->seen.phase == NODEWORK_ACCEPTED)) nodekeep_settle(node, row);
     if (node->failed || !nodekeep_never_ran(row)) return;
     if (row->stopping) {

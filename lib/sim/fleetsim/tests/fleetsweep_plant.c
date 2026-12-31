@@ -135,6 +135,10 @@ static nodekeep_box gone_until_alive(void *context, const attemptfile_key *key) 
     return boxsim_state_of(&node->boxes, key->seq) == BOXSIM_RUNNING ? NODEKEEP_BOX_ALIVE : NODEKEEP_BOX_GONE;
 }
 
+static const nodekeep_boxes_ops early_gone_boxes_ops = {
+    fleetsim_node_box_start, fleetsim_node_box_stop, gone_until_alive, fleetsim_node_box_list,
+    fleetsim_node_box_forget};
+
 static void lose_closed(fleetsweep_world *world, uint16_t host) {
     const ports_kfs_err_t said = simfs_remove(&world->fleet.machines[host].disk, core_str_from_cstr("closed"));
     testfit_sure(said == PORTS_KFS_OK || said == PORTS_KFS_E_NOT_FOUND);
@@ -147,7 +151,7 @@ static void plant_on_node(fleetsweep_world *world, const fleetsim_note *note) {
     }
     if (world->plant == FLEETSWEEP_FORGED_FORGET && note->what == FLEETSIM_ENDED) forge_forget(world, note);
     if (world->plant == FLEETSWEEP_END_LOST && note->what == FLEETSIM_ENDED) lose_end(world, note);
-    if (world->plant == FLEETSWEEP_EARLY_GONE && note->what == FLEETSIM_TAKEN) node->keep.setup.boxes.state = gone_until_alive;
+    if (world->plant == FLEETSWEEP_EARLY_GONE && note->what == FLEETSIM_TAKEN) node->keep.setup.boxes.ops = &early_gone_boxes_ops;
 }
 
 void fleetsweep_plant_note(fleetsweep_world *world, const fleetsim_note *note) {

@@ -93,7 +93,7 @@ static void show(nodekeep *node, nodekeep_try *row, const nodekeep_found *found)
 
 void nodekeep_settle(nodekeep *node, nodekeep_try *row) {
     const attemptfile_key key = nodekeep_key(&row->seen.key);
-    const nodekeep_box box = node->setup.boxes.state(node->setup.boxes.context, &key);
+    const nodekeep_box box = node->setup.boxes.ops->state(node->setup.boxes.context, &key);
     nodekeep_found found;
     nodekeep_read(node, &key, &found);
     if (!node->failed && has_vanished(row, box, &found)) found.has_end = judge_end(node, row, &found);
@@ -124,7 +124,7 @@ bool nodekeep_has_room(const nodekeep *node, const nodekeep_try *place, const no
 
 void nodekeep_drop(nodekeep *node, nodekeep_try *row) {
     const attemptfile_key key = nodekeep_key(&row->seen.key);
-    if (row->seen.phase == NODEKEEP_NOTHING || !node->setup.boxes.forget(node->setup.boxes.context, &key)) return;
+    if (row->seen.phase == NODEKEEP_NOTHING || !node->setup.boxes.ops->forget(node->setup.boxes.context, &key)) return;
     nodekeep_remove(node, &key);
     if (node->failed) return;
     *row = (nodekeep_try){0};
