@@ -6,6 +6,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/club_later.h"
+#include "apps/club/clubd/club_line.h"
 #include "apps/club/clubd/club_form.h"
 #include "apps/club/clubd/club_notes.h"
 #include "apps/club/clubd/club_pages.h"
@@ -433,4 +434,5 @@ const pageserve_file clubd_blocks_files[CLUBD_BLOCKS_FILES] = {
     {.name = "press.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_press, .len = CLUBD_CLUB_PRESS_BYTES},
     {.name = "notes.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_notes, .len = CLUBD_CLUB_NOTES_BYTES},
     {.name = "pages.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_pages, .len = CLUBD_CLUB_PAGES_BYTES},
+    {.name = "line.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_line, .len = CLUBD_CLUB_LINE_BYTES},
 };

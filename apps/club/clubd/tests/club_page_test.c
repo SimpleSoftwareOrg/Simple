@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/club_later.h"
+#include "apps/club/clubd/club_line.h"
 #include "apps/club/clubd/club_notes.h"
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/club_pages.h"
@@ -20,33 +21,14 @@
 
 enum { CLUB_VERSION_SIGNS = 12, CLUB_PRELOADS = 3 };
 
-static core_str_t club_html(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_page, .len = clubd_club_page_len};
-}
-
-static core_str_t club_js(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_script, .len = clubd_club_script_len};
-}
-
-static core_str_t club_later(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_later, .len = clubd_club_later_len};
-}
-
-static core_str_t club_press(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_press, .len = clubd_club_press_len};
-}
-
-static core_str_t club_notes(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_notes, .len = clubd_club_notes_len};
-}
-
-static core_str_t club_pages(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_pages, .len = clubd_club_pages_len};
-}
-
-static core_str_t club_css(void) {
-    return (core_str_t){.ptr = (const char *)clubd_club_style, .len = clubd_club_style_len};
-}
+static core_str_t club_html(void) { return (core_str_t){.ptr = (const char *)clubd_club_page, .len = clubd_club_page_len}; }
+static core_str_t club_js(void) { return (core_str_t){.ptr = (const char *)clubd_club_script, .len = clubd_club_script_len}; }
+static core_str_t club_later(void) { return (core_str_t){.ptr = (const char *)clubd_club_later, .len = clubd_club_later_len}; }
+static core_str_t club_press(void) { return (core_str_t){.ptr = (const char *)clubd_club_press, .len = clubd_club_press_len}; }
+static core_str_t club_notes(void) { return (core_str_t){.ptr = (const char *)clubd_club_notes, .len = clubd_club_notes_len}; }
+static core_str_t club_pages(void) { return (core_str_t){.ptr = (const char *)clubd_club_pages, .len = clubd_club_pages_len}; }
+static core_str_t club_line(void) { return (core_str_t){.ptr = (const char *)clubd_club_line, .len = clubd_club_line_len}; }
+static core_str_t club_css(void) { return (core_str_t){.ptr = (const char *)clubd_club_style, .len = clubd_club_style_len}; }
 
 static size_t club_next(core_str_t text, const char *words, size_t from) {
     size_t len = strlen(words);
@@ -71,8 +53,9 @@ static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, club_fits(clubd_club_script_len, 31744));
     CHECK(test, club_fits(clubd_club_press_len, 10752));
     CHECK(test, club_fits(clubd_club_notes_len, 5632));
-    CHECK(test, club_fits(clubd_club_pages_len, 25600));
-    CHECK(test, club_fits(clubd_club_later_len, 18432));
+    CHECK(test, club_fits(clubd_club_pages_len, 36864));
+    CHECK(test, club_fits(clubd_club_line_len, 12544));
+    CHECK(test, club_fits(clubd_club_later_len, 20224));
     CHECK(test, club_fits(clubd_club_style_len, 8192));
 }
 
@@ -88,11 +71,15 @@ static void t_the_club_page_names_no_other_address_and_keeps_nothing(ctest_t *te
         CHECK_EQ_U64(test, club_count(club_press(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_notes(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_pages(), club_never[index]), 0);
+        if (index >= 2) CHECK_EQ_U64(test, club_count(club_line(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_css(), club_never[index]), 0);
     }
+    CHECK_EQ_U64(test, club_count(club_line(), "http:"), 1);
+    CHECK_EQ_U64(test, club_count(club_line(), "https:"), 1);
     CHECK_EQ_U64(test, club_count(club_html(), "localStorage") + club_count(club_css(), "localStorage"), 0);
     CHECK_EQ_U64(test, club_count(club_later(), "localStorage") + club_count(club_press(), "localStorage"), 0);
     CHECK_EQ_U64(test, club_count(club_js(), "localStorage") + club_count(club_pages(), "localStorage"), 0);
+    CHECK_EQ_U64(test, club_count(club_line(), "localStorage"), 0);
 }
 
 static const char *const club_keeps[] = {"localStorage.setItem(`was.${number}`, text);", "localStorage.getItem(`was.${number}`) === text",
@@ -119,6 +106,7 @@ static void t_the_club_page_loads_only_its_own_script_and_style(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(club_html(), "<link rel=\"modulepreload\" href=\"/app/000000000000/press.js\">"), 1);
     CHECK_EQ_U64(test, club_count(club_html(), "<link rel=\"modulepreload\" href=\"/app/000000000000/notes.js\">"), 1);
     CHECK_EQ_U64(test, club_count(club_html(), "pages.js"), 0);
+    CHECK_EQ_U64(test, club_count(club_html(), "line.js"), 0);
     CHECK_EQ_U64(test, club_count(club_html(), "href=\""), 3 + CLUB_PRELOADS);
     CHECK_EQ_U64(test, club_count(club_html(), "000000000000"), 4);
 }
@@ -470,6 +458,9 @@ static void t_the_press_script_sends_and_handles_one_press(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(press, "Done.") + club_count(line, "Done."), 0);
     CHECK_EQ_U64(test, club_count(press, "body ? LONG_MS") + club_count(line, "fetch("), 0);
     CHECK_EQ_U64(test, club_count(club_js(), "pages.js"), 0);
+    CHECK_EQ_U64(test, club_count(club_js(), "line.js"), 0);
+    CHECK_EQ_U64(test, club_count(club_later(), "line.js"), 0);
+    CHECK_EQ_U64(test, club_count(club_pages(), "import { makeLine } from \"./line.js\";"), 1);
     CHECK_EQ_U64(test, club_count(club_later(), "import(\"./pages.js\")"), 0);
     CHECK_EQ_U64(test, club_count(club_pages(), "export "), 0);
     CHECK_EQ_U64(test, club_count(club_body(script, "async function request("), "body ? LONG_MS : READ_MS"), 1);
