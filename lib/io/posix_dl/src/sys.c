@@ -82,5 +82,5 @@ void pdl_sys_never_again(pdl_span place) {
     memcpy(&wanted, &first, sizeof wanted);
     errno = 0;
     got = mmap(wanted, pages * PAGE, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
-    if (got != MAP_FAILED && got != wanted) (void)munmap(got, pages * PAGE);
+    if (errno == 0 && got != wanted) (void)munmap(got, pages * PAGE);
 }
