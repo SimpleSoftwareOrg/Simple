@@ -35,12 +35,18 @@ static bool fiscal_final(const model_night *night) {
     return night->sales->taken_up_to_utc >= eutime_night_start_utc(night->night + 1, OFFSET_S);
 }
 
-static bool flags_agree(const model_night *night, const cardpay_match *match) {
+static bool fiscal_is_whole(const model_night *night) {
+    const money_sales_shared_night *record = fiscal_night(night);
     int32_t fiscal_frozen = night->sales == NULL ? 0 : night->sales->frozen_up_to_night;
+    if (record != NULL && record->source == MONEY_SOURCE_TOTALS) return false;
+    return night->night > fiscal_frozen;
+}
+
+static bool flags_agree(const model_night *night, const cardpay_match *match) {
     if (match->night != night->night || match->viva_final != (viva_final(night) ? 1 : 0)) return false;
     if (match->fiscal_final != (fiscal_final(night) ? 1 : 0)) return false;
     if (match->viva_whole != (night->night > night->bank->frozen_up_to_night ? 1 : 0)) return false;
-    return match->fiscal_whole == (night->night > fiscal_frozen ? 1 : 0);
+    return match->fiscal_whole == (fiscal_is_whole(night) ? 1 : 0);
 }
 
 static bool totals_agree(const model_night *night, const cardpay_match *match) {
@@ -247,7 +253,7 @@ static bool empty_lists(const cardpay_match *match) {
 
 static bool whole(const model_night *night) {
     if (night->night <= night->bank->frozen_up_to_night) return false;
-    return night->sales == NULL || night->night > night->sales->frozen_up_to_night;
+    return night->sales == NULL || fiscal_is_whole(night);
 }
 
 static bool lists_agree(const model_night *night, const cardpay_match *match) {

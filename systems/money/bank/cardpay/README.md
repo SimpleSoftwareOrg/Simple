@@ -39,7 +39,7 @@ The reserved byte of an input is refused by the layout check before the handler 
 answer is false (NULL `bank` or `match`, a night out of range). Then, as the old function:
 
 1. `viva_final`: the mark reached the start of night + 1; `fiscal_final`: `money_sales_shared_night_final`;
-   `viva_whole`, `fiscal_whole`: the night is after each side's `frozen_up_to_night`.
+   `viva_whole`, `fiscal_whole`: the night is after each side's `frozen_up_to_night`, and not a totals-only fiscal night (`MONEY_SOURCE_TOTALS`).
 2. Totals of the two night records (0 without one); `difference_cents` = Viva minus fiscal card money.
 3. Only when both sides are whole: `viva[]` the counted till sales of the night in (`ins_utc`, id) order
    (`money_bank_till_sales`), `fiscal[]` the complete sale receipts with `card_cents > 0` in (`complete_utc`, receipt)

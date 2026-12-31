@@ -294,6 +294,97 @@ static void t_1024_late_rows_on_each_side_pair_in_round_three(ctest_t *test) {
     CHECK_EQ_U64(test, match_out.viva_left + match_out.fiscal_left, 0);
 }
 
+static void t_totals_only_night_is_not_whole_and_gives_no_missing_payment(ctest_t *test) {
+    enum { PAYMENTS = 5, AMOUNT = 500 };
+    reset();
+    for (uint32_t number = 1; number <= PAYMENTS; number++) viva(number, (int64_t)number * 60, AMOUNT);
+    direct_sales()->nights[0] = (money_sales_shared_night){.night = NIGHT, .source = MONEY_SOURCE_TOTALS};
+    direct_sales()->n_nights = 1;
+    CHECK(test, match());
+    CHECK_EQ_U64(test, match_out.viva_whole, 1);
+    CHECK_EQ_U64(test, match_out.fiscal_whole, 0);
+    CHECK_EQ_U64(test, match_out.viva_sales + match_out.viva_left + match_out.matched_near + match_out.matched_late, 0);
+    CHECK_EQ_I64(test, match_out.viva_cents, PAYMENTS * AMOUNT);
+    reset();
+    viva(1, 0, AMOUNT);
+    fiscal(1, 10, AMOUNT);
+    CHECK(test, match());
+    CHECK_EQ_U64(test, match_out.fiscal_whole, 1);
+    CHECK_EQ_U64(test, match_out.matched_near, 1);
+}
+
+static void t_round_three_does_not_pair_across_nights(ctest_t *test) {
+    int64_t next_start = cardpay_bench_start(NIGHT + 1);
+    bank_cardpay_sale sale = bench_sale_at(1, next_start - 60, 1300);
+    money_sales_receipt receipt = direct_receipt(11, next_start + 60, 1300);
+    reset();
+    CHECK(test, direct_sale(&sale));
+    CHECK(test, direct_put_receipt(&receipt));
+    CHECK(test, match());
+    CHECK_EQ_U64(test, match_out.matched_near + match_out.matched_far + match_out.matched_late, 0);
+    CHECK_EQ_U64(test, match_out.viva_left, 1);
+    CHECK_EQ_U64(test, match_out.fiscal_left, 0);
+}
+
+static void t_negative_sale_amount_does_not_pair_positive_receipt(ctest_t *test) {
+    reset();
+    viva(1, 0, -500);
+    fiscal(11, 10, 500);
+    fiscal(12, 20, 0);
+    CHECK(test, match());
+    CHECK_EQ_U64(test, match_out.viva_sales, 1);
+    CHECK_EQ_U64(test, match_out.fiscal_receipts, 1);
+    CHECK_EQ_U64(test, match_out.matched_near + match_out.matched_far + match_out.matched_late, 0);
+    CHECK_EQ_U64(test, match_out.viva_left, 1);
+    CHECK_EQ_U64(test, match_out.fiscal_left, 1);
+}
+
+static void t_round_three_pairs_across_25_hour_dst_fallback_night(ctest_t *test) {
+    enum { FALLBACK_NIGHT = 20750, DST_NIGHT_S = 90000, AMOUNT = 1400 };
+    int64_t start = cardpay_bench_start(FALLBACK_NIGHT);
+    bank_cardpay_sale sale = bench_sale_at(1, start + 60, AMOUNT);
+    money_sales_receipt receipt = direct_receipt(11, start + DST_NIGHT_S - 60, AMOUNT);
+    reset();
+    CHECK_EQ_I64(test, cardpay_bench_start(FALLBACK_NIGHT + 1) - start, DST_NIGHT_S);
+    CHECK(test, direct_sale(&sale));
+    CHECK(test, direct_put_receipt(&receipt));
+    CHECK(test, cardpay_match_night(direct_bank(), direct_sales(), FALLBACK_NIGHT, &match_out));
+    CHECK_EQ_U64(test, match_out.matched_near + match_out.matched_far, 0);
+    CHECK_EQ_U64(test, match_out.matched_late, 1);
+    CHECK_EQ_U64(test, match_out.viva_left + match_out.fiscal_left, 0);
+}
+
+static void t_shuffled_insertion_order_pairs_same_as_sorted(ctest_t *test) {
+    enum { AMOUNT = 500 };
+    reset();
+    viva(3, 120, AMOUNT);
+    viva(1, 0, AMOUNT);
+    viva(2, 60, AMOUNT);
+    fiscal(13, 130, AMOUNT);
+    fiscal(11, 10, AMOUNT);
+    fiscal(12, 70, AMOUNT);
+    CHECK(test, match());
+    CHECK_EQ_U64(test, match_out.matched_near, 3);
+    CHECK_EQ_U64(test, match_out.viva_pair[0], 1);
+    CHECK_EQ_U64(test, match_out.viva_pair[1], 2);
+    CHECK_EQ_U64(test, match_out.viva_pair[2], 3);
+    CHECK(test, match_out.fiscal[0] != NULL && match_out.fiscal[0]->receipt == 11);
+}
+
+static void t_truncated_match_keeps_pair_plus_left_equal_to_count(ctest_t *test) {
+    uint32_t paired;
+    reset();
+    fill_viva(CARDPAY_NIGHT_SALES_MAX);
+    fill_fiscal(CARDPAY_NIGHT_RECEIPTS_MAX);
+    viva(CARDPAY_NIGHT_SALES_MAX + 1u, CARDPAY_NIGHT_SALES_MAX + 1, 999);
+    fiscal(CARDPAY_NIGHT_RECEIPTS_MAX + 1u, CARDPAY_NIGHT_RECEIPTS_MAX + 1, 888);
+    CHECK(test, match());
+    paired = match_out.matched_near + match_out.matched_far + match_out.matched_late;
+    CHECK_EQ_U64(test, match_out.truncated, 1);
+    CHECK_EQ_U64(test, paired + match_out.viva_left, match_out.viva_sales);
+    CHECK_EQ_U64(test, paired + match_out.fiscal_left, match_out.fiscal_receipts);
+}
+
 CTEST_SUITE("cardpay_match",
     {"exact_pairs_pair_one_to_one_in_round_one", t_exact_pairs_pair_one_to_one_in_round_one},
     {"a_sale_pairs_the_receipt_nearest_in_time", t_a_sale_pairs_the_receipt_nearest_in_time},
@@ -314,4 +405,11 @@ CTEST_SUITE("cardpay_match",
     {"round_three_pairs_nearest_and_breaks_ties_to_lower_index",
      t_round_three_pairs_nearest_and_breaks_ties_to_lower_index},
     {"surplus_on_both_sides_at_once", t_surplus_on_both_sides_at_once},
-    {"1024_late_rows_on_each_side_pair_in_round_three", t_1024_late_rows_on_each_side_pair_in_round_three})
+    {"1024_late_rows_on_each_side_pair_in_round_three", t_1024_late_rows_on_each_side_pair_in_round_three},
+    {"totals_only_night_is_not_whole_and_gives_no_missing_payment",
+     t_totals_only_night_is_not_whole_and_gives_no_missing_payment},
+    {"round_three_does_not_pair_across_nights", t_round_three_does_not_pair_across_nights},
+    {"negative_sale_amount_does_not_pair_positive_receipt", t_negative_sale_amount_does_not_pair_positive_receipt},
+    {"round_three_pairs_across_25_hour_dst_fallback_night", t_round_three_pairs_across_25_hour_dst_fallback_night},
+    {"shuffled_insertion_order_pairs_same_as_sorted", t_shuffled_insertion_order_pairs_same_as_sorted},
+    {"truncated_match_keeps_pair_plus_left_equal_to_count", t_truncated_match_keeps_pair_plus_left_equal_to_count})
