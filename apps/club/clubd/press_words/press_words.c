@@ -335,6 +335,9 @@ static const press_words_action ACTIONS[] = {
     {.family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_DROP, .done = "The try is gone. You see what everybody has.",
      .refused = "The try was not thrown away. Load the page again.", .waits = "On its way. Load the page again.",
      .unknown = "Not known whether it was thrown away. Load the page again."},
+    {.family = FRONT_PRESS_SALES, .action = FRONT_PRESS_SALES_SET_FREE, .done = "The free entrances are saved.",
+     .refused = "The free entrances were not saved. Look at the night and enter them again.",
+     .waits = MONEY_WAITS, .unknown = "Not known whether they were saved. Look at the page of the night."},
 };
 
 static const press_words_action ANY_ACTION = {.done = "It was carried out.", .refused = "It was refused. Load the page again.",
