@@ -4,6 +4,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/fmt/jw/jw.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
 #include "systems/trade/mix/mix_attend/tests/mix_attend_bench.h"
 
@@ -16,6 +17,7 @@ static char word[WORD_BYTES];
 static mix_attend_door_scratch sheet_scratch;
 static mix_attend_book entries;
 static mix_scheme_book schemes;
+static mix_free_book free_book;
 
 static const mix_kit_line two_early_and_beer[] = {{"2001", 2000, 1200, 0}, {"1001", 1000, 400, 0}};
 static const mix_kit_line a_late[] = {{"2002", 1000, 1500, 0}};
@@ -29,8 +31,8 @@ static core_str_t plain(void *context, uint8_t kind, core_str_t text) {
 }
 
 static bool collect(const mix_sales_book *book, int32_t night, int64_t door_cents, uint32_t *bytes) {
-    mix_attend_door_read read = {.book = book, .entries = &entries, .schemes = &schemes, .scratch = &sheet_scratch,
-                                 .door_cents = door_cents, .night = night};
+    mix_attend_door_read read = {.book = book, .entries = &entries, .schemes = &schemes, .free_book = &free_book,
+                                 .scratch = &sheet_scratch, .door_cents = door_cents, .night = night};
     return mix_attend_door_collect(&read, place, sizeof place, bytes);
 }
 
@@ -64,6 +66,7 @@ static mix_sales_book *a_night(void) {
     mix_sales_book *book = attend_menu(entry_word);
     memset(&entries, 0, sizeof entries);
     memset(&schemes, 0, sizeof schemes);
+    memset(&free_book, 0, sizeof free_book);
     sell((attend_receipt){.receipt = 1, .lines = two_early_and_beer, .count = 2});
     sell((attend_receipt){.receipt = 2, .lines = a_late, .count = 1});
     sell((attend_receipt){.receipt = 3, .lines = a_guest, .count = 1});
@@ -98,10 +101,11 @@ static void t_the_table_holds_facts_and_all_but_the_night_is_money(ctest_t *test
 static void t_the_door_of_a_night(ctest_t *test) {
     CHECK_EQ_STR(test, door(a_night(), 3100),
                  "{\"id\":\"2026-01-09\",\"night_day\":20462,\"final\":true,\"sold\":\"known\",\"door_cents\":3100,\"has_lines\":true,"
-                 "\"receipts_cents\":3100,\"not_tickets_cents\":400,\"discount_cents\":0,\"above_cents\":0,\"free_milli\":1000,\"free_most_milli\":1000,"
+                 "\"receipts_cents\":3100,\"not_tickets_cents\":400,\"discount_cents\":0,\"above_cents\":0,\"hand_free\":0,"
+                 "\"free_milli\":1000,\"free_most_milli\":1000,"
                  "\"visitors_milli\":4000,\"visitors_most_milli\":4000,\"scheme\":\"none\",\"no_lines_count\":0,\"at_bar_cents\":0,\"at_bar_milli\":0,"
-                 "\"at_till_cents\":0,\"at_till_milli\":0,\"other_tickets_cents\":null,\"other_tickets_milli\":null,\"tickets\":["
-                 "{\"name\":\"Entry late\",\"unit_cents\":1500,\"sold_milli\":1000,\"cents\":1500,\"inventory\":null},"
+                 "\"at_till_cents\":0,\"at_till_milli\":0,\"other_tickets_cents\":null,\"other_tickets_milli\":null,\"hand_free_reason\":null,"
+                 "\"tickets\":[{\"name\":\"Entry late\",\"unit_cents\":1500,\"sold_milli\":1000,\"cents\":1500,\"inventory\":null},"
                  "{\"name\":\"Entry early\",\"unit_cents\":600,\"sold_milli\":2000,\"cents\":1200,\"inventory\":null}]}");
 }
 
@@ -275,6 +279,7 @@ static void t_a_night_without_a_door_says_that_none_were_sold(ctest_t *test) {
     mix_sales_book *book = attend_menu(entry_word);
     memset(&entries, 0, sizeof entries);
     memset(&schemes, 0, sizeof schemes);
+    memset(&free_book, 0, sizeof free_book);
     static const mix_kit_line drink[] = {{"1001", 1000, 400, 0}};
     sell((attend_receipt){.receipt = 7, .reg = MIX_REG_BAR, .lines = drink, .count = 1});
     CHECK(test, strstr(door(book, 0), "\"sold\":\"known\",\"door_cents\":0,\"has_lines\":false,\"receipts_cents\":0,") != NULL &&
@@ -285,8 +290,8 @@ static void t_a_night_without_a_door_says_that_none_were_sold(ctest_t *test) {
 static void t_an_open_night_is_not_final_and_no_record_is_unknown(ctest_t *test) {
     uint32_t bytes = 0;
     mix_sales_book *book = a_night();
-    mix_attend_door_read read = {.book = book, .entries = &entries, .schemes = &schemes, .scratch = &sheet_scratch,
-                                 .door_cents = 3100, .night = NIGHT, .open = true};
+    mix_attend_door_read read = {.book = book, .entries = &entries, .schemes = &schemes, .free_book = &free_book,
+                                 .scratch = &sheet_scratch, .door_cents = 3100, .night = NIGHT, .open = true};
     CHECK(test, mix_attend_door_collect(&read, place, sizeof place, &bytes));
     CHECK(test, strstr(sheet(bytes), "\"final\":false,\"sold\":\"known\",") != NULL);
     read.money_unknown = true;
@@ -320,7 +325,8 @@ static void t_bad_asks_are_refused(ctest_t *test) {
     uint32_t bytes = 0;
     mix_sales_book *book = a_night();
     CHECK(test, !collect(NULL, NIGHT, 0, &bytes) && !collect(book, 10956, 0, &bytes) && !collect(book, 47482, 0, &bytes));
-    mix_attend_door_read read = {.book = book, .entries = &entries, .schemes = &schemes, .scratch = &sheet_scratch, .night = NIGHT};
+    mix_attend_door_read read = {.book = book, .entries = &entries, .schemes = &schemes, .free_book = &free_book,
+                                 .scratch = &sheet_scratch, .night = NIGHT};
     CHECK(test, !mix_attend_door_collect(&read, place, 8, &bytes) && bytes == 0u);
     CHECK(test, collect(book, 10957, 0, &bytes) && collect(book, 47481, 0, &bytes));
     CHECK_EQ_STR(test, door(book, INT64_MIN), "not written");
@@ -352,6 +358,7 @@ static mix_sales_book *a_door_night_of(uint32_t *seed, int64_t *bar_cents) {
     mix_sales_book *book = attend_menu(entry_word);
     memset(&entries, 0, sizeof entries);
     memset(&schemes, 0, sizeof schemes);
+    memset(&free_book, 0, sizeof free_book);
     *bar_cents = 0;
     for (uint32_t receipt = 0; receipt < SAME_RECEIPTS; receipt++) {
         const int32_t early = 1 + (int32_t)drawn(seed, 4);
@@ -383,8 +390,10 @@ static bool tells_visitors(const char *text, const char *facts) {
     return strstr(text, wanted) != NULL;
 }
 
-static const char *attendance_of(const mix_sales_book *book) {
+static const char *attendance_of(const mix_sales_book *book, const mix_free_set *hand_free, const char *reason) {
     if (!attend_reset(book)) return "";
+    if (hand_free != NULL && !attend_fold_free(hand_free, reason, 10)) return "";
+    free_book = *attend_free();
     return attend_ask(MIX_TOOL_ATTENDANCE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\"}").text;
 }
 
@@ -392,9 +401,10 @@ static void t_the_facts_and_the_tool_tell_the_same_amounts(ctest_t *test) {
     uint32_t seed = 29;
     for (uint32_t night = 0; night < SAME_NIGHTS; night++) {
         int64_t bar_cents = 0;
+        mix_free_set hand = {.night = NIGHT, .people = testfit_u16(night % 5u), .reason_bytes = 0};
         const mix_sales_book *book = a_door_night_of(&seed, &bar_cents);
+        const char *text = attendance_of(book, hand.people > 0u ? &hand : NULL, NULL);
         const char *facts = door(book, 0);
-        const char *text = attendance_of(book);
         CHECK(test, tells_visitors(text, facts));
         CHECK(test, tells(text, "Sales: income ", fact(facts, "\"receipts_cents\":") + bar_cents, " EUR, bar "));
         the_ticket_is_told(test, facts, text, "Entry early");
@@ -402,7 +412,53 @@ static void t_the_facts_and_the_tool_tell_the_same_amounts(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("mix_attend_door", {"the_facts_and_the_tool_tell_the_same_amounts", t_the_facts_and_the_tool_tell_the_same_amounts},
+static bool has_no(const char *facts, const char *name) {
+    const char *found = strstr(facts, name);
+    return found == NULL || strncmp(found + strlen(name), "null", 4) == 0;
+}
+
+static void t_hand_free_matches_the_tool(ctest_t *test) {
+    const mix_free_set with_reason = {.night = NIGHT, .people = 12, .reason_bytes = 11};
+    mix_sales_book *book = a_night();
+    const char *text = attendance_of(book, &with_reason, "band guests");
+    const char *facts = door(book, 3100);
+    CHECK(test, tells_visitors(text, facts) && strstr(facts, "\"hand_free\":12,\"hand_free_reason\":\"band guests\",") != NULL);
+    CHECK(test, strstr(facts, "\"free_milli\":1000,\"free_most_milli\":1000,\"visitors_milli\":16000,") != NULL);
+}
+
+static void t_a_night_with_only_hand_free_says_at_least(ctest_t *test) {
+    const mix_free_set twelve = {.night = NIGHT, .people = 12};
+    mix_sales_book *book = attend_menu(entry_word);
+    const char *text = attendance_of(book, &twelve, NULL);
+    const char *facts = door(book, 0);
+    uint32_t bytes = 0;
+    CHECK(test, tells_visitors(text, facts));
+    CHECK(test, strstr(facts, "\"sold\":\"unknown\",\"door_cents\":0,") != NULL);
+    CHECK(test, has_no(facts, "\"visitors_most_milli\":") && strstr(facts, "\"visitors_milli\":12000,") != NULL);
+    CHECK(test, has_no(facts, "\"free_milli\":"));
+    mix_attend_door_read read = {.book = book, .entries = &entries, .schemes = &schemes, .free_book = &free_book,
+                                 .scratch = &sheet_scratch, .night = NIGHT, .money_unknown = true};
+    CHECK(test, mix_attend_door_collect(&read, place, sizeof place, &bytes));
+    CHECK(test, has_no(sheet(bytes), "\"visitors_most_milli\":") && strstr(sheet(bytes), "\"visitors_milli\":12000,") != NULL);
+}
+
+static void t_hand_free_counts_at_both_ends_of_a_range(ctest_t *test) {
+    mix_sales_book *book = a_night();
+    const char *facts = door_with_the_tools_scheme(book);
+    int64_t least = fact(facts, "\"visitors_milli\":");
+    int64_t most = fact(facts, "\"visitors_most_milli\":");
+    CHECK(test, least > 0 && most > least);
+    free_book.nights[0] = (mix_free_night){.night = NIGHT, .people = 12};
+    free_book.count = 1;
+    facts = door(book, 3100);
+    CHECK_EQ_I64(test, fact(facts, "\"visitors_milli\":"), least + 12000);
+    CHECK_EQ_I64(test, fact(facts, "\"visitors_most_milli\":"), most + 12000);
+}
+
+CTEST_SUITE("mix_attend_door", {"hand_free_counts_at_both_ends_of_a_range", t_hand_free_counts_at_both_ends_of_a_range},
+            {"the_facts_and_the_tool_tell_the_same_amounts", t_the_facts_and_the_tool_tell_the_same_amounts},
+            {"hand_free_matches_the_tool", t_hand_free_matches_the_tool},
+            {"a_night_with_only_hand_free_says_at_least", t_a_night_with_only_hand_free_says_at_least},
             {"the_table_holds_facts_and_all_but_the_night_is_money", t_the_table_holds_facts_and_all_but_the_night_is_money},
             {"the_door_of_a_night", t_the_door_of_a_night},
             {"an_open_scheme_gives_a_range_and_no_note", t_an_open_scheme_gives_a_range_and_no_note},

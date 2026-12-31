@@ -27,6 +27,7 @@ static const may_need front_needs_sales[] = {
     {.action = "sales.set_scheme", .kind = MAY_AREA, .rule = MAY_ALL, .writes = 1,
      .term = {{.area = PEOPLE_AREA_NIGHT, .level = MAY_CHANGE}}},
     {.action = "sales.schemes", .kind = MAY_BASIC},
+    {.action = "sales.set_free", .kind = MAY_OWNER, .writes = 1},
 };
 
 static const front_why front_whys_sales[] = {
@@ -41,6 +42,7 @@ static const front_why front_whys_sales[] = {
     {.action = "sales.set_entries", .why = "Whoever closes the night says which products are entries."},
     {.action = "sales.set_scheme", .why = "Changes how visitors are counted, on past nights too."},
     {.action = "sales.schemes", .why = "How many guests one ticket lets in, which the door has to know."},
+    {.action = "sales.set_free", .why = "Changes the free entrances and visitors counted for a night."},
 };
 
 #endif

@@ -21,10 +21,11 @@ enum {
     MIX_NIGHT_SOLD = MIX_SCOPE * EV_SCOPE_KINDS + 6,
     MIX_BACKFILL_WANTED = MIX_SCOPE * EV_SCOPE_KINDS + 7,
     MIX_ENTRIES_SET = MIX_SCOPE * EV_SCOPE_KINDS + 8,
-    MIX_SCHEME_SET = MIX_SCOPE * EV_SCOPE_KINDS + 9
+    MIX_SCHEME_SET = MIX_SCOPE * EV_SCOPE_KINDS + 9,
+    MIX_FREE_SET = MIX_SCOPE * EV_SCOPE_KINDS + 10
 };
 
-enum { MIX_ENTRY_COUNT = 10, MIX_LIBRARY_COUNT = 3, MIX_TOOLS = 11 };
+enum { MIX_ENTRY_COUNT = 11, MIX_LIBRARY_COUNT = 3, MIX_TOOLS = 12 };
 
 enum {
     MIX_TOOL_STATUS = 0,
@@ -38,7 +39,8 @@ enum {
     MIX_TOOL_ENTRIES = 8,
     MIX_TOOL_SET_SCHEME = 9,
     MIX_TOOL_SCHEMES = 10,
-    MIX_TOOL_COUNT = 11
+    MIX_TOOL_SET_FREE = 11,
+    MIX_TOOL_COUNT = 12
 };
 
 enum {
@@ -64,7 +66,10 @@ enum {
     MIX_SCHEME_VISITORS_MAX = 10,
     MIX_SCHEME_ANY_PRICE = -1,
     MIX_SCHEME_PRICE_MAX = 100000,
-    MIX_SERIES_BYTES = 16
+    MIX_SERIES_BYTES = 16,
+    MIX_FREE_SET_BYTES = 8,
+    MIX_FREE_PEOPLE_MAX = 2000,
+    MIX_FREE_REASON_MAX = 200
 };
 
 enum { MIX_REG_DOOR = 1, MIX_REG_BAR = 2, MIX_REG_OTHER = 3 };
@@ -142,6 +147,14 @@ typedef struct mix_scheme_row {
     uint8_t reserved[3];
 } mix_scheme_row;
 
+typedef struct mix_free_set {
+    int32_t night;
+    uint16_t people;
+    uint8_t reason_bytes;
+    uint8_t reserved;
+} mix_free_set;
+
+_Static_assert(sizeof(mix_free_set) == MIX_FREE_SET_BYTES, "mix_free_set is 8 bytes");
 _Static_assert(sizeof(mix_scheme_set) == MIX_SCHEME_SET_BYTES, "mix_scheme_set is 32 bytes");
 _Static_assert(sizeof(mix_scheme_row) == MIX_SCHEME_ROW_BYTES, "mix_scheme_row is 44 bytes");
 _Static_assert(sizeof(mix_entries_set) == MIX_ENTRIES_SET_BYTES, "mix_entries_set is 36 bytes");
@@ -157,6 +170,7 @@ extern const ev_entry mix_night_sold_entry;
 extern const ev_entry mix_backfill_wanted_entry;
 extern const ev_entry mix_entries_set_entry;
 extern const ev_entry mix_scheme_set_entry;
+extern const ev_entry mix_free_set_entry;
 extern const ev_catalog mix_catalog;
 
 extern const declare_tool mix_rows[MIX_TOOLS];
