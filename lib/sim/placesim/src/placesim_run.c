@@ -103,6 +103,7 @@ placesim_rc placesim_run(placesim *sim, const placesim_plan *plan, placesim_resu
     if (checked != PLACESIM_OK || plan->job_count == 0) return checked;
     start(sim, plan);
     for (uint64_t next = next_ms(sim); next != PLACESIM_NEVER; next = next_ms(sim)) {
+        sim->steps++;
         pass_time(sim, next);
         step(sim);
     }
