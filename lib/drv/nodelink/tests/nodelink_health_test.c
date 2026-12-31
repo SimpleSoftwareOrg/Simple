@@ -150,8 +150,11 @@ static void t_init(ctest_t *test) {
     CHECK(test, !starts_with(&bad));
     bad.clock.ops = &no_time;
     CHECK(test, !starts_with(&bad));
+    nodelink_wire_ops no_wait = {good.wire.ops->send, good.wire.ops->take, NULL};
     bad = good;
-    bad.wire.wait = NULL;
+    bad.wire.ops = NULL;
+    CHECK(test, !starts_with(&bad));
+    bad.wire.ops = &no_wait;
     CHECK(test, !starts_with(&bad));
     CHECK(test, nodelink_driver(&kit.link).inlet == NULL);
 }

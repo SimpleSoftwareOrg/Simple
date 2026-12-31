@@ -28,7 +28,7 @@ static bool nodelink_ports_valid(const nodelink_config *config) {
     if (config->host == NULL || config->clock.ops == NULL || config->clock.ops->now_ms == NULL) {
         return false;
     }
-    return wire->send != NULL && wire->take != NULL && wire->wait != NULL;
+    return wire->ops != NULL && wire->ops->send != NULL && wire->ops->take != NULL && wire->ops->wait != NULL;
 }
 
 bool nodelink_init(nodelink *link, const nodelink_config *config) {
@@ -56,7 +56,7 @@ static uint64_t nodelink_now(const nodelink *link) {
 static void nodelink_send(nodelink *link, uint16_t node, const nodeframe_body *body) {
     uint32_t len = 0;
     if (nodeframe_write(link->out, &len, body) == NODEFRAME_OK) {
-        (void)link->config.wire.send(link->config.wire.context, node, link->out, len);
+        (void)link->config.wire.ops->send(link->config.wire.context, node, link->out, len);
     }
 }
 
@@ -127,7 +127,7 @@ static bool nodelink_read(nodelink *link, uint64_t now_ms) {
     if (drv_inlet_retry(&link->inlet) != DRV_PUSHED) {
         return false;
     }
-    for (uint32_t count = 0; count < NODELINK_FRAMES_MOST && wire->take(wire->context, &link->frame); count++) {
+    for (uint32_t count = 0; count < NODELINK_FRAMES_MOST && wire->ops->take(wire->context, &link->frame); count++) {
         if (!nodelink_hear(link, now_ms)) {
             return false;
         }
@@ -164,7 +164,7 @@ static void nodelink_turn(void *self, const drv_turn *turn) {
     if (!nodelink_ready(link) || turn == NULL) {
         return;
     }
-    link->config.wire.wait(link->config.wire.context, turn->wait_ms);
+    link->config.wire.ops->wait(link->config.wire.context, turn->wait_ms);
     now_ms = nodelink_now(link);
     if (!link->begun) {
         link->begun = nodehealth_init(&link->health, link->config.watched, turn->starts, now_ms);
