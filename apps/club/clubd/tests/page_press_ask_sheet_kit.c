@@ -66,9 +66,11 @@ bool sheet_kit_run(uint64_t milliseconds) {
     return hostsim_run_for(&clubd_kit_sim, milliseconds) == HOSTSIM_RUNNING;
 }
 
+static const hostsim_serve_ops sheet_kit_serve_ops = {.serve = sheet_kit_serve};
+
 static bool sheet_kit_watch(void) {
     sheet_kit_feed_now = (sheet_kit_feed){.variant = "wide", .path = "a.jpg"};
-    clubd_kit_sim.config.serve = sheet_kit_serve;
+    clubd_kit_sim.config.serve = &sheet_kit_serve_ops;
     return sheet_kit_call("\"action\":\"channel_desc_set\",\"channel\":1,\"mode\":1,\"outcome_class\":2,\"service\":1,"
                           "\"enabled\":true,\"text_max_chars\":8192,\"image_rule\":1,\"flags\":3,\"langs\":[\"en\"],\"name\":\"tg_main\"");
 }

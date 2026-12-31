@@ -1,0 +1,5 @@
+[module."//apps/club/clubd/live:live"]
+callbacks = [
+    "ports_wall_ops_t.now_utc",
+    "root_page_ports.log",
+]

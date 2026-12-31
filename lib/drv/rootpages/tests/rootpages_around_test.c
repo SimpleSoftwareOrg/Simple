@@ -86,7 +86,7 @@ static bool around_ready(const char *more) {
     if (!core_buf_init(&text, around_text, sizeof around_text) || !core_buf_init(&reason, why, sizeof why)) return false;
     core_buf_put_str(&text, core_str_from_cstr(AROUND_PAGES));
     core_buf_put_str(&text, core_str_from_cstr(more));
-    if (files.ops->replace(files.ctx, core_str_from_cstr("credentials"), around_text, core_buf_len(&text), 0600) != PORTS_KFS_OK) return false;
+    if (files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){around_text, core_buf_len(&text)}, 0600) != PORTS_KFS_OK) return false;
     return secrets_load(&around_memory.store, files, core_str_from_cstr("credentials"), &reason) == SECRETS_OK;
 }
 
@@ -100,6 +100,7 @@ static void t_without_a_neighbour_in_the_way_the_pages_are_planned(ctest_t *test
     CHECK(test, around_ready("KEYS_PORT=18100\nKEYS_ORIGIN=https://keys.example.org\nKEYS_AUDIENCE=keys\n"));
     around_memory.args.media_port = 18102;
     around_memory.args.hooks_port = 18103;
+    around_memory.args.line_port = 18104;
     around_memory.args.media_origin = core_str_from_cstr("https://media.example.org");
     CHECK_EQ_STR(test, around_taken(), "");
     CHECK(test, around_memory.pages.planned);
@@ -124,6 +125,9 @@ static void t_every_other_port_is_taken(ctest_t *test) {
     CHECK_EQ_STR(test, around_taken(), AROUND_PORT);
     CHECK(test, around_ready(""));
     around_memory.args.hooks_port = 18101;
+    CHECK_EQ_STR(test, around_taken(), AROUND_PORT);
+    CHECK(test, around_ready(""));
+    around_memory.args.line_port = 18101;
     CHECK_EQ_STR(test, around_taken(), AROUND_PORT);
     CHECK(test, around_ready("KEYS_PORT=18101\n"));
     CHECK_EQ_STR(test, around_taken(), AROUND_PORT);

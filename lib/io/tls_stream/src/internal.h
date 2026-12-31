@@ -50,8 +50,7 @@ __attribute__((warn_unused_result)) const tls_obj_t *tls_active(void);
 
 /* bio.c */
 __attribute__((warn_unused_result)) bool tls_deadline_passed(const tls_obj_t *o);
-__attribute__((warn_unused_result)) int tls_bio_send(void *ctx, const unsigned char *buf, size_t len);
-__attribute__((warn_unused_result)) int tls_bio_recv(void *ctx, unsigned char *buf, size_t len);
+void tls_bio_bind(tls_obj_t *o);
 __attribute__((warn_unused_result)) ports_stream_err_t tls_transport_connect(tls_obj_t *o, core_str_t host, uint16_t port);
 
 #endif

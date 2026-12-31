@@ -9,7 +9,7 @@ evsaved_rc evsaved_begin(evsaved *saved, const evsaved_head *head) {
     ports_kfs_err_t err;
     if (saved->state == EVSAVED_NEW || head->parts > EVSAVED_PARTS_MOST) return EVSAVED_ARG;
     evsaved_head_put(saved->window, head);
-    err = files->ops->replace(files->ctx, evsaved_file_name(saved->next), saved->window, EVSAVED_HEAD_BYTES, EVSAVED_FILE_MODE);
+    err = files->ops->replace(files->ctx, evsaved_file_name(saved->next), (ports_bytes_t){saved->window, EVSAVED_HEAD_BYTES}, EVSAVED_FILE_MODE);
     saved->state = err == PORTS_KFS_OK ? EVSAVED_WRITING : EVSAVED_LOOKED;
     saved->head_crc = core_load_le32(saved->window + EVSAVED_HEAD_CRC_AT);
     saved->parts = head->parts;

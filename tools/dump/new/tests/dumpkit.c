@@ -65,7 +65,7 @@ ports_kfs_t dumpkit_new_files(void) {
 
 bool dumpkit_place(const unsigned char *raw, size_t bytes) {
     ports_kfs_t files = simfs_port(&new_fs);
-    return files.ops->replace(files.ctx, name_of(new_name), raw, bytes, FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, name_of(new_name), (ports_bytes_t){raw, bytes}, FILE_MODE) == PORTS_KFS_OK;
 }
 
 static void clear_store(line_store *store) {
@@ -303,7 +303,7 @@ size_t dumpkit_count_prefix(const char *prefix) {
 uint32_t dumpkit_new_checksum(size_t *bytes) {
     ports_kfs_t files = simfs_port(&new_fs);
     *bytes = 0;
-    if (files.ops->read_all(files.ctx, name_of(new_name), read_room, sizeof read_room, bytes) != PORTS_KFS_OK) return 0;
+    if (files.ops->read_all(files.ctx, name_of(new_name), (ports_room_t){read_room, sizeof read_room}, bytes) != PORTS_KFS_OK) return 0;
     return rawfile_crc32c(read_room, *bytes);
 }
 
@@ -322,7 +322,7 @@ size_t dumpkit_new_names(char *into, size_t capacity) {
     uint32_t count = 0;
     bool more = false;
     size_t used = 0;
-    if (files.ops->list(files.ctx, name_of(""), entries, FILES, &count, &more) != PORTS_KFS_OK || more) return SIZE_MAX;
+    if (files.ops->list(files.ctx, name_of(""), (ports_kfs_page_t){entries, FILES, &count, &more}) != PORTS_KFS_OK || more) return SIZE_MAX;
     for (uint32_t index = 0; index < count; index++) {
         size_t length = strlen(entries[index].name);
         if (used + length + 1u >= capacity) return SIZE_MAX;

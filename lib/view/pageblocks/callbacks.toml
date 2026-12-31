@@ -1,5 +1,9 @@
 [module."//lib/view/pageblocks:pageblocks"]
 callbacks = [
-    "pageblocks_asks.late",
-    "pageblocks_asks.leads",
+    "pageblocks_asks_ops.late",
+    "pageblocks_asks_ops.leads",
+    "pageblocks_asks_ops.now",
+    "pageblocks_asks_ops.opened",
+    "pageblocks_asks_ops.plan",
+    "pageblocks_asks_ops.read",
 ]

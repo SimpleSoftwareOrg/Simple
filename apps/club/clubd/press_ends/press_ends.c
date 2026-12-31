@@ -83,18 +83,21 @@ static void ends_member(json_writer_t *writer, const char *name, core_str_t valu
     json_w_string(writer, value);
 }
 
-static void ends_put_mark(json_writer_t *writer, core_str_t audience, uint32_t person) {
+bool press_ends_signs(core_str_t audience, uint32_t person, core_buf_t *signs) {
     uint8_t mark[PRESS_ENDS_MARK_BYTES];
-    char signs[PRESS_ENDS_MARK_BYTES * ENDS_SIGNS];
-    size_t len = 0;
-    if (ends_mark(audience, person, mark)) {
-        len = sizeof signs;
-        for (size_t place = 0; place < sizeof mark; place++) {
-            signs[place * ENDS_SIGNS] = ENDS_DIGITS[mark[place] / ENDS_NIBBLES];
-            signs[place * ENDS_SIGNS + 1u] = ENDS_DIGITS[mark[place] % ENDS_NIBBLES];
-        }
+    if (!ends_mark(audience, person, mark)) return false;
+    for (size_t place = 0; place < sizeof mark; place++) {
+        core_buf_put_char(signs, ENDS_DIGITS[mark[place] / ENDS_NIBBLES]);
+        core_buf_put_char(signs, ENDS_DIGITS[mark[place] % ENDS_NIBBLES]);
     }
-    ends_member(writer, "me", (core_str_t){.ptr = signs, .len = len});
+    return !core_buf_overflow(signs);
+}
+
+static void ends_put_mark(json_writer_t *writer, core_str_t audience, uint32_t person) {
+    char room[PRESS_ENDS_SIGNS_ROOM];
+    core_buf_t signs;
+    const bool known = core_buf_init(&signs, room, sizeof room) && press_ends_signs(audience, person, &signs);
+    ends_member(writer, "me", known ? core_buf_str(&signs) : core_str_from_cstr(""));
 }
 
 static uint8_t ends_nibble(char sign) {

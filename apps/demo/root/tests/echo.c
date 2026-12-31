@@ -95,7 +95,7 @@ static uint32_t blob_files(void) {
     static ports_kfs_dirent_t listed[LISTED];
     uint32_t count = 0;
     bool more = false;
-    if (files.ops->list(files.ctx, (core_str_t){"", 0}, listed, LISTED, &count, &more) != PORTS_KFS_OK) return UINT32_MAX;
+    if (files.ops->list(files.ctx, (core_str_t){"", 0}, (ports_kfs_page_t){listed, LISTED, &count, &more}) != PORTS_KFS_OK) return UINT32_MAX;
     return more ? UINT32_MAX : count;
 }
 
@@ -124,14 +124,16 @@ static bool file_holds_a_secret(void) {
     ports_kfs_t files = hostsim_files(&kit_sim, HOSTSIM_PLACE_DATA);
     size_t got = 0;
     core_str_t name = core_str_from_cstr("events.raw");
-    if (files.ops->read_all(files.ctx, name, file_bytes, sizeof file_bytes, &got) != PORTS_KFS_OK) return true;
+    if (files.ops->read_all(files.ctx, name, (ports_room_t){file_bytes, sizeof file_bytes}, &got) != PORTS_KFS_OK) return true;
     return holds_a_run(file_bytes, got, ECHO_TOKEN) || holds_a_run(file_bytes, got, ECHO_HEX);
 }
+
+static const kit_visit_ops sort_ops = {sort};
 
 void echo_check(ctest_t *test, const char *echo, echo_size size) {
     echo_walk walk = {0, 0, 0};
     CHECK(test, echoed_run(echo, size));
-    CHECK(test, demo_root_kit_records(sort, &walk));
+    CHECK(test, demo_root_kit_records(&sort_ops, &walk));
     CHECK(test, walk.answered >= 1 && walk.refused == walk.answered);
     CHECK_EQ_U64(test, walk.stored, 0);
     CHECK_EQ_U64(test, blob_files(), 0);

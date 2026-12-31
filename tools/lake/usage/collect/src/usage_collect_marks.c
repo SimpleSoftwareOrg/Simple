@@ -17,7 +17,7 @@ usage_collect_rc usage_collect_marks_load(usage_collect *collect) {
     usage_block *old = &collect->marks_old;
     uint64_t answers_bytes = 0;
     size_t length = 0;
-    ports_kfs_err_t found = state->ops->read_all(state->ctx, usage_marks_name, old->bytes, old->capacity, &length);
+    ports_kfs_err_t found = state->ops->read_all(state->ctx, usage_marks_name, (ports_room_t){old->bytes, old->capacity}, &length);
     core_str_t text = {old->bytes, length};
     if (!core_buf_init(&collect->marks_new.rows, collect->marks_new.bytes, collect->marks_new.capacity)) {
         return USAGE_COLLECT_USAGE;
@@ -55,7 +55,7 @@ usage_collect_rc usage_collect_marks_save(usage_collect *collect) {
     usage_marks_end(answers_bytes, rows);
     if (core_buf_overflow(rows)) return USAGE_COLLECT_FULL;
     text = core_buf_str(rows);
-    if (state->ops->replace(state->ctx, usage_marks_name, text.ptr, text.len, USAGE_MARKS_MODE) == PORTS_KFS_OK) {
+    if (state->ops->replace(state->ctx, usage_marks_name, (ports_bytes_t){text.ptr, text.len}, USAGE_MARKS_MODE) == PORTS_KFS_OK) {
         return USAGE_COLLECT_OK;
     }
     return USAGE_COLLECT_OUTPUT;

@@ -55,8 +55,9 @@ void https_exchange_once(https_call *call, const https_filled *filled) {
                                .answer = driver->answer, .capacity = capacity};
     https_reply reply;
     https_outcome outcome;
+    const https_transport *transport = &driver->config.transport;
     memset(&reply, 0, sizeof reply);
-    outcome = driver->config.transport.exchange(driver->config.transport.context, &exchange, &reply);
+    outcome = transport->ops->exchange(transport->context, &exchange, &reply);
     https_wipe(driver->work, sizeof driver->work);
     outcome = settle(call, outcome, &reply, capacity);
     if (outcome == HTTPS_ANSWERED) https_answer(call, reply.body_len);

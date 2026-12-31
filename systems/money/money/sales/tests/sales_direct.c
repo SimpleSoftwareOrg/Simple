@@ -18,10 +18,12 @@ static void direct_commit(ev_out *out) {
     sink->commits++;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit};
+
 static void run_at(const money_sales_shared_sales *part, const ev_head *head, const void *payload, direct_sink *sink) {
     ev_view_read reads[1] = {{.state = part, .bytes = sizeof *part}};
     ev_view view = {.reads = reads, .read_count = 1, .system = 2};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = sink};
+    ev_out out = {.ops = &direct_out_ops, .host = sink};
     memset(sink, 0, sizeof *sink);
     if (head->kind == MONEY_SALES_PUT_RECEIPT) {
         sales_on_put_receipt(&view, head, payload, &out);
@@ -56,7 +58,8 @@ void direct_fold(money_sales_shared_sales *part, uint16_t kind, const void *byte
     const ev_selector *selector = &money_sales_shared_module.selectors[0];
     ev_head head = {.len = length, .kind = kind};
     for (uint32_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) selector->folds[index].fold(part, &head, bytes);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind == kind) fold->fold(part, &head, bytes);
     }
 }
 

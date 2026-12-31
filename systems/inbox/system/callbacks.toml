@@ -1,5 +1,8 @@
 [module."//systems/inbox/system:actor_bench"]
 callbacks = [
+    "drv_ops.busy",
+    "drv_ops.take",
+    "drv_ops.turn",
     "ports_kfs_ops_t.read_all",
     "ports_kfs_ops_t.replace",
 ]

@@ -89,21 +89,21 @@ static ports_stream_err_t s_sread(void *ctx, void *buf, size_t cap, size_t *n) {
 static ports_stream_err_t s_sclose(void *ctx) { ((probe_t *)ctx)->calls++; return PORTS_STREAM_E_CLOSED; }
 static const ports_stream_ops_t stream_ops = {s_connect, s_swrite, s_sread, s_sclose};
 
-static ports_kfs_err_t k_read(void *ctx, core_str_t name, void *buf, size_t cap, size_t *n) {
+static ports_kfs_err_t k_read(void *ctx, core_str_t name, ports_room_t room, size_t *n) {
     probe_t *p = ctx;
     p->calls++;
-    p->ptr = buf;
+    p->ptr = room.buf;
     (void)name;
-    *n = cap;
+    *n = room.cap;
     return PORTS_KFS_E_TOO_BIG;
 }
-static ports_kfs_err_t k_read_at(void *ctx, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *n) {
+static ports_kfs_err_t k_read_at(void *ctx, core_str_t name, ports_kfs_window_t window, size_t *n) {
     probe_t *p = ctx;
     p->calls++;
-    p->ptr = buf;
-    p->u64 = offset;
+    p->ptr = window.buf;
+    p->u64 = window.offset;
     p->sz = name.len;
-    *n = cap;
+    *n = window.cap;
     return PORTS_KFS_E_NAME;
 }
 static ports_kfs_err_t k_truncate(void *ctx, core_str_t name, uint64_t size) {
@@ -113,11 +113,11 @@ static ports_kfs_err_t k_truncate(void *ctx, core_str_t name, uint64_t size) {
     p->sz = name.len;
     return PORTS_KFS_E_ARG;
 }
-static ports_kfs_err_t k_replace(void *ctx, core_str_t name, const void *d, size_t n, uint16_t mode) {
+static ports_kfs_err_t k_replace(void *ctx, core_str_t name, ports_bytes_t content, uint16_t mode) {
     probe_t *p = ctx;
     p->calls++;
-    p->ptr = d;
-    p->sz = n + name.len;
+    p->ptr = content.p;
+    p->sz = content.n + name.len;
     p->u16 = mode;
     return PORTS_KFS_OK;
 }
@@ -128,17 +128,16 @@ static ports_kfs_err_t k_append(void *ctx, core_str_t name, const void *d, size_
     p->sz = n + name.len;
     return PORTS_KFS_E_NO_SPACE;
 }
-static ports_kfs_err_t k_list(void *ctx, core_str_t after, ports_kfs_dirent_t *out, uint32_t cap, uint32_t *n,
-                              bool *more) {
+static ports_kfs_err_t k_list(void *ctx, core_str_t after, ports_kfs_page_t page) {
     probe_t *p = ctx;
     p->calls++;
     p->sz = after.len;
-    out[0].name[0] = 'a';
-    out[0].name[1] = '\0';
-    out[0].name_len = 1;
-    out[0].size = 3;
-    *n = cap;
-    *more = true;
+    page.out[0].name[0] = 'a';
+    page.out[0].name[1] = '\0';
+    page.out[0].name_len = 1;
+    page.out[0].size = 3;
+    *page.n = page.cap;
+    *page.more = true;
     return PORTS_KFS_OK;
 }
 static ports_kfs_err_t k_remove(void *ctx, core_str_t name) {
@@ -174,15 +173,13 @@ static ports_lock_err_t l_release(void *ctx) { ((probe_t *)ctx)->calls++; return
 static bool l_held(void *ctx) { ((probe_t *)ctx)->calls++; return true; }
 static const ports_lock_ops_t lock_ops = {l_acquire, l_release, l_held};
 
-static ports_os_err_t o_tstart(void *ctx, ports_thread_t *t, void *stack, size_t size, ports_thread_fn_t fn,
-                               void *arg) {
+static ports_os_err_t o_tstart(void *ctx, ports_thread_t *t, ports_stack_t stack, ports_thread_run_t run) {
     probe_t *p = ctx;
     (void)t;
-    (void)fn;
-    (void)arg;
+    (void)run;
     p->calls++;
-    p->ptr = stack;
-    p->sz = size;
+    p->ptr = stack.base;
+    p->sz = stack.size;
     return PORTS_OS_E_STACK;
 }
 static ports_os_err_t o_tjoin(void *ctx, ports_thread_t *t) { (void)t; ((probe_t *)ctx)->calls++; return PORTS_OS_OK; }
@@ -261,7 +258,7 @@ static void check_kfs_tail(ctest_t *t, ports_kfs_t k, probe_t *pr, core_str_t nm
     uint64_t freeb = 0;
     ports_kfs_dirent_t ents[2];
     CHECK_EQ_I64(t, k.ops->append_sync(k.ctx, nm, one, sizeof one), PORTS_KFS_E_NO_SPACE);
-    CHECK_EQ_I64(t, k.ops->list(k.ctx, (core_str_t){NULL, 0}, ents, 2, &cnt, &more), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, k.ops->list(k.ctx, (core_str_t){NULL, 0}, (ports_kfs_page_t){ents, 2, &cnt, &more}), PORTS_KFS_OK);
     CHECK_EQ_U64(t, cnt, 2);
     CHECK(t, more);
     CHECK_EQ_U64(t, ents[0].name_len, 1);
@@ -278,16 +275,16 @@ static void t_kfs(ctest_t *t) {
     unsigned char b[8];
     size_t n = 0;
     core_str_t nm = {"book", 4};
-    CHECK_EQ_I64(t, k.ops->read_all(k.ctx, nm, b, sizeof b, &n), PORTS_KFS_E_TOO_BIG);
+    CHECK_EQ_I64(t, k.ops->read_all(k.ctx, nm, (ports_room_t){b, sizeof b}, &n), PORTS_KFS_E_TOO_BIG);
     CHECK_EQ_U64(t, n, sizeof b);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm, 77, b, 5, &n), PORTS_KFS_E_NAME);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, nm, (ports_kfs_window_t){77, b, 5}, &n), PORTS_KFS_E_NAME);
     CHECK_EQ_U64(t, n, 5);
     CHECK_EQ_U64(t, pr.u64, 77);
     CHECK(t, pr.ptr == b);
     CHECK_EQ_I64(t, k.ops->truncate(k.ctx, nm, 9), PORTS_KFS_E_ARG);
     CHECK_EQ_U64(t, pr.u64, 9);
     CHECK_EQ_U64(t, pr.sz, 4);
-    CHECK_EQ_I64(t, k.ops->replace(k.ctx, nm, b, 3, 0600), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, k.ops->replace(k.ctx, nm, (ports_bytes_t){b, 3}, 0600), PORTS_KFS_OK);
     CHECK_EQ_U64(t, pr.u16, 0600);
     CHECK_EQ_U64(t, pr.sz, 7);
     check_kfs_tail(t, k, &pr, nm);
@@ -332,7 +329,7 @@ static void t_osal(ctest_t *t) {
     bool inh = false;
     int32_t nice = 0;
     ports_os_prio_ask_t ask = {PORTS_OS_PRIO_NICE, -10};
-    CHECK_EQ_I64(t, os.ops->thread_start(os.ctx, &th, stack, sizeof stack, noop_thread, NULL), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, os.ops->thread_start(os.ctx, &th, (ports_stack_t){stack, sizeof stack}, (ports_thread_run_t){noop_thread, NULL}), PORTS_OS_E_STACK);
     CHECK_EQ_U64(t, pr.sz, sizeof stack);
     CHECK_EQ_I64(t, os.ops->thread_join(os.ctx, &th), PORTS_OS_OK);
     CHECK_EQ_I64(t, os.ops->thread_prio_apply(os.ctx, &ask), PORTS_OS_E_PERM);

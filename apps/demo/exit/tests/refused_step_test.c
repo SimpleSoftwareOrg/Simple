@@ -20,6 +20,8 @@ static void compare_with_refold(const evhost_delivery *delivery) {
     if (exit_states_differ(&inside, &folded) != 0) refold_mismatches++;
 }
 
+static const exit_driver_hook compare_hook = {compare_with_refold};
+
 static uint32_t refusal_of(uint32_t count, uint16_t system, rawfile_type type) {
     for (uint32_t index = 0; index < count; index++) {
         const exit_record *record = &exit_records[index];
@@ -51,7 +53,7 @@ static void t_refused_step_is_stored_routed_back_and_replayed(ctest_t *test) {
     exit_reset();
     refold_checks = 0;
     refold_mismatches = 0;
-    exit_outlet.inside = compare_with_refold;
+    exit_outlet.inside = &compare_hook;
     CHECK_EQ_I64(test, exit_open_app(&variant_undeclared_application, NULL), EVHOST_OK);
     CHECK_EQ_U64(test, exit_push_all(asks, 3), 3);
     CHECK_EQ_I64(test, exit_run_idle(NULL), EVHOST_IDLE);

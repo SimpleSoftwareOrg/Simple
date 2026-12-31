@@ -58,7 +58,7 @@ static bool takes(uint16_t system, uint16_t kind, uint32_t len) {
     const drv port = nodelink_driver(&kit.link);
     const evhost_delivery delivery = {.system = system, .head = {.kind = kind, .len = len},
                                       .payload = (const unsigned char *)&want};
-    return port.take(port.self, &delivery);
+    return port.ops->take(port.self, &delivery);
 }
 
 static void t_foreign(ctest_t *test) {

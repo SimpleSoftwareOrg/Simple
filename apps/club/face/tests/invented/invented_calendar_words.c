@@ -12,8 +12,9 @@ bool invented_calendar_words_valid(invented_words words) {
 void invented_calendar_fold_into(const ev_module *module, void *state, const ev_head *head, const void *payload) {
     const ev_selector *selector = &module->selectors[0];
     for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == head->kind) {
-            selector->folds[index].fold(state, head, payload);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind == head->kind) {
+            fold->fold(state, head, payload);
             return;
         }
     }

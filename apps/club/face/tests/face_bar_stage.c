@@ -10,8 +10,9 @@ static recipes_book bar_recipes;
 static bool bar_folded(const ev_selector *selector, void *state, const ev_head *head, const void *payload) {
     bool folded = false;
     for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind != head->kind) continue;
-        selector->folds[index].fold(state, head, payload);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind != head->kind) continue;
+        fold->fold(state, head, payload);
         folded = true;
     }
     return folded;

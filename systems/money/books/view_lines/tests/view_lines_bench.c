@@ -464,10 +464,12 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return direct_without_scratch ? NULL : scratch;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 static ev_out direct_out(lines_capture *capture, const lines_direct *given) {
     memset(capture, 0, sizeof *capture);
     direct_without_scratch = given->without_scratch;
-    return (ev_out){.reserve = direct_reserve, .commit = direct_commit, .host = capture, .scratch = direct_scratch};
+    return (ev_out){.ops = &direct_out_ops, .host = capture};
 }
 
 typedef struct direct_payload {

@@ -75,7 +75,7 @@ static const char real_model_book[] =
 
 static bool real_put(simfs_t *folder, const char *name, core_str_t bytes) {
     ports_kfs_t port = simfs_port(folder);
-    return port.ops->replace(port.ctx, core_str_from_cstr(name), bytes.ptr, bytes.len, 0600u) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes.ptr, bytes.len}, 0600u) == PORTS_KFS_OK;
 }
 
 static bool real_hex(const void *bytes, size_t len, char hex[REAL_HEX + 1]) {
@@ -190,7 +190,7 @@ static bool real_begin_model_only(void) {
 static bool real_status_says(const char *line) {
     ports_kfs_t port = simfs_port(&real_kit.status_fs);
     size_t len = 0u;
-    if (port.ops->read_all(port.ctx, core_str_from_cstr("desk.status"), real_status, sizeof real_status, &len) != PORTS_KFS_OK) return false;
+    if (port.ops->read_all(port.ctx, core_str_from_cstr("desk.status"), (ports_room_t){real_status, sizeof real_status}, &len) != PORTS_KFS_OK) return false;
     return desk_kit_has_bytes(real_status, len, line);
 }
 

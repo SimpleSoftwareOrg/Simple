@@ -54,7 +54,7 @@ static bool timed_append(core_str_t name, uint32_t bytes, int64_t *spent) {
 static bool probe_calls(core_str_t name) {
     ports_kfs_t files = bench_files();
     memset(probe_bytes, PROBE_BYTE, sizeof probe_bytes);
-    if (files.ops->replace(files.ctx, name, probe_bytes, 0, PROBE_FILE_MODE) != PORTS_KFS_OK) return false;
+    if (files.ops->replace(files.ctx, name, (ports_bytes_t){probe_bytes, 0}, PROBE_FILE_MODE) != PORTS_KFS_OK) return false;
     for (uint32_t index = 0; index < PROBE_CALLS; index++) {
         if (!timed_append(name, PROBE_LARGE_BYTES, &large_ns[index])) return false;
         if (!timed_append(name, PROBE_SMALL_BYTES, &small_ns[index])) return false;

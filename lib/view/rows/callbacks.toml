@@ -8,5 +8,7 @@ callbacks = [
     "rows_reply.fill",
     "rows_reply.fill_data",
     "rows_words.led",
+    "rows_words.shown",
+    "rows_words.shown_whole",
     "rows_words.told",
 ]

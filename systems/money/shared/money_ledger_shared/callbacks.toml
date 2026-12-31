@@ -1,0 +1,4 @@
+[module."//systems/money/shared/money_ledger_shared:scene"]
+callbacks = [
+    "ev_fold.fold",
+]

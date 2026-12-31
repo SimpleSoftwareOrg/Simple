@@ -66,7 +66,7 @@ static kerr_t del(const char *nm) {
 }
 
 static kerr_t get(const char *nm, char *buf, size_t cap, size_t *n) {
-    return g_k.ops->read_all(g_k.ctx, S(nm), buf, cap, n);
+    return g_k.ops->read_all(g_k.ctx, S(nm), (ports_room_t){buf, cap}, n);
 }
 
 static uint64_t freeb(void) {
@@ -89,7 +89,7 @@ static void snap(char *out, size_t cap) {
     bool more = true;
     size_t o = 0;
     out[0] = 0;
-    while (more && guard++ < 100 && g_k.ops->list(g_k.ctx, after, e, 3, &n, &more) == E_OK) {
+    while (more && guard++ < 100 && g_k.ops->list(g_k.ctx, after, (ports_kfs_page_t){e, 3, &n, &more}) == E_OK) {
         for (i = 0; i < n; i++) {
             size_t m = 0;
             if (get(e[i].name, c, sizeof c - 1, &m) != E_OK || m != e[i].size) {
@@ -209,7 +209,7 @@ static void do_write(ctest_t *t, unsigned op, unsigned i) {
     kerr_t want_r, got;
     if (op == 0) {
         want_r = ref_replace(i, d, n, mode);
-        got = g_k.ops->replace(g_k.ctx, S(k_names[i]), d, n, mode);
+        got = g_k.ops->replace(g_k.ctx, S(k_names[i]), (ports_bytes_t){d, n}, mode);
     } else if (op == 1) {
         want_r = ref_append(i, d, n);
         got = g_k.ops->append_sync(g_k.ctx, S(k_names[i]), d, n);

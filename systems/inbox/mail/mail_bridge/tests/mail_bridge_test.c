@@ -62,11 +62,12 @@ static const ev_handler *mbridge_test_handler(uint16_t kind) {
     return NULL;
 }
 
+static const ev_out_ops mbridge_test_out_ops = {.reserve = mbridge_test_reserve, .commit = mbridge_test_commit, .scratch = mbridge_test_scratch};
+
 static void mbridge_test_call(const ev_handler *handler, const void *payload, uint32_t len) {
     ev_head head = {.len = len, .kind = handler->kind, .time_us = 123456789};
     ev_view view;
-    ev_out out = {.reserve = mbridge_test_reserve, .commit = mbridge_test_commit,
-                  .scratch = mbridge_test_scratch, .host = &mbridge_test_out};
+    ev_out out = {.ops = &mbridge_test_out_ops, .host = &mbridge_test_out};
     memset(&view, 0, sizeof view);
     memset(&mbridge_test_out, 0, sizeof mbridge_test_out);
     handler->handle(&view, &head, payload, &out);

@@ -1,0 +1,9 @@
+[module."//lib/sim/accountsim:accountsim"]
+callbacks = [
+    "accountsim_hooks_ops.told",
+]
+
+[module."//lib/sim/accountsim:accountsim_kit"]
+callbacks = [
+    "accountsim_kit_ops.answer",
+]

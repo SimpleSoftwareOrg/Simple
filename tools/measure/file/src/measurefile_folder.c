@@ -33,7 +33,7 @@ bool measurefile_look(ports_kfs_t folder, measurefile_folder *seen) {
     bool more = true;
     memset(seen, 0, sizeof *seen);
     while (more) {
-        if (folder.ops->list(folder.ctx, after, seen->page, MEASUREFILE_PAGE, &count, &more) != PORTS_KFS_OK) return false;
+        if (folder.ops->list(folder.ctx, after, (ports_kfs_page_t){seen->page, MEASUREFILE_PAGE, &count, &more}) != PORTS_KFS_OK) return false;
         if (!note_page(seen, count)) return true;
         after = (core_str_t){last, seen->page[count - 1u].name_len};
         memcpy(last, seen->page[count - 1u].name, after.len);

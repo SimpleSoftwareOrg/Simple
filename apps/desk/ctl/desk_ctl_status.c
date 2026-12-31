@@ -310,9 +310,8 @@ static bool desk_st_flush(desk_ctl_state *ctl, int64_t now_sec, core_str_t body,
     desk_st_put_i64(&full_buf, "updated_utc", now_sec);
     core_buf_put_str(&full_buf, body);
     if (core_buf_overflow(&full_buf)) return false;
-    if (ctl->status_files.ops->replace(ctl->status_files.ctx,
-                                       core_str_from_cstr(ctl->status_file_name),
-                                       ctl->status_buf, core_buf_len(&full_buf), DESK_CTL_FILE_OWNER_ONLY) != PORTS_KFS_OK) {
+    if (ctl->status_files.ops->replace(ctl->status_files.ctx, core_str_from_cstr(ctl->status_file_name),
+            (ports_bytes_t){ctl->status_buf, core_buf_len(&full_buf)}, DESK_CTL_FILE_OWNER_ONLY) != PORTS_KFS_OK) {
         return false;
     }
     memcpy(ctl->last_status_hash, digest, WORK_HASH_BYTES);

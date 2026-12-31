@@ -346,6 +346,8 @@ static bool bench_host_dispatch(const bench_dispatch_in *call, const ev_view *vi
     return false;
 }
 
+static const ev_out_ops host_out_ops = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch};
+
 bool bench_host_run_handler(bench_host *host, const ev_module *module, const ev_head *head, const void *payload) {
     ev_view_read reads[3] = {
         {.state = host->content, .bytes = host->content != NULL ? sizeof(posting_content_state) : 0},
@@ -354,7 +356,7 @@ bool bench_host_run_handler(bench_host *host, const ev_module *module, const ev_
     };
     ev_view view = {.reads = reads, .read_count = 3, .tail = (const unsigned char *)host->tail.ptr,
                     .tail_bytes = bench_u32(host->tail.len), .blob = host_blob, .host = host};
-    ev_out out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = host};
+    ev_out out = {.ops = &host_out_ops, .host = host};
     bench_dispatch_in call = {.module = module, .head = head, .payload = payload};
     host->count = 0;
     host->open = false;

@@ -60,6 +60,11 @@ calls by name (task T704b, ruling CB2): the same steps, faults and results as th
 forwards to the simulation directly instead of through a pointer of the wrapper's own type. `simfs_read_all` takes
 its buffer, capacity and byte count in a `simfs_read` and refuses a NULL one with `E_ARG`.
 
+## A watch that keeps failing
+
+A `simfs_watch` fails the one call `fail_at` names. Code that tries a failed read again gets past that. With
+`lasting` set, the matching calls after it fail too, until the test changes or detaches the watch.
+
 ## Tests
 
 | File | Proves |
@@ -67,4 +72,5 @@ its buffer, capacity and byte count in a `simfs_read` and refuses a NULL one wit
 | `tests/simfs_die_crash_test.c` | `DIE` k and `CRASH` k leave the same files, modes and bytes, and the same step and fsync counts, for every k of `replace` (existing and new name), `append_sync` (existing file and creating one), `truncate` and `remove` |
 | `tests/simfs_die_test.c` | dead calls fail with no effect and no step; arming rules; `NONE`; revive; init; `DIE` 2 after a torn append |
 | `tests/simfs_named_test.c` | each named call does what its table entry does |
+| `tests/simfs_watch_test.c` | what a `simfs_watch` counts and which calls it fails: one, or with `lasting` every later one of its kind |
 | the other files under `tests/` | the behaviour specified in `simfs.h`, unchanged by `DIE` |

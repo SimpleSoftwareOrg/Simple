@@ -154,6 +154,8 @@ static uint32_t idle_ms(const void *self) {
     return wait_ms > UINT32_MAX ? UINT32_MAX : wait_ms & UINT32_MAX;
 }
 
+static const drv_ops keystore_ops = {.take = take, .idle_ms = idle_ms, .turn = turn, .busy = busy};
+
 drv keystore_driver(keystore *store) {
-    return (drv){.self = store, .take = take, .idle_ms = idle_ms, .turn = turn, .busy = busy, .inlet = &store->inlet};
+    return (drv){.self = store, .ops = &keystore_ops, .inlet = &store->inlet};
 }

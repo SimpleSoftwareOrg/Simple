@@ -236,7 +236,7 @@ static void t_wrong_words_and_missing_files(ctest_t *test) {
     CHECK_EQ_I64(test, measureprint_kit_run("step", 0), MEASUREPRINT_E_FILE);
     CHECK_EQ_STR(test, measureprint_kit_text(), "");
     port = measureprint_kit_folder();
-    CHECK_EQ_I64(test, port.ops->replace(port.ctx, core_str_from_cstr("z.raw"), zeros, sizeof zeros, RAWFILE_FILE_MODE), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, port.ops->replace(port.ctx, core_str_from_cstr("z.raw"), (ports_bytes_t){zeros, sizeof zeros}, RAWFILE_FILE_MODE), PORTS_KFS_OK);
     measureprint_kit_name("z.raw");
     CHECK_EQ_I64(test, measureprint_kit_run("step", 0), MEASUREPRINT_E_FILE);
     CHECK_EQ_STR(test, measureprint_kit_text(), "");

@@ -67,10 +67,12 @@ static bool lim_forget(void *context) {
     return true;
 }
 
+static const evdry_twin_ops lim_twin_ops = {.begin = lim_begin, .forget = lim_forget};
+
 static void fill_exact_config(void) {
     lim_config = (evdry_config){
         .system = &evdry_demo_kiosk,
-        .twin = {.true_base = lim_true, .view_bytes = lim_need.state_bytes, .begin = lim_begin, .forget = lim_forget},
+        .twin = {.true_base = lim_true, .view_bytes = lim_need.state_bytes, .ops = &lim_twin_ops},
         .table_mem = lim_room.table,
         .table_bytes = lim_need.table_bytes,
         .true_tables = {.kinds = lim_room.true_kinds, .kind_cap = lim_need.kinds, .refs = lim_room.true_refs,
@@ -165,7 +167,7 @@ static void t_solo_index_one_exact_need(ctest_t *test) {
     cfg = (evdry_config){
         .system = &evdry_solo_kiosk,
         .system_index = 1,
-        .twin = {.true_base = lim_true, .view_bytes = lim_need.state_bytes, .begin = lim_begin, .forget = lim_forget},
+        .twin = {.true_base = lim_true, .view_bytes = lim_need.state_bytes, .ops = &lim_twin_ops},
         .table_mem = lim_room.table,
         .table_bytes = lim_need.table_bytes,
         .true_tables = {.kinds = lim_room.true_kinds, .kind_cap = lim_need.kinds, .refs = lim_room.true_refs,
@@ -296,7 +298,7 @@ static void check_big_foreign_open(ctest_t *test, const ev_system *sys, uint32_t
     CHECK_EQ_I64(test, evdry_need(&nargs, &lim_need, &lim_report), EVDRY_OK);
     cfg = (evdry_config){
         .system = sys,
-        .twin = {.true_base = lim_true, .view_bytes = lim_need.state_bytes, .begin = lim_begin, .forget = lim_forget},
+        .twin = {.true_base = lim_true, .view_bytes = lim_need.state_bytes, .ops = &lim_twin_ops},
         .table_mem = lim_room.table,
         .table_bytes = lim_need.table_bytes,
         .true_tables = {.kinds = lim_room.true_kinds, .kind_cap = lim_need.kinds, .refs = lim_room.true_refs,

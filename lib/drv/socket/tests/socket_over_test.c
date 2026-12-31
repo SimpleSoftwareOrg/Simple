@@ -23,7 +23,7 @@ static net_conn *half_sent(uint32_t len) {
 
 static bool rests(void) {
     drv port = sock_driver(&kit_sock);
-    return port.rests(port.self);
+    return port.ops->rests(port.self);
 }
 
 static void exchange(ctest_t *test) {

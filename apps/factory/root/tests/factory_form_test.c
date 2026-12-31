@@ -56,7 +56,7 @@ static bool start_two(void) {
     (void)core_buf_init(&lines, settings, sizeof settings);
     core_buf_put_str(&lines, core_str_from_cstr(sim_host.credentials));
     core_buf_put_str(&lines, core_str_from_cstr("FACTORY_RUNS_AT_ONCE=2\n"));
-    if (files.ops->replace(files.ctx, core_str_from_cstr("credentials"), settings, core_buf_len(&lines), 0600) != PORTS_KFS_OK) return false;
+    if (files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){settings, core_buf_len(&lines)}, 0600) != PORTS_KFS_OK) return false;
     return hostsim_start(&sim_host) == HOSTSIM_RUNNING;
 }
 

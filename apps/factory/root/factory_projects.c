@@ -60,8 +60,7 @@ bool factory_projects_tools(const factory_projects *projects) {
 const char *factory_projects_refusal(factory_projects *projects, ports_kfs_t data, const factory_projects_given *given) {
     core_buf_t why;
     size_t got = 0;
-    ports_kfs_err_t said = data.ops->read_all(data.ctx, core_str_from_cstr(projects_file), projects->text, sizeof projects->text,
-                                              &got);
+    ports_kfs_err_t said = data.ops->read_all(data.ctx, core_str_from_cstr(projects_file), (ports_room_t){projects->text, sizeof projects->text}, &got);
     projects->filed = said != PORTS_KFS_E_NOT_FOUND;
     if (!projects->filed) {
         projects_only(&projects->list, given);

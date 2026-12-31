@@ -71,6 +71,10 @@ typedef struct tailcopy_kit_note {
     uint32_t length;
 } tailcopy_kit_note;
 
+typedef struct tailcopy_kit_send_ops {
+    void (*on_send)(uint32_t from, uint32_t into, const listframe *frame);
+} tailcopy_kit_send_ops;
+
 typedef struct tailcopy_kit_world {
     tailcopy copies[TAILCOPY_KIT_MACHINES];
     tailcopy_kit_disk disks[TAILCOPY_KIT_MACHINES];
@@ -98,7 +102,7 @@ typedef struct tailcopy_kit_world {
     bool one_disk[TAILCOPY_KIT_MACHINES];
     uint32_t peers[TAILCOPY_KIT_MACHINES];
     bool custom_send[TAILCOPY_KIT_MACHINES];
-    void (*on_send)(uint32_t from, uint32_t into, const listframe *frame);
+    const tailcopy_kit_send_ops *on_send;
 } tailcopy_kit_world;
 
 extern const tailcopy_sys tailcopy_kit_sys;

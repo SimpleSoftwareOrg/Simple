@@ -336,11 +336,11 @@ static void fuzz_book_break(size_t place) {
     if (book_model.disk == FUZZ_BOOK_ABSENT) {
         return;
     }
-    secrets_fuzz_require(dir.ops->read_all(dir.ctx, name, book_file, sizeof book_file, &len) == PORTS_KFS_OK && len == sizeof book_file);
+    secrets_fuzz_require(dir.ops->read_all(dir.ctx, name, (ports_room_t){book_file, sizeof book_file}, &len) == PORTS_KFS_OK && len == sizeof book_file);
     book_model.broken_at = book_model.disk == FUZZ_BOOK_GOOD ? place : book_model.broken_at;
     book_file[book_model.broken_at] ^= 0x20u;
     book_model.disk = book_model.disk == FUZZ_BOOK_GOOD ? FUZZ_BOOK_BROKEN : FUZZ_BOOK_GOOD;
-    secrets_fuzz_require(dir.ops->replace(dir.ctx, name, book_file, len, 0600) == PORTS_KFS_OK);
+    secrets_fuzz_require(dir.ops->replace(dir.ctx, name, (ports_bytes_t){book_file, len}, 0600) == PORTS_KFS_OK);
 }
 
 static secrets_rc fuzz_book_open_real(secrets *store) {

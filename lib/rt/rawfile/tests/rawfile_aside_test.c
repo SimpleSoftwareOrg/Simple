@@ -92,7 +92,7 @@ static ports_kfs_t wide_port(void) {
 static uint64_t wide_size(core_str_t name) {
     ports_kfs_t port = wide_port();
     size_t size = 0;
-    ports_kfs_err_t err = port.ops->read_all(port.ctx, name, NULL, 0, &size);
+    ports_kfs_err_t err = port.ops->read_all(port.ctx, name, (ports_room_t){NULL, 0}, &size);
     return err == PORTS_KFS_OK || err == PORTS_KFS_E_TOO_BIG ? size : UINT64_MAX;
 }
 
@@ -101,8 +101,8 @@ static bool open_wide(uint32_t side_bytes) {
     rawfile_open_args args = fixture_args(&g_guard, NULL);
     rawfile_opened opened;
     if (!simfs_init(&g_wide, (simfs_storage){g_wide_store, sizeof g_wide_store}, WIDE_FILES, WIDE_CAP)) return false;
-    if (port.ops->replace(port.ctx, fixture_name(), g_source.image.bytes, g_source.image.size, 0600) != PORTS_KFS_OK) return false;
-    if (port.ops->replace(port.ctx, copybook_side_name(), g_zeros, side_bytes, 0600) != PORTS_KFS_OK) return false;
+    if (port.ops->replace(port.ctx, fixture_name(), (ports_bytes_t){g_source.image.bytes, g_source.image.size}, 0600) != PORTS_KFS_OK) return false;
+    if (port.ops->replace(port.ctx, copybook_side_name(), (ports_bytes_t){g_zeros, side_bytes}, 0600) != PORTS_KFS_OK) return false;
     g_guard.poisoned = false;
     args.files = port;
     return rawfile_open(&g_file, &args, &opened) == RAWFILE_OK;

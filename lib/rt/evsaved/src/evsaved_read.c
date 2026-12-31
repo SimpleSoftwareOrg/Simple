@@ -10,7 +10,7 @@ enum { ENTRY_LEAST = EVSAVED_PART_HEAD_BYTES + EVSAVED_PART_END_BYTES };
 bool evsaved_exact(const evsaved *saved, uint32_t file, uint64_t place, uint32_t count) {
     const ports_kfs_t *files = &saved->files;
     size_t got = 0;
-    ports_kfs_err_t err = files->ops->read_at(files->ctx, evsaved_file_name(file), place, saved->window, count, &got);
+    ports_kfs_err_t err = files->ops->read_at(files->ctx, evsaved_file_name(file), (ports_kfs_window_t){place, saved->window, count}, &got);
     return err == PORTS_KFS_OK && got == count;
 }
 

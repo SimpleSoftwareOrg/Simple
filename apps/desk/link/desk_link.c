@@ -75,7 +75,8 @@ static bool desk_link_same_plan(const desk_pages_plan *loaded, const desk_link_p
 static bool desk_link_listed(ports_kfs_t run, desk_link_room *room, const desk_pages_plan *loaded) {
     size_t used = 0;
     core_str_t host = {loaded->plan.start.host, loaded->plan.start.host_len};
-    if (!desk_pages_own_test(loaded) || run.ops->read_all(run.ctx, desk_link_name("hosts"), room->hosts, sizeof room->hosts, &used) != PORTS_KFS_OK) {
+    if (!desk_pages_own_test(loaded) || run.ops->read_all(run.ctx, desk_link_name("hosts"),
+            (ports_room_t){room->hosts, sizeof room->hosts}, &used) != PORTS_KFS_OK) {
         return false;
     }
     return desk_link_host_ok((core_str_t){room->hosts, used}, host, true);
@@ -84,10 +85,10 @@ static bool desk_link_listed(ports_kfs_t run, desk_link_room *room, const desk_p
 static bool desk_link_put(ports_kfs_t config, core_str_t page) {
     core_str_t name = desk_link_name("start.html");
     size_t used = 0;
-    if (config.ops->read_at(config.ctx, name, 0u, NULL, 0u, &used) != PORTS_KFS_OK) {
+    if (config.ops->read_at(config.ctx, name, (ports_kfs_window_t){0u, NULL, 0u}, &used) != PORTS_KFS_OK) {
         return false;
     }
-    return config.ops->replace(config.ctx, name, page.ptr, page.len, DESK_LINK_MODE) == PORTS_KFS_OK;
+    return config.ops->replace(config.ctx, name, (ports_bytes_t){page.ptr, page.len}, DESK_LINK_MODE) == PORTS_KFS_OK;
 }
 
 desk_link_answer desk_link_write(const desk_link_folders *folders, desk_link_room *room, const desk_pages_plan *loaded, const desk_link_pair *wanted) {

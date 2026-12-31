@@ -83,16 +83,19 @@ static void t_a_driver_of_the_application_is_named_by_its_number(ctest_t *test) 
     CHECK_EQ_U64(test, count, 8);
     memcpy(odd_table, built_in, sizeof(root_driver_spec) * ROOT_SLOTS);
     odd_table[8] = odd_table[7];
-    odd_table[8].driver_id = 13;
+    odd_table[8].driver_id = 14;
     odd_table[8].slot = 8;
     CHECK(test, loop_started(odd_table, 9));
-    CHECK(test, line_names(8, "driver-13"));
+    CHECK(test, line_names(8, "driver-14"));
     odd_table[8].driver_id = ROOT_DRIVER_KEYS;
     CHECK(test, loop_started(odd_table, 9));
     CHECK(test, line_names(8, "keys"));
     odd_table[8].driver_id = ROOT_DRIVER_PAGES;
     CHECK(test, loop_started(odd_table, 9));
     CHECK(test, line_names(8, "pages"));
+    odd_table[8].driver_id = ROOT_DRIVER_LINE;
+    CHECK(test, loop_started(odd_table, 9));
+    CHECK(test, line_names(8, "line"));
 }
 
 CTEST_SUITE("root_slow",

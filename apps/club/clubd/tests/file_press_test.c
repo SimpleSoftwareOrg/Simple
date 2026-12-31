@@ -30,7 +30,7 @@ static pageserve_step press_step(const root_club_page *page, const pageserve_pre
     pageserve_press_answer answer = {.text = &text};
     memset(answer_text, 0, sizeof answer_text);
     if (!core_buf_init(&text, answer_text, sizeof answer_text)) return PAGESERVE_FAILED;
-    return page->presses.step(page->presses.context, &press->handle, &answer);
+    return page->presses.ops->step(page->presses.context, &press->handle, &answer);
 }
 
 static bool both_say(const root_club_page *first, bool under_way) {
@@ -50,13 +50,13 @@ static void t_a_press_holds_the_exchange_from_taken_to_answered(ctest_t *test) {
                                    .form = PRESSBODY_TAP, .starts = clubd_kit_sim.starts,
                                    .person = {.number = PRESS_PERSON, .standing = PAGESERVE_KNOWN}, .number = {1}};
     CHECK(test, both_say(first, false));
-    CHECK(test, page->presses.begin(page->presses.context, &press));
+    CHECK(test, page->presses.ops->begin(page->presses.context, &press));
     CHECK_EQ_I64(test, press_step(page, &press), PAGESERVE_WAITS);
     CHECK_EQ_STR(test, answer_text, "");
     CHECK(test, both_say(first, true));
     CHECK(test, page_kit_wait() && both_say(first, true));
     CHECK_EQ_I64(test, press_step(page, &press), PAGESERVE_DONE);
-    page->presses.drop(page->presses.context, &press.handle);
+    page->presses.ops->drop(page->presses.context, &press.handle);
     CHECK(test, both_say(first, false));
 }
 

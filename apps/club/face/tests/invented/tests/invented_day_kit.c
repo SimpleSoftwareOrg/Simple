@@ -282,8 +282,9 @@ static void invented_day_kit_fold_content_kind(venue_calendar_content *target, u
     const ev_selector *selector = &venue_calendar_content_module.selectors[0];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = 0};
     for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) {
-            selector->folds[index].fold(target, &head, payload);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind == kind) {
+            fold->fold(target, &head, payload);
             return;
         }
     }

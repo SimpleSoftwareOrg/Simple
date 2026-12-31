@@ -51,6 +51,10 @@ typedef struct usekey_guard {
 
 extern const usekey_guard usekey_guard_real;
 
+typedef struct usekey_say_ops {
+    void (*say)(void *context, core_str_t line);
+} usekey_say_ops;
+
 typedef struct usekey_settings {
     uint32_t application;
     uint32_t build;
@@ -59,7 +63,7 @@ typedef struct usekey_settings {
     const qmp_sys *sys;
     void *sys_context;
     const usekey_guard *guard;
-    void (*say)(void *context, core_str_t line);
+    const usekey_say_ops *say;
     void *say_context;
 } usekey_settings;
 

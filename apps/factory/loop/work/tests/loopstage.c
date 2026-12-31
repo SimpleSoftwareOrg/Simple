@@ -19,7 +19,7 @@ static ports_kfs_t loopstage_home(void *context) {
 
 void loopstage_put(loopstage *stage, const char *name, const char *text) {
     const ports_kfs_t home = simfs_port(&stage->home.files);
-    (void)home.ops->replace(home.ctx, core_str_from_cstr(name), text, strlen(text), 0600);
+    (void)home.ops->replace(home.ctx, core_str_from_cstr(name), (ports_bytes_t){text, strlen(text)}, 0600);
 }
 
 bool loopstage_is_dead(loopstage *stage) {
@@ -86,7 +86,7 @@ static bool loopstage_lay(void *context, core_str_t path, core_str_t bytes) {
     const ports_kfs_t home = loopstage_home(context);
     if (looptext_is(path, list)) looptext_fit(stage->guard_list, sizeof stage->guard_list, bytes);
     if (!looptext_is(path, alive)) return !loopstage_is_dead(context);
-    return home.ops->replace(home.ctx, core_str_from_cstr("alive.json.new"), bytes.ptr, bytes.len, 0600) == PORTS_KFS_OK;
+    return home.ops->replace(home.ctx, core_str_from_cstr("alive.json.new"), (ports_bytes_t){bytes.ptr, bytes.len}, 0600) == PORTS_KFS_OK;
 }
 
 static void loopstage_note(loopstage *stage, const char *verb, core_str_t object) {
@@ -129,8 +129,8 @@ static bool loopstage_move(void *context, const char *from, const char *into) {
     const ports_kfs_t home = loopstage_home(context);
     size_t length = 0;
     if (!loopstage_step(stage)) return false;
-    if (home.ops->read_all(home.ctx, core_str_from_cstr(from), text, sizeof text, &length) != PORTS_KFS_OK) return false;
-    if (home.ops->replace(home.ctx, core_str_from_cstr(into), text, length, 0600) != PORTS_KFS_OK) return false;
+    if (home.ops->read_all(home.ctx, core_str_from_cstr(from), (ports_room_t){text, sizeof text}, &length) != PORTS_KFS_OK) return false;
+    if (home.ops->replace(home.ctx, core_str_from_cstr(into), (ports_bytes_t){text, length}, 0600) != PORTS_KFS_OK) return false;
     return home.ops->remove(home.ctx, core_str_from_cstr(from)) == PORTS_KFS_OK && loopstage_lives(stage);
 }
 
@@ -397,7 +397,7 @@ static void loopstage_put_answer(const loopstage *stage, core_buf_t *into, const
 
 static void loopstage_lay_answer(loopstage *stage, int64_t run, const char *file, core_str_t text) {
     const ports_kfs_t files = simfs_port(&stage->readings[(run - LOOPSTAGE_FIRST_RUN) / 10 % LOOPSTAGE_RUNS].files);
-    (void)files.ops->replace(files.ctx, core_str_from_cstr(file), text.ptr, text.len, 0600);
+    (void)files.ops->replace(files.ctx, core_str_from_cstr(file), (ports_bytes_t){text.ptr, text.len}, 0600);
 }
 
 void loopstage_answer(loopstage *stage, const char *file, const loopstage_verdict *said) {

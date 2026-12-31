@@ -34,7 +34,7 @@ ports_wall_time_t machinekit_wall(machinekit *kit) {
 
 ports_kfs_err_t machinekit_replace(machinekit *kit, const char *name, const char *text) {
     const ports_kfs_t disk = simfs_port(&kit->machine.disk);
-    return disk.ops->replace(disk.ctx, core_str_from_cstr(name), text, strlen(text), FILE_MODE);
+    return disk.ops->replace(disk.ctx, core_str_from_cstr(name), (ports_bytes_t){text, strlen(text)}, FILE_MODE);
 }
 
 ports_kfs_err_t machinekit_append(machinekit *kit, const char *name, const char *text) {

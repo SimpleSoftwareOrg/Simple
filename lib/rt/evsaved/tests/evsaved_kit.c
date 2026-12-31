@@ -74,7 +74,7 @@ uint32_t evsaved_kit_load(uint32_t file) {
 
 bool evsaved_kit_store(uint32_t file, uint32_t count) {
     ports_kfs_t port = simfs_port(&kit_disk);
-    return port.ops->replace(port.ctx, file_named(file), kit_image, count, EVSAVED_FILE_MODE) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, file_named(file), (ports_bytes_t){kit_image, count}, EVSAVED_FILE_MODE) == PORTS_KFS_OK;
 }
 
 void evsaved_kit_lay(uint32_t place, uint64_t value, uint32_t width) {

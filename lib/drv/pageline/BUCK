@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/pageline_frame.c",
         "src/pageline_json.c",
+        "src/pageline_over.c",
         "src/pageline_port.c",
         "src/pageline_slots.c",
         "src/pageline_state.c",
@@ -68,5 +69,7 @@ c_test(name = "pageline_protocol_test", srcs = ["tests/pageline_protocol_test.c"
 c_test(name = "pageline_state_test", srcs = ["tests/pageline_state_test.c"], deps = _DEPS)
 
 c_test(name = "pageline_rights_test", srcs = ["tests/pageline_rights_test.c"], deps = _DEPS)
+
+c_test(name = "pageline_over_test", srcs = ["tests/pageline_over_test.c"], deps = _DEPS)
 
 c_fuzz(name = "pageline_stream_fuzz", srcs = ["tests/pageline_stream_fuzz.c"], deps = _DEPS)

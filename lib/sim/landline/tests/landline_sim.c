@@ -336,8 +336,11 @@ static void fill_settings(void) {
     memcpy(home->build_name, "one", sizeof "one");
 }
 
+static const order_world_ops sim_world_ops_programs = {.run = run, .build = NULL};
+static const order_world_ops sim_world_ops_build = {.run = run, .build = start_build};
+
 bool order_sim_open(const landworld_config *config, const order_sim_faults *faults) {
-    order_world_port port = {NULL, run, faults->with_programs ? NULL : start_build};
+    order_world_port port = {NULL, faults->with_programs ? &sim_world_ops_programs : &sim_world_ops_build};
     uint8_t commit[LANDING_DIGEST_BYTES];
     uint8_t tree[LANDING_DIGEST_BYTES];
     memset(&sim, 0, sizeof sim);

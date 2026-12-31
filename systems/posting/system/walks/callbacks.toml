@@ -1,3 +1,9 @@
+[module."//systems/posting/system/walks:advice_kit"]
+callbacks = [
+    "advice_audit_ops.report",
+    "advice_report_ops.report",
+]
+
 [module."//systems/posting/system/walks:walk_kit"]
 callbacks = [
     "walk_letter.act",

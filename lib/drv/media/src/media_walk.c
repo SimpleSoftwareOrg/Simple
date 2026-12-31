@@ -31,7 +31,7 @@ media_outcome media_walk(media_store *store, core_str_t from, const media_visito
     while (more) {
         uint32_t count = 0;
         media_page page;
-        if (files.ops->list(files.ctx, from, store->listing, MEDIA_LISTING, &count, &more) != PORTS_KFS_OK) return media_fail(store);
+        if (files.ops->list(files.ctx, from, (ports_kfs_page_t){store->listing, MEDIA_LISTING, &count, &more}) != PORTS_KFS_OK) return media_fail(store);
         if (count == 0 || count > MEDIA_LISTING) return count == 0 && !more ? MEDIA_OK : media_fail(store);
         page = visit_page(store, count, visitor);
         if (page != MEDIA_PAGE_MORE) return page == MEDIA_PAGE_DONE ? MEDIA_OK : media_fail(store);

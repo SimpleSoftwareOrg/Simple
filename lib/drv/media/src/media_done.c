@@ -59,7 +59,7 @@ static media_outcome part_read(media_store *store, const media_finish *finish, u
     ports_kfs_t files = store->config.files;
     media_name name;
     core_str_t staging = media_staging_name(&name, finish->upload, part);
-    ports_kfs_err_t read = files.ops->read_all(files.ctx, staging, store->work.bytes, store->config.part_bytes, got);
+    ports_kfs_err_t read = files.ops->read_all(files.ctx, staging, (ports_room_t){store->work.bytes, store->config.part_bytes}, got);
     if (read == PORTS_KFS_E_NOT_FOUND || read == PORTS_KFS_E_TOO_BIG) return MEDIA_INCOMPLETE;
     if (read != PORTS_KFS_OK) return media_fail(store);
     return *got == size_of_part(store, finish, part) ? MEDIA_OK : MEDIA_INCOMPLETE;

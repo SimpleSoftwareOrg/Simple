@@ -17,11 +17,15 @@ typedef struct nodelink_frame {
     uint32_t len;
 } nodelink_frame;
 
-typedef struct nodelink_wire {
-    void *context;
+typedef struct nodelink_wire_ops {
     bool (*send)(void *context, uint16_t node, const unsigned char *frame, uint32_t len);
     bool (*take)(void *context, nodelink_frame *frame);
     void (*wait)(void *context, uint32_t milliseconds);
+} nodelink_wire_ops;
+
+typedef struct nodelink_wire {
+    void *context;
+    const nodelink_wire_ops *ops;
 } nodelink_wire;
 
 typedef struct nodelink_kinds {

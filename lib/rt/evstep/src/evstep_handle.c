@@ -34,8 +34,7 @@ static void open_view(evstep_work *work, evstep_blob_call *call, const ev_head *
     uint32_t fixed = entry == NULL ? head->len : entry->fixed_bytes;
     view->tail = fixed < head->len ? payload + fixed : NULL;
     view->tail_bytes = fixed < head->len ? head->len - fixed : 0;
-    *call = (evstep_blob_call){.blobs = work->engine->blobs, .context = work->engine->blob_context,
-                               .payload = payload, .len = head->len, .windows = 0, .work = work};
+    *call = (evstep_blob_call){.engine = work->engine, .payload = payload, .len = head->len, .windows = 0, .work = work};
     view->blob = work->engine->blobs == NULL ? NULL : evstep_blob;
     view->host = work->engine->blobs == NULL ? NULL : call;
 }

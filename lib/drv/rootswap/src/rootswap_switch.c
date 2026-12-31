@@ -42,10 +42,20 @@ void rootswap_let_in(rootswap *swap) {
     swap->step = ROOTSWAP_ANSWERING;
 }
 
+static void take_over_lines(rootswap *swap, const root_crew *crew) {
+    if (!swap->ports.held.line) return;
+    if (root_line_serves(crew->memory)) {
+        root_line_restore(crew->memory, &swap->parked_line);
+    } else {
+        root_line_close_all(crew, &swap->parked_line);
+    }
+}
+
 static void take_over(rootswap *swap, const rootswap_ended *how) {
     root_memory *memory = swap->running.memory;
     const root_crew crew = root_crew_of(&swap->running);
     sock_take_over(&memory->sockets, &swap->parked);
+    take_over_lines(swap, &crew);
     root_ports_take(&crew, &swap->ports);
     swap->before = swap->other.memory->hosting;
     swap->came_back = how->end != ROOTSWAP_SWITCHED;
@@ -146,6 +156,7 @@ static int32_t give_up_place(rootswap *swap, const char *sentence, bool unblamed
 static void park_and_give_way(rootswap *swap) {
     root_memory *left = swap->running.memory;
     memcpy(&swap->parked, &left->sockets, sizeof swap->parked);
+    root_line_park(left, &swap->parked_line);
     swap->ports = root_ports_left(left);
     give_way(swap);
     swap->step = ROOTSWAP_STARTING;

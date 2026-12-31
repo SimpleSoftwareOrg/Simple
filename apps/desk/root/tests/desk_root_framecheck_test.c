@@ -33,7 +33,7 @@ static bool desk_framecheck_test_store(const unsigned char *bytes, size_t length
     char name[65];
     if (files.ops == NULL || !sha256_of(bytes, length, out_hash)) return false;
     desk_framecheck_test_hex(out_hash, name);
-    return files.ops->replace(files.ctx, (core_str_t){name, 64u}, bytes, length, 0600u) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, (core_str_t){name, 64u}, (ports_bytes_t){bytes, length}, 0600u) == PORTS_KFS_OK;
 }
 
 static bool desk_framecheck_test_start(void) {

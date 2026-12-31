@@ -55,7 +55,7 @@ void media_release(media_store *store, uint32_t upload) {
 media_probe media_size(const media_store *store, core_str_t name, uint64_t *size) {
     ports_kfs_t files = store->config.files;
     size_t found = 0;
-    ports_kfs_err_t probe = files.ops->read_all(files.ctx, name, NULL, 0, &found);
+    ports_kfs_err_t probe = files.ops->read_all(files.ctx, name, (ports_room_t){NULL, 0}, &found);
     *size = 0;
     if (probe == PORTS_KFS_E_NOT_FOUND) return MEDIA_PROBE_MISSING;
     if (probe != PORTS_KFS_OK && probe != PORTS_KFS_E_TOO_BIG) return MEDIA_PROBE_FAILED;

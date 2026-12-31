@@ -99,9 +99,13 @@ typedef struct accountsim_news {
     accountsim_word word;
 } accountsim_news;
 
+typedef struct accountsim_hooks_ops {
+    void (*told)(void *context, const accountsim_news *news);
+} accountsim_hooks_ops;
+
 typedef struct accountsim_hooks {
     void *context;
-    void (*told)(void *context, const accountsim_news *news);
+    const accountsim_hooks_ops *ops;
 } accountsim_hooks;
 
 typedef struct accountsim_setup {

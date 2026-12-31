@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "page_keys",
+    srcs = ["clubd_page_keys.c"],
+    headers = ["clubd_page_keys.h"],
+    deps = [
+        "//apps/club/app:app",
+        "//systems/posting/system:system",
+    ],
+    exported_deps = [
+        "//apps/club/face/keycard:keycard",
+        "//lib/drv/rootsetup:rootsetup",
+    ],
+    visibility = ["//apps/club/clubd/..."],
+)

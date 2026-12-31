@@ -27,7 +27,7 @@ static uint64_t mixed(uint64_t sum, const void *bytes, size_t length) {
 
 static uint64_t file_print(uint64_t sum, const char *name) {
     size_t length = 0;
-    if (world.disk.port.ops->read_all(world.disk.port.ctx, core_str_from_cstr(name), held, sizeof held, &length) != PORTS_KFS_OK) length = 0;
+    if (world.disk.port.ops->read_all(world.disk.port.ctx, core_str_from_cstr(name), (ports_room_t){held, sizeof held}, &length) != PORTS_KFS_OK) length = 0;
     return mixed(mixed(sum, held, length), &length, sizeof length);
 }
 

@@ -337,6 +337,8 @@ static void direct_commit(ev_out *out) {
     run->commits++;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit};
+
 void vfb_direct(const invoices_answered_files *answered, const char *tail, uint32_t tail_bytes, vfb_direct_run *run) {
     ev_view_read reads[4] = {{.state = &staged_invoices, .bytes = sizeof staged_invoices},
                              {.state = &staged_ledger, .bytes = sizeof staged_ledger},
@@ -345,7 +347,7 @@ void vfb_direct(const invoices_answered_files *answered, const char *tail, uint3
     uint32_t read_count = 4u - (run->reads_missing > 4u ? 4u : run->reads_missing);
     uint32_t reads_missing = run->reads_missing;
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = read_count};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run};
+    ev_out out = {.ops = &direct_out_ops, .host = run};
     ev_head head = {.len = testfit_u32(sizeof *answered + tail_bytes), .kind = INVOICES_ANSWERED_FILES, .seq = 1, .time_us = now_us};
     memset(run, 0, sizeof *run);
     run->reads_missing = reads_missing;

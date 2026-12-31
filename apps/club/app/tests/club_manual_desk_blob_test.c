@@ -93,16 +93,17 @@ static bool club_mdb_write_creds(void) {
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr,
                            (int)reader.len, reader.ptr, club_mdb_desk_client_id, club_mdb_owner, club_mdb_creds_extra);
     if (written <= 0 || (size_t)written >= sizeof club_mdb_text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"),
-                              club_mdb_text, (size_t)written, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){club_mdb_text, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
+
+static const hostsim_serve_ops club_mdb_serve_ops = {.serve = club_mdb_serve};
 
 static bool club_mdb_start(void) {
     const root_config *root = club_sim_root(0);
     uint64_t mark = hostsim_push_mark(root);
     uint32_t blob_bytes = (uint32_t)mark + 16777216u;
     size_t blob_need = simfs_storage_bytes(HOSTSIM_BLOB_FILES, blob_bytes);
-    hostsim_config given = {.root = root, .serve = club_mdb_serve, .serve_context = &club_mdb_net,
+    hostsim_config given = {.root = root, .serve = &club_mdb_serve_ops, .serve_context = &club_mdb_net,
                             .blobs = {club_mdb_blobs, sizeof club_mdb_blobs, blob_bytes}};
     if (mark == 0u || blob_need == 0u || blob_need > sizeof club_mdb_blobs) return false;
     memset(&club_mdb_net, 0, sizeof club_mdb_net);
@@ -255,8 +256,7 @@ static void club_mdb_check_manual_flow(ctest_t *test) {
                    pub_hex);
     CHECK(test, club_mdb_refused("caller02", "posting", club_mdb_args));
     CHECK(test, club_mdb_ok("caller01", "posting", club_mdb_args));
-    CHECK(test, club_mdb_ok("caller01", "posting",
-                            "\"action\":\"where\",\"event_id\":\"e2000000000000000000000000000009\""));
+    CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"where\",\"event_id\":\"e2000000000000000000000000000009\""));
     CHECK(test, strstr(club_mdb_reply, "state=live") != NULL);
     CHECK(test, strstr(club_mdb_reply, "https://board.example/posts/77") != NULL);
 }
@@ -447,8 +447,7 @@ static void club_mdb_t_manual_skip_through_endpoint(ctest_t *test) {
                    "\"action\":\"manual_skip\",\"pub_id\":\"%s\",\"close_reason\":2", pub_hex);
     CHECK(test, club_mdb_refused("caller02", "posting", club_mdb_args));
     CHECK(test, club_mdb_ok("caller01", "posting", club_mdb_args));
-    CHECK(test, club_mdb_ok("caller01", "posting",
-                            "\"action\":\"where\",\"event_id\":\"e2000000000000000000000000000009\""));
+    CHECK(test, club_mdb_ok("caller01", "posting", "\"action\":\"where\",\"event_id\":\"e2000000000000000000000000000009\""));
     CHECK(test, strstr(club_mdb_reply, "state=failed") != NULL);
     CHECK(test, club_sim_stopped());
 }

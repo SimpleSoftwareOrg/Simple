@@ -306,7 +306,7 @@ static void desk_app_after_deliver(desk_app *app, const evhost_delivery *deliver
         desk_app_queue_cancel_monitor(app);
     }
     if (delivery->head.kind == WORK_RUN_ENDED || delivery->head.kind == WORK_PAGE_RELEASE_WANTED) app->input_end_pending = 1u;
-    if (app->observer != NULL) app->observer(app->observer_context, delivery);
+    if (app->observer != NULL) app->observer->observe(app->observer_context, delivery);
     desk_app_bridge_from_outlet(app, delivery);
     desk_app_observe_outlet(app, delivery->head.kind, delivery->payload, delivery->head.len);
 }

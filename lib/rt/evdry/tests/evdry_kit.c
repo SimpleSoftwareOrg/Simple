@@ -28,10 +28,12 @@ static evplan_tables make_tables(evplan_kind *kinds, evplan_ref *refs, evplan_in
                            .instance_cap = EVDRY_KIT_INST_CAP};
 }
 
+static const evdry_twin_ops kit_twin_ops = {.begin = evdry_kit_begin, .forget = evdry_kit_forget};
+
 static evdry_config make_config(evdry_kit_room *room, const evdry_kit_opts *opts) {
     evdry_twin twin = {.true_base = room->twin.true_bytes,
                        .view_bytes = EVDRY_KIT_VIEW_BYTES,
-                       .begin = evdry_kit_begin, .forget = evdry_kit_forget, .context = &room->twin};
+                       .ops = &kit_twin_ops, .context = &room->twin};
     return (evdry_config){
         .system = opts->system,
         .system_index = opts->system_index,

@@ -65,7 +65,7 @@ static bool loaded(const char *text) {
     ports_kfs_t files;
     if (!simfs_init(&disk, (simfs_storage){disk_memory, sizeof disk_memory}, DISK_FILES, DISK_DATA)) return false;
     files = simfs_port(&disk);
-    if (files.ops->replace(files.ctx, core_str_from_cstr("credentials"), text, strlen(text), 0600) != PORTS_KFS_OK) {
+    if (files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){text, strlen(text)}, 0600) != PORTS_KFS_OK) {
         return false;
     }
     return core_buf_init(&why, why_memory, sizeof why_memory) &&

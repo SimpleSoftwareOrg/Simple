@@ -23,6 +23,10 @@ typedef struct agebox_kit_open_note {
     int32_t flags;
 } agebox_kit_open_note;
 
+typedef struct agebox_kit_pause_ops {
+    void (*on_pause)(void);
+} agebox_kit_pause_ops;
+
 typedef struct agebox_kit_state {
     agebox box;
     simproc world;
@@ -44,7 +48,7 @@ typedef struct agebox_kit_state {
     uint32_t last_args;
     uint32_t last_envs;
     agebox_kit_open_note opens[AGEBOX_KIT_OPENS];
-    void (*on_pause)(void);
+    const agebox_kit_pause_ops *on_pause;
 } agebox_kit_state;
 
 extern const char agebox_kit_file[];

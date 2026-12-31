@@ -184,6 +184,10 @@ const root_driver_spec *root_default_drivers(uint8_t *count) {
 }
 
 static const root_driver_spec *seated_drivers(const root_memory *memory, uint8_t *count) {
+    if (memory->pageline.table_count > 0) {
+        *count = memory->pageline.table_count;
+        return memory->pageline.table;
+    }
     if (memory->pages.table_count > 0) {
         *count = memory->pages.table_count;
         return memory->pages.table;

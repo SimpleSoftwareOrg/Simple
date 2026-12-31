@@ -27,7 +27,7 @@ static ports_kfs_err_t rat(uint64_t off, size_t cap, size_t *n) {
     ports_kfs_t k = g_rig.port;
     memset(g_buf, 0xEE, sizeof g_buf);
     *n = 99u;
-    return k.ops->read_at(k.ctx, (core_str_t){"day", 3}, off, g_buf, cap, n);
+    return k.ops->read_at(k.ctx, (core_str_t){"day", 3}, (ports_kfs_window_t){off, g_buf, cap}, n);
 }
 
 static bool pattern_ok(uint64_t off, size_t n) {
@@ -95,7 +95,7 @@ static void t_nothing_is_read_at_or_past_the_end(ctest_t *t) {
     CHECK_EQ_U64(t, n, 0);
     CHECK_EQ_U64(t, g_rig.kf.npread, 0);
     CHECK_EQ_U64(t, g_rig.kf.nread, 0);
-    CHECK_EQ_I64(t, g_rig.port.ops->read_at(g_rig.port.ctx, (core_str_t){"day", 3}, 7, NULL, 0, &n), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, g_rig.port.ops->read_at(g_rig.port.ctx, (core_str_t){"day", 3}, (ports_kfs_window_t){7, NULL, 0}, &n), PORTS_KFS_OK);
     CHECK_EQ_U64(t, g_rig.kf.npread, 0); /* cap 0: no read at all */
     CHECK_EQ_I64(t, rat(GIB - 1u, WIN, &n), PORTS_KFS_OK); /* control: the last byte is read */
     CHECK_EQ_U64(t, n, 1);

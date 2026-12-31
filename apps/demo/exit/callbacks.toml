@@ -7,6 +7,7 @@ callbacks = [
 
 [module."//apps/demo/exit:exit_kit"]
 callbacks = [
+    "exit_driver_hook.run",
     "find_in_group:wanted",
     "ports_kfs_ops_t.read_all",
     "ports_kfs_ops_t.replace",

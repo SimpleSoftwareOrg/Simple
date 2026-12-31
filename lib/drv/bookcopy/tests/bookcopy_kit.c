@@ -100,11 +100,14 @@ static bool kit_copied(void *context, const keyring_book_copied *event) {
     return true;
 }
 
+static const bookcopy_line_ops kit_line_ops = {.send = kit_send, .take = kit_take};
+static const bookcopy_told_ops kit_told_ops = {.copied = kit_copied};
+
 static bookcopy_config sender_config(bookcopy_kit *kit) {
     bookcopy_config config = {
         .files = simfs_port(&kit->disks[0]),
         .name = core_str_from_cstr(bookcopy_kit_name),
-        .line = {&kit->slots[0], kit_send, kit_take},
+        .line = {&kit->slots[0], &kit_line_ops},
         .machine_count = kit->receiver_count,
     };
     for (uint16_t index = 0; index < kit->receiver_count; index++) {
@@ -117,7 +120,7 @@ static bookcopy_config receiver_config(bookcopy_kit *kit, uint32_t index) {
     return (bookcopy_config){
         .files = simfs_port(&kit->disks[index + 1u]),
         .name = core_str_from_cstr(bookcopy_kit_name),
-        .line = {&kit->slots[index + 1u], kit_send, kit_take},
+        .line = {&kit->slots[index + 1u], &kit_line_ops},
         .machines = {BOOKCOPY_KIT_SENDER},
         .machine_count = 1u,
     };
@@ -125,7 +128,7 @@ static bookcopy_config receiver_config(bookcopy_kit *kit, uint32_t index) {
 
 bool bookcopy_kit_open_sender(bookcopy_kit *kit) {
     bookcopy_config config = sender_config(kit);
-    bookcopy_told told = {kit, kit_copied};
+    bookcopy_told told = {kit, &kit_told_ops};
     return bookcopy_sender_init(&kit->sender, &config, &told);
 }
 
@@ -185,7 +188,7 @@ bool bookcopy_kit_cut_both(bookcopy_kit *kit, uint32_t receiver_index, bool cut)
 
 bool bookcopy_kit_write_book(bookcopy_kit *kit, uint32_t host, const unsigned char *bytes, uint32_t size) {
     ports_kfs_t files = simfs_port(&kit->disks[host]);
-    return files.ops->replace(files.ctx, core_str_from_cstr(bookcopy_kit_name), bytes, size, BOOKCOPY_KIT_FILE_MODE) ==
+    return files.ops->replace(files.ctx, core_str_from_cstr(bookcopy_kit_name), (ports_bytes_t){bytes, size}, BOOKCOPY_KIT_FILE_MODE) ==
            PORTS_KFS_OK;
 }
 
@@ -251,7 +254,7 @@ bool bookcopy_kit_revive(bookcopy_kit *kit, uint32_t receiver_index) {
 
 ports_kfs_err_t bookcopy_kit_read(bookcopy_kit *kit, uint32_t host, const char *name, size_t *count) {
     ports_kfs_t files = simfs_port(&kit->disks[host]);
-    return files.ops->read_all(files.ctx, core_str_from_cstr(name), kit->check_buf, sizeof kit->check_buf, count);
+    return files.ops->read_all(files.ctx, core_str_from_cstr(name), (ports_room_t){kit->check_buf, sizeof kit->check_buf}, count);
 }
 
 void bookcopy_kit_watch_digest(bookcopy_kit *kit, const uint8_t digest[BOOKCOPY_DIGEST_BYTES]) {

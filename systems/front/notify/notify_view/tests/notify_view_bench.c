@@ -211,11 +211,13 @@ static void *run_scratch(ev_out *out, uint32_t *bytes) {
     return NULL;
 }
 
+static const ev_out_ops run_out_ops = {.reserve = run_reserve, .commit = run_commit, .scratch = run_scratch};
+
 bool view_bench_run_is(const notify_answered *answered, const char *tail, uint32_t tail_bytes, view_bench_run *run) {
     const ev_view_read reads[2] = {{.state = read_list, .bytes = sizeof list_state},
                                    {.state = read_people, .bytes = sizeof people_state}};
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = run->reads};
-    ev_out out = {.reserve = run_reserve, .commit = run_commit, .host = run, .scratch = run_scratch};
+    ev_out out = {.ops = &run_out_ops, .host = run};
     ev_head head = {.len = NOTIFY_ANSWERED_BYTES + tail_bytes, .kind = NOTIFY_ANSWERED, .seq = 1, .time_us = 1};
     run->reserves = 0;
     run->commits = 0;

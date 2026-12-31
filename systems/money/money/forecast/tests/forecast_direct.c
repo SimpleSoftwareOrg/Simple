@@ -17,10 +17,12 @@ static void direct_commit(ev_out *out) {
     sink->commits++;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit};
+
 void forecast_direct_put(const money_forecast_put *put, const forecast_nights *nights, int64_t time_us, direct_sink *sink) {
     ev_view_read reads[1] = {{.state = nights, .bytes = sizeof(forecast_nights)}};
     ev_view view = {.reads = reads, .read_count = 1};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = sink};
+    ev_out out = {.ops = &direct_out_ops, .host = sink};
     ev_head head = {.len = sizeof *put, .kind = MONEY_FORECAST_PUT, .seq = 1, .time_us = time_us};
     memset(sink, 0, sizeof *sink);
     forecast_on_put(&view, &head, put, &out);

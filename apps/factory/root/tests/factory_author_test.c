@@ -105,10 +105,12 @@ static bool author_waited(uint64_t wait_ms) {
     return hostsim_run_for(&sim_host, wait_ms) == HOSTSIM_RUNNING;
 }
 
+static const hostsim_process_ops author_parent_died_ops = {.ended = author_parent_died};
+
 static bool author_start_factory(const char *issue_json, uint32_t len) {
     hostsim_config given = {.root = &factory_root_config,
                             .blobs = {.storage = blob_room, .storage_bytes = sizeof blob_room, .data_bytes = BLOB_DATA_BYTES},
-                            .process_ended = author_parent_died,
+                            .process_ended = &author_parent_died_ops,
                             .process_context = &procs_world};
     if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given)) return false;
     hostsim_unix_init_clock(&twin, &sim_host.clock);

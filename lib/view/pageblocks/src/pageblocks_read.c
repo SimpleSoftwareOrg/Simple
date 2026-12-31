@@ -116,7 +116,8 @@ static pageblocks_state read_ask(pageblocks *look, const read_work *work) {
     if (json_parse(&look->arena, core_buf_str(&text), &limits, (json_output_t){&source.arguments, NULL}) != JSON_OK) return PAGEBLOCKS_FAILED;
     look->slots[work->index].batch = read_batch(source.arguments);
     if (!read_recorded(look, work->index, &source)) return PAGEBLOCKS_FAILED;
-    pageblocks_state state = look->own.asks.read(look->own.asks.context, &look->own.ask, &source, &look->held);
+    const pageblocks_asks *asks = &look->own.asks;
+    pageblocks_state state = asks->ops->read(asks->context, &look->own.ask, &source, &look->held);
     if (!pageblocks_own_change(look) || look->held.bytes > sizeof look->answer) return PAGEBLOCKS_FAILED;
     return state;
 }
@@ -152,7 +153,8 @@ static void read_count(pageblocks *look) {
 }
 
 static bool read_late(const pageblocks *look) {
-    return look->own.asks.late != NULL && look->own.asks.late(look->own.asks.context);
+    const pageblocks_asks *asks = &look->own.asks;
+    return asks->ops != NULL && asks->ops->late != NULL && asks->ops->late(asks->context);
 }
 
 static bool read_again(const pageblocks *look, pageblocks_slot *slot) {

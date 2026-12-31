@@ -40,6 +40,9 @@ static void record_send(uint32_t from, uint32_t into, const listframe *frame) {
     }
 }
 
+static const tailcopy_kit_send_ops record_dropped_ops = {record_dropped};
+static const tailcopy_kit_send_ops record_send_ops = {record_send};
+
 static void t_r16_a_dropped_file_does_not_come_back(ctest_t *test) {
     tailcopy_kit_reset(&world, DROP_TWO);
     tailcopy_kit_connect_all(&world);
@@ -72,7 +75,7 @@ static void t_r16_origin_on_peer_returns_and_drops(ctest_t *test) {
     tailcopy_kit_pass(&world, 5000u);
     CHECK_EQ_U64(test, tailcopy_kit_count_told(&world, 1u, TAILCOPY_SAYS_DROPPED), 0u);
     drop_first_greet = true;
-    world.on_send = record_send;
+    world.on_send = &record_send_ops;
     tailcopy_kit_cut(&world, 1u, 2u, false);
     tailcopy_connected(&world.copies[0], 2u);
     tailcopy_connected(&world.copies[1], 1u);
@@ -87,7 +90,7 @@ static void t_r16_origin_on_peer_returns_and_drops(ctest_t *test) {
 static void t_open_drops_are_said_before_the_first_tail(ctest_t *test) {
     tailcopy_kit_reset(&world, DROP_TWO);
     seen_count = 0;
-    world.on_send = record_send;
+    world.on_send = &record_send_ops;
     CHECK_EQ_I64(test, tailcopy_drop(&world.copies[0], cstr("sessions/1/d1"), world.now_ms), TAILCOPY_OK);
     CHECK_EQ_I64(test, tailcopy_drop(&world.copies[0], cstr("sessions/1/d2"), world.now_ms), TAILCOPY_OK);
     CHECK_EQ_I64(test, tailcopy_drop(&world.copies[0], cstr("sessions/1/d3"), world.now_ms), TAILCOPY_OK);
@@ -150,7 +153,7 @@ static void t_a_late_frame_makes_no_new_file(ctest_t *test) {
     tailcopy_kit_pass(&world, 1000u);
     CHECK_EQ_U64(test, tailcopy_kit_count_told(&world, 1u, TAILCOPY_SAYS_DROPPED), 1u);
     dropped_replies = 0;
-    world.on_send = record_dropped;
+    world.on_send = &record_dropped_ops;
     tailcopy_kit_replay(&world);
     tailcopy_kit_replay(&world);
     tailcopy_kit_jump(&world, 59u * DROP_MINUTE);
@@ -270,6 +273,8 @@ static void count_third(uint32_t from, uint32_t into, const listframe *frame) {
     if (from == 1u && into == 3u && frame->kind == LISTFRAME_TAIL_DROP) third_told++;
 }
 
+static const tailcopy_kit_send_ops count_third_ops = {count_third};
+
 static void t_a_machine_off_the_list_at_a_start_is_not_waited_for(ctest_t *test) {
     tailcopy_pair p12 = {.from = 1u, .into = 2u};
     tailcopy_pair p13 = {.from = 1u, .into = 3u};
@@ -282,7 +287,7 @@ static void t_a_machine_off_the_list_at_a_start_is_not_waited_for(ctest_t *test)
     CHECK_EQ_U64(test, tailcopy_open_drops(&world.copies[0], 0u, &p12), 1u);
     CHECK_EQ_U64(test, tailcopy_open_drops(&world.copies[0], 0u, &p13), 0u);
     third_told = 0;
-    world.on_send = count_third;
+    world.on_send = &count_third_ops;
     world.cut[3][1] = true;
     tailcopy_connected(&world.copies[0], 3u);
     tailcopy_kit_pass(&world, 15000u);

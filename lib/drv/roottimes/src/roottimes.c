@@ -102,7 +102,7 @@ static timelife life_of(const root_crew *crew, timelife_kind kind) {
     const ports_kfs_t *data = &crew->memory->data;
     timelife life = {.kind = kind & UINT8_MAX, .ended = TIMEROW_WHOLE};
     size_t bytes = 0;
-    ports_kfs_err_t looked = data->ops->read_all(data->ctx, core_str_from_cstr(EVENTS), NULL, 0, &bytes);
+    ports_kfs_err_t looked = data->ops->read_all(data->ctx, core_str_from_cstr(EVENTS), (ports_room_t){NULL, 0}, &bytes);
     if (looked == PORTS_KFS_OK || looked == PORTS_KFS_E_TOO_BIG) life.log_bytes = bytes;
     memcpy(life.host, crew->memory->times.version, sizeof life.host);
     name_application(life.application, &crew->memory->hosting, crew->memory->times.version);

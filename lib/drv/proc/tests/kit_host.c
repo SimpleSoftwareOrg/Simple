@@ -157,17 +157,20 @@ static evhost_config kit_host_cfg(void) {
     };
 }
 
+static const procd_dirs_ops kit_dirs_ops = {kit_open_dir, kit_close_dir};
+static const procd_scan_ops kit_scan_ops = {simproc_scan};
+
 static procd_config kit_procd_cfg(void) {
     return (procd_config){
         .host = &procd_kit.host, .mono = simclock_port(&procd_kit.clock), .sys = simproc_table(),
-        .sys_ctx = &procd_kit.world, .dirs = {kit_open_dir, kit_close_dir, &procd_kit},
+        .sys_ctx = &procd_kit.world, .dirs = {&kit_dirs_ops, &procd_kit},
         .store = &procd_kit.store, .programs = kit_rows, .work_root = "/work",
         .kinds = {.system = KIT_SYSTEM, .start_wanted = KIT_OUT_START, .kill_wanted = KIT_OUT_KILL,
                   .started = KIT_IN_STARTED, .exited = KIT_IN_EXITED, .killed = KIT_IN_KILLED,
                   .timed_out = KIT_IN_TIMED_OUT, .unknown = KIT_IN_UNKNOWN, .start_refused = KIT_IN_REFUSED,
                   .output_stored = KIT_IN_OUTPUT, .blob_stored = KIT_IN_BLOB_STORED},
         .program_count = sizeof kit_rows / sizeof kit_rows[0], .run_limit = procd_kit.run_limit,
-        .instance = procd_kit.instance, .scan = simproc_scan,
+        .instance = procd_kit.instance, .scan = &kit_scan_ops,
     };
 }
 
@@ -262,7 +265,7 @@ uint64_t procd_kit_deliver(uint16_t kind, const void *payload, uint32_t len, boo
     procd_kit.delivery_seq++;
     delivery.head = (ev_head){.len = len, .kind = kind, .seq = procd_kit.delivery_seq};
     delivery.payload = payload;
-    return port.take(port.self, &delivery) ? procd_kit.delivery_seq : 0u;
+    return port.ops->take(port.self, &delivery) ? procd_kit.delivery_seq : 0u;
 }
 
 static bool kit_contains(const unsigned char *hay, size_t hay_len, const void *needle, size_t len) {
@@ -276,7 +279,7 @@ bool procd_kit_log_holds(const void *needle, size_t len) {
     ports_kfs_t files = simfs_port(&procd_kit.event_fs);
     size_t size = 0;
     core_str_t name = core_str_from_cstr(kit_file_name);
-    if (files.ops->read_all(files.ctx, name, kit_file_copy, sizeof kit_file_copy, &size) != PORTS_KFS_OK) return true;
+    if (files.ops->read_all(files.ctx, name, (ports_room_t){kit_file_copy, sizeof kit_file_copy}, &size) != PORTS_KFS_OK) return true;
     return kit_contains(kit_file_copy, size, needle, len);
 }
 

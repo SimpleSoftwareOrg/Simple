@@ -24,12 +24,15 @@ static void advice_other_audit_log(uint32_t observed, uint32_t expected, bool is
     }
 }
 
+static const advice_report_ops advice_other_log_ops = {.report = advice_other_log};
+static const advice_audit_ops advice_other_audit_log_ops = {.report = advice_other_audit_log};
+
 static void advice_other_reset_log(void) {
     advice_other_red_calls = 0u;
     advice_other_count_calls = 0u;
     advice_other_last_observed = 0u;
     advice_other_last_expected = 0u;
-    advice_set_audit_reporter(advice_other_audit_log);
+    advice_set_audit_reporter(&advice_other_audit_log_ops);
 }
 
 static void advice_other_make_other(char out[WALK_HEX], const char own[WALK_HEX]) {
@@ -153,7 +156,7 @@ static void advice_other_check_row(ctest_t *test, const char *post_hex) {
     (void)snprintf(row, sizeof row,
                    "post %s rev=1 state=approved action=edit do=call edit, then approve it\n", post_hex);
     advice_stats_reset();
-    advice_set_reporter(advice_other_log);
+    advice_set_reporter(&advice_other_log_ops);
     advice_check_reply(test, &context, row);
     advice_set_reporter(NULL);
 }
@@ -200,7 +203,7 @@ static void t_advice_outside_lead_stays_unknown(ctest_t *test) {
     advice_context context;
     memset(&context, 0, sizeof context);
     advice_stats_reset();
-    advice_set_reporter(advice_other_log);
+    advice_set_reporter(&advice_other_log_ops);
     advice_check_reply(test, &context, "do=check whether the key for this channel is set on the server\n");
     CHECK_EQ_U64(test, advice_stats_get()->unexpected, 1u);
     advice_set_reporter(NULL);

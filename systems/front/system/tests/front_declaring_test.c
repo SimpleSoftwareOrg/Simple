@@ -49,15 +49,17 @@ static void *eight_scratch(ev_out *out, uint32_t *bytes) {
     return ev_scratch(eight->out, bytes);
 }
 
+static const ev_out_ops eight_out_ops = {.reserve = eight_reserve, .commit = eight_commit, .scratch = eight_scratch};
+
 static void before_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     eight_rows eight = {.out = out, .rows = 0};
-    ev_out narrow = {.reserve = eight_reserve, .commit = eight_commit, .scratch = eight_scratch, .host = &eight};
+    ev_out narrow = {.ops = &eight_out_ops, .host = &eight};
     declare_module.handlers[0].handle(view, head, payload, &narrow);
 }
 
 static void before_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     eight_rows eight = {.out = out, .rows = 0};
-    ev_out narrow = {.reserve = eight_reserve, .commit = eight_commit, .scratch = eight_scratch, .host = &eight};
+    ev_out narrow = {.ops = &eight_out_ops, .host = &eight};
     declare_module.handlers[1].handle(view, head, payload, &narrow);
 }
 

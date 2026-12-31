@@ -62,7 +62,7 @@ static consolelock_stat_rc cl_simfs_probe(void *ctx, const char *path, uint32_t 
     env->probe_calls++;
     if (env->ovr != CL_OVR_NONE)
         return cl_simfs_ovr_rc(env->ovr);
-    ports_kfs_err_t status = files.ops->read_all(files.ctx, core_str_from_cstr(path), NULL, 0u, &size);
+    ports_kfs_err_t status = files.ops->read_all(files.ctx, core_str_from_cstr(path), (ports_room_t){NULL, 0u}, &size);
     if (status == PORTS_KFS_E_NOT_FOUND)
         return CONSOLELOCK_STAT_MISSING;
     if (status == PORTS_KFS_OK || status == PORTS_KFS_E_TOO_BIG) {
@@ -164,12 +164,12 @@ bool consolelock_kit_deliver_raw(const void *payload, uint32_t len, bool again) 
     cl_delivery_seq++;
     delivery.head = (ev_head){.len = len, .kind = CL_KIT_OUT_PROBE, .seq = cl_delivery_seq};
     delivery.payload = payload;
-    return port.take(port.self, &delivery);
+    return port.ops->take(port.self, &delivery);
 }
 
 void consolelock_kit_create_file(const char *name, const unsigned char *bytes, size_t len) {
     ports_kfs_t files = simfs_port(&consolelock_kit.lock_fs);
-    (void)files.ops->replace(files.ctx, core_str_from_cstr(name), bytes, len, 0640u);
+    (void)files.ops->replace(files.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes, len}, 0640u);
 }
 
 void consolelock_kit_remove_file(const char *name) {

@@ -84,13 +84,13 @@ static bool open_all(void) {
 }
 
 static bool put(ports_kfs_t files, const char *name, const void *bytes, size_t count) {
-    return files.ops->replace(files.ctx, core_str_from_cstr(name), bytes, count, MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes, count}, MODE) == PORTS_KFS_OK;
 }
 
 static core_str_t get(ports_kfs_t files, const char *name) {
     static char bytes[TEXT_BYTES + ATTEMPTFILE_CLOSED_BYTES];
     size_t count = 0;
-    ports_kfs_err_t result = files.ops->read_all(files.ctx, core_str_from_cstr(name), bytes, sizeof bytes - 1u, &count);
+    ports_kfs_err_t result = files.ops->read_all(files.ctx, core_str_from_cstr(name), (ports_room_t){bytes, sizeof bytes - 1u}, &count);
     count = result == PORTS_KFS_OK ? count : 0u;
     bytes[count] = '\0';
     return (core_str_t){bytes, count};
@@ -244,7 +244,7 @@ static void only_the_list_is_left(ctest_t *test) {
     static ports_kfs_dirent_t entries[4];
     uint32_t count = 0;
     bool more = true;
-    CHECK_EQ_I64(test, call.files.ops->list(call.files.ctx, core_str_from_cstr(""), entries, 4, &count, &more), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, call.files.ops->list(call.files.ctx, core_str_from_cstr(""), (ports_kfs_page_t){entries, 4, &count, &more}), PORTS_KFS_OK);
     CHECK_EQ_U64(test, count, 1);
     CHECK_EQ_STR(test, entries[0].name, "closed");
 }

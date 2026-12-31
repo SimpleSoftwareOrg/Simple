@@ -65,7 +65,7 @@ static void t_a_damaged_committed_group_is_unreadable(ctest_t *test) {
     CHECK(test, lakesim_file_bytes(bytes, sizeof bytes, &length) && length > 100);
     bytes[RAWFILE_HEADER_BYTES + RAWFILE_EVENT_HEAD_AT + EV_HEAD_BYTES] ^= 0x01u;
     CHECK(test, lakesim_remove());
-    CHECK(test, simfs_port(lakesim_fs()).ops->replace(lakesim_fs(), lakesim_name(), bytes, length, 0600) == PORTS_KFS_OK);
+    CHECK(test, simfs_port(lakesim_fs()).ops->replace(lakesim_fs(), lakesim_name(), (ports_bytes_t){bytes, length}, 0600) == PORTS_KFS_OK);
     CHECK_EQ_U64(test, lakesim_print(), LAKEPRINT_UNREADABLE);
     CHECK_EQ_U64(test, lakesim_output_length(), 0);
 }

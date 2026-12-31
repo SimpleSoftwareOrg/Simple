@@ -1,0 +1,160 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "pagewatch",
+    srcs = [
+        "src/pagewatch_build.c",
+        "src/pagewatch_state.c",
+        "src/pagewatch_update.c",
+    ],
+    headers = [
+        "clubd_pagewatch.h",
+        "src/pagewatch_internal.h",
+    ],
+    deps = [
+        "//apps/club/face:collect_day",
+        "//apps/club/face/reach:reach",
+        "//apps/club/screens:screens",
+        "//lib/fmt/eutime:eutime",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/view/screenfile:screenfile",
+        "//lib/view/screenfile/shelf:shelf",
+        "//lib/view/words:words",
+        "//systems/money/money/view_month:view_month",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+    exported_deps = [
+        "//apps/club/app:sizes",
+        "//apps/club/clubd/plan:plan",
+        "//apps/club/clubd/system:system",
+        "//apps/club/face/keycard:keycard",
+        "//lib/base/core:core",
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/mod/screenbook/catalog:book",
+        "//lib/rt/evfollow:evfollow",
+        "//lib/view/pageaddress:pageaddress",
+        "//lib/view/screenblock:screenblock",
+        "//systems/venue/people/catalog:catalog",
+    ],
+    visibility = ["//apps/club/clubd/..."],
+)
+
+c_test(
+    name = "pagewatch_test",
+    srcs = ["tests/pagewatch_test.c"],
+    deps = [
+        ":pagewatch",
+        "//apps/club/app:app",
+        "//apps/club/clubd:month_kit",
+        "//apps/club/clubd:page",
+        "//apps/club/clubd:store_kit",
+        "//apps/club/clubd:till_kit",
+        "//apps/club/clubd/plan:plan",
+        "//apps/club/screens:screens",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//systems/money/money/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "pagewatch_all_events_test",
+    srcs = ["tests/pagewatch_all_events_test.c"],
+    deps = [
+        ":pagewatch",
+        "//apps/club/app:app",
+        "//apps/club/clubd:month_kit",
+        "//apps/club/clubd:page",
+        "//apps/club/clubd:posts_kit",
+        "//apps/club/clubd:store_kit",
+        "//apps/club/clubd:till_kit",
+        "//apps/club/clubd/plan:plan",
+        "//apps/club/screens:screens",
+        "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evhost:evhost",
+        "//lib/rt/evplan:evplan",
+        "//systems/money/money/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "pagewatch_cost_test",
+    srcs = ["tests/pagewatch_cost_test.c"],
+    deps = [
+        ":pagewatch",
+        "//apps/club/app:app",
+        "//apps/club/clubd:page",
+        "//apps/club/clubd:till_kit",
+        "//apps/club/clubd/plan:plan",
+        "//lib/base/core:core",
+        "//lib/rt/evhost:evhost",
+        "//lib/rt/evplan:evplan",
+    ],
+)
+
+c_test(
+    name = "pagewatch_follow_test",
+    srcs = ["tests/pagewatch_follow_test.c"],
+    deps = [
+        ":pagewatch",
+        "//apps/club/app:app",
+        "//apps/club/clubd:page",
+        "//apps/club/clubd:till_kit",
+        "//apps/club/clubd/plan:plan",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evfollow:evfollow",
+        "//lib/rt/evhost:evhost",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simfs:simfs",
+        "//systems/money/money/catalog:catalog",
+    ],
+)
+
+c_library(
+    name = "time_kit",
+    srcs = ["tests/time_kit.c"],
+    headers = ["tests/time_kit.h"],
+    deps = [
+        "//apps/club/clubd:page",
+        "//apps/club/clubd:posts_kit",
+        "//apps/club/clubd:store_kit",
+        "//apps/club/clubd/plan:plan",
+        "//lib/base/core:core",
+        "//lib/rt/evfollow:evfollow",
+    ],
+    exported_deps = [
+        ":pagewatch",
+        "//apps/club/clubd:till_kit",
+    ],
+)
+
+c_test(
+    name = "pagewatch_time_test",
+    srcs = ["tests/pagewatch_time_test.c"],
+    deps = [
+        ":pagewatch",
+        ":time_kit",
+        "//lib/base/core:core",
+    ],
+)
+
+c_test(
+    name = "pagewatch_quiet_test",
+    srcs = ["tests/pagewatch_quiet_test.c"],
+    deps = [
+        ":pagewatch",
+        ":time_kit",
+        "//apps/club/app:app",
+        "//lib/base/core:core",
+        "//lib/rt/evhost:evhost",
+        "//lib/view/words:words",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+    ],
+)

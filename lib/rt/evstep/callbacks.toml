@@ -2,4 +2,5 @@
 callbacks = [
     "ev_fold.fold",
     "ev_handler.handle",
+    "evstep_engine.blobs",
 ]

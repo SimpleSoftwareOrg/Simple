@@ -2,3 +2,8 @@
 callbacks = [
     "ports_clock_ops_t.now_ms",
 ]
+
+[module."//lib/drv/linelink:linelink_kit"]
+callbacks = [
+    "drv_ops.turn",
+]

@@ -108,14 +108,13 @@ static ports_os_err_t create_on(const osal_sys_t *s, void *sc, tid_slot_t *slot,
     return st;
 }
 
-static ports_os_err_t op_thread_start(void *ctx, ports_thread_t *t, void *stack, size_t stack_size,
-                                      ports_thread_fn_t fn, void *arg) {
+static ports_os_err_t op_thread_start(void *ctx, ports_thread_t *t, ports_stack_t stack, ports_thread_run_t run) {
     stack_span_t span;
     void *sc;
     tid_slot_t slot;
-    if (t == NULL || fn == NULL) return PORTS_OS_E_ARG;
-    if (stack == NULL || !stack_bounds(stack, stack_size, &span)) return PORTS_OS_E_STACK;
-    thread_rec_t rec = {fn, arg};
+    if (t == NULL || run.fn == NULL) return PORTS_OS_E_ARG;
+    if (stack.base == NULL || !stack_bounds(stack.base, stack.size, &span)) return PORTS_OS_E_STACK;
+    thread_rec_t rec = {run.fn, run.arg};
     memcpy(span.hi - OSAL_STACK_RESERVE, &rec, sizeof rec);
     const osal_sys_t *s = sys_of(ctx, &sc);
     ports_os_err_t st = create_on(s, sc, &slot, span);

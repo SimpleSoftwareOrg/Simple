@@ -108,8 +108,9 @@
  * before the call's argument checks: `lists`/`removes` count before failures; `seen` counts calls matching
  * `fail_kind` (ANY matches all six watched calls), `name_len` (0 matches any; list and free use 0) and `probe_only`
  * (read_all with buf == NULL). When `fail_at` > 0 and `seen == fail_at`, `hit` is set and the call fails with E_IO
- * (replace with `no_space`: E_NO_SPACE). `after` runs replace/remove first (replace keeps a non-OK error; remove
- * returns E_IO). `fail_removes` (honouring `name_len`), `fail_lists` and `empty_more` act before `seen`.
+ * (replace with `no_space`: E_NO_SPACE). With `lasting` every later matching call fails too, until the watch is
+ * changed: a disk that no longer reads, also when the caller tries again. `after` runs replace/remove first
+ * (replace keeps a non-OK error; remove returns E_IO). `fail_removes` (honouring `name_len`), `fail_lists` and `empty_more` act before `seen`.
  */
 #ifndef SIMFS_H
 #define SIMFS_H
@@ -199,6 +200,7 @@ typedef struct simfs_watch {
     bool after;
     bool no_space;
     bool probe_only;
+    bool lasting;
     bool fail_lists;
     bool fail_removes;
     bool empty_more;

@@ -83,7 +83,7 @@ bool reqtime_kit_unreadable(const char *name) { return symlinkat(name, reqtime_k
 static uint32_t list_entries(bool *listed) {
     uint32_t count = 0;
     bool more = false;
-    ports_kfs_err_t result = posix_fs_ops.list(&reqtime_kit_folder, (core_str_t){NULL, 0}, kit_entries, KIT_FILES, &count, &more);
+    ports_kfs_err_t result = posix_fs_ops.list(&reqtime_kit_folder, (core_str_t){NULL, 0}, (ports_kfs_page_t){kit_entries, KIT_FILES, &count, &more});
     if (listed != NULL) *listed = result == PORTS_KFS_OK && !more;
     return result == PORTS_KFS_OK ? count : 0;
 }

@@ -5,6 +5,7 @@
 
 #include "lib/fmt/keyset/keyset.h"
 #include "lib/sim/testfit/testfit.h"
+#include "lib/mod/signin/src/signin_glue.h"
 #include "lib/mod/signin/tests/signin_bench.h"
 
 enum { BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 4194304, BENCH_STEP_BYTES = 16384, BENCH_PATH_BYTES = 4 };
@@ -262,10 +263,68 @@ evtest_rc signin_bench_fold_wake(uint32_t after_s) {
     return evtest_kit_fold(&kit, &event);
 }
 
+static void fold_keys_tail(uint32_t row, const ev_head *head, const unsigned char *payload) {
+    if (row == 0u) {
+        signin_issuer event;
+        uint32_t fixed = sizeof event;
+        memcpy(&event, payload, sizeof event);
+        signin_keys_on_issuer(&bench_state.keys, head, &event, (ev_bytes){.bytes = payload + fixed, .len = head->len - fixed});
+    } else if (row == 1u) {
+        signin_keys_fetched event;
+        uint32_t fixed = sizeof event;
+        memcpy(&event, payload, sizeof event);
+        signin_keys_on_fetched(&bench_state.keys, head, &event, (ev_bytes){.bytes = payload + fixed, .len = head->len - fixed});
+    }
+}
+
+static void fold_keys_row(uint32_t row, const ev_head *head, const unsigned char *payload) {
+    if (row <= 1u) {
+        fold_keys_tail(row, head, payload);
+    } else if (row == 2u) {
+        clock_tick event;
+        memcpy(&event, payload, sizeof event);
+        signin_keys_on_tick(&bench_state.keys, head, &event);
+    } else if (row == 3u) {
+        ev_started event;
+        memcpy(&event, payload, sizeof event);
+        signin_keys_on_started(&bench_state.keys, head, &event);
+    }
+}
+
+static void fold_limiter_head(uint32_t row, const ev_head *head, const unsigned char *payload) {
+    if (row == 0u) {
+        http_received event;
+        memcpy(&event, payload, sizeof event);
+        signin_limiter_on_received(&bench_state.limiter, head, &event);
+    } else if (row == 1u) {
+        http_refused event;
+        memcpy(&event, payload, sizeof event);
+        signin_limiter_on_refused(&bench_state.limiter, head, &event);
+    } else if (row == 2u) {
+        clock_tick event;
+        memcpy(&event, payload, sizeof event);
+        signin_limiter_on_tick(&bench_state.limiter, head, &event);
+    }
+}
+
+static void fold_limiter_row(uint32_t row, const ev_head *head, const unsigned char *payload) {
+    if (row <= 2u) {
+        fold_limiter_head(row, head, payload);
+    } else if (row == 3u) {
+        ev_started event;
+        memcpy(&event, payload, sizeof event);
+        signin_limiter_on_started(&bench_state.limiter, head, &event);
+    } else if (row == 4u) {
+        clock_wake event;
+        memcpy(&event, payload, sizeof event);
+        signin_limiter_on_wake(&bench_state.limiter, head, &event);
+    }
+}
+
 void signin_bench_fold_directly(uint32_t selector, uint32_t row, const signin_bench_record *record, int64_t time_us) {
     ev_head head = {.len = record->length, .seq = 1, .time_us = time_us};
-    const ev_selector *part = &signin_module.selectors[selector];
-    part->folds[row].fold((unsigned char *)&bench_state + part->offset, &head, record->bytes);
+    if (selector == 0u) fold_keys_row(row, &head, record->bytes);
+    else if (selector == 1u) fold_limiter_row(row, &head, record->bytes);
 }
 
 uint32_t signin_bench_count(uint16_t kind) {

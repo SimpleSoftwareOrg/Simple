@@ -63,7 +63,7 @@ media_outcome mediakit_write(uint32_t upload, uint32_t part, size_t len, uint32_
 bool mediakit_exists(core_str_t name) {
     size_t size = 0;
     ports_kfs_t files = mediakit_files();
-    ports_kfs_err_t probe = files.ops->read_all(files.ctx, name, NULL, 0, &size);
+    ports_kfs_err_t probe = files.ops->read_all(files.ctx, name, (ports_room_t){NULL, 0}, &size);
     return probe == PORTS_KFS_OK || probe == PORTS_KFS_E_TOO_BIG;
 }
 
@@ -85,7 +85,7 @@ bool mediakit_staging_exists(uint32_t upload, uint32_t part) {
 bool mediakit_holds(core_str_t name, const unsigned char *bytes, size_t len) {
     size_t got = 0;
     ports_kfs_t files = mediakit_files();
-    if (files.ops->read_all(files.ctx, name, compared, sizeof compared, &got) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, name, (ports_room_t){compared, sizeof compared}, &got) != PORTS_KFS_OK) return false;
     return got == len && memcmp(compared, bytes, len) == 0;
 }
 
@@ -120,7 +120,7 @@ static bool final_sound(const ports_kfs_dirent_t *entry) {
     size_t got = 0;
     ports_kfs_t files = mediakit_files();
     core_str_t name = {.ptr = entry->name, .len = entry->name_len};
-    if (files.ops->read_all(files.ctx, name, compared, sizeof compared, &got) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, name, (ports_room_t){compared, sizeof compared}, &got) != PORTS_KFS_OK) return false;
     mediakit_digest(compared, got, hash);
     return memcmp(mediakit_hash_name(hash).ptr, entry->name, NAME_HEX) == 0;
 }
@@ -147,7 +147,7 @@ mediakit_census mediakit_count(void) {
     bool more = true;
     while (more) {
         uint32_t count = 0;
-        if (files.ops->list(files.ctx, (core_str_t){.ptr = after, .len = strlen(after)}, listing, LISTING, &count, &more) !=
+        if (files.ops->list(files.ctx, (core_str_t){.ptr = after, .len = strlen(after)}, (ports_kfs_page_t){listing, LISTING, &count, &more}) !=
             PORTS_KFS_OK) {
             census.unsound++;
             return census;
@@ -161,7 +161,7 @@ mediakit_census mediakit_count(void) {
 
 bool mediakit_put_file(core_str_t name, const unsigned char *bytes, size_t len) {
     ports_kfs_t files = mediakit_files();
-    return files.ops->replace(files.ctx, name, bytes, len, MEDIA_FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, name, (ports_bytes_t){bytes, len}, MEDIA_FILE_MODE) == PORTS_KFS_OK;
 }
 
 bool mediakit_fault(simfs_fault_kind_t kind, uint64_t arg) {

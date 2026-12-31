@@ -357,12 +357,12 @@ static bool write_groups(fuzz_input *input) {
 
 static bool file_bytes(unsigned char *into, size_t *size) {
     ports_kfs_t port = simfs_port(&g_fs);
-    return port.ops->read_all(port.ctx, file_name(), into, IMAGE_BYTES, size) == PORTS_KFS_OK;
+    return port.ops->read_all(port.ctx, file_name(), (ports_room_t){into, IMAGE_BYTES}, size) == PORTS_KFS_OK;
 }
 
 static bool replace_file(const unsigned char *bytes, size_t size) {
     ports_kfs_t port = simfs_port(&g_fs);
-    return port.ops->replace(port.ctx, file_name(), bytes, size, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, file_name(), (ports_bytes_t){bytes, size}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 static void store32(unsigned char *where, uint32_t value) {
@@ -380,7 +380,7 @@ static uint32_t put_forged_commit(fuzz_input *input, uint32_t used) {
     store32(commit + 16, (take(input) & 1u) != 0 ? used : take(input));
     store32(commit + 20, take(input) % 6u);
     commit[24] = take(input) % 8u;
-    if (port.ops->read_at(port.ctx, file_name(), 24, commit + 32, 8, &got) != PORTS_KFS_OK || got != 8) return 0;
+    if (port.ops->read_at(port.ctx, file_name(), (ports_kfs_window_t){24, commit + 32, 8}, &got) != PORTS_KFS_OK || got != 8) return 0;
     if ((take(input) & 1u) != 0) commit[32 + take(input) % 8u] ^= 1u;
     return rawfile_seal(commit, RAWFILE_COMMIT_BYTES) ? RAWFILE_COMMIT_BYTES : 0;
 }
@@ -443,7 +443,7 @@ static void require_unchanged(size_t before) {
 static bool side_present(void) {
     ports_kfs_t port = simfs_port(&g_fs);
     size_t size = 0;
-    return port.ops->read_all(port.ctx, side_name(), NULL, 0, &size) != PORTS_KFS_E_NOT_FOUND;
+    return port.ops->read_all(port.ctx, side_name(), (ports_room_t){NULL, 0}, &size) != PORTS_KFS_E_NOT_FOUND;
 }
 
 static void check_opens(void) {

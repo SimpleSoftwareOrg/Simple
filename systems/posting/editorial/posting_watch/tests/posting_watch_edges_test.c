@@ -109,13 +109,18 @@ static void posting_watch_edge_reset_states(void) {
     posting_ask_init(&edge_access);
 }
 
+static const ev_out_ops posting_watch_edge_out_ops = {
+    .reserve = posting_watch_edge_reserve,
+    .commit = posting_watch_edge_commit,
+    .scratch = posting_watch_edge_scratch,
+};
+
 static void posting_watch_edge_run(const ev_view_read reads[POSTING_WATCH_EDGE_READS],
                                    const editorial_posting_answered *event, void *scratch, uint32_t scratch_bytes) {
     ev_view view = {.reads = reads, .read_count = POSTING_WATCH_EDGE_READS};
     ev_head head = {.kind = EDITORIAL_POSTING_ANSWERED, .len = sizeof *event, .time_us = 1800000000000000};
     _Alignas(8) unsigned char payload[sizeof *event];
-    ev_out out = {.reserve = posting_watch_edge_reserve, .commit = posting_watch_edge_commit,
-                  .scratch = posting_watch_edge_scratch, .host = &edge_sink};
+    ev_out out = {.ops = &posting_watch_edge_out_ops, .host = &edge_sink};
     memset(&edge_sink, 0, sizeof edge_sink);
     edge_rendered[0] = '\0';
     edge_sink.scratch = scratch;

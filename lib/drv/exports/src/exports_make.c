@@ -40,10 +40,10 @@ static media_outcome keep(exports *driver, uint32_t len) {
 }
 
 static uint8_t make(exports *driver, const export_write *write, uint32_t *len) {
-    exports_source source = driver->config.source;
+    const exports_source *source = &driver->config.source;
     exports_ask ask = {.case_id = write->case_id, .editor = write->editor};
     exports_text text = {.bytes = driver->text, .capacity = EXPORT_BYTES_LIMIT, .len = 0};
-    uint8_t outcome = exports_writable(driver) ? source.make(source.context, &ask, &text) : EXPORT_DISK;
+    uint8_t outcome = exports_writable(driver) ? source->ops->make(source->context, &ask, &text) : EXPORT_DISK;
     if (outcome > EXPORT_DISK) return EXPORT_DISK;
     if (outcome != EXPORT_OK) return outcome;
     if (text.len == 0) return EXPORT_DISK;

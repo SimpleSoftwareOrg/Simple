@@ -172,8 +172,10 @@ static void check_log(uint64_t group) {
     for (index = 0; index < g_log.count; index++) require(g_log.seqs[index] == g_model.seqs[index]);
 }
 
+static const evfollow_visit_ops fuzz_visit_ops = {.call = record_seq};
+
 static void step_poll(fuzz_cursor *cursor) {
-    evfollow_visit visit = {record_seq, &g_log};
+    evfollow_visit visit = {&fuzz_visit_ops, &g_log};
     evfollow_place before = evfollow_at(&g_reader);
     uint64_t groups = 0;
     const evfollow_place *stop = pick_stop(cursor, before.offset);

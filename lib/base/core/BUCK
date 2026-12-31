@@ -6,6 +6,7 @@ c_library(
         "src/arena.c",
         "src/buf.c",
         "src/hex.c",
+        "src/low.c",
         "src/parse.c",
         "src/str.c",
     ],
@@ -22,6 +23,7 @@ c_library(
         "str.h",
         "units.h",
     ],
+    deps = ["gate//rt:conv", "gate//rt:require"],
     visibility = ["PUBLIC"],
 )
 

@@ -20,6 +20,7 @@ __attribute__((warn_unused_result)) int32_t root_run(const root_world *world, ro
 
 __attribute__((warn_unused_result)) const root_world *root_world_real(void);
 __attribute__((warn_unused_result)) int32_t root_begin(root_job *job, const root_words *words);
+__attribute__((warn_unused_result)) int32_t root_begin_next(root_job *job, const root_words *words);
 __attribute__((warn_unused_result)) int32_t root_load(root_job *job);
 __attribute__((warn_unused_result)) int32_t root_access_check(root_job *job);
 __attribute__((warn_unused_result)) int32_t root_start_check(root_job *job);

@@ -6,7 +6,7 @@ host its one delivery function, turns the drivers and runs the host for a bounde
 and no socket and allocates nothing: the loop value (declared `static` by the root) and the tables it copies at init
 are all its memory. Clock ticks are the clock driver's (`lib/drv/clock`, slot 0 of the root); the loop's own tick part
 was removed with the dense clock (P724, P751; lead's waiver of 12-15). `drvport.h` is the first block of section 4.1
-with the wait-set types and `drv.report`/`drv.watch_max` added; `drvloop.h` is the second block as "T546b" revises it (the
+with the wait-set types and `drv_ops.report`/`drv.watch_max` added; `drvloop.h` is the second block as "T546b" revises it (the
 enum `DRVLOOP_RUN_STEPS` added after the first enum, `drvloop_config` and `drvloop` replaced by the revised blocks).
 
 | File | Concern |
@@ -105,10 +105,10 @@ own flood tests went with its tick part.
 
 ### The wait set
 
-A driver reports the descriptors it wants to wait on through the optional last two members of `drv`:
+A driver reports the descriptors it wants to wait on through the optional `report` member of `drv_ops` and `watch_max` on `drv`:
 `drv_report_fn report = uint32_t (*)(const void *self, drv_watch *watches, uint32_t capacity)` and
 `uint32_t watch_max`, the most entries it can report. `report` NULL means it reports none and `watch_max` must be 0;
-every driver built with a designated initialiser that does not name them stays at NULL and 0, so every driver
+every driver built with a `drv_ops` designated initialiser that does not name it stays at NULL (and `watch_max` 0), so every driver
 today reports none. `drvloop_init` refuses `watch_max` above 0 without `report`, and refuses the sum of all
 drivers' `watch_max` above `DRVLOOP_WATCHES` 32.
 
@@ -129,7 +129,7 @@ collected entries and, if at least one was reported, calls the wait port once:
 | Field | Meaning |
 |---|---|
 | `drvloop_config.wait.context` | the port's context, passed back unchanged |
-| `drvloop_config.wait.wait` | `void (*)(void *context, drv_watch *watches, uint32_t count, uint32_t timeout_ms)`: waits once over the entries for at most `timeout_ms` and sets each ready mask from `DRV_WATCH_READ`, `DRV_WATCH_WRITE` and `DRV_WATCH_HANGUP` |
+| `drvloop_config.wait.ops->wait` | `void (*)(void *context, drv_watch *watches, uint32_t count, uint32_t timeout_ms)`: waits once over the entries for at most `timeout_ms` and sets each ready mask from `DRV_WATCH_READ`, `DRV_WATCH_WRITE` and `DRV_WATCH_HANGUP` |
 
 The wait port is optional as a whole (`{NULL, NULL}`): `drvloop_init` refuses a driver with `report` when the
 config has no wait port and refuses a wait port with a context but no function. The loop never calls `poll`
@@ -161,7 +161,7 @@ follows the wait with `wait_ms` 0); no deployed app has such a driver, because e
 
 | Table | Row | Meaning |
 |---|---|---|
-| `drivers` | `drv {self, take, idle_ms, turn, busy, inlet, report, watch_max}` | at most `DRVLOOP_DRIVERS` (16); every function present but `report` optional (NULL: no descriptors, `watch_max` 0); `watch_max` is the most entries the driver reports |
+| `drivers` | `drv {self, ops, inlet, watch_max}` with `const drv_ops *ops` (`drv_ops {take, idle_ms, turn, busy, report, rests, calm}`) | at most `DRVLOOP_DRIVERS` (16); `ops` and its `take`, `idle_ms`, `turn`, `busy` required; `report`, `rests`, `calm` optional (NULL: no descriptors, `watch_max` 0); `watch_max` is the most entries the driver reports |
 | `bindings` | `drv_binding {system, kind, driver}` | an outlet of `system` (index, 0-based, as `evhost_delivery.system`) with `head.kind == kind` goes to `drivers[driver]`; at most `DRVLOOP_BINDINGS` (192); `rt.step_refused` is kind 0; one row given twice is refused; several drivers may share one (system, kind) and take it in row order |
 
 `drvloop_init` copies the two tables and returns false (and leaves the loop zeroed, so every call answers as
@@ -267,10 +267,7 @@ A stopped loop is re-initialised with `drvloop_init` before the host is opened a
 Static memory: `drv_watch` is 8 bytes and `drv_turn` lives on the stack, with no static cost. The wait-set table is
 32 * 8 = 256 bytes in `drvloop.watches`, the per-driver slice arrays are `watch_offset[16]` +
 `watch_count[16]` = 128 bytes, the overflow counter is 4 bytes plus padding, and the wait port in
-`drvloop_config` is 16 bytes. The slow port is 16 bytes and `slow_said_ms[16]` 128 bytes of `drvloop`. `drv` is 64 bytes, 16 bytes above the 48 of main: the `report` pointer (8 bytes)
-and `watch_max` (4 bytes plus 4 padding), so `drvloop.drivers[16]` and the root's
-`root_wiring.drivers[16]` each grow by 256 bytes. Structure growth is 920 bytes in `root_memory`: `drvloop` 664
-and `root_wiring.drivers` 256.
+`drvloop_config` is 16 bytes. The slow port is 16 bytes and `slow_said_ms[16]` 128 bytes of `drvloop`. `drv` holds `self`, `const drv_ops *ops`, `inlet` and `watch_max` (32 bytes on 64-bit, including 4 bytes of trailing padding); the function pointers live in each driver's `static const drv_ops` table instead of being copied into `drvloop.drivers[16]` and `root_wiring.drivers[16]`.
 
 Functions: `turn(self, turn)` and the other port functions have at most two parameters; no function of the module
 has more than four.

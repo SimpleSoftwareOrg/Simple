@@ -75,6 +75,8 @@ static void late_open(ctest_t *test) {
     CHECK(test, week_batch_fold(&late_batch, &head, &left));
 }
 
+static const ev_out_ops late_out_ops = {.reserve = late_reserve, .commit = late_commit, .scratch = late_scratch};
+
 static int64_t late_approve(uint32_t num, int64_t now_us) {
     const ev_view_read reads[4] = {{.state = &late_posts, .bytes = sizeof late_posts},
                                    {.state = &late_rules, .bytes = sizeof late_rules},
@@ -82,7 +84,7 @@ static int64_t late_approve(uint32_t num, int64_t now_us) {
                                    {.state = &late_content, .bytes = sizeof late_content}};
     const ev_view view = {.reads = reads, .read_count = 4};
     const ev_head head = {.len = sizeof(editorial_post_approved), .kind = EDITORIAL_POST_APPROVED, .time_us = now_us, .seq = 100u};
-    ev_out out = {.reserve = late_reserve, .commit = late_commit, .scratch = late_scratch};
+    ev_out out = {.ops = &late_out_ops};
     editorial_post_approved event = {.revision = 1u, .person = 7u};
     week_batch_bench_post_id(event.post_id, num);
     for (uint16_t index = 0u; index < week_batch_module.handler_count; index++) {

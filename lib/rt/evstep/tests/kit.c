@@ -39,6 +39,10 @@ void evstep_kit_reset(lab_kit *kit) {
     memset(kit->scratch + KIT_GUARD_BYTES, KIT_SCRATCH_FILL, KIT_SCRATCH_BYTES);
     lab_reset_memory();
     lab_remembered.plan = &kit->plan;
+    lab_remembered.area = kit->arena + KIT_GUARD_BYTES;
+    lab_remembered.area_cap = KIT_AREA_BYTES;
+    lab_remembered.input_base = kit->payload;
+    lab_remembered.input_cap = sizeof kit->payload;
     evplan_clear_states(&kit->plan, LAB_SYSTEM);
     evplan_clear_states(&kit->plan, POST_SYSTEM);
     memset(kit->pages, 0, sizeof kit->pages);

@@ -67,9 +67,11 @@ void fx_transport_set(https_transport transport) {
     chosen = transport;
 }
 
+static const https_transport_ops fx_transport_ops = {.exchange = scripted};
+
 https_transport https_fx_transport(void) {
-    if (chosen.exchange != NULL) return chosen;
-    return (https_transport){.context = &fx_next, .exchange = scripted};
+    if (chosen.ops != NULL && chosen.ops->exchange != NULL) return chosen;
+    return (https_transport){.context = &fx_next, .ops = &fx_transport_ops};
 }
 
 core_str_t https_fx_text(const char *text) {

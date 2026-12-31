@@ -101,8 +101,8 @@ static void open_file(blobcopy *copy, const blobcopy_list *list_row, const blobc
 }
 
 static bool look_ignored(const blobcopy *copy, const blobcopy_event *event) {
-    if (copy->config.made_again == NULL) return false;
-    return copy->config.made_again(copy->config.context, event->system, event->kind);
+    if (copy->config.ops->made_again == NULL) return false;
+    return copy->config.ops->made_again(copy->config.context, event->system, event->kind);
 }
 
 static blobcopy_rc commit_rows(blobcopy *copy, blobcopy_list *list_row, const blobcopy_event *event, uint32_t need) {

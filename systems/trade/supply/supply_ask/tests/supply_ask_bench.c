@@ -63,7 +63,8 @@ void supply_bench_fold(uint16_t kind, const void *payload, uint32_t bytes) {
     const ev_selector *selector = &supply_keep_module.selectors[0];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1};
     for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) selector->folds[index].fold(&staged, &head, payload);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind == kind) fold->fold(&staged, &head, payload);
     }
 }
 

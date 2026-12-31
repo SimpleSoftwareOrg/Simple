@@ -156,7 +156,7 @@ static void t_the_check_needs_nothing_told(ctest_t *test) {
 static void t_no_press_of_the_last_start_is_under_way(ctest_t *test) {
     const pageserve_press press = {.handle = {.ticket = 1, .person = 2}, .person = {.number = 2, .standing = PAGESERVE_KNOWN}};
     CHECK(test, page_kit_start_root(one_seated(), ONE_BLOCKS) && page_kit_club());
-    CHECK(test, one_blocks.presses.begin(&one_room, &press));
+    CHECK(test, one_blocks.presses.ops->begin(&one_room, &press));
     one_room.blocks.press.seats[0].closed = NULL;
     CHECK(test, clubd_page_room_under_way(&one_room));
     CHECK(test, page_kit_start_root(one_seated(), ""));

@@ -296,12 +296,17 @@ static ev_view mail_link_audit_fuzz_view(const char *args, uint32_t args_bytes, 
                      .slot_count = 0U, .system = 8U, .base = EV_SCOPE_KINDS, .reserved = 0U};
 }
 
+static const ev_out_ops mail_link_audit_fuzz_out_ops = {
+    .reserve = mail_link_audit_fuzz_reserve,
+    .commit = mail_link_audit_fuzz_commit,
+    .scratch = mail_link_audit_fuzz_scratch_fn,
+};
+
 static void mail_link_audit_fuzz_direct_invoke(const call_request *request, const char *args,
                                                uint32_t tail_bytes, uint8_t missing_bits) {
     ev_head head = {.kind = MAIL_CALL_ASKED, .len = sizeof *request, .time_us = 1769940000000000LL};
     ev_view view = mail_link_audit_fuzz_view(args, tail_bytes, missing_bits);
-    ev_out out = {.reserve = mail_link_audit_fuzz_reserve, .commit = mail_link_audit_fuzz_commit,
-                  .scratch = mail_link_audit_fuzz_scratch_fn, .host = NULL};
+    ev_out out = {.ops = &mail_link_audit_fuzz_out_ops, .host = NULL};
     const unsigned char *payload = (const unsigned char *)request;
     mail_link_module.handlers[0].handle(&view, &head, payload, &out);
 }

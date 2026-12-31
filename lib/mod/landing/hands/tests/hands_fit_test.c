@@ -349,12 +349,14 @@ static void bad_layout_commit(ev_out *out) {
     (void)out;
 }
 
+static const ev_out_ops bad_layout_out_ops = {.reserve = bad_layout_reserve, .commit = bad_layout_commit};
+
 static void t_two_steps_with_bad_layout_emit_nothing(ctest_t *test) {
     static hands_scratch scratch;
     static const uint16_t slots[HANDS_BIND_COUNT] = {0};
     const ev_view view = {.slots = slots, .slot_count = HANDS_BIND_COUNT};
     const ev_head head = {.seq = 1};
-    ev_out out = {.reserve = bad_layout_reserve, .commit = bad_layout_commit};
+    ev_out out = {.ops = &bad_layout_out_ops};
     static hands_order row = {.order = 1, .what = LANDING_FIT_TREES, .count = 2, .id_bytes = LANDING_ID_BYTES_LEAST,
                               .named = {{.change = 1, .version = 1}, {.change = 2, .version = 1}}};
     hands_step step = {.view = &view, .head = &head, .out = &out, .scratch = &scratch};

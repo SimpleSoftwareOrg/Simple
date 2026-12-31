@@ -109,7 +109,7 @@ static void a_broken_answer_beside_a_yes_is_not_passed_over(ctest_t *test) {
     looptext_put(&into, "no.");
     core_buf_put_str(&into, looptext_cut_bytes(core_str_from_cstr(loopwork_verdict_ticket()->digest), LOOPSTAGE_NAMED));
     looptext_put(&into, ".ben.json");
-    CHECK(test, files.ops->replace(files.ctx, core_buf_str(&into), "{\"verd", 6, 0600) == PORTS_KFS_OK);
+    CHECK(test, files.ops->replace(files.ctx, core_buf_str(&into), (ports_bytes_t){"{\"verd", 6}, 0600) == PORTS_KFS_OK);
     loopwork_verdict_say("yes", "anna");
     CHECK_EQ_I64(test, loopwork_verdict_next(), LOOPBOOK_READING);
     CHECK(test, files.ops->remove(files.ctx, core_buf_str(&into)) == PORTS_KFS_OK);

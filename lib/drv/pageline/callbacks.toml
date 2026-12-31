@@ -1,8 +1,9 @@
 [module."//lib/drv/pageline:pageline"]
 callbacks = [
-    "pageline_asks.mark",
-    "pageline_asks.person",
-    "pageline_asks.state",
+    "pageline_asks_ops.mark",
+    "pageline_asks_ops.person",
+    "pageline_asks_ops.signs",
+    "pageline_asks_ops.state",
     "pageline_signin.keys",
     "ports_clock_ops_t.now_ms",
     "ports_wall_ops_t.now_utc",
@@ -10,6 +11,6 @@ callbacks = [
 
 [module."//lib/drv/pageline:pageline_kit"]
 callbacks = [
-    "drv.idle_ms",
-    "drv.turn",
+    "drv_ops.idle_ms",
+    "drv_ops.turn",
 ]

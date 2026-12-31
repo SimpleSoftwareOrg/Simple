@@ -57,7 +57,8 @@ void bankbook_direct_handle(const bench_record *request, int64_t time_us, direct
     ev_view_read reads[1] = {{.state = &direct_state.book, .bytes = sizeof direct_state.book}};
     ev_view view = {.reads = reads, .read_count = 1, .system = BENCH_SYSTEM, .tail = request->bytes + fixed,
                     .tail_bytes = request->length - fixed};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_of, .host = sink};
+    static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_of};
+    ev_out out = {.ops = &direct_out_ops, .host = sink};
     ev_head head = {.len = request->length, .kind = request->kind, .seq = direct_seq++, .time_us = time_us};
     sink->reserves = 0;
     sink->commits = 0;
@@ -71,7 +72,8 @@ void direct_handle_blind(const bench_record *request, direct_sink *sink) {
     uint32_t fixed = handler == NULL ? 0u : handler->least;
     ev_view view = {.reads = NULL, .read_count = 0, .system = BENCH_SYSTEM, .tail = request->bytes + fixed,
                     .tail_bytes = request->length - fixed};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_no_scratch, .host = sink};
+    static const ev_out_ops direct_no_scratch_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_no_scratch};
+    ev_out out = {.ops = &direct_no_scratch_out_ops, .host = sink};
     ev_head head = {.len = request->length, .kind = request->kind, .seq = direct_seq++};
     sink->reserves = 0;
     sink->commits = 0;

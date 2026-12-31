@@ -99,6 +99,8 @@ static void *out_scratch(ev_out *out, uint32_t *bytes) {
     return size == 0 ? NULL : work->engine->scratch;
 }
 
+static const ev_out_ops evstep_out_ops = {.reserve = out_reserve, .commit = out_commit, .scratch = out_scratch};
+
 void evstep_out_open(evstep_work *work) {
-    work->out = (ev_out){.reserve = out_reserve, .commit = out_commit, .scratch = out_scratch, .host = work};
+    work->out = (ev_out){.ops = &evstep_out_ops, .host = work};
 }

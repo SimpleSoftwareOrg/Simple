@@ -41,11 +41,13 @@ static void *scratch_of(ev_out *out, uint32_t *bytes) {
     return scratch;
 }
 
+static const ev_out_ops reserve_answer_out_ops = {.reserve = reserve_answer, .commit = commit_answer, .scratch = scratch_of};
+
 static bool answers(const ev_module *module, uint16_t tool) {
     call_request call = {.ticket = {.conn = 7, .person = 9, .tool = tool, .caller = CALL_CALLER_PERSON},
                          .address = {.system = 2, .slot = 1}, .args_bytes = sizeof arguments - 1u};
     ev_view view = {.tail = (const unsigned char *)arguments, .tail_bytes = sizeof arguments - 1u};
-    ev_out out = {.reserve = reserve_answer, .commit = commit_answer, .host = &seen, .scratch = scratch_of};
+    ev_out out = {.ops = &reserve_answer_out_ops, .host = &seen};
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = BOOKS_CALL_ASKED, .seq = 1, .time_us = INT64_MIN};
     unsigned char payload[CALL_REQUEST_BYTES];
     memcpy(payload, &call, sizeof payload);

@@ -137,12 +137,14 @@ static void press_drops(void *context, const pageserve_press_handle *handle) {
     (void)handle;
 }
 
+static const pageserve_presses_ops press_ops = {.begin = press_begins, .step = press_ends, .drop = press_drops};
+
 static const pageserve_kit_client *pressed(void) {
     static const char HEADERS[] = "Content-Type: application/json\r\nContent-Length: 42\r\n";
     static const char BODY[] = "{\"yes\":\"00112233445566778899aabbccddeeff\"}";
     pageserve_kit_ask ask = pageserve_kit_get("/press");
     pageserve_kit_client *client;
-    pageserve_kit_driver.config.presses = (pageserve_presses){.context = NULL, .begin = press_begins, .step = press_ends, .drop = press_drops};
+    pageserve_kit_driver.config.presses = (pageserve_presses){.context = NULL, .ops = &press_ops};
     ask.method = "POST";
     ask.origin = pageserve_kit_origin;
     ask.extra = HEADERS;

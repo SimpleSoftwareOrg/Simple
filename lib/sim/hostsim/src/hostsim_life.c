@@ -5,6 +5,7 @@
 
 #include "lib/drv/rootkeys/rootkeys.h"
 #include "lib/drv/rootpages/rootpages.h"
+#include "lib/drv/rootserve/rootserve.h"
 #include "lib/drv/rootstore/rootstore.h"
 #include "lib/sim/hostsim/src/hostsim_internal.h"
 #include "lib/sim/testfit/testfit.h"
@@ -38,9 +39,11 @@ static void files_init(hostsim *sim) {
 static void listeners_init(hostsim *sim) {
     sim->keys_port = 0;
     sim->pages_port = 0;
+    sim->line_port = 0;
     testfit_sure(plis_init(&sim->listener, hostsim_listener_table(), sim));
     testfit_sure(plis_init(&sim->keys_listener, hostsim_keys_table(), sim));
     testfit_sure(plis_init(&sim->pages_listener, hostsim_pages_table(), sim));
+    testfit_sure(plis_init(&sim->line_listener, hostsim_line_table(), sim));
 }
 
 bool hostsim_init(hostsim *sim, const hostsim_config *config) {
@@ -68,7 +71,9 @@ static void wipe(void *bytes, size_t len) {
 }
 
 static void process_ended(hostsim *sim) {
-    if (sim->config.process_ended != NULL) sim->config.process_ended(sim->config.process_context);
+    if (sim->config.process_ended != NULL && sim->config.process_ended->ended != NULL) {
+        sim->config.process_ended->ended(sim->config.process_context);
+    }
 }
 
 static int32_t finish(hostsim *sim, int32_t code) {
@@ -83,6 +88,7 @@ static int32_t finish(hostsim *sim, int32_t code) {
     if (memory->listening) plis_drop(sim->world.listener);
     root_keys_end(&crew);
     root_pages_end(&crew);
+    root_line_end(&crew);
     if (memory->locked) (void)sim->world.lock.ops->release(sim->world.lock.ctx);
     memory->listening = false;
     memory->locked = false;
@@ -210,7 +216,7 @@ static bool clock_asked(const drvclock *clock_driver, uint64_t now) {
 static bool driver_idle(const hostsim *sim, uint8_t index) {
     const root_memory *memory = &sim->memory;
     const drv *driver = &memory->loop.drivers[index];
-    return driver->idle_ms(driver->self) != 0 && !driver->busy(driver->self);
+    return driver->ops->idle_ms(driver->self) != 0 && !driver->ops->busy(driver->self);
 }
 
 static bool drivers_idle(const hostsim *sim) {

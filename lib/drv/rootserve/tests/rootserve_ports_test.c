@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/rootserve/rootserve.h"
 
-enum { MEDIA = 0, HOOKS, KEYS, PAGES, PORTS, FIRST_HANDLE = 10 };
+enum { MEDIA = 0, HOOKS, KEYS, PAGES, LINE, PORTS, FIRST_HANDLE = 10 };
 
 static root_memory memory;
 static root_world world;
@@ -79,11 +79,13 @@ static bool all_listen(void) {
         if (!plis_init(&listeners[index], &made, NULL) || plis_listen(&listeners[index], &port) != PLIS_OK) return false;
     }
     world = (root_world){.say = say, .media_listener = &listeners[MEDIA], .hooks_listener = &listeners[HOOKS],
-                         .keys_listener = &listeners[KEYS], .pages_listener = &listeners[PAGES]};
+                         .keys_listener = &listeners[KEYS], .pages_listener = &listeners[PAGES],
+                         .line_listener = &listeners[LINE]};
     memory.media.listening = false;
     memory.hooks.listening = false;
     memory.keys.listening = false;
     memory.pages.listening = false;
+    memory.pageline.listening = false;
     return true;
 }
 
@@ -99,34 +101,36 @@ static bool are_closed(const uint32_t wanted[PORTS]) {
 }
 
 static void t_what_the_next_one_does_not_serve_is_closed(ctest_t *test) {
-    static const uint32_t all[PORTS] = {1, 1, 1, 1};
+    static const uint32_t all[PORTS] = {1, 1, 1, 1, 1};
     static root_ports left;
     const root_crew crew = crew_now();
     CHECK(test, all_listen());
-    left.held = (root_held){.media = true, .hooks = true, .keys = true, .pages = true};
+    left.held = (root_held){.media = true, .hooks = true, .keys = true, .pages = true, .line = true};
     root_ports_take(&crew, &left);
     CHECK(test, are_closed(all) && said == 0);
 }
 
 static void t_what_the_next_one_serves_stays_open(ctest_t *test) {
-    static const uint32_t two[PORTS] = {1, 1, 0, 0};
+    static const uint32_t two[PORTS] = {1, 1, 0, 0, 0};
     static root_ports left;
     const root_crew crew = crew_now();
     CHECK(test, all_listen());
     memory.keys.listening = true;
     memory.pages.listening = true;
-    left.held = (root_held){.media = true, .hooks = true, .keys = true, .pages = true};
+    memory.pageline.listening = true;
+    left.held = (root_held){.media = true, .hooks = true, .keys = true, .pages = true, .line = true};
     root_ports_take(&crew, &left);
     CHECK(test, are_closed(two) && said == 0);
 }
 
 static void t_the_way_back_closes_only_what_the_failed_one_opened(ctest_t *test) {
-    static const uint32_t pages[PORTS] = {0, 0, 0, 1};
+    static const uint32_t pages[PORTS] = {0, 0, 0, 1, 1};
     const root_crew crew = crew_now();
     CHECK(test, all_listen());
     memory.media.listening = true;
     memory.keys.listening = true;
     memory.pages.listening = true;
+    memory.pageline.listening = true;
     root_ports_undo(&crew, (root_held){.media = true, .hooks = true, .keys = true});
     CHECK(test, are_closed(pages) && said == 0);
 }

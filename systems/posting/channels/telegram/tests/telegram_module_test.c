@@ -258,12 +258,17 @@ static void t_telegram_refusal_module_go_bad_route(ctest_t *test) {
     CHECK_EQ_U64(test, done.error_code, 4);
 }
 
+static const ev_out_ops telegram_refusal_small_out_ops = {
+    .reserve = telegram_refusal_small_reserve,
+    .commit = telegram_refusal_small_commit,
+    .scratch = telegram_refusal_small_scratch,
+};
+
 static void t_telegram_refusal_module_go_small_scratch(ctest_t *test) {
     outcall_go go_ev = tg_bench_make_go(CHANNELS_OP_SEND, NULL);
     ev_head head = {.seq = 1u};
     ev_view view;
-    ev_out out = {.reserve = telegram_refusal_small_reserve, .commit = telegram_refusal_small_commit,
-                  .scratch = telegram_refusal_small_scratch};
+    ev_out out = {.ops = &telegram_refusal_small_out_ops};
     outcall_result result;
     channels_done_arg done;
     unsigned char payload[sizeof go_ev];

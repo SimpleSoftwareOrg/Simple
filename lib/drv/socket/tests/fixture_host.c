@@ -210,6 +210,8 @@ static evhost_config host_config(void) {
     return config;
 }
 
+static const drv_ops busy_ops = {.take = busy_take, .idle_ms = busy_idle, .turn = busy_turn, .busy = busy_now};
+
 static bool loop_ready(void) {
     static drv drivers[2];
     static const drv_binding bindings[] = {{.system = FRONT, .kind = KIND_SEND, .driver = 1},
@@ -218,7 +220,7 @@ static bool loop_ready(void) {
                                            {.system = FRONT, .kind = EV_KIND_STEP_REFUSED, .driver = 1}};
     drvloop_config config = {.host = &socket_kit_host, .mono = simclock_port(&socket_kit_clock), .drivers = drivers,
                              .bindings = bindings, .driver_count = 2, .binding_count = 4};
-    drivers[0] = (drv){.self = NULL, .take = busy_take, .idle_ms = busy_idle, .turn = busy_turn, .busy = busy_now};
+    drivers[0] = (drv){.self = NULL, .ops = &busy_ops};
     drivers[1] = socket_kit_port();
     return drvloop_init(&socket_kit_loop, &config);
 }
@@ -313,7 +315,7 @@ bool socket_kit_run(void) {
 void kit_driver_turn(uint32_t away_ms, bool accept, bool low_space) {
     drv port = socket_kit_port();
     drv_turn turn = {.wait_ms = 0, .away_ms = away_ms, .starts = kit_starts(), .accept = accept, .low_space = low_space};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 void kit_set_free_bytes(uint64_t bytes) {
@@ -324,14 +326,14 @@ void kit_set_free_bytes(uint64_t bytes) {
         testfit_sure(simfs_fault(&kit_event_fs, &(simfs_fault_t){SIMFS_FAULT_NONE, 0}));
         return;
     }
-    (void)files.ops->read_all(files.ctx, name, NULL, 0, &size);
+    (void)files.ops->read_all(files.ctx, name, (ports_room_t){NULL, 0}, &size);
     testfit_sure(simfs_fault(&kit_event_fs, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, size + bytes}));
 }
 
 static bool deliver_head(ev_head head, bool again, const void *payload) {
     drv port = socket_kit_port();
     evhost_delivery delivery = {.system = FRONT, .again = again, .head = head, .payload = payload};
-    return port.take(port.self, &delivery);
+    return port.ops->take(port.self, &delivery);
 }
 
 bool socket_kit_deliver(uint16_t kind, bool again, const void *payload, uint32_t len) {

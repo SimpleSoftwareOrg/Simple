@@ -257,10 +257,11 @@ static const char *kh_read_err_sink_reply(ctest_t *test) {
     return kh_read_err_rendered;
 }
 
+static const ev_out_ops kh_read_err_out_ops = {.reserve = kh_read_err_reserve, .commit = kh_read_err_commit, .scratch = kh_read_err_get_scratch};
+
 static void kh_read_err_run_direct(ev_view *view, const call_request *call, uint32_t scratch_bytes, const char *args) {
     uint32_t args_bytes = knowhow_ask_bench_length(args);
-    ev_out out = {.reserve = kh_read_err_reserve, .commit = kh_read_err_commit,
-                  .scratch = kh_read_err_get_scratch, .host = &kh_read_err_sink_state};
+    ev_out out = {.ops = &kh_read_err_out_ops, .host = &kh_read_err_sink_state};
     ev_head head = {.kind = KNOWHOW_CALL_ASKED, .len = CALL_REQUEST_BYTES + args_bytes, .seq = 1u,
                     .time_us = bench_time_us};
     memset(&kh_read_err_sink_state, 0, sizeof kh_read_err_sink_state);

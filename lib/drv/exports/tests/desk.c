@@ -170,7 +170,7 @@ void desk_wait(uint64_t millis) {
 void desk_turn(bool low_space) {
     drv port = exports_driver(&desk_driver);
     drv_turn turn = {.starts = evhost_starts(&desk_host), .accept = true, .low_space = low_space};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 bool desk_push(const desk_ask *ask) {
@@ -198,7 +198,7 @@ bool desk_deliver(const desk_parcel *parcel) {
     delivery.again = parcel->again;
     delivery.head = (ev_head){.len = parcel->len, .kind = parcel->kind, .seq = delivered, .time_us = 0};
     delivery.payload = parcel->payload;
-    return port.take(port.self, &delivery);
+    return port.ops->take(port.self, &delivery);
 }
 
 bool desk_write(uint64_t stream) {

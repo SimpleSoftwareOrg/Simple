@@ -17,6 +17,7 @@ c_library(
         "src/hostsim_internal.h",
     ],
     deps = [
+        "//lib/drv/rootserve:rootserve",
         "//lib/sim/testfit:testfit",
         "//tools/e2e/keys:config",
         "//tools/e2e/keys:jwks",

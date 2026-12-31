@@ -77,6 +77,10 @@ typedef struct evrehearse_step {
 typedef bool (*evrehearse_judge_fn)(void *context, const evrehearse_step *step);
 typedef uint64_t (*evrehearse_clock_fn)(void *context);
 
+typedef struct evrehearse_judge_ops {
+    evrehearse_judge_fn judge;
+} evrehearse_judge_ops;
+
 typedef struct evrehearse_counts {
     uint64_t steps;
     uint64_t same;
@@ -104,7 +108,7 @@ typedef struct evrehearse_config {
     unsigned char *memory;
     size_t memory_bytes;
     evrehearse_row *rows;
-    evrehearse_judge_fn judge;
+    const evrehearse_judge_ops *judge;
     void *judge_context;
     evrehearse_clock_fn now_ns;
     void *clock_context;

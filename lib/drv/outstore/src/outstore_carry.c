@@ -46,7 +46,7 @@ static outstore_rc finish_move(outstore *store, const outbook_order *order, outs
     outstore_entry *entry = entry_of_book(store, &order->digest);
     const ports_kfs_t disk = store->config.folders[OUTBOOK_DISK];
     const core_str_t name = outstore_hex(text, &entry->digest);
-    const ports_kfs_err_t err = disk.ops->replace(disk.ctx, name, store->config.room, order->size, OUTSTORE_FILE_MODE);
+    const ports_kfs_err_t err = disk.ops->replace(disk.ctx, name, (ports_bytes_t){store->config.room, order->size}, OUTSTORE_FILE_MODE);
     if (err == PORTS_KFS_E_NO_SPACE) {
         report->disk_full = true;
         state->stop = true;
@@ -67,7 +67,7 @@ static outstore_rc carry_move(outstore *store, const outbook_order *order, outst
     if (entry == NULL) return OUTSTORE_FAILED;
     const ports_kfs_t memory = store->config.folders[OUTBOOK_MEMORY];
     const core_str_t name = outstore_hex(text, &entry->digest);
-    const ports_kfs_err_t err = memory.ops->read_all(memory.ctx, name, store->config.room, store->config.room_bytes, &len);
+    const ports_kfs_err_t err = memory.ops->read_all(memory.ctx, name, (ports_room_t){store->config.room, store->config.room_bytes}, &len);
     if (err == PORTS_KFS_E_NOT_FOUND) return lose_entry(store, entry, order, report);
     if (err != PORTS_KFS_OK) return OUTSTORE_FAILED;
     if (!outstore_hash_matches(store->config.room, len, &entry->digest)) {
@@ -114,7 +114,7 @@ outstore_rc outstore_carry_orders(outstore *store, const outstore_round *round, 
 static bool is_missing_in(const outstore *store, outbook_place place, core_str_t name, bool *failed) {
     const ports_kfs_t folder = store->config.folders[place];
     size_t count = 0u;
-    const ports_kfs_err_t err = folder.ops->read_at(folder.ctx, name, 0u, NULL, 0u, &count);
+    const ports_kfs_err_t err = folder.ops->read_at(folder.ctx, name, (ports_kfs_window_t){0u, NULL, 0u}, &count);
     if (err == PORTS_KFS_E_NOT_FOUND) return true;
     if (err != PORTS_KFS_OK) *failed = true;
     return false;

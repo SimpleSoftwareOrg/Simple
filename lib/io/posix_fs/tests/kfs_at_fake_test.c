@@ -120,15 +120,15 @@ static void t_checks_before_any_seam_call(ctest_t *t) {
     memset(g_buf, 0xEE, sizeof g_buf);
     for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
         CHECK_EQ_I64(t, tr(bad[i], 0), PORTS_KFS_E_NAME);
-        CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){bad[i], strlen(bad[i])}, 0, g_buf, 4, &n),
+        CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){bad[i], strlen(bad[i])}, (ports_kfs_window_t){0, g_buf, 4}, &n),
                      PORTS_KFS_E_NAME);
     }
     CHECK_EQ_I64(t, tr("a/b", 99), PORTS_KFS_E_NAME); /* the name is checked even for a size that would be ARG */
     CHECK_EQ_I64(t, k.ops->truncate(NULL, (core_str_t){"k", 1}, 0), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, k.ops->read_at(NULL, (core_str_t){"k", 1}, 0, g_buf, 4, &n), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){"k", 1}, 0, g_buf, 4, NULL), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){"k", 1}, 0, NULL, 4, &n), PORTS_KFS_E_ARG);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){"a/b", 3}, 0, NULL, 4, &n), PORTS_KFS_E_ARG); /* ARG first */
+    CHECK_EQ_I64(t, k.ops->read_at(NULL, (core_str_t){"k", 1}, (ports_kfs_window_t){0, g_buf, 4}, &n), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){"k", 1}, (ports_kfs_window_t){0, g_buf, 4}, NULL), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){"k", 1}, (ports_kfs_window_t){0, NULL, 4}, &n), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){"a/b", 3}, (ports_kfs_window_t){0, NULL, 4}, &n), PORTS_KFS_E_ARG); /* ARG first */
     CHECK_EQ_U64(t, n, 99u);
     CHECK_EQ_U64(t, g_buf[0], 0xEEu);
     CHECK_EQ_STR(t, kf_log(&g_rig.kf), ""); /* none of them made a seam call */
@@ -145,10 +145,10 @@ static void t_closed_object_is_e_io_without_a_seam_call(ctest_t *t) {
     kf_log_reset(&g_rig.kf);
     memset(g_buf, 0xEE, sizeof g_buf);
     CHECK_EQ_I64(t, tr("k", 3), PORTS_KFS_E_IO);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){"k", 1}, 0, g_buf, 4, &n), PORTS_KFS_E_IO);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){"k", 1}, (ports_kfs_window_t){0, g_buf, 4}, &n), PORTS_KFS_E_IO);
     CHECK_EQ_I64(t, tr("a/b", 3), PORTS_KFS_E_NAME); /* the name check comes before the closed check */
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){"a/b", 3}, 0, g_buf, 4, &n), PORTS_KFS_E_NAME);
-    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){"k", 1}, 0, g_buf, 4, NULL), PORTS_KFS_E_ARG);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){"a/b", 3}, (ports_kfs_window_t){0, g_buf, 4}, &n), PORTS_KFS_E_NAME);
+    CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){"k", 1}, (ports_kfs_window_t){0, g_buf, 4}, NULL), PORTS_KFS_E_ARG);
     CHECK_EQ_U64(t, n, 99u);
     CHECK_EQ_U64(t, g_buf[0], 0xEEu);
     CHECK_EQ_STR(t, kf_log(&g_rig.kf), "");
@@ -298,7 +298,7 @@ static ports_kfs_err_t rat(size_t *n) {
     ports_kfs_t k = g_rig.port;
     memset(g_buf, 0xEE, sizeof g_buf);
     *n = 99u;
-    return k.ops->read_at(k.ctx, (core_str_t){"k", 1}, WIN_OFF, g_buf, WIN_CAP, n);
+    return k.ops->read_at(k.ctx, (core_str_t){"k", 1}, (ports_kfs_window_t){WIN_OFF, g_buf, WIN_CAP}, n);
 }
 
 static void record_clean_read(ctest_t *t) {
@@ -325,7 +325,7 @@ static void t_read_at_window_and_short_reads(ctest_t *t) {
             k = g_rig.port;
             g_rig.kf.chunk = chunk;
             memset(g_buf, 0xEE, sizeof g_buf);
-            CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){"k", 1}, cases[i].off, g_buf, cases[i].cap, &n),
+            CHECK_EQ_I64(t, k.ops->read_at(k.ctx, (core_str_t){"k", 1}, (ports_kfs_window_t){cases[i].off, g_buf, cases[i].cap}, &n),
                          PORTS_KFS_OK);
             CHECK_EQ_U64(t, n, cases[i].want);
             CHECK_EQ_MEM(t, g_buf, cases[i].want, cases[i].bytes, cases[i].want);
@@ -345,7 +345,7 @@ static void t_read_at_only_reads(ctest_t *t) {
     CHECK(t, strpbrk(log, "WTMNLOAaSsKVBXE") == NULL); /* no write, truncate, rename, unlink, fsync, scan ... */
     CHECK(t, kf_is(&g_rig.kf, "k", OLD, OLDN));
     fresh(t);
-    CHECK_EQ_I64(t, g_rig.port.ops->read_at(g_rig.port.ctx, (core_str_t){"k", 1}, 0, NULL, 0, &n), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, g_rig.port.ops->read_at(g_rig.port.ctx, (core_str_t){"k", 1}, (ports_kfs_window_t){0, NULL, 0}, &n), PORTS_KFS_OK);
     CHECK_EQ_U64(t, n, 0);
     CHECK_EQ_U64(t, kf_open_fds(&g_rig.kf), 0);
 }
@@ -402,7 +402,7 @@ static void t_read_at_errno_mapping_and_not_found(ctest_t *t) {
     CHECK_EQ_I64(t, rat(&n), PORTS_KFS_OK);
     CHECK_EQ_U64(t, n, WIN_CAP);
     fresh(t);
-    CHECK_EQ_I64(t, g_rig.port.ops->read_at(g_rig.port.ctx, (core_str_t){"nope", 4}, 0, g_buf, 4, &n),
+    CHECK_EQ_I64(t, g_rig.port.ops->read_at(g_rig.port.ctx, (core_str_t){"nope", 4}, (ports_kfs_window_t){0, g_buf, 4}, &n),
                  PORTS_KFS_E_NOT_FOUND);
     CHECK_EQ_U64(t, kf_open_fds(&g_rig.kf), 0);
 }

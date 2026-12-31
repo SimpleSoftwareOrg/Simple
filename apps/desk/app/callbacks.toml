@@ -1,5 +1,6 @@
 [module."//apps/desk/app:app"]
 callbacks = [
+    "desk_app_observer_ops.observe",
     "ports_clock_ops_t.now_ms",
     "ports_kfs_ops_t.list",
     "ports_kfs_ops_t.remove",

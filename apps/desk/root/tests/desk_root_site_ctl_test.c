@@ -41,8 +41,7 @@ static void site_ctl_set_stat(const char *path, desk_ctl_stat_rc result,
 
 static bool site_ctl_put_file(simfs_t *sim, const char *name, const char *text) {
     ports_kfs_t port = simfs_port(sim);
-    return port.ops->replace(port.ctx, core_str_from_cstr(name), text, strlen(text),
-                             0600u) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, core_str_from_cstr(name), (ports_bytes_t){text, strlen(text)}, 0600u) == PORTS_KFS_OK;
 }
 
 static void site_ctl_init_paths(void) {
@@ -109,8 +108,7 @@ static void site_ctl_stat_all_spool(uint32_t uid, uint32_t mode) {
     ports_kfs_t spool = simfs_port(&site_ctl_kit.spool_fs);
     uint32_t count = 0u;
     bool more = false;
-    if (spool.ops->list(spool.ctx, core_str_from_cstr(""), site_ctl_spool_ents, 16u,
-                        &count, &more) != PORTS_KFS_OK) return;
+    if (spool.ops->list(spool.ctx, core_str_from_cstr(""), (ports_kfs_page_t){site_ctl_spool_ents, 16u, &count, &more}) != PORTS_KFS_OK) return;
     for (uint32_t index = 0u; index < count; index++) {
         char full[256];
         core_str_t entry = {site_ctl_spool_ents[index].name, site_ctl_spool_ents[index].name_len};
@@ -138,8 +136,7 @@ static bool site_ctl_read_status(size_t *out_len) {
     ports_kfs_t port = simfs_port(&site_ctl_kit.status_fs);
     memset(site_ctl_status_raw, 0, sizeof site_ctl_status_raw);
     return port.ops->read_all(port.ctx, core_str_from_cstr("desk.status"),
-                              site_ctl_status_raw, sizeof site_ctl_status_raw,
-                              out_len) == PORTS_KFS_OK;
+            (ports_room_t){site_ctl_status_raw, sizeof site_ctl_status_raw}, out_len) == PORTS_KFS_OK;
 }
 
 static bool site_ctl_status_has(const char *needle) {
@@ -158,8 +155,7 @@ static bool site_ctl_spool_empty(void) {
     uint32_t left = 0u;
     bool more = false;
     ports_kfs_t spool = simfs_port(&site_ctl_kit.spool_fs);
-    return spool.ops->list(spool.ctx, core_str_from_cstr(""), site_ctl_spool_ents, 16u,
-                           &left, &more) == PORTS_KFS_OK && left == 0u;
+    return spool.ops->list(spool.ctx, core_str_from_cstr(""), (ports_kfs_page_t){site_ctl_spool_ents, 16u, &left, &more}) == PORTS_KFS_OK && left == 0u;
 }
 
 static bool site_ctl_visit_kind(void *context, const rawfile_record *record) {

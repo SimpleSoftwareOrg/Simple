@@ -68,11 +68,14 @@ static void ticking(void) {
     beat_wake_after = 1;
 }
 
+static const fx_turn_ops fsync_fails_ops = {.on_turn = fsync_fails};
+static const fx_turn_ops space_runs_low_ops = {.on_turn = space_runs_low};
+
 static void host_fails(void) {
     ticking();
-    fx_on_turn = fsync_fails;
+    fx_on_turn = &fsync_fails_ops;
 }
-static void low_space_then_signal(void) { fx_on_turn = space_runs_low; }
+static void low_space_then_signal(void) { fx_on_turn = &space_runs_low_ops; }
 
 static const exit_case CASES[] = {
     {"check", check_fails, ROOT_EXIT_FAILED, "demo: the start check found: stub"},
@@ -122,7 +125,7 @@ static void t_a_host_failure_exits_3_and_a_restart_replays(ctest_t *test) {
     root_fx_reset();
     faults_armed = 0;
     ticking();
-    fx_on_turn = fsync_fails;
+    fx_on_turn = &fsync_fails_ops;
     CHECK_EQ_I64(test, fx_serve(SERVE_TURNS), ROOT_EXIT_HOST);
     CHECK(test, fx_said_error("demo: appending to the event log failed; stopping so that a restart replays the log"));
     CHECK(test, fx_turns < SERVE_TURNS);
@@ -140,10 +143,12 @@ static void refuse_a_push(uint32_t turn) {
     (void)drv_inlet_push(&fx_memory.sockets.inlet, &input);
 }
 
+static const fx_turn_ops refuse_a_push_ops = {.on_turn = refuse_a_push};
+
 static void t_a_refused_push_reports_its_cause(ctest_t *test) {
     root_fx_reset();
     faults_armed = 0;
-    fx_on_turn = refuse_a_push;
+    fx_on_turn = &refuse_a_push_ops;
     CHECK_EQ_I64(test, fx_serve(SERVE_TURNS), ROOT_EXIT_HOST);
     CHECK(test, fx_said_error("demo: the host stopped: EVHOST_NOT_INPUT"));
     CHECK(test, !fx_said("NOT_OPEN"));

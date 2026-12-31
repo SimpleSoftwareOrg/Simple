@@ -72,9 +72,11 @@ static bool wiped(void) {
     return planted && made.open == 0 && memcmp(&fx_memory.vault.store, &zero, sizeof zero) == 0;
 }
 
+static const fx_turn_ops plant_ops = {.on_turn = plant};
+
 static void t_a_stopped_program_has_wiped_the_store(ctest_t *test) {
     CHECK(test, prepared(&PLAN));
-    fx_on_turn = plant;
+    fx_on_turn = &plant_ops;
     CHECK_EQ_I64(test, fx_serve(SERVE_TURNS), ROOT_EXIT_OK);
     CHECK(test, made.asked[MADE_SEAL] > 0);
     CHECK(test, wiped());

@@ -104,6 +104,13 @@ static void desk_guest_args_test_say(void *context, bool error, core_str_t line)
     guest_args_output_len += 1u;
 }
 
+static const desk_root_world_ops desk_guest_args_test_world_ops = {
+    .open_place = desk_kit_open_place,
+    .close_places = desk_kit_close_places,
+    .say = desk_guest_args_test_say,
+    .stopping = desk_kit_stopping,
+};
+
 static void desk_guest_args_test_set_stat(desk_root_kit *kit, desk_ctl_stat_rc kind,
                                           uint32_t owner, uint32_t mode) {
     desk_kit_stat_entry *slot;
@@ -126,11 +133,10 @@ static bool desk_guest_args_test_prepare(const char *settings_text) {
     guest_args_kit.settings.settings_file = core_str_from_cstr("desk.cfg");
     guest_args_kit.settings.owner_uid = DESK_KIT_LOCK_UID;
     guest_args_kit.settings.has_owner_uid = 1u;
-    guest_args_kit.world.say = desk_guest_args_test_say;
+    guest_args_kit.world.ops = &desk_guest_args_test_world_ops;
     desk_guest_args_test_set_stat(&guest_args_kit, DESK_CTL_STAT_REGULAR, DESK_KIT_LOCK_UID, 0600u);
     files = simfs_port(&guest_args_kit.settings_fs);
-    return files.ops->replace(files.ctx, core_str_from_cstr("desk.cfg"), settings_text,
-                              strlen(settings_text), 0600u) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("desk.cfg"), (ports_bytes_t){settings_text, strlen(settings_text)}, 0600u) == PORTS_KFS_OK;
 }
 
 static bool desk_guest_args_test_prepare_with(const char *more) {

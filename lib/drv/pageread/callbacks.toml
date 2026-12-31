@@ -1,4 +1,10 @@
 [module."//lib/drv/pageread:pageread"]
 callbacks = [
+    "pageread_fill_ops.fill",
     "ports_clock_ops_t.now_ms",
+]
+
+[module."//lib/drv/pageread:pageread_kit"]
+callbacks = [
+    "drv_ops.take",
 ]

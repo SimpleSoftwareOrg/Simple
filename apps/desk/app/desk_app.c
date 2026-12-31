@@ -110,13 +110,17 @@ static bool desk_app_base_ports_ok(const desk_app_config *cfg) {
     return cfg->lock.ops->acquire != NULL && cfg->lock.ops->release != NULL;
 }
 
+static bool desk_app_transport_ok(const https_transport *transport) {
+    return transport->ops != NULL && transport->ops->exchange != NULL;
+}
+
 static bool desk_app_ports_ok(const desk_app_config *cfg) {
     if (!desk_app_base_ports_ok(cfg) || cfg->mono.ops == NULL || cfg->wall.ops == NULL) {
         return false;
     }
     if (cfg->mono.ops->now_ms == NULL || cfg->wall.ops->now_utc == NULL) return false;
     if (cfg->random.ops == NULL || cfg->random.ops->fill == NULL) return false;
-    return cfg->qmp.ops != NULL && cfg->console_stat.ops != NULL && cfg->transport.exchange != NULL;
+    return cfg->qmp.ops != NULL && cfg->console_stat.ops != NULL && desk_app_transport_ok(&cfg->transport);
 }
 
 static bool desk_app_secrets_names_ok(const desk_app_config *cfg) {
@@ -411,8 +415,8 @@ desk_app_rc desk_app_push_input(desk_app *app, uint16_t kind, const void *payloa
     return DESK_APP_OK;
 }
 
-void desk_app_set_observer(desk_app *app, desk_app_observe_fn observer, void *context) {
-    if (app == NULL) return;
+void desk_app_set_observer(desk_app *app, const desk_app_observer_ops *observer, void *context) {
+    if (app == NULL || (observer != NULL && observer->observe == NULL)) return;
     app->observer = observer;
     app->observer_context = context;
 }

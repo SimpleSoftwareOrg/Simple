@@ -59,21 +59,29 @@ typedef struct keyserve_news {
     uint8_t fingerprint[KEYBOOK_FINGERPRINT_BYTES];
 } keyserve_news;
 
-typedef struct keyserve_asks {
-    const void *context;
+typedef struct keyserve_asks_ops {
     uint32_t (*owner)(const void *context, core_str_t email);
     uint32_t (*known)(const void *context, uint32_t number);
     core_str_t (*page)(const void *context);
+} keyserve_asks_ops;
+
+typedef struct keyserve_asks {
+    const void *context;
+    const keyserve_asks_ops *ops;
 } keyserve_asks;
+
+typedef struct keyserve_events_ops {
+    uint32_t (*changed)(const keyserve_news *news, unsigned char *bytes, uint32_t capacity);
+    uint32_t (*page)(core_str_t address, unsigned char *bytes, uint32_t capacity);
+    bool (*valid)(uint16_t kind, const unsigned char *bytes, uint32_t len);
+} keyserve_events_ops;
 
 typedef struct keyserve_events {
     uint16_t system;
     uint16_t changed_kind;
     uint16_t page_kind;
     uint16_t reserved;
-    uint32_t (*changed)(const keyserve_news *news, unsigned char *bytes, uint32_t capacity);
-    uint32_t (*page)(core_str_t address, unsigned char *bytes, uint32_t capacity);
-    bool (*valid)(uint16_t kind, const unsigned char *bytes, uint32_t len);
+    const keyserve_events_ops *ops;
 } keyserve_events;
 
 typedef struct keyserve_signin {

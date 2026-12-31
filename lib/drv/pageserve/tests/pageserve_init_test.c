@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/pageserve/tests/pageserve_kit.h"
 
-enum { INIT_FILES = 9, INIT_SHELL = 4097 };
+enum { INIT_FILES = 10, INIT_SHELL = 4097 };
 
 static pageserve pageserve_spare;
 static pageserve_config setup;
@@ -35,7 +35,7 @@ static void pageserve_a_missing_port_does_not_start(ctest_t *test) {
     setup.mono.ops = NULL;
     CHECK(test, !pageserve_setup_starts());
     setup = pageserve_kit_config();
-    setup.sink.say = NULL;
+    setup.sink.ops = NULL;
     CHECK(test, !pageserve_setup_starts());
     setup = pageserve_kit_config();
     setup.wall.ops = NULL;
@@ -54,29 +54,66 @@ static void pageserve_without_a_port_it_sleeps(ctest_t *test) {
     setup = pageserve_kit_config();
     CHECK(test, pageserve_kit_start());
     CHECK(test, pageserve_setup_starts());
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
-    port.turn(port.self, &turn);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
+    port.ops->turn(port.self, &turn);
     CHECK_EQ_U64(test, pageserve_spare.starts, 0);
 }
 
+static pageserve_person init_person(void *context, core_str_t email) {
+    (void)context;
+    (void)email;
+    return (pageserve_person){.standing = PAGESERVE_NOBODY};
+}
+
+static bool init_begin(void *context, const pageserve_ask *ask) {
+    (void)context;
+    (void)ask;
+    return false;
+}
+
+static pageserve_step init_step(void *context, core_buf_t *lines) {
+    (void)context;
+    (void)lines;
+    return PAGESERVE_FAILED;
+}
+
+static void init_drop(void *context) {
+    (void)context;
+}
+
+static core_str_t init_page_name(void *context) {
+    (void)context;
+    return (core_str_t){NULL, 0};
+}
+
+static const pageserve_asks_ops init_no_person = {
+    .begin = init_begin, .step = init_step, .drop = init_drop, .page_name = init_page_name};
+static const pageserve_asks_ops init_no_begin = {
+    .person = init_person, .step = init_step, .drop = init_drop, .page_name = init_page_name};
+static const pageserve_asks_ops init_no_step = {
+    .person = init_person, .begin = init_begin, .drop = init_drop, .page_name = init_page_name};
+static const pageserve_asks_ops init_no_drop = {
+    .person = init_person, .begin = init_begin, .step = init_step, .page_name = init_page_name};
+static const pageserve_asks_ops init_no_name = {
+    .person = init_person, .begin = init_begin, .step = init_step, .drop = init_drop};
+static const pageserve_asks_ops init_no_slowest = {
+    .person = init_person, .begin = init_begin, .step = init_step, .drop = init_drop, .page_name = init_page_name};
+
 static void pageserve_a_missing_answer_does_not_start(ctest_t *test) {
     setup = pageserve_kit_config();
-    setup.asks.person = NULL;
+    setup.asks.ops = NULL;
     CHECK(test, !pageserve_setup_starts());
-    setup = pageserve_kit_config();
-    setup.asks.begin = NULL;
+    setup.asks.ops = &init_no_person;
     CHECK(test, !pageserve_setup_starts());
-    setup = pageserve_kit_config();
-    setup.asks.step = NULL;
+    setup.asks.ops = &init_no_begin;
     CHECK(test, !pageserve_setup_starts());
-    setup = pageserve_kit_config();
-    setup.asks.drop = NULL;
+    setup.asks.ops = &init_no_step;
     CHECK(test, !pageserve_setup_starts());
-    setup = pageserve_kit_config();
-    setup.asks.page_name = NULL;
+    setup.asks.ops = &init_no_drop;
     CHECK(test, !pageserve_setup_starts());
-    setup = pageserve_kit_config();
-    setup.asks.slowest_read = NULL;
+    setup.asks.ops = &init_no_name;
+    CHECK(test, !pageserve_setup_starts());
+    setup.asks.ops = &init_no_slowest;
     CHECK(test, pageserve_setup_starts());
 }
 
@@ -112,7 +149,7 @@ static void pageserve_the_shell_has_at_most_4096_bytes(ctest_t *test) {
     CHECK(test, !pageserve_setup_starts());
 }
 
-static void pageserve_files_are_one_to_eight(ctest_t *test) {
+static void pageserve_files_are_one_to_nine(ctest_t *test) {
     setup = pageserve_kit_config();
     for (uint32_t index = 0; index < INIT_FILES; index++) {
         init_files[index] = setup.files[0];
@@ -120,9 +157,9 @@ static void pageserve_files_are_one_to_eight(ctest_t *test) {
         init_files[index].name = init_names[index];
     }
     setup.files = init_files;
-    setup.file_count = 8;
-    CHECK(test, pageserve_setup_starts());
     setup.file_count = 9;
+    CHECK(test, pageserve_setup_starts());
+    setup.file_count = 10;
     CHECK(test, !pageserve_setup_starts());
     setup.file_count = 0;
     CHECK(test, !pageserve_setup_starts());
@@ -162,6 +199,6 @@ CTEST_SUITE("pageserve_init",
             {"only_an_https_origin_starts", pageserve_only_an_https_origin_starts},
             {"the_shell_needs_the_place_of_the_mark", pageserve_the_shell_needs_the_place_of_the_mark},
             {"the_shell_has_at_most_4096_bytes", pageserve_the_shell_has_at_most_4096_bytes},
-            {"files_are_one_to_eight", pageserve_files_are_one_to_eight},
+            {"files_are_one_to_nine", pageserve_files_are_one_to_nine},
             {"a_file_needs_a_plain_name_and_type", pageserve_a_file_needs_a_plain_name_and_type},
             {"the_listener_has_a_backlog_of_16", pageserve_the_listener_has_a_backlog_of_16})

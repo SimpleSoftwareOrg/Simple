@@ -19,9 +19,13 @@ typedef struct framecheck_kinds {
     uint16_t reserved;
 } framecheck_kinds;
 
+typedef struct framecheck_blob_ops {
+    evhost_blob_fn blob;
+} framecheck_blob_ops;
+
 typedef struct framecheck_config {
     evhost *host;
-    evhost_blob_fn blob;
+    const framecheck_blob_ops *blob;
     void *blob_context;
     framecheck_kinds kinds;
 } framecheck_config;
