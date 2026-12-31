@@ -152,7 +152,7 @@ static void front_posting_rows_money_set_income_follows_resolve(ctest_t *test) {
     CHECK_EQ_STR(test, action->family, "money");
     CHECK_EQ_STR(test, action->name, "set_income");
     CHECK_EQ_STR(test, action->tool, "set_night_income");
-    CHECK_EQ_STR(test, action->summary, "Set bar, door and visitors of one past night that has no point-of-sale receipts.");
+    CHECK_EQ_STR(test, action->summary, "Income of a past night without receipts.");
 }
 
 static void front_posting_rows_bind_pinned(ctest_t *test) {

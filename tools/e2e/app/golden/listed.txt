@@ -62,21 +62,21 @@ case listed
  "duplicate_of":{"type":"string","description":"set_status: With status duplicate only: the id of the original request, for example R-3."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false}},
- {"name":"money","title":"Money","description":"Income per night from the point of sale, and income forecasts. Amounts in euro, VAT included. A forecast set here is immediate.
+ {"name":"money","title":"Money","description":"Income, forecasts and costs of the nights, in euro, VAT included. Changes are immediate.
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
- \\u000a- get (get_night_income): Income of one night, split bar, door and other, with its forecast. Arguments: date, event_id.
- \\u000a- list (list_income): Income night by night over at most 62 nights, with totals. Arguments: from_date (required), to_date (required), offset.
+ \\u000a- get (get_night_income): Income of one night, with its forecast. Arguments: date, event_id.
+ \\u000a- list (list_income): Income over at most 62 nights, with totals. Arguments: from_date (required), to_date (required), offset.
  \\u000a- set_forecast (set_night_forecast): Set the forecast of one night by hand. Arguments: date (required), expected (required), low, high, bar, door.
- \\u000a- set_income (set_night_income): Set bar, door and visitors of one past night that has no point-of-sale receipts. Arguments: date (required), bar (required), door (required), visitors.
- \\u000a- add_cost_line (add_cost_line): New kind of cost (DJ). Arguments: name (required), how (required), result, confirm, seen.
+ \\u000a- set_income (set_night_income): Income of a past night without receipts. Arguments: date (required), bar (required), door (required), visitors.
+ \\u000a- add_cost_line (add_cost_line): New kind of cost. Arguments: name (required), how (required), result, confirm, seen.
  \\u000a- rename_cost_line (rename_cost_line): Rename a line. Arguments: line (required), name (required), confirm, seen.
- \\u000a- set_cost_position (set_cost_position): A line's shift position. Arguments: line (required), position (required), from (required), ended, confirm, seen.
- \\u000a- set_cost_rate (set_cost_rate): A line's cost from a day. Arguments: line (required), from (required), amount, none, ends, about, vat, paid, reason, days, kind, take_back, confirm, seen.
- \\u000a- set_usual_crew (set_usual_crew): Usual people or hours of a night. Arguments: lines, from (required), days, kind, take_back, line, confirm, seen.
+ \\u000a- set_cost_position (set_cost_position): Its shift position. Arguments: line (required), position (required), from (required), ended, confirm, seen.
+ \\u000a- set_cost_rate (set_cost_rate): Its cost from a day. Arguments: line (required), from (required), amount, none, ends, about, vat, paid, reason, days, kind, take_back, confirm, seen.
+ \\u000a- set_usual_crew (set_usual_crew): Usual crew of a night. Arguments: lines, from (required), days, kind, take_back, line, confirm, seen.
  \\u000a- set_income_vat (set_income_vat): VAT inside income. Arguments: from (required), bar_vat, door_vat, other, take_back, confirm, seen.
  \\u000a- list_costs (list_costs): Lines, rates, crews, VAT. Arguments: line, skip_rows.
  \\u000a- set_salaried_person (set_salaried_person): Monthly pay, who (owners). Arguments: person (required), from (required), monthly (required), replaces, confirm, seen.
- \\u000a- set_cost (set_cost): What a cost was, by night or month (owners). Arguments: line (required), date, month, event, amount, number, vat, paid, estimated, part, reason, moved_from, moved_event, take_back, confirm, seen.
+ \\u000a- set_cost (set_cost): Cost of a night or month (owners). Arguments: line (required), date, month, event, amount, number, vat, paid, estimated, part, reason, moved_from, moved_event, take_back, confirm, seen.
  \\u000a- set_night_costs (set_night_costs): Several costs of one night at once (owners). Arguments: date (required), costs (required), reason, confirm, seen.
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["get","list","set_forecast","set_income","add_cost_line","rename_cost_line","set_cost_position","set_cost_rate","set_usual_crew","set_income_vat","list_costs","set_salaried_person","set_cost","set_night_costs"],"description":"What to do: one of the actions in the tool description."},
  "date":{"type":"string","description":"get, set_forecast, set_income: The night as YYYY-MM-DD, the local date it starts. set_cost, set_night_costs: The night, YYYY-MM-DD."},
