@@ -68,10 +68,15 @@ void clubd_page_system_told(clubd_page_system *held, const root_page_ports *port
 
 enum { SYSTEM_HALF_MILLI = 500, SYSTEM_MICROS_IN_MILLI = 1000 };
 
+enum { SYSTEM_MARK_BITS = 64, SYSTEM_MARK_STEP = 8, SYSTEM_MARK_BYTE = 0xFF };
+
+static const uint64_t system_mark_start = UINT64_C(14695981039346656037);
+static const uint64_t system_mark_factor = UINT64_C(1099511628211);
+
 static void system_mark_u64(uint64_t *hash, uint64_t value) {
-    for (uint32_t shift = 0; shift < 64u; shift += 8u) {
-        *hash ^= (value >> shift) & UINT64_C(0xff);
-        *hash *= UINT64_C(1099511628211);
+    for (uint32_t shift = 0; shift < SYSTEM_MARK_BITS; shift += SYSTEM_MARK_STEP) {
+        *hash ^= (value >> shift) & SYSTEM_MARK_BYTE;
+        *hash *= system_mark_factor;
     }
 }
 
@@ -133,7 +138,7 @@ static void system_mark_requests(uint64_t *hash, const system_card_facts *facts)
 }
 
 static uint64_t system_mark_facts(const system_card_facts *facts) {
-    uint64_t hash = UINT64_C(14695981039346656037);
+    uint64_t hash = system_mark_start;
     system_mark_u64(&hash, 1u);
     system_mark_i64(&hash, facts->since_utc);
     system_mark_i64(&hash, facts->unread_day);

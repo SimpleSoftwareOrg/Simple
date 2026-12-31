@@ -49,10 +49,15 @@ size_t clubd_page_store_links(core_str_t base, const keycard_ask *ask, clubd_sto
     return count;
 }
 
+enum { STORE_MARK_BITS = 64, STORE_MARK_STEP = 8, STORE_MARK_BYTE = 0xFF, STORE_MARK_LAYOUT = 2 };
+
+static const uint64_t store_mark_start = UINT64_C(14695981039346656037);
+static const uint64_t store_mark_factor = UINT64_C(1099511628211);
+
 static void store_mark_u64(uint64_t *hash, uint64_t value) {
-    for (uint32_t shift = 0; shift < 64u; shift += 8u) {
-        *hash ^= (value >> shift) & UINT64_C(0xff);
-        *hash *= UINT64_C(1099511628211);
+    for (uint32_t shift = 0; shift < STORE_MARK_BITS; shift += STORE_MARK_STEP) {
+        *hash ^= (value >> shift) & STORE_MARK_BYTE;
+        *hash *= store_mark_factor;
     }
 }
 
@@ -66,9 +71,9 @@ static void store_mark_cstr(uint64_t *hash, const char *text) {
 }
 
 uint64_t clubd_page_store_mark(const keycard_ask *ask) {
-    uint64_t hash = UINT64_C(14695981039346656037);
+    uint64_t hash = store_mark_start;
     if (ask == NULL) return 0;
-    store_mark_u64(&hash, 2u);
+    store_mark_u64(&hash, STORE_MARK_LAYOUT);
     store_mark_u64(&hash, ask->linked ? 1u : 0u);
     store_mark_u64(&hash, (uint32_t)ask->state);
     store_mark_u64(&hash, ask->late_limit_s);
