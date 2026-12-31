@@ -14,7 +14,6 @@
 .github/ci/when.sh
 tools/checks/corners.tsv
 tools/checks/known.tsv
-tools/crew/**/*.py
 tools/debt/baseline.tsv
 tools/debt/newer.tsv
 tools/debtcheck.sh
