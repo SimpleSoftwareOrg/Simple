@@ -47,6 +47,6 @@ void hookserve_take_over(hookserve *driver, drv_open left) {
     if (driver == NULL || driver->config.host == NULL) return;
     if (driver->starts == 0) hookserve_restart(driver, evhost_starts(driver->config.host));
     for (uint32_t index = 0; index < HOOKSERVE_CONNECTIONS; index++) {
-        if ((left.fresh >> index & 1u) != 0 && !hookserve_open_slot(driver, index)) continue;
+        if ((left.fresh >> index & 1u) != 0 && !hookserve_open_slot(driver, index)) return;
     }
 }

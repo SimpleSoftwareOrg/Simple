@@ -6,6 +6,11 @@
 
 enum { CONN_SHIFT = 32 };
 
+void mserve_wipe(void *memory, size_t bytes) {
+    volatile unsigned char *cursor = memory;
+    for (size_t index = 0; index < bytes; index++) cursor[index] = 0;
+}
+
 uint64_t mserve_now(const mserve *driver) {
     return driver->config.mono.ops->now_ms(driver->config.mono.ctx);
 }

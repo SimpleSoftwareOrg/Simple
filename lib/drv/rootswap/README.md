@@ -63,7 +63,7 @@ credentials are the reason, and not when somebody else wrote behind the place.
 answer has to be there before: `rootswap_signin.c` asks the sign-in service for the issuer of the new application while the running one serves, and checks the
 answer. Without a good one there is no exchange: a line says so once, it is asked again after 10 s and after 60 s, and then the order waits for a start (`waits`). The question
 is one call of at most 1 s (the name look-up in it asks for IPv4 only and takes at most 1 s for each name server), and for that time the running program stands
-still, therefore no more than three. In the hold no call goes outside. The new application sends its key request as at any start, and that one request is
+still; a failing sign-in stops after three tries, while a succeeding or log-unproven answer stays fresh for 60 s and can be asked again if the exchange is still open (up to ten times in 10 minutes). In the hold no call goes outside. The new application sends its key request as at any start, and that one request is
 answered from what was fetched, when it is the same and not too old (`https_transport.at_hand`). The same holds for the old one on the way back: it waits for
 its keys for at most 1 s and then serves, with a line if it has none. An application without a sign-in service of its own waits for nothing.
 

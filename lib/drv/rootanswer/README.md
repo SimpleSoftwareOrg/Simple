@@ -21,7 +21,8 @@ application came to serve without one (a start took the ordered one because the 
 is the file that the application before had written, to the byte.
 
 `waits` means that the ordered application is not taken while the program runs, because it would have to read the stored records again with every request held,
-or because an application file before is still in use. The sentence says which. The next start of the program takes it; a newer order replaces it.
+a kept answer is missing, an application file before is still in use, the list of mapped memory ranges is close to its limit, or a transient disk, outside, sign-in,
+or file-loading error failed three times (retried after 10 s and 60 s). The sentence says which. The next start of the program takes it; a newer order replaces it.
 
 `rootplan` decides what stands in it (see there). A text that is not whole is no answer, and the program does not start with it.
 

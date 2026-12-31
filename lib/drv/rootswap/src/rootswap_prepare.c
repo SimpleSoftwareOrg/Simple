@@ -90,7 +90,7 @@ static void settle_quietly(rootswap *swap, const rootswap_ended *how) {
     if (!port->settled(port->context, &sight, how)) rootswap_say(swap, "the answer to the order cannot be written");
 }
 
-int32_t rootswap_disk_wait(rootswap *swap, const char *sentence, evhost_rc result) {
+void rootswap_disk_wait(rootswap *swap, const char *sentence, evhost_rc result) {
     static char kept[ROOT_HEARD_BYTES];
     static char full[ROOT_HEARD_BYTES];
     bool began = false;
@@ -103,18 +103,18 @@ int32_t rootswap_disk_wait(rootswap *swap, const char *sentence, evhost_rc resul
         drvloop_hurry(&swap->running.memory->loop, false);
         settle_quietly(swap, &how);
         rootswap_forget(swap, how);
-        return ROOT_GOING;
+        return;
     }
     if (began && sentence != NULL) rootswap_say_why(swap, sentence, result);
     settle_quietly(swap, &how);
-    return ROOT_GOING;
 }
 
 int32_t rootswap_fold_failed(rootswap *swap, evhost_rc result) {
     if (result == EVHOST_POISONED) return rootswap_poisoned(swap);
     if (!rootswap_is_disk_rc(result)) return rootswap_refuse_for(swap, "the new application cannot read the event file: ", result);
     swap->step = swap->beside.open ? ROOTSWAP_FOLDING : ROOTSWAP_BEGINNING;
-    return rootswap_disk_wait(swap, "the new application cannot read the event file for now: ", result);
+    rootswap_disk_wait(swap, "the new application cannot read the event file for now: ", result);
+    return ROOT_GOING;
 }
 
 int32_t rootswap_poisoned(rootswap *swap) {

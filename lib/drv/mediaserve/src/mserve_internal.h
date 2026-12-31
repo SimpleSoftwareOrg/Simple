@@ -8,6 +8,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/drv/mediaserve/mediaserve.h"
 
+void mserve_wipe(void *memory, size_t bytes);
 __attribute__((warn_unused_result)) uint64_t mserve_now(const mserve *driver);
 __attribute__((warn_unused_result)) uint64_t mserve_later(uint64_t moment, uint64_t span);
 __attribute__((warn_unused_result)) uint32_t mserve_find(const mserve *driver, uint64_t conn);

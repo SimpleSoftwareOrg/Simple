@@ -91,7 +91,7 @@ static void ask(rootswap *swap) {
         rootswap_say(swap, UNPROVEN);
         return;
     }
-    if (rootswap_disk_wait(swap, NO_ANSWER, EVHOST_OK) == ROOT_GOING) return;
+    rootswap_disk_wait(swap, NO_ANSWER, EVHOST_OK);
 }
 
 bool rootswap_signin_answers(rootswap *swap) {

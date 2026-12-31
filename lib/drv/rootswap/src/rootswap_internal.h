@@ -33,7 +33,7 @@ __attribute__((warn_unused_result)) int32_t rootswap_back(rootswap *swap, bool w
 __attribute__((warn_unused_result)) int32_t rootswap_open(rootswap *swap);
 __attribute__((warn_unused_result)) bool rootswap_is_outside(const root_memory *memory);
 __attribute__((warn_unused_result)) bool rootswap_is_disk_rc(evhost_rc result);
-__attribute__((warn_unused_result)) int32_t rootswap_disk_wait(rootswap *swap, const char *sentence, evhost_rc result);
+void rootswap_disk_wait(rootswap *swap, const char *sentence, evhost_rc result);
 __attribute__((warn_unused_result)) int32_t rootswap_fold_failed(rootswap *swap, evhost_rc result);
 __attribute__((warn_unused_result)) int32_t rootswap_poisoned(rootswap *swap);
 void rootswap_signin_reset(rootswap_signin *signin);
