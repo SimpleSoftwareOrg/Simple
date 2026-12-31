@@ -271,7 +271,7 @@ async function theFirstWordsGoWhenTheEndIsKnown() {
   assert.equal(page.words(), ASKING);
   server.press = async () => ({ ...okResponse(503, '{"outcome":"busy","words":"One moment."}'), headers: { get: (name) => (String(name).toLowerCase() === "retry-after" ? "5" : "application/json") } });
   await page.press("0123456789abcdef-2");
-  assert.equal(page.words(), "One moment.");
+  assert.equal(page.words(), ASKING);
   for (const number of server.presses.map((sent) => sent.number)) server.ends.set(number, { outcome: "refused", words: "Not marked." });
   await page.later(5000);
   assert.match(page.words(), /^Not marked\./);

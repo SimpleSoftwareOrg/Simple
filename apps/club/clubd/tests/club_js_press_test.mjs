@@ -199,10 +199,10 @@ export function makeHarness(source = scriptSource, given = {}) {
     if (target !== "/look?mark") return answering(target, init);
     return okResponse(200, marks.length ? `{"mark":${marks.at(-1)}}` : "{}");
   };
-  const pressModule = `const { makePressLine } = (() => {\n${pressScriptSource.replace("export function makePressLine", "function makePressLine")}\nreturn { makePressLine };\n})();`;
-  const notesModule = `const { makeNotes } = (() => {\n${notesScriptSource.replace("export function makeNotes", "function makeNotes")}\nreturn { makeNotes };\n})();`;
+  const pressModule = `const { makePressLine } = (() => {\n${(given.pressSource ?? pressScriptSource).replace("export function makePressLine", "function makePressLine")}\nreturn { makePressLine };\n})();`;
+  const notesModule = `const { makeNotes, makeRate } = (() => {\n${notesScriptSource.replace("export function makeNotes", "function makeNotes").replace("export function makeRate", "function makeRate")}\nreturn { makeNotes, makeRate };\n})();`;
   const patched = source.replace(
-    'import { makeNotes } from "./notes.js";',
+    'import { makeNotes, makeRate } from "./notes.js";',
     notesModule,
   ).replace(
     'import { makePressLine } from "./press.js";',
@@ -404,7 +404,7 @@ async function testRefusalsFreeSurface(source) {
     [401, "", "Your sign-in is over.", "Sign in again"],
     [403, "", "This button does not work now. Look at the page.", "Load again"],
     [404, "", "This button does not work now. Look at the page.", "Load again"],
-    [429, "", "One moment. Too many at once.", "Try now"],
+    [429, "", "Loading", ""],
     [0, "", "Not known yet. Asking again.", "OK"],
     [200, '{"outcome":"refused","words":"Already changed."}', "Already changed.", "OK"],
   ];
@@ -750,7 +750,7 @@ async function testWhatA401DidNotTakeIsSentAfterSigningIn(source) {
 }
 
 async function testRateLimit429WaitsSilentlyUnder3sAndShowsOver3s(source) {
-  for (const [after, expectedWords] of [[1, ""], [10, "One moment. Too many at once."]]) {
+  for (const [after, expectedWords] of [[1, ""], [10, ""]]) {
     const harness = makeHarness(source, { localStorage: makeFakeStorage() });
     await harness.flush();
     let limited = true;
@@ -934,7 +934,7 @@ async function testBusy409And503AndRetryAfterClampAndPauseHolds(source) {
   for (const [status, body, after, expectedWords] of [
     [409, '{"outcome":"busy","words":"One moment, the first is still running."}', 1, ""],
     [503, '{"outcome":"busy","words":"One moment."}', 1, ""],
-    [503, '{"outcome":"busy","words":"No press can be taken just now."}', 60, "No press can be taken just now."],
+    [503, '{"outcome":"busy","words":"No press can be taken just now."}', 60, ""],
   ]) {
     const clock = { now: 1000000 };
     const storage = makeCountedStorage();
@@ -951,7 +951,7 @@ async function testBusy409And503AndRetryAfterClampAndPauseHolds(source) {
     assert.equal(saved.o, undefined);
     assert.equal(harness.elements.get("notice-text").textContent.replace(/^Loading$/, ""), expectedWords);
     busy = false;
-    const pause = Math.min(after, 30) * 1000;
+    const pause = Math.min(after, 60) * 1000;
     clock.now += pause;
     harness.timers.filter((timer) => !timer.cleared && timer.delay === pause).at(-1).callback();
     await harness.flush();
@@ -981,7 +981,7 @@ async function testBusy409And503AndRetryAfterClampAndPauseHolds(source) {
   clamped.setFetch(async (target) => (target === "/press" ? retryResponse(429, "", 3000000) : lookResponse("/posts", "p1", "1111111111111111", "12:00")));
   clamped.sendAction(makeQuickTap(1));
   await clamped.flush();
-  assert.ok(clamped.timers.some((timer) => !timer.cleared && timer.delay === 30000));
+  assert.ok(clamped.timers.some((timer) => !timer.cleared && timer.delay === 60000));
   assert.ok(!clamped.timers.some((timer) => timer.delay > 60000));
   clamped.online();
   clamped.hide(true);

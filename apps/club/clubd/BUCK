@@ -14,19 +14,19 @@ c_embed(name = "keys_shell", src = "page/page_shell.js", symbol = "clubd_keys_sh
 
 c_embed(name = "club_page", src = "page/club.html", symbol = "clubd_club_page", max_bytes = 4096)
 
-c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 28672)
+c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 31744)
 
-c_embed(name = "club_press", src = "page/press.js", symbol = "clubd_club_press", max_bytes = 8192)
+c_embed(name = "club_press", src = "page/press.js", symbol = "clubd_club_press", max_bytes = 10752)
 
-c_embed(name = "club_notes", src = "page/notes.js", symbol = "clubd_club_notes", max_bytes = 4096)
+c_embed(name = "club_notes", src = "page/notes.js", symbol = "clubd_club_notes", max_bytes = 5632)
 
-c_embed(name = "club_pages", src = "page/pages.js", symbol = "clubd_club_pages", max_bytes = 24576)
+c_embed(name = "club_pages", src = "page/pages.js", symbol = "clubd_club_pages", max_bytes = 25600)
 
 c_embed(name = "club_form", src = "page/form.js", symbol = "clubd_club_form", max_bytes = 4096)
 
 c_embed(name = "club_try", src = "page/try.js", symbol = "clubd_club_try", max_bytes = 4096)
 
-c_embed(name = "club_later", src = "page/later.js", symbol = "clubd_club_later", max_bytes = 16384)
+c_embed(name = "club_later", src = "page/later.js", symbol = "clubd_club_later", max_bytes = 18432)
 
 c_embed(name = "club_style", src = "page/club.css", symbol = "clubd_club_style", max_bytes = 8192)
 
@@ -489,6 +489,7 @@ c_test(
         "//apps/club/clubd/plan:plan",
         "//apps/club/face/reach:reach",
         ":look_kit",
+        ":month_kit",
         ":page",
         ":till_kit",
         "//apps/club/app:app",
@@ -499,8 +500,26 @@ c_test(
         "//lib/fmt/jdom:jdom",
         "//lib/view/may:may",
         "//lib/view/pagelook:pagelook",
+        "//systems/posting/system:system",
         "//systems/venue/people/people:people",
         "//systems/venue/shared/venue_people:venue_people",
+    ],
+)
+
+c_test(
+    name = "page_watch_test",
+    srcs = ["tests/page_watch_test.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//apps/club/clubd/plan:plan",
+        "//apps/club/clubd/system:system",
+        "//apps/club/screens:screens",
+        "//lib/mod/clock/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+        ":month_kit",
+        ":page",
+        ":store_kit",
+        ":till_kit",
     ],
 )
 
