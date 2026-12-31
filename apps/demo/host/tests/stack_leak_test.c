@@ -97,14 +97,14 @@ static uint64_t count_in_span(const uintptr_t *words, uint32_t count, pdl_span s
     return hits;
 }
 
-static uint64_t scan_below(uintptr_t top, pdl_span span) {
+static uint64_t scan_below(uintptr_t top, const pdl_span *span) {
     const uintptr_t start = top - HOST_SCAN_BYTES;
     uint64_t hits = 0;
-    if (mem_fd < 0 || top <= HOST_SCAN_BYTES || span.start >= span.end) return 0;
+    if (mem_fd < 0 || top <= HOST_SCAN_BYTES || span->start >= span->end) return 0;
     if (pread(mem_fd, stack_buf, sizeof stack_buf, (off_t)start) != (ssize_t)sizeof stack_buf) return 0;
     for (uint32_t index = 0; index < HOST_SCAN_BYTES / sizeof(uintptr_t); index++) {
         const uintptr_t value = stack_buf[index];
-        if (value >= span.start && value < span.end) hits++;
+        if (value >= span->start && value < span->end) hits++;
     }
     return hits;
 }
@@ -229,7 +229,7 @@ static rootswap_found wrapped_look(void *context, const rootswap_sight *sight, c
 static bool wrapped_begins(void *context, const rootswap_sight *sight, const rawfile_place *place) {
     if (!child_report.back_mode && !child_report.checked_before) {
         child_report.checked_before = true;
-        child_report.before_start = scan_below(child_report.stack_look, span_one);
+        child_report.before_start = scan_below(child_report.stack_look, &span_one);
     }
     return inner_port.begins(context, sight, place);
 }
@@ -237,7 +237,7 @@ static bool wrapped_begins(void *context, const rootswap_sight *sight, const raw
 static bool wrapped_begun(void *context, evhost_left *left) {
     if (child_report.settled_failed && !child_report.checked_before) {
         child_report.checked_before = true;
-        child_report.before_start = scan_below(child_report.stack_look, span_two);
+        child_report.before_start = scan_below(child_report.stack_look, &span_two);
     }
     return inner_port.begun(context, left);
 }
