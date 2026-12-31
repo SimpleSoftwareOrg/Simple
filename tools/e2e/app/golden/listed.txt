@@ -514,7 +514,7 @@ case listed
  "part":{"type":"string","enum":["schedule","hours"],"description":"export: schedule as approved, hours as worked."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":false}},
- {"name":"sales","title":"Sales detail","description":"Sales per receipt and per product, from the point of sale. Reads, except set_entries and set_scheme (immediate; they change only how visitors are counted) and backfill (runs in the background without waiting; it only adds detail).
+ {"name":"sales","title":"Sales detail","description":"Sales per receipt and per product, from the point of sale. Reads, except set_entries, set_scheme and set_free (immediate; they change only how visitors are counted) and backfill (runs in the background without waiting; it only adds detail).
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
  \\u000a- status (get_sales_status): How much sales detail is kept. No arguments.
  \\u000a- receipts (list_sales_receipts): One night's receipts with their lines. Arguments: date (required), register, hour, offset.
@@ -527,8 +527,9 @@ case listed
  \\u000a- set_entries (set_sales_entries): Add products to the entry products. Arguments: products (required).
  \\u000a- set_scheme (set_sales_scheme): Set the visitors per entry ticket for a series or a night. Arguments: series_id, date, from_date, rows (required).
  \\u000a- schemes (list_sales_schemes): The visitors per entry ticket, per series and night. No arguments.
- ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["status","receipts","products","categories","hours","backfill","attendance","nights","set_entries","set_scheme","schemes"],"description":"What to do: one of the actions in the tool description."},
- "date":{"type":"string","description":"receipts, hours, attendance: the night, YYYY-MM-DD; products, categories. set_scheme: one night, YYYY-MM-DD"},
+ \\u000a- set_free (set_free_entrances): Set free entrances entered by hand for a night. Arguments: date (required), people (required), reason.
+ ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["status","receipts","products","categories","hours","backfill","attendance","nights","set_entries","set_scheme","schemes","set_free"],"description":"What to do: one of the actions in the tool description."},
+ "date":{"type":"string","description":"receipts, hours, attendance, set_free: the night, YYYY-MM-DD; products, categories. set_scheme: one night, YYYY-MM-DD"},
  "register":{"type":"string","enum":["door","bar","other"],"description":"receipts."},
  "hour":{"type":"integer","minimum":0,"maximum":23,"description":"receipts, attendance."},
  "offset":{"type":"integer","minimum":0,"maximum":16384,"description":"receipts."},
@@ -543,7 +544,9 @@ case listed
  "price":{"type":["number","string"],"description":"euro, 0 to 1000"},
  "visitors":{"type":"integer","minimum":1,"maximum":10}},
  "required":["visitors"],"additionalProperties":false},
- "description":"set_scheme."}},
+ "description":"set_scheme."},
+ "people":{"type":"integer","minimum":0,"maximum":2000,"description":"set_free: free entrances, 0 takes the entry back"},
+ "reason":{"type":"string","maxLength":200,"description":"set_free: optional note, at most 200 bytes"}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true}},
  {"name":"knowhow","title":"Know-how","description":"The venue's how-to articles: staff read and add them, owners change and restore them. Changes are immediate.
