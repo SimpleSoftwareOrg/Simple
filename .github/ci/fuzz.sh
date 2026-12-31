@@ -115,7 +115,7 @@ made() { echo "${tries[$1]:-$FUZZ_RUNS}"; } # made KEY: the tries it is to make 
 reproduce() { # reproduce TARGET KIND SEED TRIES
   echo "reproduce, from Simple's root inside the worker image, whose container needs --security-opt seccomp=.github/ci/fuzz-seccomp.json: FUZZ_RUNS=$FUZZ_RUNS .github/ci/fuzz.sh \"\$(mktemp -d)/out\" $1=$3@$4+$2"
 }
-kept_name() { # collision-free encoding matching arguments() and gate-record: keep [A-Za-z0-9], encode every other byte as _xx
+kept_name() { # collision-free encoding, as in gate-record: keep [A-Za-z0-9], encode every other byte as _xx
   local text="$1" encoded="" idx ch
   local LC_ALL=C
   for ((idx = 0; idx < ${#text}; idx++)); do
@@ -194,15 +194,12 @@ arguments() { # the other arguments of each target's fuzz_run, from its attribut
   mkdir -p "$out.d/given"
   gate/tools/buck2 uquery --config-file .github/ci/local.buckconfig -c rigor.fuzz_tier=nightly -c "rigor.fuzz_runs=$FUZZ_RUNS" --json \
     --output-attribute '^(corpus|runs|seconds|tier_runs|unnamed_seeds)$' "set(${all_targets[*]})" > "$out.attributes" || return 1
-  python3 -I -c '
-import json, sys
-for target, has in json.load(open(sys.argv[1])).items():
-    encoded = "".join(chr(byte) if (48 <= byte <= 57 or 65 <= byte <= 90 or 97 <= byte <= 122) else f"_{byte:02x}" for byte in target.encode("utf-8"))
-    place = sys.argv[2] + "/" + encoded
-    words = [str(has[name]) for name in ("runs", "tier_runs", "seconds")] + [path.split("//", 1)[1] for path in has["corpus"]]
-    open(place + ".unnamed", "w").write("\n".join(has["unnamed_seeds"]))
-    open(place, "w").write("".join(word + "\0" for word in words))
-' "$out.attributes" "$out.d/given"
+  local target place
+  while IFS= read -r target; do
+    place="$out.d/given/$(kept_name "$target")"
+    jq -j --arg target "$target" '.[$target] | (.runs, .tier_runs, .seconds, (.corpus[] | if contains("//") then sub("^.*?//"; "") else error("\(.) is no label") end)) | "\(.)\u0000"' "$out.attributes" > "$place" || return 1
+    jq -j --arg target "$target" '.[$target].unnamed_seeds | join("\n")' "$out.attributes" > "$place.unnamed" || return 1
+  done < <(jq -r 'keys_unsorted[]' "$out.attributes")
 }
 declare -A report=()
 symbolizer=""

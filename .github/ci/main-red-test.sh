@@ -337,6 +337,7 @@ is "fetch skips legacy artifact when table already has mix header" "$(cat "$work
 # --- the workflows
 for name in ci main-full; do awk -f "$here/yaml.awk" "$here/../workflows/$name.yml" > "$work/$name.json" || bad=1; done
 cat > "$work/rules.jq" << 'JQ'
+def there: if . == null then error("a part of the workflow is missing") else . end;
 def want($right; $words): if $right then empty else "main-red-test: \($words)" end;
 def full: "github.event_name == 'schedule' || inputs.full";
 .jobs as $jobs | $jobs["main-red"] as $red | $clock[0].jobs.due as $due | . as $ci |
@@ -344,9 +345,9 @@ want($red.if == "${{ !cancelled() && (" + full + ") }}"; "main red must run afte
 want($red.needs == "ci-green"; "main red must judge by ci green"),
 want($red.permissions == {contents: "read", actions: "read", issues: "write"}; "main red needs these permissions and no other"),
 want(($red.steps[0].with | has("ref") | not) and $red.steps[0].with["persist-credentials"] == false; "main red must check out the commit of its run, without the token"),
-want(([$red.steps[] | .run // "" | contains(".github/ci/main-red.sh")] == [$red.steps[] | .env // {} | has("GH_TOKEN")]) and ($red.env | has("GH_TOKEN") | not);
+want(([$red.steps[] | .run // "" | contains(".github/ci/main-red.sh")] == [$red.steps[] | .env // {} | has("GH_TOKEN")]) and ($red.env | there | has("GH_TOKEN") | not);
   "only main-red.sh gets the token"),
-want($jobs["ci-green"].needs | index("main-red") | not; "ci green must not wait for main red"),
+want($jobs["ci-green"].needs | there | index("main-red") | not; "ci green must not wait for main red"),
 ([$jobs | to_entries[] | select((.value.permissions // {}).issues == "write") | .key] | sort) as $writers |
 want($writers == ["deploy", "deploy-again", "deploy-fallback", "main-red"] and .permissions == {contents: "read"}; "only main red and the deploy jobs may write issues, not \($writers)"),
 want($ci["run-name"] | contains("&& 'full run' ||"); "a full run must be named full run (full-runs.sh)"),

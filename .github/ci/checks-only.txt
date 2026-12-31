@@ -13,6 +13,9 @@
 .github/ci/tool-tests.sh
 .github/ci/when-test.sh
 .github/ci/when.sh
+.github/ci/yaml-test.sh
+.github/ci/yaml.awk
+.github/ci/zip-one.sh
 tools/checks/corners.tsv
 tools/checks/known.tsv
 tools/checks/proofs/**

@@ -401,15 +401,10 @@ want_ "the fuzz step gets the profile of the repository" " --security-opt seccom
 want_ "a fuzz step that sets the variable to nothing gets it too" " --security-opt seccomp=$work/.github/ci/fuzz-seccomp.json "
 (cd "$work" && unset FUZZ_NAMES_ONLY && PATH="$work:$PATH" RUNNER_TEMP="$work" BUCK2_BIN=/made/up SIMPLE_IMAGE=made-up "$here/in-image.sh" true) > "$work/log" || fail=1
 if grep -q -e seccomp -e 'security-opt' "$work/log"; then echo "fuzz-test: a container outside the fuzz step does not have Docker's own profile"; fail=1; fi
-python3 -I - "$here/fuzz-seccomp.json" << 'PROFILE' || { echo "fuzz-test: fuzz-seccomp.json is not Docker's default profile with personality 0x40000 alone"; fail=1; }
-import hashlib, json, sys
-profile = json.load(open(sys.argv[1]))
-added = {"names": ["personality"], "action": "SCMP_ACT_ALLOW", "args": [{"index": 0, "value": 0x40000, "op": "SCMP_CMP_EQ"}]}
-rules = [{name: value for name, value in rule.items() if name != "comment"} for rule in profile["syscalls"]]
-if rules.count(added) != 1: sys.exit(1)
-profile["syscalls"] = [rule for rule in rules if rule != added]
-sys.exit(hashlib.sha256(json.dumps(profile, sort_keys=True).encode()).hexdigest() != "53f76c4d7eb7bf5478f53826b01d4a54889f6863d0a1cdb45b58b662b93acc49")
-PROFILE
+profile="$(jq -S -c '{names: ["personality"], action: "SCMP_ACT_ALLOW", args: [{index: 0, value: 262144, op: "SCMP_CMP_EQ"}]} as $added
+  | .syscalls |= map(del(.comment)) | if [.syscalls[] | select(. == $added)] | length != 1 then error("not one rule for personality") else .syscalls |= map(select(. != $added)) end' \
+  "$here/fuzz-seccomp.json" | sha256sum)"
+[ "${profile%% *}" = 999af581d4d37890285afb9c0c9155ad3919889a774e4f431638287f5e75af09 ] || { echo "fuzz-test: fuzz-seccomp.json is not Docker's default profile with personality 0x40000 alone"; fail=1; }
 
 printf 'a\t10\nb\t20\nc\t130\nd\t400\n' > "$work/times"
 for name in a b c d e f g h i j k l m n o p q r s t; do echo "$name"; done > "$work/all"

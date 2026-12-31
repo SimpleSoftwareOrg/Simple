@@ -48,6 +48,7 @@ checks-debt	reads	-- .github/ci/debt-tests.sh
 checks	untested	tools/wave5-check.sh "$BASE" rest
 checks-git	itself	tools/realgit/run.sh "$BASE"
 checks-debt	reads	echo needed=true
+checks	untested	.github/ci/yaml-test.sh
 checks	untested	.github/ci/when-test.sh
 checks-debt	reads	-- .github/ci/main-red-test.sh
 checks	untested	.github/ci/checks-steps-test.sh

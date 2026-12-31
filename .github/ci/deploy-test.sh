@@ -301,7 +301,7 @@ try "club.so is not what its sha256 says" yes "on-up" "1, 0, 1, 0"
 
 awk -f "$here/yaml.awk" "$here/../workflows/ci.yml" | jq -r '.jobs as $jobs
   | def plain: del(.if, .needs, .outputs) | .steps[] |= (del(.id, .name) | if has("env") then del(.env.AGAIN) else . end);
-    def needs: if type == "string" then [.] else . end;
+    def needs: if type == "string" then [.] elif type == "array" then . else error("a deploy job without needs") end;
   (select(($jobs.deploy | plain) != ($jobs["deploy-again"] | plain)) | "deploy-again must be the same job as deploy"),
   (select($jobs["deploy-again"].if != "needs.deploy.outputs.unreachable == \u0027true\u0027" or ($jobs["deploy-again"].needs | sort) != ["deploy", "promote"])
     | "deploy-again must run only when deploy handed over"),
