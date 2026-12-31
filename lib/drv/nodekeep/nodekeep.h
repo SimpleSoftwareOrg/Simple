@@ -53,6 +53,7 @@ typedef struct nodekeep {
     attemptfile_closed closed;
     uint64_t starts;
     uint64_t reports;
+    uint64_t unsent;
     uint64_t report_at_ms;
     uint64_t beat_at_ms;
     uint64_t heard_ms;

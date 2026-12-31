@@ -89,6 +89,9 @@ verstore_rc verstore_settle(verstore *store) {
     if (said != VERSTORE_OK || store->noted == store->book.number) return said;
     said = make_sure(store);
     if (said == VERSTORE_OK) said = verstore_append(store, store->book.line, store->book.line_bytes);
-    if (said == VERSTORE_OK) store->noted = store->book.number;
+    if (said == VERSTORE_OK) {
+        store->noted = store->book.number;
+        store->unsettled = false;
+    }
     return said;
 }

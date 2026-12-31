@@ -134,10 +134,12 @@ written here, a column of the row, or `{"@path": "/form/<name>"}`, the field of 
 
 - All of the first `take_count` fields must be there, of the others any; a name the action does not have is refused, and so is an unknown action.
 - `/form/<name>` needs an input that fills it. Inputs are `TextField`, `MoneyInput`, `Select`, `CheckBox` and `DateTimeInput`; they stand outside lists. A field of
-  money (`screendoc_press.money`) is filled only by a `MoneyInput`, which gives whole cents.
+  money (`screendoc_press.money`) is filled only by a `MoneyInput`, which gives whole cents. `screendoc_press.days` marks fields of kind day (never also in `money`), so
+  `pageblocks` can tell which always-filled row column fits a day field when the table cannot send open ids.
 - Put each input in a `FormItem`. It has a label, and its `error` is the text at `/form/faults/<name>` of the input inside, never of another one: there the
   server's words appear.
 - The button says exactly the word of the action.
+- `screendoc_check` alone (and `pageblocks` when the row already sends an open `id`) accepts any non-list, non-picture, non-link column of the row in a form button's context; `pageblocks` restricts it to always-filled day columns only when the table cannot send open ids.
 - An action that is done at once takes no fields from a document at all, see the next section.
 - `form` is therefore no name of a source.
 

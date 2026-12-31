@@ -26,9 +26,11 @@ bool loopsys_is_beside(int32_t count, char *const *words) {
     return count == LOOPSYS_BESIDE_WORDS && strcmp(words[LOOPSYS_BESIDE_ORDER], loopsys_clears) == 0;
 }
 
-static void loopsys_go_last(void) {
-    (void)setpriority(PRIO_PROCESS, 0, LOOPSYS_LOWEST);
-    (void)syscall(SYS_ioprio_set, LOOPSYS_DISK_OF_PROCESS, 0, LOOPSYS_DISK_IDLE);
+static uint8_t loopsys_go_last(void) {
+    uint8_t missed = 0;
+    if (setpriority(PRIO_PROCESS, 0, LOOPSYS_LOWEST) != 0) missed |= LOOPSYS_PRIORITY_CPU;
+    if (syscall(SYS_ioprio_set, LOOPSYS_DISK_OF_PROCESS, 0, LOOPSYS_DISK_IDLE) != 0) missed |= LOOPSYS_PRIORITY_DISK;
+    return missed;
 }
 
 int32_t loopsys_clear_here(loopsys *system, char *const *words) {
@@ -40,7 +42,7 @@ int32_t loopsys_clear_here(loopsys *system, char *const *words) {
     uint64_t bytes = 0;
     if (!looptext_take_number(&number, &run) || number.len > 0 || run > INT64_MAX) return LOOPSYS_ENDED_WITH + LOOPWORLD_BROKEN;
     output.run = (int64_t)run;
-    loopsys_go_last();
+    system->beside.priority_missed = loopsys_go_last();
     tree = loopsys_look(system, &output);
     if (tree == LOOPWORLD_PLAIN) tree = looptree_clear(&system->tree, &output, &bytes);
     CORE_BUF_START(&said, system->other);

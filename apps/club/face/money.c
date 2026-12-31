@@ -1,4 +1,5 @@
 #include "apps/club/face/looks.h"
+#include "systems/money/bank/view_card/view_card_sheet.h"
 #include "systems/money/money/view_costs/view_costs_sheet.h"
 #include "systems/money/money/view_money/view_money_night_sheet.h"
 #include "systems/money/money/view_month/view_month_sheet.h"
@@ -62,6 +63,15 @@ const face_look club_look_money_month = {
     .thing = &view_month_sheet_table,
     .arguments = money_month_arguments,
     .argument_count = 2,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
+const face_look club_look_bank_card_check = {
+    .read = "bank.card_check",
+    .thing = &view_card_check_table,
+    .arguments = money_night_arguments,
+    .argument_count = 1,
     .way = FACE_COLLECT,
     .class = FACE_QUIET,
 };

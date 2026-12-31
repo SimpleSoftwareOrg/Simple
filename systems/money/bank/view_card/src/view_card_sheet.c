@@ -5,17 +5,17 @@
 #include "systems/money/bank/view_card/src/view_card_glue.h"
 #include "systems/money/bank/view_card/src/view_card_sheet_part.h"
 
-enum { GROUP_ID_BYTES = 16, DECIMAL_BASE = 10, SHEET_SECONDS_DAY = 86400, SHEET_LAST_DAY = 84005 };
+enum { DECIMAL_BASE = 10, SHEET_SECONDS_DAY = 86400, SHEET_LAST_DAY = 84005 };
 
-static int64_t clamped_sheet_moment(int64_t utc) {
+int64_t view_card_sheet_clamped_moment(int64_t utc) {
     int64_t limit = (int64_t)SHEET_LAST_DAY * SHEET_SECONDS_DAY - 1;
     int64_t moment = bank_lines_clamped_moment(utc);
     return moment > limit ? limit : moment;
 }
 
-static size_t format_cents_id(int32_t cents, char out[GROUP_ID_BYTES]) {
+size_t view_card_sheet_cents_id(int32_t cents, char out[VIEW_CARD_GROUP_ID_BYTES]) {
     static const char digits_text[] = "0123456789";
-    char reversed[GROUP_ID_BYTES];
+    char reversed[VIEW_CARD_GROUP_ID_BYTES];
     uint64_t value = cents < 0 ? 0u - (uint64_t)(int64_t)cents : (uint64_t)(int64_t)cents;
     size_t digits = 0;
     size_t used = 0;
@@ -57,14 +57,14 @@ static void put_night_gaps(rows *builder, const cardpay_match *match, uint32_t m
 }
 
 static void put_group_row(rows *builder, const view_card_group *group, uint16_t shape) {
-    char identity[GROUP_ID_BYTES];
-    size_t identity_bytes = format_cents_id(group->cents, identity);
+    char identity[VIEW_CARD_GROUP_ID_BYTES];
+    size_t identity_bytes = view_card_sheet_cents_id(group->cents, identity);
     rows_begin(builder, shape);
     rows_text(builder, VIEW_CARD_SHEET_KEY_GROUP_ID, (core_str_t){identity, identity_bytes});
     rows_cents(builder, VIEW_CARD_SHEET_KEY_GROUP_CENTS, group->cents);
     rows_unsigned(builder, VIEW_CARD_SHEET_KEY_GROUP_COUNT, group->times_count);
-    rows_signed(builder, VIEW_CARD_SHEET_KEY_GROUP_FIRST, clamped_sheet_moment(group->first_at));
-    rows_signed(builder, VIEW_CARD_SHEET_KEY_GROUP_LAST, clamped_sheet_moment(group->last_at));
+    rows_signed(builder, VIEW_CARD_SHEET_KEY_GROUP_FIRST, view_card_sheet_clamped_moment(group->first_at));
+    rows_signed(builder, VIEW_CARD_SHEET_KEY_GROUP_LAST, view_card_sheet_clamped_moment(group->last_at));
 }
 
 static void put_group_list(rows *builder, const view_card_groups *groups, uint16_t shape) {
@@ -93,7 +93,7 @@ static void fill_sheet(rows *builder, const void *subject) {
     put_group_list(builder, &work->groups, VIEW_CARD_SHEET_ROW_EXTRA);
 }
 
-static bool sheet_reads(const view_card_sheet_read *read) {
+bool view_card_sheet_reads(const view_card_sheet_read *read) {
     return read != NULL && read->bank != NULL && read->sales != NULL && read->work != NULL &&
            read->night >= VIEW_CARD_SHEET_NIGHT_MIN && read->night <= VIEW_CARD_SHEET_NIGHT_MAX;
 }
@@ -102,7 +102,7 @@ bool view_card_sheet_night_collect(const view_card_sheet_read *read, unsigned ch
                                    uint32_t *bytes) {
     rows_reply reply = {.fill = fill_sheet, .subject = read};
     if (bytes != NULL) *bytes = 0;
-    if (!sheet_reads(read)) return false;
+    if (!view_card_sheet_reads(read)) return false;
     if (!cardpay_match_night(read->bank, read->sales, read->night, &read->work->match)) return false;
     return rows_collect(&reply, place, capacity, bytes);
 }

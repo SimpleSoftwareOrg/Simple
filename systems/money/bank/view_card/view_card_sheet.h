@@ -54,9 +54,13 @@ _Static_assert(sizeof(view_card_group) == VIEW_CARD_GROUP_BYTES, "a group row is
 _Static_assert(sizeof(view_card_sheet_work) == VIEW_CARD_SHEET_WORK_BYTES, "sheet work is 77,952 bytes");
 
 extern const rows_table view_card_sheet_night_table;
+extern const rows_table view_card_check_table;
 
 __attribute__((warn_unused_result)) bool view_card_sheet_night_collect(const view_card_sheet_read *read,
                                                                        unsigned char *place, uint32_t capacity,
                                                                        uint32_t *bytes);
+__attribute__((warn_unused_result)) bool view_card_check_collect(const view_card_sheet_read *read,
+                                                                 unsigned char *place, uint32_t capacity,
+                                                                 uint32_t *bytes);
 
 #endif

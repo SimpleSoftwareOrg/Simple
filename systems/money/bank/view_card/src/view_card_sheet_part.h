@@ -29,4 +29,31 @@ enum {
     VIEW_CARD_SHEET_KEY_GROUP_LAST
 };
 
+enum {
+    VIEW_CARD_CHECK_KEY_ID = 1,
+    VIEW_CARD_CHECK_KEY_DAY,
+    VIEW_CARD_CHECK_KEY_WHOLE,
+    VIEW_CARD_CHECK_KEY_FINAL,
+    VIEW_CARD_CHECK_KEY_BANK_STATE,
+    VIEW_CARD_CHECK_KEY_TILL_STATE,
+    VIEW_CARD_CHECK_KEY_MISSING_CUT,
+    VIEW_CARD_CHECK_KEY_EXTRA_CUT,
+    VIEW_CARD_CHECK_KEY_TRUNCATED,
+    VIEW_CARD_CHECK_KEY_MISSING_MORE,
+    VIEW_CARD_CHECK_KEY_EXTRA_MORE
+};
+
+enum {
+    VIEW_CARD_CHECK_KEY_GROUP_ID = 1,
+    VIEW_CARD_CHECK_KEY_GROUP_CENTS,
+    VIEW_CARD_CHECK_KEY_GROUP_COUNT,
+    VIEW_CARD_CHECK_KEY_GROUP_TIMES
+};
+
+enum { VIEW_CARD_GROUP_ID_BYTES = 16 };
+
+__attribute__((warn_unused_result)) int64_t view_card_sheet_clamped_moment(int64_t utc);
+__attribute__((warn_unused_result)) size_t view_card_sheet_cents_id(int32_t cents, char out[VIEW_CARD_GROUP_ID_BYTES]);
+__attribute__((warn_unused_result)) bool view_card_sheet_reads(const view_card_sheet_read *read);
+
 #endif

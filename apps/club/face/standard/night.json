@@ -8,6 +8,7 @@
   "need": ["basic"],
   "blocks": [
     {"block": "night_plan"},
-    {"block": "night_money"}
+    {"block": "night_money"},
+    {"block": "till_check"}
   ]
 }

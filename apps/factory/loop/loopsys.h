@@ -22,8 +22,11 @@ typedef struct loopsys_pipe {
     bool spilled;
 } loopsys_pipe;
 
+enum { LOOPSYS_PRIORITY_CPU = 1, LOOPSYS_PRIORITY_DISK = 2 };
+
 typedef struct loopsys_beside {
     pproc_t process;
+    uint8_t priority_missed;
     bool at_work;
     bool left;
 } loopsys_beside;

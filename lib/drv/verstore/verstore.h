@@ -78,6 +78,7 @@ typedef struct verstore {
     bool ready;
     bool synced;
     bool tidy;
+    bool unsettled;
     verstore_book book;
     verstore_book next;
     ports_kfs_dirent_t listing[VERSTORE_LISTING];

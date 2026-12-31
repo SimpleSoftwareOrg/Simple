@@ -72,6 +72,8 @@ bool outstore_init(outstore *store, const outstore_config *config) {
     store->entry_count = 0u;
     store->memory_count = 0u;
     store->gone_count = 0u;
+    store->going_count = 0u;
+    store->unpin_failed = 0u;
     store->tight = false;
     for (size_t spot = 0; spot < OUTSTORE_CHECKED; spot++) store->is_checked[spot] = false;
     store->book_memory.rows = store->rows;

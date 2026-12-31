@@ -79,7 +79,7 @@ static boxgroup_rc boxgroup_make_limited(boxgroup *group) {
     }
     group->not_limited = boxgroup_set_limits(group);
     if (group->config.must && group->not_limited != 0) {
-        (void)boxgroup_clear(group);
+        group->left_behind = boxgroup_clear(group) != BOXGROUP_OK;
         return BOXGROUP_NOT_LIMITED;
     }
     group->made = true;
@@ -91,6 +91,8 @@ boxgroup_rc boxgroup_open(boxgroup *group) {
     if (group->opened) {
         return BOXGROUP_WRONG_CALL;
     }
+    group->left_behind = false;
+    group->not_handed_down = 0;
     group->not_limited = boxgroup_asked(&group->config.limits);
     if (boxgroup_handed_over(group)) {
         result = boxgroup_make_limited(group);

@@ -30,6 +30,7 @@ __attribute__((warn_unused_result)) outcall_result payments_result_of(const outc
 
 __attribute__((warn_unused_result)) const payments_book *payments_read_book(const ev_view *view);
 __attribute__((warn_unused_result)) bool payments_emit_payment_ended(ev_out *out, const till_payment_ended *event);
+void payments_emit_payment_ended_alone(ev_out *out, const till_payment_ended *event);
 __attribute__((warn_unused_result)) bool payments_emit_outcall_want(ev_out *out, const outcall_want *event);
 __attribute__((warn_unused_result)) unsigned char *payments_emit_outcall_request(ev_out *out, const outcall_request *event, uint32_t tail_bytes);
 void payments_emit_outcall_result(ev_out *out, const outcall_result *event);

@@ -183,9 +183,11 @@ bool judgetoy_open(const judgetoy_plan *plan, const appjudge_limit *limits, uint
 }
 
 static void soon(void) {
+    int32_t code;
     someone_acts = true;
-    (void)hostsim_run_for(&judgetoy_sim, TOY_SOON_MS);
+    code = hostsim_run_for(&judgetoy_sim, TOY_SOON_MS);
     someone_acts = false;
+    testfit_sure(code == HOSTSIM_RUNNING || code == HOSTSIM_CRASHED || code == HOSTSIM_STUCK);
 }
 
 static void hear(uint32_t client, toy_text *into) {
