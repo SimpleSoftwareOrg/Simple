@@ -294,7 +294,7 @@ c_library(
         "//lib/sim/testfit:testfit",
         "//systems/venue/shared/venue_people:venue_people",
     ],
-    exported_deps = [":keys_kit", "//lib/fmt/sha256:sha256"],
+    exported_deps = [":keys_kit", "//lib/drv/pageserve:pageserve", "//lib/fmt/sha256:sha256"],
 )
 
 c_library(
@@ -348,6 +348,7 @@ c_test(
         "//apps/club/face:looks",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
+        "//lib/view/screenframe:screenframe",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
         "//systems/trade/mix/mix_sales:mix_sales",
     ],

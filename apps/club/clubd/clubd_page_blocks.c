@@ -24,6 +24,8 @@ enum { BLOCKS_MICROS = 1000, BLOCKS_MARK_SHIFT = 32 };
 
 static const char BLOCKS_AREA[] = "/?area=";
 _Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night's name has room in the title");
+_Static_assert((int)PAGESERVE_TEXT_BYTES >= (int)PAGEBLOCKS_LINES_BYTES, "HTTP answer buffer holds a full page response");
+_Static_assert((int)PAGESERVE_TEXT_BYTES > (int)BLOCKPAGE_TEXT_BYTES + (int)PRESS_ENDS_BYTES, "HTTP answer buffer holds a full page and press ends");
 
 static clubd_blocks_seat *blocks_seat_of(clubd_blocks_desk *desk) {
     return &desk->seats[desk->seated];

@@ -11,10 +11,12 @@
 
 enum {
     PRESS_ASK_ARGS_MAX = SCREENASKS_ARGUMENT_MAX,
-    PRESS_ASK_READY_MAX = PAGESERVE_TEXT_BYTES,
+    PRESS_ASK_READY_MAX = 65536,
     PRESS_ASK_BYTE_DIGITS = 2,
     PRESS_ASK_HEX_BYTES = SCREENASKS_NUMBER_BYTES * PRESS_ASK_BYTE_DIGITS
 };
+
+_Static_assert(PRESS_ASK_READY_MAX <= PAGESERVE_TEXT_BYTES, "a press question card fits the HTTP answer buffer");
 
 typedef enum press_ask_tap_status {
     PRESS_ASK_TAP_OPENED = 0,

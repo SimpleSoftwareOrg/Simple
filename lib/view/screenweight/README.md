@@ -1,6 +1,6 @@
 # `screenweight`: how heavy is a component for the renderer?
 
-A pure module. The renderer (JUI) keeps the settings of all components of a page in 61,440 bytes and takes 147,456 bytes in one message. A page over
+A pure module. The renderer (JUI) keeps the settings of all components of a page in 98,304 bytes and takes 212,992 bytes in one message. A page over
 it is not drawn whole. This module counts both from above, so that nobody has to find out on the page.
 
 - `screenweight_add(weight, part)` adds one component. `kept` is for the store, `sent` for the message. False: the renderer would refuse the part.

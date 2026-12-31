@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -91,13 +92,15 @@ static void t_the_same_page_again_only_sends_its_data(ctest_t *test) {
 }
 
 static void t_a_page_under_the_shown_one_keeps_it_below(ctest_t *test) {
+    char near_full[SEND_BYTES];
     blocks_kit *kit = send_page();
     kit->ask.address = core_str_from_cstr("/night/2025-12-26");
     kit->ask.from = core_str_from_cstr("/");
     kit->ask.holds = send_held("p1", "0000000000000000", "40.60.2000.900");
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_says("\"how\":\"over\",\"surface\":\"p2\"") && blocks_kit_says("\"drop\":[]}"));
-    kit->ask.holds = send_held("p1", "0000000000000000", "40.60.2000.61000");
+    (void)snprintf(near_full, sizeof near_full, "40.60.2000.%d", SCREENFRAME_ALL_KEPT - 1);
+    kit->ask.holds = send_held("p1", "0000000000000000", near_full);
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_says("\"how\":\"new\"") && blocks_kit_says("\"drop\":[\"p1\"]}"));
     kit->ask.holds = send_held("p1", "0000000000000000", "40.60.2000.900");
