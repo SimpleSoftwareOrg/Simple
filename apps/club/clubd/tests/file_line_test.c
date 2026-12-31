@@ -101,14 +101,21 @@ static bool high_mark_taken(char mark[LINE_KIT_MARK_BYTES]) {
     return line_kit_look("/bar", "page02", mark) && other_page_touched() && is_same_since(mark);
 }
 
+static bool old_mark_is_changed(void) {
+    return exchange_to(&second, 1) && counted_past(bar) && phone_wakes_with(bar) && is_same_since(later);
+}
+
+static bool both_old_marks_are_changed(void) {
+    return exchange_to(&first, 0) && counted_past(of_second) && local_number(later) > local_number(bar) && phone_wakes_with(bar) &&
+           is_changed_since(of_second) && is_same_since(later);
+}
+
 static void t_a_mark_from_before_an_exchange_is_never_the_same(ctest_t *test) {
-    CHECK(test, first_is_up() && high_mark_taken(bar));
-    CHECK(test, exchange_to(&second, 1) && counted_past(bar));
-    CHECK(test, phone_wakes_with(bar) && is_same_since(later));
+    CHECK(test, first_is_up());
+    CHECK(test, high_mark_taken(bar));
+    CHECK(test, old_mark_is_changed());
     CHECK(test, high_mark_taken(of_second));
-    CHECK(test, exchange_to(&first, 0) && counted_past(of_second));
-    CHECK(test, local_number(later) > local_number(bar) && phone_wakes_with(bar));
-    CHECK(test, is_changed_since(of_second) && is_same_since(later));
+    CHECK(test, both_old_marks_are_changed());
 }
 
 static void t_the_next_application_begins_with_marks_of_its_own(ctest_t *test) {
