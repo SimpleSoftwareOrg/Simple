@@ -223,13 +223,15 @@ static void step_tg_handle(const ev_view *evview, const ev_head *head, const uns
     }
 }
 
+static const ev_out_ops tg_out_ops = {.reserve = tg_reserve_fn, .commit = tg_commit_fn, .scratch = tg_scratch_fn};
+
 static bool step_tg(uint16_t kind, const unsigned char *payload, uint32_t len, uint32_t tail_bytes) {
     ev_head head = {.len = len, .kind = kind, .seq = tg_next_seq, .cause = tg_next_seq,
                     .time_us = (int64_t)TG_BENCH_BASE_TIME_S * TG_BENCH_MICROS};
     ev_view_read reads[2] = {{&tg_pc_state, sizeof tg_pc_state, 0}, {&tg_state.gos, sizeof tg_state.gos, 0}};
     ev_view evview = {.reads = reads, .read_count = 2,
                       .tail = tail_bytes > 0 ? payload + (len - tail_bytes) : NULL, .tail_bytes = tail_bytes};
-    ev_out evout = {.reserve = tg_reserve_fn, .commit = tg_commit_fn, .scratch = tg_scratch_fn};
+    ev_out evout = {.ops = &tg_out_ops};
     if (!tg_opened) return false;
     tg_next_seq++;
     tg_cur_cause = head.seq;

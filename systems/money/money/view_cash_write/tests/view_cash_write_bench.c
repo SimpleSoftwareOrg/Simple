@@ -475,9 +475,9 @@ const cwb_direct_run *cwb_direct(const cwb_direct_spec *spec) {
          .bytes = sizeof(money_sales_shared_sales)},
         {.state = spec->venue != NULL ? spec->venue : evtest_state(&kit.bench, "money.venue", NULL),
          .bytes = sizeof(money_venue_venue)}};
-    ev_view view = {.tail = spec->tail, .tail_bytes = spec->tail_bytes, .reads = held,
-                    .read_count = testfit_u16(spec->reads)};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
+    ev_view view = {.tail = spec->tail, .tail_bytes = spec->tail_bytes, .reads = held, .read_count = testfit_u16(spec->reads)};
+    static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = run};
     ev_head head = {.len = MONEY_ANSWERED_WRITE_BYTES + spec->tail_bytes, .kind = MONEY_ANSWERED_CASH_WRITE, .seq = 1,
                     .time_us = now_us};
     memset(run, 0, sizeof *run);

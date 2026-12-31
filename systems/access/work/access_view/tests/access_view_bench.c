@@ -233,12 +233,17 @@ static void access_view_bench_run_handler(const ev_view *view, const ev_head *he
     }
 }
 
+static const ev_out_ops access_view_bench_out_ops = {
+    .reserve = access_view_bench_reserve,
+    .commit = access_view_bench_commit,
+    .scratch = access_view_bench_scratch,
+};
+
 void access_view_bench_feed_item_run(const access_view_bench_feed_item *item) {
     ev_head head = {.len = item->bytes + item->tail_bytes, .kind = item->kind, .seq = item->seq,
                     .cause = item->cause, .time_us = g_world.now_us};
     ev_view view = {.reads = g_reads, .read_count = 10, .tail = item->tail, .tail_bytes = item->tail_bytes};
-    ev_out out = {.reserve = access_view_bench_reserve, .commit = access_view_bench_commit,
-                  .scratch = access_view_bench_scratch, .host = &g_book};
+    ev_out out = {.ops = &access_view_bench_out_ops, .host = &g_book};
     memset(&g_book, 0, sizeof g_book);
     if (item->bytes > 0u) memcpy(g_payload, item->payload, item->bytes);
     if (item->tail_bytes > 0u) memcpy(g_payload + item->bytes, item->tail, item->tail_bytes);

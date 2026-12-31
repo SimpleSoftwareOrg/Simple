@@ -40,12 +40,14 @@ static void *desk_cap_scratch(ev_out *evout, uint32_t *bytes) {
     return &outcome;
 }
 
+static const ev_out_ops desk_cap_out_ops = {.reserve = desk_cap_reserve, .commit = desk_cap_commit, .scratch = desk_cap_scratch};
+
 static void desk_cap_tick(void) {
     clock_tick tick = {.at_s = 10u};
     ev_head head = {.kind = ASSIST_CLOCK_TICK, .len = sizeof tick, .seq = 1u};
     ev_view_read reads[2] = {{&desk_pc_state, sizeof desk_pc_state, 0}, {&state, sizeof state, 0}};
     ev_view view = {.reads = reads, .read_count = 2};
-    ev_out evout = {desk_cap_reserve, desk_cap_commit, desk_cap_scratch, NULL};
+    ev_out evout = {.ops = &desk_cap_out_ops, .host = NULL};
     desk_jobs_module.handlers[1].handle(&view, &head, (const unsigned char *)&tick, &evout);
 }
 

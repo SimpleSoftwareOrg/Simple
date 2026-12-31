@@ -447,15 +447,15 @@ void status_direct_run(const books_answered *answered, const status_direct *give
         {.state = &matches_live.matches, .bytes = sizeof matches_live.matches},
         {.state = given->without_fiscal ? NULL : &fiscal_live.book, .bytes = sizeof fiscal_live.book},
         {.state = &ledger_live.ledger, .bytes = sizeof ledger_live.ledger},
-        {.state = &invoices_live.invoices, .bytes = sizeof invoices_live.invoices},
-        {.state = &sales_live.sales, .bytes = sizeof sales_live.sales},
+        {.state = &invoices_live.invoices, .bytes = sizeof invoices_live.invoices}, {.state = &sales_live.sales, .bytes = sizeof sales_live.sales},
         {.state = given->without_venue ? NULL : &venue_live.venue, .bytes = sizeof venue_live.venue}};
     ev_view view = {.tail = given->tail, .tail_bytes = given->tail_bytes, .reads = reads, .read_count = 8};
     ev_head head = {.len = testfit_u32(sizeof *answered + given->tail_bytes), .kind = BOOKS_ANSWERED_STATUS, .seq = 1,
                     .time_us = given->time_us != 0 ? given->time_us : clock_us};
+    static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
     memset(capture, 0, sizeof *capture);
     direct_without_scratch = given->without_scratch;
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = capture, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = capture};
     view_status_on_answered(&view, &head, answered, &out);
 }
 

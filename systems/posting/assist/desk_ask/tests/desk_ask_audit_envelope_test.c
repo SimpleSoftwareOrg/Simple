@@ -78,10 +78,14 @@ static void *desk_ask_audit_envelope_scratch(ev_out *out, uint32_t *bytes) {
     return &desk_ask_audit_envelope_scratch_area;
 }
 
+static const ev_out_ops desk_ask_audit_envelope_out_ops = {
+    .reserve = desk_ask_audit_envelope_reserve,
+    .commit = desk_ask_audit_envelope_commit,
+    .scratch = desk_ask_audit_envelope_scratch,
+};
+
 static ev_out desk_ask_audit_envelope_make_out(void) {
-    return (ev_out){.reserve = desk_ask_audit_envelope_reserve,
-                    .commit = desk_ask_audit_envelope_commit,
-                    .scratch = desk_ask_audit_envelope_scratch, .host = NULL};
+    return (ev_out){.ops = &desk_ask_audit_envelope_out_ops, .host = NULL};
 }
 
 static ev_head desk_ask_audit_envelope_head(int64_t time_us) {

@@ -66,12 +66,14 @@ static void t_a_call_with_a_reserved_byte_is_dropped(ctest_t *test) {
     CHECK_EQ_U64(test, sink.reserves, 0);
 }
 
+static const ev_out_ops no_out_ops = {.reserve = NULL, .commit = NULL};
+
 static void t_a_view_of_the_wrong_size_decides_nothing(ctest_t *test) {
     money_forecast_put put = good_put();
     ev_view_read reads[1] = {{.state = &nights, .bytes = sizeof(forecast_nights) - 8u}};
     ev_view view = {.reads = reads, .read_count = 1};
     ev_head head = {.len = sizeof put, .kind = MONEY_FORECAST_PUT, .seq = 1, .time_us = (int64_t)MADE * MICROS};
-    ev_out out = {.reserve = NULL, .commit = NULL, .host = &sink};
+    ev_out out = {.ops = &no_out_ops, .host = &sink};
     memset(&sink, 0, sizeof sink);
     forecast_module.handlers[0].handle(&view, &head, (const unsigned char *)&put, &out);
     CHECK_EQ_U64(test, sink.reserves, 0);

@@ -169,13 +169,15 @@ static void render(void) {
     answer.replied = true;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 const report_bench_answer *report_bench_ask_as(uint8_t caller, uint16_t tool, const char *arguments) {
     uint32_t length = testfit_u32(strlen(arguments));
     ev_view_read reads[3] = {{.state = &staged_supply, .bytes = sizeof staged_supply},
                              {.state = &staged_staff, .bytes = sizeof staged_staff},
                              {.state = &staged_nights, .bytes = sizeof staged_nights}};
     ev_view view = {.tail = (const unsigned char *)arguments, .tail_bytes = length, .reads = reads, .read_count = read_count};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = &run, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = &run};
     call_request call = {.ticket = {.conn = REPORT_BENCH_CONN, .person = REPORT_BENCH_PERSON, .tool = tool, .caller = caller},
                          .address = {.system = 5, .slot = 3}, .args_bytes = length};
     ev_head head = {.len = testfit_u32(sizeof call + length), .kind = SUPPLY_CALL_ASKED, .seq = 1};

@@ -113,10 +113,12 @@ static const ev_handler *direct_row(uint16_t kind) {
     return NULL;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 bool direct_handle(uint16_t kind, const void *payload, uint32_t bytes) {
     const ev_handler *row = direct_row(kind);
     const evplan_instance *instance = direct_instance();
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch, .host = NULL};
+    ev_out out = {.ops = &direct_out_ops, .host = NULL};
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = step_time_us};
     ev_view view;
     direct_sink_reset(row);

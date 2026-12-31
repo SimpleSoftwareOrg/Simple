@@ -214,6 +214,12 @@ static void *submit_ask_refusal_scratch_missing(ev_out *out, uint32_t *bytes) {
     return NULL;
 }
 
+static const ev_out_ops submit_ask_refusal_out_ops = {
+    .reserve = submit_ask_refusal_reserve,
+    .commit = submit_ask_refusal_commit,
+    .scratch = submit_ask_refusal_scratch_missing,
+};
+
 static void submit_ask_refusal_t_scratch_missing_unavailable_broken(ctest_t *test) {
     static const char sentence[] = "refused: inbox submit is not available.";
     const ev_handler *handler = &submit_ask_module.handlers[0];
@@ -225,8 +231,7 @@ static void submit_ask_refusal_t_scratch_missing_unavailable_broken(ctest_t *tes
     ev_head head = {.len = sizeof request, .kind = SOURCES_CALL_ASKED,
                     .time_us = (int64_t)SUBMIT_ASK_BENCH_BASE_TIME_S * 1000000};
     ev_view view = {.system = SOURCES_SYSTEM_NUMBER, .base = SOURCES_SCOPE * EV_SCOPE_KINDS};
-    ev_out out = {.reserve = submit_ask_refusal_reserve, .commit = submit_ask_refusal_commit,
-                  .scratch = submit_ask_refusal_scratch_missing};
+    ev_out out = {.ops = &submit_ask_refusal_out_ops};
     memset(&submit_ask_refusal_output, 0, sizeof submit_ask_refusal_output);
     memcpy(payload, &request, sizeof request);
     handler->handle(&view, &head, payload, &out);

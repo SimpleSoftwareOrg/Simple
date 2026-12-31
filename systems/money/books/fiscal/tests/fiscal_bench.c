@@ -149,11 +149,13 @@ static bool direct_fold(uint16_t kind, const void *payload, uint32_t bytes) {
     return true;
 }
 
+static const ev_out_ops sink_out_ops = {.reserve = sink_reserve, .commit = sink_commit};
+
 static evtest_rc direct_send(uint16_t kind, const void *payload, uint32_t bytes) {
     static _Alignas(8) unsigned char copy[BENCH_RECORD_BYTES];
     ev_view_read reads[1] = {{.state = &direct_state.book, .bytes = sizeof(fiscal_book)}};
     ev_view view = {.reads = reads, .read_count = bookless ? 0u : 1u, .system = BENCH_SYSTEM};
-    ev_out out = {.reserve = sink_reserve, .commit = sink_commit};
+    ev_out out = {.ops = &sink_out_ops};
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = step_time_us};
     const ev_handler *handler = handler_of(kind);
     sink_reserves = 0;

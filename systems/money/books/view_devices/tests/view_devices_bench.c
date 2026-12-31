@@ -295,13 +295,15 @@ static void direct_commit(ev_out *out) {
     capture->commits++;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit};
+
 void devices_direct_run(const books_answered *answered, const devices_direct *given, devices_capture *capture) {
     const ev_view_read reads[3] = {
         {.state = given->without_fiscal ? NULL : &fiscal_live.book, .bytes = sizeof fiscal_live.book},
         {.state = given->without_months ? NULL : &months_live.months, .bytes = sizeof months_live.months},
         {.state = given->without_sales ? NULL : &sales_live.sales, .bytes = sizeof sales_live.sales}};
     ev_view view = {.tail = given->tail, .tail_bytes = given->tail_bytes, .reads = reads, .read_count = 3};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = capture};
+    ev_out out = {.ops = &direct_out_ops, .host = capture};
     ev_head head = {.len = testfit_u32(sizeof *answered + given->tail_bytes), .kind = BOOKS_ANSWERED_DEVICES, .seq = 1};
     memset(capture, 0, sizeof *capture);
     view_devices_on_answered(&view, &head, answered, &out);

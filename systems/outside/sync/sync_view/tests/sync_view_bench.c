@@ -238,8 +238,10 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return NULL;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 static void run_direct(const sync_answered *answered, const ev_view *view, view_bench_book *book) {
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = book};
     ev_head head = {.len = SYNC_ANSWERED_BYTES + view->tail_bytes, .kind = SYNC_ANSWERED, .seq = 1, .time_us = 1};
     memset(book, 0, sizeof *book);
     sync_view_on_sync_answered(view, &head, answered, &out);

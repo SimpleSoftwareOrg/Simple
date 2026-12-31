@@ -79,6 +79,12 @@ static void posting_watch_disp_reset(void) {
     view_disp_sink.scratch_bytes = sizeof(posting_view_scratch);
 }
 
+static const ev_out_ops posting_watch_disp_out_ops = {
+    .reserve = posting_watch_disp_reserve,
+    .commit = posting_watch_disp_commit,
+    .scratch = posting_watch_disp_scratch,
+};
+
 static void posting_watch_disp_run_pair(const ev_view_read reads[POSTING_WATCH_DISP_READS],
                                         uint8_t action, uint8_t outcome) {
     ev_view view = {.reads = reads, .read_count = POSTING_WATCH_DISP_READS};
@@ -86,10 +92,8 @@ static void posting_watch_disp_run_pair(const ev_view_read reads[POSTING_WATCH_D
                     .time_us = 1800000000000000};
     editorial_posting_answered event = {.action = action, .outcome = outcome};
     _Alignas(8) unsigned char payload[sizeof event];
-    ev_out watch_out = {.reserve = posting_watch_disp_reserve, .commit = posting_watch_disp_commit,
-                        .scratch = posting_watch_disp_scratch, .host = &watch_disp_sink};
-    ev_out view_out = {.reserve = posting_watch_disp_reserve, .commit = posting_watch_disp_commit,
-                       .scratch = posting_watch_disp_scratch, .host = &view_disp_sink};
+    ev_out watch_out = {.ops = &posting_watch_disp_out_ops, .host = &watch_disp_sink};
+    ev_out view_out = {.ops = &posting_watch_disp_out_ops, .host = &view_disp_sink};
     posting_watch_disp_reset();
     event.call.ticket = (call_ticket){.conn = 1u, .person = 1u, .caller = 1u};
     memcpy(payload, &event, sizeof payload);
