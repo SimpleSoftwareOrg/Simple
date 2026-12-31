@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# shellcheck source=tools/testtime/until.sh
+. "$here/../../../../tools/testtime/until.sh"
 work="$(mktemp -d "${TMPDIR:-/tmp}/keep-test.XXXXXX")"
 version="$work/version" dir="$work/dir" keeper=""
 
 cleanup() {
-  [ -z "$keeper" ] || kill -TERM "$keeper" 2> /dev/null || true
-  sleep 0.2
+  [ -z "$keeper" ] || { kill -TERM "$keeper" 2> /dev/null || true; wait "$keeper" 2> /dev/null || true; }
   rm -rf -- "$work"
 }
 trap cleanup EXIT
@@ -18,12 +19,7 @@ fail() {
 }
 
 await() {
-  local left=100
-  until "$@" > /dev/null 2>&1; do
-    left=$((left - 1))
-    [ "$left" -gt 0 ] || fail "waited too long for: $*"
-    sleep 0.1
-  done
+  TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.1 testtime_until "$@" || fail "waited too long for: $*"
 }
 
 stand_in() {
@@ -39,7 +35,7 @@ set_up() {
   printf 'FACTORY_ENGINE=agy\nFACTORY_AGY_OUT_DIR=%s\nFACTORY_RUNS_AT_ONCE=4\n' "$work/way" > "$work/settings"
   cp "$work/settings" "$work/settings.agy"
   printf 'FACTORY_OPENCODE_OUT_DIR=%s\nFACTORY_RUNS_AT_ONCE=2\nFACTORY_MODEL_KEY_FILE=%s\n' "$work/way" "$work/model-key" > "$work/settings.opencode"
-  stand_in "$work/bin/docker" <<< '[ ! -e "$WORK/docker-hangs" ] || exec sleep 9; [ ! -e "$WORK/no-docker" ]'
+  stand_in "$work/bin/docker" <<< 'if [ -e "$WORK/docker-hangs" ]; then mkfifo "$WORK/docker.fifo" 2> /dev/null || true; exec 8<> "$WORK/docker.fifo"; read -r _ <&8; fi; [ ! -e "$WORK/no-docker" ]'
   stand_in "$work/bin/curl" << 'SCRIPT'
 [[ "$*" =~ /way/([1-4])/box/out.sock ]] || exit 7
 [ -e "$WORK/out.${BASH_REMATCH[1]}" ] || exit 7
@@ -58,21 +54,25 @@ echo "$*" >> "$WORK/out.words"
 [ ! -e "$WORK/out-ends" ] || { sleep 0.3; exit 2; }
 mkdir -p "$2/private"
 echo "$$" > "$2/private/out.cfg"
-exec sleep 60
+mkfifo "$WORK/out-$place.fifo" 2> /dev/null || true
+exec 8<> "$WORK/out-$place.fifo"
+read -r _ <&8
 SCRIPT
   stand_in "$version/launch" << 'SCRIPT'
 [ ! -e /proc/self/fd/3 ] || touch "$WORK/pipe-leaks"
+mkfifo "$WORK/launch.fifo" 2> /dev/null || true
 echo "$$" > "$WORK/launch.pid"
 echo launch >> "$WORK/order"
 printf '%s\n' "$@" > "$WORK/launch.words"
 trap 'exit 0' TERM
-while [ ! -e "$WORK/launch-ends" ]; do sleep 0.05; done
+exec 8<> "$WORK/launch.fifo"
+read -r _ <&8
 exit "$(cat "$WORK/launch-ends")"
 SCRIPT
 }
 
 begin() {
-  rm -f "$work/order" "$work/pipe" "$work/said" "$work/answers" "$work/launch-ends" "$work"/out.[1-4] "$work/out.words" "$work/launch.pid" "$dir/port"
+  rm -f "$work/order" "$work/pipe" "$work/said" "$work/answers" "$work/launch-ends" "$work/launch.fifo" "$work"/out.[1-4] "$work/out.words" "$work/launch.pid" "$dir/port"
   : > "$work/pipe"
   "$version/keep" --haproxy "$work/tree" --dir "$dir" --settings "$work/settings" --no-window 3>> "$work/pipe" 2> "${1:-$work/said}" &
   keeper=$!
@@ -126,6 +126,7 @@ test_crash() {
     begin
     await test -e "$work/launch.pid"
     echo "$code" > "$work/launch-ends"
+    printf 'go\n' > "$work/launch.fifo"
     ended
     [ "$(cat "$work/code")" = "$((code == 0 ? 1 : code))" ] || fail "launch ended with $code by itself, keep with $(cat "$work/code")"
     [ ! -s "$work/pipe" ] || fail "a factory that never answered was called ready"
