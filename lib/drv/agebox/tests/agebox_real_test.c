@@ -75,6 +75,12 @@ static bool load_pub(char out[AGEBOX_OPENER_BYTES + 1], const char *folder, cons
     return true;
 }
 
+static void real_pause(void *context, uint64_t milliseconds) {
+    pflock_sys_libc.pause(context, milliseconds);
+}
+
+static const agebox_pause_ops real_pause_ops = {real_pause};
+
 static bool setup_real_box(const char *folder, const char *key_name) {
     agebox_config config;
     size_t program_len;
@@ -95,7 +101,7 @@ static bool setup_real_box(const char *folder, const char *key_name) {
         .sys = &agebox_real_sys,
         .sys_context = NULL,
         .clock = posix_clock_port(&agebox_real_clock),
-        .pause = pflock_sys_libc.pause,
+        .pause = &real_pause_ops,
         .pause_context = NULL,
         .program = agebox_real_paths[0],
         .own_opener = agebox_real_paths[1],

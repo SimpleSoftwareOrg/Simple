@@ -74,7 +74,7 @@ static outstore_rc try_open_place(outstore *store, outbook_place place, const ou
     const core_str_t name = outstore_hex(text, digest);
     const outstore_rc checked = open_place(store, place, name, digest);
     if (checked != OUTSTORE_OK) return checked;
-    const int64_t opened = store->config.opener.open_file(store->config.opener.context, place, name.ptr);
+    const int64_t opened = store->config.opener.ops->open_file(store->config.opener.context, place, name.ptr);
     if (opened == -(int64_t)ENOENT) return OUTSTORE_MISSING;
     if (opened < 0 || opened > INT32_MAX) return OUTSTORE_FAILED;
     *descriptor = opened & INT32_MAX;

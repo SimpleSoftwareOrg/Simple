@@ -210,17 +210,20 @@ static void remove_a_raw(void *context) {
     (void)outstore_kit_remove_raw(OUTBOOK_MEMORY, &a_digest);
 }
 
+static const outstore_kit_hook_ops put_d_and_note_ops = {put_d_and_note};
+static const outstore_kit_hook_ops remove_a_raw_ops = {remove_a_raw};
+
 static void t_what_came_after_the_list(ctest_t *test) {
     outstore_report report;
     outstore_kit_reset();
     CHECK(test, outstore_kit_seed_abc());
-    outstore_kit_hook_lock(0, 1u, put_d_and_note, NULL);
+    outstore_kit_hook_lock(0, 1u, &put_d_and_note_ops, NULL);
     CHECK_EQ_I64(test, run_settle(0, start_s, &report), OUTSTORE_OK);
     CHECK(test, outstore_kit_hooked());
     CHECK(test, outstore_kit_state_eq("abcd", "") && outstore_kit_rows_eq(1, "abcd"));
     outstore_kit_reset();
     CHECK(test, outstore_kit_seed_abc());
-    outstore_kit_hook_lock(0, 1u, remove_a_raw, NULL);
+    outstore_kit_hook_lock(0, 1u, &remove_a_raw_ops, NULL);
     CHECK_EQ_I64(test, run_settle(0, start_s, &report), OUTSTORE_OK);
     CHECK(test, outstore_kit_hooked());
     CHECK_EQ_I64(test, run_settle(0, start_s, &report), OUTSTORE_OK);
@@ -286,6 +289,8 @@ static void check_hold(void *context) {
     hold_check_ok = outstore_kit_lock_free(0);
 }
 
+static const outstore_kit_hook_ops check_hold_ops = {check_hold};
+
 static bool put_many(size_t program) {
     char word[16];
     outindex_digest digest;
@@ -303,7 +308,7 @@ static void t_a_turn_gives_the_lock_back(ctest_t *test) {
     CHECK(test, outstore_kit_init_store(0, 100000u, 100000u) && put_many(0));
     CHECK(test, outstore_kit_init_store(1, 0u, 100000u));
     hold_check_ok = false;
-    outstore_kit_hook_lock(1, 2u, check_hold, NULL);
+    outstore_kit_hook_lock(1, 2u, &check_hold_ops, NULL);
     CHECK_EQ_I64(test, run_settle(1, start_s, &report), OUTSTORE_OK);
     CHECK(test, outstore_kit_hooked() && hold_check_ok);
     CHECK(test, report.turns == 2u && report.moved == MANY_FILES);

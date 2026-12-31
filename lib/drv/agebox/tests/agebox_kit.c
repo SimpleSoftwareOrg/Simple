@@ -181,12 +181,14 @@ void agebox_kit_add_defaults(void) {
     add_unless_given(&open_prog);
 }
 
+static const agebox_pause_ops agebox_kit_pause_table = {agebox_kit_pause};
+
 agebox_config agebox_kit_config(void) {
     agebox_config config = {
         .sys = &agebox_kit.sys,
         .sys_context = &agebox_kit.world,
         .clock = simclock_port(&agebox_kit.clock),
-        .pause = agebox_kit_pause,
+        .pause = &agebox_kit_pause_table,
         .pause_context = NULL,
         .program = "/sim/age",
         .own_opener = "/keys/own",
@@ -204,8 +206,8 @@ agebox_rc agebox_kit_init(void) {
 void agebox_kit_pause(void *context, uint64_t milliseconds) {
     (void)context;
     simclock_advance(&agebox_kit.clock, milliseconds);
-    if (agebox_kit.on_pause != NULL) {
-        agebox_kit.on_pause();
+    if (agebox_kit.on_pause != NULL && agebox_kit.on_pause->on_pause != NULL) {
+        agebox_kit.on_pause->on_pause();
     }
 }
 

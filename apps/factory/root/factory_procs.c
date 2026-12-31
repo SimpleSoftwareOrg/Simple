@@ -103,10 +103,12 @@ void factory_procs_use(const factory_procs_ports *ports) {
     if (ports != NULL) factory_procs.ports = *ports;
 }
 
-static const factory_procs_dirs_ops factory_procs_dirs_table = {
+static const procd_dirs_ops factory_procs_dirs_table = {
     .open_dir = factory_dirs_open,
     .close_dir = factory_dirs_close,
 };
+
+static const procd_scan_ops factory_procs_scan_table = {pproc_scan_libc};
 
 static void factory_procs_ports_of(void) {
     factory_procs.dirs = (factory_dirs){.sys = &posix_fs_sys_libc, .root = factory_procs.work_root,
@@ -116,7 +118,7 @@ static void factory_procs_ports_of(void) {
                                         .model = {.sys = &factory_model_sys_libc}};
     if (factory_procs.ported) return;
     factory_procs.ports = (factory_procs_ports){
-        .sys = &pproc_sys_libc, .sys_ctx = NULL, .scan = pproc_scan_libc,
+        .sys = &pproc_sys_libc, .sys_ctx = NULL, .scan = &factory_procs_scan_table,
         .dirs_ops = &factory_procs_dirs_table, .dirs_ctx = &factory_procs.dirs,
         .program_sys = &factory_program_sys_libc, .program_ctx = NULL};
 }
@@ -134,9 +136,7 @@ static procd_config factory_procs_config(const root_crew *crew) {
     procd_config config = {
         .host = &crew->memory->host, .mono = crew->world->mono, .sys = factory_procs.ports.sys,
         .sys_ctx = factory_procs.ports.sys_ctx,
-        .dirs = {.open_dir = factory_procs.ports.dirs_ops->open_dir,
-                 .close_dir = factory_procs.ports.dirs_ops->close_dir,
-                 .ctx = factory_procs.ports.dirs_ctx},
+        .dirs = {.ops = factory_procs.ports.dirs_ops, .ctx = factory_procs.ports.dirs_ctx},
         .programs = factory_procs.programs.rows,
         .work_root = factory_procs.work_root, .kinds = factory_procs_kinds(), .program_count = factory_procs.programs.row_count,
         .kill_grace_ms = PROCD_KILL_GRACE_MS, .drain_grace_ms = PROCD_DRAIN_GRACE_MS, .poll_ms = PROCD_POLL_MS,

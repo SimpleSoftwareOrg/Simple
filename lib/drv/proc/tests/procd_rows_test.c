@@ -37,6 +37,9 @@ static void close_none(void *ctx, int64_t descriptor) {
     (void)descriptor;
 }
 
+static const procd_dirs_ops none_dirs_ops = {open_none, close_none};
+static const procd_scan_ops real_scan_ops = {pproc_scan_libc};
+
 static procd_config base_config(void) {
     rows[0] = (procd_program){.name = "echo", .path = "/sim/bin/echo", .templates = run_args,
                               .environment = lang_env, .template_count = 1u, .env_count = 1u};
@@ -46,7 +49,7 @@ static procd_config base_config(void) {
                          EV_SCOPE_KINDS + 6u, EV_SCOPE_KINDS + 7u, EV_SCOPE_KINDS + 8u, EV_SCOPE_KINDS + 9u,
                          EV_SCOPE_KINDS + 10u, EV_SCOPE_KINDS + 11u};
     return (procd_config){.host = &host, .mono = {&clock_ops, NULL}, .sys = &pproc_sys_libc,
-                          .dirs = {open_none, close_none, NULL}, .store = &store, .programs = rows,
+                          .dirs = {&none_dirs_ops, NULL}, .store = &store, .programs = rows,
                           .work_root = "/work", .kinds = kinds, .program_count = 2u};
 }
 
@@ -137,7 +140,7 @@ static void t_kinds_and_ports_are_checked_at_init(ctest_t *test) {
     config.sys = NULL;
     CHECK(test, refuses(&config));
     config = base_config();
-    config.dirs.open_dir = NULL;
+    config.dirs.ops = NULL;
     CHECK(test, refuses(&config));
     config = base_config();
     config.kinds.system = 16u;
@@ -206,7 +209,7 @@ static void t_an_instance_key_is_checked_at_init(ctest_t *test) {
     procd_config config = base_config();
     config.instance = "kitkey01";
     CHECK(test, refuses(&config));
-    config.scan = pproc_scan_libc;
+    config.scan = &real_scan_ops;
     CHECK(test, procd_init(&driver, &config));
     config.instance = "";
     CHECK(test, refuses(&config));

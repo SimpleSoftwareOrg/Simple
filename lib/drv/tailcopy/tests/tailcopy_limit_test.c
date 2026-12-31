@@ -78,6 +78,8 @@ static void limit_on_send(uint32_t from, uint32_t into, const listframe *frame) 
     }
 }
 
+static const tailcopy_kit_send_ops limit_on_send_ops = {limit_on_send};
+
 static void step_limit_turn(void) {
     (void)tailcopy_turn(&world.copies[0], world.now_ms, 1000u);
     flush_replies();
@@ -92,7 +94,7 @@ __attribute__((noinline)) static void setup_128(uint64_t size) {
     order_bad = false;
     answer_fits = true;
     world.custom_send[1] = true;
-    world.on_send = limit_on_send;
+    world.on_send = &limit_on_send_ops;
     tailcopy_connected(&world.copies[0], 2u);
     (void)tailcopy_into(&world.copies[0], 2u);
     for (uint32_t idx = 0; idx < TAILCOPY_FILES; idx++) {
@@ -141,7 +143,7 @@ static void t_late_is_said_once(ctest_t *test) {
     memset(got_pieces, 0, sizeof got_pieces);
     reply_count = 0;
     world.custom_send[1] = true;
-    world.on_send = limit_on_send;
+    world.on_send = &limit_on_send_ops;
     answer_fits = false;
     tailcopy_connected(&world.copies[0], 2u);
     (void)tailcopy_into(&world.copies[0], 2u);

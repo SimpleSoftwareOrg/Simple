@@ -152,12 +152,16 @@ static bool kit_send(void *context, uint32_t machine, const unsigned char *frame
     return true;
 }
 
+static const blobcopy_ops kit_ops = {
+    .send = kit_send,
+    .tell = kit_tell,
+    .made_again = kit_made_again,
+};
+
 static blobcopy_config make_kit_config(blobcopy_kit_side *side, blobcopy_row rows[3], ports_kfs_t folders[2], uint32_t lists[2]) {
     blobcopy_config config = {
         .context = side,
-        .send = kit_send,
-        .tell = kit_tell,
-        .made_again = kit_made_again,
+        .ops = &kit_ops,
         .rows = rows,
         .folders = folders,
         .lists = lists,

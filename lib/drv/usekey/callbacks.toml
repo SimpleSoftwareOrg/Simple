@@ -3,4 +3,5 @@ callbacks = [
     "ports_random_ops_t.fill",
     "usekey_guard.is_ours",
     "usekey_guard.look",
+    "usekey_say_ops.say",
 ]

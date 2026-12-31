@@ -13,7 +13,7 @@ static bool framecheck_kinds_valid(const framecheck_kinds *kinds) {
 }
 
 static bool framecheck_config_valid(const framecheck_config *config) {
-    if (config == NULL || config->host == NULL || config->blob == NULL) {
+    if (config == NULL || config->host == NULL || config->blob == NULL || config->blob->blob == NULL) {
         return false;
     }
     return framecheck_kinds_valid(&config->kinds);

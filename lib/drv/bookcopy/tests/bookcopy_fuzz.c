@@ -64,11 +64,13 @@ static uint32_t fuzz_take(void *context, uint16_t *machine, unsigned char frame[
     return length;
 }
 
+static const bookcopy_line_ops fuzz_line_ops = {.send = fuzz_send, .take = fuzz_take};
+
 static bool open_receiver(void) {
     bookcopy_config config = {
         .files = simfs_port(&disk),
         .name = core_str_from_cstr("keybook"),
-        .line = {NULL, fuzz_send, fuzz_take},
+        .line = {NULL, &fuzz_line_ops},
         .machines = {2},
         .machine_count = 1u,
     };

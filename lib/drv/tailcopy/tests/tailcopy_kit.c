@@ -274,7 +274,7 @@ static bool kit_send_from(uint32_t from, uint32_t into, const unsigned char *fra
     }
     if (kit_refuse_drop(world)) return false;
     kit_judge(world, from, &kit_frame);
-    if (world->on_send != NULL) world->on_send(from, into, &kit_frame);
+    if (world->on_send != NULL && world->on_send->on_send != NULL) world->on_send->on_send(from, into, &kit_frame);
     if (world->custom_send[into - 1u] || world->cut[from][into]) return true;
     kit_maybe_keep(world, from, into, data);
     kit_push(world, from, into, data);
@@ -311,11 +311,15 @@ static void kit_tell(void *ctx, tailcopy_says what, core_str_t name, uint32_t ma
 }
 
 tailcopy_rc tailcopy_kit_start(tailcopy_kit_world *world, uint32_t machine) {
-    static bool (*const senders[TAILCOPY_KIT_MACHINES])(void *, uint32_t, const unsigned char *, uint32_t) = {kit_send_1, kit_send_2, kit_send_3};
+    static const tailcopy_ops sender_ops[TAILCOPY_KIT_MACHINES] = {
+        {kit_send_1, kit_tell},
+        {kit_send_2, kit_tell},
+        {kit_send_3, kit_tell},
+    };
     tailcopy_set set = {.name = core_str_from_cstr("sessions"), .folder = TAILCOPY_KIT_SET_BASE};
     uint32_t idx = machine - 1u;
     tailcopy_config cfg = {
-        .context = world, .send = senders[idx], .tell = kit_tell, .sys = &tailcopy_kit_sys,
+        .context = world, .ops = &sender_ops[idx], .sys = &tailcopy_kit_sys,
         .sys_context = &world->disks[idx], .sets = &set, .book = simfs_port(&world->books[idx]),
         .set_count = 1u, .machine = machine, .machines = world->peers[idx], .copies = TAILCOPY_KIT_COPIES,
         .one_disk = world->one_disk[idx],

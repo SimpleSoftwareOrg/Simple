@@ -135,7 +135,7 @@ static bool send_ask(blobcopy *copy, const blobcopy_transfer *transfer) {
     memcpy(copy->work.body.ask.digest, transfer->digest, LISTFRAME_DIGEST_BYTES);
     copy->work.body.ask.begin = transfer->have + transfer->held;
     if (listframe_write(copy->frame, &length, &copy->work) != LISTFRAME_OK) return false;
-    return copy->config.send(copy->config.context, transfer->machine, copy->frame, length);
+    return copy->config.ops->send(copy->config.context, transfer->machine, copy->frame, length);
 }
 
 void blobcopy_send_asks(blobcopy *copy, uint64_t now_ms, uint32_t *left) {

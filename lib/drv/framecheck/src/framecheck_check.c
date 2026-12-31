@@ -43,7 +43,7 @@ static bool framecheck_reference_valid(const framecheck_wanted *wanted, uint32_t
 
 static uint8_t framecheck_load_reference(framecheck *driver, framecheck_work *work) {
     uint32_t reference_len = 0u;
-    work->reference = driver->config.blob(driver->config.blob_context, work->wanted->ref_hash,
+    work->reference = driver->config.blob->blob(driver->config.blob_context, work->wanted->ref_hash,
                                           &reference_len);
     if (work->reference == NULL) {
         return FRAMECHECK_REF_MISSING;
@@ -57,7 +57,7 @@ static uint8_t framecheck_load_reference(framecheck *driver, framecheck_work *wo
 
 static uint8_t framecheck_load_inputs(framecheck *driver, framecheck_work *work) {
     uint32_t frame_len = 0u;
-    work->frame = driver->config.blob(driver->config.blob_context, work->wanted->frame_hash,
+    work->frame = driver->config.blob->blob(driver->config.blob_context, work->wanted->frame_hash,
                                       &frame_len);
     if (work->frame == NULL) {
         return FRAMECHECK_FRAME_MISSING;

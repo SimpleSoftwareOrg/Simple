@@ -49,7 +49,7 @@ static bool probe_any(const blobcopy *copy, const unsigned char digest[LISTFRAME
 static bool send_part_frame(blobcopy *copy, uint32_t machine, const listframe *answer) {
     uint32_t length = 0;
     if (listframe_write(copy->frame, &length, answer) != LISTFRAME_OK) return false;
-    return copy->config.send(copy->config.context, machine, copy->frame, length);
+    return copy->config.ops->send(copy->config.context, machine, copy->frame, length);
 }
 
 static bool build_found(blobcopy *copy, const blobcopy_asked *entry, size_t size, listframe *answer) {

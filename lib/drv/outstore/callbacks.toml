@@ -1,5 +1,6 @@
 [module."//lib/drv/outstore:outstore"]
 callbacks = [
+    "outstore_opener_ops.open_file",
     "ports_foreign_ops.read_once",
     "ports_kfs_ops_t.list",
     "ports_kfs_ops_t.read_all",
@@ -10,6 +11,7 @@ callbacks = [
 
 [module."//lib/drv/outstore:outstore_kit"]
 callbacks = [
+    "outstore_kit_hook_ops.run",
     "ports_kfs_ops_t.read_all",
     "ports_kfs_ops_t.read_at",
     "ports_kfs_ops_t.remove",
