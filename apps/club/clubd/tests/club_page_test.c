@@ -96,8 +96,9 @@ static void t_the_club_page_loads_only_its_own_script_and_style(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(club_html(), "<script type=\"module\" src=\"/app/000000000000/club.js\"></script>"), 1);
     CHECK_EQ_U64(test, club_count(club_html(), "<link rel=\"stylesheet\" href=\"/app/000000000000/club.css\">"), 1);
     CHECK_EQ_U64(test, club_count(club_html(), "src=\""), 1);
-    CHECK_EQ_U64(test, club_count(club_html(), "href=\""), 1 + CLUB_PRELOADS);
-    CHECK_EQ_U64(test, club_count(club_html(), "000000000000"), 2);
+    CHECK_EQ_U64(test, club_count(club_html(), "<link rel=\"modulepreload\" href=\"/app/000000000000/press.js\">"), 1);
+    CHECK_EQ_U64(test, club_count(club_html(), "href=\""), 2 + CLUB_PRELOADS);
+    CHECK_EQ_U64(test, club_count(club_html(), "000000000000"), 3);
 }
 
 static bool club_version_same(core_str_t first, core_str_t text, size_t place) {

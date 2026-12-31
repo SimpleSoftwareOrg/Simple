@@ -690,6 +690,32 @@ async function testAuth401KeepsQueueAndStops(source) {
   assert.equal(harness.presses.length, 1);
 }
 
+async function testWhatA401DidNotTakeIsSentAfterSigningIn(source) {
+  for (const lost of [false, true]) {
+    const storage = makeFakeStorage();
+    const first = makeHarness(source, { localStorage: storage });
+    await first.flush();
+    const answers = lost ? [0, 401] : [401];
+    first.setFetch(async (target) => (target === "/press" ? okResponse(answers.shift(), "") : lookResponse("/posts", "p1", "1111111111111111", "12:00")));
+    first.sendAction(makeQuickAction(1));
+    first.sendAction(makeQuickAction(2));
+    await first.flush();
+    if (lost) first.timers.find((timer) => !timer.cleared && timer.delay === 2000).callback();
+    await first.flush();
+    assert.equal(first.elements.get("notice-text").textContent, "Your sign-in is over.");
+    const second = makeHarness(source, {
+      localStorage: storage,
+      fetch: async (target, init) => {
+        if (target !== "/press") return lookResponse("/posts", "p1", "1111111111111111", "12:00");
+        second.presses.push(JSON.parse(init.body));
+        return okResponse(200, '{"outcome":"done"}');
+      },
+    });
+    await second.flush();
+    assert.deepEqual(second.presses.map((sent) => sent.number), first.presses.slice(0, lost ? 0 : 1).map((sent) => sent.number).concat("0123456789abcdef0000000000000002"));
+  }
+}
+
 async function testRateLimit429WaitsSilentlyUnder3sAndShowsOver3s(source) {
   for (const [after, expectedWords] of [[1, ""], [10, "One moment. Too many at once."]]) {
     const harness = makeHarness(source, { localStorage: makeFakeStorage() });
@@ -849,6 +875,7 @@ export async function runAll(source = scriptSource) {
   await testReloadResumesFreshAndReportsOldAndUsesKnownAnswer(source);
   await testOfflinePausesAndResumesOnOnlineAndVisibilityAndTimer(source);
   await testAuth401KeepsQueueAndStops(source);
+  await testWhatA401DidNotTakeIsSentAfterSigningIn(source);
   await testRateLimit429WaitsSilentlyUnder3sAndShowsOver3s(source);
   await testLineCapAndControlIsolation(source);
   await testLinksGoToEveryAddressOfOurs(source);
@@ -860,5 +887,5 @@ export async function runAll(source = scriptSource) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await runAll();
-  console.log("club_js_press_test: all 21 checks passed");
+  console.log("club_js_press_test: all 22 checks passed");
 }

@@ -252,7 +252,7 @@ function forget(number) {
   }
 }
 
-const oldest = () => [...stored()].sort((one, other) => one[1].t - other[1].t);
+const oldest = () => [...stored()].sort((one, other) => one[1].t - other[1].t || (one[0] > other[0] ? 1 : -1));
 const mine = () => oldest().filter(([, note]) => me !== "" && note.m === (me ?? ""));
 const pending = (note) => !note.q && (!note.o || note.o === "waits");
 

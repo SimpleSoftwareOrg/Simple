@@ -35,6 +35,12 @@ export function makePressLine(tools) {
     tools.setBusy(0);
     if (!tools.asking()) tools.bar(false);
   };
+  const unsent = ({ tap, thing, seen }) => ({ tap, thing, seen });
+  const notTaken = (item) => {
+    if (item.unsure) return;
+    item.note.q = unsent(item.sent);
+    tools.keep(item.sent.number, item.note);
+  };
   const dropTag = (item) => {
     const tag = item.tag;
     item.tag = null;
@@ -42,12 +48,14 @@ export function makePressLine(tools) {
   };
   const backOff = (item, status, after) => {
     if (status === 401) {
+      notTaken(item);
       dropTag(item);
       hold(item);
       paused = true;
       return tools.refused(401);
     }
     if (status === 429) {
+      notTaken(item);
       const wait = after > 0 ? after * 1000 : MANY_MS;
       if (wait >= SILENT_429_MS) {
         tools.refused(429);
@@ -56,6 +64,7 @@ export function makePressLine(tools) {
       hold(item);
       return later(wait);
     }
+    item.unsure = true;
     dropTag(item);
     hold(item);
     tools.tell();
@@ -120,7 +129,7 @@ export function makePressLine(tools) {
       tools.noted("refused", tools.busyWords);
       return tools.release(here, tag, false, hasOn(here.surface));
     }
-    note.q = { tap: sent.tap, thing: sent.thing, seen: sent.seen };
+    note.q = unsent(sent);
     if (!tools.keep(sent.number, note) && !note.s) {
       tools.forget(sent.number);
       tools.fail("refused", tools.noNote);
