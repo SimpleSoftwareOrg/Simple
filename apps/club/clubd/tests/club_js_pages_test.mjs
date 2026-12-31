@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 
-import { deferred, loadLaterIn, lookResponse, makeHarness, makePressAction, okResponse, startPagesWorker } from "./club_js_press_test.mjs";
+import { deferred, loadLaterIn, lookResponse, makeHarness, makePressAction, okResponse, patchPagesSource, startPagesWorker } from "./club_js_press_test.mjs";
 
 const ME = "aaaaaaaaaaaaaaaa";
 const OTHER = "bbbbbbbbbbbbbbbb";
@@ -2898,7 +2898,7 @@ function openCalmPage(fetchFn, opts = {}) {
         WorkerGlobalScope, self: selfObj, Date: { now: clock.now },
         setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout, AbortController, URLSearchParams, TextEncoder, fetch: fetchFn,
       });
-      vm.runInContext(PAGES_SRC, wctx);
+      vm.runInContext(patchPagesSource(PAGES_SRC), wctx);
       this.self = selfObj;
     }
     postMessage(m) { if (!this.terminated) this.self.onmessage?.({ data: m }); }

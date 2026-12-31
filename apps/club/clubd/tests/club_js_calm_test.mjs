@@ -9,6 +9,8 @@ const pressSource = fs.readFileSync(path.join(pageDir, "press.js"), "utf8");
 const notesSource = fs.readFileSync(path.join(pageDir, "notes.js"), "utf8");
 const laterSource = fs.readFileSync(path.join(pageDir, "later.js"), "utf8");
 const pagesSource = fs.readFileSync(path.join(pageDir, "pages.js"), "utf8");
+const lineSource = fs.readFileSync(path.join(pageDir, "line.js"), "utf8");
+const patchedPagesSource = pagesSource.replace('import { makeLine } from "./line.js";', `const { makeLine } = (() => {\n${lineSource.replace("export function makeLine", "function makeLine")}\nreturn { makeLine };\n})();`);
 
 function makeRng(seed) {
   let state = (seed >>> 0) || 1;
@@ -258,7 +260,7 @@ function spawnTab(tabId, startAt, clock, rng, server, shared) {
         URL, URLSearchParams, TextEncoder, AbortController, Map, Set, Array, Object, Number, String, Boolean, JSON, Math: { ...Math, random: () => rng.unit() }, Promise, RegExp, Error,
         WorkerGlobalScope, self: workerSelf, fetch: (u, init) => server.handleFetch(tabId, u, init),
       });
-      vm.runInContext(pagesSource, wCtx, { filename: "pages.js" });
+      vm.runInContext(patchedPagesSource, wCtx, { filename: "pages.js" });
       workers.push(this);
     }
     postMessage(msg) {
