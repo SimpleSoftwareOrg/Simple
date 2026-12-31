@@ -84,8 +84,7 @@ static blockpage_kit *link_two_lists(const char *last_tone) {
                               "{'id':'^_a','component':'Text','juiVerbatim':true,'juiTone':'quiet','text':{'@path':'title'}},"
                               "{'id':'^_b','component':'Text','juiVerbatim':true,'juiTone':'quiet','text':{'@path':'title'}},"
                               "{'id':'^_c','component':'Text','juiVerbatim':true,'juiTone':'quiet','text':{'@path':'title'}},"
-                              "{'id':'^_e','component':'Text','juiVerbatim':true,'juiTone':'quiet','text':{'@path':'title'}},"
-                              "{'id':'^_f','component':'Text','juiVerbatim':true,'juiTone':'quiet','text':{'@path':'title'}},"
+                              "{'id':'^_e','component':'Divider'},{'id':'^_f','component':'Divider'},"
                               "{'id':'^_d','component':'Text','juiVerbatim':true,'juiTone':'<','text':{'@path':'title'}}";
     const screendoc_kit_shape parts[] = {
         {"{'id':'^','component':'Column','children':['list','again']}", "root", "", ""},
