@@ -52,6 +52,14 @@ rollback, follower fault, or running application exchange):
   program for as long as the log is; a log of 623 MB took 5,981,679,380 instructions,
   the beginning at its end 4,943 and 464 bytes. The tables cost about 20 million
   instructions, once in a start.
+- An exchange of the application (another `.so`, `lib/drv/rootswap`) is a new start: the
+  host is opened again, `evhost_starts` goes up by one, and so the epoch in the upper 32
+  bits of every mark rises. A mark from before the exchange is therefore never answered
+  with `SAME`, however far the new application has counted (`file_line_test`,
+  `rootswap_line_test`). After an exchange that goes back before it is settled, the old
+  application has a new epoch too, and nobody was given a mark of the other one.
+  `evhost_swap` is something else: it changes the application inside one start. Nothing
+  calls it yet; the watcher begins again with it all the same.
 - When K new events were committed, `clubd_pagewatch_sync` calls `evfollow_read`
   from `follow_place`, reading only the previous group check plus the new groups
   (O(K + last group), independent of log length N).

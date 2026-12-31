@@ -152,8 +152,10 @@ static void t_half_message_is_calm_and_carries_over(ctest_t *test) {
 
 static void t_exchange_back_keeps_all_twenty_open_lines(ctest_t *test) {
     uint32_t changed = 0;
+    uint64_t starts_before;
     CHECK(test, sw_line_start(true));
     CHECK(test, sw_line_open_all());
+    starts_before = sw_seen_a.log.starts;
     swap_kit.settles_that_fail = 1;
     sw_offer_cfg_b = true;
     CHECK(test, sw_line_turn_until(1));
@@ -169,6 +171,8 @@ static void t_exchange_back_keeps_all_twenty_open_lines(ctest_t *test) {
         if (sw_line_has_text(&sw_net_state.clients[index], "\"changed\":[\"/nights\"]")) changed++;
     }
     CHECK_EQ_U64(test, changed, SW_CLIENTS);
+    CHECK(test, starts_before > 0 && sw_seen_a.log.starts > starts_before);
+    CHECK_EQ_U64(test, sw_seen_b.mark_calls + sw_seen_b.state_calls, 0);
     CHECK_EQ_U64(test, sw_net_state.listens, 1);
     CHECK_EQ_U64(test, sw_net_state.closes, 0);
 }

@@ -93,12 +93,8 @@ bool evfollow_kit_same_lists(const evfollow_kit_list *first, const evfollow_kit_
 }
 
 bool evfollow_kit_open_reader(evfollow *reader, const evfollow_place *from) {
-    evfollow_args args;
-    args.files = evfollow_kit_port();
-    args.name = evfollow_kit_name();
-    args.buffer = g_buffer;
-    args.buffer_bytes = sizeof g_buffer;
-    args.from = from;
+    const evfollow_args args = {.files = evfollow_kit_port(), .name = evfollow_kit_name(), .buffer = g_buffer,
+                                .buffer_bytes = sizeof g_buffer, .from = from};
     return evfollow_open(reader, &args) == EVFOLLOW_OK;
 }
 

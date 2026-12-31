@@ -324,7 +324,7 @@ c_library(
     exported_deps = [":page_kit", "//apps/club/host:rooms", "//lib/drv/rootapp:rootapp"],
 )
 
-c_test(name = "file_line_test", srcs = ["tests/file_line_test.c"], deps = ["//apps/club/clubd/file:file", ":form_kit", ":line_kit", ":page", "//apps/club/host:rooms"])
+c_test(name = "file_line_test", srcs = ["tests/file_line_test.c"], deps = ["//apps/club/clubd/file:file", ":form_kit", ":line_kit", ":page", "//apps/club/host:rooms", "//lib/base/core:core"])
 
 c_test(name = "file_test", srcs = ["tests/file_test.c"], deps = ["//apps/club/clubd/file:file", ":form_kit", "//lib/drv/rootload:rootload"])
 

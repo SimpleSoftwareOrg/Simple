@@ -208,15 +208,10 @@ static bool time_setup(void) {
 }
 
 static const char *time_address_of(const time_page *page) {
-    if (page->uses_article) {
-        (void)snprintf(time_address_room, sizeof time_address_room, "/knowhow/%u", time_article);
-        return time_address_room;
-    }
-    if (page->uses_post) {
-        (void)snprintf(time_address_room, sizeof time_address_room, "/posts/%s", posts_kit_numbers[POSTS_KIT_WAITING]);
-        return time_address_room;
-    }
-    return page->address;
+    if (!page->uses_article && !page->uses_post) return page->address;
+    if (page->uses_article) (void)snprintf(time_address_room, sizeof time_address_room, "/knowhow/%u", time_article);
+    if (page->uses_post) (void)snprintf(time_address_room, sizeof time_address_room, "/posts/%s", posts_kit_numbers[POSTS_KIT_WAITING]);
+    return time_address_room;
 }
 
 static bool time_draw(const char *address, char out[PAGE_KIT_REPLY_BYTES]) {
@@ -315,24 +310,30 @@ static void time_check_all_diffed(ctest_t *test) {
     for (size_t page = 0; page < TIME_PAGES; page++) CHECK(test, time_raw_diffs[page] > 0);
 }
 
-static void t_twenty_six_hours_never_say_same_after_change(ctest_t *test) {
+static void time_check_hours(ctest_t *test, int64_t from, int64_t until) {
     uint32_t steps = 0;
     CHECK(test, time_setup());
+    time_now = time_start + from;
     time_draw_initial(test);
-    while (time_now < time_start + TIME_SPAN_S) {
+    while (time_now < time_start + until) {
         clubd_pagewatch_world world = time_world();
-        uint64_t since;
         CHECK(test, clubd_pagewatch_sync(&time_watch, &world));
-        since = clubd_pagewatch_now(&time_watch);
         time_now = time_next_step(time_now);
         steps += 1u;
-        if (!time_check_step(since)) break;
+        if (!time_check_step(clubd_pagewatch_now(&time_watch))) break;
     }
     time_print_counts(steps);
     CHECK_EQ_STR(test, time_first_fail, "");
-    CHECK(test, !time_failed);
-    CHECK(test, time_now >= time_start + TIME_SPAN_S);
+    CHECK(test, !time_failed && time_now >= time_start + until);
     time_check_all_diffed(test);
+}
+
+static void t_the_first_thirteen_hours_never_say_same_after_change(ctest_t *test) {
+    time_check_hours(test, 0, TIME_SPAN_S / 2);
+}
+
+static void t_the_next_thirteen_hours_never_say_same_after_change(ctest_t *test) {
+    time_check_hours(test, TIME_SPAN_S / 2, TIME_SPAN_S);
 }
 
 typedef struct time_event_kind {
@@ -490,5 +491,6 @@ static void t_twenty_six_hours_by_minute_false(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_pagewatch_time",
-            {"twenty_six_hours_never_say_same_after_change", t_twenty_six_hours_never_say_same_after_change},
+            {"the_first_thirteen_hours_never_say_same_after_change", t_the_first_thirteen_hours_never_say_same_after_change},
+            {"the_next_thirteen_hours_never_say_same_after_change", t_the_next_thirteen_hours_never_say_same_after_change},
             {"twenty_six_hours_by_minute_false", t_twenty_six_hours_by_minute_false})
