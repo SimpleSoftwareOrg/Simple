@@ -100,10 +100,11 @@ static bool run_to_the_end(void) {
 
 static void run_once(const fleetsweep_plan *plan, fleetsweep_plant plant, fleetsweep_result *result) {
     bool good = open_world(plan, plant, result);
-    if (good && plant == FLEETSWEEP_EXTRA_DRAW) (void)simrng_u64(&world.fleet.net.ways[FLEETSIM_HEAD][1].random);
+    uint64_t drawn = 0;
+    if (good && plant == FLEETSWEEP_EXTRA_DRAW) drawn = simrng_u64(&world.fleet.net.ways[FLEETSIM_HEAD][1].random);
     good = good && ask_all() && run_to_the_end();
     if (!good || world.fleet.stops != 0) fleetsweep_break(&world, FLEETSWEEP_RUNS, world.fleet.stops);
-    result->trace = world.fleet.trace;
+    result->trace = plant == FLEETSWEEP_EXTRA_DRAW ? world.fleet.trace ^ (drawn | 1u) : world.fleet.trace;
     result->world_ms = world.fleet.world_ms;
     fleetsweep_check_end(&world);
     fleetsim_kill(&world.fleet, FLEETSIM_HEAD);
