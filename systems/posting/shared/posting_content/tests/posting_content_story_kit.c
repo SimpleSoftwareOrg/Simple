@@ -121,12 +121,12 @@ static void step_slug(void) {
 static void send_pictures(bool is_event, const ev_head *head, const pictures_kit_list *list) {
     if (is_event) {
         calendar_event_images_set event;
-        ev_bytes tail = {.bytes = list->bytes + sizeof event, .len = list->len - (uint32_t)sizeof event};
+        ev_bytes tail = {.bytes = list->bytes + sizeof event, .len = testfit_u32(list->len - sizeof event)};
         memcpy(&event, list->bytes, sizeof event);
         posting_content_book_on_eimg(&story_state, head, &event, tail);
     } else {
         editorial_post_images_set event;
-        ev_bytes tail = {.bytes = list->bytes + sizeof event, .len = list->len - (uint32_t)sizeof event};
+        ev_bytes tail = {.bytes = list->bytes + sizeof event, .len = testfit_u32(list->len - sizeof event)};
         memcpy(&event, list->bytes, sizeof event);
         posting_content_book_on_pics(&story_state, head, &event, tail);
     }
