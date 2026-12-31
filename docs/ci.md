@@ -70,6 +70,8 @@ any other value, or no variable, is the way described above. It is on since 29 D
 - A ready pull request checks nothing itself: `plan` and `ci green` alone, in well under a minute, and it may enter the queue, which runs the `checks` jobs and the tests
   on the merged tree and is the one gate. So a green `ci green` on a ready pull request says only that the queue may take it. A draft runs the `checks` jobs and the tests that its
   changes reach. For a ready one, set the label `tests:run` and re-run the whole run (`gh run rerun <id>`) or push; a re-run without the label runs the `checks` jobs only.
+  Open a change that is tested on your machine as ready, not as a draft: the queue tests it anyway. Of the 55 changes merged last on 30 December 2026, at 20:45, the 17 opened ready took 41 minutes
+  to the merge in the median, the 38 opened as drafts 97, and 21 of those needed one run only. A draft is for what cannot be tested on your machine.
   A draft that is made ready needs no new run. The line "This run ..." in the log and the summary of `ci green` says which of these it was.
 - The four `checks` jobs are left out by one condition on the event (their `if` in ci.yml), and `way.sh` gets its value: no draft, no label `tests:run`, not a re-run, a branch of
   this repository, to `main`. `needs.sh` forgives their skip on such a pull request (`way=queue`) and nowhere else, never in a merge group. A pull request from a fork
@@ -133,6 +135,9 @@ three small groups need not check one after the other: with one place each, one 
 `main` that the queue tested starts no test or fuzz job: production waits only for `promote` and `deploy`, which has two places
 (`production-0` and `production-1`, by turns; only pushes to `main` can hold them, `production-0` also a redeploy by hand). In
 each pool `fuzz-plan` takes `plan`'s group, `reproducible` and `fuzz-passed` take `release-twin`'s, and `supersede`, the stop jobs, `timings` and `promote` take `ci green`'s: all are seconds long.
+
+**A job that hangs.** On 31 December 2026 a test job of a draft hung without a log until its limit ended it (55 minutes with the clean-up), the only one of 2,968 test and fuzz jobs of 14 hours. In the queue everything
+behind it would have waited. With the switch on, where these jobs take 5 to 20 minutes, the limit of a test or fuzz job in a merge group is therefore 30 minutes; elsewhere it is 45.
 
 **Shards by time.** A selection is cut by the time a job shall take, `SECONDS/MOST` in `width.sh`: 240 seconds, and at most 14 test and 7 fuzz
 jobs on a pull request. `plan.sh` takes the fewest shards with which each job is estimated to end in that time; when `MOST` do not do, it adds
