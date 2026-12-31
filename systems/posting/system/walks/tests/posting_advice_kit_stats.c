@@ -10,7 +10,7 @@ enum {
 };
 
 static advice_stats advice_counts;
-static advice_report_fn advice_reporter;
+static const advice_report_ops *advice_reporter;
 
 void advice_stats_reset(void) {
     advice_case_mark();
@@ -42,7 +42,7 @@ void advice_bump_other_post(void) {
     advice_counts.other_post += 1u;
 }
 
-void advice_set_reporter(advice_report_fn reporter) {
+void advice_set_reporter(const advice_report_ops *reporter) {
     advice_case_mark();
     advice_reporter = reporter;
 }
@@ -93,8 +93,8 @@ void advice_emit_finding(ctest_t *test, const advice_context *context, uint8_t k
     advice_counts.findings += 1u;
     advice_counts.unexpected += 1u;
     advice_remember_finding(context, kind);
-    if (advice_reporter != NULL) {
-        advice_reporter(test, context, kind, detail);
+    if (advice_reporter != NULL && advice_reporter->report != NULL) {
+        advice_reporter->report(test, context, kind, detail);
         return;
     }
     (void)fprintf(stderr, "ADVICE[%u] hist='%s' delay=%u setup=%u tool=%u: %.220s\n",
