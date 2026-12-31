@@ -8,7 +8,7 @@ and reads this selector (`mix.free`, 114,704 bytes) to add them to `list_sales_a
 - Selector `mix.free` holds up to 512 nights (`MIX_FREE_NIGHTS`). Each row keeps `set_us`, `night`, `people` (0..2,000),
   and the cleaned `reason` (at most 200 bytes, NUL-terminated in 208 bytes).
 - Setting `people` to 0 takes the entry back while keeping the night's slot as a tombstone, so an older replayed event
-  cannot bring it back.
+  cannot bring it back; when all 512 slots are taken, a new night replaces the zeroed slot with the oldest `set_us`.
 - The newest origin time (`head->time_us`) wins; a tie goes to the later delivery. An untimed event (`INT64_MIN`) is the
   oldest.
 - A malformed event (night out of 10,957..47,481, people above 2,000, reason above 200 bytes, non-zero reserved byte,

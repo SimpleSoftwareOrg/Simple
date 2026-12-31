@@ -16,10 +16,25 @@ uint16_t mix_free_people_on(const mix_free_book *book, int32_t night) {
     return found == NULL ? 0u : found->people;
 }
 
+static bool find_oldest_zero(const mix_free_book *book, uint32_t *found_index) {
+    bool found = false;
+    uint32_t oldest = 0;
+    for (uint32_t index = 0; index < book->count && index < MIX_FREE_NIGHTS; index++) {
+        if (book->nights[index].people != 0u) continue;
+        if (!found || book->nights[index].set_us < book->nights[oldest].set_us) {
+            oldest = index;
+            found = true;
+        }
+    }
+    if (found) *found_index = oldest;
+    return found;
+}
+
 bool mix_free_has_room(const mix_free_book *book, int32_t night) {
+    uint32_t unused = 0;
     if (book == NULL) return false;
-    if (book->count < MIX_FREE_NIGHTS) return true;
-    return mix_free_night_of(book, night) != NULL;
+    if (book->count < MIX_FREE_NIGHTS || mix_free_night_of(book, night) != NULL) return true;
+    return find_oldest_zero(book, &unused);
 }
 
 static bool event_valid(const mix_free_set *event, ev_bytes tail) {
@@ -30,16 +45,19 @@ static bool event_valid(const mix_free_set *event, ev_bytes tail) {
 }
 
 static mix_free_night *claim(mix_free_book *book, int32_t night) {
+    uint32_t zero_index = 0;
     mix_free_night *slot = NULL;
     for (uint32_t index = 0; index < book->count && index < MIX_FREE_NIGHTS; index++) {
         if (book->nights[index].night == night) return &book->nights[index];
     }
-    if (book->count >= MIX_FREE_NIGHTS) {
+    if (book->count < MIX_FREE_NIGHTS) {
+        slot = &book->nights[book->count++];
+    } else if (find_oldest_zero(book, &zero_index)) {
+        slot = &book->nights[zero_index];
+    } else {
         if (book->dropped < UINT32_MAX) book->dropped++;
         return NULL;
     }
-    slot = &book->nights[book->count];
-    book->count++;
     *slot = (mix_free_night){.set_us = INT64_MIN, .night = night};
     return slot;
 }

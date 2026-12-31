@@ -21,5 +21,6 @@ c_test(
     deps = [
         ":mix_free",
         "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evtest:evtest",
     ],
 )
