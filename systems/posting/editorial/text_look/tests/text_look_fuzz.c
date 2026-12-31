@@ -7,7 +7,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { TEXT_LOOK_FUZZ_TEXT = 512, TEXT_LOOK_FUZZ_SAY = 512 };
+enum { TEXT_LOOK_FUZZ_TEXT = 512, TEXT_LOOK_FUZZ_SAY = 512, TEXT_LOOK_FUZZ_LINE_OF_A_PAGE = 320 };
 
 static void text_look_fuzz_must(bool holds) {
     if (!holds) __builtin_trap();
@@ -57,17 +57,19 @@ static void text_look_fuzz_check_finds(const uint8_t *bytes, size_t size, const 
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static uint8_t raw[TEXT_LOOK_FUZZ_TEXT];
-    static char sum_buf[128];
+    static char line[TEXT_LOOK_FUZZ_LINE_OF_A_PAGE];
     static text_look_out out;
     text_look_ask ask = {0};
-    posting_view_buf buf = {.data = sum_buf, .cap = sizeof sum_buf};
+    posting_view_buf sum = {.data = line, .cap = sizeof line};
+    posting_view_buf dashes = {.data = line, .cap = sizeof line};
     if (size > sizeof raw) return 0;
     if (size > 0u) memcpy(raw, data, size);
     ask.text = (core_str_t){(const char *)raw, size};
     text_look_find(&ask, &out);
     text_look_fuzz_check_finds(raw, size, &out);
-    text_look_say_sum(&out, &buf);
-    text_look_say_dashes(&out, ask.text, &buf);
-    text_look_fuzz_must(!buf.overflow);
+    text_look_say_sum(&out, &sum);
+    text_look_fuzz_must(!sum.overflow);
+    text_look_say_dashes(&out, ask.text, &dashes);
+    text_look_fuzz_must(!dashes.overflow);
     return 0;
 }
