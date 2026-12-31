@@ -5,6 +5,8 @@
 #include <stdint.h>
 
 #include "apps/club/clubd/club_emoji.h"
+#include "apps/club/clubd/club_notes.h"
+#include "apps/club/clubd/club_press.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
 #include "apps/club/clubd/plan/clubd_page_need.h"
@@ -291,4 +293,6 @@ const pageserve_file clubd_page_files[CLUBD_PAGE_FILES] = {
     {.name = "club.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_script, .len = CLUBD_CLUB_SCRIPT_BYTES},
     {.name = "club.css", .type = "text/css; charset=utf-8", .bytes = clubd_club_style, .len = CLUBD_CLUB_STYLE_BYTES},
     {.name = "emoji.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_emoji, .len = CLUBD_CLUB_EMOJI_BYTES},
+    {.name = "press.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_press, .len = CLUBD_CLUB_PRESS_BYTES},
+    {.name = "notes.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_notes, .len = CLUBD_CLUB_NOTES_BYTES},
 };

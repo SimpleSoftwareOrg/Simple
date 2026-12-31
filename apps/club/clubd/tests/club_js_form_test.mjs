@@ -90,3 +90,36 @@ assert.equal(dropped.at, "/shifts?after=b7.120");
 assert.deepEqual(dropped.said, ["stays: Discarded. You see what everybody has now."]);
 assert.equal((await run([ASK, { outcome: "closed" }], ["no"], strip("screens.drop"))).looks, 0);
 for (const press of ["screens.keep", "keep.12", "screens.keep.12.3", ""]) assert.deepEqual((await run([], [], keep(press))).sent, []);
+
+for (const doubleAction of [
+  { name: "money.set_income", surfaceId: "p1", sourceComponentId: "b3__save", context: { date: "2027-01-13", bar: 700, door: 300 } },
+  keep("screens.keep.12"),
+]) {
+  const sent = [];
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  globalThis.formDevice = {
+    document: { createElement: (name) => new Fake(name), body: { append() {} } },
+    setTimeout: () => {},
+  };
+  const head = "const { document, setTimeout } = globalThis.formDevice;\n";
+  const { fill } = await import(`data:text/javascript,${encodeURIComponent(`${head}${source}\n//${++loaded}`)}`);
+  const tools = {
+    request: async (target, stop, full, body) => {
+      sent.push(JSON.parse(body));
+      await gate;
+      return { status: 200, text: JSON.stringify({ outcome: "refused", words: "Stop." }) };
+    },
+    feed: async () => {},
+    noted: () => {},
+    look: async () => {},
+    over: () => {},
+    hex: () => "ef",
+    here: { me: "7", at: "/money" },
+  };
+  const first = fill(doubleAction, tools);
+  const second = fill(doubleAction, tools);
+  release();
+  await Promise.all([first, second]);
+  assert.equal(sent.length, 1, `double tap on ${doubleAction.name} sends once`);
+}
