@@ -38,7 +38,7 @@ static int64_t put_plain_memory(const ptwin *twin) {
     return twin->sys->map(twin->context, whole_of(twin), PTWIN_NO_FILE, PTWIN_KIND_PLAIN);
 }
 
-static bool map_views(const ptwin *twin, int32_t file) {
+static bool map_views(ptwin *twin, int32_t file) {
     const ptwin_sys *sys = twin->sys;
     if (sys->resize(twin->context, file, twin->view_pages * sizeof *twin->pages) != 0) {
         return false;
@@ -47,7 +47,11 @@ static bool map_views(const ptwin *twin, int32_t file) {
         sys->map(twin->context, trial_of(twin), file, PTWIN_KIND_TRIAL) == 0) {
         return true;
     }
-    (void)put_plain_memory(twin);
+    if (put_plain_memory(twin) != 0) {
+        twin->pages = NULL;
+        twin->view_pages = 0;
+        twin->state = PTWIN_UNUSABLE;
+    }
     return false;
 }
 
@@ -93,8 +97,12 @@ ptwin_rc ptwin_open_copy(ptwin *twin, ptwin_area area) {
     return PTWIN_OK;
 }
 
+static bool is_gone(const ptwin *twin) {
+    return twin == NULL || twin->state == PTWIN_CLOSED || twin->state == PTWIN_UNUSABLE;
+}
+
 void *ptwin_true(const ptwin *twin) {
-    return twin == NULL || twin->state == PTWIN_CLOSED ? NULL : twin->pages;
+    return is_gone(twin) ? NULL : twin->pages;
 }
 
 void *ptwin_begin(ptwin *twin) {
@@ -109,7 +117,7 @@ void *ptwin_begin(ptwin *twin) {
 }
 
 ptwin_rc ptwin_forget(ptwin *twin) {
-    if (twin == NULL || twin->state == PTWIN_CLOSED) {
+    if (is_gone(twin)) {
         return PTWIN_E_CLOSED;
     }
     if (twin->sys == NULL) {
@@ -123,7 +131,7 @@ ptwin_rc ptwin_forget(ptwin *twin) {
 }
 
 ptwin_rc ptwin_close(ptwin *twin) {
-    if (twin == NULL || twin->state == PTWIN_CLOSED) {
+    if (is_gone(twin)) {
         return PTWIN_E_CLOSED;
     }
     twin->state = PTWIN_CLOSED;
