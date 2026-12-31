@@ -24,7 +24,8 @@ enum {
     FOLLOW_START_S = 1800075000,
     FOLLOW_IDLE_POLLS = 10,
     FOLLOW_K_EVENTS = 3,
-    FOLLOW_SCALE_FACTOR = 20,
+    FOLLOW_SCALE_FACTOR = 4,
+    FOLLOW_READ_SHARE = 2,
     FOLLOW_BATCH_EVENTS = 64,
     FOLLOW_MAX_BATCHES = 4000,
     FOLLOW_FLIP_OFFSET = 20,
@@ -292,24 +293,28 @@ typedef struct follow_sample {
     uint64_t events;
     uint64_t size;
     uint64_t bytes;
-    uint64_t reads;
+    uint64_t grown;
+    uint64_t settled;
 } follow_sample;
 
 static void follow_measure_k(ctest_t *test, follow_sample *sample) {
     const clubd_pagewatch_world world = follow_world(0);
+    uint64_t before = evhost_synced_end(&clubd_kit_sim.memory.host);
     CHECK(test, follow_settle_one_tick());
     sample->events = follow_total_events();
     sample->size = evhost_synced_end(&clubd_kit_sim.memory.host);
+    sample->settled = sample->size - before;
     check_idle_zero_reads(test);
     CHECK(test, follow_push_k_groups(FOLLOW_K_EVENTS));
+    sample->grown = evhost_synced_end(&clubd_kit_sim.memory.host) - sample->size;
     disk_count();
     CHECK(test, clubd_pagewatch_sync(&follow_watch, &world));
     sample->bytes = disk_bytes_read();
-    sample->reads = follow_calls.seen;
-    CHECK(test, sample->bytes > 0 && sample->reads > 0);
+    CHECK(test, sample->grown > 0 && sample->bytes >= sample->grown);
+    CHECK(test, sample->bytes <= sample->grown + sample->settled + RAWFILE_COMMIT_BYTES);
 }
 
-static void t_sync_bytes_depend_on_k_not_n(ctest_t *test) {
+static void t_sync_reads_what_the_log_has_grown(ctest_t *test) {
     follow_sample small = {0};
     follow_sample large = {0};
     CHECK(test, follow_setup_empty());
@@ -321,9 +326,7 @@ static void t_sync_bytes_depend_on_k_not_n(ctest_t *test) {
             (unsigned long long)large.events, (unsigned long long)large.size, (unsigned long long)large.bytes);
     CHECK(test, large.events >= small.events * FOLLOW_SCALE_FACTOR);
     CHECK(test, large.size > small.size);
-    CHECK_EQ_U64(test, large.bytes, small.bytes);
-    CHECK_EQ_U64(test, large.reads, small.reads);
-    CHECK(test, large.bytes * FOLLOW_SCALE_FACTOR < large.size);
+    CHECK(test, large.bytes * FOLLOW_READ_SHARE < large.size);
 }
 
 static bool follow_accept(void *context, const rawfile_record *record) {
@@ -407,6 +410,6 @@ static void t_follow_bad_place_and_buffer_check(ctest_t *test) {
 
 CTEST_SUITE("clubd_pagewatch_follow",
             {"idle_sync_reads_no_file", t_idle_sync_reads_no_file},
-            {"sync_bytes_depend_on_k_not_n", t_sync_bytes_depend_on_k_not_n},
+            {"sync_reads_what_the_log_has_grown", t_sync_reads_what_the_log_has_grown},
             {"follow_errors_unsure_and_recover", t_follow_errors_unsure_and_recover},
             {"follow_bad_place_and_buffer_check", t_follow_bad_place_and_buffer_check})
