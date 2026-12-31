@@ -175,7 +175,7 @@ closed_check() { # the reason the box is not closed, or nothing
 answered() { # asks once; 0 when the wanted answer came, and answer_lines holds how many
     local rc=0
     answer_text="$("${order_ask[@]}" </dev/null 2>&1)" || rc=$?
-    if ((rc == 0)) && printf '%s\n' "$answer_text" | grep -qE -- "$order_want"; then
+    if ((rc == 0)) && grep -qE -- "$order_want" <<<"$answer_text"; then # no pipe: grep -q ends at the first hit
         answer_lines=$(printf '%s\n' "$answer_text" | grep -oE -- "$order_want" | wc -l)
         return 0
     fi
@@ -469,6 +469,9 @@ main() {
     boxgate_path="${STARTCOPY_BOXGATE:-}"
     if [[ -z "$boxgate_path" ]]; then boxgate_path="$(dirname "$script_path")/boxgate"; fi
     boxgate_path="$(readlink -f "$boxgate_path")"
+    for tool in unshare mount pivot_root setpriv; do
+        [[ -n "$(type -P "$tool")" ]] || { printf 'startcopy: no program %s on this machine\n' "$tool" >&2; return $USAGE; }
+    done
     [[ -x "$boxgate_path" ]] || { printf 'startcopy: no boxgate at %s\n' "$boxgate_path" >&2; return $USAGE; }
     read_settings "$settings_path" || return $USAGE
     run

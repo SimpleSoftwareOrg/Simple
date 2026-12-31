@@ -116,7 +116,11 @@ chmod +x ./startcopy.open
 exec ./startcopy.open inside
 EOF
     chmod +x "$bin/unshare"
+    printf '#!/bin/sh\n' > "$bin/pivot_root" # the open box does not call it, and not every machine has one
+    chmod +x "$bin/pivot_root"
 }
+
+no_stand_in() { rm -f "$bin/unshare" "$bin/pivot_root"; }
 
 # write_settings WANT [SECONDS] [WITHOUT] [MORE]: the settings for a trial
 write_settings() {
@@ -172,6 +176,23 @@ test_a_program_that_does_not_come_up_fails_with_its_last_words() {
 
 test_a_wrong_answer_fails() {
     assert_fails "no wanted answer in 2 s: " '^run 1' 2
+}
+
+a_large_answer_is_read_to_its_end() { # the wanted line comes first, 200 KB behind it
+    write_program 'yes "a line that nobody waits for" | head -c 200000 > more; { echo "events 13"; cat more; } > state/answer.new; mv state/answer.new state/answer
+mkfifo hold; read -r _ <> hold'
+    run_tool '^events 13$'
+    if [ "$tool_rc" -eq 0 ] && [[ "$tool_output" == *" lines=1 "* ]]; then ok; else bad "rc=$tool_rc: $tool_output"; fi
+}
+
+a_missing_program_is_named_at_the_start() {
+    local name few="$room/few"
+    mkdir "$few"
+    for name in bash env readlink dirname unshare mount setpriv; do ln -s "$(type -P "$name")" "$few/$name"; done
+    write_settings '^events '
+    tool_output="$(STARTCOPY_BOXGATE="$BOXGATE" PATH="$few" "$tool" "$room/settings" 2>&1)"
+    tool_rc=$?
+    if [ "$tool_rc" -eq 2 ] && [ "$tool_output" = "startcopy: no program pivot_root on this machine" ]; then ok; else bad "rc=$tool_rc: $tool_output"; fi
 }
 
 test_a_bad_end_fails() {
@@ -283,7 +304,7 @@ test_wrong_settings_are_refused() {
 
 test_the_box_shows_no_way_out_and_nothing_of_the_machine() {
     if ! real_box; then box_gone; return; fi
-    rm -f "$bin/unshare"
+    no_stand_in
     write_settings '^home False$|^others False$|^ways lo$|^names HOME LANG( LC_CTYPE)? PATH( PWD)?( SHLVL)?( _)?$'
     local output; output="$(STARTCOPY_BOXGATE="$BOXGATE" "$tool" "$room/settings" 2>"$room/stderr")"
     tool_rc=$?
@@ -293,7 +314,7 @@ test_the_box_shows_no_way_out_and_nothing_of_the_machine() {
 
 test_the_program_has_no_rights_and_no_keys() {
     if ! real_box; then box_gone; return; fi
-    rm -f "$bin/unshare"
+    no_stand_in
     cat > "$room/program" <<'EOF'
 #!/usr/bin/env bash
 state=state
@@ -332,12 +353,12 @@ EOF
         [ "$left_out" = --pid ] && words="the box ended with"
         assert_fails "$words"
     done
-    rm -f "$bin/unshare"
+    no_stand_in
 }
 
 test_a_box_that_shows_the_machine_starts_nothing() {
     if ! real_box; then box_gone; return; fi
-    rm -f "$bin/unshare"
+    no_stand_in
     local output rc
     output="$(unshare --user --map-root-user --net "$tool" inside 2>&1)"
     rc=$?
@@ -391,7 +412,7 @@ a_missing_boxgate() {
 
 each_refused_system_call_tried_from_inside_the_box() {
     if ! real_box; then box_gone; return; fi
-    rm -f "$bin/unshare"
+    no_stand_in
     cat > "$room/program" <<'EOF'
 #!/usr/bin/env bash
 state=state
@@ -412,7 +433,7 @@ EOF
 
 the_program_in_the_box_holds_no_lock_descriptor() {
     if ! real_box; then box_gone; return; fi
-    rm -f "$bin/unshare"
+    no_stand_in
     cat > "$room/program" <<'EOF'
 #!/usr/bin/env bash
 state=state
@@ -434,7 +455,7 @@ EOF
 
 a_program_cannot_say_ok_for_the_box() { # it writes into the box's own output, before and after the end
     if ! real_box; then box_gone; return; fi
-    rm -f "$bin/unshare"
+    no_stand_in
     cat > "$room/program" <<'EOF'
 #!/usr/bin/env bash
 forge() { : > /proc/1/fd/1; printf 'ok 1 1\n' >> /proc/1/fd/1; }
@@ -462,7 +483,7 @@ boxgate_says_what_is_missing_without_an_error_stream() {
 
 an_open_pipe_makes_the_box_refuse() { # the closing of descriptors is taken out: the check in the box is the second line
     if ! real_box; then box_gone; return; fi
-    rm -f "$bin/unshare"
+    no_stand_in
     write_settings '^events '
     sed 's/^close_fds() {.*/close_fds() { return 0/' "$tool" > "$room/leaky"
     chmod +x "$room/leaky"
@@ -539,6 +560,8 @@ for case_name in \
     test_the_program_starts_from_the_whole_copy_and_the_copy_stays_as_it_is \
     test_a_program_that_does_not_come_up_fails_with_its_last_words \
     test_a_wrong_answer_fails \
+    a_large_answer_is_read_to_its_end \
+    a_missing_program_is_named_at_the_start \
     test_a_bad_end_fails \
     test_changed_old_events_are_seen \
     test_events_that_nobody_can_open_afterwards_are_seen \
