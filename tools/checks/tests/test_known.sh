@@ -847,7 +847,105 @@ test_crlf_tables_are_accepted() {
   assert_green 4
 }
 
-# --- Run all 68 cases ---
+# --- One case for each rule that no other case shows ---
+test_house_word_is_an_exact_token() {
+  write_known "$BASE_LINES"$'\n'"check:evlock-lin"$'\t'"house"$'\t'"old_logs"$'\t'"always"$'\t'"-"$'\t'"Part of a word."
+  assert_red "tools/checks/known.tsv:6: 'check:evlock-lin' names nothing that exists"
+}
+
+test_a_hundred_year_has_no_leap_day() {
+  write_file "tools/checks/stage.tsv" $'record\t2100-02-29\n'
+  assert_red "tools/checks/stage.tsv:1: a stage and the day it began (YYYY-MM-DD) are needed"
+}
+
+test_the_year_zero_has_no_day() {
+  write_file "tools/checks/stage.tsv" $'record\t0000-03-01\n'
+  assert_red "tools/checks/stage.tsv:1: a stage and the day it began (YYYY-MM-DD) are needed"
+}
+
+test_a_mismatched_closer_is_not_read() {
+  write_file "lib/ds/alpha/BUCK" $'c_test(name = "order_test"]\nc_fuzz(name = "alpha_fuzz")\n'
+  run_known check
+  assert_exit2 "lib/ds/alpha/BUCK:1: cannot be read"
+}
+
+test_pycache_at_the_top_is_not_ours() {
+  write_file "__pycache__/x/a" ""
+  assert_green 4
+}
+
+test_rows_refuses_a_bad_table() {
+  write_known "$BASE_LINES"$'\n'"lib/ds/alpha:order_test"$'\t'"tset"$'\t'"none"$'\t'"always"$'\t'"-"$'\t'"The order."
+  write_file "rows.txt" $'check\tlib/ds/alpha:order_test\tx\n'
+  run_known rows "$ROOT/rows.txt"
+  assert_exit2 "is not good"
+}
+
+test_dev_null_is_a_readable_input() {
+  run_known rows /dev/null
+  assert_eq "$RC" "0" "exit 0"
+  assert_eq "$OUT" "" "no rows"
+}
+
+test_a_proof_symlink_to_a_directory_is_missing() {
+  write_known "$BASE_LINES"$'\n'"lib/ds/alpha:old_test"$'\t'"test"$'\t'"none"$'\t'"removed"$'\t'"$PROOF"$'\t'"The order."
+  rm -f "$ROOT/tools/checks/proofs/$PROOF.tsv"
+  mkdir -p "$CASE_DIR/proof_target"
+  ln -s "$CASE_DIR/proof_target" "$ROOT/tools/checks/proofs/$PROOF.tsv"
+  assert_red "tools/checks/known.tsv:6: its proof is not there: tools/checks/proofs/$PROOF.tsv"
+}
+
+test_sort_runs_in_the_c_locale() {
+  local lcbin="$CASE_DIR/lcbin" real_sort
+  real_sort="$(command -v sort)"
+  mkdir -p "$lcbin"
+  cat > "$lcbin/sort" << SH
+#!/usr/bin/env bash
+[ "\${LC_ALL:-}" = "C" ] || { printf 'not C\\n' >&2; exit 1; }
+exec "$real_sort" "\$@"
+SH
+  chmod +x "$lcbin/sort"
+  write_file "rows.txt" $'check\tcheck:a\tx\n'
+  RC=0
+  LC_ALL=C.utf8 PATH="$lcbin:$FAKE_BIN:$PATH" bash "$KNOWN" --root "$ROOT" rows "$ROOT/rows.txt" > "$CASE_DIR/out" 2> "$CASE_DIR/err" || RC=$?
+  OUT="$(cat "$CASE_DIR/out")"
+  ERR="$(cat "$CASE_DIR/err")"
+  assert_eq "$RC" "0" "exit 0"
+  assert_contains "$OUT" $'check:a\tunknown' "row present"
+}
+
+
+test_names_with_spaces_sort_by_the_whole_name() {
+  write_file "rows.txt" $'check\tcheck:a b\tx\ncheck\tcheck:c a\tx\n'
+  run_known rows "$ROOT/rows.txt"
+  assert_eq "$RC" "0" "exit 0"
+  local names
+  names="$(printf '%s\n' "$OUT" | awk -F'\t' '{ print $2 }' | tr '\n' ' ')"
+  assert_eq "$names" "check:a b check:c a " "whole name order"
+}
+
+test_found_paths_are_sorted() {
+  local findbin="$CASE_DIR/findbin" real_find
+  real_find="$(command -v find)"
+  mkdir -p "$findbin"
+  cat > "$findbin/find" << SH
+#!/usr/bin/env bash
+"$real_find" "\$@" | awk 'BEGIN{RS="\\0"; ORS=""} {rows[NR]=\$0} END{for(place=NR;place>=1;place--) printf "%s%c", rows[place], 0}'
+SH
+  chmod +x "$findbin/find"
+  write_file "alpha/x/a" ""
+  write_file "zeta/x/a" ""
+  RC=0
+  PATH="$findbin:$FAKE_BIN:$PATH" bash "$KNOWN" --root "$ROOT" check > "$CASE_DIR/out" 2> "$CASE_DIR/err" || RC=$?
+  OUT="$(cat "$CASE_DIR/out")"
+  ERR="$(cat "$CASE_DIR/err")"
+  assert_eq "$RC" "1" "exit 1"
+  assert_eq "$OUT" "$(printf '%s\n%s' \
+    "tools/checks/corners.tsv: 'alpha/x' has no number" \
+    "tools/checks/corners.tsv: 'zeta/x' has no number")" "sorted paths"
+}
+
+# --- Run all 79 cases ---
 for tc in \
   test_a_good_tree_is_green \
   test_a_line_that_names_nothing_is_red \
@@ -916,7 +1014,18 @@ for tc in \
   test_symlink_dir_ignored_and_house_no_word \
   test_broken_date_and_sha256sum_exit_2 \
   test_leading_zero_corner_number \
-  test_crlf_tables_are_accepted; do
+  test_crlf_tables_are_accepted \
+  test_house_word_is_an_exact_token \
+  test_a_hundred_year_has_no_leap_day \
+  test_the_year_zero_has_no_day \
+  test_a_mismatched_closer_is_not_read \
+  test_pycache_at_the_top_is_not_ours \
+  test_rows_refuses_a_bad_table \
+  test_dev_null_is_a_readable_input \
+  test_a_proof_symlink_to_a_directory_is_missing \
+  test_sort_runs_in_the_c_locale \
+  test_names_with_spaces_sort_by_the_whole_name \
+  test_found_paths_are_sorted; do
   run_case "$tc"
 done
 

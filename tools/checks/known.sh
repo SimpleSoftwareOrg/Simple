@@ -43,7 +43,7 @@ run_git() {
 scan_z() { # scan_z OUT SKIP_PREFIX FIND_ARGS...
   local out="$1" skip_p="$2" item rel; shift 2
   find "$@" -print0 > "$work/find.z" 2>/dev/null || bad_file "$1"
-  LC_ALL=C sort -z "$work/find.z" -o "$work/find.z" || die "sort failed"
+  sort -z "$work/find.z" -o "$work/find.z" || die "sort failed"
   while IFS= read -r -d '' item; do
     [ "$item" != "$work_abs" ] || continue
     [ "$skip_p" = "none" ] || case "$item" in "$skip_p"/*) continue ;; esac
@@ -473,14 +473,14 @@ else
   rc=0; run_awk prep 1 || rc=$?; [ "$rc" -eq 0 ] || die "$(sed -n '1p' "$work/awk.err")"
 fi
 
-LC_ALL=C sort "$work/hash_reqs" -o "$work/sorted_reqs" || die "sort failed"
+sort "$work/hash_reqs" -o "$work/sorted_reqs" || die "sort failed"
 hash_names; hash_proofs
 rc=0; run_awk finish 1 > "$work/out" || rc=$?
 if [ "$rc" -ne 0 ] && { [ "$cmd" != "check" ] || [ "$rc" -ne 1 ]; }; then
   err="$(sed -n '1p' "$work/awk.err")"; die "${err:-failed}"
 fi
 if [ "$cmd" = "list" ] && [ -s "$work/list_unsorted" ]; then
-  LC_ALL=C sort -t $'\t' -k1,1 "$work/list_unsorted" | cut -f2- > "$work/list_out" || die "sort failed"
+  sort "$work/list_unsorted" | cut -f2- > "$work/list_out" || die "sort failed"
   cat "$work/out" "$work/list_out" || die "output failed"
 else
   cat "$work/out" || die "output failed"
