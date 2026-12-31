@@ -829,6 +829,19 @@ test_a_fault_inside_is_said() {
   assert_contains "reason" "$ERR" "a fault inside ended it"
 }
 
+test_rests_of_an_earlier_night_go_and_folders_are_private() {
+  program shop <<'PROG'
+printf 'found lost/order on simple//shop:cart\n'
+"$TEST_ROOM/clock_is" 9
+PROG
+  mkdir -p "$STATE/run-before/out"
+  run_tool run 1
+  assert_eq "exit" "$STATUS" "0"
+  assert_not_exists "$STATE/run-before"
+  assert_eq "one find" "$(finds_dirs | wc -l)" "1"
+  assert_eq "nobody else reads a find" "$(find "$STATE/finds" -mindepth 1 -perm /077 | wc -l)" "0"
+}
+
 # ---- run them all in the order above
 
 run_case test_a_planted_fault_is_kept_once_with_its_seed_and_files
@@ -866,6 +879,7 @@ run_case test_a_find_that_cannot_be_kept_is_said
 run_case test_no_random_numbers_end_the_night
 run_case test_a_night_without_a_time_is_said
 run_case test_a_fault_inside_is_said
+run_case test_rests_of_an_earlier_night_go_and_folders_are_private
 
 printf 'test_nightfind: %d passed, %d failed\n' "$PASSED" "$FAILED"
 [ "$FAILED" -eq 0 ]
