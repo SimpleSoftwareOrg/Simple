@@ -47,4 +47,4 @@ and `"ticket": "ADDRESS"` when it does, `"state": "prepared"` when it does not.
 
 Exit code: 0; 1: a ticket waits for a yes; 2: wrong settings, or a command failed; tickets may wait all the same; 3: another one is at work.
 
-Tests: `python3 -I -B tools/findticket/tests/test_findticket.py`.
+Tests: `bash tools/findticket/tests/test_findticket.sh`.
