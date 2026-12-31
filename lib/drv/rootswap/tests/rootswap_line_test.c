@@ -77,35 +77,54 @@ static void t_twenty_four_open_lines_swap_to_new_app(ctest_t *test) {
     check_swapped_gone(test);
 }
 
-static void t_half_message_blocks_calm_and_carries_over(ctest_t *test) {
-    static root_line_parked parked;
-    static pageline target;
-    pageline_config config;
+static size_t sw_line_fragment(uint8_t first_byte, const char *text, unsigned char *out) {
+    static const uint8_t mask[4] = {0x37, 0xFA, 0x21, 0x3D};
+    size_t len = strlen(text);
+    if (len > 125u) return 0;
+    out[0] = first_byte;
+    out[1] = (uint8_t)(0x80u | len);
+    memcpy(out + 2u, mask, sizeof mask);
+    for (size_t index = 0; index < len; index++) out[6u + index] = (uint8_t)((uint8_t)text[index] ^ mask[index & 3u]);
+    return 6u + len;
+}
+
+static void check_half_message_fed(ctest_t *test, size_t flen, size_t frag_a, const unsigned char *frag_buf) {
+    CHECK(test, flen > 10u && frag_a > 0);
+    CHECK(test, sw_line_feed(&sw_net_state.clients[7], sw_frame_scratch, 10u));
+    CHECK(test, sw_line_feed(&sw_net_state.clients[8], frag_buf, frag_a));
+    CHECK_EQ_I64(test, rootswap_turn(&rootswap_one), ROOT_GOING);
+    CHECK(test, root_calm(rootswap_one.running.memory) && root_rests(rootswap_one.running.memory));
+}
+
+static void check_half_message_finished(ctest_t *test, size_t flen, size_t frag_b, const unsigned char *frag_buf) {
+    const pageline *server = &rootswap_one.running.memory->pageline.server;
+    CHECK_EQ_U64(test, server->slots[7].record.page_count, 1);
+    CHECK_EQ_U64(test, server->slots[8].record.page_count, 1);
+    CHECK(test, server->slots[7].reader.message_buf == server->slots[7].in_buf);
+    CHECK(test, sw_line_feed(&sw_net_state.clients[7], sw_frame_scratch + 10u, flen - 10u));
+    CHECK(test, sw_line_feed(&sw_net_state.clients[8], frag_buf, frag_b));
+    simclock_advance(&fx_clock, PAGELINE_POLL_MS);
+    CHECK_EQ_I64(test, rootswap_turn(&rootswap_one), ROOT_GOING);
+    CHECK_EQ_U64(test, server->slots[7].record.page_count, 2);
+    CHECK_EQ_U64(test, server->slots[8].record.page_count, 2);
+}
+
+static void t_half_message_is_calm_and_carries_over(ctest_t *test) {
+    static const char frag_head[] = "{\"held\":[{\"at\":\"/nights\",\"mark\":\"1\"},";
+    static const char frag_tail[] = "{\"at\":\"/bar\",\"mark\":\"1\"}]}";
+    unsigned char part_a[64];
+    unsigned char part_b[64];
     size_t flen;
-    drv_turn shut_turn = {.shut = true, .starts = 1};
-    drv port;
+    size_t len_a = sw_line_fragment(0x01u, frag_head, part_a);
+    size_t len_b = sw_line_fragment(0x80u, frag_tail, part_b);
     CHECK(test, sw_line_start(true) && sw_line_open_all());
     flen = sw_line_frame(HELD_TWO);
-    CHECK(test, flen > 10u && sw_line_feed(&sw_net_state.clients[7], sw_frame_scratch, 10u));
-    CHECK_EQ_I64(test, rootswap_turn(&rootswap_one), ROOT_GOING);
-    CHECK(test, !root_calm(rootswap_one.running.memory) && !root_rests(rootswap_one.running.memory));
-    CHECK(test, sw_line_feed(&sw_net_state.clients[7], sw_frame_scratch + 10u, flen - 10u));
-    port = rootswap_one.running.memory->loop.drivers[rootswap_one.running.memory->loop.config.driver_count - 2u];
-    shut_turn.starts = evhost_starts(&rootswap_one.running.memory->host);
-    port.turn(port.self, &shut_turn);
-    CHECK_EQ_U64(test, rootswap_one.running.memory->pageline.server.slots[7].record.page_count, 1);
-    root_line_park(rootswap_one.running.memory, &parked);
-    config = rootswap_one.running.memory->pageline.server.config;
-    CHECK(test, pageline_init(&target, &config));
-    root_line_restore(rootswap_one.running.memory, &parked);
-    target.slots[7] = rootswap_one.running.memory->pageline.server.slots[7];
-    target.slots[7].reader.message_buf = NULL;
-    pageline_take_over(&target, (drv_open){.answered = 1u << 7});
-    CHECK(test, target.slots[7].reader.message_buf == target.slots[7].in_buf);
-    shut_turn.shut = false;
-    port = pageline_driver(&target);
-    port.turn(port.self, &shut_turn);
-    CHECK_EQ_U64(test, target.slots[7].record.page_count, 2);
+    check_half_message_fed(test, flen, len_a, part_a);
+    sw_offer_cfg_b = true;
+    CHECK(test, sw_line_turn_until(1));
+    CHECK_EQ_I64(test, swap_kit.end, ROOTSWAP_SWITCHED);
+    CHECK_EQ_U64(test, sw_line_running(), 1);
+    check_half_message_finished(test, flen, len_b, part_b);
 }
 
 static void t_exchange_back_keeps_all_twenty_four_open_lines(ctest_t *test) {
@@ -207,7 +226,7 @@ static void t_new_host_without_line_port_closes_with_1001(ctest_t *test) {
 
 CTEST_SUITE("rootswap_line",
             {"twenty_four_open_lines_swap_to_new_app", t_twenty_four_open_lines_swap_to_new_app},
-            {"half_message_blocks_calm_and_carries_over", t_half_message_blocks_calm_and_carries_over},
+            {"half_message_is_calm_and_carries_over", t_half_message_is_calm_and_carries_over},
             {"exchange_back_keeps_all_twenty_four_open_lines", t_exchange_back_keeps_all_twenty_four_open_lines},
             {"address_search_finds_no_old_app_pointer", t_address_search_finds_no_old_app_pointer},
             {"new_app_without_line_block_closes_with_1001", t_new_app_without_line_block_closes_with_1001},

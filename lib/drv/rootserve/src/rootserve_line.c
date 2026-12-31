@@ -47,17 +47,8 @@ static bool line_wire_nothing(root_wiring *wiring, const ev_system *system, cons
     return false;
 }
 
-static bool line_reader_busy(const wsframe_reader *reader) {
-    if (reader->message_len > 0 || (reader->flags & LINE_WS_FLAG_IN_MESSAGE) != 0) return true;
-    return reader->state != 0 && reader->state != LINE_WS_HEAD_FIRST;
-}
-
 static bool line_slot_send_busy(const pageline_slot *slot) {
     return slot->out_sent < slot->out_len || slot->ctrl_sent < slot->ctrl_len || slot->close_pending || slot->record.over_queued;
-}
-
-static bool line_slot_owed(const pageline_slot *slot) {
-    return slot->record.owed_changed != 0 || slot->record.owed_gone != 0 || slot->record.owed_alive;
 }
 
 static bool line_slot_calm(const pageline *driver, uint32_t index) {
@@ -65,8 +56,7 @@ static bool line_slot_calm(const pageline *driver, uint32_t index) {
     if (slot->phase == PAGELINE_FREE || slot->phase == PAGELINE_WAIT_HEAD) return true;
     if (slot->phase == PAGELINE_HEAD) return driver->head_owner != index || driver->head_len == 0;
     if (slot->phase != PAGELINE_WAIT_GREETING && slot->phase != PAGELINE_OPEN) return false;
-    if (slot->raw_len > 0 || line_reader_busy(&slot->reader)) return false;
-    return !line_slot_send_busy(slot) && !line_slot_owed(slot);
+    return !line_slot_send_busy(slot);
 }
 
 bool root_line_calm(const void *self) {
