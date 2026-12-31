@@ -290,8 +290,9 @@ static bool is_calm_without_half(const void *self) {
     return !half_is_open;
 }
 
-static void half_is_closed(void *self) {
+static void half_is_closed(void *self, uint64_t now_ms) {
     (void)self;
+    (void)now_ms;
     half_is_open = false;
 }
 
@@ -317,8 +318,9 @@ static void t_half_a_request_is_waited_for_10_s_and_then_closed(ctest_t *test) {
 
 static bool let_go_saw_open;
 
-static void record_shut_on_let_go(void *self) {
+static void record_shut_on_let_go(void *self, uint64_t now_ms) {
     (void)self;
+    (void)now_ms;
     if (!busy_loop->shut) let_go_saw_open = true;
     half_is_open = false;
 }

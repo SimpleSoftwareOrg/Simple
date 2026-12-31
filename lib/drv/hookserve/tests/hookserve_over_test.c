@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/hookserve/tests/fixture.h"
 
-enum { TURNS = 8 };
+enum { TURNS = 8, YOUNG_MS = 300, OLD_MS = 11000 };
 
 static const char HANDSHAKE[] =
     "/hooks/page?hub.mode=subscribe&hub.verify_token=fixture-page-token-0001&hub.challenge=abc";
@@ -68,11 +68,22 @@ static bool holds_open(const hookserve *driver) {
     return !port.calm(driver) && !port.rests(driver) && hookserve_still_open(driver).fresh == 0;
 }
 
+static uint64_t hooks_now(void) {
+    const ports_clock_t *clock = &fixture_driver.config.mono;
+    return clock->ops->now_ms(clock->ctx);
+}
+
+static void let_go_after(uint64_t wait_ms) {
+    drv port = hookserve_driver(&fixture_driver);
+    simclock_advance(&fixture_clock, wait_ms);
+    port.let_go(port.self, hooks_now());
+}
+
 static bool let_go_closes(void) {
     drv port = hookserve_driver(&fixture_driver);
     turn_shut();
     if (fresh->closed || port.let_go == NULL) return false;
-    port.let_go(port.self);
+    let_go_after(OLD_MS);
     return fresh->closed && may_change();
 }
 
@@ -148,8 +159,63 @@ static void hookserve_over_two_fresh_connections_keep_their_own_answers(ctest_t 
     CHECK(test, two_answers_match(other));
 }
 
+static unsigned char hook_raw[FIXTURE_HEAD_BYTES];
+static size_t hook_raw_len;
+
+static bool young_half_ready(size_t *half_len) {
+    fixture_client_t *built;
+    if (!hookserve_test_start()) return false;
+    built = hookserve_test_get(HANDSHAKE);
+    if (built == NULL || built->given_len <= 10u || built->given_len > sizeof hook_raw) return false;
+    memcpy(hook_raw, built->given, built->given_len);
+    hook_raw_len = built->given_len;
+    *half_len = hook_raw_len / 2u;
+    built->given_len = *half_len;
+    fresh = built;
+    return hookserve_test_settle(TURNS) && !fresh->closed;
+}
+
+static void hookserve_over_a_young_half_request_finishes(ctest_t *test) {
+    size_t half_len = 0;
+    CHECK(test, young_half_ready(&half_len));
+    turn_shut();
+    let_go_after(YOUNG_MS);
+    CHECK(test, !fresh->closed);
+    memcpy(fresh->given, hook_raw, hook_raw_len);
+    fresh->given_len = hook_raw_len;
+    CHECK(test, hookserve_test_settle(TURNS) && hookserve_test_status(fresh) == 200);
+}
+
+static void hookserve_over_an_old_half_request_is_closed(ctest_t *test) {
+    size_t half_len = 0;
+    CHECK(test, young_half_ready(&half_len));
+    turn_shut();
+    let_go_after(OLD_MS);
+    CHECK(test, fresh->closed && may_change());
+}
+
+static void hookserve_over_a_young_blocked_answer_finishes(ctest_t *test) {
+    CHECK(test, slow_answer_ready());
+    turn_shut();
+    let_go_after(YOUNG_MS);
+    CHECK(test, !fresh->closed);
+    fresh->window = FIXTURE_OUT_BYTES;
+    CHECK(test, hookserve_test_settle(TURNS) && hookserve_test_status(fresh) == 200 && may_change());
+}
+
+static void hookserve_over_an_old_blocked_answer_is_closed(ctest_t *test) {
+    CHECK(test, slow_answer_ready());
+    turn_shut();
+    let_go_after(OLD_MS);
+    CHECK(test, fresh->closed && may_change());
+}
+
 CTEST_SUITE("hookserve_over", {"a_silent_connection_goes_on_with_the_next", hookserve_over_a_silent_connection_goes_on_with_the_next},
             {"half_a_request_is_waited_for", hookserve_over_half_a_request_is_waited_for},
             {"half_a_body_is_waited_for", hookserve_over_half_a_body_is_waited_for},
             {"a_slow_answer_holds_the_exchange", hookserve_over_a_slow_answer_holds_the_exchange},
-            {"two_fresh_connections_keep_their_own_answers", hookserve_over_two_fresh_connections_keep_their_own_answers})
+            {"two_fresh_connections_keep_their_own_answers", hookserve_over_two_fresh_connections_keep_their_own_answers},
+            {"a_young_half_request_finishes", hookserve_over_a_young_half_request_finishes},
+            {"an_old_half_request_is_closed", hookserve_over_an_old_half_request_is_closed},
+            {"a_young_blocked_answer_finishes", hookserve_over_a_young_blocked_answer_finishes},
+            {"an_old_blocked_answer_is_closed", hookserve_over_an_old_blocked_answer_is_closed})

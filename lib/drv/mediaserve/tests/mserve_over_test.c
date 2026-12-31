@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "lib/drv/mediaserve/tests/porter.h"
 
-enum { TURNS = 12, SMALL = 3000 };
+enum { TURNS = 12, SMALL = 3000, YOUNG_MS = 300, OLD_MS = 11000 };
 
 static const unsigned char HALF[] = {'G', 'E', 'T', ' ', '/'};
 
@@ -80,12 +80,23 @@ static bool holds_open(const mserve *driver) {
     return !port.calm(driver) && !port.rests(driver) && mserve_still_open(driver).fresh == 0;
 }
 
+static uint64_t media_now(void) {
+    const ports_clock_t *clock = &porter_driver.config.mono;
+    return clock->ops->now_ms(clock->ctx);
+}
+
+static void let_go_after(uint64_t wait_ms) {
+    drv port = mserve_driver(&porter_driver);
+    porter_wait(wait_ms);
+    port.let_go(port.self, media_now());
+}
+
 static bool let_go_closes(bool check_answered, bool settle) {
     drv port = mserve_driver(&porter_driver);
     turn_shut();
     if (check_answered && mserve_still_open(&porter_driver).answered != 0) return false;
     if (fresh->closed || port.let_go == NULL) return false;
-    port.let_go(port.self);
+    let_go_after(OLD_MS);
     if (settle) settle_shut(TURNS);
     return fresh->closed && may_change();
 }
@@ -289,6 +300,56 @@ static void mserve_over_nothing_is_erased_before_let_in(ctest_t *test) {
     CHECK(test, porter_settle(TURNS) && !mediakit_exists(mediakit_hash_name(porter_erased.hash)));
 }
 
+static unsigned char media_raw[PORTER_HEAD_BYTES];
+static size_t media_raw_len;
+
+static bool young_half_ready(size_t *half_len) {
+    if (!porter_start()) return false;
+    fresh = porter_get("/media/export/3", NULL);
+    if (fresh == NULL || fresh->given_len <= 10u || fresh->given_len > sizeof media_raw) return false;
+    memcpy(media_raw, fresh->given, fresh->given_len);
+    media_raw_len = fresh->given_len;
+    *half_len = media_raw_len / 2u;
+    fresh->given_len = *half_len;
+    return porter_settle(TURNS) && !fresh->closed;
+}
+
+static void mserve_over_a_young_half_request_finishes(ctest_t *test) {
+    size_t half_len = 0;
+    CHECK(test, young_half_ready(&half_len));
+    turn_shut();
+    let_go_after(YOUNG_MS);
+    CHECK(test, !fresh->closed);
+    memcpy(fresh->given, media_raw, media_raw_len);
+    fresh->given_len = media_raw_len;
+    CHECK(test, porter_settle(TURNS) && porter_status(fresh) == MEDIA_STATUS_OK);
+}
+
+static void mserve_over_an_old_half_request_is_closed(ctest_t *test) {
+    size_t half_len = 0;
+    CHECK(test, young_half_ready(&half_len));
+    turn_shut();
+    let_go_after(OLD_MS);
+    CHECK(test, fresh->closed && may_change());
+}
+
+static void mserve_over_a_young_blocked_answer_finishes(ctest_t *test) {
+    CHECK(test, slow_answer_ready("/media/2", "Range: bytes=0-100\r\n"));
+    turn_shut();
+    let_go_after(YOUNG_MS);
+    CHECK(test, !fresh->closed);
+    fresh->window = PORTER_OUT_BYTES;
+    CHECK(test, porter_settle(TURNS) && porter_status(fresh) == MEDIA_STATUS_PART);
+}
+
+static void mserve_over_an_old_blocked_answer_is_closed(ctest_t *test) {
+    CHECK(test, slow_answer_ready("/media/2", "Range: bytes=0-100\r\n"));
+    turn_shut();
+    let_go_after(OLD_MS);
+    settle_shut(TURNS);
+    CHECK(test, fresh->closed && may_change());
+}
+
 CTEST_SUITE("mserve_over", {"a_silent_connection_goes_on_with_the_next", mserve_over_a_silent_connection_goes_on_with_the_next},
             {"half_a_request_is_waited_for", mserve_over_half_a_request_is_waited_for},
             {"an_open_upload_is_waited_for", mserve_over_an_open_upload_is_waited_for},
@@ -302,4 +363,8 @@ CTEST_SUITE("mserve_over", {"a_silent_connection_goes_on_with_the_next", mserve_
             {"an_ended_permit_holds_the_exchange", mserve_over_an_ended_permit_holds_the_exchange},
             {"an_unasked_request_stays_unpushed_while_shut", mserve_over_an_unasked_request_stays_unpushed_while_shut},
             {"second_request_after_handover_is_discarded", mserve_over_second_request_after_handover_is_discarded},
-            {"nothing_is_erased_before_let_in", mserve_over_nothing_is_erased_before_let_in})
+            {"nothing_is_erased_before_let_in", mserve_over_nothing_is_erased_before_let_in},
+            {"a_young_half_request_finishes", mserve_over_a_young_half_request_finishes},
+            {"an_old_half_request_is_closed", mserve_over_an_old_half_request_is_closed},
+            {"a_young_blocked_answer_finishes", mserve_over_a_young_blocked_answer_finishes},
+            {"an_old_blocked_answer_is_closed", mserve_over_an_old_blocked_answer_is_closed})

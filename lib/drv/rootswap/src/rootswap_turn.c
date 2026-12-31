@@ -77,7 +77,7 @@ static uint64_t longer_pause(uint64_t pause_ms) {
 
 static int32_t drain(rootswap *swap) {
     uint64_t now = rootswap_now(swap);
-    if (now - swap->ordered_ms >= ROOTSWAP_REQUESTS_MS && now > swap->shut_ms) drvloop_let_go(&swap->running.memory->loop);
+    if (now - swap->ordered_ms >= ROOTSWAP_REQUESTS_MS && now > swap->shut_ms) drvloop_let_go(&swap->running.memory->loop, now);
     if (root_rests(swap->running.memory) && evhost_seal(&swap->running.memory->host)) return rootswap_switch(swap);
     if (now < swap->until_ms) return ROOT_GOING;
     rootswap_shut(swap, false);

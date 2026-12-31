@@ -36,6 +36,6 @@ __attribute__((warn_unused_result)) bool hookserve_open_slot(hookserve *driver, 
 __attribute__((warn_unused_result)) bool hookserve_is_fresh(const hookserve_slot_t *slot);
 __attribute__((warn_unused_result)) bool hookserve_rests(const void *self);
 __attribute__((warn_unused_result)) bool hookserve_calm(const void *self);
-void hookserve_let_go(void *self);
+void hookserve_let_go(void *self, uint64_t now_ms);
 
 #endif

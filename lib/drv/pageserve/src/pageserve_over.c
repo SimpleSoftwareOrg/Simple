@@ -26,11 +26,12 @@ bool pageserve_calm(const void *self) {
     return true;
 }
 
-void pageserve_let_go(void *self) {
+void pageserve_let_go(void *self, uint64_t now_ms) {
     pageserve *driver = self;
     if (driver == NULL) return;
     for (uint32_t index = 0; index < PAGESERVE_CONNECTIONS; index++) {
-        if (!pageserve_slot_calm(&driver->slots[index])) pageserve_give_up(driver, index);
+        const pageserve_slot *slot = &driver->slots[index];
+        if (now_ms >= slot->deadline_ms && !pageserve_slot_calm(slot)) pageserve_give_up(driver, index);
     }
 }
 

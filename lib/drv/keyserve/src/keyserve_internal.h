@@ -84,6 +84,6 @@ __attribute__((warn_unused_result)) bool keyserve_open_slot(keyserve *driver, ui
 __attribute__((warn_unused_result)) bool keyserve_is_fresh(const keyserve_slot *slot);
 __attribute__((warn_unused_result)) bool keyserve_rests(const void *self);
 __attribute__((warn_unused_result)) bool keyserve_calm(const void *self);
-void keyserve_let_go(void *self);
+void keyserve_let_go(void *self, uint64_t now_ms);
 
 #endif

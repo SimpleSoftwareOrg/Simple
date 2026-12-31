@@ -26,11 +26,12 @@ bool keyserve_calm(const void *self) {
     return true;
 }
 
-void keyserve_let_go(void *self) {
+void keyserve_let_go(void *self, uint64_t now_ms) {
     keyserve *driver = self;
     if (driver == NULL) return;
     for (uint32_t index = 0; index < KEYSERVE_CONNECTIONS; index++) {
-        if (!keyserve_slot_calm(&driver->slots[index])) keyserve_close(driver, index);
+        const keyserve_slot *slot = &driver->slots[index];
+        if (now_ms >= slot->deadline_ms && !keyserve_slot_calm(slot)) keyserve_close(driver, index);
     }
 }
 

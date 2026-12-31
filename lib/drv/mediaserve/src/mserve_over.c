@@ -31,11 +31,12 @@ static bool mserve_slot_drops(const mserve_slot *slot) {
     return slot->phase == MSERVE_SENDING && slot->blocked;
 }
 
-void mserve_drop_slow(void *self) {
+void mserve_drop_slow(void *self, uint64_t now_ms) {
     mserve *driver = self;
     if (driver == NULL) return;
     for (uint32_t index = 0; index < MSERVE_CONNECTIONS; index++) {
-        if (mserve_slot_drops(&driver->slots[index])) mserve_close(driver, index);
+        const mserve_slot *slot = &driver->slots[index];
+        if (now_ms >= slot->deadline_ms && mserve_slot_drops(slot)) mserve_close(driver, index);
     }
 }
 

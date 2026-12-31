@@ -8,7 +8,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 
 enum { SOME_TURNS = 4, STEP_MS = 200, FIRST_HOLD = 1, SECOND_HOLD = 2, RELEASE_HOLD = 3, MAX_STEPS = 400 };
-enum { FIRST_PAUSE_MS = 5000, SECOND_PAUSE_MS = 10000, TAIL_FAIL_AT = 1 };
+enum { FIRST_PAUSE_MS = 5000, SECOND_PAUSE_MS = 10000, TAIL_FAIL_AT = 1, YOUNG_STEP_MS = 250, TEN_MIN_MAX_STEPS = 4000 };
 
 typedef struct pause_watch {
     uint32_t holds;
@@ -62,9 +62,10 @@ static bool is_busy_to_push_once(const void *self) {
     return true;
 }
 
-static void record_let_go(void *self) {
+static void record_let_go(void *self, uint64_t now_ms) {
     const uint64_t now = rootswap_now(&rootswap_one);
     (void)self;
+    (void)now_ms;
     watch.let_go_calls++;
     if (watched_loop == NULL || !watched_loop->shut) watch.saw_open = true;
     if (rootswap_one.step != ROOTSWAP_DRAINING) watch.saw_outside_drain = true;
@@ -199,6 +200,44 @@ static void t_let_go_is_skipped_in_disk_pause_after_ten_seconds(ctest_t *test) {
     CHECK(test, watch.let_go_calls > watch.calls_at_pause_start && let_go_flags_clean());
 }
 
+static uint64_t young_let_go_calls;
+
+static void record_young_let_go(void *self, uint64_t now_ms) {
+    (void)self;
+    (void)now_ms;
+    young_let_go_calls++;
+}
+
+static bool always_half_open(const void *self) {
+    (void)self;
+    return false;
+}
+
+static bool run_fresh_halves_until_end(uint64_t ordered) {
+    for (uint32_t step = 0; step < TEN_MIN_MAX_STEPS && swap_kit.ends == 0; step++) {
+        if (swap_kit_turns(1) != ROOT_GOING) return false;
+        if (swap_kit.ends == 0) simclock_advance(&fx_clock, YOUNG_STEP_MS);
+    }
+    return swap_kit.ends == 1 && swap_kit.end == ROOTSWAP_REFUSED && rootswap_now(&rootswap_one) - ordered >= ROOTSWAP_GIVE_UP_MS;
+}
+
+static void t_fresh_halves_still_end_at_ten_minutes(ctest_t *test) {
+    drv *driver;
+    uint64_t ordered;
+    root_fx_reset();
+    reset_watch();
+    young_let_go_calls = 0;
+    CHECK(test, swap_kit_starts() && swap_kit_turns(SOME_TURNS) == ROOT_GOING);
+    swap_kit.offered = true;
+    driver = &rootswap_one.running.memory->loop.drivers[0];
+    driver->calm = always_half_open;
+    driver->let_go = record_young_let_go;
+    ordered = rootswap_now(&rootswap_one);
+    CHECK(test, run_fresh_halves_until_end(ordered));
+    CHECK(test, young_let_go_calls > 0 && swap_kit_running() == 0);
+}
+
 CTEST_SUITE("rootswap_pause",
             {"let_go_is_skipped_in_growing_pauses_and_runs_only_shut", t_let_go_is_skipped_in_growing_pauses_and_runs_only_shut},
-            {"let_go_is_skipped_in_disk_pause_after_ten_seconds", t_let_go_is_skipped_in_disk_pause_after_ten_seconds})
+            {"let_go_is_skipped_in_disk_pause_after_ten_seconds", t_let_go_is_skipped_in_disk_pause_after_ten_seconds},
+            {"fresh_halves_still_end_at_ten_minutes", t_fresh_halves_still_end_at_ten_minutes})

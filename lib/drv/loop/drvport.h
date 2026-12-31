@@ -61,7 +61,7 @@ typedef struct drv {
     uint32_t watch_max;
     bool (*rests)(const void *self);
     bool (*calm)(const void *self);
-    void (*let_go)(void *self);
+    void (*let_go)(void *self, uint64_t now_ms);
 } drv;
 
 typedef struct drv_open {
