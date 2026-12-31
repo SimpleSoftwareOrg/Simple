@@ -37,21 +37,21 @@ static bool scriptbox_bind(int door, int folder) {
     struct sockaddr_un place = {.sun_family = AF_UNIX};
     int size = snprintf(place.sun_path, sizeof place.sun_path, "/proc/self/fd/%d/stand_in.sock", folder);
     if (size <= 0 || (size_t)size >= sizeof place.sun_path) return false;
-    return bind(door, (const struct sockaddr *)(const void *)&place, sizeof place) == 0 && fchmodat(folder, "stand_in.sock", SCRIPTBOX_DOOR, 0) == 0;
+    return bind(door, (const struct sockaddr *)(const void *)&place, sizeof place) == 0;
+}
+
+static bool scriptbox_socket_name(const char *folder) {
+    int size = snprintf(scriptbox_path, sizeof scriptbox_path, "%s/%s/stand_in.sock", scriptbox_top, folder);
+    return size > 0 && size < SCRIPTBOX_PATH;
 }
 
 static bool scriptbox_lay_socket(const char *name) {
-    int folder = scriptbox_name(name) ? open(scriptbox_path, O_RDONLY | O_DIRECTORY | O_CLOEXEC) : -1;
+    int folder = scriptbox_name(name) ? open(scriptbox_path, O_RDONLY) : -1;
     int door = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
     const bool laid = folder >= 0 && door >= 0 && scriptbox_bind(door, folder);
     if (folder >= 0) (void)close(folder);
     if (door >= 0) (void)close(door);
-    return laid;
-}
-
-static bool scriptbox_drop_socket(const char *name) {
-    int size = snprintf(scriptbox_path, sizeof scriptbox_path, "%s/%s/stand_in.sock", scriptbox_top, name);
-    return size > 0 && size < SCRIPTBOX_PATH && unlink(scriptbox_path) == 0;
+    return laid && scriptbox_socket_name(name) && chmod(scriptbox_path, SCRIPTBOX_DOOR) == 0;
 }
 
 static bool scriptbox_begin(void) {
@@ -99,7 +99,7 @@ static bool scriptbox_drop(const scriptbox *box) {
     bool gone = true;
     for (size_t index = 0; index < box->file_count; index++) gone = scriptbox_name(box->files[index].name) && unlink(scriptbox_path) == 0 && gone;
     gone = scriptbox_name("until.sh") && unlink(scriptbox_path) == 0 && gone;
-    if (box->socket_folder != NULL) gone = scriptbox_drop_socket(box->socket_folder) && gone;
+    if (box->socket_folder != NULL) gone = scriptbox_socket_name(box->socket_folder) && unlink(scriptbox_path) == 0 && gone;
     for (size_t index = box->folder_count; index > 0; index--) gone = scriptbox_name(box->folders[index - 1u]) && rmdir(scriptbox_path) == 0 && gone;
     return rmdir(scriptbox_top) == 0 && gone;
 }
