@@ -89,3 +89,13 @@ c_test(
         "//lib/mod/clock/catalog:catalog",
     ],
 )
+
+c_test(
+    name = "rootswap_pause_test",
+    srcs = ["tests/rootswap_pause_test.c"],
+    deps = [
+        ":swap_kit",
+        "//lib/drv/root:root_kit",
+        "//lib/mod/clock/catalog:catalog",
+    ],
+)
