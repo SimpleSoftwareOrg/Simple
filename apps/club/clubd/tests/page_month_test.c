@@ -41,6 +41,7 @@ static void t_all_amounts_known_add_up_but_the_goods_do_not(ctest_t *test) {
     month_check_sums(test);
     month_check_doubt(test);
     CHECK(test, page_kit_says("\"estimated\":false,\"beyond\":false,") && page_kit_says("\"unknown_count\":0,"));
+    CHECK(test, page_kit_says("\"to_night\":\"/night/2026-12-") && !page_kit_says("/money\",\"night_day\""));
 }
 
 static void t_a_line_without_amount_is_silent_before_its_month(ctest_t *test) {
@@ -96,7 +97,8 @@ static void t_a_coming_night_has_no_way_to_its_money(ctest_t *test) {
     static char target[MONTH_CALL_BYTES] = "/look?at=/money/2027-01&wide=412&line=36";
     CHECK(test, month_start() && month_costs());
     CHECK(test, page_kit_get(target, "page01") == 200);
-    CHECK(test, page_kit_says("\"to_come_count\":") && !page_kit_says("\"to_come_count\":0,") && !page_kit_says("money_night:2027-01-16"));
+    CHECK(test, page_kit_says("\"to_come_count\":") && !page_kit_says("\"to_come_count\":0,"));
+    CHECK(test, !page_kit_says("\"to_night\":\"/night/2027-01-16") && !page_kit_says("/2027-01-16/money"));
 }
 
 static void month_check_fits(ctest_t *test) {

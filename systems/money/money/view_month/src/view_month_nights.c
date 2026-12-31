@@ -102,7 +102,7 @@ static void view_month_put_night(rows *builder, const view_month_sheet_read *rea
     size_t length = words_date_text(night->day, date, sizeof date);
     rows_begin(builder, VIEW_MONTH_SHAPE_NIGHT);
     rows_text(builder, VIEW_MONTH_KEY_ID, (core_str_t){date, length});
-    view_month_put_link(builder, "money_night:", date, length);
+    view_month_put_link(builder, "night:", date, length);
     rows_signed(builder, VIEW_MONTH_KEY_NIGHT_DAY, night->day);
     view_month_put_events(builder, read, night);
     view_month_put_known(builder, VIEW_MONTH_KEY_GROSS, night->income_state != COSTS_NIGHT_SALES_ABSENT, night->gross_cents);

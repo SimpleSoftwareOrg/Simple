@@ -41,7 +41,7 @@ static void t_the_result_of_a_night_is_drawn_for_owners(ctest_t *test) {
 }
 
 static void t_what_came_in_is_drawn_for_owners(ctest_t *test) {
-    static const char *const says[2] = {"\"bar_cents\":290500,", "What was sold"};
+    static const char *const says[2] = {"\"bar_cents\":290500,", "No income is known for this night."};
     check_is_drawn(test, "night_income", says);
     check_is_for_owners(test, "night_income", "\"Bar, door and tips\"", says);
 }
