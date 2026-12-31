@@ -9,7 +9,7 @@
 enum { SLOTS_BEFORE_WINDOWS = 2 };
 
 static bool aligned(const void *pointer) {
-    return ((uintptr_t)pointer % EVREPLAY_ALIGN) == 0;
+    return __builtin_is_aligned(pointer, EVREPLAY_ALIGN);
 }
 
 uint64_t evreplay_slot_bytes(uint32_t group_bytes) {

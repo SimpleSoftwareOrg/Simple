@@ -113,9 +113,9 @@ static int s_mlockall(void *ctx, int flags) {
     return mlockall(flags) == 0 ? 0 : errno;
 }
 
-static void prefault_pages(uintptr_t top, size_t n) {
+static void prefault_pages(volatile unsigned char *bottom, size_t top, size_t n) {
     for (size_t off = 0; off < n; off += PAGE_BYTES) {
-        *(volatile unsigned char *)(top - off) = 0;
+        bottom[top - off] = 0;
     }
 }
 
@@ -130,13 +130,13 @@ static void s_stack_prefault(void *ctx, size_t bytes) {
     }
     (void)pthread_attr_getstack(&attr, &bottom, &size);
     (void)pthread_attr_destroy(&attr);
-    uintptr_t top = (uintptr_t)&here - OWN_FRAMES_BYTES;
-    uintptr_t low = (uintptr_t)bottom + PAGE_BYTES;
-    if (top <= low) {
+    volatile unsigned char *stack = bottom;
+    size_t depth = stack == NULL || &here < stack ? 0 : (size_t)(&here - stack);
+    if (depth <= OWN_FRAMES_BYTES + PAGE_BYTES) {
         return;
     }
-    size_t room = (size_t)(top - low);
-    prefault_pages(top, bytes < room ? bytes : room);
+    size_t room = depth - OWN_FRAMES_BYTES - PAGE_BYTES;
+    prefault_pages(stack, depth - OWN_FRAMES_BYTES, bytes < room ? bytes : room);
 }
 
 const osal_sys_t osal_sys_libc = {

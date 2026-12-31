@@ -18,12 +18,11 @@ typedef struct owned_span {
 } owned_span;
 
 static bool span_of(const evstep_tally *tally, const unsigned char *state, uint32_t bytes, owned_span *span) {
-    uintptr_t start = (uintptr_t)state;
-    uintptr_t owned = (uintptr_t)tally->owned;
-    if (tally->owned == NULL || owned < start || owned - start >= bytes) return false;
+    const unsigned char *owned = tally->owned;
+    if (owned == NULL || owned < state || (size_t)(owned - state) >= bytes) return false;
     span->state = state;
     span->bytes = bytes;
-    span->first = core_at_most_u32(owned - start, UINT32_MAX);
+    span->first = core_at_most_u32((size_t)(owned - state), UINT32_MAX);
     span->last = bytes - span->first < tally->owned_bytes ? bytes : span->first + tally->owned_bytes;
     span->first_word = span->first / WORD_BYTES;
     span->last_word = (span->last - 1u) / WORD_BYTES;

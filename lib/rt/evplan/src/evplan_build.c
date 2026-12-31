@@ -45,7 +45,7 @@ void evplan_report(evwire_report *report, evwire_finding finding, const evplan_f
 }
 
 static bool aligned(const void *table) {
-    return (uintptr_t)table % EV_ALIGN == 0;
+    return __builtin_is_aligned(table, EV_ALIGN);
 }
 
 static bool table_holds(const void *table, uint32_t cap) {
