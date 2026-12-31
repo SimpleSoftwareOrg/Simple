@@ -173,6 +173,8 @@ static bool cal_leads(void *context, const pageblocks_ask *ask, const pageaddres
     return true;
 }
 
+static const pageblocks_asks_ops cal_asks_ops = {.plan = cal_plan, .read = cal_read, .now = cal_now, .leads = cal_leads};
+
 static bool cal_run(cal_ctx *ctx, int64_t now_utc, core_buf_t *lines) {
     core_arena_t arena;
     cal_seen_now = 0;
@@ -186,7 +188,7 @@ static bool cal_run(cal_ctx *ctx, int64_t now_utc, core_buf_t *lines) {
     ctx->person = (may_person){.person = 7, .flags = MAY_IS_ACTIVE};
     ctx->asking = (may_asking){.person = &ctx->person, .now_s = now_utc, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
     pageblocks_ask ask = {.asking = &ctx->asking, .address = core_str_from_cstr("/"), .now_utc = now_utc, .wide = 900};
-    pageblocks_asks asks = {.context = ctx, .rules = &ctx->rules, .plan = cal_plan, .read = cal_read, .now = cal_now, .leads = cal_leads};
+    pageblocks_asks asks = {.context = ctx, .ops = &cal_asks_ops, .rules = &ctx->rules};
     if (!core_buf_init(lines, cal_lines, sizeof cal_lines)) return false;
     if (!pageblocks_open(&cal_look_state, cal_arena, sizeof cal_arena) || !pageblocks_begin(&cal_look_state, &ask, &asks)) return false;
     pageblocks_turn turn = PAGEBLOCKS_MORE;

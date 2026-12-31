@@ -51,29 +51,49 @@ static late_filed *late_file(const late_filed *asked) {
     return &late_all.filed[late_all.count - 1];
 }
 
+static bool late_base_now(void *ctx, const pageblocks_ask *ask, pageblocks_moment *moment) {
+    return late_all.kit.ops->now(ctx, ask, moment);
+}
+
+static pageblocks_state late_base_read(void *ctx, const pageblocks_ask *ask, const pageblocks_source *src, pageblocks_answer *ans) {
+    return late_all.kit.ops->read(ctx, ask, src, ans);
+}
+
+static bool late_base_opened(void *ctx, const pageblocks_ask *ask, const pageblocks_source *src) {
+    return late_all.kit.ops->opened(ctx, ask, src);
+}
+
+static bool late_base_leads(void *ctx, const pageblocks_ask *ask, const pageaddress_row *page) {
+    return late_all.kit.ops->leads(ctx, ask, page);
+}
+
+static bool late_base_late(void *ctx) {
+    return late_all.kit.ops->late(ctx);
+}
+
 static pageblocks_state late_read(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
     blocks_kit *kit = context;
     late_filed asked;
-    if (strcmp(source->look->read, "library.days") != 0) return late_all.kit.read(context, ask, source, answer);
+    if (strcmp(source->look->read, "library.days") != 0) return late_all.kit.ops->read(context, ask, source, answer);
     late_question(source, &asked);
     asked.due_ms = kit->now_ms + LATE_SLOW_MS;
     late_filed *own = late_file(&asked);
     if (own == NULL) return PAGEBLOCKS_FAILED;
     if (kit->now_ms < own->due_ms) return PAGEBLOCKS_LATER;
     own->taken = true;
-    return late_all.kit.read(context, ask, source, answer);
+    return late_all.kit.ops->read(context, ask, source, answer);
 }
 
 static pageblocks_state late_noted(void *context, const pageblocks_ask *ask, const pageblocks_source *source, pageblocks_answer *answer) {
     blocks_kit *kit = context;
-    pageblocks_state state = late_all.kit.read(context, ask, source, answer);
+    pageblocks_state state = late_all.kit.ops->read(context, ask, source, answer);
     kit->store++;
     if (late_all.takes_right) kit->person.count = 0;
     return state;
 }
 
 static pageblocks_found late_plan(void *context, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
-    pageblocks_found found = late_all.kit.plan(context, address, ask, plan);
+    pageblocks_found found = late_all.kit.ops->plan(context, address, ask, plan);
     late_all.plans++;
     if (late_all.turns && late_all.plans > 1) {
         pageblocks_block first = plan->blocks[0];
@@ -83,6 +103,13 @@ static pageblocks_found late_plan(void *context, const pageaddress *address, con
     return found;
 }
 
+static const pageblocks_asks_ops late_base_ops = {.now = late_base_now, .plan = late_plan, .read = late_base_read,
+                                                  .opened = late_base_opened, .leads = late_base_leads, .late = late_base_late};
+static const pageblocks_asks_ops late_slow_ops = {.now = late_base_now, .plan = late_plan, .read = late_read,
+                                                  .opened = late_base_opened, .leads = late_base_leads, .late = late_base_late};
+static const pageblocks_asks_ops late_noted_ops = {.now = late_base_now, .plan = late_plan, .read = late_noted,
+                                                   .opened = late_base_opened, .leads = late_base_leads, .late = late_base_late};
+
 static blocks_kit *late_page(void) {
     blocks_kit *kit = blocks_kit_begin();
     memset(&late_all, 0, sizeof late_all);
@@ -91,8 +118,7 @@ static blocks_kit *late_page(void) {
     blocks_kit_give(kit, BLOCKS_SHELVES);
     blocks_kit_give(kit, BLOCKS_MONEY);
     late_all.kit = kit->asks;
-    kit->asks.plan = late_plan;
-    kit->asks.read = late_read;
+    kit->asks.ops = &late_slow_ops;
     return kit;
 }
 
@@ -128,7 +154,7 @@ static void t_a_store_that_never_rests_gives_the_page(ctest_t *test) {
 static void t_a_change_at_every_step_gives_the_page(ctest_t *test) {
     blocks_kit *kit = late_page();
     pageblocks_turn turn = PAGEBLOCKS_MORE;
-    kit->asks.read = late_all.kit.read;
+    kit->asks.ops = &late_base_ops;
     CHECK(test, blocks_kit_start(kit));
     while (turn == PAGEBLOCKS_MORE && kit->steps < BLOCKS_STEPS_MAX) {
         turn = blocks_kit_step(kit);
@@ -151,11 +177,11 @@ static void t_a_right_taken_after_the_last_beginning_ends_the_page(ctest_t *test
 
 static void t_what_the_look_writes_itself_is_no_change(ctest_t *test) {
     blocks_kit *kit = late_page();
-    kit->asks.read = late_all.kit.read;
+    kit->asks.ops = &late_base_ops;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     uint32_t steps = kit->steps;
     kit = late_page();
-    kit->asks.read = late_noted;
+    kit->asks.ops = &late_noted_ops;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK_EQ_U64(test, kit->steps, steps);
     CHECK(test, late_whole() && late_all.plans == 1 && blocks_kit_says("\"fee\":"));
@@ -163,7 +189,7 @@ static void t_what_the_look_writes_itself_is_no_change(ctest_t *test) {
 
 static void t_a_right_taken_while_the_look_reads_is_seen(ctest_t *test) {
     blocks_kit *kit = late_page();
-    kit->asks.read = late_noted;
+    kit->asks.ops = &late_noted_ops;
     late_all.takes_right = true;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK_EQ_U64(test, late_all.plans, 2);

@@ -27,7 +27,22 @@ static void t_a_link_leads_to_the_page_of_its_thing(ctest_t *test) {
     CHECK_EQ_U64(test, kit->led, 1);
 }
 
+static const pageblocks_asks_ops *link_base_ops;
+
+static bool link_base_now(void *ctx, const pageblocks_ask *ask, pageblocks_moment *moment) {
+    return link_base_ops->now(ctx, ask, moment);
+}
+
+static pageblocks_found link_base_plan(void *ctx, const pageaddress *addr, const pageblocks_ask *ask, pageblocks_plan *plan) {
+    return link_base_ops->plan(ctx, addr, ask, plan);
+}
+
+static pageblocks_state link_base_read(void *ctx, const pageblocks_ask *ask, const pageblocks_source *src, pageblocks_answer *ans) {
+    return link_base_ops->read(ctx, ask, src, ans);
+}
+
 static void t_a_link_to_a_closed_page_is_its_words(ctest_t *test) {
+    static const pageblocks_asks_ops no_leads = {.now = link_base_now, .plan = link_base_plan, .read = link_base_read};
     blocks_kit *kit = link_page();
     kit->closed = "/night/{night}";
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
@@ -35,7 +50,8 @@ static void t_a_link_to_a_closed_page_is_its_words(ctest_t *test) {
     CHECK_EQ_U64(test, blocks_kit_count("\"title\":\"Lantern Book\""), 40);
     CHECK_EQ_U64(test, kit->led, 1);
     kit = link_page();
-    kit->asks.leads = NULL;
+    link_base_ops = kit->asks.ops;
+    kit->asks.ops = &no_leads;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
     CHECK(test, blocks_kit_says(link_words) && link_quiet());
 }
@@ -90,7 +106,8 @@ static pageblocks *link_look(void *closed) {
     static pageblocks look;
     memset(&look, 0, sizeof look);
     rules = (pageblocks_rules){.addresses = pages, .address_count = 3};
-    look.own.asks = (pageblocks_asks){.context = closed, .rules = &rules, .leads = link_open_all};
+    static const pageblocks_asks_ops link_open_ops = {.leads = link_open_all};
+    look.own.asks = (pageblocks_asks){.context = closed, .ops = &link_open_ops, .rules = &rules};
     return &look;
 }
 

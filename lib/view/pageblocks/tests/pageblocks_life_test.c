@@ -52,21 +52,43 @@ static void t_two_looks_in_turn_share_one_arena(ctest_t *test) {
     CHECK_EQ_STR(test, texts[1], blocks_kit_lines());
 }
 
+static const pageblocks_asks_ops *life_base_ops;
+
+static bool life_now(void *ctx, const pageblocks_ask *ask, pageblocks_moment *moment) {
+    return life_base_ops->now(ctx, ask, moment);
+}
+
+static pageblocks_found life_plan(void *ctx, const pageaddress *addr, const pageblocks_ask *ask, pageblocks_plan *plan) {
+    return life_base_ops->plan(ctx, addr, ask, plan);
+}
+
+static pageblocks_state life_read(void *ctx, const pageblocks_ask *ask, const pageblocks_source *src, pageblocks_answer *ans) {
+    return life_base_ops->read(ctx, ask, src, ans);
+}
+
+static void life_check_missing_asks(ctest_t *test, blocks_kit *kit) {
+    static const pageblocks_asks_ops no_read = {.now = life_now, .plan = life_plan};
+    static const pageblocks_asks_ops no_plan = {.now = life_now, .read = life_read};
+    static const pageblocks_asks_ops no_now = {.plan = life_plan, .read = life_read};
+    kit->asks.ops = NULL;
+    CHECK(test, !blocks_kit_start(kit));
+    kit->asks.ops = &no_read;
+    CHECK(test, !blocks_kit_start(kit));
+    kit->asks.ops = &no_plan;
+    CHECK(test, !blocks_kit_start(kit));
+    kit->asks.ops = &no_now;
+    CHECK(test, !blocks_kit_start(kit));
+}
+
 static void t_nothing_begins_when_something_is_missing(ctest_t *test) {
     blocks_kit *kit = life_page();
     pageblocks_asks asks = kit->asks;
     pageblocks_rules rules = kit->rules;
+    life_base_ops = asks.ops;
     kit->ask.asking = NULL;
     CHECK(test, !blocks_kit_start(kit));
     kit->ask.asking = &kit->asking;
-    kit->asks.read = NULL;
-    CHECK(test, !blocks_kit_start(kit));
-    kit->asks = asks;
-    kit->asks.plan = NULL;
-    CHECK(test, !blocks_kit_start(kit));
-    kit->asks = asks;
-    kit->asks.now = NULL;
-    CHECK(test, !blocks_kit_start(kit));
+    life_check_missing_asks(test, kit);
     kit->asks = asks;
     kit->rules.needs = NULL;
     CHECK(test, !blocks_kit_start(kit));
