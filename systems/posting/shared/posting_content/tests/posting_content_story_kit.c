@@ -118,6 +118,20 @@ static void step_slug(void) {
     put_event_text(true, slugs[story_kit_below(3)]);
 }
 
+static void send_pictures(bool is_event, const ev_head *head, const pictures_kit_list *list) {
+    if (is_event) {
+        calendar_event_images_set event;
+        ev_bytes tail = {.bytes = list->bytes + sizeof event, .len = list->len - (uint32_t)sizeof event};
+        memcpy(&event, list->bytes, sizeof event);
+        posting_content_book_on_eimg(&story_state, head, &event, tail);
+    } else {
+        editorial_post_images_set event;
+        ev_bytes tail = {.bytes = list->bytes + sizeof event, .len = list->len - (uint32_t)sizeof event};
+        memcpy(&event, list->bytes, sizeof event);
+        posting_content_book_on_pics(&story_state, head, &event, tail);
+    }
+}
+
 static void put_pictures(bool is_event, uint32_t number, bool has_event) {
     static const char *const addresses[2] = {"https://media.example.test/a.webp", "https://media.example.test/b.webp"};
     static pictures_kit_list list;
@@ -128,17 +142,7 @@ static void put_pictures(bool is_event, uint32_t number, bool has_event) {
     pictures_kit_start(&list, event_id);
     pictures_kit_add(&list, "square", addresses[story_kit_below(2)]);
     head = story_head(kind, list.len);
-    if (is_event) {
-        calendar_event_images_set event;
-        ev_bytes tail = {.bytes = list.bytes + sizeof event, .len = list.len - (uint32_t)sizeof event};
-        memcpy(&event, list.bytes, sizeof event);
-        posting_content_book_on_eimg(&story_state, &head, &event, tail);
-    } else {
-        editorial_post_images_set event;
-        ev_bytes tail = {.bytes = list.bytes + sizeof event, .len = list.len - (uint32_t)sizeof event};
-        memcpy(&event, list.bytes, sizeof event);
-        posting_content_book_on_pics(&story_state, &head, &event, tail);
-    }
+    send_pictures(is_event, &head, &list);
 }
 
 static void step_event_pictures(void) {
