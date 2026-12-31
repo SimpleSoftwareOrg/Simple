@@ -186,19 +186,6 @@ measure = "parameter-count"
 allowed = 5
 reason = "implements ports_kfs_ops_t.read_all"
 
-[[limits.allow]]
-file = "apps/club/clubd/pagewatch/tests/pagewatch_follow_test.c"
-function = "probe_read_all"
-measure = "parameter-count"
-allowed = 5
-reason = "implements ports_kfs_ops_t.read_all"
-
-[[limits.allow]]
-file = "apps/club/clubd/pagewatch/tests/pagewatch_follow_test.c"
-function = "probe_read_at"
-measure = "parameter-count"
-allowed = 6
-reason = "implements ports_kfs_ops_t.read_at"
 [[application]]
 name = "shop"
 root = "apps/shop"
