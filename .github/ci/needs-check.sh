@@ -91,6 +91,8 @@ if "fuzz-plan" not in jobs["fuzz"].get("needs", []) or "always()" in str(jobs["f
 for name in ("test", "fuzz"):
     if jobs[name]["strategy"].get("fail-fast") != "${{ github.event_name == 'merge_group' }}":
         bad.append(f"{name} must cancel its other legs on a failure in merge groups only")
+    if jobs[name].get("timeout-minutes") != "${{ github.event_name == 'merge_group' && needs.plan.outputs.switch == 'on' && 30 || 45 }}":
+        bad.append(f"{name} must end after 30 minutes in a merge group that is cut by time, for all behind it wait, and after 45 elsewhere")
 outside = {"supersede", "timings", "fuzz-passed", "ci-green", "promote", "deploy", "deploy-again", "deploy-fallback", "club-app", "club-app-main", "club-app-missing", "main-red"} | {name for name in jobs if name.startswith("stop-")}
 if set(jobs) - outside != set(jobs["ci-green"]["needs"]):
     bad.append(f"ci green must need every job but {' '.join(sorted(outside))}: {' '.join(sorted((set(jobs) - outside) ^ set(jobs['ci-green']['needs'])))}")
