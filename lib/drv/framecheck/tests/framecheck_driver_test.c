@@ -357,10 +357,12 @@ static void t_framecheck_memory_size_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, FRAMECHECK_PENDING_MAX, 16u);
 }
 
+static const framecheck_blob_ops test_blob_ops = {blobs_window};
+
 static void framecheck_test_base_config(framecheck_config *config) {
     memset(config, 0, sizeof *config);
     config->host = &framecheck_kit.host;
-    config->blob = blobs_window;
+    config->blob = &test_blob_ops;
     config->kinds.system = KIT_SYSTEM;
     config->kinds.wanted_kind = KIT_OUT_WANTED;
     config->kinds.done_kind = KIT_IN_DONE;

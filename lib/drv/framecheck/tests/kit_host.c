@@ -72,10 +72,12 @@ static evhost_config kit_host_cfg(void) {
     };
 }
 
+static const framecheck_blob_ops kit_blob_ops = {blobs_window};
+
 static framecheck_config kit_driver_cfg(void) {
     return (framecheck_config){
         .host = &framecheck_kit.host,
-        .blob = blobs_window,
+        .blob = &kit_blob_ops,
         .blob_context = &framecheck_kit.blob_store,
         .kinds = {.system = KIT_SYSTEM, .wanted_kind = KIT_OUT_WANTED, .done_kind = KIT_IN_DONE},
     };
