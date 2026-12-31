@@ -116,6 +116,7 @@ checked = [
     "tools/outsidemark",
     "tools/postshadow",
     "tools/quietpush",
+    "tools/realgit",
     "tools/screenparts",
     "tools/startcopy",
     "tools/whatships",
