@@ -45,6 +45,6 @@ void alivebeat_ready(alivebeat *beat);
 void alivebeat_turn_done(alivebeat *beat);
 void alivebeat_appended(alivebeat *beat, bool good);
 void alivebeat_send(alivebeat *beat, uint64_t now_ms);
-void alivebeat_stopping(alivebeat *beat);
+__attribute__((warn_unused_result)) bool alivebeat_stopping(alivebeat *beat);
 
 #endif
