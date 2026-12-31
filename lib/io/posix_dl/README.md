@@ -49,6 +49,15 @@ library keeps the start of a closed file in a table of its own until the next fi
 place, that old start would look like an address into it, and a search for such addresses (`lib/io/posix_own`) would keep it loaded for good. An address that somebody kept
 into a closed file now leads to a fault and never into another file. When the kernel refuses the mapping, the program goes on without it.
 
+**Every loaded file stands at least 4 GiB apart from every other mapping.** Before `dlopen`, `src/place.c` reserves a `PROT_NONE`, `MAP_NORESERVE`, private anonymous region
+with 4 GiB guards on both sides of the file's span (stepping downward out of printable byte 4, `0x20` to `0x7e`, when space allows) and opens the exact hole between them.
+When `dlopen` places the file inside that hole, the guards on both sides prove the 4 GiB distance without reading `/proc/self/maps`; if it lands outside the hole,
+`MAP_FIXED_NOREPLACE` tries to reserve 4 GiB guards on both sides of the chosen span. If a mapping is too close, the file is closed, the rejected hole is filled with `PROT_NONE`
+by probing outward with `MAP_FIXED_NOREPLACE` (up to 4 GiB per side), and loading is retried up to 16 times;
+if placement still fails or the kernel refuses the reservation (such as under `RLIMIT_AS`), the file is still loaded and one line is written to standard error so a deploy never
+fails. Both guards stay mapped while the file is loaded so later mappings cannot enter the gap, and merge with `pdl_sys_never_again` into one address-space range after close.
+Because `PROT_NONE` mappings are not writable and hold no physical pages, `lib/io/posix_own` skips them without reading pagemap marks and resident memory does not grow.
+
 | Result | Meaning |
 |---|---|
 | `PDL_ARG` | a missing argument, no numbers, or a file that is not open |

@@ -1,11 +1,13 @@
 #include "apps/club/face/presses/club_presses.h"
 
 enum { INCOME_NEEDS = 3, INCOME_MAY = 1, INCOME_MONEY = 1 << 1 | 1 << 2, INCOME_DAYS = 1 << 0,
-       COST_NEEDS = 1, COST_MAY = 10, COST_MONEY = 1 << 4, COST_DAYS = 1 << 1 };
+       COST_NEEDS = 1, COST_MAY = 10, COST_MONEY = 1 << 4, COST_DAYS = 1 << 1,
+       FREE_NEEDS = 2, FREE_MAY = 1, FREE_DAYS = 1 << 0 };
 
 static const char *const presses_read[] = {"article", "version"};
 static const char *const presses_income[] = {"date", "bar", "door", "visitors"};
 static const char *const presses_cost[] = {"line", "date", "month", "event", "amount", "number", "vat", "paid", "estimated", "part", "reason"};
+static const char *const presses_free[] = {"date", "people", "reason"};
 
 static const screendoc_at_once presses_read_once = {
     .read = "knowhow.get", .list = "text", .words = "words", .state = "confirm", .done = "read", .done_word = "Done"};
@@ -15,4 +17,6 @@ const screendoc_press club_presses[CLUB_PRESSES] = {
     {.name = "money.set_income", .takes = presses_income, .word = "Save the income", .take_count = INCOME_NEEDS, .may_count = INCOME_MAY,
      .money = INCOME_MONEY, .days = INCOME_DAYS, .fields = true},
     {.name = "money.set_cost", .takes = presses_cost, .word = "Save the cost", .take_count = COST_NEEDS, .may_count = COST_MAY,
-     .money = COST_MONEY, .days = COST_DAYS, .fields = true}};
+     .money = COST_MONEY, .days = COST_DAYS, .fields = true},
+    {.name = "sales.set_free", .takes = presses_free, .word = "Save the free entrances", .take_count = FREE_NEEDS, .may_count = FREE_MAY,
+     .days = FREE_DAYS, .fields = true}};
