@@ -158,7 +158,7 @@ static void t_a_saved_place_resumes_and_bad_places_are_refused(ctest_t *test) {
     evfollow_close(&g_reader);
     CHECK(test, evfollow_kit_commit_events(&g_writer, 3, 2, EVFOLLOW_KIT_PAYLOAD));
     args = (evfollow_args){evfollow_kit_port(), evfollow_kit_name(), evfollow_kit_buffer(),
-                           EVFOLLOW_KIT_BUFFER_BYTES, &saved};
+                           EVFOLLOW_KIT_BUFFER_BYTES, &saved, 0};
     CHECK_EQ_U64(test, evfollow_open(&g_reader, &args), EVFOLLOW_OK);
     CHECK_EQ_U64(test, read_all_groups(NULL, &groups), EVFOLLOW_NONE);
     CHECK_EQ_U64(test, groups, 1);
@@ -194,7 +194,7 @@ static void t_open_and_read_report_edges_and_errors(ctest_t *test) {
     uint64_t groups = 0;
     CHECK(test, evfollow_kit_start(4));
     args = (evfollow_args){evfollow_kit_port(), evfollow_kit_name(), evfollow_kit_buffer(),
-                           EVFOLLOW_KIT_BUFFER_BYTES, NULL};
+                           EVFOLLOW_KIT_BUFFER_BYTES, NULL, 0};
     check_open_arg_errors(test, &args);
     CHECK(test, evfollow_kit_start(5));
     CHECK(test, evfollow_kit_open_writer(&g_writer, &g_guard));
@@ -258,7 +258,7 @@ static void t_a_damaged_header_is_refused(ctest_t *test) {
     for (place = 0; place < RAWFILE_HEADER_BYTES; place++) {
         CHECK(test, put_header(place, 1, false));
         args = (evfollow_args){evfollow_kit_port(), evfollow_kit_name(), evfollow_kit_buffer(),
-                               EVFOLLOW_KIT_BUFFER_BYTES, NULL};
+                               EVFOLLOW_KIT_BUFFER_BYTES, NULL, 0};
         CHECK_EQ_U64(test, evfollow_open(&g_reader, &args), EVFOLLOW_CORRUPT);
         if (place >= HEADER_CRC_AT) continue;
         CHECK(test, put_header(place, 1, true));
@@ -289,7 +289,50 @@ static void t_a_tail_longer_than_a_group_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, read_all_groups(NULL, &groups), EVFOLLOW_CORRUPT);
 }
 
+static evfollow_rc open_after(uint64_t end) {
+    const evfollow_args args = {.files = evfollow_kit_port(), .name = evfollow_kit_name(), .buffer = evfollow_kit_buffer(),
+                                .buffer_bytes = EVFOLLOW_KIT_BUFFER_BYTES, .after = end};
+    return evfollow_open(&g_reader, &args);
+}
+
+static void t_a_reader_begins_after_a_named_end(ctest_t *test) {
+    evfollow_place places[2];
+    uint64_t groups = 0;
+    const uint64_t first_end = follow_two_groups(test, places);
+    CHECK_EQ_U64(test, open_after(places[1].offset), EVFOLLOW_OK);
+    evfollow_place found = evfollow_at(&g_reader);
+    CHECK(test, found.offset == places[1].offset && found.group == places[1].group && found.crc == places[1].crc);
+    CHECK_EQ_U64(test, read_all_groups(NULL, &groups), EVFOLLOW_NONE);
+    CHECK_EQ_U64(test, groups, 0);
+    CHECK_EQ_U64(test, open_after(first_end), EVFOLLOW_OK);
+    found = evfollow_at(&g_reader);
+    CHECK(test, found.offset == places[0].offset && found.group == places[0].group && found.crc == places[0].crc);
+    CHECK_EQ_U64(test, read_all_groups(NULL, &groups), EVFOLLOW_NONE);
+    CHECK(test, groups == 1 && g_list.count > 0);
+    CHECK_EQ_U64(test, open_after(RAWFILE_HEADER_BYTES), EVFOLLOW_OK);
+    CHECK_EQ_U64(test, read_all_groups(NULL, &groups), EVFOLLOW_NONE);
+    CHECK_EQ_U64(test, groups, 2);
+}
+
+static void t_an_end_that_closes_no_group_is_refused(ctest_t *test) {
+    evfollow_place places[2];
+    unsigned char bytes[RAWFILE_COMMIT_BYTES] = {0};
+    const uint64_t first_end = follow_two_groups(test, places);
+    CHECK_EQ_U64(test, open_after(first_end + 8), EVFOLLOW_PLACE);
+    CHECK(test, !evfollow_is_open(&g_reader));
+    CHECK_EQ_U64(test, open_after(first_end + 1), EVFOLLOW_PLACE);
+    CHECK_EQ_U64(test, open_after(places[1].offset + 8), EVFOLLOW_PLACE);
+    CHECK_EQ_U64(test, open_after(RAWFILE_HEADER_BYTES + 8), EVFOLLOW_PLACE);
+    CHECK(test, evfollow_kit_append_raw(bytes, sizeof bytes));
+    CHECK_EQ_U64(test, open_after(places[1].offset + sizeof bytes), EVFOLLOW_PLACE);
+    const evfollow_args both = {.files = evfollow_kit_port(), .name = evfollow_kit_name(), .buffer = evfollow_kit_buffer(),
+                                .buffer_bytes = EVFOLLOW_KIT_BUFFER_BYTES, .from = &places[0], .after = first_end};
+    CHECK_EQ_U64(test, evfollow_open(&g_reader, &both), EVFOLLOW_ARG);
+}
+
 CTEST_SUITE("evfollow_place",
+            {"a_reader_begins_after_a_named_end", t_a_reader_begins_after_a_named_end},
+            {"an_end_that_closes_no_group_is_refused", t_an_end_that_closes_no_group_is_refused},
             {"a_group_that_was_taken_back_is_said", t_a_group_that_was_taken_back_is_said},
             {"the_same_group_written_again_is_no_change", t_the_same_group_written_again_is_no_change},
             {"a_damaged_header_is_refused", t_a_damaged_header_is_refused},

@@ -42,47 +42,51 @@ bool evfollow_scan_group(const evfollow *follower, const evfollow_span *span, ev
     return false;
 }
 
-static bool place_shape_valid(const evfollow_place *place, uint64_t file_size) {
-    if (place->offset < RAWFILE_HEADER_BYTES || place->offset % EVFOLLOW_ALIGN != 0) return false;
-    if (place->offset > file_size) return false;
-    if (place->offset == RAWFILE_HEADER_BYTES) return place->group == 0 && place->crc == 0;
-    return place->group >= 1 && place->offset >= RAWFILE_HEADER_BYTES + RAWFILE_COMMIT_BYTES;
+static bool end_possible(uint64_t end, uint64_t file_size) {
+    return end % EVFOLLOW_ALIGN == 0 && end <= file_size && end >= RAWFILE_HEADER_BYTES + RAWFILE_COMMIT_BYTES;
 }
 
-static bool group_bytes_of(const evfollow *follower, const unsigned char *commit, uint64_t commit_at, uint32_t *bytes) {
+static bool commit_sound(const evfollow *follower, const unsigned char *commit, uint64_t commit_at, evfollow_commit_fields *fields) {
     rawfile_record record;
     if (!rawfile_parse(commit, RAWFILE_COMMIT_BYTES, commit_at, &record) || record.type != RAWFILE_COMMIT) return false;
-    *bytes = evfollow_commit_of(&record).group_bytes;
-    if (*bytes % EVFOLLOW_ALIGN != 0 || *bytes > follower->file.group_max) return false;
-    return *bytes <= commit_at - RAWFILE_HEADER_BYTES;
+    *fields = evfollow_commit_of(&record);
+    if (fields->group_bytes % EVFOLLOW_ALIGN != 0 || fields->group_bytes > follower->file.group_max) return false;
+    return fields->group_bytes <= commit_at - RAWFILE_HEADER_BYTES;
 }
 
-static evfollow_rc last_group_bytes(const evfollow *follower, uint64_t end, evfollow_rc mismatch, uint32_t *bytes) {
+static evfollow_rc last_commit(const evfollow *follower, uint64_t end, evfollow_rc mismatch, evfollow_commit_fields *fields) {
     _Alignas(8) unsigned char commit[RAWFILE_COMMIT_BYTES] = {0};
     uint64_t commit_at = end - RAWFILE_COMMIT_BYTES;
     uint32_t got = 0;
     evfollow_read_ask ask = {commit_at, commit, RAWFILE_COMMIT_BYTES, &got};
     evfollow_rc result = evfollow_read_some(follower->file.files, follower->file.name, &ask);
     if (result != EVFOLLOW_OK) return result;
-    return group_bytes_of(follower, commit, commit_at, bytes) ? EVFOLLOW_OK : mismatch;
+    return commit_sound(follower, commit, commit_at, fields) ? EVFOLLOW_OK : mismatch;
 }
 
-evfollow_rc evfollow_check_place(evfollow *follower, const evfollow_place *place, uint64_t file_size,
-                                 evfollow_rc mismatch) {
+evfollow_rc evfollow_find_place(evfollow *follower, evfollow_place *place, uint64_t file_size, evfollow_rc mismatch) {
+    const uint64_t end = place->offset;
+    evfollow_commit_fields fields = {0, 0, 0, 0};
     evfollow_closed closed = {0, 0};
-    evfollow_span span = {follower->buffer, 0, place->offset, place->group};
-    evfollow_read_ask ask;
-    uint32_t want = 0;
-    evfollow_rc result;
     follower->window_bytes = 0;
-    if (!place_shape_valid(place, file_size)) return mismatch;
-    if (place->offset == RAWFILE_HEADER_BYTES) return EVFOLLOW_OK;
-    result = last_group_bytes(follower, place->offset, mismatch, &want);
+    *place = evfollow_start_place();
+    if (end == RAWFILE_HEADER_BYTES && end <= file_size) return EVFOLLOW_OK;
+    if (!end_possible(end, file_size)) return mismatch;
+    evfollow_rc result = last_commit(follower, end, mismatch, &fields);
     if (result != EVFOLLOW_OK) return result;
-    want += RAWFILE_COMMIT_BYTES;
-    span.offset -= want;
-    ask = (evfollow_read_ask){span.offset, follower->buffer, want, &span.available};
+    const uint32_t want = fields.group_bytes + RAWFILE_COMMIT_BYTES;
+    evfollow_span span = {follower->buffer, 0, end - want, fields.group_number};
+    const evfollow_read_ask ask = {span.offset, follower->buffer, want, &span.available};
     result = evfollow_read_some(follower->file.files, follower->file.name, &ask);
     if (result != EVFOLLOW_OK) return result;
-    return evfollow_scan_group(follower, &span, &closed) && closed.crc == place->crc ? EVFOLLOW_OK : mismatch;
+    if (!evfollow_scan_group(follower, &span, &closed)) return mismatch;
+    *place = (evfollow_place){end, fields.group_number, closed.crc};
+    return EVFOLLOW_OK;
+}
+
+evfollow_rc evfollow_check_place(evfollow *follower, const evfollow_place *place, uint64_t file_size, evfollow_rc mismatch) {
+    evfollow_place found = *place;
+    const evfollow_rc result = evfollow_find_place(follower, &found, file_size, mismatch);
+    if (result != EVFOLLOW_OK) return result;
+    return evfollow_same_place(&found, place) ? EVFOLLOW_OK : mismatch;
 }

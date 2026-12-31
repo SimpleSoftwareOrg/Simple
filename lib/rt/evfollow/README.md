@@ -9,7 +9,10 @@ through `ports_kfs_t`. Depends on `lib/base/core`, `lib/base/ports` and `lib/rt/
 
 1. `evfollow_open` validates the arguments, checks that the file exists and has a valid 64-byte `rawfile` header,
    checks that `buffer_bytes` holds at least `group_max + RAWFILE_COMMIT_BYTES`, and either starts at
-   `{64, 0, 0}` or validates a caller-supplied `from` place against the file.
+   `{64, 0, 0}`, validates a caller-supplied `from` place against the file, or starts `after` a byte offset at which the
+   caller knows that a group ends. `after` needs no number and no checksum: both are taken from the file, by reading the
+   header and that last group and nothing before it. A program that only wants what comes next begins there, however
+   long the file is. `EVFOLLOW_PLACE` when no whole group ends at `after`; `from` and `after` together are `EVFOLLOW_ARG`.
 2. `evfollow_read` looks at the size of the file and checks the current place against the file (below). Then it reads
    one window of at most `group_max + 40` bytes from the place on and delivers every closed group in it. Before the
    next window it looks at the size and the place again.
@@ -58,7 +61,7 @@ the very same group again, nothing changed and the reader goes on.
 | `EVFOLLOW_TAKEN_BACK` | the last delivered group is no longer in the file, or another one stands in its place |
 | `EVFOLLOW_ARG` | NULL pointer, a name the port refuses or over 55 bytes, unaligned or too-small buffer or window, a record without an origin in `evfollow_resolve` |
 | `EVFOLLOW_MISSING` | the file does not exist |
-| `EVFOLLOW_PLACE` | `from` or `stop` does not fit the file or the current place |
+| `EVFOLLOW_PLACE` | `from`, `after` or `stop` does not fit the file or the current place |
 | `EVFOLLOW_CORRUPT` | bad header, tail longer than `group_max + 40`, COMMIT frame with this file's value in a damaged tail, or undecodable record in a closed group; an origin that does not match in `evfollow_resolve` |
 | `EVFOLLOW_REFUSED` | `visit` returned false (the follower is closed) |
 | `EVFOLLOW_CLOSED` | the follower is not open |
@@ -79,7 +82,7 @@ the very same group again, nothing changed and the reader goes on.
 | File | Proves |
 |---|---|
 | `tests/evfollow_whole_test.c` | every byte length before the final byte of an open group gives `EVFOLLOW_NONE` and zero records; every `simfs` crash step of `rawfile_commit` gives `EVFOLLOW_NONE` and either zero records (before the final step commits durably) or all records of the whole group, never a partial group; a foreign COMMIT is ignored; a COMMIT with mismatched `group_bytes`, `records`, or `group_number` returns `EVFOLLOW_CORRUPT`; a torn tail cut back and followed by a valid group succeeds; `evfollow_resolve` handles copies, references, corrupt CRC, `EVFOLLOW_ARG`, and `EVFOLLOW_CLOSED`; no storage steps are issued when reading |
-| `tests/evfollow_place_test.c` | a taken-back group is said when its replacement has the same length and another record count, and when it has the same length and the same record count; the same group written again is no change; a flipped bit in each header byte, with and without a new header CRC; a file cut into its header; a tail of exactly `group_max + 40` bytes and one byte more; stopping at a named place (start, exact, pending, mid-group, past); saved place resume and refusal; open and read argument and error paths |
+| `tests/evfollow_place_test.c` | a taken-back group is said when its replacement has the same length and another record count, and when it has the same length and the same record count; the same group written again is no change; a flipped bit in each header byte, with and without a new header CRC; a file cut into its header; a tail of exactly `group_max + 40` bytes and one byte more; stopping at a named place (start, exact, pending, mid-group, past); saved place resume and refusal; a beginning after a named end has the same place as a reader that came there, and an end that closes no group is refused; open and read argument and error paths |
 | `tests/evfollow_change_test.c` | on real files: the writer replaces the last group at every step of a read (before and after each look of the port at the size, so also between the size and the bytes of a read), and once more at every step after that; an open group is cut, or cut and written again, at every such step; a group seen before its last sync failed; a disk whose reads fail |
 | `tests/evfollow_match_test.c` | 1,000 random files (clean, torn, truncated, corrupted), at least 100 of them longer than two windows, match `rawfile_open` (read-only) record by record, in end offset and in the `EVFOLLOW_CORRUPT` verdict |
 | `tests/evfollow_process_test.c` | two processes: one writes 10,000 groups, and at every hundredth its last sync fails once after the COMMIT could be seen; the other one follows and ends with exactly the records of the file |

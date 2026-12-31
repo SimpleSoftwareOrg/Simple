@@ -49,6 +49,7 @@ typedef struct evfollow_args {
     unsigned char *buffer;
     uint32_t buffer_bytes;
     const evfollow_place *from;
+    uint64_t after;
 } evfollow_args;
 
 typedef struct evfollow {
