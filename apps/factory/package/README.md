@@ -63,6 +63,6 @@ into `FOLDER` can still change it.
 
 ## Test
 
-`tests/package_test.sh` (`tests/test_package.py` runs it): made-up programs and a made-up checkout with the real `git`; no network, no container.
+`tests/package_test.sh`: made-up programs and a made-up checkout with the real `git`; no network, no container. (`tests/test_package.py`: removed on 31 December 2026, last in 63113b7d2.)
 
 `tests/parts_test.c` reads the list.
