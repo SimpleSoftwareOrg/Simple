@@ -24,8 +24,10 @@ tools/evlimits.py
 tools/evlock.py
 tools/evscopes.toml
 tools/evshape.py
+tools/findticket/**
 tools/graphask/tests/test_*.sh
 tools/lake/**/*.py
+tools/nightfind/**
 tools/screenblocks.py
 tools/tagtypedefs.py
 tools/tests/**
@@ -52,6 +54,4 @@ apps/factory/image/tests/claude.log
 apps/factory/image/tests/test_*.py
 apps/factory/keep/**
 tools/farcopy/**
-tools/findticket/**
-tools/nightfind/**
 tools/screenparts/parts.json

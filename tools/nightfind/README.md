@@ -7,7 +7,8 @@ nightfind run SETTINGS [SECONDS]    works for so long (3,600), ends earlier when
 nightfind count SETTINGS            prints how many finds wait; exit code 1 when there is one
 ```
 
-It needs Python 3 and no network. A timer starts `run` in the evening. It gives itself the lowest priority (nice 19); a limit for all runs together
+It needs bash 5, coreutils, awk (mawk or gawk) and util-linux (`setsid`, `flock`, `prlimit`), uses `/proc`, and needs no network.
+A timer starts `run` in the evening. It gives itself the lowest priority (nice 19); a limit for all runs together
 is set where it is started, for example `MemoryMax` of a service.
 
 ## Settings
@@ -52,4 +53,7 @@ its own, and all programs when `nightfind` itself is killed with SIGKILL.
 
 Exit code of `run`: 0 also with finds; 2: wrong settings; 3: another one is at work.
 
-Tests: `python3 -I -B tools/nightfind/tests/test_nightfind.py`.
+For tests, `NIGHTFIND_MEMINFO`, `NIGHTFIND_LOADAVG`, `NIGHTFIND_STAT`, `NIGHTFIND_CPUS`, `NIGHTFIND_UPTIME`
+and `NIGHTFIND_NOW` name the files or values in place of `/proc` and the clock.
+
+Tests: `bash tools/nightfind/tests/test_nightfind.sh`.
