@@ -8,6 +8,7 @@
 #include "systems/trade/mix/catalog/mix_catalog.h"
 #include "systems/trade/mix/tally/tally.h"
 #include "systems/trade/mix/mix_attend/mix_attend.h"
+#include "systems/trade/mix/mix_free/mix_free.h"
 #include "systems/trade/mix/mix_scheme/mix_scheme.h"
 #include "systems/trade/mix/mix_backfill/mix_backfill.h"
 #include "systems/trade/mix/mix_sales/mix_sales.h"
@@ -31,16 +32,16 @@
 static trade_bench bench;
 static evwire_report report;
 
-static void t_trade_declares_mix_with_its_ten_instances(ctest_t *test) {
+static void t_trade_declares_mix_with_its_eleven_instances(ctest_t *test) {
     static const ev_module *const modules[TRADE_MIX_INSTANCES] = {&mix_sales_module, &tally_module, &mix_status_module,
                                                                    &declare_module, &call_5_module, &mix_sold_module,
                                                                    &mix_views_module, &mix_backfill_module, &mix_attend_module,
-                                                                   &mix_scheme_module};
+                                                                   &mix_scheme_module, &mix_free_module};
     CHECK_EQ_STR(test, trade_system.name, "trade");
     CHECK_EQ_U64(test, trade_system.subsystem_count, 3);
     CHECK_EQ_STR(test, trade_system.subsystems[0].name, "mix");
     CHECK(test, trade_system.subsystems[0].catalog == &mix_catalog);
-    CHECK_EQ_U64(test, trade_system.subsystems[0].instance_count, 10);
+    CHECK_EQ_U64(test, trade_system.subsystems[0].instance_count, 11);
     for (uint16_t index = 0; index < TRADE_MIX_INSTANCES; index++) {
         CHECK(test, trade_system.subsystems[0].instances[index].module == modules[index]);
     }
@@ -147,7 +148,7 @@ static void t_each_route_but_the_declare_rows_removed_fails_strict(ctest_t *test
 }
 
 CTEST_SUITE("trade_system",
-            {"trade_declares_mix_with_its_ten_instances", t_trade_declares_mix_with_its_ten_instances},
+            {"trade_declares_mix_with_its_eleven_instances", t_trade_declares_mix_with_its_eleven_instances},
             {"trade_declares_recipes_second_with_its_six_instances", t_trade_declares_recipes_second_with_its_six_instances},
             {"recipes_binds_the_sales_and_the_articles", t_recipes_binds_the_sales_and_the_articles},
             {"trade_declares_supply_third_with_its_seven_instances", t_trade_declares_supply_third_with_its_seven_instances},

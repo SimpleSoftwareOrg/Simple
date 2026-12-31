@@ -316,6 +316,7 @@ c_library(
         "//systems/money/money/costs_rules:costs_rules",
         "//systems/money/money/view_money:sheet_kit",
         "//systems/trade/mix/mix_attend:mix_attend",
+        "//systems/trade/mix/mix_free:mix_free",
         "//systems/trade/mix/mix_sales:kit",
         "//systems/trade/mix/mix_scheme:mix_scheme",
         "//systems/trade/mix/mix_views:bench",

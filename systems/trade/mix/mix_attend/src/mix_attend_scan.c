@@ -118,6 +118,7 @@ static void add_sums(mix_attend_sums *into, const mix_attend_sums *from) {
     into->paid_cents += from->paid_cents;
     into->comps_milli += from->comps_milli;
     into->comps_most_milli += from->comps_most_milli;
+    into->hand_free_milli += from->hand_free_milli;
     into->free_milli += from->free_milli;
     into->income_cents += from->income_cents;
     into->bar_cents += from->bar_cents;
@@ -133,6 +134,14 @@ static void pick_schemes(const mix_attend_run *run) {
     }
 }
 
+static void add_hand_free(const mix_attend_run *run) {
+    if (run->query.hour_given != 0u) return;
+    for (int32_t night = run->query.first; night <= run->query.last; night++) {
+        uint16_t people = run->query.set_free != 0u ? run->scratch->free_people : mix_free_people_on(run->free_book, night);
+        run->scratch->totals.nights[night - run->query.first].hand_free_milli = (int64_t)people * MIX_ATTEND_MILLI_PER_UNIT;
+    }
+}
+
 void mix_attend_scan(mix_attend_run *run) {
     mix_attend_totals *totals = &run->scratch->totals;
     memset(totals, 0, sizeof *totals);
@@ -144,6 +153,7 @@ void mix_attend_scan(mix_attend_run *run) {
         if (counted(row)) take_row(run, row);
         if (mix_sales_only_paid(row)) totals->nights[row->night - run->query.first].paid_only++;
     }
+    add_hand_free(run);
     for (int32_t night = run->query.first; night <= run->query.last; night++) {
         add_sums(&totals->all, &totals->nights[night - run->query.first]);
     }

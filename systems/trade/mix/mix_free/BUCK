@@ -1,0 +1,27 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "mix_free",
+    srcs = glob(["src/*.c"]),
+    headers = ["mix_free.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/trade/shared/trade_text:trade_text",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/trade/mix/catalog:catalog",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "mix_free_book_test",
+    srcs = ["tests/mix_free_book_test.c"],
+    deps = [
+        ":mix_free",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evtest:evtest",
+        "//lib/sim/testfit:testfit",
+    ],
+)

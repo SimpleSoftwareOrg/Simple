@@ -39,12 +39,14 @@ static void t_each_refusal_has_its_text(ctest_t *test) {
 
 static void t_other_tools_are_not_answered_here(ctest_t *test) {
     CHECK(test, attend_reset(attend_menu("x")));
-    for (uint16_t tool = MIX_TOOL_STATUS; tool < MIX_TOOL_SET_SCHEME; tool++) {
+    for (uint16_t tool = MIX_TOOL_STATUS; tool < MIX_TOOL_COUNT; tool++) {
         attend_answer answer;
-        if (tool >= MIX_TOOL_ATTENDANCE && tool <= MIX_TOOL_ENTRIES) continue;
+        if ((tool >= MIX_TOOL_ATTENDANCE && tool <= MIX_TOOL_ENTRIES) || tool == MIX_TOOL_SET_FREE) continue;
+        if (tool == MIX_TOOL_SET_SCHEME || tool == MIX_TOOL_SCHEMES) continue;
         answer = attend_ask(tool, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\"}");
         CHECK_EQ_U64(test, answer.outputs, 0);
     }
+    CHECK_EQ_U64(test, attend_ask_scheme(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":1}").outputs, 0);
 }
 
 static void t_a_reader_and_a_logged_caller_may_read(ctest_t *test) {

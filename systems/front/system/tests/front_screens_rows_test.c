@@ -49,7 +49,7 @@ static void front_screens_rows_bind_pinned(ctest_t *test) {
 static void front_screens_rows_totals_pinned(ctest_t *test) {
     const declare_action *night_costs = &front_table.actions[SCREENS_ACTION_INDEX + SCREENS_ACTION_COUNT];
     CHECK_EQ_U64(test, FRONT_FAMILIES, 23);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, 247);
+    CHECK_EQ_U64(test, FRONT_ACTIONS, 248);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
     CHECK_EQ_STR(test, night_costs->family, "money");
