@@ -60,6 +60,22 @@ async function through(action, tools, put) {
   return data.outcome === "lost" ? { ...data, words: sure } : data;
 }
 
+function unseen(data, id, block, lines) {
+  if (data.outcome !== "faults" || !data.faults || !Array.isArray(lines)) return "";
+  const pre = `/${block}/form/faults/`;
+  const has = new Set();
+  for (const line of lines) {
+    let m;
+    try { m = JSON.parse(line); } catch { continue; }
+    const b = m.createSurface ?? m.updateComponents;
+    if (b?.surfaceId === id) for (const p of b.components ?? []) {
+      const a = p?.error?.["@path"];
+      if (p?.component === "FormItem" && a?.startsWith?.(pre)) has.add(a.slice(pre.length));
+    }
+  }
+  return Object.entries(data.faults).filter(([k, v]) => v && !has.has(k)).map(([k, v]) => `${k}: ${v}`).join(" ");
+}
+
 export async function fill(action, tools) {
   if (busy || pressed(action).tap === "note.press") return;
   busy = true;
@@ -71,9 +87,10 @@ export async function fill(action, tools) {
     if (data.outcome === "done") await put("", {});
     const ended = data.outcome === "done" ? ENDED[pressed(action).tap] : undefined;
     if (data.outcome === "done") await tools.look(ended ? tools.here.at.replace(/[?,]try=[\w.]+$/, "") : undefined);
+    const words = [data.words, unseen(data, action.surfaceId, block, tools.here?.lines)].filter(Boolean).join(" ");
     if (data.status === 401) tools.over(data.status);
     else if (ended) tools.noted("left", ended);
-    else if (data.words && data.outcome !== "closed") tools.noted("refused", String(data.words).slice(0, 400));
+    else if (words && data.outcome !== "closed") tools.noted("refused", words.slice(0, 400));
   } finally {
     busy = false;
   }

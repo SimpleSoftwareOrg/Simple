@@ -1,0 +1,57 @@
+{
+  "name": "night_set_cost",
+  "title": "Enter a cost",
+  "says": "The owner enters a cost of a night.",
+  "need": ["owner"],
+  "icon": "edit",
+  "card": true,
+  "settings": [],
+  "sources": [
+    {
+      "name": "costs",
+      "read": "money.night_costs",
+      "arguments": {"night": {"param": "night"}},
+      "rows": 1,
+      "words": {
+        "name": "The costs of this night",
+        "area": "the money",
+        "calm": "Nothing is known about the costs of this night."
+      }
+    }
+  ],
+  "document": [
+    {"id": "root", "component": "Column", "children": ["form", "nights"]},
+    {"id": "form", "component": "Form", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "layout": "vertical",
+     "children": ["line", "amount", "paid", "reason"]},
+    {"id": "line", "component": "FormItem", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Line", "required": true,
+     "error": {"@path": "/form/faults/line"}, "child": "line_in"},
+    {"id": "line_in", "component": "Select", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Line",
+     "value": {"@path": "/form/line"}, "children": ["line_one", "line_two"]},
+    {"id": "line_one", "component": "SelectOption", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+     "label": "Cleaning", "value": "Cleaning"},
+    {"id": "line_two", "component": "SelectOption", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+     "label": "Door lamps", "value": "Door lamps"},
+    {"id": "amount", "component": "FormItem", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Amount", "required": true,
+     "error": {"@path": "/form/faults/amount"}, "child": "amount_in"},
+    {"id": "amount_in", "component": "MoneyInput", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "currency": "EUR",
+     "value": {"@path": "/form/amount"}},
+    {"id": "paid", "component": "FormItem", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Paid",
+     "error": {"@path": "/form/faults/paid"}, "child": "paid_in"},
+    {"id": "paid_in", "component": "Select", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Paid",
+     "value": {"@path": "/form/paid"}, "children": ["paid_cash", "paid_bank"]},
+    {"id": "paid_cash", "component": "SelectOption", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+     "label": "Cash", "value": "cash"},
+    {"id": "paid_bank", "component": "SelectOption", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+     "label": "Bank", "value": "bank"},
+    {"id": "reason", "component": "FormItem", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Reason",
+     "error": {"@path": "/form/faults/reason"}, "child": "reason_in"},
+    {"id": "reason_in", "component": "TextField", "label": "Reason", "value": {"@path": "/form/reason"}},
+    {"id": "nights", "component": "Column", "children": {"path": "/costs/rows", "componentId": "night"}},
+    {"id": "night", "component": "Column", "children": ["save"]},
+    {"id": "save", "component": "Button", "variant": "primary", "child": "save_words",
+     "action": {"event": {"name": "money.set_cost", "context": {
+       "date": {"@path": "night_day"}, "line": {"@path": "/form/line"}, "amount": {"@path": "/form/amount"},
+       "vat": "0", "paid": {"@path": "/form/paid"}, "reason": {"@path": "/form/reason"}}}}},
+    {"id": "save_words", "component": "Text", "text": "Save the cost"}
+  ]
+}
