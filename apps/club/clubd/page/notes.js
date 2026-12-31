@@ -5,17 +5,12 @@ const HEX_32 = /^[0-9a-f]{32}$/;
 export function makeNotes() {
   const spare = new Map();
   let cache = null;
-
-  const parsed = (text) => {
-    try {
-      return JSON.parse(text);
-    } catch {
-      return null;
-    }
-  };
+  const parsed = (text) => { try { return JSON.parse(text); } catch { return null; } };
   const valid = (number, note) =>
     HEX_32.test(number) && Number.isFinite(note?.t) && typeof note.m === "string" && typeof note.p === "string" && Date.now() - note.t < KEPT_MS;
   const copy = (note) => (note.q ? { ...note, q: { ...note.q } } : { ...note });
+  const put = (number, note) => cache?.set(number, note);
+  const del = (number) => cache?.delete(number);
 
   function keep(number, note) {
     const saved = copy(note);
@@ -24,39 +19,29 @@ export function makeNotes() {
       localStorage.setItem(`was.${number}`, text);
       if (localStorage.getItem(`was.${number}`) === text) {
         spare.delete(number);
-        if (cache) cache.set(number, saved);
+        put(number, saved);
         return true;
       }
-    } catch {
-    }
+    } catch {}
     spare.set(number, saved);
-    if (cache) cache.set(number, saved);
+    put(number, saved);
     return false;
   }
-
   function loadOne(number, target) {
-    if (spare.has(number)) {
-      target.set(number, spare.get(number));
-      return;
-    }
+    if (spare.has(number)) return target.set(number, spare.get(number));
     const raw = localStorage.getItem(`${PREFIX}${number}`);
-    if (raw === null) {
-      target.delete(number);
-      return;
-    }
+    if (raw === null) return target.delete(number);
     const note = parsed(raw);
-    if (valid(number, note)) {
-      if (note.t > Date.now()) {
-        note.t = Date.now();
-        keep(number, note);
-      }
-      target.set(number, note);
-    } else {
+    if (!valid(number, note)) {
       target.delete(number);
-      localStorage.removeItem(`was.${number}`);
+      return localStorage.removeItem(`was.${number}`);
     }
+    if (note.t > Date.now()) {
+      note.t = Date.now();
+      keep(number, note);
+    }
+    target.set(number, note);
   }
-
   function stored() {
     if (cache) return cache;
     const all = new Map();
@@ -68,56 +53,42 @@ export function makeNotes() {
         loadOne(key.slice(4), all);
       }
       ok = true;
-    } catch {
-    }
+    } catch {}
     for (const [number, note] of spare) all.set(number, note);
     if (ok) cache = all;
     return all;
   }
-
   function read(number) {
     if (spare.has(number)) return spare.get(number);
     try {
       const note = parsed(localStorage.getItem(`${PREFIX}${number}`));
       if (!valid(number, note)) {
-        if (cache) cache.delete(number);
+        del(number);
         return null;
       }
-      if (cache) cache.set(number, note);
+      put(number, note);
       return note;
-    } catch {
-      return undefined;
-    }
+    } catch { return undefined; }
   }
-
   function forget(number) {
     spare.delete(number);
-    if (cache) cache.delete(number);
-    try {
-      localStorage.removeItem(`was.${number}`);
-    } catch {
-    }
+    del(number);
+    try { localStorage.removeItem(`was.${number}`); } catch {}
   }
-
   const oldest = () => [...stored()].sort((one, other) => one[1].t - other[1].t || (one[0] > other[0] ? 1 : -1));
-
+  const mine = (me) => oldest().filter(([, note]) => me !== "" && note.m === (me ?? ""));
+  const pending = (note) => !note.q && (!note.o || note.o === "waits");
+  const wanted = (me, older, things) => {
+    if (older || me === "") return "";
+    const all = me === null ? oldest() : mine(me);
+    const due = all.filter(([number, note]) => pending(note) || !things.has(number));
+    return due.sort((one, other) => pending(other[1]) - pending(one[1])).slice(0, 8).map(([number]) => number).join(".");
+  };
   function renew(event) {
-    try {
-      if (event?.storageArea && event.storageArea !== localStorage) return;
-    } catch {
-      return;
-    }
+    try { if (event?.storageArea && event.storageArea !== localStorage) return; } catch { return; }
     const key = event?.key;
-    if (typeof key !== "string") {
-      cache = null;
-    } else if (cache && key.startsWith("was.")) {
-      try {
-        loadOne(key.slice(4), cache);
-      } catch {
-        cache = null;
-      }
-    }
+    if (typeof key !== "string") cache = null;
+    else if (cache && key.startsWith("was.")) try { loadOne(key.slice(4), cache); } catch { cache = null; }
   }
-
-  return { parsed, stored, read, keep, forget, oldest, renew };
+  return { parsed, stored, read, keep, forget, oldest, mine, pending, wanted, renew };
 }

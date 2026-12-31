@@ -40,7 +40,7 @@ const ASKING = "Not known yet. Asking again.";
 const THERE = "The page you had open";
 const BUSY = "One moment. Your last press is still at work.";
 const NO_NOTE = "Not sent: this browser cannot note it. Nothing was changed.";
-const UNSENT = "Not sent because the page was closed.";
+const UNSENT = "Not sent. It waited too long.";
 
 const HARMLESS = "knowhow.read";
 const ORDER = ["cannot", "over", "lost", "refused", "away", "was", "left", "wait"];
@@ -63,6 +63,8 @@ const things = new Map();
 const drawn = new Set();
 const vain = new Set();
 const eased = new Set();
+const deferredReleases = [];
+const stuck = new Set();
 let ready = null;
 let pages = [];
 let goal = null;
@@ -203,16 +205,9 @@ const pressed = (stay) => notes[ORDER.find((kind) => notes[kind])].press(stay);
 
 const trouble = (kind) => told.has(kind) || troubles.add(kind);
 
-const { parsed, stored, read: readNote, keep, forget, oldest, renew } = makeNotes();
-const mine = () => oldest().filter(([, note]) => me !== "" && note.m === (me ?? ""));
-const pending = (note) => !note.q && (!note.o || note.o === "waits");
-
-function wanted() {
-  if (older || me === "") return "";
-  const all = me === null ? oldest() : mine();
-  const due = all.filter(([number, note]) => pending(note) || !things.has(number));
-  return due.sort((one, other) => pending(other[1]) - pending(one[1])).slice(0, 8).map(([number]) => number).join(".");
-}
+const { parsed, stored, read: readNote, keep, forget, mine: mineOf, pending, wanted: wantedOf, renew } = makeNotes();
+const mine = () => mineOf(me);
+const wanted = () => wantedOf(me, older, things);
 
 function learn(head) {
   if (typeof head.me === "string") me = head.me;
@@ -223,10 +218,8 @@ function learn(head) {
     if (!note) continue;
     things.set(one.number, one);
     vain.delete(one.number);
-    if (["done", "refused", "waits"].includes(one.outcome)) Object.assign(note, { o: one.outcome, w: String(one.words).slice(0, 200) });
-    else if (one.outcome === "unknown" && !note.o && Date.now() - note.t > SURE_MS) Object.assign(note, { o: "unknown", w: UNSURE });
-    else continue;
-    keep(one.number, note);
+    if (["done", "refused", "waits"].includes(one.outcome)) keep(one.number, { ...note, o: one.outcome, w: String(one.words).slice(0, 200) });
+    else if (one.outcome === "unknown" && !note.o && Date.now() - note.t > SURE_MS) keep(one.number, { ...note, o: "unknown", w: UNSURE });
   }
   if ([...all.values()].every((note) => note.o)) hush("refused");
 }
@@ -258,7 +251,7 @@ function tell() {
   }
   hush("refused");
   const here = !there && note.s && [undefined, "unknown"].includes(note.o);
-  const words = `${name}${here ? UNSURE_HERE : note.w ?? UNSURE}${due.length > 1 ? ` (1 of ${due.length})` : ""}`;
+  const words = `${name}${here ? UNSURE_HERE : note.w || UNSURE}${due.length > 1 ? ` (1 of ${due.length})` : ""}`;
   return say("was", words, there ? "Open" : ({ done: "Show", not_done: "Load again" }[note.o] ?? "OK"), (stay) => {
     forget(number);
     tell();
@@ -362,7 +355,14 @@ async function feed(lines) {
   const tag = `f${++tags}`;
   const url = URL.createObjectURL(new Blob([`${lines.join("\n")}\n`]));
   await new Promise((resolve) => {
-    feeding.set(tag, resolve);
+    const stop = setTimeout(() => {
+      feeding.delete(tag);
+      resolve();
+    }, LONG_MS);
+    feeding.set(tag, () => {
+      clearTimeout(stop);
+      resolve();
+    });
     jui.protocol.postMessage({ type: "stream", url, tag });
   });
   URL.revokeObjectURL(url);
@@ -420,7 +420,9 @@ async function take(text, sent, began, tag) {
   if (page.ended) untry(page.ended);
   page.at = goal.at;
   const from = top()?.at;
+  const prev = top()?.surface;
   const lines = [...(page.stamp ? laid(page) : parted(page))];
+  const unchanged = Boolean(prev) && top()?.surface === prev && lines.length === 0;
   if (!page.stamp) pages = [page];
   written(page, from);
   named(page);
@@ -429,7 +431,8 @@ async function take(text, sent, began, tag) {
   if (tag) lines.push(answeredTo(tag));
   if (lines.length) await feed(lines);
   for (const [number] of ended) drawn.add(number);
-  pressLine.resume();
+  flushDeferred(unchanged, prev);
+  pressLine.resume(true);
   settle(sent, began);
 }
 
@@ -445,7 +448,7 @@ function away(words) {
 
 function refused(status) {
   if (status === 401) {
-    stored().forEach((note, number) => keep(number, Object.assign(note, { n: "" })));
+    stored().forEach((note, number) => keep(number, { ...note, n: "" }));
     return say("over", OVER, "Sign in again", reload);
   }
   if (status === 429) {
@@ -503,6 +506,7 @@ async function look(next, tag) {
   if (answer.status !== 200) {
     felt("ended", tag, "failed");
     refused(answer.status);
+    flushDeferred(true);
     return settle(sent, began);
   }
   answered(asked);
@@ -513,6 +517,7 @@ async function look(next, tag) {
   } catch {
     felt("ended", tag, "failed");
     refused(200);
+    flushDeferred(true);
   }
 }
 
@@ -616,20 +621,47 @@ const judged = ({ code, message }) => (code === "VALIDATION_FAILED" && NOTED.fin
 
 const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((val) => val.toString(16).padStart(2, 0)).join("");
 
+const resetLine = (surface) => `{"version":"1.0","updateDataModel":{"surfaceId":"${surface}","path":"/answers","value":[]}}`;
+
+function flushDeferred(sendReset, prev) {
+  const here = top();
+  const list = deferredReleases.splice(0);
+  if (notes.cannot || !here) return stuck.clear();
+  if (!sendReset) return prev && stuck.delete(prev);
+  const out = [];
+  if (!pressLine.hasOn(here.surface) && (stuck.has(here.surface) || list.some((e) => e.here.at === here.at && e.here.surface === here.surface && !e.done))) {
+    stuck.delete(here.surface);
+    out.push(resetLine(here.surface));
+  }
+  for (const entry of list) if (entry.here.at === here.at && entry.tag) out.push(answeredTo(entry.tag));
+  if (out.length) feed(out);
+}
+
 function release(here, tag, done, held) {
-  if (asking || notes.cannot || top()?.at !== here.at) return felt("ended", tag, "left");
-  const out = done || held || top()?.surface !== here.surface ? [] : [`{"version":"1.0","updateDataModel":{"surfaceId":"${here.surface}","path":"/answers","value":[]}}`];
+  if (notes.cannot || top()?.at !== here.at) return felt("ended", tag, "left");
+  if (held && !done) stuck.add(here.surface);
+  if (asking) {
+    if (goal?.at === here.at) deferredReleases.push({ here, tag, done });
+    return felt("ended", tag, "left");
+  }
+  const reset = !held && (!done || stuck.has(here.surface)) && top()?.surface === here.surface;
+  if (reset) stuck.delete(here.surface);
+  const out = reset ? [resetLine(here.surface)] : [];
   if (tag) out.push(answeredTo(tag));
   if (out.length) feed(out);
 }
 
 const pressLine = makePressLine({
-  keep, forget, mine, parsed, noted, fail, refused, tell, plan, release, bar, felt,
+  keep, forget, read: readNote, cached: (number) => stored().get(number) ?? null, mine, parsed, noted, fail, refused, tell, plan, release, bar, felt,
   look, top, goal: () => goal, me: () => me, asking: () => asking, cannot: () => Boolean(notes.cannot), signedOut: () => Boolean(notes.over),
+  hidden: () => document.hidden, unsure: (number) => things.get(number)?.outcome !== "open" && vain.add(number),
   setBusy: (number) => (busy = number),
   send: ({ sent, here, tag }) => request("/press", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag),
-  onDone: (note) => { for (const [number, old] of mine()) if (note.s && old.s === note.s && (!old.o || old.o === "unknown")) forget(number); },
-  lineMs: LINE_MS, busyWords: BUSY, noNote: NO_NOTE, noButton: NO_BUTTON, unsent: UNSENT,
+  onDone: (note) => {
+    if (!note.s) return;
+    for (const [number, old] of mine()) if (old.s === note.s && !old.q && (!old.o || old.o === "unknown")) forget(number);
+  },
+  lineMs: LINE_MS, longMs: LONG_MS, sureMs: SURE_MS, busyWords: BUSY, noNote: NO_NOTE, noButton: NO_BUTTON, unsent: UNSENT,
 });
 
 function press(sent, tag, { named, kind }) {

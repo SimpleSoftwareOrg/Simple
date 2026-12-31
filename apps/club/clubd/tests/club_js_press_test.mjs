@@ -651,7 +651,7 @@ async function testReloadResumesFreshAndReportsOldAndUsesKnownAnswer(source) {
   });
   await second.flush();
   assert.deepEqual(second.presses.map((sent) => sent.number), [num2]);
-  assert.equal(second.elements.get("notice-text").textContent, "Bar guide: Not sent because the page was closed. (1 of 2)");
+  assert.equal(second.elements.get("notice-text").textContent, "Bar guide: Not sent. It waited too long. (1 of 2)");
   assert.equal(second.elements.get("notice-link").textContent, "Open");
   second.clickOk();
   await second.flush();
@@ -738,7 +738,13 @@ async function testRateLimit429WaitsSilentlyUnder3sAndShowsOver3s(source) {
     assert.equal(harness.presses.length, 1);
     assert.equal(harness.elements.get("notice-text").textContent.replace(/^Loading$/, ""), expectedWords);
     limited = false;
-    harness.timers.find((timer) => !timer.cleared && timer.delay === after * 1000).callback();
+    const due = harness.timers.filter((timer) => !timer.cleared && timer.delay === after * 1000);
+    if (due.length > 1) {
+      due[0].callback();
+      await harness.flush();
+      assert.equal(harness.presses.length, 1, "look does not cut server pause short");
+    }
+    due.at(-1).callback();
     await harness.flush();
     assert.deepEqual(harness.presses.map((sent) => sent.thing), ["1", "1", "2"]);
   }

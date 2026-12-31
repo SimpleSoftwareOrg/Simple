@@ -394,15 +394,17 @@ static void t_the_page_stays_when_the_file_for_typing_does_not_come(ctest_t *tes
 }
 
 static const char *const club_press_pieces[] = {
+    "import { makeNotes } from \"./notes.js\";",
     "import { makePressLine } from \"./press.js\";",
     "const NO_BUTTON = \"This button does not work now. Look at the page.\";",
+    "const UNSENT = \"Not sent. It waited too long.\";",
     "crypto.getRandomValues(new Uint8Array(16))",
     "if (notes.cannot) return;",
     "request(\"/press\", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag)",
     "method: body || receipt ? \"POST\" : \"GET\", body, keepalive: receipt, credentials: \"same-origin\", redirect: \"manual\",",
     "headers: { ...(body ? { \"Content-Type\": \"application/json\" } : { \"X-Requested-With\": \"XMLHttpRequest\" }",
     "const HARMLESS = \"knowhow.read\";",
-    "if (asking || notes.cannot || top()?.at !== here.at) return felt(\"ended\", tag, \"left\");",
+    "if (notes.cannot || top()?.at !== here.at) return felt(\"ended\", tag, \"left\");",
     "const answeredTo = (tag) => `{\"version\":\"1.0\",\"juiAnswered\":{\"press\":\"${tag}\"}}`;",
     "if (tag) out.push(answeredTo(tag));",
     "if (out.length) feed(out);",
@@ -414,16 +416,14 @@ static const char *const club_press_pieces[] = {
     "const tag = num ? raw : null;"};
 
 static const char *const club_line_pieces[] = {
-    "const LINE_MAX = 50;",
-    "const QUEUE_MS = 60000;",
-    "const LOOK_MS = 1000;",
-    "const SILENT_429_MS = 3000;",
-    "tools.noted(\"refused\", tools.busyWords);",
-    "if (!tools.keep(sent.number, note) && !note.s) {",
-    "const shut = status === 403 || status === 404;",
-    "const end = status === 200 ? data?.outcome : shut && \"not_done\";",
-    "else if (!end && words) {\n      tools.noted(\"refused\", words);",
-    "if (!(end === \"done\" && told)) tools.release(here, tag, end === \"done\", hasOn(here.surface));"};
+    "const LINE_MAX = 50, QUEUE_MS = 60000, SURE_MS = 120000, LOOK_MS = 1000, SILENT_429_MS = 3000;",
+    "const WAIT_MAX = 60000, MANY_MS = 10000;",
+    "const TRIES_MS = [2000, 5000, 10000, 30000], BUSY_MS = [1000, 2000, 5000, 10000];",
+    "const SHUT = [400, 403, 404, 405, 413, 415], KNOWN = [\"done\", \"refused\", \"waits\", \"not_done\"];",
+    "t.noted(\"refused\", t.busyWords);",
+    "if (!t.keep(sent.number, note) && !note.s) {",
+    "if ([401, 409, 429, 503, 0].includes(ans.status)) return (held = backOff(x, ans.status, ans.after, ans.text));",
+    "if (!(end === \"done\" && told)) safe(t.release, x.here, x.tag, end === \"done\", hasOn(x.here.surface));"};
 
 static void t_the_press_script_sends_and_handles_one_press(ctest_t *test) {
     core_str_t script = club_js();

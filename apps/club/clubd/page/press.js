@@ -1,168 +1,164 @@
-const LINE_MAX = 50;
-const QUEUE_MS = 60000;
-const LOOK_MS = 1000;
-const SILENT_429_MS = 3000;
-const TRIES_MS = [2000, 5000, 10000, 30000];
-const MANY_MS = 10000;
+const LINE_MAX = 50, QUEUE_MS = 60000, SURE_MS = 120000, LOOK_MS = 1000, SILENT_429_MS = 3000;
+const WAIT_MAX = 60000, MANY_MS = 10000;
+const TRIES_MS = [2000, 5000, 10000, 30000], BUSY_MS = [1000, 2000, 5000, 10000];
+const SHUT = [400, 403, 404, 405, 413, 415], KNOWN = ["done", "refused", "waits", "not_done"];
+const safe = (f, ...a) => { try { return f?.(...a); } catch {} };
+const gone = (n) => n === null || Boolean(n?.o);
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+const timed = (fn, ms) => new Promise((res) => {
+  const end = (v) => { clearTimeout(k); res(v); };
+  const k = setTimeout(end, ms, false);
+  try { Promise.resolve(fn()).then(end, () => end(false)); } catch { end(false); }
+});
 
-export function makePressLine(tools) {
-  const queue = [];
-  let active = null;
-  let paused = false;
-  let timer = 0;
-  let tries = 0;
-  let dirty = false;
-  let dirtyAt = 0;
-  const waited = new Set();
+export function makePressLine(t) {
+  const q = [], waited = new Set(), longMs = t.longMs ?? 10000, sureMs = t.sureMs ?? SURE_MS;
+  let active = null, paused = false, until = 0, timer = 0, tries = 0, bt = 0, dirty = false, dirtyAt = 0, owed = false, adopted = false;
 
-  const clearWait = () => {
-    clearTimeout(timer);
-    timer = 0;
+  const full = () => q.length + Number(Boolean(active)) >= LINE_MAX;
+  const hasOn = (s, skip) => Boolean(s) && ((active && active !== skip && active.here.surface === s) || q.some((x) => x !== skip && x.here.surface === s));
+  const clear = () => { active = null; t.setBusy(0); t.asking() || t.bar(false); };
+  const notify = () => { safe(t.tell); safe(t.plan); };
+  const clearDirty = (k) => { if (k && dirty) owed = true; dirty = false; dirtyAt = 0; waited.clear(); };
+  const drop = (x, off) => {
+    const tag = x.tag;
+    x.tag = null;
+    if (tag) safe(t.release, x.here, tag, false, hasOn(x.here.surface, x));
+    if (off) clear();
   };
-  const hasOn = (surface) => Boolean(surface) && queue.some((item) => item.here.surface === surface);
-  const later = (wait) => {
-    clearWait();
-    paused = true;
-    timer = setTimeout(() => {
-      timer = 0;
-      paused = false;
-      pump();
-    }, wait);
+  const hold = (x) => { q.unshift(x); clear(); };
+  const cached = (x) => t.cached?.(x.id);
+  const save = (id, { q: _, ...n }, o, w) => { const next = { ...n, o, w }; t.keep(id, next); return next; };
+  const giveUp = (x) => { tries = bt = 0; drop(x, 1); safe(t.unsure, x.id); notify(); };
+  const runOwed = () => { if (owed && !t.asking()) { owed = false; timed(() => t.look(t.goal(), null), longMs); } };
+  const unpause = () => { until = 0; paused = false; if (owed) { dirty = true; dirtyAt = 0; owed = false; } pump(); };
+  const later = (ms) => {
+    clearTimeout(timer); paused = true;
+    timer = setTimeout(() => { timer = 0; unpause(); }, clamp(ms, 0, WAIT_MAX));
   };
-  const hold = (item) => {
-    queue.unshift(item);
-    active = null;
-    tools.setBusy(0);
-    if (!tools.asking()) tools.bar(false);
+  const notTaken = (x) => {
+    if (x.unsure) return;
+    const cur = cached(x), { tap, thing, seen } = x.sent;
+    if (!gone(cur)) { x.note = { ...(cur ?? x.note), q: { tap, thing, seen } }; t.keep(x.id, x.note); }
   };
-  const unsent = ({ tap, thing, seen }) => ({ tap, thing, seen });
-  const notTaken = (item) => {
-    if (item.unsure) return;
-    item.note.q = unsent(item.sent);
-    tools.keep(item.sent.number, item.note);
-  };
-  const dropTag = (item) => {
-    const tag = item.tag;
-    item.tag = null;
-    if (tag) tools.release(item.here, tag, false, queue.some((other) => other !== item && other.here.surface === item.here.surface));
-  };
-  const backOff = (item, status, after) => {
-    if (status === 401) {
-      notTaken(item);
-      dropTag(item);
-      hold(item);
-      paused = true;
-      return tools.refused(401);
-    }
-    if (status === 429) {
-      notTaken(item);
-      const wait = after > 0 ? after * 1000 : MANY_MS;
-      if (wait >= SILENT_429_MS) {
-        tools.refused(429);
-        dropTag(item);
+  const backOff = (x, st, after, text) => {
+    clearDirty(1);
+    if (st === 401) { notTaken(x); drop(x); hold(x); paused = true; t.refused(401); return true; }
+    if (gone(cached(x))) { drop(x, 1); if (!st) notify(); return false; }
+    let ms = 0;
+    if (st) {
+      notTaken(x);
+      const a = after > 0;
+      ms = a ? clamp(after * 1000, 1000, WAIT_MAX) : st === 429 ? MANY_MS : BUSY_MS[bt];
+      if (!a && st !== 429 && bt < 3) bt++;
+      if (ms >= SILENT_429_MS) {
+        const w = st === 429 ? "" : String(t.parsed(text)?.words ?? "").slice(0, 200);
+        if (w) t.noted("refused", w); else t.refused(429);
+        drop(x);
       }
-      hold(item);
-      return later(wait);
+      until = Date.now() + ms;
+    } else {
+      if (Date.now() - x.note.t > sureMs) { giveUp(x); return false; }
+      x.unsure = true; drop(x); hold(x); notify();
+      if (t.hidden?.()) { paused = true; return true; }
+      ms = TRIES_MS[tries];
+      if (tries < 3) tries++;
     }
-    item.unsure = true;
-    dropTag(item);
-    hold(item);
-    tools.tell();
-    tools.plan();
-    later(TRIES_MS[Math.min(tries, TRIES_MS.length - 1)]);
-    if (tries < TRIES_MS.length - 1) tries++;
+    if (st) hold(x);
+    later(ms);
+    return true;
   };
-  async function finish(item, answer) {
-    const { status, text, after } = answer;
-    if (status === 401 || status === 429 || status === 0) return backOff(item, status, after);
-    tries = 0;
-    const { sent, here, note, tag } = item;
-    const data = tools.parsed(text);
-    const shut = status === 403 || status === 404;
-    const end = status === 200 ? data?.outcome : shut && "not_done";
-    const words = shut ? tools.noButton : String(data?.words ?? "").slice(0, 200);
-    if (["done", "refused", "waits", "not_done"].includes(end)) {
-      tools.keep(sent.number, Object.assign(note, { o: end, w: words }));
-    } else if (!end && words) {
-      tools.noted("refused", words);
-    }
-    active = null;
-    tools.setBusy(0);
-    if (!tools.asking()) tools.bar(false);
-    if (end === "done") {
-      tools.onDone(note);
-      waited.add(sent.number);
-      if (!dirty) {
-        dirty = true;
-        dirtyAt = Date.now();
+  const record = (x, st, text) => {
+    const data = t.parsed(text), shut = SHUT.includes(st), out = st === 200 ? data?.outcome : "";
+    const end = KNOWN.includes(out) ? out : shut || (st === 200 && out && out !== "unknown") ? "not_done" : "";
+    const raw = String(data?.words ?? "").slice(0, 200), w = shut ? raw || t.noButton : raw;
+    if (end) {
+      const cur = cached(x);
+      if (cur !== null && (!cur?.o || cur.o === "waits")) x.note = save(x.id, cur ?? x.note, end, w);
+    } else if (!out && w) t.noted("refused", w);
+    return end;
+  };
+  const prep = (x) => {
+    const who = t.me();
+    if (who && x.note.m !== who) return drop(x);
+    const cur = t.read?.(x.id);
+    if (cur === null || (cur && !x.unsure && !cur.q)) return drop(x);
+    if (cur?.o) { x.note = cur; drop(x); return x.unsure && notify(); }
+    const base = cur ?? x.note, age = Date.now() - base.t;
+    if (x.unsure && t.hidden?.()) { clearDirty(1); hold(x); paused = true; return -1; }
+    if (x.unsure && age > sureMs) return giveUp(x);
+    if (!x.unsure && age > QUEUE_MS) { save(x.id, base, "unsent", t.unsent); drop(x, 1); return notify(); }
+    const { q: _, ...next } = base;
+    x.note = next; t.keep(x.id, next);
+    return 1;
+  };
+  async function finish(x, ans) {
+    let held = false, end = "", told = false;
+    try {
+      if ([401, 409, 429, 503, 0].includes(ans.status)) return (held = backOff(x, ans.status, ans.after, ans.text));
+      tries = bt = until = 0;
+      end = record(x, ans.status, ans.text); clear();
+      if (end === "done") { safe(t.onDone, x.note); waited.add(x.id); if (!dirty) { dirty = true; dirtyAt = Date.now(); } }
+      if (dirty && (!q.length || Date.now() - dirtyAt >= LOOK_MS)) {
+        clearDirty(0);
+        told = await timed(() => t.look(t.goal(), end === "done" && t.top()?.at === x.here.at ? x.tag : null), longMs);
       }
+    } finally {
+      if (active === x) clear();
+      if (!held) { notify(); if (!(end === "done" && told)) safe(t.release, x.here, x.tag, end === "done", hasOn(x.here.surface)); }
     }
-    const more = queue.length > 0;
-    const same = tools.top()?.at === here.at;
-    let told = false;
-    if (dirty && (!more || Date.now() - dirtyAt >= LOOK_MS)) {
-      dirty = false;
-      dirtyAt = 0;
-      waited.clear();
-      told = await tools.look(tools.goal(), end === "done" && same ? tag : null);
-    }
-    tools.tell();
-    tools.plan();
-    if (!(end === "done" && told)) tools.release(here, tag, end === "done", hasOn(here.surface));
-    pump();
+    return held;
   }
   async function pump() {
-    if (active || paused || !queue.length || tools.cannot()) return;
-    const item = queue.shift();
-    active = item;
-    delete item.note.q;
-    tools.keep(item.sent.number, item.note);
-    const late = setTimeout(tools.bar, tools.lineMs, true);
-    tools.setBusy(item.sent.number);
-    const answer = await tools.send(item);
-    clearTimeout(late);
-    if (answer.status !== 200) tools.felt("broke", item.tag);
-    await finish(item, answer);
+    if (active || paused || t.cannot()) return;
+    for (let x = q.shift(); x; x = q.shift()) {
+      active = x;
+      let late = 0, next = false;
+      try {
+        const st = prep(x);
+        if (st < 0) return;
+        if (!st) { clear(); if (paused || t.cannot()) return; continue; }
+        late = setTimeout(t.bar, t.lineMs, true); t.setBusy(x.id);
+        let ans;
+        try { ans = await t.send(x); } catch { ans = { status: 0, text: "", after: 0 }; }
+        clearTimeout(late); late = 0;
+        if (ans.status !== 200) safe(t.felt, "broke", x.tag);
+        next = !(await finish(x, ans)) && !paused;
+      } catch { next = !paused; } finally { if (late) clearTimeout(late); if (active === x) clear(); }
+      if (!next || t.cannot()) return;
+    }
+    if (dirty && !paused && !active) { clearDirty(1); runOwed(); }
   }
   function add(sent, tag, here, note) {
-    if (queue.length + (active ? 1 : 0) >= LINE_MAX) {
-      tools.noted("refused", tools.busyWords);
-      return tools.release(here, tag, false, hasOn(here.surface));
-    }
-    note.q = unsent(sent);
-    if (!tools.keep(sent.number, note) && !note.s) {
-      tools.forget(sent.number);
-      tools.fail("refused", tools.noNote);
-      return tools.release(here, tag, false, hasOn(here.surface));
-    }
-    queue.push({ sent, tag, here, note });
+    if (full()) { t.noted("refused", t.busyWords); return t.release(here, tag, false, hasOn(here.surface)); }
+    const { tap, thing, seen } = sent;
+    note.q = { tap, thing, seen };
+    if (!t.keep(sent.number, note) && !note.s) { t.forget(sent.number); t.fail("refused", t.noNote); return t.release(here, tag, false, hasOn(here.surface)); }
+    q.push({ id: sent.number, sent, tag, here, note });
     pump();
   }
-  function resume() {
-    if (tools.signedOut()) return;
-    const who = tools.me();
-    for (let index = queue.length - 1; index >= 0; index--) {
-      if (who && queue[index].note.m && queue[index].note.m !== who) queue.splice(index, 1);
-    }
-    const known = new Set(queue.map((item) => item.sent.number));
-    if (active) known.add(active.sent.number);
-    for (const [number, note] of tools.mine()) {
-      if (!note.q || known.has(number)) continue;
-      if (Date.now() - note.t > QUEUE_MS) {
-        delete note.q;
-        tools.keep(number, Object.assign(note, { o: "unsent", w: tools.unsent }));
-      } else if (queue.length + (active ? 1 : 0) < LINE_MAX) {
-        const { tap, thing, seen } = note.q;
-        queue.push({ sent: { tap, thing, seen, number }, tag: null, here: { at: note.p, me: note.m, surface: null, title: note.n }, note });
+  function resume(fromLook = false) {
+    if (fromLook) owed = false;
+    if (t.signedOut()) return;
+    const who = t.me();
+    for (let i = q.length - 1; i >= 0; i--) if (who && q[i].note.m !== who) drop(q.splice(i, 1)[0]);
+    const known = new Set(q.map((x) => x.id));
+    if (active) known.add(active.id);
+    const adopt = fromLook && !adopted;
+    if (adopt) adopted = true;
+    let expired = false, added = false;
+    for (const [id, note] of t.mine()) {
+      if (!note.q || note.o || known.has(id)) continue;
+      if (Date.now() - note.t > QUEUE_MS) { save(id, note, "unsent", t.unsent); expired = true; }
+      else if (adopt && !full()) {
+        q.push({ id, sent: { ...note.q, number: id }, tag: null, here: { at: note.p, me: note.m, surface: null, title: note.n }, note: { ...note } });
+        added = true;
       }
     }
-    clearWait();
-    paused = false;
-    pump();
+    if (added && q.length > 1) q.sort((a, b) => a.note.t - b.note.t);
+    if (expired) notify();
+    if (until && Date.now() < until) return timer || later(until - Date.now());
+    clearTimeout(timer); timer = 0; unpause();
   }
-  return {
-    add,
-    resume,
-    holds: (number) => waited.has(number),
-  };
+  return { add, resume, hasOn, holds: (n) => waited.has(n) };
 }
