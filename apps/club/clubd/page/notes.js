@@ -94,14 +94,30 @@ export function makeNotes() {
 }
 
 export function makeRate(longMs, after, stopT, run) {
-  let tm = 0, until = 0, goal = null;
+  const busy = [1000, 2000, 5000, 10000], times = [];
+  let timer = 0, until = 0, renewAt = 0, tries = 0, status = 0, goal = null;
+  const prune = (n) => { while (times.length && n - times[0] >= 60500) times.shift(); };
   const left = () => Math.max(0, until - Date.now());
-  const stop = () => { stopT(tm); tm = until = 0; goal = null; };
-  const fire = () => { tm = 0; if (!goal || !run()) return; const g = goal; until = 0; goal = null; run(g); };
+  const wait = (r, f) => {
+    const n = Date.now(), g = r && renewAt ? Math.max(0, renewAt + 2000 - n) : 0;
+    return prune(n), Math.max(left(), g, !f && times.length >= 30 ? Math.max(0, times[0] + 60500 - n) : 0);
+  };
+  const due = () => (goal ? wait(goal.revalidate, goal.first) : left());
+  const arm = () => { stopT(timer); const d = due(); timer = goal && d > 0 ? after(fire, d) : 0; };
+  const fire = () => { timer = 0; if (due() > 0) return arm(); if (!goal || !run()) return; const g = goal; goal = null; run(g); };
+  const drop = () => { stopT(timer); timer = 0; goal = null; };
   return {
-    left, stop, drop: () => { goal = null; },
-    hold: (g, top) => { goal = { ...g, ...(top?.at === g.at ? { revalidate: true } : {}) }; },
-    note: (s) => { until = Math.max(until, Date.now() + (s > 0 ? Math.min(Math.max(s * 1000, 1000), 60000) : longMs)); stopT(tm); tm = after(fire, left()); },
-    ready: () => { if (!tm && goal && !left()) fire(); },
+    left, waitMs: wait, lastStatus: () => status, waiting: () => Boolean(goal), drop,
+    noteLook: (r) => { const n = Date.now(); if (r) renewAt = n; prune(n); times.push(n); },
+    clearGoal: () => { drop(); tries = status = 0; },
+    stop: () => { drop(); until = renewAt = tries = status = 0; times.length = 0; },
+    hold: (g, top, first) => { goal = { ...g, ...(top?.at === g.at ? { revalidate: true } : {}), first }; arm(); },
+    note: (s, st) => {
+      const b = !(s > 0) && (st === 503 || st === 409);
+      const ms = s > 0 ? Math.min(Math.max(s * 1000, 1000), 60000) : st === 429 || st === undefined ? longMs : b ? busy[tries] : 0;
+      if (b && tries < 3) tries++;
+      if (ms) { until = Math.max(until, Date.now() + ms); if (st !== undefined) status = st; arm(); }
+    },
+    ready: () => { if (!timer && goal) due() > 0 ? arm() : fire(); },
   };
 }

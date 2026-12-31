@@ -143,21 +143,22 @@ function matchPress(c, w, ms) {
 const pagesUrl = typeof import.meta?.url === "string" ? new URL("./pages.js", import.meta.url) : null;
 
 export function open(host) {
-  const pending = new Map();
+  const pending = new Map(), judgeCache = new Map(), judgeInFlight = new Map();
   const ws = { aheadOk: true, blocked: new Set(), opened: new Map() };
-  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, goTag = null, renewTimer = 0, lookWait = null;
+  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, renewTimer = 0, lookWait = null, judgeGen = 0;
   const sn = host.snap, rt = host.rate;
   let taps = tapWatch(sn().numbered);
   const top = () => host.pages().at(-1);
   const held = () => host.pages().map(({ at, surface, stamp, weight }) => ({ at, surface, stamp, weight }));
   const stateMsg = () => ({ ...ws, blocked: [...ws.blocked], opened: [...ws.opened] });
-  const dropGo = (h = "left") => goTag && (host.answer(goTag, h), (goTag = null));
   const stopRenew = () => { clearTimeout(renewTimer); renewTimer = 0; };
   const settleLook = (r) => { const w = lookWait; lookWait = null; w?.res(r); };
   const isOld = (p) => !!(p?.old || (p?.fetchedAt && Date.now() - p.fetchedAt > STALE_MS));
 
   function felt(step, ...given) { try { return taps?.[step](...given); } catch { taps = null; return null; } }
-  const wipe = (stop) => { ws.me = null; ws.opened.clear(); ws.blocked.clear(); pendingMenu = null; stopRenew(); if (stop) ws.stopped = true; };
+  const clearJudge = () => { judgeCache.clear(); judgeGen++; };
+  const quiet = (st) => st === 429 || (sn().shown && (st === 503 || st === 409));
+  const wipe = (stop) => { ws.me = null; ws.opened.clear(); ws.blocked.clear(); clearJudge(); pendingMenu = null; stopRenew(); if (stop) ws.stopped = true; };
   const fits = (r, x) => Boolean(x.here.me && r?.me === x.here.me && !r.notAllowed && !r.ended && r.how !== "over" && matchPress(r.comp, x.sent, r.mod ? [r.mod] : []));
   function scheduleRenew(p) {
     stopRenew();
@@ -169,25 +170,51 @@ export function open(host) {
     stopRenew();
     const at = x.here.at, s = sn();
     if (s.stopped) return 401;
-    let r;
+    let src, fg = 0, began = Date.now();
     if (top()?.at === at && s.goalAt === at) {
-      if (!s.userLook && !top().stale && Date.now() - top().fetchedAt < FRESH_MS) r = top();
+      fg = 1;
+      if (!s.userLook && !top().stale && top().mark === s.activeMark && began - top().fetchedAt < FRESH_MS) src = top();
       else {
-        if (!s.userLook) { if (rt.left() > 0) return { st: 429, ms: rt.left() }; host.renew(at); if (!sn().userLook) return { st: 0 }; }
+        if (!s.userLook) {
+          const ms = rt.waitMs(true, false);
+          if (ms > 0) return { st: rt.lastStatus() || 429, ms };
+          host.renew(at);
+          if (!sn().userLook) return { st: 0 };
+        }
         const w = await new Promise((res) => { lookWait = { at, res }; });
-        if (!w.page) return w.status === 429 ? { st: 429, ms: rt.left() || LONG_MS } : w;
-        r = w.page;
+        if (!w.page) return quiet(w.status) ? { st: w.status, after: w.after, ms: rt.left() || LONG_MS } : w;
+        src = w.page;
       }
-      const ex = await wCall("extractPress", { lines: r.lines, source: x.source }, null, LONG_MS);
-      return ex ? { ok: fits({ ...ex, me: r.me, ended: r.ended, how: r.how }, x), fg: 1 } : 0;
+      began = src.fetchedAt;
+    } else {
+      const layout = host.layout(), key = `${at}\n${layout}`, gen = judgeGen;
+      src = judgeCache.get(key);
+      if (src && (src.mark !== s.activeMark || src.me !== s.me || began - src.began >= AGAIN_MS)) { judgeCache.delete(key); src = null; }
+      if (!src) {
+        let job = judgeInFlight.get(key);
+        if (!job) {
+          const ms = rt.waitMs(false, false);
+          if (ms > 0) return { st: rt.lastStatus() || 429, ms };
+          rt.noteLook(false);
+          job = wCall("judge", { at, layout, source: x.source }, null, READ_MS).finally(() => judgeInFlight.delete(key));
+          judgeInFlight.set(key, job);
+        }
+        const r = await job;
+        if (!r) return { st: 0 };
+        if (sn().stopped || r.status === 401) return 401;
+        if (r.status === 429 || r.status === 503 || r.status === 409 || r.after > 0) {
+          rt.note(r.after, r.status);
+          if (r.status !== 200) return { st: r.status, after: r.after, ms: rt.left() || LONG_MS };
+        }
+        if (r.status === 403 || r.status === 404) return { ok: false };
+        if (r.status !== 200) return { st: r.status || 0 };
+        src = { ...r, mark: s.activeMark, began: r.began > 0 ? r.began : began };
+        if (gen === judgeGen) judgeCache.set(key, src);
+      }
+      began = src.began;
     }
-    if (rt.left() > 0) return { st: 429, ms: rt.left() };
-    r = await wCall("judge", { at, layout: host.layout(), source: x.source }, null, READ_MS);
-    if (!r) return 0;
-    if (sn().stopped || r.status === 401) return 401;
-    if (r.status === 429) { rt.note(r.after); return { st: 429, ms: rt.left() || LONG_MS }; }
-    if (r.status === 403 || r.status === 404) return { ok: false };
-    return r.status === 200 ? { ok: fits(r, x) } : { st: r.status || 0 };
+    const ex = await wCall("extractPress", { lines: src.lines, source: x.source }, null, LONG_MS);
+    return ex ? { ok: fits({ ...ex, me: src.me, ended: src.ended, how: src.how, notAllowed: src.notAllowed }, x), fg, began } : { st: 0 };
   }
   function onWorkerEvent(m) {
     if (m.event === "unauthorized") { wipe(true); host.event("unauthorized"); settleLook({ status: 401 }); host.press.dropChecks(); }
@@ -195,6 +222,7 @@ export function open(host) {
     else if (m.event === "blocked") ws.blocked.add(m.at);
     else if (m.event === "unblocked") ws.blocked.delete(m.at);
     else if (m.event === "aheadOff") ws.aheadOk = false;
+    else if (m.event === "limited") rt.note(m.after, m.status);
   }
 
   const dropWorker = () => {
@@ -245,13 +273,11 @@ export function open(host) {
     }
   }
 
-  async function kept(at, tag) {
+  async function kept(at) {
     if (dead || !spawnWorker() || sn().stopped) return null;
-    goTag = tag || null;
     let kt;
     const cached = await Promise.race([wCall("getPage", { at, layout: host.layout(), held: held() }, null, LONG_MS), new Promise((r) => (kt = setTimeout(r, 400, null)))]);
     clearTimeout(kt);
-    if (goTag === tag) goTag = null;
     if (!cached) return null;
     const { page, fetchedAt, stale, mark } = cached;
     return { page: { ...page, how: "other", stale: true, fetchedAt, old: stale, mark }, age: stale };
@@ -260,6 +286,7 @@ export function open(host) {
 
   function state(kind, data) {
     if (kind === "flags") {
+      if (data.activeMark !== undefined && data.activeMark !== ws.activeMark) clearJudge();
       Object.assign(ws, data); wSend("setState", data);
       if (data.forceMark) wSend("schedulePrefetch", { at: top()?.at ?? "", layout: host.layout(), mark: data.activeMark, force: true });
     } else if (kind === "opened") { ws.opened.set(data, Date.now()); wSend("noteOpened", { at: data }); }
@@ -272,17 +299,17 @@ export function open(host) {
     } else if (kind === "tint") tint(FRAMES);
     else if (kind === "taken") {
       const p = data.page; ws.opened.set(p.at, Date.now());
+      for (const k of [...judgeCache.keys()]) if (k.startsWith(`${p.at}\n`)) judgeCache.delete(k);
       if (lookWait) settleLook(lookWait.at === p.at ? { page: p } : { retryNow: true });
       if (p.stamp && p.me && !p.ended) offerMenu({ at: p.at, layout: data.layout, mark: data.mark, sent: true, ...(data.menu ? { addresses: data.menu } : { lines: p.lines }) });
       probeEmoji();
     } else if (kind === "clear") {
       const [how, info] = Array.isArray(data) ? data : [data];
       if (how === "stop") { wipe(1); dead = 1; settleLook({ status: 401 }); host.press.dropChecks(); dropWorker(); }
-      else if (how === "over") { dropGo("failed"); settleLook({ status: 401 }); host.press.dropChecks(); wipe(1); wSend("clear"); wSend("setState", { stopped: true }); }
-      else if (how === "own") wSend("dropStore");
-      else if (how === "nav") { stopRenew(); dropGo(); settleLook({ retryNow: true }); wSend("nav"); }
+      else if (how === "over") { settleLook({ status: 401 }); host.press.dropChecks(); wipe(1); wSend("clear"); wSend("setState", { stopped: true }); }
+      else if (how === "own") { clearJudge(); wSend("dropStore"); }
+      else if (how === "nav") { stopRenew(); settleLook({ retryNow: true }); wSend("nav"); }
       else if (how === "failed") {
-        if (info?.status !== 429 || !sn().shown || sn().goalAt === top()?.at) dropGo("failed");
         const st = info?.status || 0;
         settleLook(st === 403 || st === 404 ? { ok: false } : st === 401 ? 401 : { status: st, st, after: info?.after || 0 });
         const p = top(); return sn().shown && isOld(p) ? ageText(p?.fetchedAt) : "";

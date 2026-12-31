@@ -951,7 +951,7 @@ async function testBusy409And503AndRetryAfterClampAndPauseHolds(source) {
     assert.equal(saved.o, undefined);
     assert.equal(harness.elements.get("notice-text").textContent.replace(/^Loading$/, ""), expectedWords);
     busy = false;
-    const pause = Math.min(after, 30) * 1000;
+    const pause = Math.min(after, 60) * 1000;
     clock.now += pause;
     harness.timers.filter((timer) => !timer.cleared && timer.delay === pause).at(-1).callback();
     await harness.flush();
@@ -981,7 +981,7 @@ async function testBusy409And503AndRetryAfterClampAndPauseHolds(source) {
   clamped.setFetch(async (target) => (target === "/press" ? retryResponse(429, "", 3000000) : lookResponse("/posts", "p1", "1111111111111111", "12:00")));
   clamped.sendAction(makeQuickTap(1));
   await clamped.flush();
-  assert.ok(clamped.timers.some((timer) => !timer.cleared && timer.delay === 30000));
+  assert.ok(clamped.timers.some((timer) => !timer.cleared && timer.delay === 60000));
   assert.ok(!clamped.timers.some((timer) => timer.delay > 60000));
   clamped.online();
   clamped.hide(true);

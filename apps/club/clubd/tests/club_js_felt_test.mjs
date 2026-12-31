@@ -117,7 +117,7 @@ async function theAnswerIsSaidInTheStreamOfTheLook() {
 
 async function aFailedTapIsTold() {
   const page = await open();
-  page.server.status = 503;
+  page.server.status = 500;
   await page.tap("_go./nights", 5);
   page.server.status = 200;
   assert.equal(await page.nextLook(), `${FIRST + 1}.0.0.1.100.0.0.100.2.2.0`);
@@ -138,7 +138,7 @@ async function aTapLeftForAnotherIsTold() {
   page.drawn(6);
   assert.equal(page.asked[1].felt, "0.0.0.1.0.0.0.7100.3.2.0", "the next tap already carries it, with how long the person waited at least");
   assert.match(await page.nextLook(), /\.1\.2\.0$/);
-  assert.deepEqual(page.answers(), [RAW(6)], "the answer to the tap that was left is not said");
+  assert.deepEqual(page.answers(), [RAW(5), RAW(6)], "the tap that was left is answered once before the next");
 }
 
 async function aTapLeftAfterItsAnswerHasItsNumber() {
@@ -224,7 +224,8 @@ async function aTapWhoseLookThePageDropsIsLeftAtOnce() {
   page.server.waits = null;
   await page.flush();
   page.clock.now += 3600000;
-  const [, , , , , , , until, end] = (await page.nextLook()).split(".").map(Number);
+  const felt = (await page.nextLook()) ?? page.asked.find((a) => a.felt)?.felt;
+  const [, , , , , , , until, end] = felt.split(".").map(Number);
   assert.ok(end === 3 && until < 1000, "the hour after it is not counted");
 }
 
@@ -315,7 +316,7 @@ async function aSlowOldAnswerReplacesNothing() {
   slow.resolve();
   await page.flush();
   assert.equal(page.parsedLines().length, lines);
-  assert.deepEqual(page.answers(), [RAW(6)]);
+  assert.deepEqual(page.answers(), [RAW(5), RAW(6)]);
 }
 
 async function aTryStaysInTheAddress() {

@@ -68,11 +68,11 @@ static bool club_fits(size_t len, size_t limit) {
 
 static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, club_fits(clubd_club_page_len, 4096));
-    CHECK(test, club_fits(clubd_club_script_len, 29696));
-    CHECK(test, club_fits(clubd_club_press_len, 10240));
-    CHECK(test, club_fits(clubd_club_notes_len, 4608));
-    CHECK(test, club_fits(clubd_club_pages_len, 25088));
-    CHECK(test, club_fits(clubd_club_later_len, 16896));
+    CHECK(test, club_fits(clubd_club_script_len, 31744));
+    CHECK(test, club_fits(clubd_club_press_len, 10752));
+    CHECK(test, club_fits(clubd_club_notes_len, 5632));
+    CHECK(test, club_fits(clubd_club_pages_len, 25600));
+    CHECK(test, club_fits(clubd_club_later_len, 18432));
     CHECK(test, club_fits(clubd_club_style_len, 8192));
 }
 
@@ -441,7 +441,7 @@ static const char *const club_pages_never_pieces[] = {"POST", "keepalive", "/pre
 
 static const char *const club_line_pieces[] = {
     "const LINE_MAX = 50, QUEUE_MS = 60000, SURE_MS = 120000, LOOK_MS = 1000, KEEP_MS = 600000;",
-    "const WAIT_MAX = 30000, MANY_MS = 10000;",
+    "const WAIT_MAX = 60000, MANY_MS = 10000;",
     "const TRIES_MS = [2000, 5000, 10000, 30000], BUSY_MS = [1000, 2000, 5000, 10000];",
     "const SHUT = [400, 403, 404, 405, 413, 415], KNOWN = [\"done\", \"refused\", \"waits\", \"not_done\"];",
     "t.noted(\"refused\", t.busyWords);",

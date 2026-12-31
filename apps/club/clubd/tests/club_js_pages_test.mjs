@@ -430,6 +430,7 @@ async function staleBannerShowsMinutesClearsAndChecksPress() {
   await page.flush();
   page.sendAction({ name: "_go./third", context: {} });
   await page.flush();
+  clock.now += 2000;
   server.waits = deferred();
   server.seen = "2";
   page.events.length = 0;
@@ -1431,14 +1432,28 @@ async function R3_F1_failedRenewalReleasesWaitingPressWithOneNoticeAndRetryStart
       await page.flush(12);
       assert.equal(presses.length, 1, "status 429: press sent once Retry-After succeeds");
       assert.equal(page.parsedLines().filter((l) => l.juiAnswered?.press === RAW(1)).length, 1);
+    } else if (status === 503) {
+      assert.equal(presses.length, 0, "status 503: waiting press waits silently under 30s");
+      assert.equal(page.elements.get("notice-text").textContent, "", "status 503: silent under 30s");
+      failNights = false;
+      const beforeLooks = looks.length;
+      const rt = page.timers.filter((t) => !t.cleared && t.delay === 1000).at(-1);
+      assert.ok(rt, "status 503: 1s retry timer scheduled");
+      clock.now += 2000;
+      rt.callback();
+      await page.flush(12);
+      assert.ok(looks.length > beforeLooks, "status 503: retry restarts renewal");
+      assert.equal(presses.length, 1, "status 503: waiting press sent once renewal succeeded");
+      assert.equal(page.parsedLines().filter((l) => l.juiAnswered?.press === RAW(1)).length, 1);
     } else {
-      assert.equal(presses.length, 0, `status ${status}: waiting press waits while offline/503`);
+      assert.equal(presses.length, 0, `status ${status}: waiting press waits while offline`);
       assert.equal(page.elements.get("notice-text").textContent, "Connecting again. You see how it was at 12:00.", `status ${status}: one connection notice`);
       failNights = false;
       const beforeLooks = looks.length;
       page.events.length = 0;
       const rt = page.timers.filter((t) => !t.cleared && t.delay >= 1000 && t.delay <= 5000).at(-1);
       assert.ok(rt, `status ${status}: retry timer scheduled`);
+      clock.now += Math.max(2000, rt.delay);
       rt.callback();
       await page.flush(12);
       assert.ok(looks.length > beforeLooks, `status ${status}: retry restarts renewal`);
@@ -1604,7 +1619,7 @@ async function R3_F3_waitingPressChecksSameButtonSeenAndChecks() {
       const at = new URLSearchParams(url.slice(6)).get("at");
       if (at === "/knowhow/12") return makeArticle("mine_button", true, "1");
       return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/knowhow/12"]) });
-    }, { marks: [1] });
+    }, { marks: [1], Date: { now: () => 1000 }, nowFn: () => 1000 });
     await page.flush(); await drawFirst(page);
     refreshed = true;
     page.sendAction({ name: "_go./knowhow/12", context: {} });
@@ -1674,6 +1689,7 @@ async function R3_F4c_backToPageOlderThanFiveMinutesShowsAge() {
   assert.equal(page.elements.get("notice-text").textContent, "From 25 minutes ago. Updating.");
   page.sendAction({ name: "_go./bar", context: {} });
   await page.flush(3);
+  clock.now += 2000;
   page.sendAction({ name: "_back./nights", context: {} });
   await page.flush(3);
   fireRenew(page);
@@ -2503,7 +2519,7 @@ async function R7_F8_droppedAndRefusedWaitingTapsReportLeftOrFailed() {
   assert.match(all, /\.3\.2\.0/, "R7_F8: dropped go reported as left (3)");
   assert.match(all, /\.2\.1\.0/, "R7_F8: refused waiting press reported as failed (2)");
 
-  const felts2 = [], renewGate2 = deferred();
+  const felts2 = [], renewGate2 = deferred(), clock2 = { now: 1000000 };
   let seq2 = FIRST_NUM, refreshed2 = false, presses2 = 0;
   const { page: p2 } = openWithWorker(async (target, init) => {
     const url = String(target);
@@ -2514,7 +2530,7 @@ async function R7_F8_droppedAndRefusedWaitingTapsReportLeftOrFailed() {
     if (refreshed2 && at === "/knowhow/12" && !url.includes("ahead=1")) { await renewGate2.promise; return okResponse(503, ""); }
     if (at === "/knowhow/12") return numbered(articleResp(at, "p1", "1111111111111111", { to_confirm: true, tap: "knowhow.read", thing: "12", seen: "1" }), seq2++);
     return numbered(lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/knowhow/12"]) }), seq2++);
-  }, { marks: [1], performance: { timeOrigin: ORIGIN, now: () => 1000 } });
+  }, { marks: [1], Date: { now: () => clock2.now }, nowFn: () => clock2.now, performance: { timeOrigin: ORIGIN, now: () => 1000 } });
   await p2.flush(); await drawFirst(p2);
   p2.send({ type: "felt", input: 1, down: 1, up: 1, reacted: 1, drawn: 1 });
   refreshed2 = true;
@@ -2525,6 +2541,7 @@ async function R7_F8_droppedAndRefusedWaitingTapsReportLeftOrFailed() {
   renewGate2.resolve();
   await p2.flush(4);
   refreshed2 = false;
+  clock2.now += 2000;
   p2.sendAction({ name: "_again", context: {} });
   await p2.flush(6);
   assert.equal(presses2, 1, "R7_F8: waiting press survives 503 renewal and sends once on retry");
@@ -2642,6 +2659,7 @@ async function R8_P1_pressDropsStoreAndFetchesOnlyFirstThreeMenuPages() {
 }
 
 async function R8_P2_failedRenewalShowsChangedNoticeAfterRetryClearsAway() {
+  const clock = { now: 1000000 };
   let mode = "ok";
   const presses = [];
   const btn = { id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } } } };
@@ -2653,7 +2671,7 @@ async function R8_P2_failedRenewalShowsChangedNoticeAfterRetryClearsAway() {
     return lookResponse(new URLSearchParams(url.slice(6)).get("at"), "p1", "1111111111111111", "12:00", {
       me: ME, components: [btn, ...navComponents(["/nights"])],
     });
-  }, { marks: [1] });
+  }, { marks: [1], Date: { now: () => clock.now }, nowFn: () => clock.now });
   await page.flush(); await drawFirst(page); await page.flush(10);
   mode = "fail";
   const t0 = page.timers.length;
@@ -2662,15 +2680,21 @@ async function R8_P2_failedRenewalShowsChangedNoticeAfterRetryClearsAway() {
   page.sendAction({ ...makePressAction(RAW(1)), sourceComponentId: "btn" });
   await page.flush(12);
   assert.equal(presses.length, 0, "R8_P2: waiting press not sent");
-  assert.equal(page.elements.get("notice-text").textContent, "Connecting again. You see how it was at 12:00.");
-  const retry1 = page.timers.slice(t0).filter((t) => !t.cleared && t.delay >= 2000 && t.delay < 9999).at(-1);
-  assert.ok(retry1, "R8_P2: first retry scheduled");
+  assert.equal(page.elements.get("notice-text").textContent, "", "R8_P2: silent under 30s");
+  const retry1 = page.timers.slice(t0).filter((t) => !t.cleared && t.delay === 1000).at(-1);
+  assert.ok(retry1, "R8_P2: first 1s retry scheduled");
+  const quiet30 = page.timers.slice(t0).filter((t) => !t.cleared && t.delay === 30000).at(-1);
+  assert.ok(quiet30, "R8_P2: 30s notice timer scheduled");
+  clock.now += 2000;
   const t1 = page.timers.length;
   retry1.callback();
   await page.flush(12);
+  assert.equal(page.elements.get("notice-text").textContent, "", "R8_P2: still silent before 30s");
+  clock.now += 28000;
+  quiet30.callback();
   assert.equal(page.elements.get("notice-text").textContent, "Connecting again. You see how it was at 12:00.");
   mode = "ok";
-  const retry2 = page.timers.slice(t1).filter((t) => !t.cleared && t.delay >= 2000 && t.delay < 15000).at(-1);
+  const retry2 = page.timers.slice(t1).filter((t) => !t.cleared && t.delay >= 2000 && t.delay <= 10000).at(-1);
   assert.ok(retry2, "R8_P2: second retry scheduled");
   retry2.callback();
   await page.flush(12);
@@ -2854,9 +2878,9 @@ function calmRetryResponse(status, body, after = 0) {
 
 function openCalmPage(fetchFn, opts = {}) {
   const clock = opts.clock ?? makeCalmClock();
-  const storage = makeStorage();
+  const storage = opts.localStorage ?? makeStorage();
   const elements = new Map([["stage", makeCalmEl()], ["screen", makeCalmEl()], ["notice", makeCalmEl()], ["notice-text", makeCalmEl()], ["notice-link", makeCalmEl()], ["notice-ok", makeCalmEl()]]);
-  const blobs = new Map(), listeners = new Map(), winListeners = new Map(), marks = [1];
+  const blobs = new Map(), listeners = new Map(), winListeners = new Map(), intervals = [], marks = [1];
   let blobId = 0, onMessage = null, seed = 1;
   const doc = {
     title: "Club", hidden: false, documentElement: { style: { setProperty() {} } },
@@ -2894,7 +2918,7 @@ function openCalmPage(fetchFn, opts = {}) {
     innerWidth: 412, innerHeight: 800, performance: { now: clock.now }, Date: { now: clock.now },
     matchMedia: () => ({ matches: false, addEventListener() {} }), getComputedStyle: () => ({ fontSize: "16px" }),
     addEventListener: (n, fn) => winListeners.set(n, fn), setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
-    setInterval() {}, requestAnimationFrame() {}, AbortController, Worker: CalmWorker, localStorage: storage,
+    setInterval: (fn, ms) => { intervals.push({ fn, ms }); }, requestAnimationFrame() {}, AbortController, Worker: CalmWorker, localStorage: storage,
     OffscreenCanvas: Canvas,
     URL: { createObjectURL: (b) => { const u = `blob:${++blobId}`; blobs.set(u, b.text); return u; }, revokeObjectURL() {} },
     Blob: class { constructor(parts) { this.text = parts.join(""); } },
@@ -2904,7 +2928,10 @@ function openCalmPage(fetchFn, opts = {}) {
     startJui: async (_c, options) => {
       onMessage = options.onMessage;
       return { protocol: { postMessage(m) {
-        if (m.type === "stream") queueMicrotask(() => onMessage(null, { type: "streamed", tag: m.tag, failures: 0 }));
+        if (m.type === "stream") {
+          if (opts.onFeed) for (const line of (blobs.get(m.url) ?? "").split("\n").filter(Boolean)) opts.onFeed(line);
+          queueMicrotask(() => onMessage(null, { type: "streamed", tag: m.tag, failures: 0 }));
+        }
       } } };
     },
   });
@@ -2915,7 +2942,10 @@ function openCalmPage(fetchFn, opts = {}) {
   const noticeLog = () => elements.get("notice-text").seenTexts;
   const notice = () => elements.get("notice-text").textContent;
   const online = (on) => { navObj.onLine = on; if (on) winListeners.get("online")?.(); };
-  return { clock, storage, elements, flush, draw, act, noticeLog, notice, online };
+  const hide = (on) => { doc.hidden = Boolean(on); listeners.get("visibilitychange")?.(); };
+  const setMark = (m) => { marks.push(m); };
+  const fireMark = () => intervals.find((x) => x.ms === 10000)?.fn();
+  return { clock, storage, elements, flush, draw, act, noticeLog, notice, online, hide, setMark, fireMark, blobs };
 }
 
 async function calm_sixtyFourTaps200msAnd500msNoNotice() {
@@ -3028,7 +3058,7 @@ async function calm_twoPressesOnTwoPagesKeepOrder() {
   p.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "2", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(2) } } });
   await p.flush(8);
   assert.deepEqual(sent, [], "P2 must not overtake P1");
-  gateA.resolve(); await p.flush(30);
+  gateA.resolve(); await clock.advance(2000, p.flush);
   assert.deepEqual(sent, ["1", "2"], "strict tap order kept");
 }
 
@@ -3112,7 +3142,448 @@ async function calm_offline90sElevenMinutesAnd401() {
   assert.equal(sent3.length, 0, "nothing sent after 401");
 }
 
+async function review1_adoptedStaleAndLegacyPressRules() {
+  const shared = new Map();
+  const makeShared = () => ({
+    get length() { return shared.size; },
+    key: (i) => [...shared.keys()][i] ?? null,
+    getItem: (k) => shared.get(k) ?? null,
+    setItem: (k, v) => shared.set(String(k), String(v)),
+    removeItem: (k) => shared.delete(String(k)),
+  });
+  const clock = makeCalmClock();
+  const state = { ok: true, seen: "1", lookStatus: 200, presses: [] };
+  const makePage = (at, okVal, seenVal) => okResponse(200, `${JSON.stringify({ at, title: at, how: "new", surface: "p1", stamp: "1111111111111111", weight: [10, 50, 200, 200], drop: [], me: ME })}\n${JSON.stringify({ version: "1.0", createSurface: { surfaceId: "p1", components: [{ id: "btn", component: "Button", "@checks": [{ condition: { "@path": "can" } }], action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: { "@path": "s" } } } } }, ...navComponents(["/a", "/b"])], dataModel: { items: [{ s: seenVal, can: okVal }], _: { as_of: "12:00" }, answers: [] } } })}\n`);
+  const fetchFn = async (t, init) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (u === "/press") {
+      const b = JSON.parse(init.body);
+      state.presses.push({ t: clock.now(), ...b });
+      return okResponse(200, '{"outcome":"done"}');
+    }
+    const at = new URLSearchParams(u.slice(6)).get("at");
+    if (state.lookStatus !== 200) return calmRetryResponse(state.lookStatus, "", 30);
+    return makePage(at, state.ok, state.seen);
+  };
+  const p1 = openCalmPage(fetchFn, { clock, startAt: "/a", localStorage: makeShared() });
+  await p1.flush(); await p1.draw();
+  state.lookStatus = 429;
+  p1.act({ name: "_go./b", context: {} });
+  await clock.advance(700, p1.flush);
+  p1.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "7", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(1) } } });
+  await clock.advance(100, p1.flush);
+  const saved = JSON.parse(shared.get(`was.${NUMBER(1)}`));
+  assert.equal(saved.source, "btn", "stale waiting press keeps source");
+  assert.equal(saved.unchecked, true, "stale waiting press keeps unchecked");
+
+  state.ok = false; state.seen = "2"; state.lookStatus = 200;
+  const p2 = openCalmPage(fetchFn, { clock, startAt: "/a", localStorage: makeShared() });
+  await p2.flush(); await p2.draw(); await clock.advance(3000, p2.flush);
+  assert.equal(state.presses.length, 0, "adopted unchecked stale press must not send after change");
+  assert.equal(shared.has(`was.${NUMBER(1)}`), false, "refused adopted press forgotten");
+
+  const legacyFresh = NUMBER(2), legacyOld = NUMBER(3), uncheckedNoSrc = NUMBER(4);
+  const tNow = clock.now();
+  shared.set(`was.${legacyFresh}`, JSON.stringify({ t: tNow - 50000, m: ME, p: "/a", n: "A", s: "", q: { tap: "knowhow.read", thing: "7", seen: "1" } }));
+  shared.set(`was.${legacyOld}`, JSON.stringify({ t: tNow - 61000, m: ME, p: "/a", n: "A", s: "", q: { tap: "knowhow.read", thing: "7", seen: "1" } }));
+  shared.set(`was.${uncheckedNoSrc}`, JSON.stringify({ t: tNow - 1000, m: ME, p: "/a", n: "A", s: "", unchecked: true, q: { tap: "knowhow.read", thing: "7", seen: "1" } }));
+  const p3 = openCalmPage(fetchFn, { clock, startAt: "/a", localStorage: makeShared() });
+  await p3.flush(); await p3.draw(); await clock.advance(500, p3.flush);
+  assert.deepEqual(state.presses.map((x) => x.number), [legacyFresh], "legacy note without source sends only within 60s");
+  assert.equal(JSON.parse(shared.get(`was.${legacyOld}`)).o, "unsent", "legacy note past 60s ends unsent");
+  assert.equal(JSON.parse(shared.get(`was.${uncheckedNoSrc}`)).o, "unsent", "unchecked note without source ends unsent");
+}
+
+async function review2_adoptedUnsurePressKeptOn401() {
+  const shared = new Map();
+  const storage = {
+    get length() { return shared.size; },
+    key: (i) => [...shared.keys()][i] ?? null,
+    getItem: (k) => shared.get(k) ?? null,
+    setItem: (k, v) => shared.set(String(k), String(v)),
+    removeItem: (k) => shared.delete(String(k)),
+  };
+  const clock = makeCalmClock();
+  let lookStatus = 200, pressStatus = 0;
+  const fetchFn = async (t) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (u === "/press") return pressStatus === 0 ? okResponse(0, "") : okResponse(pressStatus, '{"outcome":"done"}');
+    return lookStatus === 200 ? calmLook(new URLSearchParams(u.slice(6)).get("at"), "p1", "1111111111111111", [calmBtn("7", "1"), ...navComponents(["/a"])]) : okResponse(lookStatus, "");
+  };
+  const id = NUMBER(10);
+  shared.set(`was.${id}`, JSON.stringify({ t: clock.now(), m: ME, p: "/a", n: "A", s: "", source: "btn", q: { tap: "knowhow.read", thing: "7", seen: "1" } }));
+  const p = openCalmPage(fetchFn, { clock, startAt: "/a", localStorage: storage });
+  await p.flush(); await p.draw(); await clock.advance(200, p.flush);
+  lookStatus = 401; pressStatus = 401;
+  await clock.advance(3000, p.flush);
+  assert.equal(shared.has(`was.${id}`), true, "adopted unsure press never dropped by 401");
+}
+
+async function review3_osSleepDuringCheckUsesStartTime() {
+  const clock = makeCalmClock();
+  let release = null, okNow = true, seenNow = "1";
+  const presses = [];
+  const makePage = (at, okVal, seenVal) => okResponse(200, `${JSON.stringify({ at, title: at, how: "new", surface: "p1", stamp: "1111111111111111", weight: [10, 50, 200, 200], drop: [], me: ME })}\n${JSON.stringify({ version: "1.0", createSurface: { surfaceId: "p1", components: [{ id: "btn", component: "Button", "@checks": [{ condition: { "@path": "can" } }], action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: { "@path": "s" } } } } }, ...navComponents(["/a", "/b"])], dataModel: { items: [{ s: seenVal, can: okVal }], _: { as_of: "12:00" }, answers: [] } } })}\n`);
+  const p = openCalmPage(async (t) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (u === "/press") { presses.push({ okNow, seenNow }); return okResponse(200, '{"outcome":"done"}'); }
+    const at = new URLSearchParams(u.slice(6)).get("at");
+    if (at === "/b" && !u.includes("ahead=1") && !release) {
+      const snap = makePage("/b", true, "1");
+      return new Promise((res) => { release = () => res(snap); });
+    }
+    return makePage(at, okNow, seenNow);
+  }, { clock, startAt: "/a" });
+  await p.flush(); await p.draw(); await clock.advance(6000, p.flush);
+  p.act({ name: "_go./b", context: {} }); await p.flush(8);
+  p.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "7", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(1) } } });
+  await p.flush(8);
+  okNow = false; seenNow = "2";
+  await clock.advance(180000, p.flush);
+  release?.();
+  await clock.advance(2000, p.flush);
+  assert.equal(presses.length, 0, "pre-sleep check response never authorizes post-sleep press");
+}
+
+async function review4_checkLeavesOtherTabDoneNoteAlone() {
+  const { makePressLine } = await import("../page/press.js");
+  const clock = makeCalmClock();
+  const saved = new Map();
+  let release = null;
+  const origNow = Date.now, origSet = globalThis.setTimeout, origClear = globalThis.clearTimeout;
+  Date.now = clock.now; globalThis.setTimeout = clock.setTimeout; globalThis.clearTimeout = clock.clearTimeout;
+  try {
+    for (const [verdict, advanceMs] of [[{ ok: false }, 0], [{ st: 0 }, 601000]]) {
+      saved.clear();
+      const pl = makePressLine({
+        keep: (id, n) => { saved.set(id, { ...n }); return true; },
+        forget: (id) => saved.delete(id),
+        read: (id) => saved.get(id) ?? null,
+        cached: (id) => saved.get(id) ?? null,
+        mine: () => [], parsed: JSON.parse, noted() {}, fail() {}, refused() {}, tell() {}, plan() {}, release() {}, bar() {}, felt() {},
+        look: async () => false, top: () => ({ at: "/a" }), goal: () => ({ at: "/a" }), me: () => ME,
+        asking: () => false, cannot: () => false, signedOut: () => false, hidden: () => false, setBusy() {},
+        send: async () => ({ status: 200, text: '{"outcome":"done"}' }),
+        judge: () => new Promise((res) => { release = () => res(verdict); }),
+        lineMs: 1000, longMs: 10000, sureMs: 120000, busyWords: "busy", noNote: "nonote", noButton: "nobtn", unsent: "unsent",
+      });
+      pl.add({ tap: "act", thing: "x", seen: "1", number: "id1" }, "t1", { at: "/a", me: ME, surface: "p1", title: "A" }, { t: clock.now(), m: ME, p: "/a", n: "A", s: "" }, "btn", true);
+      saved.set("id1", { t: clock.now(), m: ME, p: "/a", n: "A", s: "", o: "done", w: "Finished." });
+      if (advanceMs) await clock.advance(advanceMs);
+      release();
+      await tick(6);
+      assert.deepEqual(saved.get("id1")?.o, "done", "done note from another tab kept untouched");
+    }
+  } finally { Date.now = origNow; globalThis.setTimeout = origSet; globalThis.clearTimeout = origClear; }
+}
+
+async function review5_oldKeptPageRenewsAfterShortHide() {
+  const clock = makeCalmClock();
+  let looks = 0, counting = false;
+  const p = openCalmPage(async (t) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (counting && !u.includes("ahead=1")) looks++;
+    return calmLook(new URLSearchParams(u.slice(6)).get("at"), "p1", "1111111111111111", navComponents(["/a", "/b", "/c"]));
+  }, { clock, startAt: "/a" });
+  await p.flush(); await p.draw();
+  p.act({ name: "_go./b", context: {} }); await clock.advance(1000, p.flush);
+  p.act({ name: "_go./a", context: {} }); await clock.advance(1000, p.flush);
+  p.act({ name: "_go./b", context: {} }); await clock.advance(1000, p.flush);
+  p.act({ name: "_go./c", context: {} }); await clock.advance(1000, p.flush);
+  await clock.advance(360000, p.flush);
+  counting = true;
+  p.act({ name: "_go./a", context: {} });
+  await clock.advance(50, p.flush);
+  p.hide(true);
+  await clock.advance(10000, p.flush);
+  assert.equal(looks, 0, "hidden before 600ms sends no renewal");
+  assert.match(p.notice(), /Updating\./);
+  p.hide(false);
+  await clock.advance(1500, p.flush);
+  assert.equal(p.notice(), "", "old kept page renews after short hide and clears banner");
+  assert.ok(looks >= 1, "returning within 20s renews old kept page");
+}
+
+async function review6_429StopsBackgroundAndAbortedLookKeepsRetryAfter() {
+  const clock = makeCalmClock();
+  const hits = [];
+  let failU1 = true, releaseSlow = null, t429 = Infinity;
+  const p = openCalmPage(async (t, init) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    hits.push({ t: clock.now(), u });
+    const at = new URLSearchParams(u.slice(6)).get("at");
+    if (at === "/u1" && failU1) { t429 = clock.now(); return calmRetryResponse(429, "", 30); }
+    if (at === "/slow" && !releaseSlow) {
+      return new Promise((res) => { releaseSlow = () => res(calmRetryResponse(429, "", 20)); init?.signal?.addEventListener("abort", () => {}); });
+    }
+    return calmLook(at, "p1", "1111111111111111", navComponents(["/a", "/b", "/c", "/d", "/e", "/f", "/u1"]));
+  }, { clock, startAt: "/a" });
+  await p.flush(); await p.draw();
+  p.act({ name: "_go./u1", context: {} });
+  await clock.advance(5000, p.flush);
+  assert.ok(Number.isFinite(t429), "429 returned");
+  assert.equal(hits.filter((h) => h.u.includes("ahead=1") && h.t > t429).length, 0, "foreground 429 stops ahead=1");
+  failU1 = false;
+  await clock.advance(26000, p.flush);
+  p.act({ name: "_go./slow", context: {} }); await p.flush(4);
+  p.act({ name: "_go./u2", context: {} }); await p.flush(4);
+  const tAborted = clock.now();
+  hits.length = 0;
+  releaseSlow?.();
+  await clock.advance(5000, p.flush);
+  p.act({ name: "_go./u3", context: {} });
+  await clock.advance(5000, p.flush);
+  assert.equal(hits.filter((h) => h.u.includes("at=/u3") && h.t < tAborted + 20000).length, 0, "aborted 429 still enforces Retry-After");
+}
+
+async function review7_look503And409SilentFor30sThenConnectingAgain() {
+  for (const st of [503, 409]) {
+    const clock = makeCalmClock();
+    let fail = false;
+    const p = openCalmPage(async (t) => {
+      const u = String(t);
+      if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+      return fail ? okResponse(st, "") : calmLook(new URLSearchParams(u.slice(6)).get("at"), "p1", "1111111111111111", navComponents(["/a"]));
+    }, { clock, startAt: "/a" });
+    await p.flush(); await p.draw();
+    fail = true; p.noticeLog().length = 0;
+    p.act({ name: "_go./u1", context: {} });
+    await clock.advance(29000, p.flush);
+    assert.ok(p.noticeLog().every((s) => s === ""), `${st} silent under 30s`);
+    await clock.advance(2000, p.flush);
+    assert.match(p.notice(), /Connecting again\./, `${st} shows Connecting again after 30s`);
+  }
+  for (const [st, expected] of [[503, /Connecting again\./], [409, /This page could not be shown\./]]) {
+    const clock = makeCalmClock();
+    const p = openCalmPage(async (t) => (String(t).endsWith("/js/signs.js") ? okResponse(404, "") : okResponse(st, "")), { clock, startAt: "/a" });
+    await p.flush();
+    assert.match(p.notice(), expected, `no picture yet ${st} unchanged`);
+  }
+}
+
+async function review8_goTagsAnsweredOnceAcross429AndSecondTap() {
+  const clock = makeCalmClock(), answers = new Map();
+  let calls = 0, signed = true;
+  const p = openCalmPage(async (t) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (!signed) return okResponse(401, "");
+    const at = new URLSearchParams(u.slice(6)).get("at");
+    if (at === "/u1" && calls++ < 1) return calmRetryResponse(429, "", 10);
+    return calmLook(at, "p1", "1111111111111111", navComponents(["/a"]));
+  }, {
+    clock, startAt: "/a",
+    onFeed: (l) => {
+      const m = JSON.parse(l);
+      if (m.juiAnswered) answers.set(m.juiAnswered.press, (answers.get(m.juiAnswered.press) ?? 0) + 1);
+    },
+  });
+  await p.flush(); await p.draw();
+  p.act({ name: "_go./u1", context: {}, metadata: { extensions: { org_simplesoftware_jui_press: RAW(1) } } });
+  await clock.advance(100, p.flush);
+  p.act({ name: "_go./u2", context: {}, metadata: { extensions: { org_simplesoftware_jui_press: RAW(2) } } });
+  await clock.advance(12000, p.flush);
+  assert.equal(answers.get(RAW(1)), 1, "overwritten _go tag answered once");
+  assert.equal(answers.get(RAW(2)), 1, "retried _go tag answered once");
+  signed = false;
+  p.act({ name: "_go./u3", context: {}, metadata: { extensions: { org_simplesoftware_jui_press: RAW(3) } } });
+  await clock.advance(100, p.flush);
+  p.act({ name: "_go./u4", context: {}, metadata: { extensions: { org_simplesoftware_jui_press: RAW(4) } } });
+  await clock.advance(100, p.flush);
+  assert.equal(answers.get(RAW(3)), 1, "signed-out _go tag answered once");
+  assert.equal(answers.get(RAW(4)), 1, "second signed-out _go tag answered once");
+}
+
+async function review9_workerCrashOrNullJudgeIsFailedTryNotUnsent() {
+  const { makePressLine } = await import("../page/press.js");
+  const clock = makeCalmClock();
+  const saved = new Map();
+  let tries = 0, sent = 0;
+  const origNow = Date.now, origSet = globalThis.setTimeout, origClear = globalThis.clearTimeout;
+  Date.now = clock.now; globalThis.setTimeout = clock.setTimeout; globalThis.clearTimeout = clock.clearTimeout;
+  try {
+    const pl = makePressLine({
+      keep: (id, n) => { saved.set(id, { ...n }); return true; },
+      forget: (id) => saved.delete(id),
+      read: (id) => saved.get(id) ?? null,
+      cached: (id) => saved.get(id) ?? null,
+      mine: () => [], parsed: JSON.parse, noted() {}, fail() {}, refused() {}, tell() {}, plan() {}, release() {}, bar() {}, felt() {},
+      look: async () => false, top: () => ({ at: "/a" }), goal: () => ({ at: "/a" }), me: () => ME,
+      asking: () => false, cannot: () => false, signedOut: () => false, hidden: () => false, setBusy() {},
+      send: async () => { sent++; return { status: 200, text: '{"outcome":"done"}' }; },
+      judge: async () => (++tries === 1 ? 0 : { ok: true, began: clock.now() }),
+      lineMs: 1000, longMs: 10000, sureMs: 120000, busyWords: "busy", noNote: "nonote", noButton: "nobtn", unsent: "unsent",
+    });
+    pl.add({ tap: "act", thing: "x", seen: "1", number: "id1" }, "t1", { at: "/a", me: ME, surface: "p1", title: "A" }, { t: clock.now(), m: ME, p: "/a", n: "A", s: "" }, "btn", true);
+    await tick(4);
+    assert.equal(saved.get("id1")?.o, undefined, "null/0 judge must not expire fresh press");
+    assert.equal(sent, 0);
+    await clock.advance(2500);
+    await tick(6);
+    assert.equal(sent, 1, "retried judge sends press once worker recovers");
+  } finally { Date.now = origNow; globalThis.setTimeout = origSet; globalThis.clearTimeout = origClear; }
+}
+
+async function review10_oneRateGateAndSharedJudgeAndRetryAfterAll() {
+  const clock = makeCalmClock(), looks = [];
+  let failOnce = false, holdB = false;
+  const bGate = deferred();
+  const p = openCalmPage(async (t) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (t === "/press") return okResponse(200, '{"outcome":"done"}');
+    const at = new URLSearchParams(u.slice(6)).get("at");
+    if (!u.includes("ahead=1")) looks.push({ t: clock.now(), at });
+    if (failOnce) { failOnce = false; return calmRetryResponse(500, "", 10); }
+    if (holdB && at === "/b" && !u.includes("ahead=1")) await bGate.promise;
+    return calmLook(at, "p1", "1111111111111111", [calmBtn("7", "1"), ...navComponents(["/a", "/b"])]);
+  }, { clock, startAt: "/a" });
+  await p.flush(); await p.draw();
+  const t0 = clock.now();
+  for (let i = 0; i < 45; i++) {
+    p.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "7", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(i + 1) } } });
+    await clock.advance(1000, p.flush);
+  }
+  const inMin = looks.filter((l) => l.t >= t0 && l.t < t0 + 60000).length;
+  assert.ok(inMin <= 30, `expected <=30 looks in 60s, got ${inMin}`);
+  await clock.advance(65000, p.flush);
+  failOnce = true;
+  const t500 = clock.now();
+  p.act({ name: "_go./u1", context: {} });
+  await clock.advance(100, p.flush);
+  p.online(true);
+  await clock.advance(5000, p.flush);
+  assert.equal(looks.filter((l) => l.t > t500 && l.t < t500 + 10000).length, 0, "Retry-After on 500 not cut short by online");
+  await clock.advance(6000, p.flush);
+  p.act({ name: "_go./b", context: {} });
+  await clock.advance(2000, p.flush);
+  holdB = true;
+  for (let i = 0; i < 5; i++) {
+    p.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "7", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(100 + i) } } });
+    await clock.advance(10, p.flush);
+  }
+  p.act({ name: "_go./a", context: {} });
+  await clock.advance(50, p.flush);
+  const bBefore = looks.filter((l) => l.at === "/b").length;
+  await clock.advance(3000, p.flush);
+  const bDuring = looks.filter((l) => l.at === "/b").length - bBefore;
+  assert.ok(bDuring <= 1, `shared judge sends at most 1 off-page /b check, got ${bDuring}`);
+  bGate.resolve();
+  await clock.advance(5000, p.flush);
+}
+
+async function review11_smallOnesAndWaitMax60s() {
+  const { makeRate } = await import("../page/notes.js");
+  const clock = makeCalmClock();
+  const origNow = Date.now;
+  Date.now = clock.now;
+  try {
+    let calls = 0, hidden = true;
+    const timers = [];
+    const rt = makeRate(10000, (fn, ms) => { const t = { id: timers.length + 1, fn, ms, cleared: false }; timers.push(t); return t.id; }, (id) => { const t = timers.find((x) => x.id === id); if (t) t.cleared = true; }, (g) => (g ? calls++ : !hidden));
+    rt.hold({ at: "/u1", push: true }, { at: "/a" }, false);
+    rt.note(10, 429);
+    const early = timers.find((t) => !t.cleared && t.ms === 10000);
+    await clock.advance(9999);
+    early.cleared = true;
+    early.fn();
+    hidden = false;
+    rt.ready();
+    await clock.advance(10);
+    const retry = timers.find((t) => !t.cleared && t.ms === 1);
+    assert.ok(retry, "early rate timer re-arms for remaining 1ms");
+    retry.fn();
+    assert.equal(calls, 1, "re-armed rate timer fires cleanly");
+  } finally { Date.now = origNow; }
+
+  const w = makeDirectWorker(async () => lookResponse("/a", "p1", "1111111111111111", "12:00", { me: OTHER }), () => 1000);
+  await w.ask("judge", { at: "/a", layout: LAYOUT, source: "btn" });
+  assert.equal((await w.ask("stats", {})).count, 0, "bg judgeAt does not poison currentMe or store page");
+
+  const clockMark = makeCalmClock(), markHits = [];
+  let failMarkLook = false;
+  const pm = openCalmPage(async (t) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    markHits.push({ t: clockMark.now(), u });
+    if (failMarkLook && !u.includes("ahead=1")) return calmRetryResponse(429, "", 10);
+    return calmLook(new URLSearchParams(u.slice(6)).get("at"), "p1", "1111111111111111", navComponents(["/a", "/b", "/c"]));
+  }, { clock: clockMark, startAt: "/a" });
+  await pm.flush(); await pm.draw();
+  pm.act({ name: "_go./b", context: {} });
+  await clockMark.advance(1000, pm.flush);
+  pm.act({ name: "_go./a", context: {} });
+  await clockMark.advance(1000, pm.flush);
+  failMarkLook = true;
+  pm.act({ name: "_go./u1", context: {} });
+  await clockMark.advance(100, pm.flush);
+  pm.setMark(2);
+  pm.fireMark();
+  await clockMark.advance(100, pm.flush);
+  failMarkLook = false;
+  const tAfterMark = clockMark.now();
+  await clockMark.advance(12000, pm.flush);
+  assert.ok(markHits.some((h) => h.t >= tAfterMark && h.u.includes("ahead=1") && h.u.includes("/b")), "mark change during 429 drops old queue and refetches after pause");
+  assert.ok(!markHits.some((h) => h.t >= tAfterMark && h.u.includes("ahead=1") && h.u.includes("/c")), "mark change skips unvisited /c");
+
+  const clockDefer = makeCalmClock(), feeds = [], gateDefer = deferred(), renewGate = deferred();
+  let holdRenew = false;
+  const pd = openCalmPage(async (t) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (t === "/press") { await gateDefer.promise; return okResponse(200, '{"outcome":"refused","words":"No."}'); }
+    const at = new URLSearchParams(u.slice(6)).get("at");
+    if (holdRenew && !u.includes("ahead=1") && at === "/a") await renewGate.promise;
+    return calmLook(at, at === "/a" ? "p1" : "p2", "1111111111111111", [calmBtn("7", "1"), ...navComponents(["/a", "/b"])]);
+  }, { clock: clockDefer, startAt: "/a", onFeed: (l) => feeds.push(JSON.parse(l)) });
+  await pd.flush(); await pd.draw();
+  pd.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "7", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(1) } } });
+  await clockDefer.advance(10, pd.flush);
+  holdRenew = true;
+  pd.act({ name: "_go./a", context: {} });
+  await clockDefer.advance(10, pd.flush);
+  gateDefer.resolve();
+  await clockDefer.advance(50, pd.flush);
+  pd.act({ name: "_go./b", context: {} });
+  await clockDefer.advance(100, pd.flush);
+  renewGate.resolve();
+  await clockDefer.advance(100, pd.flush);
+  assert.ok(!feeds.some((m) => m.updateDataModel?.surfaceId === "p1" && m.updateDataModel?.path === "/answers"), "p1 release deferred while on /b");
+  pd.act({ name: "_back./a", context: {} });
+  await clockDefer.advance(100, pd.flush);
+  assert.ok(feeds.some((m) => m.updateDataModel?.surfaceId === "p1" && m.updateDataModel?.path === "/answers"), "deferred release kept for surface p1 still in pages");
+  assert.ok(feeds.some((m) => m.juiAnswered?.press === RAW(1)), "deferred juiAnswered flushed when returning to p1");
+
+  const clock2 = makeCalmClock(), times = [];
+  const p = openCalmPage(async (t) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (t === "/press") { times.push(clock2.now()); return calmRetryResponse(429, "", 60); }
+    return calmLook(new URLSearchParams(u.slice(6)).get("at"), "p1", "1111111111111111", [calmBtn("7", "1"), ...navComponents(["/a"])]);
+  }, { clock: clock2, startAt: "/a" });
+  await p.flush(); await p.draw();
+  p.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "7", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(1) } } });
+  await clock2.advance(65000, p.flush);
+  assert.ok(times.length >= 2 && times[1] - times[0] >= 60000, "WAIT_MAX 60000 honors Retry-After: 60");
+}
+
 const checks = [
+  review1_adoptedStaleAndLegacyPressRules,
+  review2_adoptedUnsurePressKeptOn401,
+  review3_osSleepDuringCheckUsesStartTime,
+  review4_checkLeavesOtherTabDoneNoteAlone,
+  review5_oldKeptPageRenewsAfterShortHide,
+  review6_429StopsBackgroundAndAbortedLookKeepsRetryAfter,
+  review7_look503And409SilentFor30sThenConnectingAgain,
+  review8_goTagsAnsweredOnceAcross429AndSecondTap,
+  review9_workerCrashOrNullJudgeIsFailedTryNotUnsent,
+  review10_oneRateGateAndSharedJudgeAndRetryAfterAll,
+  review11_smallOnesAndWaitMax60s,
   calm_sixtyFourTaps200msAnd500msNoNotice,
   calm_429OnKeptAndUnkeptSilentRetryAfter,
   calm_pressThenMenuTapFreshAndChanged,
