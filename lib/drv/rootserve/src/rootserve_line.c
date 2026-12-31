@@ -7,11 +7,6 @@
 #include "lib/drv/rootserve/rootserve.h"
 #include "lib/fmt/wsframe/wsframe.h"
 
-enum {
-    LINE_WS_HEAD_FIRST = 1,
-    LINE_WS_FLAG_IN_MESSAGE = 2
-};
-
 static const char LINE_NO_HANDLER[] = "--line-port needs a line handler in the application; going on without it";
 static const char LINE_NO_SITE[] = "--line-port needs PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE; going on without it";
 static const char LINE_NO_SEAT[] = "cannot start: the program has no place for the line driver";
