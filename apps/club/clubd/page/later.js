@@ -151,25 +151,26 @@ export function open(host) {
   let taps = tapWatch(sn().numbered);
   const top = () => host.pages().at(-1);
   const held = () => host.pages().map(({ at, surface, stamp, weight }) => ({ at, surface, stamp, weight }));
-  const stateMsg = () => ({ ...ws, blocked: [...ws.blocked], opened: [...ws.opened] });
+  const stateMsg = () => ({ ...ws, activeAt: top()?.at ?? "", shownLive: top()?.live, blocked: [...ws.blocked], opened: [...ws.opened] });
   const stopRenew = () => { clearTimeout(renewTimer); renewTimer = 0; };
   const settleLook = (r) => { const w = lookWait; lookWait = null; w?.res(r); };
+  const knownAt = (page) => Math.max(page?.fetchedAt || 0, page?.knownAt || 0);
   const isLiveFresh = (page, now = Date.now()) => Boolean(ws.live && page?.fresh && now - page.fetchedAt <= LIVE_MAX_AGE_MS);
   const isOld = (page) => {
     if (isLiveFresh(page)) return false;
     const mark = sn().activeMark;
     const markChanged = page?.mark !== undefined && mark !== undefined && page.mark !== mark;
-    return Boolean(page?.old || markChanged || (page?.fetchedAt && Date.now() - page.fetchedAt > STALE_MS));
+    return Boolean(page?.old || markChanged || (page?.fetchedAt && Date.now() - knownAt(page) > STALE_MS));
   };
   function setLive(open) {
     ws.live = Boolean(open);
     host.event("live", ws.live);
-    const current = top();
-    if (!open && current?.fresh) {
-      current.fresh = 0;
-      current.stale = 1;
-      current.old = isOld(current);
-    }
+    if (!open && top()?.fresh) loseFresh(top());
+  }
+  // The line held this page for true until now: from now on it ages as every page does.
+  function loseFresh(page) {
+    Object.assign(page, { fresh: 0, stale: 1, knownAt: Date.now() });
+    if (page.mark !== undefined) page.mark = sn().activeMark;
   }
 
   function felt(step, ...given) { try { return taps?.[step](...given); } catch { taps = null; return null; } }
@@ -257,17 +258,17 @@ export function open(host) {
     }
     const current = top();
     if (current?.at !== message.at) return;
-    current.fresh = Boolean(message.fresh);
     if (message.fresh) {
-      current.stale = 0;
-      current.old = 0;
+      if (current.behind) return;
+      Object.assign(current, { fresh: 1, stale: 0, old: 0 });
       return;
     }
+    if (current.fresh) loseFresh(current);
     if (!message.renew) return;
     current.stale = 1;
     const snap = sn();
-    if (snap.pressing || snap.userLook || snap.hidden || snap.down) wSend("setState", { due: message.at });
-    else host.renew(message.at);
+    if (snap.pressing || snap.userLook || snap.hidden || snap.down || ws.saveData) wSend("setState", { due: message.at });
+    else host.renew(message.at, true);
   }
   function onWorkerEvent(m) {
     if (m.event === "unauthorized") { wipe(true); host.event("unauthorized"); settleLook({ status: 401 }); host.press.dropChecks(); }
@@ -344,20 +345,21 @@ export function open(host) {
   function state(kind, data) {
     if (kind === "flags") {
       if (data.activeMark !== undefined && data.activeMark !== ws.activeMark) clearJudge();
-      Object.assign(ws, data); wSend("setState", data.activeAt ? { ...data, fetchedAt: top()?.fetchedAt } : data);
+      Object.assign(ws, data); wSend("setState", data.activeAt ? { ...data, shownLive: top()?.live } : data);
       if (data.forceMark) wSend("schedulePrefetch", { at: top()?.at ?? "", layout: host.layout(), mark: data.activeMark, force: true });
     } else if (kind === "woke" || kind === "doubt") wSend(kind);
-    else if (kind === "opened") { ws.opened.set(data, Date.now()); wSend("noteOpened", { at: data }); }
+    else if (kind === "opened") { ws.opened.set(data, Date.now()); wSend("noteOpened", { at: data, shownLive: top()?.live }); }
     else if (kind === "renew") scheduleRenew(data);
     else if (kind === "changed") { const [h, fg] = Array.isArray(data) ? data : [data]; if (!fg && h?.at && top()?.at === h.at && !sn().userLook) host.renew(h.at); host.noted("refused", CHANGED); }
-    else if (kind === "age") return isOld(data) ? ageText(data.fetchedAt, " Updating.") : "";
+    else if (kind === "behind") settleLook(lookWait?.at === data.at ? { page: data } : { retryNow: true });
+    else if (kind === "age") return isOld(data) ? ageText(knownAt(data), " Updating.") : "";
     else if (kind === "remap") {
       const c = top(), { ls, h, s } = data;
       return c?.at === h.at && c.surface !== s ? ls.map((l) => l.replace(`"surfaceId":"${s}"`, `"surfaceId":"${c.surface}"`)) : ls;
     } else if (kind === "tint") tint(FRAMES);
     else if (kind === "taken") {
       const p = data.page; ws.opened.set(p.at, Date.now());
-      if (p.at) wSend("setState", { activeAt: p.at, fetchedAt: p.fetchedAt });
+      if (p.at) wSend("setState", { activeAt: p.at, shownLive: p.live });
       for (const k of [...judgeCache.keys()]) if (k.startsWith(`${p.at}\n`)) judgeCache.delete(k);
       if (lookWait) settleLook(lookWait.at === p.at ? { page: p } : { retryNow: true });
       if (p.stamp && p.me && !p.ended) offerMenu({ at: p.at, layout: data.layout, mark: data.mark, sent: true, ...(data.menu ? { addresses: data.menu } : { lines: p.lines }) });
@@ -371,7 +373,7 @@ export function open(host) {
       else if (how === "failed") {
         const st = info?.status || 0;
         settleLook(st === 403 || st === 404 ? { ok: false } : st === 401 ? 401 : { status: st, st, after: info?.after || 0 });
-        const p = top(); return sn().shown && isOld(p) ? ageText(p?.fetchedAt) : "";
+        const p = top(); return sn().shown && isOld(p) ? ageText(knownAt(p)) : "";
       }
     } else if (kind === "menu" && !data) pendingMenu = null;
   }

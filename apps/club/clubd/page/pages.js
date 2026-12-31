@@ -14,6 +14,9 @@ const MAX_LINE_MARK_DIGITS = 20;
 const LINE_MARK_PATTERN = /^(?:0|[1-9][0-9]{0,19})$/;
 const LINE_RETRY_MS = 5000;
 const LINE_REQUEUE_GAP_MS = 1000;
+const PASS_MS = 250;
+const AHEAD_ROOM = 10;
+const AHEAD_WINDOW_MS = 60000;
 const ROOM_ALL = [512, 2047, 32768, 81920];
 const GO_LINK = /^_go\.(\/.*)$/;
 const BACK_LINK = /^_back\.(\/.*)$/;
@@ -172,6 +175,10 @@ function makePagesCore(onEvent, lineEnv) {
   let shownMark = null;
   let shownIsFresh = null;
   let renewDue = false;
+  let passTimer = 0;
+  let passAt = 0;
+  let aheadPause = 0;
+  let aheadTimes = [];
 
   const noFlagSet = () => FLAGS.every((key) => !flags[key]);
   const isFresh = (address, mark) => Boolean(line && isLineMark(mark) && line.told(address, mark) && !changedSince.has(address) && !blocked.has(address));
@@ -181,6 +188,11 @@ function makePagesCore(onEvent, lineEnv) {
     }
     return false;
   };
+  // The server tells a change again when it hears an old mark again: what was read at that mark or later is no news.
+  const hasRead = (address, mark) => {
+    const marks = address === shownAt ? [shownMark] : [...kept.values()].filter((entry) => entry.at === address).map((entry) => entry.live);
+    return marks.some((own) => own && !isOlderMark(own, mark));
+  };
 
   function clearPauseTimer() {
     if (!pauseTimer) return;
@@ -188,26 +200,50 @@ function makePagesCore(onEvent, lineEnv) {
     pauseTimer = 0;
   }
 
-  function clearChanged(address, mark, isStay) {
-    if (mark && changedSince.has(address)) {
-      if (!isOlderMark(mark, changedSince.get(address))) {
-        changedSince.delete(address);
-        if (address === shownAt) renewDue = false;
-      }
-    } else if (!mark && !isStay) {
-      changedSince.delete(address);
-      if (address === shownAt) renewDue = false;
-    }
+  // Without a mark only a whole page that was asked for after the news is surely newer than the news.
+  function clearChanged(address, mark, isStay, began) {
+    const news = changedSince.get(address);
+    if (!news || (mark ? isOlderMark(mark, news.mark) : isStay || began <= news.heardAt)) return;
+    changedSince.delete(address);
+    if (address === shownAt) renewDue = false;
   }
 
   function askForRenew() {
-    if (renewDue && shownAt && noFlagSet()) {
-      renewDue = false;
-      onEvent({ event: "live", at: shownAt, renew: 1 });
+    if (!renewDue || !shownAt || !noFlagSet()) return false;
+    renewDue = false;
+    onEvent({ event: "live", at: shownAt, renew: 1 });
+    return true;
+  }
+
+  function clearPass() {
+    clearTimeout(passTimer);
+    passTimer = 0;
+  }
+
+  // All news of 250 ms go in one pass: the page on the screen first, the kept ones after it, one at a time.
+  function startPass() {
+    if (passTimer) return;
+    const waitMs = Math.min(PASS_MS, passAt + PASS_MS - Date.now());
+    if (waitMs > 0) passTimer = setTimeout(runPass, waitMs);
+    else runPass();
+  }
+
+  function runPass() {
+    passTimer = 0;
+    if (!noFlagSet()) return;
+    passAt = Date.now();
+    const screenGoes = askForRenew();
+    if (!changedQueue.length) return;
+    if (screenGoes) {
+      startPass();
+    } else {
+      resumeAfterPause();
+      pumpPrefetch();
     }
   }
 
   function tellShown(force) {
+    if (!line) return;
     const freshNow = isFresh(shownAt, shownMark);
     if (force || freshNow !== shownIsFresh) {
       shownIsFresh = freshNow;
@@ -221,6 +257,7 @@ function makePagesCore(onEvent, lineEnv) {
       changedQueue.push(shownAt);
     }
     renewDue = false;
+    shownIsFresh = null;
   }
 
   function setShown(nextAt, mark) {
@@ -229,10 +266,8 @@ function makePagesCore(onEvent, lineEnv) {
     shownAt = nextAt;
     shownMark = mark;
     holdPages();
-    if (changedQueue.length) {
-      resumeAfterPause();
-      pumpPrefetch();
-    }
+    if (changedSince.has(nextAt)) renewDue = true;
+    if (renewDue || changedQueue.length) startPass();
   }
 
   function holdPages() {
@@ -259,6 +294,7 @@ function makePagesCore(onEvent, lineEnv) {
 
   function stopLine() {
     clearPauseTimer();
+    clearPass();
     changedQueue = [];
     changedSince.clear();
     shownAt = "";
@@ -272,19 +308,25 @@ function makePagesCore(onEvent, lineEnv) {
     oldLine?.stop();
   }
 
+  const pausedUntil = () => Math.max(serverPause, tempPause, aheadPause);
+
+  // The server gives a person ten looks ahead in a minute. They are counted here, so that it need not refuse one.
+  function roomWaitMs() {
+    const time = Date.now();
+    aheadTimes = aheadTimes.filter((sentAt) => sentAt <= time && time - sentAt < AHEAD_WINDOW_MS);
+    return aheadTimes.length < AHEAD_ROOM ? 0 : AHEAD_WINDOW_MS - (time - aheadTimes[0]);
+  }
+
+  const aheadWaitMs = () => Math.max(0, pausedUntil() - Date.now(), roomWaitMs());
+
   function resumeAfterPause() {
     clearPauseTimer();
     if (!changedQueue.length || flags.stopped || !aheadOk) return;
-    const waitMs = Math.max(serverPause, tempPause) - Date.now();
+    const waitMs = aheadWaitMs();
     if (waitMs > 0) {
       pauseTimer = setTimeout(() => {
-        pauseTimer = 0;
-        if (Date.now() >= Math.max(serverPause, tempPause)) {
-          aheadPaused = false;
-          pumpPrefetch();
-        } else {
-          resumeAfterPause();
-        }
+        resumeAfterPause();
+        pumpPrefetch();
       }, waitMs);
     } else {
       aheadPaused = false;
@@ -294,12 +336,12 @@ function makePagesCore(onEvent, lineEnv) {
   function whenChanged(hits, mark) {
     if (!line || flags.stopped) return;
     for (const address of hits) {
-      if (blocked.has(address)) continue;
+      if (blocked.has(address) || hasRead(address, mark)) continue;
       const onScreen = address === shownAt;
       const keptCopy = !formPages.has(address) && isKept(address);
       if (!onScreen && !keptCopy) continue;
-      const previous = changedSince.get(address);
-      if (!previous || isOlderMark(previous, mark)) changedSince.set(address, mark);
+      const known = changedSince.get(address);
+      if (!known || isOlderMark(known.mark, mark)) changedSince.set(address, { mark, heardAt: Date.now() });
       if (onScreen) {
         renewDue = true;
         tellShown();
@@ -308,11 +350,7 @@ function makePagesCore(onEvent, lineEnv) {
         changedQueue.push(address);
       }
     }
-    askForRenew();
-    if (changedQueue.length) {
-      resumeAfterPause();
-      pumpPrefetch();
-    }
+    if (renewDue || changedQueue.length) startPass();
   }
 
   function whenGone(list) {
@@ -322,7 +360,7 @@ function makePagesCore(onEvent, lineEnv) {
       blockAddress(address);
       if (onScreen) {
         renewDue = true;
-        askForRenew();
+        startPass();
       }
     }
     tellShown();
@@ -378,7 +416,7 @@ function makePagesCore(onEvent, lineEnv) {
     if (prefetchStop) {
       const stop = prefetchStop;
       const at = prefetchAt;
-      const targetQueue = prefetchIsChanged ? changedQueue : queue;
+      const targetQueue = prefetchIsChanged || (changedSince.has(at) && isKept(at)) ? changedQueue : queue;
       prefetchStop = null;
       prefetchAt = "";
       prefetchIsChanged = false;
@@ -390,6 +428,7 @@ function makePagesCore(onEvent, lineEnv) {
   function dropStore() {
     generation++; cancelPrefetch();
     clearPauseTimer();
+    clearPass();
     kept.clear();
     prefetched.clear();
     changedSince.clear();
@@ -405,7 +444,8 @@ function makePagesCore(onEvent, lineEnv) {
     stopLine();
     dropStore();
     blocked.clear(); formPages.clear(); openedAt.clear(); menuList = []; activeAt = ""; recentOnly = false; currentMe = null; ownUntil = 0; ownLimit = false;
-    serverPause = tempPause = 0;
+    serverPause = tempPause = aheadPause = 0;
+    aheadTimes = [];
   }
 
   function nav() { generation++; cancelPrefetch(true); }
@@ -448,7 +488,7 @@ function makePagesCore(onEvent, lineEnv) {
     return true;
   }
 
-  function storePage(at, layout, page, bytes, gen, reqMark, began = Date.now(), bg = false) {
+  function storePage(at, layout, page, bytes, gen, reqMark, began = Date.now(), bg = false, isStay = false) {
     if (flags.stopped || gen !== generation || blocked.has(at) || formPages.has(at) || !page?.stamp || page.ended || page.how !== "new" || !hasMe(page) || reqMark === undefined) return false;
     if (bg && currentMe === null) return false;
     const clean = stripDeletes(page.lines);
@@ -469,7 +509,7 @@ function makePagesCore(onEvent, lineEnv) {
     while (kept.size && (kept.size >= MAX_PAGES || keptBytes + bytes > MAX_BYTES)) delKey(kept.keys().next().value);
     kept.set(key, { key, at, layout, page: stored, bytes, fetchedAt: began, me: page.me, mark: reqMark, live });
     keptBytes += bytes;
-    clearChanged(at, live);
+    if (at !== shownAt || !bg) clearChanged(at, live, isStay, began);
     holdPages();
     return true;
   }
@@ -480,7 +520,7 @@ function makePagesCore(onEvent, lineEnv) {
     const bytes = byteLength(text);
     if (!h.stamp || h.ended || h.how !== "new" || isNotAllowed(text) || bytes > MAX_BYTES) return true;
     try {
-      const ok = storePage(at, layout, readPage(text), bytes, gen, reqMark, began, false);
+      const ok = storePage(at, layout, readPage(text), bytes, gen, reqMark, began, at === shownAt);
       if (ok && h.me === currentMe) startLine(h.live);
       return ok;
     } catch {
@@ -494,7 +534,7 @@ function makePagesCore(onEvent, lineEnv) {
     const ageMs = Math.max(0, Date.now() - entry.fetchedAt);
     if (flags.stopped || blocked.has(at) || formPages.has(at) || !entry.me || (currentMe !== null && entry.me !== currentMe) || ageMs > MAX_AGE_MS) {
       delKey(entry.key);
-      if (!isKept(at)) changedSince.delete(at);
+      if (!isKept(at) && at !== shownAt) changedSince.delete(at);
       holdPages();
       return null;
     }
@@ -549,7 +589,7 @@ function makePagesCore(onEvent, lineEnv) {
       title: page.title || entry.page.title,
       live: isLineMark(page.live) ? page.live : null,
     };
-    storePage(at, layout, next, totalBytes, generation, reqMark, began, false);
+    storePage(at, layout, next, totalBytes, generation, reqMark, began, false, true);
     return { surface: entry.page.surface, lines: merged };
   }
 
@@ -617,17 +657,14 @@ function makePagesCore(onEvent, lineEnv) {
         if (page.how === "stay") { if (!bg && !formPages.has(at)) stayKept = keepStay(at, layout, page, text, reqMark, began); }
         else { formPages.delete(at); if (page.how === "new") storePage(at, layout, page, byteLength(text), generation, reqMark, began, bg); }
       }
-      clearChanged(at, pageMark, page.how === "stay");
+      if (at !== shownAt || !bg) clearChanged(at, pageMark, page.how === "stay", began);
       startLine(page.live);
       holdPages();
-      if (!bg && pageMark && changedSince.has(at)) {
-        renewDue = true;
+      if (!bg && changedSince.has(at)) {
+        renewDue = Boolean(pageMark) || page.how !== "stay";
         page = { ...page, stale: true };
       }
-      if (changedQueue.length) {
-        resumeAfterPause();
-        pumpPrefetch();
-      }
+      if (changedQueue.length) startPass();
     }
     if (bg) return { page, notAllowed, began };
     const held = normalizeHeld(args), usedIds = held.length ? held.map((h) => h.surface) : (Array.isArray(args.used) ? args.used : []);
@@ -673,10 +710,11 @@ function makePagesCore(onEvent, lineEnv) {
   async function doRequest(args) {
     const { id, target, felt, timeoutMs, ahead, bg } = args;
     if (typeof target !== "string" || !target.startsWith("/look?at=")) return EMPTY;
-    const waitMs = (ahead || bg ? Math.max(serverPause, tempPause) : serverPause) - Date.now();
+    const waitMs = (ahead ? pausedUntil() : bg ? Math.max(serverPause, tempPause) : serverPause) - Date.now();
     if (waitMs > 0) return { status: 429, text: "", after: Math.ceil(waitMs / 1000), requestNumber: 0 };
     const stop = args.stop ?? new AbortController(), gen = generation, reqMark = activeMark, reqMe = currentMe, began = Date.now();
     if (id !== undefined) inFlight.set(id, stop);
+    if (ahead) aheadTimes.push(began);
     if (bg) { bgActive++; cancelPrefetch(true); }
     const wait = setTimeout(() => stop.abort(), timeoutMs ?? READ_MS);
     try {
@@ -691,11 +729,14 @@ function makePagesCore(onEvent, lineEnv) {
       if (answer.status === 401) { stopForUnauthorized(); return { status: 401, text, after, requestNumber }; }
       if (answer.status === 429 || after > 0) {
         const ms = after > 0 ? Math.min(Math.max(after * 1000, 1000), 60000) : 10000;
-        if (after > 0) serverPause = Math.max(serverPause, Date.now() + ms); else tempPause = Math.max(tempPause, Date.now() + ms);
+        // Looks ahead have a counter of their own at the server: its refusal of one holds back no look of the person.
+        if (after <= 0) tempPause = Math.max(tempPause, Date.now() + ms);
+        else if (ahead) aheadPause = Math.max(aheadPause, Date.now() + ms);
+        else serverPause = Math.max(serverPause, Date.now() + ms);
         aheadPaused = true;
         if (answer.status !== 200 || !ahead) cancelPrefetch(true);
         if (changedQueue.length) resumeAfterPause();
-        if (!ahead || after > 0) onEvent({ event: "limited", status: answer.status, after });
+        if (!ahead) onEvent({ event: "limited", status: answer.status, after });
       }
       if (stop.signal.aborted) return EMPTY;
       const head = parsedHead(text);
@@ -707,12 +748,12 @@ function makePagesCore(onEvent, lineEnv) {
     } finally {
       clearTimeout(wait);
       if (id !== undefined) inFlight.delete(id);
-      if (bg) { bgActive--; if (!bgActive && queue.length) pumpPrefetch(); }
+      if (bg) { bgActive--; if (!bgActive && (changedQueue.length || queue.length)) pumpPrefetch(); }
     }
   }
 
   const canPrefetch = () =>
-    aheadOk && !aheadPaused && !bgActive && Date.now() >= Math.max(serverPause, tempPause) &&
+    aheadOk && !aheadPaused && !bgActive && Date.now() >= pausedUntil() &&
     layoutQuery.length > 0 && activeMark !== undefined && FLAGS.every((k) => !flags[k]);
   const isRecent = (at) => {
     const seen = openedAt.get(at);
@@ -733,10 +774,10 @@ function makePagesCore(onEvent, lineEnv) {
   });
 
   async function pumpPrefetch() {
-    if (prefetching || !canPrefetch() || (!changedQueue.length && !queue.length)) return;
+    if (prefetching || !canPrefetch() || roomWaitMs() || (!changedQueue.length && !queue.length)) return;
     prefetching = true;
     try {
-      while ((changedQueue.length > 0 || queue.length > 0) && canPrefetch()) {
+      while ((changedQueue.length > 0 || queue.length > 0) && canPrefetch() && !roomWaitMs()) {
         const isChanged = changedQueue.length > 0;
         const at = isChanged ? changedQueue.shift() : queue.shift();
         const layout = layoutQuery, key = makeKey(at, layout);
@@ -780,7 +821,7 @@ function makePagesCore(onEvent, lineEnv) {
           if (st !== 200 ? reqMe === currentMe : hasMe(parsedHead(answer.text))) blockAddress(at);
         } else if (st !== 200) {
           if (isChanged) {
-            putBackChanged(at, Date.now() >= Math.max(serverPause, tempPause) ? LINE_RETRY_MS : 0);
+            putBackChanged(at, Date.now() >= pausedUntil() ? LINE_RETRY_MS : 0);
           } else {
             aheadPaused = true;
             queue.unshift(at);
@@ -811,13 +852,18 @@ function makePagesCore(onEvent, lineEnv) {
     if (!info) return;
     const { at, layout, mark, force } = info;
     const addresses = info.addresses?.length ? info.addresses : info.lines ? extractMenu(info.lines) : null;
+    if (typeof layout === "string" && layout !== layoutQuery) {
+      layoutQuery = layout;
+      prefetched.clear();
+      recentOnly = false;
+      holdPages();
+    }
     if (typeof at === "string") {
       activeAt = at;
       if (at && at !== shownAt) {
         setShown(at, kept.get(makeKey(at, layoutQuery))?.live ?? null);
       }
     }
-    if (typeof layout === "string" && layout !== layoutQuery) { layoutQuery = layout; prefetched.clear(); recentOnly = false; }
     if (Array.isArray(addresses) && addresses.length) menuList = addresses;
     const hadMark = activeMark;
     setMark(mark);
@@ -842,11 +888,9 @@ function makePagesCore(onEvent, lineEnv) {
     }
     if (typeof next.activeAt === "string") {
       activeAt = next.activeAt;
-      if (activeAt !== shownAt) {
-        const entry = kept.get(makeKey(activeAt, layoutQuery));
-        setShown(activeAt, entry && (!next.fetchedAt || next.fetchedAt === entry.fetchedAt) ? entry.live : null);
-        tellShown(true);
-      }
+      if (activeAt !== shownAt) setShown(activeAt, isLineMark(next.shownLive) ? next.shownLive : null);
+      if (!line) startLine(next.shownLive);
+      tellShown(true);
     }
     setMark(next.activeMark);
     if (line?.state() && hadMark !== undefined && activeMark !== hadMark && shownAt && !isFresh(shownAt, shownMark)) {
@@ -855,9 +899,9 @@ function makePagesCore(onEvent, lineEnv) {
     if (next.due && next.due === shownAt && changedSince.has(shownAt)) {
       renewDue = true;
     }
-    askForRenew();
     if (!canPrefetch()) cancelPrefetch(true);
-    else if (changedQueue.length || queue.length) pumpPrefetch();
+    if (renewDue || changedQueue.length) startPass();
+    else if (queue.length) pumpPrefetch();
   }
 
   const handlers = {
@@ -868,8 +912,7 @@ function makePagesCore(onEvent, lineEnv) {
     noteOpened: (a) => {
       noteOpened(a.at);
       if (typeof a.at === "string" && a.at) {
-        activeAt = a.at;
-        setShown(a.at, kept.get(makeKey(a.at, layoutQuery))?.live ?? null);
+        setShown(a.at, isLineMark(a.shownLive) ? a.shownLive : null);
       }
     },
     clear: () => (clearAll(), true),

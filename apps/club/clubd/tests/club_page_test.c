@@ -50,12 +50,12 @@ static bool club_fits(size_t len, size_t limit) {
 
 static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, club_fits(clubd_club_page_len, 4096));
-    CHECK(test, club_fits(clubd_club_script_len, 31744));
+    CHECK(test, club_fits(clubd_club_script_len, 32768));
     CHECK(test, club_fits(clubd_club_press_len, 10752));
     CHECK(test, club_fits(clubd_club_notes_len, 5632));
-    CHECK(test, club_fits(clubd_club_pages_len, 36864));
+    CHECK(test, club_fits(clubd_club_pages_len, 39936));
     CHECK(test, club_fits(clubd_club_line_len, 12544));
-    CHECK(test, club_fits(clubd_club_later_len, 20224));
+    CHECK(test, club_fits(clubd_club_later_len, 20992));
     CHECK(test, club_fits(clubd_club_style_len, 8192));
 }
 

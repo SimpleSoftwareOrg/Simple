@@ -217,7 +217,7 @@ function laid(p) {
   const c = top();
   if (p.how === "stay" && c) {
     const base = c.base ?? c.lines, nx = p.merged ?? [...base, ...p.lines], eq = nx.join() === c.lines.join();
-    pages = [...pages.slice(0, -1), { ...c, ...p, surface: c.surface, clock: p.clock || c.clock, lines: nx, base: p.merged ? undefined : base, stale: !!p.stale, old: false }];
+    pages = [...pages.slice(0, -1), { ...c, ...p, surface: c.surface, clock: p.clock || c.clock, lines: nx, base: p.merged ? undefined : base, stale: !!p.stale, old: false, live: p.live, behind: 0 }];
     return eq ? [] : p.lines;
   }
   const rep = p.how === "new" && (goal.revalidate || c?.at === p.at), ids = p.drop ?? [], kp = pages.filter((x) =>
@@ -236,11 +236,20 @@ function parted(p) {
 const named = (p) => { document.title = p.title || document.title; clock = p.clock; goal = { at: p.at }; };
 const untry = (w) => { for (const p of [goal, ...pages]) p.at = untried(p.at); noted("left", w); };
 
+// News that build the page anew would take the reader's place and typed words: once touched, the page waits for the next step of the reader.
+const holdsBack = (p, ans, tag) => goal.auto && !tag && p.stamp && p.how !== "stay" && !p.ended && !ans.notAllowed && top()?.at === goal.at && top().touched;
+function stayBehind(p, sent, began) {
+  Object.assign(top(), { behind: 1, fresh: 0, stale: 1 });
+  goal = { at: goal.at }; learn(p); flushDeferred(); ls("behind", { ...p, at: goal.at, mark }); pressLine.resume(true); settle(sent, began);
+}
+
 async function take(ans, sent, began, tag, layout, seq) {
   if (gone || seq !== navSeq || notes.cannot) return;
   const p = ans.page ?? readText(ans.text), from = top()?.at;
   if (p.ended) untry(p.ended);
-  p.at = goal.at; p.fetchedAt ??= ans.began ?? (began || nowMs());
+  p.fetchedAt ??= ans.began ?? (began || nowMs());
+  if (holdsBack(p, ans, tag)) return stayBehind(p, sent, began);
+  p.at = goal.at;
   if (ans.age === undefined) p.mark = mark;
   const lines = p.stamp ? laid(p) : parted(p);
   if (!p.stamp) pages = [p];
@@ -277,6 +286,7 @@ function refused(st, sec) {
   }
   if (st === 429) { hush("refused"); return hold429(sec, 429); }
   if (st === 503 || st === 409) return shown ? waitQuiet(sec, st) : st === 503 ? away(AWAY, sec) : fail("refused", REFUSED);
+  if (goal.auto && shown && (!st || st >= 500)) return waitQuiet(sec, st);
   if (!st && !navigator.onLine) return away(OFFLINE);
   if (!st || st >= 500) return away(AWAY, sec);
   goal = { at: top()?.at ?? goal.at }; return fail("refused", REFUSED);
@@ -294,7 +304,8 @@ function settled() {
 }
 
 async function look(next, tag) {
-  if (gone || notes.cannot || (asking && !next)) return;
+  if (gone || notes.cannot) return;
+  if (asking && !next) return void (goal.auto = 0);
   if (!next?.revalidate) {
     const fromKept = keptSeq === navSeq;
     keptSeq = 0; navSeq++; settled();
@@ -305,9 +316,9 @@ async function look(next, tag) {
     pressTag = null;
   }
   const seq = navSeq;
-  goal = next ?? goal;
+  goal = next ?? { ...goal, auto: 0 };
   const renew = Boolean(goal.revalidate);
-  if (rate.waitMs(renew, goal.at !== top()?.at) > 0) return hold429();
+  if (rate.waitMs(renew, goal.at !== top()?.at, goal.auto) > 0) return hold429();
   rate.noteLook(renew);
   settled();
   const stop = asking = new AbortController();
@@ -316,7 +327,7 @@ async function look(next, tag) {
   goal.turn &&= trial;
   const tools = mode(goal.at) && import("./try.js").then((all) => all.begin(top, feed), () => null);
   const sent = address(), began = nowMs();
-  slow = [after(bar, LINE_MS, true), after(() => shown && say("wait", LONG), LONG_MS)];
+  slow = goal.auto ? [] : [after(bar, LINE_MS, true), after(() => shown && say("wait", LONG), LONG_MS)];
   const answer = await request(sent, stop, 0, undefined, tag, { parse: true, at: goal.at, layout: sentLayout, trial: Boolean(goal.turn) });
   trial = await tools;
   if (seq !== navSeq || stop !== asking) return felt("ended", tag, "left");
@@ -354,7 +365,7 @@ const carried = (at) => { const now = mode(goal.at), full = at + (at.includes("?
 async function go(text, tag, turn, noPush) {
   const at = carried(String(text).split("#")[0]);
   hush("left");
-  if (!known(at) || bad() || (goal.at === at && asking)) return answerTag(tag);
+  if (!known(at) || bad() || (goal.at === at && asking)) return void (goal.auto = 0, answerTag(tag));
   if (top() && !top().stamp) return void location.assign(at);
   ls("doubt");
   if (top()?.at === at) return look({ at }, tag);
@@ -402,7 +413,7 @@ function listed(name, { list, source, after }, tag) {
 }
 
 async function watched() {
-  if (hid() || busy || bad() || (live && nowMs() - markAt < 3e5)) return;
+  if (hid() || busy || bad() || (live && top()?.fresh && nowMs() - markAt < 3e5)) return;
   markAt = nowMs();
   const now = /\d+/.exec((await request("/look?mark")).text)?.[0];
   if (mark === undefined && now) { mark = now; flags({ activeMark: mark }); return; }
@@ -510,7 +521,7 @@ async function loadLater() {
     if (typeof mod.open !== "function") throw new Error("later");
     later = mod.open({
       net: request, rate, layout: layoutQuery, pages: () => pages, release, noted, keep, forget, press: pressLine,
-      renew: (at) => { if (keptSeq === navSeq) return; if (goal?.at !== at) { navSeq++; dropAskTag("left"); } look({ at, revalidate: true }); },
+      renew: (at, auto) => { if (keptSeq === navSeq) return; if (goal?.at !== at) { navSeq++; dropAskTag("left"); } look({ at, revalidate: true, auto }); },
       emoji: () => emoji, setEmoji: (told) => { if (emoji === null) emoji = told; },
       snap: () => ({ down, hidden: hid(), pressing: !!busy, userLook: !!asking, goalAt: goal?.at, stopped: !!(notes.over || notes.cannot),
         me: me || null, activeMark: mark, numbered, shown }),
@@ -574,6 +585,7 @@ on(byId("screen"), "pointerup", () => ptr(false));
 on(byId("screen"), "pointercancel", () => ptr(false));
 on(matchMedia("(forced-colors: active)"), "change", () => after(() => ls("tint"), DRAWN_MS));
 on(document, "visibilitychange", turned);
+for (const ev of ["pointerdown", "wheel", "keydown"]) addEventListener(ev, () => { if (top()) top().touched = 1; }, { passive: true, capture: true });
 addEventListener("pagehide", flushReceipts);
 addEventListener("popstate", came);
 addEventListener("storage", renew);
