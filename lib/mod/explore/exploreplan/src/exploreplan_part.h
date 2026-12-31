@@ -56,10 +56,14 @@ void exploreplan_hist_drop(exploreplan_target *target, uint32_t place);
 
 void exploreplan_mark_row(exploreplan_row *row, uint64_t told, uint8_t why);
 void exploreplan_pass_time(exploreplan_book *book, const ev_head *head);
-void exploreplan_fold_told(exploreplan_book *book, const ev_head *head,
-                           const explore_version_told *event, ev_bytes tail);
-__attribute__((warn_unused_result)) uint8_t exploreplan_take_told(exploreplan_book *book, const ev_head *head,
-                                                                  const explore_version_told *event, ev_bytes tail);
+typedef struct exploreplan_telling {
+    const ev_head *head;
+    const explore_version_told *event;
+    ev_bytes tail;
+    uint8_t refused;
+} exploreplan_telling;
+
+void exploreplan_take_told(exploreplan_book *book, exploreplan_telling *telling);
 __attribute__((warn_unused_result)) uint8_t exploreplan_tally_refusal(const exploreplan_book *book, const explore_tally *event);
 __attribute__((warn_unused_result)) uint8_t exploreplan_rested_refusal(const exploreplan_book *book, const explore_rested *event);
 
