@@ -4,6 +4,7 @@
 set -euo pipefail
 export LC_ALL=C
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export TESTTIME_UNTIL="$here/../../tools/testtime/until.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 n=0 bad=0
@@ -290,9 +291,8 @@ open(p, "w").write(s)
 } | jq -s '{artifacts: .}' > "$work/hub/artifacts"
 cat > "$work/bin/gh-slow" << 'GH'
 #!/usr/bin/env bash
-mkfifo "$HUB/hang.fifo" 2> /dev/null || true
-exec 8<> "$HUB/hang.fifo"
-read -r _ <&8
+. "$TESTTIME_UNTIL"
+testtime_hang
 touch "$HUB/gh-finished"
 jq -r "$4" "$HUB/artifacts"
 GH

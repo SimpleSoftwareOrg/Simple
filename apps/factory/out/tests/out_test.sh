@@ -5,6 +5,7 @@ usage="usage: out_test.sh HAPROXY-TREE (in a container without network, where /r
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=tools/testtime/until.sh
 . "$here/../../../tools/testtime/until.sh"
+export TESTTIME_UNTIL="$here/../../../tools/testtime/until.sh"
 tree="$1"
 work="$(mktemp -d)"
 dir="$work/out"
@@ -47,7 +48,13 @@ way_out() {
   wait_for test -S "$dir/box/out.sock"
 }
 stop() {
-  kill "$1"
+  kill "$1" 2> /dev/null || true
+  if ! TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.05 testtime_until testtime_pid_gone "$1"; then
+    echo "out_test: process $1 did not stop after TERM" >&2
+    kill -KILL "$1" 2> /dev/null || true
+    TESTTIME_UNTIL_TRIES=40 TESTTIME_UNTIL_STEP=0.05 testtime_until testtime_pid_gone "$1" \
+      || echo "out_test: process $1 still alive after KILL" >&2
+  fi
   wait "$1" 2> /dev/null || true
 }
 ask() {
@@ -184,8 +191,14 @@ exec 7>&-
 [ $((SECONDS - begin)) -lt 35 ] || fail "a connection that says nothing stays open"
 echo "out_test: a connection that says nothing is closed ok"
 begin="$SECONDS"
-check "a body that does not come" 400 "$(timeout 80 openssl s_client -quiet -connect 127.0.0.1:443 -servername "$sign" -CAfile "$dir/box/ca.crt" \
-  < <(printf '%b' "${start}Content-Length: 100\r\n\r\n"; mkfifo "$work/body.fifo" 2> /dev/null || true; exec 8<> "$work/body.fifo"; read -r _ <&8) 2> /dev/null | head -n 1 | cut -d' ' -f2 || true)"
+mkfifo "$work/body_in.fifo"
+{ printf '%b' "${start}Content-Length: 100\r\n\r\n"; . "$TESTTIME_UNTIL"; testtime_hang; } > "$work/body_in.fifo" &
+body_writer=$!
+body_code="$(timeout 80 openssl s_client -quiet -connect 127.0.0.1:443 -servername "$sign" -CAfile "$dir/box/ca.crt" \
+  < "$work/body_in.fifo" 2> /dev/null | head -n 1 | cut -d' ' -f2 || true)"
+stop "$body_writer"
+rm -f "$work/body_in.fifo"
+check "a body that does not come" 400 "$body_code"
 [ $((SECONDS - begin)) -lt 70 ] || fail "a body that does not come holds its place for $((SECONDS - begin)) s"
 begin="$(date +%s)"
 check "an answer after 60 s of silence comes through" 200 "$(ask "$model" /v1internal:fetchAdminControls -m 90 -d a=b)"
@@ -211,7 +224,7 @@ begin="$(date +%s%N)"
 curl -sN -m 20 --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 "https://$model/v1internal:streamGenerateContent" -d a=b 2> /dev/null | head -n 1 > "$work/first" || true
 check "the first part of a stream" "data: 0" "$(cat "$work/first")"
 [ $((($(date +%s%N) - begin) / 1000000)) -lt 2500 ] || fail "the stream is held back"
-sleep 3
+wait_for grep -q 'streamGenerateContent' "$work/arrived"
 clients=()
 for turn in $(seq 40); do
   (curl -s -m 20 --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 -o /dev/null -w '%{http_code}\n' "https://$sign/token" -d a=b > "$work/client.$turn") &
