@@ -76,7 +76,8 @@ typedef struct blobs {
     uint32_t pending_count;
     bool ready;
     bool low_space;
-    uint8_t reserved[6];
+    uint8_t reserved[2];
+    uint32_t staging_left;
     ports_kfs_dirent_t listing[BLOBS_LISTING];
     unsigned char chunk[BLOBS_CHUNK_BYTES];
     _Alignas(16) unsigned char work[BLOBS_BYTES_MAX];

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/apart.h"
 #include "lib/rt/evstep/evstep.h"
 #include "lib/rt/evtest/src/evtest_internal.h"
 
@@ -17,10 +18,7 @@ static bool handles(const evtest *bench, uint16_t kind) {
 }
 
 bool evtest_outside_area(const evtest *bench, const evtest_event *event) {
-    uint64_t first = (uint64_t)(uintptr_t)event->payload;
-    uint64_t area = (uint64_t)(uintptr_t)bench->config.area;
-    if (event->len == 0) return true;
-    return first + event->len <= area || first >= area + bench->config.area_bytes;
+    return event->len == 0 || core_apart(event->payload, event->len, bench->config.area, bench->config.area_bytes);
 }
 
 void evtest_drop_outputs(evtest *bench) {

@@ -1,6 +1,7 @@
 #include "apps/club/face/presses/club_presses.h"
 
-enum { INCOME_NEEDS = 3, INCOME_MAY = 1, INCOME_MONEY = 1 << 1 | 1 << 2, COST_NEEDS = 1, COST_MAY = 10, COST_MONEY = 1 << 4 };
+enum { INCOME_NEEDS = 3, INCOME_MAY = 1, INCOME_MONEY = 1 << 1 | 1 << 2, INCOME_DAYS = 1 << 0,
+       COST_NEEDS = 1, COST_MAY = 10, COST_MONEY = 1 << 4, COST_DAYS = 1 << 1 };
 
 static const char *const presses_read[] = {"article", "version"};
 static const char *const presses_income[] = {"date", "bar", "door", "visitors"};
@@ -12,6 +13,6 @@ static const screendoc_at_once presses_read_once = {
 const screendoc_press club_presses[CLUB_PRESSES] = {
     {.name = "knowhow.read", .takes = presses_read, .word = "I have read this", .at_once = &presses_read_once, .take_count = 2, .fields = true},
     {.name = "money.set_income", .takes = presses_income, .word = "Save the income", .take_count = INCOME_NEEDS, .may_count = INCOME_MAY,
-     .money = INCOME_MONEY, .fields = true},
+     .money = INCOME_MONEY, .days = INCOME_DAYS, .fields = true},
     {.name = "money.set_cost", .takes = presses_cost, .word = "Save the cost", .take_count = COST_NEEDS, .may_count = COST_MAY,
-     .money = COST_MONEY, .fields = true}};
+     .money = COST_MONEY, .days = COST_DAYS, .fields = true}};

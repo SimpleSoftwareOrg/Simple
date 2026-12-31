@@ -187,10 +187,25 @@ static void t_a_known_output_needs_the_lock_only_for_a_pin(ctest_t *test) {
     CHECK(test, outstore_kit_lock_free(0));
 }
 
+static void t_a_failed_unpin_is_counted(ctest_t *test) {
+    char d_bytes[LETTER_LEN];
+    outindex_digest digest;
+    const outstore_owner owner = {.workspace = 7u, .edit = 1u, .hour = OUTSTORE_KIT_HOUR, .pinned = true};
+    outstore_kit_reset();
+    CHECK(test, outstore_kit_seed_abc());
+    memset(d_bytes, 'd', sizeof d_bytes);
+    CHECK(test, outstore_kit_fault(OUTBOOK_MEMORY, SIMFS_FAULT_NO_SPACE, 120u));
+    CHECK(test, outstore_kit_fault(OUTBOOK_DISK, SIMFS_FAULT_NO_SPACE, 0u));
+    CHECK(test, outstore_kit_fault(OUTSTORE_KIT_INDEX, SIMFS_FAULT_FSYNC_IO, 3u));
+    CHECK_EQ_I64(test, outstore_put(outstore_kit_store(0), (core_str_t){d_bytes, sizeof d_bytes}, &owner, &digest), OUTSTORE_NO_ROOM);
+    CHECK_EQ_U64(test, outstore_kit_store(0)->unpin_failed, 1u);
+}
+
 CTEST_SUITE("outstore_put",
             {"the_same_twice_is_one_file", t_the_same_twice_is_one_file},
             {"a_known_output_needs_the_lock_only_for_a_pin", t_a_known_output_needs_the_lock_only_for_a_pin},
             {"a_large_one_goes_to_disk", t_a_large_one_goes_to_disk},
             {"a_full_disk_is_no_red", t_a_full_disk_is_no_red},
+            {"a_failed_unpin_is_counted", t_a_failed_unpin_is_counted},
             {"from_a_file", t_from_a_file},
             {"rows_come_in_order", t_rows_come_in_order})

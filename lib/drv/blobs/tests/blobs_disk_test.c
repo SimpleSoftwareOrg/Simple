@@ -110,6 +110,7 @@ static void t_a_staging_file_left_by_a_failed_removal_goes_at_the_next_start(cte
     CHECK(test, fx_close(INK, STREAM, 2, 2 * PART));
     CHECK_EQ_U64(test, fx_queued(INK), 1);
     CHECK_EQ_U64(test, fx_count_files().stagings, 1);
+    CHECK_EQ_U64(test, fx_store.staging_left, 1);
     fx_content(STREAM, 0, sizeof bytes, bytes);
     fx_hash(bytes, sizeof bytes, hash);
     CHECK(test, fx_reads_right(hash, bytes, sizeof bytes));

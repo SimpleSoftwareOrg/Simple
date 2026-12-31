@@ -164,7 +164,9 @@ static ports_kfs_err_t kfs_read_all(void *ctx, core_str_t name, void *buf, size_
     entry = &loc.f->tab.ents[loc.i];
     *n = entry->size;
     if (entry->size > cap) return PORTS_KFS_E_TOO_BIG;
-    if (buf != NULL) memcpy(buf, loc.f->tab.data + simtab_off(&loc.f->tab, loc.i), entry->size);
+    if (buf == NULL) return PORTS_KFS_OK;
+    loc.f->bytes_read += entry->size;
+    memcpy(buf, loc.f->tab.data + simtab_off(&loc.f->tab, loc.i), entry->size);
     return PORTS_KFS_OK;
 }
 
@@ -286,6 +288,7 @@ static ports_kfs_err_t kfs_read_at(void *ctx, core_str_t name, uint64_t offset, 
         got = left < cap ? left : cap;
     }
     if (got > 0) memcpy(buf, loc.f->tab.data + simtab_off(&loc.f->tab, loc.i) + (size_t)offset, got);
+    loc.f->bytes_read += got;
     *n = got;
     return PORTS_KFS_OK;
 }
@@ -372,6 +375,11 @@ bool simfs_revive(simfs_t *fs) {
 uint64_t simfs_steps(const simfs_t *fs) {
     const fs_t *state = (const void *)fs;
     return state == NULL ? 0 : state->steps;
+}
+
+uint64_t simfs_bytes_read(const simfs_t *fs) {
+    const fs_t *state = (const void *)fs;
+    return state == NULL ? 0 : state->bytes_read;
 }
 
 uint64_t simfs_fsyncs(const simfs_t *fs) {

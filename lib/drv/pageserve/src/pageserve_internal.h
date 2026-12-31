@@ -66,8 +66,6 @@ __attribute__((warn_unused_result)) pageserve_place pageserve_place_of(const pag
 
 __attribute__((warn_unused_result)) bool pageserve_query_read(webhead_bytes query, pageserve_target *target);
 
-__attribute__((warn_unused_result)) bool pageserve_rate_take(pageserve *driver, uint32_t number, pageserve_kind kind);
-
 __attribute__((warn_unused_result)) bool pageserve_viewing(const pageserve_slot *slot);
 __attribute__((warn_unused_result)) uint16_t pageserve_viewer_status(pageserve *driver, pageserve_slot *slot, pageserve_route route, uint16_t status);
 
@@ -104,6 +102,7 @@ __attribute__((warn_unused_result)) bool pageserve_look_due(const pageserve *dri
 void pageserve_turn_to(const pageserve *driver, uint32_t index);
 
 void pageserve_accept(pageserve *driver);
+void pageserve_give_up(pageserve *driver, uint32_t index);
 void pageserve_close(pageserve *driver, uint32_t index);
 void pageserve_close_all(pageserve *driver);
 void pageserve_restart(pageserve *driver, uint64_t starts);
@@ -121,5 +120,10 @@ void pageserve_answer_receipt(pageserve *driver, uint32_t index);
 void pageserve_answer_press(pageserve *driver, uint32_t index);
 void pageserve_press_unknown(pageserve *driver, uint32_t index);
 void pageserve_send(pageserve *driver, uint32_t index);
+
+__attribute__((warn_unused_result)) bool pageserve_open_slot(pageserve *driver, uint32_t handle);
+__attribute__((warn_unused_result)) bool pageserve_is_fresh(const pageserve_slot *slot);
+__attribute__((warn_unused_result)) bool pageserve_rests(const void *self);
+__attribute__((warn_unused_result)) bool pageserve_calm(const void *self);
 
 #endif

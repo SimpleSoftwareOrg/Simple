@@ -9,7 +9,7 @@ static const char OTHER[] = "other";
 static const char *const KINDS[TIMEROW_KINDS] = {
     [TIMEROW_CALL] = "call", [TIMEROW_PAGE] = "page", [TIMEROW_PRESS] = "press", [TIMEROW_PICTURE] = "picture",
     [TIMEROW_MEASUREMENT] = "measurement", [TIMEROW_FILE] = "file", [TIMEROW_MEDIA] = "media", [TIMEROW_HOOK] = "hook",
-    [TIMEROW_KEYS] = "keys", [TIMEROW_TURN] = "turn",
+    [TIMEROW_KEYS] = "keys", [TIMEROW_TURN] = "turn", [TIMEROW_AHEAD] = "ahead",
 };
 
 static const char *const ENDS[TIMEROW_ENDS] = {

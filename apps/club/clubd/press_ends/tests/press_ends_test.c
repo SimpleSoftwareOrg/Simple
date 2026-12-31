@@ -188,6 +188,21 @@ static void t_the_ends_go_into_the_head_line_only(ctest_t *test) {
     CHECK_EQ_STR(test, lines_room, wanted);
 }
 
+static void t_without_room_for_all_the_person_goes_in_alone(ctest_t *test) {
+    static const char all[] = "{\"me\":\"0123\",\"was\":[{\"number\":\"ab\"}]}";
+    core_str_t person = press_ends_person(core_str_from_cstr(all));
+    core_buf_t lines;
+    CHECK(test, core_buf_init(&lines, lines_room, sizeof lines_room));
+    core_buf_put_str(&lines, core_str_from_cstr("{\"at\":\"/\"}\n"));
+    CHECK(test, press_ends_fit(&lines, ENDS_LINES - 1u, person));
+    press_ends_splice(&lines, person);
+    CHECK_EQ_STR(test, lines_room, "{\"at\":\"/\",\"me\":\"0123\"}\n");
+    CHECK_EQ_U64(test, press_ends_person(core_str_from_cstr("{\"me\":\"x\"}")).len, sizeof "{\"me\":\"x\"}" - 1u);
+    CHECK_EQ_U64(test, press_ends_person(core_str_from_cstr("{\"me\":\"\",\"was\":[]}")).len, sizeof "{\"me\":\"\"}" - 1u);
+    CHECK_EQ_U64(test, press_ends_person(core_str_from_cstr("{\"me\":\"x")).len, 0u);
+    CHECK_EQ_U64(test, press_ends_person(core_str_from_cstr("")).len, 0u);
+}
+
 static void t_without_room_or_head_the_answer_is_as_it_was(ctest_t *test) {
     static const char head[] = "{\"at\":\"/\"}\n{\"line\":2}\n";
     CHECK(test, !splice_into(head, sizeof head + 6u, "{\"me\":\"x\"}"));
@@ -206,4 +221,5 @@ CTEST_SUITE("clubd_press_ends",
             {"another_person_and_the_look_only_login_learn_nothing", t_another_person_and_the_look_only_login_learn_nothing},
             {"eight_long_answers_have_room_with_the_longest_titles", t_eight_long_answers_have_room_with_the_longest_titles},
             {"the_ends_go_into_the_head_line_only", t_the_ends_go_into_the_head_line_only},
+            {"without_room_for_all_the_person_goes_in_alone", t_without_room_for_all_the_person_goes_in_alone},
             {"without_room_or_head_the_answer_is_as_it_was", t_without_room_or_head_the_answer_is_as_it_was})

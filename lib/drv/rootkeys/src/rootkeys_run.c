@@ -112,6 +112,10 @@ static void root_keys_listen(const root_crew *crew) {
     root_keys *keys = &crew->memory->keys;
     uint16_t port = keys->port;
     core_buf_t line;
+    if (crew->memory->held.keys) {
+        keys->listening = true;
+        return;
+    }
     keys->listening = keyserve_listen(&keys->server, &port);
     if (!keys->listening) {
         root_keys_say_off(crew, NO_LISTENER);

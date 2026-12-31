@@ -35,19 +35,20 @@ The reserved byte of an input is refused by the layout check before the handler 
 
 ## One night compared: `cardpay_match_night(bank, sales, night, match)`
 
-`match` (`cardpay_match`, 20,592 bytes, the old `cardpay_match_t` with the new pointer types) is zeroed, also when the
+`match` (`cardpay_match`, 20,600 bytes, working memory only and never stored state) is zeroed, also when the
 answer is false (NULL `bank` or `match`, a night out of range). Then, as the old function:
 
 1. `viva_final`: the mark reached the start of night + 1; `fiscal_final`: `money_sales_shared_night_final`;
-   `viva_whole`, `fiscal_whole`: the night is after each side's `frozen_up_to_night`.
+   `viva_whole`, `fiscal_whole`: the night is after each side's `frozen_up_to_night`, and not a totals-only fiscal night (`MONEY_SOURCE_TOTALS`).
 2. Totals of the two night records (0 without one); `difference_cents` = Viva minus fiscal card money.
 3. Only when both sides are whole: `viva[]` the counted till sales of the night in (`ins_utc`, id) order
    (`money_bank_till_sales`), `fiscal[]` the complete sale receipts with `card_cents > 0` in (`complete_utc`, receipt)
    order; at most 1,024 each; `truncated` when the night has more than 1,024 counted till sales or its receipts and
    refunds pass the receipts listed.
 4. Round 1: each unpaired sale in order takes the unpaired receipt of equal amount nearest in time within 600 s (a
-   tie: the lower index); round 2 the same within 3,600 s. `viva_pair[i]`, `fiscal_pair[j]` hold the partner's index +
-   1; `matched_near`, `matched_far` count each round.
+   tie: the lower index); round 2 the same within 3,600 s; round 3 pairs what remains by equal amount anywhere in the
+   same night (nearest in time, a tie: the lower index). `viva_pair[i]`, `fiscal_pair[j]` hold the partner's index +
+   1; `matched_near`, `matched_far`, `matched_late` count each round.
 5. The unpaired ones and their sums.
 
 A NULL `sales` means no receipts. `cardpay_gap(bank, sales, night, gap)` writes the difference whenever both sides
@@ -99,9 +100,9 @@ inputs. An input is handled directly or as a kit step with `stored` on or off (1
 step per 64 runs; the kit's `money.bank` preset from the direct one), and its output is compared byte for byte with a
 model in standard C written from the old reactor (its own searches, its own checks); the fact is folded and the kit's
 state compared with the direct one. One run in four then matches one night and compares the answer with the model's
-properties (flags, totals, saturated difference, the lists and their order, every pair of equal amount within 3,600 s
-and counted in its round, no unpaired sale left that could pair, the pairs of its own two rounds (nearest, the lower
-index on a tie), the unpaired sums, `truncated`) and the gap.
+properties (flags, totals, saturated difference, the lists and their order, every pair of equal amount and counted in its round (within 600 s, within 3,600 s, or later in the night), no
+unpaired sale left that could pair, the pairs of its own three rounds (nearest, the lower index on a tie), the unpaired
+sums, `truncated`) and the gap.
 
 The standard run (`-seed=1 -runs=200000`, run locally) passes in 146 to 170 s. Thirteen mutants of the key guards (`TOO_OLD` at
 the frozen night, the `FULL` check, the 600 s mark step, the end of the mark range, the byte-equal sale, the tip limit,
@@ -116,7 +117,7 @@ night of `ins_utc`, the tie) each fail at least one directed test and the fuzz, 
 | `src/cardpay_glue.h`, `src/cardpay_glue.c` | the glue of runtime 5.2: thunks, emit tables, handlers, read, descriptor, accessor, three emit functions |
 | `src/cardpay_put.c` | the two handlers |
 | `src/cardpay_check.c` | the checks of a sale and a mark, the saturating difference |
-| `src/cardpay_match.c`, `src/cardpay_pair.c` | the night compare, the gap; the lists and the two pairing rounds |
+| `src/cardpay_match.c`, `src/cardpay_pair.c` | the night compare, the gap; the lists and the three pairing rounds |
 | `tests/cardpay_bench.*`, `tests/cardpay_direct.*` | the kit (the bank subsystem with this module, a refusing instance and `money.bank`), direct folds of both shared parts and a direct handler call (test kits) |
 | `tests/cardpay_*_test.c` | the cases above |
 | `tests/cardpay_fuzz*.c`, `tests/cardpay_model*.c` | the fuzz target, its records and preludes, the model |

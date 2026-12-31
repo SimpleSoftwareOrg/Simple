@@ -19,6 +19,7 @@ typedef struct served_run {
     bool counted;
 } served_run;
 
+__attribute__((warn_unused_result)) const root_config *served_run_linked(void);
 __attribute__((warn_unused_result)) const char *served_run_take(served_run *run, const root_config *config);
 __attribute__((warn_unused_result)) const char *served_run_seat(rootapp *into, const rootapp_export *exported, const evseat_room *room);
 

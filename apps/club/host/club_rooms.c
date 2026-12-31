@@ -25,14 +25,24 @@ typedef struct club_room_bytes {
     evlink_head heads[ROOM_HEADS];
 } club_room_bytes;
 
-static club_room_bytes only;
+static club_room_bytes first;
+static club_room_bytes second;
 
-const evseat_room club_room = {
-    .states = only.states, .state_bytes = ROOM_STATE_BYTES, .tables = only.tables, .table_bytes = ROOM_TABLE_BYTES,
-    .plan = {.kinds = only.kinds, .kind_cap = ROOM_PLAN_KINDS, .refs = only.refs, .ref_cap = ROOM_PLAN_REFS,
-             .instances = only.instances, .instance_cap = ROOM_PLAN_INSTANCES},
-    .memory = {.bytes = only.buffers, .size = ROOM_BUFFER_BYTES}, .scratch = only.scratch, .heads = only.heads,
-    .scratch_bytes = ROOM_SCRATCH_BYTES, .head_cap = ROOM_HEADS, .states_are_zero = true};
+const evseat_room club_rooms[CLUB_ROOMS] = {
+    {.states = first.states, .state_bytes = ROOM_STATE_BYTES, .tables = first.tables, .table_bytes = ROOM_TABLE_BYTES,
+     .plan = {.kinds = first.kinds, .kind_cap = ROOM_PLAN_KINDS, .refs = first.refs, .ref_cap = ROOM_PLAN_REFS,
+              .instances = first.instances, .instance_cap = ROOM_PLAN_INSTANCES},
+     .memory = {.bytes = first.buffers, .size = ROOM_BUFFER_BYTES}, .scratch = first.scratch, .heads = first.heads,
+     .scratch_bytes = ROOM_SCRATCH_BYTES, .head_cap = ROOM_HEADS, .states_are_zero = true},
+    {.states = second.states, .state_bytes = ROOM_STATE_BYTES, .tables = second.tables, .table_bytes = ROOM_TABLE_BYTES,
+     .plan = {.kinds = second.kinds, .kind_cap = ROOM_PLAN_KINDS, .refs = second.refs, .ref_cap = ROOM_PLAN_REFS,
+              .instances = second.instances, .instance_cap = ROOM_PLAN_INSTANCES},
+     .memory = {.bytes = second.buffers, .size = ROOM_BUFFER_BYTES}, .scratch = second.scratch, .heads = second.heads,
+     .scratch_bytes = ROOM_SCRATCH_BYTES, .head_cap = ROOM_HEADS, .states_are_zero = true},
+};
 
-const rootload_host club_host_rooms = {.program = "club_host", .room = &club_room, .page_room = only.pages,
-                                       .page_room_bytes = ROOM_PAGES_BYTES};
+static const rootload_pages whole_rooms[CLUB_ROOMS] = {{&first, sizeof first}, {&second, sizeof second}};
+static const rootload_pages page_rooms[CLUB_ROOMS] = {{first.pages, sizeof first.pages}, {second.pages, sizeof second.pages}};
+
+const rootload_host club_host_rooms = {.program = "club_host", .rest_ms = ROOTLOAD_REST_MS,
+                                       .rooms = club_rooms, .pages = whole_rooms, .page_rooms = page_rooms};

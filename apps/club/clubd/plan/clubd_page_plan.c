@@ -5,6 +5,8 @@
 #include "apps/club/clubd/plan/clubd_page_need.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/plan/clubd_page_strip.h"
+#include "apps/club/face/face_collect_keys.h"
+#include "apps/club/face/face_collect_system.h"
 #include "apps/club/face/reach/face_states.h"
 #include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
@@ -137,39 +139,46 @@ bool clubd_plan_leads_in(clubd_plan_desk *desk, const may_asking *asking, const 
     return plan_opens(asking, page->name) && clubd_plan_sees(asking, &about->need);
 }
 
-static uint32_t plan_homes_read(const face_look *look) {
+static void plan_sources_add(clubd_plan_sources *into, clubd_plan_sources more) {
+    into->homes |= more.homes;
+    into->outside |= more.outside;
+}
+
+static clubd_plan_sources plan_sources_read(const face_look *look) {
     const char *const *names;
     uint32_t count = face_states_of(look, &names);
-    uint32_t homes = 0;
-    for (uint32_t index = 0; index < count; index++) homes |= clubd_page_home(names[index]);
-    return homes;
+    clubd_plan_sources sources = {0};
+    for (uint32_t index = 0; index < count; index++) sources.homes |= clubd_page_home(names[index]);
+    if (face_is_system(look)) sources.outside |= CLUBD_PLAN_OUTSIDE_SYSTEM;
+    if (face_is_keys(look)) sources.outside |= CLUBD_PLAN_OUTSIDE_KEYS;
+    return sources;
 }
 
-static uint32_t plan_homes_text(const screenfile_desk *desk, screenshelf *shelf, core_str_t name, core_str_t text) {
+static clubd_plan_sources plan_sources_text(const screenfile_desk *desk, screenshelf *shelf, core_str_t name, core_str_t text) {
     screenfile_glance glance;
-    uint32_t homes = 0;
+    clubd_plan_sources sources = {0};
     const screenfile_ask ask = clubd_plan_ask(name, text);
-    if (!screenshelf_glance(shelf, desk, &ask, &glance)) return 0;
-    for (uint32_t index = 0; index < glance.look_count; index++) homes |= plan_homes_read(glance.looks[index]);
-    return homes;
+    if (!screenshelf_glance(shelf, desk, &ask, &glance)) return sources;
+    for (uint32_t index = 0; index < glance.look_count; index++) plan_sources_add(&sources, plan_sources_read(glance.looks[index]));
+    return sources;
 }
 
-static uint32_t plan_homes_block(const screenfile_desk *desk, const clubd_choice *choice, core_str_t name) {
+static clubd_plan_sources plan_sources_block(const screenfile_desk *desk, const clubd_choice *choice, core_str_t name) {
     core_str_t texts[CLUBD_PLAN_TEXTS] = {0};
     uint32_t count = clubd_plan_texts(choice, SCREENBOOK_BLOCK, name, texts);
-    uint32_t homes = 0;
-    for (uint32_t index = 0; index < count; index++) homes |= plan_homes_text(desk, choice->shelf, name, texts[index]);
-    return homes;
+    clubd_plan_sources sources = {0};
+    for (uint32_t index = 0; index < count; index++) plan_sources_add(&sources, plan_sources_text(desk, choice->shelf, name, texts[index]));
+    return sources;
 }
 
-static uint32_t plan_homes_listed(const screenfile_desk *desk, const clubd_choice *choice, const screenfile_ask *ask) {
+static clubd_plan_sources plan_sources_listed(const screenfile_desk *desk, const clubd_choice *choice, const screenfile_ask *ask) {
     size_t mark = core_arena_mark(desk->room);
     const screenfile_page *page = screenshelf_page(choice->shelf, desk, ask);
-    uint32_t homes = 0;
+    clubd_plan_sources sources = {0};
     for (uint32_t index = 0; page != NULL && index < page->entry_count; index++) {
-        homes |= plan_homes_block(desk, choice, core_str_from_cstr(page->entries[index].block));
+        plan_sources_add(&sources, plan_sources_block(desk, choice, core_str_from_cstr(page->entries[index].block)));
     }
-    return core_arena_reset_to(desk->room, mark) ? homes : 0;
+    return core_arena_reset_to(desk->room, mark) ? sources : (clubd_plan_sources){0};
 }
 
 static clubd_choice plan_choice_of(clubd_plan_desk *desk, const char *page, const clubd_try *tried, screenshelf *shelf) {
@@ -177,8 +186,8 @@ static clubd_choice plan_choice_of(clubd_plan_desk *desk, const char *page, cons
     return (clubd_choice){.book = desk->book, .tried = tried, .shelf = shelf, .page_kept = about != NULL && about->kept};
 }
 
-static uint32_t plan_homes_page(clubd_plan_desk *desk, const char *page, const clubd_try *tried, screenshelf *shelf) {
-    uint32_t homes = clubd_page_home("venue.people");
+static clubd_plan_sources plan_sources_page(clubd_plan_desk *desk, const char *page, const clubd_try *tried, screenshelf *shelf) {
+    clubd_plan_sources sources = {.homes = clubd_page_home("venue.people")};
     core_arena_t room;
     core_arena_t scratch;
     screenfile_desk reading;
@@ -186,21 +195,25 @@ static uint32_t plan_homes_page(clubd_plan_desk *desk, const char *page, const c
     const clubd_choice choice = plan_choice_of(desk, page, tried, shelf);
     uint32_t count = clubd_plan_texts(&choice, SCREENBOOK_PAGE, core_str_from_cstr(page), texts);
     clubd_screens_desk_in(desk->screens, &reading, &room, &scratch);
-    if (tried->given && tried->kind == SCREENBOOK_BLOCK) homes |= plan_homes_block(&reading, &choice, tried->found.name);
+    if (tried->given && tried->kind == SCREENBOOK_BLOCK) plan_sources_add(&sources, plan_sources_block(&reading, &choice, tried->found.name));
     for (uint32_t index = 0; index < count; index++) {
-        homes |= plan_homes_listed(&reading, &choice, &(screenfile_ask){.name = core_str_from_cstr(page), .text = texts[index]});
+        plan_sources_add(&sources, plan_sources_listed(&reading, &choice, &(screenfile_ask){.name = core_str_from_cstr(page), .text = texts[index]}));
     }
-    return homes;
+    return sources;
 }
 
 uint32_t clubd_plan_homes_in(clubd_plan_desk *desk, const char *page) {
-    return plan_homes_page(desk, page, &(clubd_try){0}, NULL);
+    return plan_sources_page(desk, page, &(clubd_try){0}, NULL).homes;
+}
+
+clubd_plan_sources clubd_plan_sources_at_in(clubd_plan_desk *desk, core_str_t address, const clubd_try *tried, screenshelf *shelf) {
+    pageaddress found;
+    if (plan_read_address(desk, address, &found)) return plan_sources_page(desk, found.row->name, tried, shelf);
+    return plan_sources_page(desk, "", &(clubd_try){0}, shelf);
 }
 
 uint32_t clubd_plan_homes_at_in(clubd_plan_desk *desk, core_str_t address, const clubd_try *tried, screenshelf *shelf) {
-    pageaddress found;
-    if (plan_read_address(desk, address, &found)) return plan_homes_page(desk, found.row->name, tried, shelf);
-    return plan_homes_page(desk, "", &(clubd_try){0}, shelf);
+    return clubd_plan_sources_at_in(desk, address, tried, shelf).homes;
 }
 
 static bool plan_night(clubd_plan_desk *desk, const pageaddress *address, const pageblocks_ask *ask, int32_t *day) {

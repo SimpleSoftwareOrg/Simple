@@ -16,12 +16,6 @@ static size_t notify_view_matched(const alerts_list *list, const alerts_filter *
     return alerts_list_page(list, filter, &page) ? page.matched : 0;
 }
 
-static size_t notify_view_page(const alerts_list *list, const alerts_filter *filter, size_t skip, uint32_t *ids) {
-    alerts_page page = {.ids = ids, .cap = NOTIFY_VIEW_PAGE_LINES, .skip = skip};
-    if (!alerts_list_page(list, filter, &page)) return 0;
-    return page.written;
-}
-
 static void notify_view_put_range(rows *builder, const notify_answered *answered) {
     bool from_given = answered->from_day != 0;
     bool to_given = answered->to_day != NOTIFY_VIEW_NO_UPPER_DAY;
@@ -99,11 +93,12 @@ static size_t notify_view_put_lines(rows *builder, const notify_view_subject *su
                                     size_t limit) {
     notify_view_paging paging = {.subject = subject, .limit = limit, .shown = 0};
     uint32_t ids[NOTIFY_VIEW_PAGE_LINES];
-    size_t got;
+    alerts_page page;
     do {
-        got = notify_view_page(subject->list, filter, subject->answered->offset + paging.shown, ids);
-        if (!notify_view_put_page(builder, &paging, ids, got)) break;
-    } while (got > 0);
+        page = (alerts_page){.ids = ids, .cap = NOTIFY_VIEW_PAGE_LINES, .skip = subject->answered->offset + paging.shown};
+        if (!alerts_list_page(subject->list, filter, &page)) break;
+        if (!notify_view_put_page(builder, &paging, ids, page.written)) break;
+    } while (page.written > 0 && subject->answered->offset + paging.shown < page.matched);
     return paging.shown;
 }
 

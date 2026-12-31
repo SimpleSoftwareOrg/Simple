@@ -226,6 +226,10 @@ static void t_read_at_changes_nothing_and_costs_no_step(ctest_t *t) {
     for (unsigned i = 0; i < 6u; i++) {
         CHECK_EQ_I64(t, at("k", i, 3, &n), E_OK);
     }
+    CHECK_EQ_U64(t, simfs_bytes_read(&g_fs), 3u + 3u + 3u + 2u + 1u);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("k"), NULL, 0, &n), PORTS_KFS_E_TOO_BIG);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("k"), g_buf, sizeof g_buf, &n), E_OK);
+    CHECK_EQ_U64(t, simfs_bytes_read(&g_fs), 12u + 5u);
     CHECK_EQ_I64(t, at("nope", 0, 3, &n), E_NF);
     CHECK_EQ_U64(t, simfs_steps(&g_fs), steps);
     CHECK_EQ_U64(t, simfs_fsyncs(&g_fs), fsyncs);

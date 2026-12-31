@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["costs_enter.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/fmt/jdom:jdom",
         "//lib/view/argday:argday",
         "//lib/view/argnum:argnum",
         "//systems/money/money/costs_words:costs_words",

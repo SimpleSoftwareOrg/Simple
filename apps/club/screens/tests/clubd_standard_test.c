@@ -34,6 +34,7 @@ static const char *const standard_blocks[] = {
     "month_left 48 owner self_titled",
     "month_lines 49 owner self_titled quiet",
     "month_nights 50 owner self_titled quiet beside",
+    "till_check 51 owner quiet card",
     "posts_waiting 81 owner card",
     "posts_planned 82 owner quiet card",
     "post 83 owner self_titled",
@@ -51,7 +52,7 @@ static const char *const standard_blocks[] = {
 static const char *const standard_pages[] = {
     "tonight basic: tonight keys_now waits next_shift",
     "nights basic: month earlier_nights",
-    "night basic: night_plan night_money",
+    "night basic: night_plan night_money till_check",
     "money_night owner: night_left night_money night_costs night_tips night_bar night_door",
     "sold_night owner: night_bar night_door",
     "shifts basic: my_shifts",

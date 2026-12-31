@@ -31,7 +31,7 @@ core_str_t verstore_text(const verstore *store) {
 }
 
 bool verstore_line_waits(const verstore *store) {
-    return store->ready && (!store->tidy || store->noted != store->book.number);
+    return store->ready && (!store->tidy || store->unsettled || store->noted != store->book.number);
 }
 
 static verstore_rc check_versions(verstore *store) {
@@ -85,7 +85,7 @@ verstore_rc verstore_change(verstore *store, const verstore_note *note, const ve
     if (said != VERSTORE_OK) return said;
     said = prepare(store, table);
     if (said == VERSTORE_OK) said = replace(store, note, table->text);
-    if (said == VERSTORE_OK) (void)verstore_settle(store);
+    if (said == VERSTORE_OK) store->unsettled = verstore_settle(store) != VERSTORE_OK;
     if (said != VERSTORE_OK && store->ready) noted = write_down(store, note, said);
     return noted == VERSTORE_OK ? said : noted;
 }

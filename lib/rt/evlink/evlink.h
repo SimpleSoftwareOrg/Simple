@@ -152,6 +152,7 @@ __attribute__((warn_unused_result)) uint64_t evlink_starts(const evlink *links);
 __attribute__((warn_unused_result)) uint64_t evlink_import_end(const evlink *links);
 __attribute__((warn_unused_result)) uint64_t evlink_last_step_group(const evlink *links);
 __attribute__((warn_unused_result)) bool evlink_prior_outlet(const evlink *links, uint16_t system, uint16_t kind);
+__attribute__((warn_unused_result)) bool evlink_reads_back(const evlink *links);
 __attribute__((warn_unused_result)) bool evlink_dropped_at(const evlink *links, uint16_t *route, uint64_t *offset);
 __attribute__((warn_unused_result)) bool evlink_is_future(const evlink *links, uint16_t system);
 __attribute__((warn_unused_result)) bool evlink_ahead_covers(const evlink *links, uint16_t system, uint16_t kind);

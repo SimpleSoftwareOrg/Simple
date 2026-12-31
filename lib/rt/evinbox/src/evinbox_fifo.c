@@ -69,7 +69,7 @@ void evinbox_clear(evinbox *inbox) {
 bool evinbox_init(evinbox *inbox, const evplan *plan, uint16_t system, unsigned char *bytes) {
     uint32_t cap = 0;
     uint32_t inputs = 0;
-    if (inbox == NULL || bytes == NULL || (uintptr_t)bytes % EV_ALIGN != 0) return false;
+    if (inbox == NULL || bytes == NULL || !__builtin_is_aligned(bytes, EV_ALIGN)) return false;
     if (!system_limits(plan, system, &cap, &inputs)) return false;
     *inbox = (evinbox){.plan = plan, .system = system, .bytes = bytes, .cap = cap, .max_entries = inputs};
     evinbox_clear(inbox);

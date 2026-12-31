@@ -102,7 +102,8 @@ typedef struct hookserve {
     uint64_t starts;
     uint64_t saturated_ms;
     uint32_t counter;
-    uint32_t reserved;
+    bool shut;
+    uint8_t reserved[3];
     hookserve_counters_t counters;
     hookserve_rate_t rates[HOOKSERVE_PRODUCTS];
     unsigned char key_bytes[SECRETS_VALUE_MAX];
@@ -112,5 +113,7 @@ typedef struct hookserve {
 __attribute__((warn_unused_result)) bool hookserve_init(hookserve *driver, const hookserve_config *config);
 __attribute__((warn_unused_result)) bool hookserve_listen(hookserve *driver, uint16_t *port);
 __attribute__((warn_unused_result)) drv hookserve_driver(hookserve *driver);
+__attribute__((warn_unused_result)) drv_open hookserve_still_open(const hookserve *driver);
+void hookserve_take_over(hookserve *driver, drv_open left);
 
 #endif

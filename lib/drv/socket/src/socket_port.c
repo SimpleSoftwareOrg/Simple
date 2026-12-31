@@ -142,5 +142,5 @@ static void turn_driver(void *self, const drv_turn *turn) {
 }
 
 drv sock_driver(sock *socket_driver) {
-    return (drv){.self = socket_driver, .take = take_delivery, .idle_ms = idle_for, .turn = turn_driver, .busy = never_busy};
+    return (drv){.self = socket_driver, .take = take_delivery, .idle_ms = idle_for, .turn = turn_driver, .busy = never_busy, .rests = sock_rests};
 }

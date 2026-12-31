@@ -120,12 +120,15 @@ static void t_pairing_stored_times_at_the_extremes_never_overflows(ctest_t *test
     CHECK_EQ_U64(test, match_out.viva_sales, 1);
     CHECK_EQ_U64(test, match_out.fiscal_receipts, 1);
     CHECK_EQ_U64(test, match_out.matched_near + match_out.matched_far, 0);
+    CHECK_EQ_U64(test, match_out.matched_late, 1);
     stored_pair_at_the_extremes(INT64_MIN, INT64_MAX);
     CHECK(test, cardpay_match_night(direct_bank(), direct_sales(), NIGHT, &match_out));
     CHECK_EQ_U64(test, match_out.matched_near + match_out.matched_far, 0);
+    CHECK_EQ_U64(test, match_out.matched_late, 1);
     stored_pair_at_the_extremes(INT64_MAX, INT64_MAX - CARDPAY_MATCH_FAR_S);
     CHECK(test, cardpay_match_night(direct_bank(), direct_sales(), NIGHT, &match_out));
     CHECK_EQ_U64(test, match_out.matched_far, 1);
+    CHECK_EQ_U64(test, match_out.matched_late, 0);
 }
 
 static void t_stored_receipt_counts_past_their_limits_mark_the_list_truncated(ctest_t *test) {

@@ -325,6 +325,12 @@ static void t_the_path_of_a_page_request_gives_its_kind(ctest_t *test) {
                 {"GET /pic-ok?1 HTTP/1.1\r\n", TIMEROW_MEASUREMENT}, {"GET /app/0/club.js HTTP/1.1\r\n", TIMEROW_FILE},
                 {"GET /look?mark HTTP/1.1\r\n", TIMEROW_MEASUREMENT}, {"GET /look?marks HTTP/1.1\r\n", TIMEROW_PAGE},
                 {"GET /look?again=1&at=/system HTTP/1.1\r\n", TIMEROW_MEASUREMENT}, {"GET /look?again=2&at=/ HTTP/1.1\r\n", TIMEROW_PAGE},
+                {"GET /look?ahead=1&at=/nights HTTP/1.1\r\n", TIMEROW_AHEAD}, {"GET /look?at=/nights&ahead=1&wide=412 HTTP/1.1\r\n", TIMEROW_AHEAD},
+                {"GET /look?at=/nights&wide=412&ahead=1 HTTP/1.1\r\n", TIMEROW_AHEAD}, {"GET /look?at=/nights&ahead=2 HTTP/1.1\r\n", TIMEROW_PAGE},
+                {"GET /look?at=/nights&ahead=10 HTTP/1.1\r\n", TIMEROW_PAGE}, {"GET /look?at=/nights&myahead=1 HTTP/1.1\r\n", TIMEROW_PAGE},
+                {"GET /look?at=/x?ahead=1&wide=412 HTTP/1.1\r\n", TIMEROW_PAGE},
+                {"GET /look?at=/nights/very/long/path/name&wide=412&line=37&ground=0&charts=1&ahead=1 HTTP/1.1\r\n", TIMEROW_AHEAD},
+                {"GET /text?ahead=1 HTTP/1.1\r\n", TIMEROW_PAGE},
                 {"GET / HTTP/1.1\r\n", TIMEROW_FILE},           {"nothing", TIMEROW_FILE}};
     CHECK(test, reqtime_kit_start(TIMEROW_PAGE));
     for (size_t index = 0; index < sizeof rows / sizeof rows[0]; index++) {

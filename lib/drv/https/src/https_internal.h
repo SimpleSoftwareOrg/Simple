@@ -195,6 +195,7 @@ void https_line_dropped(const https *driver, uint16_t system, uint16_t kind, con
 void https_line_malformed(const https *driver, uint16_t system);
 
 void https_serve(https *driver, https_slot *slot);
+__attribute__((warn_unused_result)) bool https_at_hand(const https *driver, const https_slot *slot);
 void https_exchange_once(https_call *call, const https_filled *filled);
 
 #endif

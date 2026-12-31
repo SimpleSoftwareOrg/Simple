@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .github/ci/tested.sh EVENT REF SHA [BEFORE]: prints tested=true when EVENT is a push of SHA to refs/heads/main and main's merge queue already
 # tested exactly SHA: a merge_group run of .github/workflows/ci.yml in this repository whose head_sha is SHA, on the queue's branch
-# (gh-readonly-queue/main/...), with a green `ci green` and no other job red but the signing of the club's application (group.sh). That push then runs no test, checks or
+# (gh-readonly-queue/main/...), with a green `ci green` and no other job red but the signing of the club's application and `fuzz passed` (group.sh). That push then runs no test, checks or
 # fuzz legs (the merge group ran them on the same tree); the nightly still runs every test at full width on main. Anything else (another
 # event or ref, no such run, a different SHA, an API error) prints tested=false and the push runs everything. Never fails the job.
 # With the repository variable CI_QUEUE_SELECTS=on (QUEUE_SELECTS here) that merge group tested only what differs from its base (way.sh), so the base has

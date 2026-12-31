@@ -31,6 +31,7 @@ static const char *secrets_code_name(secrets_rc code) {
     case SECRETS_OK: return "ok";
     case SECRETS_E_ARG: return "refused";
     case SECRETS_E_FILE: return "file";
+    case SECRETS_E_UNREAD: return "unread";
     case SECRETS_E_FULL: return "full";
     case SECRETS_E_TOO_LONG: return "too long";
     }

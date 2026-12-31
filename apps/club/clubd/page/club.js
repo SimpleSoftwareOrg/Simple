@@ -1,718 +1,484 @@
-const LINE_MS = 1000;
-const SLOW_MS = 8000;
-const LONG_MS = 10000;
-const DRAW_MS = 45000;
-const READ_MS = 20000;
-const AWAY_MS = 20000;
-const BACK_MS = 2000;
-const DRAWN_MS = 500;
-const MANY_MS = 10000;
-const TRIES_MS = [2000, 5000, 10000, 30000];
-const CHANCE_MS = 5000;
-const NARROW = 599;
-const FLAT = 500;
-const SIGN_WIDTH = 11;
-const FRAMES = 60;
-const AT_BYTES = 128;
-const ASK_MS = [5000, 15000, 30000, 60000, 125000];
-const SURE_MS = 120000;
-const KEPT_MS = 604800000;
+import { makeNotes, makeRate } from "./notes.js";
+import { makePressLine } from "./press.js";
+
+const LINE_MS = 1000, SLOW_MS = 8000, LONG_MS = 10000, DRAW_MS = 45000, READ_MS = 20000;
+const AWAY_MS = 20000, BACK_MS = 2000, DRAWN_MS = 500, CHANCE_MS = 5000;
+const TRIES_MS = [2000, 5000, 10000, 30000], ASK_MS = [5000, 15000, 30000, 60000, 125000];
+const NARROW = 599, FLAT = 500, SIGN_WIDTH = 11, AT_BYTES = 128, SURE_MS = 120000;
 const ADDRESS = /^\/(?!\/)[a-z\d._/-]*(?:\?(?:after|try)=[\w.,=-]+)?$/;
+const SCRIPT_TYPE = /^(?:text|application)\/(?:x-)?(?:java|ecma)script(?:\s*;|$)/i;
 
-const LOADING = "Loading";
-const SLOW = "Still loading. Keep this page open.";
-const SLOWER = "This connection is very slow. Keep the page open, or try again later.";
-const LONG = "Still reading";
+const LOADING = "Loading", SLOW = "Still loading. Keep this page open.", LONG = "Still reading", REFUSED = "This page could not be shown.";
+const SLOWER = "This connection is very slow. Keep the page open, or try again later.", OVER = "Your sign-in is over.", AWAY = "Connecting again.";
 const CANNOT = "The page could not be drawn. Load it again, or open it in a current Safari, Chrome, Edge or Firefox.";
-const REFUSED = "This page could not be shown.";
 const LEFT = "Some of this page could not be shown. Load it again. If it stays like this, ask Claude.";
-const LOST = "The picture was lost. Tap the page to bring it back, or load it again.";
-const OVER = "Your sign-in is over.";
-const AWAY = "Connecting again.";
-const OFFLINE = "No connection.";
-const MANY = "One moment. Too many at once.";
+const LOST = "The picture was lost. Tap the page to bring it back, or load it again.", OFFLINE = "No connection.";
 const NO_BUTTON = "This button does not work now. Look at the page.";
-const UNSURE = "Not known whether it was done. Look at the page.";
+const ASKING = "Not known yet. Asking again.", THERE = "The page you had open";
+const UNSURE = "Not known whether it was done. Look at the page.", BUSY = "One moment. Your last press is still at work.";
 const UNSURE_HERE = "Not known whether it was done. If the button is still here, press it again.";
-const ASKING = "Not known yet. Asking again.";
-const THERE = "The page you had open";
-const BUSY = "One moment. Your last press is still at work.";
 const NO_NOTE = "Not sent: this browser cannot note it. Nothing was changed.";
-
+const UNSENT = "Not sent. It waited too long.";
 const HARMLESS = "knowhow.read";
 const ORDER = ["cannot", "over", "lost", "refused", "away", "was", "left", "wait"];
 const TROUBLE = { signs: 1, unsent: 2, left: 3, other: 4, refused: 5, lost: 6, broken: 7, package: 8 };
-const NOTED = [[/^Signs no font has/, "signs"], [/it is not sent$/, "unsent"], [/the rest is left out$/, "left"], [/are sorted or filtered$/, "signs"]];
-
+const NOTED = [
+  [/^Signs no font has/, "signs"], [/it is not sent$/, "unsent"], [/the rest is left out$/, "left"], [/are sorted or filtered$/, "signs"],
+];
 const FIELDS = /^text_input\.js:/;
-
 const TAP = { _press: 1, _go: 2, _back: 3, _next: 4, _first: 4 };
-const TAP_END = { drawn: 1, failed: 2, left: 3, hidden: 4 };
-const TAPS_KEPT = 8;
-const TAPS_SENT = 4;
-const TAP_MS = 3600000;
 
-const notes = {};
-const troubles = new Set();
-const told = new Set();
-const feeding = new Map();
-const spare = new Map();
-const things = new Map();
-const drawn = new Set();
-const vain = new Set();
-const eased = new Set();
-let ready = null;
-let pages = [];
-let goal = null;
-let shown = false;
-let asking = null;
-let leaving = false;
-let fresh = false;
-let again = false;
-let clock = "";
-let slow = [];
-let failed = 0;
-let tries = 0;
-let retry = 0;
-let hidden = 0;
-let tags = 0;
-let busy = 0;
-let me = null;
-let older = false;
-let nag = 0;
-let mark;
-let behind = null;
-let trial = null;
-let taps = tapWatch();
+const notes = {}, troubles = new Set(), told = new Set(), feeding = new Map(), things = new Map(), drawn = new Set(), vain = new Set(), eased = new Set();
+const defer = [], stuck = new Set();
+let ready, pages = [], goal, shown, asking, leaving, fresh, again, clock = "", slow = [], failed = 0, tries = 0, retry = 0, hidden = 0, tags = 0, busy = 0, me = null;
+let emoji = null, quietSince = 0, quietTimer = 0;
+let older, nag = 0, mark, behind, trial, navSeq = 0, keptSeq = 0, down, numbered, gone = 0, charts = "&charts=1", later, askTag, pressTag, pressFrom = "", laterLost = 0;
 
-const byId = (name) => document.getElementById(name);
-const coarse = () => matchMedia("(pointer:coarse)").matches;
-const reload = () => location.reload();
-const top = () => pages.at(-1);
-const plain = (at) => at.split("?")[0];
-const known = (at) => at.length <= AT_BYTES && ADDRESS.test(at);
-const own = (at = location.pathname + location.search) => (known(at) ? at : location.pathname);
-const place = (at) => history.replaceState(history.state, "", at);
-const mode = (at) => /[?,](try=[\w.]+)/.exec(at)?.[1];
-const untried = (at) => at.replace(/([?,])try=[\w.]+(,?)/, (all, sign, more) => (more ? sign : ""));
-const seen = () => (clock ? ` You see how it was at ${clock}.` : "");
-
-function tapWatch() {
-  const kept = [];
-  const begun = new Map();
-  let tap = null;
-  let missed = 0;
-  let numbered = false;
-  let able = false;
-  const now = () => performance.timeOrigin + performance.now();
-  const end = (one, how, seen) => {
-    const { asks: [first, second], kind, began, broken } = one;
-    if (one === tap) tap = null;
-    if (!seen && !first) return;
-    if (kept.length >= TAPS_KEPT) {
-      missed++;
-      return;
-    }
-    const since = (moment, from = seen?.up ?? began) => (moment ? Math.min(Math.max(Math.round(moment - from), 1), TAP_MS) : 0);
-    const times = [first?.sent, first?.answered, second?.sent, second?.answered, seen?.drawn ?? now()].map((moment) => since(moment));
-    kept.push([first?.number ?? 0, second?.number ?? 0, since(seen?.reacted, seen?.down), ...times, broken ? TAP_END.failed : how, kind, missed].join("."));
-    missed = 0;
-  };
-  const turns = (tag) => {
-    if (tap) end(tap, TAP_END.left);
-    tap = begun.get(tag);
-    begun.delete(tag);
-  };
-  return {
-    begin(kind, tag) {
-      if (numbered && tag) begun.set(tag, { kind, tag, began: now(), asks: [] });
-      if (begun.size > TAPS_SENT) begun.delete(begun.keys().next().value);
-    },
-    turns,
-    sent(tag) {
-      if (begun.has(tag)) turns(tag);
-      if (!tag || tap?.tag !== tag) return null;
-      if (tap.asks.length > 1) return (tap = null);
-      const one = { sent: now() };
-      tap.asks.push(one);
-      return one;
-    },
-    answered(one, { headers }) {
-      const number = Number(headers.get("request-number"));
-      if (one) Object.assign(one, { answered: now(), number: number > 0 && Number.isSafeInteger(number) ? number : 0 });
-    },
-    numbers(headers) {
-      numbered = Number(headers.get("request-number")) > 0;
-    },
-    broke(tag) {
-      if (tag && tap?.tag === tag) tap.broken = true;
-    },
-    ended(tag, how) {
-      if (tag && tap?.tag === tag) end(tap, TAP_END[how]);
-    },
-    drawn(seen) {
-      able = true;
-      const one = [tap, ...begun.values()].find((each) => Number(each?.tag.split("-")[1]) === seen.input);
-      begun.delete(one?.tag);
-      if (one) end(one, TAP_END.drawn, seen);
-    },
-    hide() {
-      begun.clear();
-      if (tap) end(tap, TAP_END.hidden);
-      return able && numbered && kept.length > 0;
-    },
-    told: () => (able && numbered ? kept.splice(0, TAPS_SENT).join() : ""),
-  };
+const byId = (n) => document.getElementById(n), coarse = () => matchMedia("(pointer:coarse)").matches, reload = () => location.reload();
+const top = () => pages.at(-1), plain = (at) => at.split("?")[0], known = (at) => at.length <= AT_BYTES && ADDRESS.test(at);
+const own = (at = location.pathname + location.search) => (known(at) ? at : location.pathname), place = (at) => history.replaceState(history.state, "", at);
+const mode = (at) => /[?,](try=[\w.]+)/.exec(at)?.[1], untried = (at) => at.replace(/([?,])try=[\w.]+(,?)/, (_, s, m) => (m ? s : ""));
+const seen = () => (clock ? ` You see how it was at ${clock}.` : ""), felt = (step, ...given) => (gone ? null : later?.felt(step, ...given) ?? null);
+const drop = (p) => `{"version":"1.0","deleteSurface":{"surfaceId":"${p.surface}"}}`;
+const answeredTo = (tag) => `{"version":"1.0","juiAnswered":{"press":"${tag}"}}`;
+const uiBase = () => document.querySelector("meta[name=\"jui\"]").content, ls = (k, d) => later?.state(k, d), flags = (d) => !gone && ls("flags", d);
+const after = setTimeout, stopT = clearTimeout, nowMs = Date.now, hid = () => document.hidden;
+const showAge = (w = ls("age", top())) => (shown || w) && say("wait", w || "", "", null, true);
+const answerTag = (t, h) => (h && felt("ended", t, h), t && !notes.cannot && feed([answeredTo(t)]));
+const stopNav = () => (settled(), clear("nav")), first = (t) => parsed(t.split("\n")[0]), clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+const bad = () => gone || notes.over || notes.cannot, otherWho = (m, k) => me !== null && (typeof m === "string" ? m !== me : !!(k && me));
+const rate = makeRate(LONG_MS, after, stopT, (g) => (g ? look(g, askTag) : !bad() && !hid()));
+const quiet = (st) => st === 429 || (shown && (st === 503 || st === 409));
+const dropAskTag = (how) => { const old = askTag; askTag = null; if (old) answerTag(old, how); };
+const stopQuiet = () => { stopT(quietTimer); quietTimer = 0; quietSince = 0; };
+const showQuietAway = () => { quietTimer = 0; if (!bad() && shown && quietSince && rate.waiting()) say("away", AWAY + seen(), "Try now", look); };
+function leave() { if (!gone) { gone = 1; navSeq++; settled(); rate.stop(); stopQuiet(); stopT(nag); ls("clear", "stop"); reload(); } }
+function clear(how, info) {
+  const w = ls("clear", [how, info]);
+  if (how === "failed" || how === "over") {
+    if (how === "over") { rate.clearGoal(); stopQuiet(); }
+    if (!quiet(info?.status) || !shown || goal?.at === top()?.at) dropAskTag("failed");
+    if (w !== undefined) showAge(w);
+  } else if (how === "nav") dropAskTag("left");
 }
-
-function felt(step, ...given) {
-  try {
-    return taps?.[step](...given);
-  } catch {
-    taps = null;
-    return null;
-  }
-}
+const hdr = (n) => ({ get: (k) => (k === "request-number" && n ? String(n) : null) });
+const empty = (f) => (f ? { ok: false, text: "" } : { status: 0, text: "", after: 0, requestNumber: 0 });
 
 function paint() {
-  const kind = ORDER.find((name) => notes[name]);
-  const note = notes[kind];
-  const alone = !shown || Boolean(notes.cannot);
-  const stage = byId("stage");
-  byId("notice").className = note ? (alone ? "alone" : `band ${note.low || ["away", "wait"].includes(kind) ? "under" : "over"}`) : "gone";
-  byId("notice-text").textContent = note?.words ?? "";
-  byId("notice-link").textContent = note?.label ?? "";
-  byId("notice-link").hidden = !note?.label;
-  byId("notice-ok").hidden = note?.label !== "Open";
-  stage.inert = alone;
-  stage.ariaHidden = alone || null;
+  if (gone) return;
+  const k = ORDER.find((n) => notes[n]), n = notes[k], alone = !shown || !!notes.cannot, st = byId("stage"), lk = byId("notice-link");
+  byId("notice").className = n ? (alone ? "alone" : `band ${n.low || k === "away" || k === "wait" ? "under" : "over"}`) : "gone";
+  byId("notice-text").textContent = n?.words ?? "";
+  lk.textContent = n?.label ?? ""; lk.hidden = !n?.label;
+  byId("notice-ok").hidden = n?.label !== "Open";
+  st.inert = alone; st.ariaHidden = alone || null;
 }
 
-function say(kind, words, label, press, low) {
-  notes[kind] = words && { words, label, press, low };
-  paint();
-}
-
+function say(kind, words, label, press, low) { notes[kind] = words && { words, label, press, low }; paint(); }
 const fail = (kind, words) => say(kind, words, "Load again", reload);
 const noted = (kind, words) => say(kind, words, "OK", () => say(kind, ""));
 const hush = (kind) => notes[kind]?.label === "OK" && say(kind, "");
-const bar = (on) => byId("stage").classList.toggle("busy", on);
-const pressed = (stay) => notes[ORDER.find((kind) => notes[kind])].press(stay);
+const bar = (on) => !gone && byId("stage").classList.toggle("busy", on), pressed = (s) => !gone && notes[ORDER.find((k) => notes[k])].press(s), trouble = (k) => told.has(k) || troubles.add(k);
 
-function parsed(text) {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
-const trouble = (kind) => told.has(kind) || troubles.add(kind);
-
-function stored() {
-  const all = new Map(spare);
-  try {
-    for (let index = localStorage.length - 1; index >= 0; index--) {
-      const key = localStorage.key(index);
-      if (!key.startsWith("was.")) continue;
-      const number = key.slice(4);
-      const note = parsed(localStorage.getItem(key));
-      if (/^[0-9a-f]{32}$/.test(number) && Number.isFinite(note?.t) && typeof note.m === "string" && typeof note.p === "string" && Date.now() - note.t < KEPT_MS) {
-        if (note.t > Date.now()) keep(number, Object.assign(note, { t: Date.now() }));
-        all.set(number, note);
-      } else localStorage.removeItem(key);
-    }
-  } catch {
-  }
-  return all;
-}
-
-function keep(number, note) {
-  const text = JSON.stringify(note);
-  try {
-    localStorage.setItem(`was.${number}`, text);
-    if (localStorage.getItem(`was.${number}`) === text) {
-      spare.delete(number);
-      return true;
-    }
-  } catch {
-  }
-  spare.set(number, note);
-  return false;
-}
-
-function forget(number) {
-  spare.delete(number);
-  try {
-    localStorage.removeItem(`was.${number}`);
-  } catch {
-  }
-}
-
-const oldest = () => [...stored()].sort((one, other) => one[1].t - other[1].t);
-const mine = () => oldest().filter(([, note]) => me !== "" && note.m === (me ?? ""));
-const pending = (note) => !note.o || note.o === "waits";
-
-function wanted() {
-  if (older || me === "") return "";
-  const all = me === null ? oldest() : mine();
-  const due = all.filter(([number, note]) => pending(note) || !things.has(number));
-  return due.sort((one, other) => pending(other[1]) - pending(one[1])).slice(0, 8).map(([number]) => number).join(".");
-}
+const { parsed, stored, read, keep, forget, mine: mineOf, pending, wanted: wantedOf, renew } = makeNotes();
+const mine = () => mineOf(me), wanted = () => wantedOf(me, older, things), isLook = (t) => t.startsWith("/look?at=");
 
 function learn(head) {
-  if (typeof head.me === "string") me = head.me;
-  if (me) stored().forEach((note, number) => note.m !== me && forget(number));
+  if (me === null && typeof head.me === "string") { me = head.me; flags({ me: me || null }); }
+  if (me) stored().forEach((n, k) => n.m !== me && forget(k));
   const all = new Map(mine());
-  for (const one of head.was ?? []) {
-    const note = all.get(one.number);
-    if (!note) continue;
-    things.set(one.number, one);
-    vain.delete(one.number);
-    if (["done", "refused", "waits"].includes(one.outcome)) Object.assign(note, { o: one.outcome, w: String(one.words).slice(0, 200) });
-    else if (one.outcome === "unknown" && !note.o && Date.now() - note.t > SURE_MS) Object.assign(note, { o: "unknown", w: UNSURE });
-    else continue;
-    keep(one.number, note);
+  for (const w of head.was ?? []) {
+    const n = all.get(w.number), o = w.outcome;
+    if (!n) continue;
+    things.set(w.number, w); vain.delete(w.number);
+    if (["done", "refused", "waits"].includes(o)) {
+      if (o === "done" && n.o !== "done") clear("own");
+      keep(w.number, { ...n, o, w: String(w.words).slice(0, 200) });
+    } else if (o === "unknown" && !n.o && nowMs() - n.t > SURE_MS) keep(w.number, { ...n, o, w: UNSURE });
   }
-  if ([...all.values()].every((note) => note.o)) hush("refused");
+  if ([...all.values()].every((n) => n.o)) hush("refused");
 }
 
 function tell() {
-  const due = [];
-  const open = [];
-  for (const [number, note] of mine()) {
-    if (note.o === "done" && drawn.has(number)) {
-      if (!document.hidden) forget(number);
-    } else if (note.o || vain.has(number)) due.push([number, note]);
-    else if (number !== busy && !eased.has(number)) open.push([number, note]);
+  const d = [], o = [];
+  for (const [k, n] of mine()) {
+    if (n.q) continue;
+    if (n.o === "done" && drawn.has(k)) hid() || forget(k);
+    else if (n.o === "done" && pressLine.holds(k)) continue;
+    else if (n.o || vain.has(k)) d.push([k, n]);
+    else if (k !== busy && !eased.has(k)) o.push([k, n]);
   }
-  const [number, note] = due[0] ?? open[0] ?? [];
-  if (!note) return say("was", "");
-  const thing = things.get(number) ?? {};
-  const to = thing.address ?? plain(note.p);
-  const there = to !== plain(top()?.at ?? "");
-  const title = thing.title ?? (there && (note.n || THERE));
-  const name = title ? `${title}: ` : "";
-  if (!due.length) {
-    return say("was", name + (thing.outcome === "open" ? thing.words : ASKING), "OK", () => {
-      eased.add(number);
-      tell();
-    });
-  }
+  const [k, n] = d[0] ?? o[0] ?? [];
+  if (!n) return say("was", "");
+  const th = things.get(k) ?? {}, to = th.address ?? plain(n.p), tr = to !== plain(top()?.at ?? "");
+  const nm = th.title ?? (tr && (n.n || THERE)), pr = nm ? `${nm}: ` : "";
+  if (!d.length) return say("was", pr + (th.outcome === "open" ? th.words : ASKING), "OK", () => (eased.add(k), tell()));
   hush("refused");
-  const here = !there && note.s && [undefined, "unknown"].includes(note.o);
-  const words = `${name}${here ? UNSURE_HERE : note.w ?? UNSURE}${due.length > 1 ? ` (1 of ${due.length})` : ""}`;
-  return say("was", words, there ? "Open" : ({ done: "Show", not_done: "Load again" }[note.o] ?? "OK"), (stay) => {
-    forget(number);
-    tell();
-    if (stay) return;
-    if (there) go(to);
-    else if (note.o === "not_done") reload();
-    else look(goal);
-  }, here);
+  const hr = !tr && n.s && [undefined, "unknown"].includes(n.o);
+  const w = `${pr}${hr ? UNSURE_HERE : n.w || (n.o === "done" ? "Done." : UNSURE)}${d.length > 1 ? ` (1 of ${d.length})` : ""}`;
+  return say("was", w, tr ? "Open" : ({ done: "Show", not_done: "Load again" }[n.o] ?? "OK"), (stay) => {
+    forget(k); tell(); stay || (tr ? go(to) : n.o === "not_done" ? reload() : look(goal));
+  }, hr);
 }
 
 function plan() {
-  clearTimeout(nag);
-  const ages = mine().filter(([, note]) => pending(note)).map(([, note]) => Date.now() - note.t);
-  const waits = ages.map((age) => ASK_MS.find((step) => step > age) - age).filter((wait) => wait > 0);
-  if (waits.length) nag = setTimeout(ask, Math.min(...waits));
+  stopT(nag);
+  const t = nowMs(), w = mine().filter(([, n]) => pending(n)).map(([, n]) => ASK_MS.find((s) => s > t - n.t) - (t - n.t)).filter((x) => x > 0);
+  if (w.length) nag = after(ask, Math.min(...w));
 }
 
 function settle(sent, began) {
-  for (const [number, note] of mine()) {
-    if (!note.o && (older || sent.includes(number)) && began - note.t > SURE_MS && things.get(number)?.outcome !== "open") vain.add(number);
-  }
-  tell();
-  plan();
+  for (const [k, n] of mine()) if (!n.q && !n.o && (older || sent.includes(k)) && began - n.t > SURE_MS && things.get(k)?.outcome !== "open") vain.add(k);
+  tell(); plan();
 }
 
 async function ask() {
-  if (document.hidden || !goal) return;
-  const began = Date.now();
-  const sent = wanted() && address(true);
-  const answer = sent ? await request(sent) : {};
-  if (answer.status === 400) older = true;
-  if (answer.status === 200) {
-    learn(parsed(answer.text.split("\n")[0]) ?? {});
-    if (me !== top()?.me) look();
-  }
+  if (gone || hid() || !goal) return;
+  const began = nowMs(), sent = wanted() && address(true), w = sent && rate.waitMs(false, false);
+  if (w > 0) { stopT(nag); nag = after(ask, w); return; }
+  if (sent) rate.noteLook(false);
+  const ans = sent ? await request(sent) : {};
+  if (gone) return;
+  if (ans.status === 400) older = true;
+  if (ans.status === 200) { learn(first(ans.text) ?? {}); if (me !== top()?.me) look(); }
   settle(sent, began);
 }
 
-function holding() {
-  if (!top()?.stamp || goal.turn) return "";
-  return `&from=${top().at}&holds=${pages.map((page) => [page.surface, page.stamp, ...page.weight].join(".")).join(",")}`;
+const holding = () => (!top()?.stamp || goal.turn ? "" : `&from=${top().at}&holds=${pages.map((p) => [p.surface, p.stamp, ...p.weight].join(".")).join(",")}`);
+function layoutQuery() {
+  const room = Math.round(innerWidth / (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16));
+  const w = clamp(coarse() && innerHeight < FLAT ? Math.min(room, NARROW) : room, 200, 9999);
+  return `wide=${w}&line=${clamp(Math.round(w / SIGN_WIDTH), 6, 80)}&ground=${+coarse()}${emoji ? "&emoji=1" : ""}${charts}`;
 }
-
-let emoji = null;
-let charts = "&charts=1";
-let emojiLost = 0;
-
-const uiBase = () => document.querySelector("meta[name=\"jui\"]").content;
-
-async function probeEmoji() {
-  if (!shown || emoji !== null || emojiLost > 2) return;
-  try {
-    const { probe, roll } = await import("./emoji.js");
-    roll(byId);
-    const told = await probe(request, uiBase());
-    if (emoji === null) emoji = told;
-  } catch {
-    emojiLost++;
-  }
-}
-
 function address(quiet) {
-  const letter = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
-  const room = Math.round(innerWidth / letter);
-  const wide = Math.min(Math.max(coarse() && innerHeight < FLAT ? Math.min(room, NARROW) : room, 200), 9999);
-  const line = Math.min(Math.max(Math.round(wide / SIGN_WIDTH), 6), 80);
-  const report = quiet ? "" : [...troubles].map((kind) => TROUBLE[kind]).sort().join(",");
-  const was = wanted();
-  return `/look?at=${goal.at}${holding()}&wide=${wide}&line=${line}&ground=${+coarse()}${emoji ? "&emoji=1" : ""}${charts}${report ? `&trouble=${report}` : ""}${was ? `&was=${was}` : ""}`;
+  const report = quiet ? "" : [...troubles].map((k) => TROUBLE[k]).sort().join(","), was = wanted();
+  return `/look?at=${goal.at}${holding()}&${layoutQuery()}${report ? `&trouble=${report}` : ""}${was ? `&was=${was}` : ""}`;
 }
 
-async function request(target, stop = new AbortController(), full, body, tag) {
-  const receipt = target === "/receipt";
-  const one = felt("sent", tag);
-  const told = (receipt || target.startsWith("/look?at=")) && felt("told");
-  const wait = setTimeout(() => stop.abort(), body ? LONG_MS : READ_MS);
-  try {
-    const answer = await fetch(target, {
-      method: body || receipt ? "POST" : "GET", body, keepalive: receipt, credentials: "same-origin", redirect: "manual", cache: full ? "default" : "no-store",
-      headers: { ...(body ? { "Content-Type": "application/json" } : { "X-Requested-With": "XMLHttpRequest" }), ...(told && { Felt: told }) }, signal: stop.signal,
-    });
-    if (answer.type === "opaqueredirect") return { status: 401, text: "" };
-    if (!full) {
-      const text = await answer.text();
-      if (answer.ok && target.startsWith("/look?at=")) felt("numbers", answer.headers);
-      felt("answered", one, answer);
-      return { status: answer.status, text };
-    }
-    const type = answer.headers.get("content-type") ?? "";
-    if (!answer.ok || answer.redirected || !/^(?:text|application)\/(?:x-)?(?:java|ecma)script(?:\s*;|$)/i.test(type)) return { ok: false, text: "" };
-    return { ok: true, text: await answer.text() };
-  } catch {
-    return { status: 0, text: "" };
-  } finally {
-    clearTimeout(wait);
+async function request(target, stop = new AbortController(), full, body, tag, extra, preFelt) {
+  if (gone) return empty(full);
+  const rec = target === "/receipt", lq = isLook(target), one = rec ? null : felt("sent", tag);
+  let feltVal = preFelt ?? ((rec || lq) && felt("told")), ms = body ? LONG_MS : READ_MS;
+  let ans = !full && !body && lq && later ? await later.ask({ target, felt: feltVal || undefined, timeoutMs: ms, ...extra }, stop) : null;
+  if (gone) return empty(full);
+  if (ans === false) feltVal = "";
+  if (lq && ans === false && rate.left() > 0) return empty();
+  if (!ans && !stop.signal.aborted) {
+    const wait = after(() => stop.abort(), ms);
+    try {
+      const headers = { ...(body ? { "Content-Type": "application/json" } : { "X-Requested-With": "XMLHttpRequest" }), ...(feltVal ? { Felt: feltVal } : {}) };
+      const res = await fetch(target, {
+        method: body || rec ? "POST" : "GET", body, keepalive: rec, credentials: "same-origin", redirect: "manual",
+        cache: full ? "default" : "no-store", headers, signal: stop.signal,
+      });
+      const g = (k) => res.headers?.get?.(k);
+      if (res.type === "opaqueredirect") ans = { ...empty(), status: 401 };
+      else if (full) {
+        const type = res.headers?.get?.("content-type") ?? "";
+        ans = !res.ok || res.redirected || !SCRIPT_TYPE.test(type) ? empty(1) : { ok: true, text: await res.text() };
+      } else {
+        const text = await res.text(), n = +g("request-number");
+        ans = { status: res.status, text, after: +g("retry-after") || 0, requestNumber: n > 0 && Number.isSafeInteger(n) ? n : 0 };
+      }
+    } catch { ans = empty(full); }
+    finally { stopT(wait); }
+  } else ans ||= empty(full);
+  if (gone) return empty(full);
+  if (!full) {
+    const hd = ans.page ?? first(ans.text ?? "");
+    if (ans.status !== 401 && otherWho(hd?.me, lq && ans.status === 200)) { leave(); return empty(); }
+    if (lq && ans.status !== 401 && (ans.status === 429 || ans.after > 0)) rate.note(ans.after, ans.status);
+    const h = hdr(ans.requestNumber);
+    if (ans.status >= 200 && ans.status < 300 && lq) { numbered = ans.requestNumber > 0; felt("numbers", h); }
+    felt("answered", one, { headers: h });
   }
+  return ans;
 }
 
 async function feed(lines) {
-  const jui = await ready;
-  const tag = `f${++tags}`;
-  const url = URL.createObjectURL(new Blob([`${lines.join("\n")}\n`]));
-  await new Promise((resolve) => {
-    feeding.set(tag, resolve);
+  if (gone) return;
+  const jui = await ready, tag = `f${++tags}`, url = URL.createObjectURL(new Blob([`${lines.join("\n")}\n`]));
+  await new Promise((r) => {
+    const t = after(() => (feeding.delete(tag), r()), LONG_MS);
+    feeding.set(tag, () => (stopT(t), r()));
     jui.protocol.postMessage({ type: "stream", url, tag });
   });
   URL.revokeObjectURL(url);
 }
-
-const answeredTo = (tag) => `{"version":"1.0","juiAnswered":{"press":"${tag}"}}`;
-const drop = (page) => JSON.stringify({ version: "1.0", deleteSurface: { surfaceId: page.surface } });
-
-function read(text) {
-  const [head, ...lines] = text.split("\n").filter(Boolean);
-  const first = JSON.parse(head);
-  if (first.stamp) return { ...first, lines, clock: /"as_of":"[^"]*?(\d+:\d+)/.exec(text)?.[1] ?? "" };
-  const messages = lines.map((line) => JSON.parse(line));
-  const place = messages.findIndex((message) => message.updateDataModel);
-  return { title: first.title, surface: first.surface, me: first.me, was: first.was, lines, place, clock: /\d+:\d+/.exec(messages[place].updateDataModel.value._.read_at)?.[0] ?? "" };
+function readText(text) {
+  const [h, ...ls] = text.split("\n").filter(Boolean), f = JSON.parse(h);
+  if (f.stamp) return { ...f, lines: ls, clock: /"as_of":"[^"]*?(\d+:\d+)/.exec(text)?.[1] ?? "" };
+  const ms = ls.map(JSON.parse), i = ms.findIndex((m) => m.updateDataModel);
+  return { ...f, lines: ls, place: i, clock: /\d+:\d+/.exec(ms[i].updateDataModel.value._.read_at)?.[0] ?? "" };
 }
 
-function parted(page) {
-  const held = top();
-  if (!held) return page.lines;
-  const same = page.lines.map((line, index) => line === held.lines[index]);
-  if (held.stamp || page.lines.length !== held.lines.length || same.some((equal, index) => !equal && index !== page.place)) return [...pages.map(drop), ...page.lines];
-  return same[page.place] ? [] : [page.lines[page.place]];
+function laid(p) {
+  if (goal.turn) return trial.turned(p, pages, drop);
+  const c = top();
+  if (p.how === "stay" && c) {
+    const base = c.base ?? c.lines, nx = p.merged ?? [...base, ...p.lines], eq = nx.join() === c.lines.join();
+    pages = [...pages.slice(0, -1), { ...c, ...p, surface: c.surface, clock: p.clock || c.clock, lines: nx, base: p.merged ? undefined : base, stale: false, old: false }];
+    return eq ? [] : p.lines;
+  }
+  const rep = p.how === "new" && (goal.revalidate || c?.at === p.at), ids = p.drop ?? [], kp = pages.filter((x) =>
+    p.keep ? p.keep.includes(x.surface) : x.stamp && !ids.includes(x.surface) && !(rep && x === c));
+  if (!p.keep) while (kp.length >= 2) kp.shift();
+  const out = pages.filter((x) => !kp.includes(x) && !(p.del ? p.del.includes(x.surface) : p.lines.some((l) => l.includes('"deleteSurface"') && l.includes(`"${x.surface}"`)))).map(drop);
+  const fit = trial?.fitted(p) ?? []; pages = [...kp, p];
+  return p.dropFirst ? [...out, ...p.lines, ...fit] : [...p.lines, ...out, ...fit];
 }
-
-function laid(page) {
-  if (goal.turn) return trial.turned(page, pages, drop);
-  const same = page.how === "stay" && page.lines.join() === top().lines.join();
-  const old = page.how === "new" ? pages.filter((one) => !one.stamp) : [];
-  if (page.how === "stay") pages.pop();
-  if (page.how === "new") pages = pages.filter((one) => one.stamp && !page.drop.includes(one.surface));
-  pages.push(page);
-  return [...(same ? [] : page.lines), ...(trial?.fitted(page) ?? []), ...old.map(drop)];
+function parted(p) {
+  const h = top(), sm = h && p.lines.map((l, i) => l === h.lines[i]);
+  if (!h) return p.lines;
+  if (h.stamp || p.lines.length !== h.lines.length || sm.some((eq, i) => !eq && i !== p.place)) return [...pages.map(drop), ...p.lines];
+  return sm[p.place] ? [] : [p.lines[p.place]];
 }
+const named = (p) => { document.title = p.title || document.title; clock = p.clock; goal = { at: p.at }; };
+const untry = (w) => { for (const p of [goal, ...pages]) p.at = untried(p.at); noted("left", w); };
 
-function written(page, from) {
-  if (!page.stamp || page.at === own()) return;
-  if (goal.push) history.pushState({ from }, "", page.at);
-  else place(page.at);
-}
-
-function named(page) {
-  document.title = page.title || document.title;
-  clock = page.clock;
-  goal = { at: page.at };
-}
-
-function untry(words) {
-  for (const page of [goal, ...pages]) page.at = untried(page.at);
-  noted("left", words);
-}
-
-async function take(text, sent, began, tag) {
-  const page = read(text);
-  if (page.ended) untry(page.ended);
-  page.at = goal.at;
-  const from = top()?.at;
-  const lines = [...(page.stamp ? laid(page) : parted(page))];
-  if (!page.stamp) pages = [page];
-  written(page, from);
-  named(page);
-  learn(page);
-  const ended = mine().filter(([number, note]) => note.o === "done" && (note.p === page.at || things.get(number)?.address === plain(page.at)));
-  if (tag) lines.push(answeredTo(tag));
+async function take(ans, sent, began, tag, layout, seq) {
+  if (gone || seq !== navSeq || notes.cannot) return;
+  const p = ans.page ?? readText(ans.text), from = top()?.at;
+  if (p.ended) untry(p.ended);
+  p.at = goal.at; p.fetchedAt ??= ans.began ?? (began || nowMs());
+  if (ans.age === undefined) p.mark = mark;
+  const lines = p.stamp ? laid(p) : parted(p);
+  if (!p.stamp) pages = [p];
+  if (p.stamp && p.at !== own()) goal.push ? history.pushState({ from }, "", p.at) : place(p.at);
+  named(top());
+  if (tag) { lines.push(answeredTo(tag)); if (askTag === tag) askTag = null; }
   if (lines.length) await feed(lines);
-  for (const [number] of ended) drawn.add(number);
-  settle(sent, began);
+  if (gone || seq !== navSeq || notes.cannot) return;
+  showAge();
+  if (ans.age !== undefined) return ls("opened", p.at);
+  learn(p);
+  for (const [n, note] of mine()) if (note.o === "done" && (note.p === p.at || things.get(n)?.address === plain(p.at))) drawn.add(n);
+  flushDeferred(); ls("taken", { page: top(), layout, mark, menu: ans.menu }); pressLine.resume(true); settle(sent, began);
 }
 
-function later(wait) {
-  clearTimeout(retry);
-  retry = setTimeout(() => document.hidden || look(), wait);
-}
+const againAt = (w) => { stopT(retry); retry = after(() => hid() || look(), w); };
+const away = (w, sec) => { hush("refused"); if (sec > 0) rate.note(sec); say("away", w + seen(), "Try now", look); if (tries < TRIES_MS.length) againAt(TRIES_MS[tries++] + Math.random() * CHANCE_MS); };
 
-function away(words) {
-  say("away", words + seen(), "Try now", look);
-  if (tries < TRIES_MS.length) later(TRIES_MS[tries++] + Math.random() * CHANCE_MS);
-}
-
-function refused(status) {
-  if (status === 401) {
-    stored().forEach((note, number) => keep(number, Object.assign(note, { n: "" })));
+const hold429 = (sec, st) => (
+  rate.hold(goal, top()), sec !== undefined && rate.note(sec, st), !shown || goal.at !== top()?.at ? bar(!!shown) : 0
+);
+const waitQuiet = (sec, st) => {
+  hush("refused");
+  if (!quietSince) { quietSince = nowMs(); quietTimer = after(showQuietAway, 30000); }
+  hold429(sec, st);
+  if (nowMs() - quietSince >= 30000) showQuietAway();
+};
+function refused(st, sec) {
+  if (gone) return;
+  if (st === 401) {
+    navSeq++; settled(); rate.clearGoal(); stopQuiet(); clear("over");
+    stored().forEach((n, k) => keep(k, { ...n, n: "" }));
     return say("over", OVER, "Sign in again", reload);
   }
-  if (status === 429) {
-    say("away", MANY, "Try now", look);
-    return tries++ || later(MANY_MS);
-  }
-  if (!status && !navigator.onLine) return away(OFFLINE);
-  if (!status || status >= 500) return away(AWAY);
-  goal = { at: top()?.at ?? goal.at };
-  return fail("refused", REFUSED);
+  if (st === 429) { hush("refused"); return hold429(sec, 429); }
+  if (st === 503 || st === 409) return shown ? waitQuiet(sec, st) : st === 503 ? away(AWAY, sec) : fail("refused", REFUSED);
+  if (!st && !navigator.onLine) return away(OFFLINE);
+  if (!st || st >= 500) return away(AWAY, sec);
+  goal = { at: top()?.at ?? goal.at }; return fail("refused", REFUSED);
 }
-
 function answered(asked) {
-  tries = 0;
-  for (const kind of asked) {
-    troubles.delete(kind);
-    told.add(kind);
-  }
-  for (const kind of ["away", "over", "refused"]) notes[kind] = null;
-  paint();
+  tries = 0; rate.clearGoal(); stopQuiet(); asked.forEach((k) => { troubles.delete(k); told.add(k); });
+  notes.away = notes.over = null; if (notes.refused?.label !== "OK") notes.refused = null; paint();
 }
-
 function settled() {
   asking?.abort();
   asking = null;
   clearTimeout(retry);
-  slow.forEach(clearTimeout);
-  bar(false);
-  if (shown) say("wait", "");
+  slow.forEach(stopT); bar(false);
+  flags({ userLook: false }); showAge();
 }
 
 async function look(next, tag) {
-  if (notes.cannot || (asking && !next)) return;
+  if (gone || notes.cannot || (asking && !next)) return;
+  if (!next?.revalidate) {
+    const fromKept = keptSeq === navSeq;
+    keptSeq = 0; navSeq++; settled();
+    const keepAsk = (!next && !tag && !fromKept) || Boolean(tag && tag === askTag), prev = keepAsk ? askTag : null;
+    if (keepAsk) askTag = null;
+    clear("nav");
+    askTag = prev || (tag && tag !== pressTag ? tag : null);
+    pressTag = null;
+  }
+  const seq = navSeq;
   goal = next ?? goal;
+  const renew = Boolean(goal.revalidate);
+  if (rate.waitMs(renew, goal.at !== top()?.at) > 0) return hold429();
+  rate.noteLook(renew);
   settled();
   const stop = asking = new AbortController();
-  const asked = [...troubles];
-  const claimed = emoji === true;
+  ls("menu", null); flags({ userLook: true });
+  const asked = [...troubles], claimed = emoji === true, sentLayout = layoutQuery();
   goal.turn &&= trial;
   const tools = mode(goal.at) && import("./try.js").then((all) => all.begin(top, feed), () => null);
-  const sent = address();
-  const began = Date.now();
-  slow = [setTimeout(bar, LINE_MS, true), setTimeout(() => shown && say("wait", LONG), LONG_MS)];
-  const answer = await request(sent, stop, 0, undefined, tag);
+  const sent = address(), began = nowMs();
+  slow = [after(bar, LINE_MS, true), after(() => shown && say("wait", LONG), LONG_MS)];
+  const answer = await request(sent, stop, 0, undefined, tag, { parse: true, at: goal.at, layout: sentLayout, trial: Boolean(goal.turn) });
   trial = await tools;
-  if (stop !== asking) return felt("ended", tag, "left");
+  if (seq !== navSeq || stop !== asking) return felt("ended", tag, "left");
   settled();
   const asks = claimed || sent.includes("&was=");
   if (answer.status === 400 && (asks || charts)) {
     if (claimed) emoji = false;
     older ||= sent.includes("&was=");
     if (!asks) charts = "";
-    return look(goal, tag);
+    return look({ ...goal, revalidate: true }, tag);
   }
   if (answer.status !== 200) {
-    felt("ended", tag, "failed");
-    refused(answer.status);
-    return settle(sent, began);
+    felt("ended", tag, "failed"); refused(answer.status, answer.after); flushDeferred(); clear("failed", answer); return settle(sent, began);
   }
   answered(asked);
-  try {
-    await take(answer.text, sent, began, tag);
-    probeEmoji();
-    return Boolean(tag);
-  } catch {
-    felt("ended", tag, "failed");
-    refused(200);
-  }
+  if (!tag && goal.revalidate) tag = askTag;
+  try { await take(answer, sent, began, tag, sentLayout, seq); if (!later) loadLater(); return !!tag; }
+  catch { felt("ended", tag, "failed"); refused(200); flushDeferred(); clear("failed", { status: 0 }); }
 }
 
 function reveal(push, tag) {
+  navSeq++; stopNav();
   const gone = pages.pop();
   felt("turns", tag);
-  settled();
   if (push) history.pushState({ from: gone.at }, "", top().at);
-  named(top());
+  named(top()); flags({ activeAt: top().at });
+  showAge(); rate.drop();
   feed(tag ? [drop(gone), answeredTo(tag)] : [drop(gone)]);
-  look();
+  flushDeferred();
+  later ? (top().stale = true, ls("renew", top())) : look();
 }
 
-function carried(at) {
-  const now = mode(goal.at);
-  const full = at + (at.includes("?") ? "," : "?") + now;
-  return now && !mode(at) && known(full) ? full : at;
-}
+const carried = (at) => { const now = mode(goal.at), full = at + (at.includes("?") ? "," : "?") + now; return now && !mode(at) && known(full) ? full : at; };
 
-function go(text, tag, turn) {
+async function go(text, tag, turn, noPush) {
   const at = carried(String(text).split("#")[0]);
   hush("left");
-  if (!known(at) || (asking && goal.at === at)) return;
-  if (top() && !top().stamp) location.assign(at);
-  else if (top()?.at === at) look({ at }, tag);
-  else if (pages.at(-2)?.at === at) reveal(true, tag);
-  else look({ at, push: !turn, turn }, tag);
+  if (!known(at) || bad() || (goal.at === at && asking)) return answerTag(tag);
+  if (top() && !top().stamp) return void location.assign(at);
+  if (top()?.at === at) return look({ at }, tag);
+  if (pages.at(-2)?.at === at) return reveal(true, tag);
+  if (later && !turn) {
+    const seq = ++navSeq;
+    goal = { at, push: !noPush }; stopNav(); askTag = tag || null; keptSeq = seq;
+    const c = await later.kept(at);
+    if (gone) return;
+    if (seq === navSeq) keptSeq = 0;
+    if (bad()) return dropAskTag("left");
+    if (seq !== navSeq) return felt("ended", tag, "left");
+    if (c) {
+      felt("turns", tag); settled(); rate.drop(); await take(c, "", 0, tag, "", seq);
+      return !bad() && seq === navSeq && top()?.stale && !asking && ls("renew", top());
+    }
+  }
+  return look({ at, push: !turn && !noPush, turn }, tag);
 }
 
 function goBack(to, tag) {
   hush("left");
-  const from = history.state?.from;
-  const below = pages.at(-2);
-  if (leaving) return;
-  leaving = Boolean(from) && (!to || plain(from) === to);
-  if (leaving) {
-    behind = tag;
-    history.back();
-  } else if (below && plain(below.at) === to) reveal(true, tag);
+  const from = history.state?.from, below = pages.at(-2);
+  if (leaving) return answerTag(tag);
+  if ((leaving = !!(from && (!to || plain(from) === to)))) { behind = tag; history.back(); }
+  else if (below && plain(below.at) === to) reveal(true, tag);
   else go(to || "/", tag);
 }
 
 function came() {
-  const at = carried(untried(own()));
-  const tag = behind;
-  leaving = false;
-  behind = null;
-  hush("left");
+  if (gone) return;
+  navSeq++; stopNav();
+  const at = carried(untried(own())), tag = behind;
+  leaving = false; behind = null; hush("left");
   if (top() && !top().stamp) return;
   place(at);
   if (top()?.at !== at && pages.at(-2)?.at === at) reveal(false, tag);
-  else if (top()?.at !== at || goal.at !== at) look({ at }, tag);
+  else if (top()?.at !== at || goal.at !== at) go(at, tag, false, true);
+  else answerTag(tag);
 }
 
 function listed(name, { list, source, after }, tag) {
   const at = carried(plain(top().at) + (name === "_next" ? `?after=${list ?? source}.${after}` : ""));
-  if (known(at)) look({ at }, tag);
+  if (known(at)) look({ at }, tag); else answerTag(tag);
 }
 
 async function watched() {
-  if (document.hidden || busy || notes.over || notes.cannot) return;
+  if (hid() || busy || bad()) return;
   const now = /\d+/.exec((await request("/look?mark")).text)?.[0];
-  mark ??= now;
+  if (mark === undefined && now) { mark = now; flags({ activeMark: mark }); return; }
   if (!now || now === mark || asking) return;
-  mark = now;
-  look();
+  mark = now; look(); flags({ activeMark: mark, forceMark: true });
 }
 
 async function anew() {
   if (again) return fail("left", LEFT);
   const gone = pages;
-  settled();
-  again = true;
-  pages = [];
-  fresh = true;
-  await feed(gone.map(drop));
-  fresh = false;
-  look(goal);
+  navSeq++; stopNav(); again = true; pages = []; fresh = true; showAge();
+  await feed(gone.map(drop)); fresh = false; look(goal);
 }
 
-function cannot() {
-  trouble("broken");
-  fail("cannot", CANNOT);
-}
-
-function lost() {
-  if (!shown) return cannot();
-  trouble("lost");
-  fail("lost", LOST);
-}
-
-function back() {
-  if (!notes.lost) return;
-  setTimeout(() => {
-    say("lost", "");
-    look();
-  }, BACK_MS);
-}
-
-const judged = ({ code, message }) => (code === "VALIDATION_FAILED" && NOTED.find(([form]) => form.test(message))?.[1]) || "other";
-
-const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((val) => val.toString(16).padStart(2, 0)).join("");
-
-function release(here, tag, done) {
-  if (asking || notes.cannot || top()?.at !== here.at) return felt("ended", tag, "left");
-  const out = done ? [] : [`{"version":"1.0","updateDataModel":{"surfaceId":"${here.surface}","path":"/answers","value":[]}}`];
-  if (tag) out.push(answeredTo(tag));
+const cannot = () => { trouble("broken"); fail("cannot", CANNOT); clear("failed"); };
+const lost = () => (shown ? (trouble("lost"), fail("lost", LOST), clear("failed")) : cannot());
+const back = () => notes.lost && after(() => (say("lost", ""), look()), BACK_MS);
+const judged = ({ code, message }) => (code === "VALIDATION_FAILED" && NOTED.find(([f]) => f.test(message))?.[1]) || "other";
+const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((v) => v.toString(16).padStart(2, 0)).join("");
+const resetLine = (s) => `{"version":"1.0","updateDataModel":{"surfaceId":"${s}","path":"/answers","value":[]}}`;
+function flushDeferred() {
+  const h = top(), s = h?.surface, list = defer.splice(0);
+  if (notes.cannot || !h) return stuck.clear();
+  const out = [];
+  if (!pressLine.hasOn(s) && (stuck.has(s) || list.some((e) => e.here.at === h.at && e.here.surface === s && !e.done))) { stuck.delete(s); out.push(resetLine(s)); }
+  for (const s2 of stuck) if (!pages.some((p) => p.surface === s2)) stuck.delete(s2);
+  for (const e of list) {
+    if (e.here.at === h.at && e.here.surface === s) { if (e.tag) out.push(answeredTo(e.tag)); }
+    else if (pages.some((p) => p.at === e.here.at && p.surface === e.here.surface)) defer.push(e);
+  }
   if (out.length) feed(out);
 }
 
-async function press(sent, tag, { named, kind }) {
+function release(h, tag, done, held) {
+  const s = h.surface;
+  if (gone) return;
+  if (notes.cannot || top()?.at !== h.at) return felt("ended", tag, "left");
+  if (held && !done) stuck.add(s);
+  if (asking) { if (goal?.at === h.at) defer.push({ here: h, tag, done }); return felt("ended", tag, "left"); }
+  const reset = !held && (!done || stuck.has(s)) && top()?.surface === s;
+  if (reset) stuck.delete(s);
+  const out = [...(reset ? [resetLine(s)] : []), ...(tag ? [answeredTo(tag)] : [])];
+  if (out.length) feed(out);
+}
+
+const pressLine = makePressLine({
+  keep, forget, hush, read, cached: (n) => stored().get(n) ?? null, mine, parsed, noted, fail, refused, tell, plan, release, bar, felt,
+  look: (n, g) => ((pressTag = g), look(n, g)), top, goal: () => goal, me: () => me, asking: () => asking, cannot: () => gone || !!notes.cannot, signedOut: () => gone || !!notes.over,
+  hidden: hid, unsure: (n) => things.get(n)?.outcome !== "open" && vain.add(n),
+  setBusy: (n) => { busy = n; flags({ pressing: !!n }); },
+  send: ({ sent, here, tag }) => request("/press", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag),
+  onDone: (note) => {
+    clear("own");
+    if (note.s) for (const [n, old] of mine()) if (old.s === note.s && !old.q && (!old.o || old.o === "unknown")) forget(n);
+  },
+  judge: (x) => (later ? later.judge(x) : Promise.resolve({ st: 0 })), changed: (h, fg) => ls("changed", [h, fg]),
+  lineMs: LINE_MS, longMs: LONG_MS, sureMs: SURE_MS, busyWords: BUSY, noNote: NO_NOTE, noButton: NO_BUTTON, unsent: UNSENT,
+});
+
+function press(sent, tag, { named, kind }) {
   if (notes.cannot) return;
-  const here = top();
-  if (busy) {
-    noted("refused", BUSY);
-    return release(here, tag);
-  }
-  const note = { t: Date.now(), m: here.me ?? me ?? "", p: here.at, n: String((named === true ? here.title : kind) ?? "").slice(0, 80), s: sent.tap === HARMLESS ? sent.thing : "" };
-  if (!keep(sent.number, note) && !note.s) {
-    forget(sent.number);
-    fail("refused", NO_NOTE);
-    return release(here, tag);
-  }
-  const late = setTimeout(bar, LINE_MS, true);
-  busy = sent.number;
-  const { status, text } = await request("/press", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag);
-  if (status !== 200) felt("broke", tag);
-  clearTimeout(late);
-  busy = 0;
-  if (!asking) bar(false);
-  const data = parsed(text);
-  const shut = [403, 404].includes(status);
-  const end = status === 200 ? data?.outcome : shut && "not_done";
-  const words = shut ? NO_BUTTON : String(data?.words ?? "").slice(0, 200);
-  if (["done", "refused", "waits", "not_done"].includes(end)) keep(sent.number, Object.assign(note, { o: end, w: words }));
-  else if ([401, 429].includes(status)) refused(status);
-  else if (!end && words) noted("refused", words);
-  let told;
-  if (end === "done") {
-    for (const [number, old] of mine()) if (note.s && old.s === note.s && (!old.o || old.o === "unknown")) forget(number);
-    told = await look(goal, top()?.at === here.at ? tag : null);
-  }
-  tell();
-  plan();
-  return release(here, told ? null : tag, end === "done");
+  const h = top(), s = sent.tap === HARMLESS ? sent.thing : "", at = { at: h.at, me: h.me, surface: h.surface, title: h.title };
+  const note = { t: Date.now(), m: h.me ?? me ?? "", p: h.at, n: String((named === true ? h.title : kind) ?? "").slice(0, 80), s };
+  pressLine.add(sent, tag, at, note, pressFrom, Boolean(h?.stale && later));
 }
 
 async function filled(action) {
-  const { fill } = await import("./form.js");
-  fill(action, { request, feed, noted, hex, over: refused, here: top(), look: (at = goal.at) => look({ at }) });
+  const here = top(), { fill } = await import("./form.js");
+  if (gone) return;
+  const put = (ls2) => feed(ls("remap", { ls: ls2, h: here, s: action.surfaceId }) ?? ls2);
+  fill(action, { request, feed: put, noted, hex, over: refused, here, look: (at = goal.at) => { clear("own"); return look({ at }); } });
 }
 
 function acted({ action, error }) {
-  const { name = "", context } = action ?? {};
-  const raw = action?.metadata?.extensions?.org_simplesoftware_jui_press;
+  if (gone) return;
+  const { name = "", context } = action ?? {}, raw = action?.metadata?.extensions?.org_simplesoftware_jui_press;
   const hit = /^([0-9a-f]{16})-([1-9]\d{0,9})$/.exec(typeof raw === "string" ? raw : "");
-  const num = hit && hit[2] < 2 ** 32 && hit[1] + (+hit[2]).toString(16).padStart(16, 0);
-  const tag = num ? raw : null;
+  const num = hit && hit[2] < 2 ** 32 && hit[1] + (+hit[2]).toString(16).padStart(16, 0), tag = num ? raw : null;
   const kind = TAP[/^_[a-z]+/.exec(name)?.[0]];
   if (kind) felt("begin", kind, tag);
   if (/^[a-z]+\./.test(name)) filled(action);
@@ -722,41 +488,42 @@ function acted({ action, error }) {
   if (name.startsWith("_go")) go(name.slice(4) || context.to, tag, context?.turn);
   if (name === "_try") trial?.listed(context.open);
   if (name.startsWith("_back")) goBack(name.slice(6), tag);
-  if (name === "_press") {
-    const { tap, thing, seen } = context;
-    press({ tap, thing, seen, number: num || hex() }, tag, context);
-  }
+  if (name === "_press") { pressFrom = action.sourceComponentId ?? ""; const { tap, thing, seen } = context; press({ tap, thing, seen, number: num || hex() }, tag, context); }
   if (!error || error.code === "INVALID_ACTION") return;
   const fault = judged(error);
   trouble(fault);
   if (fault === "left") anew();
 }
 
-function streamed({ tag, failures }) {
-  const more = failures > failed;
-  failed = failures;
-  feeding.get(tag)?.();
-  feeding.delete(tag);
-  if (!more || fresh) return;
-  trouble("refused");
-  anew();
+function streamed({ tag, failures: f }) {
+  const more = f > failed; failed = f; feeding.get(tag)?.(); feeding.delete(tag);
+  if (more && !fresh) { trouble("refused"); anew(); }
 }
 
-function tint(frames) {
-  const dot = new OffscreenCanvas(1, 1).getContext("2d");
-  dot.drawImage(byId("screen"), 0, 0, 1, 1, 0, 0, 1, 1);
-  const [red, green, blue, solid] = dot.getImageData(0, 0, 1, 1).data;
-  if (solid === 255) document.documentElement.style.setProperty("--colorBgLayout", `rgb(${red} ${green} ${blue})`);
-  else if (frames > 0) requestAnimationFrame(() => tint(frames - 1));
+async function loadLater() {
+  if (!shown || later || laterLost > 2) return;
+  try {
+    const mod = await import("./later.js");
+    if (later) return;
+    if (typeof mod.open !== "function") throw new Error("later");
+    later = mod.open({
+      net: request, rate, layout: layoutQuery, pages: () => pages, release, noted, keep, forget, press: pressLine,
+      renew: (at) => { if (goal?.at !== at) { navSeq++; dropAskTag("left"); } look({ at, revalidate: true }); },
+      emoji: () => emoji, setEmoji: (told) => { if (emoji === null) emoji = told; },
+      snap: () => ({ down, hidden: hid(), pressing: !!busy, userLook: !!asking, goalAt: goal?.at, stopped: !!(notes.over || notes.cannot),
+        me: me || null, activeMark: mark, numbered, shown }),
+      event: (n, v) => {
+        if (n === "unauthorized") notes.over || refused(401);
+        else if (n === "person" && otherWho(v, true)) leave();
+      },
+    });
+  } catch { laterLost++; }
 }
 
 function pictured() {
   const stage = byId("stage");
   if (shown || !top() || !stage.querySelector("[data-id]") || stage.querySelector("[aria-busy=\"true\"]")) return;
-  shown = true;
-  say("wait", "");
-  tint(FRAMES);
-  probeEmoji();
+  shown = true; showAge(); loadLater();
 }
 
 function failing(message) {
@@ -765,25 +532,18 @@ function failing(message) {
   else cannot();
 }
 
-function heard(source, message) {
-  const { type } = message;
-  if (type === "a11y") pictured();
-  if (type === "streamed") streamed(message);
-  if (type === "error") failing(message);
-  if (type === "felt") felt("drawn", message);
-  if (type === "action") message.json.split("\n").filter(Boolean).forEach((line) => acted(JSON.parse(line)));
-  if (type === "package" && message.loaded === false) {
-    trouble("package");
-    if (/chart/.test(message.catalog)) {
-      charts = "";
-      look(goal);
-    } else fail("left", LEFT);
-  }
+function heard(s, m) {
+  const { type: t } = m;
+  if (t === "a11y") pictured();
+  if (t === "streamed") streamed(m);
+  if (t === "error") failing(m);
+  if (t === "felt") felt("drawn", m);
+  if (t === "action") m.json.split("\n").filter(Boolean).forEach((l) => acted(parsed(l)));
+  if (t === "package" && m.loaded === false) { trouble("package"); if (/chart/.test(m.catalog)) { charts = ""; look(goal); } else fail("left", LEFT); }
 }
 
 async function start() {
-  const base = uiBase();
-  const { startJui } = await import(`${base}js/main.js`);
+  const base = uiBase(), { startJui } = await import(`${base}js/main.js`);
   return startJui(byId("screen"), {
     core: `${base}jui.wasm`, protocol: `${base}protocol.wasm`, packages: `${base}catalogs/site.json`, layout: `${base}catalogs/site.json`,
     shader: `${base}quad.wgsl`, fonts: `${base}fonts/fonts.json`, theme: "work", scheme: "dark", page: true, felt: true,
@@ -791,33 +551,30 @@ async function start() {
   });
 }
 
-function turned() {
-  if (document.hidden) {
-    hidden = Date.now();
-    while (felt("hide")) request("/receipt");
-    return;
-  }
-  back();
-  return notes.away || Date.now() - hidden > AWAY_MS ? look() : ask();
+function flushReceipts() {
+  while (felt("hide")) { const told = felt("told"); if (told) request("/receipt", undefined, 0, undefined, 0, 0, told); }
 }
 
-const waits = (words, wait) => setTimeout(() => shown || say("wait", words), wait);
+function turned() {
+  flags({ hidden: hid() });
+  if (hid()) return (hidden = nowMs(), flushReceipts());
+  back(); pressLine.resume(); rate.ready();
+  return notes.away || nowMs() - hidden > AWAY_MS ? look() : ((top()?.stale || ls("age", top())) && ls("renew", top()), ask());
+}
 
-goal = { at: own() };
-place(`${location.origin}${goal.at}`);
-byId("notice-link").addEventListener("click", () => pressed());
-byId("notice-ok").addEventListener("click", () => pressed(true));
-byId("screen").addEventListener("pointerdown", back);
-matchMedia("(forced-colors: active)").addEventListener("change", () => setTimeout(tint, DRAWN_MS, FRAMES));
-document.addEventListener("visibilitychange", turned);
+const on = (el, ev, fn) => el.addEventListener(ev, fn), ptr = (v) => (down = v, flags({ down })), waits = (w, t) => after(() => shown || say("wait", w), t);
+goal = { at: own() }; place(`${location.origin}${goal.at}`);
+on(byId("notice-link"), "click", () => pressed());
+on(byId("notice-ok"), "click", () => pressed(true));
+on(byId("screen"), "pointerdown", () => (ptr(true), back()));
+on(byId("screen"), "pointerup", () => ptr(false));
+on(byId("screen"), "pointercancel", () => ptr(false));
+on(matchMedia("(forced-colors: active)"), "change", () => after(() => ls("tint"), DRAWN_MS));
+on(document, "visibilitychange", turned);
+addEventListener("pagehide", flushReceipts);
 addEventListener("popstate", came);
-addEventListener("online", () => notes.away && look());
+addEventListener("storage", renew);
+addEventListener("online", () => { if (notes.away) look(); pressLine.resume(); });
 addEventListener("pageshow", ({ persisted }) => persisted && look());
-say("wait", LOADING);
-waits(SLOW, SLOW_MS);
-setInterval(watched, MANY_MS);
-waits(SLOWER, DRAW_MS);
-ready = start();
-ready.catch(cannot);
-watched();
-look();
+say("wait", LOADING); waits(SLOW, SLOW_MS); setInterval(watched, LONG_MS); waits(SLOWER, DRAW_MS);
+ready = start(); ready.catch(cannot); watched(); look();

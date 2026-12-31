@@ -173,8 +173,10 @@ One absolute deadline covers the whole exchange: connect, handshake, writing the
 and the `close_notify` at the end. Every wait in `posix_net` and `tls_stream` is bounded by it; when it passes the
 call returns `HTTPSX_E_TIMEOUT` at once (the tests pin that the clock stands exactly at the deadline on return).
 
-The one step nothing can bound is a name lookup (`net->resolve`; `getaddrinfo` in production). To keep lookups
-rare, each `httpsx_t` remembers, for up to `HTTPSX_HOSTS` = 8 hosts, the address that last gave a verified
+A name lookup (`net->resolve`; `getaddrinfo` in production) is bounded less exactly. With less than 5 s left
+each name server is asked once, for the IPv4 address of the full name only (no `search` line), for 1 s, or 2 s when 2 s
+or more are left; three silent servers can take three times that. With 5 s or more the times of the system hold
+(`resolv.conf`, `RES_OPTIONS`), and so they do for a name service other than files and DNS. To keep lookups rare, each `httpsx_t` remembers, for up to `HTTPSX_HOSTS` = 8 hosts, the address that last gave a verified
 connection:
 
 1. If `host` (compared byte for byte) has a remembered address, the connection is made to that address only, with

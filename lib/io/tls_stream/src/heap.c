@@ -113,8 +113,10 @@ static void hole_insert(tls_heap_t *h, unsigned char *at)
 
 void tls_heap_setup(tls_heap_t *h, void *mem, size_t size)
 {
-    size_t skew = (size_t) ((ALIGN - ((uintptr_t) mem % ALIGN)) % ALIGN);
-    h->base = (unsigned char *) mem + skew;
+    unsigned char *room = mem;
+    size_t skew;
+    h->base = __builtin_align_up(room, ALIGN);
+    skew = (size_t) (h->base - room);
     h->size = (size - skew) / ALIGN * ALIGN;
     h->used = 0;
     h->peak = 0;

@@ -8,7 +8,10 @@ out="$1" dir="$2" shard="$3"
 shift 3
 mkdir -p "$dir"
 [ ! -s "$out.seconds" ] || cp "$out.seconds" "$dir/fuzz-$shard.seconds"
+[ ! -s "$out.passed" ] || cp "$out.passed" "$dir/fuzz-$shard.passed"
 [ -s "$out.verdicts" ] || exit 0
+reused="$(awk -F'\t' '$3 ~ /^passed before \(run [1-9][0-9]*\)$/ { n++ } END { print n + 0 }' "$out.verdicts")"
+[ "$reused" = 0 ] || printf '%s\n' "$reused" > "$dir/fuzz-$shard.reused"
 for item in "$@"; do
   target="${item%%=*}"
   spec=1
@@ -48,7 +51,7 @@ for item in "$@"; do
       seen[seed]++
       if (!(seed in want) || seen[seed] > 1) bad = 1
       if (NF == 5 && $5 != want_tries) bad = 1
-      if ($3 != "pass") bad = 1
+      if ($3 != "pass" && $3 !~ /^passed before \(run [1-9][0-9]*\)$/) bad = 1
     }
     END {
       for (seed in want) if (seen[seed] != 1) bad = 1

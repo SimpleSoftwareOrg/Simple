@@ -216,10 +216,11 @@ is "a green run without an issue" "" "$(full "$five" 9 success)"
 
 fresh
 runs
-jobs "test san 2|cancelled|" "fuzz-plan|failure|Gate and pinned Buck2" "checks|failure|Set up job" "fuzz 1|failure|" "ci green|failure|Every required job succeeded"
+jobs "test san 2|cancelled|" "fuzz-plan|failure|Gate and pinned Buck2" "checks|failure|Set up job" "fuzz 1|failure|" "fuzz passed|failure|Join fuzz passed" "ci green|failure|Every required job succeeded"
 is "a run that ended on the machine" "" "$(full "$three" 3 failure)"
 has "says so in the title" "ended without a verdict (no test failed)" "$HUB/title-1"
 has "a job that was cut off is said to be one" "\`test san 2\`: \`ended as cancelled\` (cancelled, cut off" "$HUB/issue-1"
+hasnt "fuzz passed is left out of failed jobs" "fuzz passed" "$HUB/issue-1"
 has "and in the text" "This does not mean that \`main\` is red." "$HUB/issue-1"
 has "and in the line that full-run.sh reads" "<!-- main-red ref=refs/heads/main sha=$three run=3 kind=machine " "$HUB/issue-1"
 has "no green run is known" "none is known" "$HUB/issue-1"

@@ -46,3 +46,8 @@ bool rootorder_read(core_str_t text, rootorder *order) {
     if (!number_of(line, &order->number) || !take_word(&text, "digest ") || !take_line(&text, &line)) return false;
     return text.len == 0 && digest_of(line, order);
 }
+
+bool rootorder_name(rootorder *order, const char *hex) {
+    memset(order, 0, sizeof *order);
+    return digest_of(core_str_from_cstr(hex), order);
+}

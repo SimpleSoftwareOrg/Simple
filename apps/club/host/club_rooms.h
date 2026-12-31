@@ -3,7 +3,9 @@
 
 #include "lib/drv/rootload/rootload.h"
 
-extern const evseat_room club_room;
+enum { CLUB_ROOMS = 2 };
+
+extern const evseat_room club_rooms[CLUB_ROOMS];
 extern const rootload_host club_host_rooms;
 
 #endif

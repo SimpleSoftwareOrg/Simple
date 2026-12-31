@@ -6,8 +6,7 @@
 #include "lib/io/osal/osal.h"
 
 #define STARTED_AT OSAL_TID_SIZE
-enum { FIFO_PRIORITY_MOST = 99, NICE_LEAST = -20, NICE_MOST = 19 };
-static const uintptr_t align_mask = 15;
+enum { FIFO_PRIORITY_MOST = 99, NICE_LEAST = -20, NICE_MOST = 19, STACK_ALIGN = 16 };
 
 _Static_assert(OSAL_TID_SIZE < PORTS_THREAD_SIZE, "thread handle holds the id and a started mark");
 _Static_assert(sizeof(osal_sys_t) % sizeof(uintptr_t) == 0, "osal_sys_t is a table of pointers");
@@ -23,8 +22,8 @@ typedef struct thread_rec_t {
 } thread_rec_t;
 
 typedef struct stack_span_t {
-    uintptr_t lo;
-    uintptr_t hi;
+    unsigned char *lo;
+    unsigned char *hi;
 } stack_span_t;
 
 _Static_assert(sizeof(thread_rec_t) <= OSAL_STACK_RESERVE, "the record fits the reserved area");
@@ -79,14 +78,13 @@ static void *thread_entry(void *rec) {
 }
 
 static bool stack_bounds(void *stack, size_t stack_size, stack_span_t *out) {
-    uintptr_t lo = ((uintptr_t)stack + align_mask) & ~align_mask;
-    uintptr_t hi = ((uintptr_t)stack + stack_size) & ~align_mask;
-    if (hi < lo + OSAL_STACK_MIN + OSAL_STACK_RESERVE) {
+    unsigned char *room = stack;
+    if (stack_size < OSAL_STACK_MIN + OSAL_STACK_RESERVE || stack_size > PTRDIFF_MAX) {
         return false;
     }
-    out->lo = lo;
-    out->hi = hi;
-    return true;
+    out->lo = __builtin_align_up(room, STACK_ALIGN);
+    out->hi = __builtin_align_down(room + stack_size, STACK_ALIGN);
+    return (size_t)(out->hi - out->lo) >= OSAL_STACK_MIN + OSAL_STACK_RESERVE;
 }
 
 static ports_os_err_t create_on(const osal_sys_t *s, void *sc, tid_slot_t *slot, stack_span_t span) {
@@ -96,11 +94,11 @@ static ports_os_err_t create_on(const osal_sys_t *s, void *sc, tid_slot_t *slot,
         return map_g(rc);
     }
     ports_os_err_t st = PORTS_OS_OK;
-    rc = s->attr_setstack(sc, &attr, (void *)span.lo, (size_t)(span.hi - span.lo - OSAL_STACK_RESERVE));
+    rc = s->attr_setstack(sc, &attr, span.lo, (size_t)(span.hi - span.lo) - OSAL_STACK_RESERVE);
     if (rc != 0) {
         st = PORTS_OS_E_STACK;
     } else {
-        osal_entry_t entry = {thread_entry, (void *)(span.hi - OSAL_STACK_RESERVE)};
+        osal_entry_t entry = {thread_entry, span.hi - OSAL_STACK_RESERVE};
         rc = s->thread_create(sc, slot, &attr, entry);
         if (rc != 0) {
             st = rc == EINVAL ? PORTS_OS_E_STACK : map_g(rc);
@@ -118,7 +116,7 @@ static ports_os_err_t op_thread_start(void *ctx, ports_thread_t *t, void *stack,
     if (t == NULL || fn == NULL) return PORTS_OS_E_ARG;
     if (stack == NULL || !stack_bounds(stack, stack_size, &span)) return PORTS_OS_E_STACK;
     thread_rec_t rec = {fn, arg};
-    memcpy((void *)(span.hi - OSAL_STACK_RESERVE), &rec, sizeof rec);
+    memcpy(span.hi - OSAL_STACK_RESERVE, &rec, sizeof rec);
     const osal_sys_t *s = sys_of(ctx, &sc);
     ports_os_err_t st = create_on(s, sc, &slot, span);
     if (st != PORTS_OS_OK) return st;

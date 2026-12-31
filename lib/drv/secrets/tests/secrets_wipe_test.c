@@ -51,7 +51,7 @@ static void t_nothing_is_given_before_a_load_or_after_a_forget(ctest_t *test) {
 static void t_a_failed_load_leaves_no_secret_in_the_store(ctest_t *test) {
     CHECK(test, first_file_loaded_with_a_session());
     CHECK(test, kit_store_holds("fake-wipe-alpha-11"));
-    CHECK_EQ_I64(test, kit_load_named(secrets_kit_view("missing")), SECRETS_E_FILE);
+    CHECK_EQ_I64(test, kit_load_named(secrets_kit_view("missing")), SECRETS_E_UNREAD);
     CHECK(test, kit_store_zero() && no_first_value_held() && !kit_store_holds("fake-wipe-session-44"));
     CHECK(test, no_first_value_in_why());
 }

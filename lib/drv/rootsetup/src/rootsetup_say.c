@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/drv/rootsetup/rootsetup.h"
 
@@ -32,9 +33,11 @@ static const char *const HOST_RC_NAMES[] = {
     [EVHOST_UNREAD] = "EVHOST_UNREAD",
     [EVHOST_STATES] = "EVHOST_STATES",
     [EVHOST_PLACE] = "EVHOST_PLACE",
+    [EVHOST_STRANGER] = "EVHOST_STRANGER",
+    [EVHOST_SEALED] = "EVHOST_SEALED",
 };
 
-_Static_assert(sizeof HOST_RC_NAMES / sizeof HOST_RC_NAMES[0] == EVHOST_PLACE + 1, "every result has its name");
+_Static_assert(sizeof HOST_RC_NAMES / sizeof HOST_RC_NAMES[0] == EVHOST_SEALED + 1, "every result has its name");
 
 const char *root_host_rc_name(uint32_t result) {
     size_t count = sizeof HOST_RC_NAMES / sizeof HOST_RC_NAMES[0];
@@ -55,9 +58,18 @@ void root_line_put(core_buf_t *line, const char *text) {
     core_buf_put_str(line, core_str_from_cstr(text));
 }
 
+void root_say(const root_world *world, const root_said *said) {
+    size_t length;
+    world->say(world->context, said);
+    if (!said->error || world->heard == NULL) return;
+    length = said->line.len < ROOT_HEARD_BYTES ? said->line.len : ROOT_HEARD_BYTES - 1u;
+    memcpy(world->heard->text, said->line.ptr, length);
+    world->heard->text[length] = '\0';
+}
+
 void root_line_say(const root_crew *crew, core_buf_t *line, bool error) {
     root_said said = {.line = core_buf_str(line), .error = error};
-    crew->world->say(crew->world->context, &said);
+    root_say(crew->world, &said);
 }
 
 void root_warn_on(const root_crew *crew, const char *text, core_str_t detail) {

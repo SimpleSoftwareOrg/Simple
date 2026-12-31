@@ -26,7 +26,7 @@ _Static_assert(ASK_MONEY_NIGHTS_MAX == MONEY_LIST_OFFSET_MAX, "an offset skips a
 _Static_assert((int64_t)ASK_MONEY_EURO_MAX * 100 == ASK_MONEY_CENTS_MAX, "the euro limit is the cents limit");
 _Static_assert(ASK_MONEY_CENTS_MAX == MONEY_FORECAST_MAX_CENTS, "the tool limit is the forecast limit");
 _Static_assert(MONEY_TOOL_SET_NIGHT_FORECAST + 1 == MONEY_TOOLS_OF_MONEY, "one ask per tool row of the money toolset");
-_Static_assert(MONEY_TOOL_SET_COST + 1 == MONEY_TOOLS, "the costs tools are the last rows");
+_Static_assert(MONEY_TOOL_SET_NIGHT_COSTS + 1 == MONEY_TOOLS, "the costs tools are the last rows");
 
 extern const ev_module ask_money_module;
 

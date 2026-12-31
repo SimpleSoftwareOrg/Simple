@@ -68,7 +68,8 @@ static void send_now(alivebeat *beat, facts *seen) {
 
 static void stop_now(alivebeat *beat, facts *seen) {
     bool owed = !seen->stopping_tried;
-    alivebeat_stopping(beat);
+    bool expected = owed && !seen->refuse;
+    require(alivebeat_stopping(beat) == expected);
     require(seen->attempts == (owed ? 1u : 0u));
 }
 

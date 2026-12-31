@@ -6,7 +6,7 @@
 #include "apps/club/clubd/figures/clubd_figures.h"
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/face/face_collect_day.h"
-#include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/drv/rootsetup/rootclubpage.h"
 
 typedef struct clubd_page_system {
     clubd_figures figures;
@@ -17,5 +17,6 @@ typedef struct clubd_page_system {
 } clubd_page_system;
 
 void clubd_page_system_told(clubd_page_system *held, const root_page_ports *ports, face_day_ask *ask);
+__attribute__((warn_unused_result)) uint64_t clubd_page_system_mark(clubd_page_system *held, const root_page_ports *ports, int64_t now_utc);
 
 #endif

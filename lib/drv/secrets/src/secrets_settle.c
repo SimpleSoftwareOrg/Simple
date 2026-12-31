@@ -50,8 +50,13 @@ secrets_key_rc secrets_book_settle(secrets *store, const keybook_rule *rule, con
     if (taken && secrets_change_apply(&keys->book, rule, change) == KEYBOOK_OK && secrets_disk_is_memory(keys)) {
         return SECRETS_KEY_OK;
     }
-    (void)keybook_remove(&keys->book, core_str_from_cstr(rule->name), &nobody);
+    keybook_rc removed = keybook_remove(&keys->book, core_str_from_cstr(rule->name), &nobody);
     keys->blocked = rule->number;
-    keys->state = SECRETS_BOOK_UNSURE;
+    if (removed == KEYBOOK_OK || removed == KEYBOOK_ABSENT || removed == KEYBOOK_SAME) {
+        keys->state = SECRETS_BOOK_UNSURE;
+    } else {
+        keybook_wipe(&keys->book);
+        keys->state = SECRETS_BOOK_UNUSABLE;
+    }
     return SECRETS_KEY_E_UNSURE;
 }

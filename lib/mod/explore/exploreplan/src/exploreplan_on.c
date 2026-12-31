@@ -20,11 +20,12 @@ static clockwake_need need_after(const exploreplan_turn *turn) {
 void exploreplan_on_version_told(const ev_view *view, const ev_head *head,
                                  const explore_version_told *event, ev_out *out) {
     exploreplan_turn turn;
-    ev_bytes tail = {0};
+    exploreplan_telling telling = {.head = head, .event = event};
     if (!begin_step(&turn, view, head, out)) return;
-    tail.bytes = ev_view_tail(view, &tail.len);
+    telling.tail.bytes = ev_view_tail(view, &telling.tail.len);
     explore_refused refused = {.about = head->seq, .what = EXPLOREPLAN_REFUSED_WHAT_VERSION_TOLD};
-    refused.reason = exploreplan_take_told(turn.after, head, event, tail);
+    exploreplan_take_told(turn.after, &telling);
+    refused.reason = telling.refused;
     if (refused.reason != 0) exploreplan_emit_refused(out, &refused);
     if (!exploreplan_emit_pending(&turn)) return;
     clockwake_after_step(out, ev_view_kind(view, EXPLOREPLAN_BIND_CLOCK_WAKE), need_after(&turn), turn.wake_s);

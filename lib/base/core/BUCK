@@ -10,6 +10,7 @@ c_library(
         "src/str.c",
     ],
     headers = [
+        "apart.h",
         "arena.h",
         "buf.h",
         "bytes.h",
@@ -23,6 +24,8 @@ c_library(
     ],
     visibility = ["PUBLIC"],
 )
+
+c_test(name = "apart_test", srcs = ["tests/apart_test.c"], deps = [":core"])
 
 c_test(name = "arena_test", srcs = ["tests/arena_test.c"], deps = [":core"])
 

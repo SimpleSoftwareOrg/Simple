@@ -56,7 +56,6 @@ __attribute__((warn_unused_result)) evgraft_rc evgraft_fail_limit(evgraft_report
 __attribute__((warn_unused_result)) evgraft_rc evgraft_fail_name(evgraft_report *report, evgraft_rc result, const char *name, uint16_t index);
 void evgraft_copy_name(char dst[EVGRAFT_NAME_CAP], const char *src);
 __attribute__((warn_unused_result)) bool evgraft_same_name(const char *left, const char *right);
-__attribute__((warn_unused_result)) bool evgraft_name_valid(const char *name);
 __attribute__((warn_unused_result)) bool evgraft_aligned(const void *ptr);
 __attribute__((warn_unused_result)) bool evgraft_add_size(size_t *total, size_t add);
 __attribute__((warn_unused_result)) bool evgraft_mul_size(size_t *out, size_t count, size_t item);

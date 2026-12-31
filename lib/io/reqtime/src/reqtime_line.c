@@ -51,6 +51,7 @@ void reqtime_taken(reqtime_line *line, uint32_t conn, core_str_t bytes) {
     asked->begun = asked->whole;
     asked->bytes_in = plus_bytes(asked->bytes_in, bytes.len);
     take_lead(asked, bytes.ptr, bytes.len);
+    if (line->kind == TIMEROW_PAGE) reqtime_ahead_add(asked, bytes);
 }
 
 static void note_last(reqtime_conn *conn, const reqtime_mark *now) {
@@ -98,7 +99,7 @@ static void conn_ends(reqtime_line *line, reqtime_conn *conn) {
     reqtime *times = line->times;
     timerow row = conn->named;
     if (!conn->answered) never_answered(times, conn);
-    row.kind = (line->kind == TIMEROW_PAGE ? reqtime_page_kind((core_str_t){conn->lead, conn->lead_bytes}) : line->kind) & UINT8_MAX;
+    row.kind = (line->kind == TIMEROW_PAGE ? reqtime_conn_kind(conn) : line->kind) & UINT8_MAX;
     row.ended = ended(conn) & UINT8_MAX;
     row.status = conn->status;
     row.failed = conn->failed ? 1 : 0;

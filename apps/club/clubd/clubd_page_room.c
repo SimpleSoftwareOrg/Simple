@@ -11,7 +11,7 @@
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 _Static_assert(offsetof(clubd_page_room, blocks) == 0, "the page of blocks takes the room for its desk");
-_Static_assert(sizeof(clubd_page_room) <= CLUBD_PAGE_ROOM_MOST, "a second page room fits beside the first one for an exchange");
+_Static_assert(sizeof(clubd_page_room) <= CLUBD_PAGE_ROOM_MOST, "one page room fits what the host keeps for the pages of one application");
 
 static const pageblocks_rules room_rules = {.documents = &club_documents, .needs = &front_needs,
                                             .classes = club_class_needs, .class_words = club_class_words,

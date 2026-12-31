@@ -17,7 +17,7 @@ enum {
     CARDPAY_MATCH_NEAR_S = 600,
     CARDPAY_MATCH_FAR_S = 3600,
     CARDPAY_GAP_MIN_CENTS = 100,
-    CARDPAY_MATCH_BYTES = 20592
+    CARDPAY_MATCH_BYTES = 20600
 };
 
 typedef struct cardpay_match {
@@ -30,11 +30,12 @@ typedef struct cardpay_match {
     uint32_t fiscal_receipts;
     uint32_t matched_near;
     uint32_t matched_far;
+    uint32_t matched_late;
     uint32_t viva_left;
     uint32_t fiscal_left;
     uint32_t not_counted;
     uint8_t truncated;
-    uint8_t reserved[3];
+    uint8_t reserved[7];
     int64_t viva_cents;
     int64_t viva_tip_cents;
     int64_t viva_other_cents;
@@ -51,10 +52,10 @@ typedef struct cardpay_match {
 } cardpay_match;
 
 _Static_assert(offsetof(cardpay_match, viva_sales) == 8, "cardpay_match has no implicit padding");
-_Static_assert(offsetof(cardpay_match, truncated) == 36, "cardpay_match has no implicit padding");
-_Static_assert(offsetof(cardpay_match, viva_cents) == 40, "cardpay_match has no implicit padding");
-_Static_assert(offsetof(cardpay_match, viva_pair) == 112, "cardpay_match has no implicit padding");
-_Static_assert(sizeof(cardpay_match) == CARDPAY_MATCH_BYTES, "a match is 20,592 bytes");
+_Static_assert(offsetof(cardpay_match, truncated) == 40, "cardpay_match has no implicit padding");
+_Static_assert(offsetof(cardpay_match, viva_cents) == 48, "cardpay_match has no implicit padding");
+_Static_assert(offsetof(cardpay_match, viva_pair) == 120, "cardpay_match has no implicit padding");
+_Static_assert(sizeof(cardpay_match) == CARDPAY_MATCH_BYTES, "a match is 20,600 bytes");
 _Static_assert(CARDPAY_NIGHT_RECEIPTS_MAX <= UINT16_MAX, "a pair index fits 16 bits");
 
 extern const ev_module cardpay_module;
