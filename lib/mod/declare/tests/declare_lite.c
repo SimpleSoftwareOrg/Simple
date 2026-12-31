@@ -100,33 +100,42 @@ static void fold(uint32_t which, const void *payload, uint32_t bytes) {
     row->fold(&state.progress, &head, payload);
 }
 
-static void dispatch_handler(uint32_t which, const ev_view *view, const ev_head *head, const void *payload, ev_out *out) {
-    if (which == LITE_HANDLE_TICK) {
-        clock_tick event;
-        memcpy(&event, payload, sizeof event);
-        declare_on_tick(view, head, &event, out);
-    } else if (which == LITE_HANDLE_STARTED) {
-        ev_started event;
-        memcpy(&event, payload, sizeof event);
-        declare_on_started(view, head, &event, out);
-    } else if (which == LITE_HANDLE_REFUSED) {
-        ev_step_refused event;
-        memcpy(&event, payload, sizeof event);
-        declare_on_step_refused(view, head, &event, out);
-    }
-}
+typedef struct lite_call {
+    ev_view_read reads[2];
+    ev_view view;
+    ev_out out;
+    ev_head head;
+} lite_call;
 
-static bool handle(uint32_t which, const void *payload, uint32_t bytes) {
-    const ev_view_read reads[] = {{&state.table, sizeof(declare_table), 0}, {&state.progress, sizeof(declare_progress), 0}};
-    const ev_view view = {.reads = reads, .read_count = 2};
-    ev_out out = {.reserve = lite_reserve, .commit = lite_commit, .scratch = lite_scratch, .host = NULL};
-    ev_head head = {.len = bytes, .kind = 0, .reserved = 0, .seq = next_seq++, .cause = 0, .time_us = 0};
+static void handle_begin(lite_call *call, uint32_t bytes) {
+    call->reads[0] = (ev_view_read){&state.table, sizeof(declare_table), 0};
+    call->reads[1] = (ev_view_read){&state.progress, sizeof(declare_progress), 0};
+    call->view = (ev_view){.reads = call->reads, .read_count = 2};
+    call->out = (ev_out){.reserve = lite_reserve, .commit = lite_commit, .scratch = lite_scratch, .host = NULL};
+    call->head = (ev_head){.len = bytes, .kind = 0, .reserved = 0, .seq = next_seq++, .cause = 0, .time_us = 0};
     wake_state = WAKE_NONE;
     last_wake = false;
     record_count = 0;
     used = 0;
     row_bytes = 0;
-    dispatch_handler(which, &view, &head, payload, &out);
+}
+
+static bool handle(uint32_t which, const void *payload, uint32_t bytes) {
+    lite_call call;
+    handle_begin(&call, bytes);
+    if (which == LITE_HANDLE_TICK) {
+        clock_tick event;
+        memcpy(&event, payload, sizeof event);
+        declare_on_tick(&call.view, &call.head, &event, &call.out);
+    } else if (which == LITE_HANDLE_STARTED) {
+        ev_started event;
+        memcpy(&event, payload, sizeof event);
+        declare_on_started(&call.view, &call.head, &event, &call.out);
+    } else if (which == LITE_HANDLE_REFUSED) {
+        ev_step_refused event;
+        memcpy(&event, payload, sizeof event);
+        declare_on_step_refused(&call.view, &call.head, &event, &call.out);
+    }
     return true;
 }
 
