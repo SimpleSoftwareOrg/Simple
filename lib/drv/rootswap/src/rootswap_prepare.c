@@ -146,14 +146,16 @@ bool rootswap_seat(rootswap *swap, const root_config *config) {
     return true;
 }
 
+static void close_keys(const root_world *world) {
+    if (world->close != NULL) world->close(world->context, ROOT_PLACE_KEYS);
+}
+
 void rootswap_drop_other(rootswap *swap) {
     if (swap->other.config != NULL) {
         const root_crew crew = root_crew_of(&swap->other);
         root_forget(&crew);
     }
-    if (swap->other.memory->keys.opened && !swap->running.memory->keys.opened && swap->world.close != NULL) {
-        swap->world.close(swap->world.context, ROOT_PLACE_KEYS);
-    }
+    if (swap->other.memory->keys.opened && !swap->running.memory->keys.opened) close_keys(&swap->world);
     root_wipe_drivers(swap->other.memory);
     memset(swap->other.memory, 0, sizeof *swap->other.memory);
     swap->other.config = NULL;
