@@ -11,7 +11,7 @@ enum { LINE_MAX_LINES = 20 };
 
 static const char LINE_NO_HANDLER[] = "--line-port needs a line handler in the application; going on without it";
 static const char LINE_NO_SITE[] = "--line-port needs PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE; going on without it";
-static const char LINE_NO_SEAT[] = "cannot start: the program has no place for the line driver";
+static const char LINE_NO_SEAT[] = "the program has no place for the line driver; going on without it";
 static const char LINE_NO_PORT[] = "cannot listen for line on 127.0.0.1; going on without it";
 
 static bool line_sound(const root_line *line) {
@@ -173,7 +173,8 @@ int32_t root_line_seat(const root_crew *crew, const root_driver_spec *drivers, u
         return ROOT_GOING;
     }
     lines->planned = false;
-    return root_fail(crew, LINE_NO_SEAT);
+    root_warn(crew, LINE_NO_SEAT);
+    return ROOT_GOING;
 }
 
 static pageline_person line_person_of(pageserve_person found) {
