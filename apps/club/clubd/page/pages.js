@@ -52,6 +52,7 @@ const isLineMark = (value) =>
   typeof value === "string" &&
   LINE_MARK_PATTERN.test(value) &&
   (value.length < MAX_LINE_MARK_DIGITS || value <= MAX_LINE_MARK);
+const NO_MARK = "0"; // The server cannot say: news with it is always news.
 const isOlderMark = (first, second) => (first.length !== second.length ? first.length < second.length : first < second);
 
 function roomFits(weight, list) {
@@ -249,7 +250,7 @@ function makePagesCore(onEvent, lineEnv) {
   let aheadPause = 0;
   let aheadTimes = [];
 
-  const noFlagSet = () => FLAGS.every((key) => !flags[key]);
+  const noFlagSet = () => FLAGS.every((key) => key === "saveData" || !flags[key]);
   const isFresh = (address, mark) => Boolean(line && isLineMark(mark) && line.told(address, mark) && !changedSince.has(address) && !blocked.has(address));
   const isKept = (address) => {
     for (const entry of kept.values()) {
@@ -260,7 +261,7 @@ function makePagesCore(onEvent, lineEnv) {
   // The server tells a change again when it hears an old mark again: what was read at that mark or later is no news.
   const hasRead = (address, mark) => {
     const marks = address === shownAt ? [shownMark] : [...kept.values()].filter((entry) => entry.at === address).map((entry) => entry.live);
-    return marks.some((own) => own && !isOlderMark(own, mark));
+    return mark !== NO_MARK && marks.some((own) => own && !isOlderMark(own, mark));
   };
 
   function clearPauseTimer() {
@@ -269,10 +270,11 @@ function makePagesCore(onEvent, lineEnv) {
     pauseTimer = 0;
   }
 
-  // Without a mark only a whole page that was asked for after the news is surely newer than the news.
+  // Where one of the marks says nothing, only what was asked for after the news is surely newer; without any mark only a whole page.
   function clearChanged(address, mark, isStay, began) {
     const news = changedSince.get(address);
-    if (!news || (mark ? isOlderMark(mark, news.mark) : isStay || began <= news.heardAt)) return;
+    if (!news || (mark ? mark !== NO_MARK && isOlderMark(mark, news.mark) : isStay)) return;
+    if ((news.isBlind || !mark || mark === NO_MARK) && began <= news.heardAt) return;
     changedSince.delete(address);
     if (address === shownAt) renewDue = false;
   }
@@ -292,9 +294,7 @@ function makePagesCore(onEvent, lineEnv) {
   // All news of 250 ms go in one pass: the page on the screen first, the kept ones after it, one at a time.
   function startPass() {
     if (passTimer) return;
-    const waitMs = Math.min(PASS_MS, passAt + PASS_MS - Date.now());
-    if (waitMs > 0) passTimer = setTimeout(runPass, waitMs);
-    else runPass();
+    passTimer = setTimeout(runPass, Math.max(1, Math.min(PASS_MS, passAt + PASS_MS - Date.now()))); // Later than the news, by the clock too.
   }
 
   function runPass() {
@@ -410,7 +410,10 @@ function makePagesCore(onEvent, lineEnv) {
       const keptCopy = !formPages.has(address) && isKept(address);
       if (!onScreen && !keptCopy) continue;
       const known = changedSince.get(address);
-      if (!known || isOlderMark(known.mark, mark)) changedSince.set(address, { mark, heardAt: Date.now() });
+      const isBlind = mark === NO_MARK;
+      if (!known || isBlind || isOlderMark(known.mark, mark)) {
+        changedSince.set(address, { mark: isBlind && known ? known.mark : mark, heardAt: Date.now(), isBlind: isBlind || known?.isBlind });
+      }
       if (onScreen) {
         renewDue = true;
         tellShown();
@@ -440,6 +443,13 @@ function makePagesCore(onEvent, lineEnv) {
     tellShown();
   }
 
+  // Only a look decides who the person is: a greeting that names another one asks for it.
+  function raiseDoubt(hello) {
+    const isOther = currentMe !== null && hasMe(hello) && hello.me !== currentMe;
+    if (isOther) onEvent({ event: "doubt" });
+    return isOther;
+  }
+
   function openLine() {
     if (!lineEnv?.open) return null;
     try {
@@ -452,6 +462,7 @@ function makePagesCore(onEvent, lineEnv) {
         },
         onState: onLineState,
         onTold: () => tellShown(),
+        isOther: raiseDoubt,
       });
     } catch {
       return null;

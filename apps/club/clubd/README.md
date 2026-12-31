@@ -72,7 +72,15 @@ event (`live`) and says nothing about the line to anybody: a line that does not 
 - The line holds the page on the screen first, with the mark of what is drawn, and then the kept pages. News of 250 ms go in one pass: first the page on the screen (a look like any other, at
   most one in two seconds, and only from the first half of the room of `makeRate`, so that a page that changes all the time leaves the other half to the person), then the kept ones with `ahead=1`, one at a time, at most ten in a minute, which is what the server allows. A look ahead that is
   refused with `Retry-After` holds back only looks ahead, never a tap. Nothing is fetched while the page is hidden, a finger is down or a press or look is at work.
+  A phone that saves data fetches nothing ahead; the page on its screen is renewed as on every other.
 - News is settled by an answer whose mark is not older. An answer without a mark settles it only when it is a whole page that was asked for after the news came.
+  The mark `0` says that the server cannot tell: news with it is always news, and any answer that was asked for after it settles it, so each news costs one look.
+- Close code 4001 means that another tab or device of the person took the place. The page goes on as without a line and asks for a new one only when it comes into sight again or the network
+  comes back, so that more tabs than places do not push each other out.
+- The greeting names the person (`me`, the same words as in the first line of a page). Another one than the page's is only a doubt: the line closes and is asked
+  for again as after 4001, and the page on the screen looks once in silence. The `me` of that look decides: another person loads the page again, the same one goes on without a line.
+- A tab that comes into sight looks once at its page, also when the line says that it is true, because somebody else may have signed in meanwhile. That look is silent. Until one has been answered, a
+  kept page that is opened is looked at too.
 - A renewal with the same parts (`stay`) moves only the values. One that builds the page anew (`new`) for the address on the screen goes into the open surface: the worker compares the two pages and
   sends the values, then only the components that differ (`updateComponents`), then what is gone, so JUI keeps place, focus, caret and open parts by the names of the components. Not while a try is open.
 - The words typed in a form stand at `/<block>/form`. The block of a form is therefore written name by name, in both kinds of answer, and never at `form`, whatever the server sends.
