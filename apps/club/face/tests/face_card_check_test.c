@@ -265,6 +265,46 @@ static void t_truncated_night_is_flagged_and_not_complete(ctest_t *test) {
     CHECK(test, strstr(said, "Not every payment could be checked") != NULL && strstr(said, CHECK_EVERY) == NULL);
 }
 
+static void check_is_doubtful(ctest_t *test, const char *expected) {
+    face_day_answer answer;
+    const char *said;
+    CHECK(test, collect_check(true, false, &answer));
+    said = drawn_words(test, &answer);
+    CHECK(test, strstr(said, expected) != NULL && strstr(said, "Look there before you enter one.") != NULL);
+    CHECK(test, strstr(said, CHECK_ENTER) == NULL && strstr(said, CHECK_EVERY) == NULL);
+}
+
+static void t_a_doubtful_till_never_says_enter_these(ctest_t *test) {
+    clear_books();
+    add_sale(1, CHECK_AT_2310, 1000);
+    mark_final();
+    check_is_doubtful(test, "No till receipts are known for this night.");
+    add_receipt(1, CHECK_AT_2310, 2500);
+    sheet_kit_sales()->nights[0].open = 1;
+    check_is_doubtful(test, "Some till receipts are still open.");
+    sheet_kit_sales()->nights[0].source = MONEY_SOURCE_NONE;
+    check_is_doubtful(test, "No till receipts are known for this night.");
+    clear_books();
+    add_sale(1, CHECK_AT_2310, 1000);
+    for (uint32_t index = 1; index <= CARDPAY_NIGHT_RECEIPTS_MAX + 1u; index++) add_receipt(index, index, 500);
+    mark_final();
+    check_is_doubtful(test, "Not every payment could be checked");
+}
+
+static void t_money_given_back_is_not_a_payment_to_enter(ctest_t *test) {
+    face_day_answer answer;
+    const char *said;
+    clear_books();
+    seed_missing_and_extra();
+    add_sale(9, CHECK_AT_2341, -700);
+    add_sale(10, CHECK_AT_2341, 0);
+    CHECK(test, collect_check(true, false, &answer));
+    said = drawn_words(test, &answer);
+    CHECK(test, strstr(said, CHECK_MISSING_LINE) != NULL && strstr(said, CHECK_ENTER) != NULL);
+    CHECK(test, strstr(said, "7.00") == NULL && strstr(said, "0.00\xC2\xA0\xE2\x82\xAC \xC2\xB7 23:41\n") == NULL);
+    CHECK(test, strstr(check_data_json(&answer), "\"cents\":0,") == NULL);
+}
+
 static void check_learns_nothing(ctest_t *test, const may_person *person) {
     static char empty_reply[PAGEBLOCKS_LINES_BYTES];
     face_day_kit *kit = check_kit(person, 390);
@@ -330,11 +370,11 @@ static void t_twelve_and_fifteen_groups_show_cap_and_more(ctest_t *test) {
     seed_groups(CHECK_TWELVE);
     CHECK(test, collect_check(true, false, &answer));
     said = drawn_words(test, &answer);
-    CHECK(test, strstr(said, "more amounts") == NULL && strstr(check_data_json(&answer), "\"missing_cut\":false") != NULL);
+    CHECK(test, strstr(said, "More amounts") == NULL && strstr(check_data_json(&answer), "\"missing_cut\":false") != NULL);
     seed_groups(CHECK_MANY_GROUPS);
     CHECK(test, collect_check(true, false, &answer));
     said = drawn_words(test, &answer);
-    CHECK(test, strstr(said, "And 3 more amounts not shown.") != NULL);
+    CHECK(test, strstr(said, "More amounts not shown: 3") != NULL);
     CHECK(test, rows_data_open(&data, answer.place, answer.bytes, &view_card_check_table) && rows_data_next(&data, &row));
     CHECK_EQ_U64(test, rows_data_rest(&data, row, CHECK_SHAPE_MISSING), CHECK_MANY_GROUPS - CHECK_TWELVE);
     CHECK_EQ_U64(test, rows_data_rest(&data, row, CHECK_SHAPE_EXTRA), CHECK_MANY_GROUPS - CHECK_TWELVE);
@@ -381,6 +421,8 @@ CTEST_SUITE("face_card_check",
             {"only_an_owner_sees_and_others_learn_nothing", t_only_an_owner_sees_and_others_learn_nothing},
             {"an_owner_sees_the_groups_without_totals", t_an_owner_sees_the_groups_without_totals},
             {"while_receipts_are_missing_nobody_is_told_to_enter", t_while_receipts_are_missing_nobody_is_told_to_enter},
+            {"a_doubtful_till_never_says_enter_these", t_a_doubtful_till_never_says_enter_these},
+            {"money_given_back_is_not_a_payment_to_enter", t_money_given_back_is_not_a_payment_to_enter},
             {"twelve_and_fifteen_groups_show_cap_and_more", t_twelve_and_fifteen_groups_show_cap_and_more},
             {"an_empty_night_is_silent", t_an_empty_night_is_silent},
             {"a_full_page_fits_its_weight", t_a_full_page_fits_its_weight})

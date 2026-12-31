@@ -50,7 +50,7 @@ static const char *const standard_blocks[] = {
     "system_slowest 125 owner self_titled"};
 
 static const char *const standard_pages[] = {
-    "tonight basic: tonight keys_now till_check waits next_shift",
+    "tonight basic: tonight keys_now waits next_shift",
     "nights basic: month earlier_nights",
     "night basic: night_plan night_money till_check",
     "money_night owner: night_left night_money night_costs night_tips night_bar night_door",

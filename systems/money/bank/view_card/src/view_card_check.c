@@ -14,12 +14,18 @@ static const char *bank_state_word(const view_card_sheet_read *read, const cardp
     return match->viva_final == 0 ? "late" : "ok";
 }
 
+static const char *full_state_word(const money_sales_shared_night *fiscal, const cardpay_match *match) {
+    if (fiscal == NULL || fiscal->source == MONEY_SOURCE_NONE) return "none";
+    if (fiscal->open > 0) return "open";
+    return match->truncated != 0 ? "cut" : "ok";
+}
+
 static const char *till_state_word(const view_card_sheet_read *read, const cardpay_match *match) {
     const money_sales_shared_night *fiscal = money_sales_shared_night_of(read->sales, read->night);
     if (fiscal != NULL && fiscal->source == MONEY_SOURCE_TOTALS) return "totals_only";
     if (match->fiscal_whole == 0) return "old";
     if (money_sales_shared_taken_up_to(read->sales) <= 0) return "unread";
-    return match->fiscal_final == 0 ? "late" : "ok";
+    return match->fiscal_final == 0 ? "late" : full_state_word(fiscal, match);
 }
 
 static int64_t sample_utc_of(const cardpay_match *match, uint16_t index, bool missing) {
@@ -112,6 +118,17 @@ static void put_check_list(rows *builder, const cardpay_match *match, const view
     if (groups->count > shown) rows_rest(builder, shape, groups->count - shown);
 }
 
+static void missing_payments(view_card_groups *groups, const cardpay_match *match) {
+    uint32_t kept = 0;
+    view_card_groups_from_missing(groups, match);
+    for (uint32_t index = 0; index < groups->count; index++) {
+        if (groups->items[index].cents <= 0) continue;
+        groups->items[kept] = groups->items[index];
+        kept++;
+    }
+    groups->count = kept;
+}
+
 static void fill_check(rows *builder, const void *subject) {
     const view_card_sheet_read *read = subject;
     view_card_sheet_work *work = read->work;
@@ -122,7 +139,7 @@ static void fill_check(rows *builder, const void *subject) {
     if (match->viva_whole == 0 || match->fiscal_whole == 0) return;
     view_card_groups_from_extra(&work->groups, match);
     extra_groups = work->groups.count;
-    view_card_groups_from_missing(&work->groups, match);
+    missing_payments(&work->groups, match);
     missing_groups = work->groups.count;
     put_check_gaps(builder, match, missing_groups, extra_groups);
     view_card_groups_sort(&work->groups);

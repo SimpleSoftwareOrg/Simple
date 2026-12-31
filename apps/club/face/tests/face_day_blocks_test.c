@@ -151,7 +151,7 @@ static const char *const test_quiet[] = {"tonight", "night_plan", "my_shifts", "
                                          "products", "product", "till_changes", "articles", "article", "must_read",
                                          "posts_waiting", "posts_planned", "posts_not_sent", "post",
                                          "night_money", "next_nights", "earlier_nights", "month",
-                                          "waits", "next_shift", "post_approval", "till_check"};
+                                          "waits", "next_shift", "post_approval"};
 
 static bool test_is(const json_value_t *part, const char *key, const char *word) {
     core_str_t found = {0};

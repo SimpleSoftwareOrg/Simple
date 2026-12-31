@@ -19,7 +19,7 @@ static const rows_field check_columns[] = {
      .fact = "Whether card terminal payments are whole and final for this night"},
     {.name = "till_state", .shape = VIEW_CARD_SHEET_ROW_NIGHT, .key = VIEW_CARD_CHECK_KEY_TILL_STATE,
      .kind = ROWS_COLUMN_STATE, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Till receipts",
-     .states = "ok unread late totals_only old",
+     .states = "ok unread late totals_only old none open cut",
      .fact = "Whether till receipts are whole and final for this night"},
     {.name = "missing_cut", .shape = VIEW_CARD_SHEET_ROW_NIGHT, .key = VIEW_CARD_CHECK_KEY_MISSING_CUT,
      .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "More missing",
