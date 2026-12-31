@@ -241,6 +241,11 @@ static bool bar_exception_sound(const bar_exception *entry) {
     return bar_system_sound(entry->look);
 }
 
+__attribute__((noinline)) static bool bar_look_sound(const face_look *look) {
+    const bar_read *read = bar_read_of(look);
+    return read != NULL ? bar_sound(read) : bar_exception_sound(bar_exception_of(look));
+}
+
 __attribute__((noinline)) static void bar_check_block(ctest_t *test, core_str_t name, core_str_t text) {
     screenfile_desk desk;
     core_arena_t room;
@@ -249,10 +254,7 @@ __attribute__((noinline)) static void bar_check_block(ctest_t *test, core_str_t 
     clubd_screens_desk(&desk, &room, &scratch);
     CHECK(test, screenfile_glance_at(&desk, &(screenfile_ask){.name = name, .text = text}, &glance));
     for (uint32_t place = 0; place < glance.look_count; place++) {
-        const face_look *look = glance.looks[place];
-        const bar_read *read = bar_read_of(look);
-        bool sound = read != NULL ? bar_sound(read) : bar_exception_sound(bar_exception_of(look));
-        CHECK_EQ_STR(test, sound ? "" : look->read, "");
+        CHECK_EQ_STR(test, bar_look_sound(glance.looks[place]) ? "" : glance.looks[place]->read, "");
     }
 }
 
