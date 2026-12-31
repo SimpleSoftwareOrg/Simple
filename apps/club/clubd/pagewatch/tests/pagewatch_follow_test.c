@@ -116,29 +116,29 @@ static void probe_apply_fault(follow_probe *probe, uint64_t offset, void *buf, s
     }
 }
 
-static ports_kfs_err_t probe_read_all(void *ctx, core_str_t name, void *buf, size_t cap, size_t *n) {
+static ports_kfs_err_t probe_read_all(void *ctx, core_str_t name, void *buf, size_t cap, size_t *out_bytes) {
     follow_probe *probe = ctx;
     probe->read_all_calls += 1u;
     if (probe->fault == FAULT_MISSING) {
         probe->fault_hit = true;
         return PORTS_KFS_E_NOT_FOUND;
     }
-    ports_kfs_err_t result = probe->inner.ops->read_all(probe->inner.ctx, name, buf, cap, n);
-    if (buf != NULL && n != NULL) probe->bytes_read += *n;
+    ports_kfs_err_t result = probe->inner.ops->read_all(probe->inner.ctx, name, buf, cap, out_bytes);
+    if (buf != NULL && out_bytes != NULL) probe->bytes_read += *out_bytes;
     return result;
 }
 
-static ports_kfs_err_t probe_read_at(void *ctx, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *n) {
+static ports_kfs_err_t probe_read_at(void *ctx, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *out_bytes) {
     follow_probe *probe = ctx;
     probe->read_at_calls += 1u;
     if (probe->fault == FAULT_IO) {
         probe->fault_hit = true;
         return PORTS_KFS_E_IO;
     }
-    ports_kfs_err_t result = probe->inner.ops->read_at(probe->inner.ctx, name, offset, buf, cap, n);
-    if (result == PORTS_KFS_OK && n != NULL) {
-        probe->bytes_read += *n;
-        probe_apply_fault(probe, offset, buf, *n);
+    ports_kfs_err_t result = probe->inner.ops->read_at(probe->inner.ctx, name, offset, buf, cap, out_bytes);
+    if (result == PORTS_KFS_OK && out_bytes != NULL) {
+        probe->bytes_read += *out_bytes;
+        probe_apply_fault(probe, offset, buf, *out_bytes);
     }
     return result;
 }
@@ -312,73 +312,74 @@ static bool follow_settle_one_tick(void) {
     return follow_push_ticks(1u) && clubd_pagewatch_sync(&follow_watch, &world);
 }
 
-static void t_sync_bytes_depend_on_k_not_n(ctest_t *test) {
-    clubd_pagewatch_world world;
-    uint64_t n_small;
-    uint64_t size_small;
-    uint64_t bytes_small;
-    uint64_t reads_small;
-    uint64_t n_large;
-    uint64_t size_large;
-    uint64_t bytes_large;
-    CHECK(test, follow_setup_empty());
-    world = follow_world(0);
+typedef struct follow_sample {
+    uint64_t events;
+    uint64_t size;
+    uint64_t bytes;
+    uint64_t reads;
+} follow_sample;
+
+static void follow_measure_k(ctest_t *test, follow_sample *sample) {
+    const clubd_pagewatch_world world = follow_world(0);
     CHECK(test, follow_settle_one_tick());
-    n_small = follow_total_events();
-    size_small = evhost_synced_end(&clubd_kit_sim.memory.host);
+    sample->events = follow_total_events();
+    sample->size = evhost_synced_end(&clubd_kit_sim.memory.host);
     check_idle_zero_reads(test);
     CHECK(test, follow_push_k_groups(FOLLOW_K_EVENTS));
     probe_reset(&follow_port);
     CHECK(test, clubd_pagewatch_sync(&follow_watch, &world));
-    bytes_small = follow_port.bytes_read;
-    reads_small = follow_port.read_at_calls;
-    CHECK(test, bytes_small > 0 && reads_small > 0);
-    CHECK(test, follow_grow_log(n_small * FOLLOW_SCALE_FACTOR, 0));
-    CHECK(test, follow_settle_one_tick());
-    n_large = follow_total_events();
-    size_large = evhost_synced_end(&clubd_kit_sim.memory.host);
-    CHECK(test, n_large >= n_small * FOLLOW_SCALE_FACTOR);
-    CHECK(test, size_large > size_small);
-    check_idle_zero_reads(test);
-    CHECK(test, follow_push_k_groups(FOLLOW_K_EVENTS));
-    probe_reset(&follow_port);
-    CHECK(test, clubd_pagewatch_sync(&follow_watch, &world));
-    bytes_large = follow_port.bytes_read;
-    fprintf(stderr, "pagewatch follow scale: n_small=%llu size_small=%llu bytes_small=%llu n_large=%llu size_large=%llu bytes_large=%llu\n",
-            (unsigned long long)n_small, (unsigned long long)size_small, (unsigned long long)bytes_small,
-            (unsigned long long)n_large, (unsigned long long)size_large, (unsigned long long)bytes_large);
-    CHECK_EQ_U64(test, bytes_large, bytes_small);
-    CHECK_EQ_U64(test, follow_port.read_at_calls, reads_small);
-    CHECK(test, bytes_large * FOLLOW_SCALE_FACTOR < size_large);
+    sample->bytes = follow_port.bytes_read;
+    sample->reads = follow_port.read_at_calls;
+    CHECK(test, sample->bytes > 0 && sample->reads > 0);
 }
 
-static void check_fault_and_recovery(ctest_t *test, follow_fault fault, bool reopen_start) {
-    clubd_pagewatch_world world = follow_world(0);
-    uint64_t before = clubd_pagewatch_now(&follow_watch);
-    uint64_t after;
-    evfollow_place place = evfollow_at(&follow_reader);
-    follow_port.place_offset = place.offset;
-    follow_port.prev_end = place.offset;
-    probe_reset(&follow_port);
+static void t_sync_bytes_depend_on_k_not_n(ctest_t *test) {
+    follow_sample small = {0};
+    follow_sample large = {0};
+    CHECK(test, follow_setup_empty());
+    follow_measure_k(test, &small);
+    CHECK(test, follow_grow_log(small.events * FOLLOW_SCALE_FACTOR, 0));
+    follow_measure_k(test, &large);
+    fprintf(stderr, "pagewatch follow scale: n_small=%llu size_small=%llu bytes_small=%llu n_large=%llu size_large=%llu bytes_large=%llu\n",
+            (unsigned long long)small.events, (unsigned long long)small.size, (unsigned long long)small.bytes,
+            (unsigned long long)large.events, (unsigned long long)large.size, (unsigned long long)large.bytes);
+    CHECK(test, large.events >= small.events * FOLLOW_SCALE_FACTOR);
+    CHECK(test, large.size > small.size);
+    CHECK_EQ_U64(test, large.bytes, small.bytes);
+    CHECK_EQ_U64(test, large.reads, small.reads);
+    CHECK(test, large.bytes * FOLLOW_SCALE_FACTOR < large.size);
+}
+
+static void check_fault_triggered(ctest_t *test, follow_fault fault, uint64_t before) {
+    const clubd_pagewatch_world world = follow_world(0);
     follow_port.fault = fault;
     CHECK(test, follow_push_ticks(1u));
     CHECK(test, !clubd_pagewatch_sync(&follow_watch, &world));
     CHECK(test, follow_port.fault_hit);
-    if (fault == FAULT_REFUSED) CHECK(test, !evfollow_is_open(&follow_reader));
-    else CHECK(test, evfollow_is_open(&follow_reader));
+    CHECK_EQ_U64(test, evfollow_is_open(&follow_reader), fault != FAULT_REFUSED);
     CHECK_EQ_U64(test, clubd_pagewatch_now(&follow_watch), 0);
     check_all_pages_changed(test, before);
+}
+
+static void check_fault_and_recovery(ctest_t *test, follow_fault fault, bool reopen_start) {
+    const clubd_pagewatch_world world = follow_world(0);
+    uint64_t before = clubd_pagewatch_now(&follow_watch);
+    evfollow_place place = evfollow_at(&follow_reader);
+    follow_port.place_offset = place.offset;
+    follow_port.prev_end = place.offset;
+    probe_reset(&follow_port);
+    check_fault_triggered(test, fault, before);
     follow_port.fault = FAULT_NONE;
     if (reopen_start) CHECK(test, follow_open(NULL));
     else if (!evfollow_is_open(&follow_reader)) CHECK(test, follow_open(&place));
     CHECK(test, clubd_pagewatch_sync(&follow_watch, &world));
-    after = clubd_pagewatch_now(&follow_watch);
+    uint64_t after = clubd_pagewatch_now(&follow_watch);
     CHECK(test, after > before);
     check_all_pages_changed(test, before);
-    clubd_pagewatch_ask ok = {.host = &clubd_kit_sim.memory.host, .ports = &clubd_kit_sim.memory.pages.ports,
-                              .address = core_str_from_cstr("/bar"), .since = after,
-                              .now_utc = follow_now, .person = FOLLOW_OWNER_PERSON};
-    CHECK_EQ_U64(test, clubd_pagewatch_state(&follow_watch, &ok), CLUBD_PAGEWATCH_SAME);
+    clubd_pagewatch_ask after_ask = {.host = &clubd_kit_sim.memory.host, .ports = &clubd_kit_sim.memory.pages.ports,
+                                     .address = core_str_from_cstr("/bar"), .since = after,
+                                     .now_utc = follow_now, .person = FOLLOW_OWNER_PERSON};
+    CHECK_EQ_U64(test, clubd_pagewatch_state(&follow_watch, &after_ask), CLUBD_PAGEWATCH_SAME);
 }
 
 static void t_follow_errors_unsure_and_recover(ctest_t *test) {

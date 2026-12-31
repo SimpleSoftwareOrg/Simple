@@ -269,6 +269,13 @@ static clubd_pagewatch_world all_world(void) {
                                    .off_bits = ALL_OFF_SYSTEM_ON, .has_keys = true};
 }
 
+static bool all_open_follow(void) {
+    const evfollow_args args = {.files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA),
+                                .name = core_str_from_cstr("events.raw"),
+                                .buffer = all_follow_buf, .buffer_bytes = sizeof all_follow_buf};
+    return evfollow_open(&all_follower, &args) == EVFOLLOW_OK;
+}
+
 static bool all_club(void) {
     static char lines[1024];
     const char *const parts[] = {ALL_MORE, "KEYSTORE_SOCKET=/made/up/store.sock\nKEYSTORE_ROLE=", made_role,
@@ -280,9 +287,8 @@ static bool all_club(void) {
     all_nights_turn = 0;
     all_diff_failed = false;
     all_first_fail[0] = '\0';
-    all_keys = (keycard_ask){.linked = true, .state = KEYCARD_OPEN, .late_limit_s = 60};
-    all_keys.entries[0] = "telegram-bot-token-test";
-    all_keys.held[0] = KEYCARD_HELD_THERE;
+    all_keys = (keycard_ask){.linked = true, .state = KEYCARD_OPEN, .late_limit_s = 60,
+                             .entries = {"telegram-bot-token-test"}, .held = {KEYCARD_HELD_THERE}};
     if (!core_buf_init(&buf, lines, sizeof lines)) return false;
     for (size_t index = 0; index < sizeof parts / sizeof parts[0]; index++) core_buf_put_str(&buf, core_str_from_cstr(parts[index]));
     if (core_buf_overflow(&buf) || !all_store_fill()) return false;
@@ -291,11 +297,7 @@ static bool all_club(void) {
     ready = till_kit_club(lines);
     keys_kit_local = NULL;
     keys_kit_local_context = NULL;
-    if (!ready || !all_seed()) return false;
-    const evfollow_args args = {.files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA),
-                                .name = core_str_from_cstr("events.raw"),
-                                .buffer = all_follow_buf, .buffer_bytes = sizeof all_follow_buf};
-    if (evfollow_open(&all_follower, &args) != EVFOLLOW_OK) return false;
+    if (!ready || !all_seed() || !all_open_follow()) return false;
     all_now = hostsim_wall_ms(&clubd_kit_sim) / 1000;
     world = all_world();
     return clubd_pagewatch_init(&all_watch, &world);

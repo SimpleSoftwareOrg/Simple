@@ -142,16 +142,8 @@ static bool time_seed_calendar_and_shifts(void) {
                          "\"action\":\"add\",\"event_id\":\"e1000000-0000-0000-0000-000000000003\",\"position\":\"Door\",\"person\":1");
 }
 
-static bool time_seed_posts_and_knowhow(void) {
-    int64_t base = hostsim_wall_ms(&clubd_kit_sim) / 1000;
+static bool time_seed_knowhow(void) {
     const knowhow_book *book;
-    if (!keys_kit_channel_ready()) return false;
-    if (!keys_kit_call("caller01", "posting",
-                       "\"action\":\"rule_set\",\"kind\":\"zone\",\"std_offset_s\":7200,\"dst_offset_s\":10800,"
-                       "\"dst_start_month\":3,\"dst_start_hour_utc\":1,\"dst_end_month\":10,\"dst_end_hour_utc\":1")) return false;
-    if (!time_make_post(POSTS_KIT_WAITING, base + TIME_POST_NEAR_S)) return false;
-    if (!time_make_post(POSTS_KIT_PLANNED, base - TIME_POST_PAST_S)) return false;
-    if (!time_make_post(POSTS_KIT_NOT_SENT, base + 3 * TIME_DAY_S) || !store_kit_settle()) return false;
     if (!keys_kit_call("caller01", "knowhow", "\"action\":\"create\",\"title\":\"Closing\",\"body\":\"Wipe.\"")) return false;
     book = clubd_page_state(&clubd_kit_sim.memory.pages.ports, "knowhow.book", sizeof(knowhow_book));
     if (book == NULL || book->count != 1) return false;
@@ -159,6 +151,18 @@ static bool time_seed_posts_and_knowhow(void) {
     (void)snprintf(time_args, sizeof time_args, "\"action\":\"require\",\"everyone\":true,\"article\":%u", time_article);
     return keys_kit_call("caller01", "knowhow", time_args) &&
            keys_kit_call("caller01", "pos", "\"action\":\"add_category\",\"name\":\"Ciders\",\"order\":3");
+}
+
+static bool time_seed_posts_and_knowhow(void) {
+    int64_t base = hostsim_wall_ms(&clubd_kit_sim) / 1000;
+    if (!keys_kit_channel_ready()) return false;
+    if (!keys_kit_call("caller01", "posting",
+                       "\"action\":\"rule_set\",\"kind\":\"zone\",\"std_offset_s\":7200,\"dst_offset_s\":10800,"
+                       "\"dst_start_month\":3,\"dst_start_hour_utc\":1,\"dst_end_month\":10,\"dst_end_hour_utc\":1")) return false;
+    if (!time_make_post(POSTS_KIT_WAITING, base + TIME_POST_NEAR_S)) return false;
+    if (!time_make_post(POSTS_KIT_PLANNED, base - TIME_POST_PAST_S)) return false;
+    if (!time_make_post(POSTS_KIT_NOT_SENT, base + 3 * TIME_DAY_S) || !store_kit_settle()) return false;
+    return time_seed_knowhow();
 }
 
 static clubd_pagewatch_world time_world(void) {
@@ -297,12 +301,20 @@ static void time_print_counts(uint32_t steps) {
     }
 }
 
-static void t_twenty_six_hours_never_say_same_after_change(ctest_t *test) {
-    uint32_t steps = 0;
-    CHECK(test, time_setup());
+static void time_draw_initial(ctest_t *test) {
     for (size_t page = 0; page < TIME_PAGES; page++) {
         CHECK(test, time_draw(time_address_of(&time_pages[page]), time_before[page]));
     }
+}
+
+static void time_check_all_diffed(ctest_t *test) {
+    for (size_t page = 0; page < TIME_PAGES; page++) CHECK(test, time_raw_diffs[page] > 0);
+}
+
+static void t_twenty_six_hours_never_say_same_after_change(ctest_t *test) {
+    uint32_t steps = 0;
+    CHECK(test, time_setup());
+    time_draw_initial(test);
     while (time_now < time_start + TIME_SPAN_S) {
         clubd_pagewatch_world world = time_world();
         uint64_t since;
@@ -316,7 +328,7 @@ static void t_twenty_six_hours_never_say_same_after_change(ctest_t *test) {
     CHECK_EQ_STR(test, time_first_fail, "");
     CHECK(test, !time_failed);
     CHECK(test, time_now >= time_start + TIME_SPAN_S);
-    for (size_t page = 0; page < TIME_PAGES; page++) CHECK(test, time_raw_diffs[page] > 0);
+    time_check_all_diffed(test);
 }
 
 CTEST_SUITE("clubd_pagewatch_time",

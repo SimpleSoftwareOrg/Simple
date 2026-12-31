@@ -112,10 +112,16 @@ static bool pagewatch_host_current(const clubd_pagewatch *watch, const evhost *h
     return true;
 }
 
+typedef struct pagewatch_access {
+    uint16_t page_index;
+    bool host_current;
+    bool is_owner;
+} pagewatch_access;
+
 static bool pagewatch_read_rights(const clubd_pagewatch *watch, const clubd_pagewatch_ask *ask,
-                                  uint16_t page_index, bool host_current, may_person *rights) {
-    bool cacheable = watch->pages[page_index].need.kind != SCREENBLOCK_AREA;
-    if (host_current && cacheable && watch->rights_cached && ask->person >= 1 && ask->person <= PEOPLE_CAP) {
+                                  const pagewatch_access *access, may_person *rights) {
+    bool cacheable = watch->pages[access->page_index].need.kind != SCREENBLOCK_AREA;
+    if (access->host_current && cacheable && watch->rights_cached && ask->person >= 1 && ask->person <= PEOPLE_CAP) {
         *rights = (may_person){.person = ask->person, .flags = watch->person_rights[ask->person]};
         return (rights->flags & MAY_IS_ACTIVE) != 0;
     }
@@ -178,15 +184,9 @@ static clubd_pagewatch_verdict pagewatch_parse_ask(const clubd_pagewatch *watch,
     return CLUBD_PAGEWATCH_SAME;
 }
 
-typedef struct pagewatch_access {
-    uint16_t page_index;
-    bool host_current;
-    bool is_owner;
-} pagewatch_access;
-
 static bool pagewatch_check_access(const clubd_pagewatch *watch, const clubd_pagewatch_ask *ask, pagewatch_access *access) {
     may_person rights = {0};
-    bool has_rights = ask->viewer || pagewatch_read_rights(watch, ask, access->page_index, access->host_current, &rights);
+    bool has_rights = ask->viewer || pagewatch_read_rights(watch, ask, access, &rights);
     if (!has_rights || !pagewatch_person_sees(ask, &watch->pages[access->page_index], &rights)) return false;
     access->is_owner = !ask->viewer && (rights.flags & MAY_IS_OWNER) != 0;
     return true;
