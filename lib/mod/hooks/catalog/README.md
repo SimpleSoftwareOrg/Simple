@@ -24,5 +24,5 @@ Emitted by the webhook listener driver; consumed by the inbox source module.
 | 45 | `reserved` | u8[3] | zero |
 
 `hooks.lock` holds the entry hash and the range lines, produced by
-`python3 -I -B tools/evlock.py write lib/mod/hooks/catalog > lib/mod/hooks/catalog/hooks.lock`.
+`bash tools/evlock.sh write lib/mod/hooks/catalog`.
 `tests/` has the lock test, the row test and the payload test.

@@ -40,7 +40,7 @@ leave the subsystem); the library entries are external, as their library catalog
 
 `clock.wake` (`COUNTS_CLOCK_WAKE` 4110, index 14) is appended after the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `counts.lock` changed and the lock was
-produced again with `tools/evlock.py write`. `tests/counts_wake_test.c` checks both against
+produced again with `tools/evlock.sh write`. `tests/counts_wake_test.c` checks both against
 `tests/counts_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
 `every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
 
@@ -49,7 +49,7 @@ produced again with `tools/evlock.py write`. `tests/counts_wake_test.c` checks b
 | File | Content |
 |---|---|
 | `counts_catalog.h`, `counts_catalog.c` | structs, constants, field rows, entries and the catalog |
-| `counts.lock` | produced by `python3 -I -B tools/evlock.py write systems/demo_tally/counts/catalog` |
+| `counts.lock` | produced by `bash tools/evlock.sh write systems/demo_tally/counts/catalog` |
 | `tests/counts_lock_test.c` | the lock against the catalog through `lib/rt/evcat` |
 | `tests/counts_catalog_test.c` | name, scope, kind numbers, kind to entry, the lock's lines, hashes, head and ranges |
 | `tests/counts_rows_test.c` | every row against its struct, entry attributes, offsets, largest payloads |

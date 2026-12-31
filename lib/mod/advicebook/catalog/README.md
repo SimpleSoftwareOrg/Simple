@@ -80,5 +80,5 @@ The state, its folds and all readings, as plain functions. They lie here because
 
 ## Files
 
-`advicebook.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/advicebook/catalog`; `advicebook_lock_test` holds it to the
+`advicebook.lock` is written by `bash tools/evlock.sh write lib/mod/advicebook/catalog`; `advicebook_lock_test` holds it to the
 catalog. `advicebook_payload_test` tries sizes, ranges and spare bytes at their edges. The book is tested one folder up.

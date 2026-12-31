@@ -178,7 +178,7 @@ A plain text under a wrong `seal_version` cannot be seen here; it shows when som
 
 ## Files
 
-`caller.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/caller/catalog`; `caller_lock_test` holds it to the catalog and
+`caller.lock` is written by `bash tools/evlock.sh write lib/mod/caller/catalog`; `caller_lock_test` holds it to the catalog and
 the hashes of the four older entries to fixed texts. `caller_sealed_rows_test` holds fields, places and ranges, `caller_sealed_payload_test`
 lengths, spare bytes and the edges of each range, `caller_checks_test` the rules above. `caller_stories_test` runs 85 invented events of
 19 stories through all checks and pins the bytes of three. `caller_checks_fuzz` compares the checks with a second reading of the bytes.

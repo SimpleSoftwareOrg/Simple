@@ -15,5 +15,5 @@ On merge, the catalog name `factory.task` (scope 1) and the order of these eleve
 `task.lock` is generated with:
 
 ```
-python3 -I -B tools/evlock.py write systems/factory_work/task/catalog
+bash tools/evlock.sh write systems/factory_work/task/catalog
 ```

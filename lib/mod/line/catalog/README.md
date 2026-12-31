@@ -35,5 +35,5 @@ The events of a lasting line between a small helper program and the application.
 `linebook_book.h` (target `book`) is the state that `line.linebook` folds from these events, with its folds. It is here because a
 driver may read a catalog but not a module.
 
-After any change: `python3 -I -B tools/evlock.py --root . write lib/mod/line/catalog > lib/mod/line/catalog/line.lock`. An entry that
+After any change: `bash tools/evlock.sh write lib/mod/line/catalog`. An entry that
 has shipped never changes.

@@ -77,7 +77,7 @@ CI also judges the lock at HEAD against the base's with the same code (`.github/
 regenerated lock hides nothing; `docs/architecture.md` 6.4 has the steps and the label `oneway:ok`.
 `club_shape_evlink_test` runs `evlink` forwards and back over every pair of its test applications and requires the judge to
 pass exactly the pairs that deploy and roll back, less the shrinking and the forgotten retired routes `evlink` cannot see.
-A changed entry layout is not in the lock; `tools/evlock.py grows` catches it.
+A changed entry layout is not in the lock; `tools/evlock.sh grows` catches it.
 
 The checks run in that order, and the first finding is reported. `club_shape_say` turns it into one line, and
 `the_lock_is_current` prints that line when it fails. `club_shape_rows_test` checks the row cases on a one-system
@@ -101,8 +101,8 @@ tool is gone, or a tool without an action, fails `declare_tables_check` with `DE
 rows back by hand, then regenerate the lock; it says `retired` for both. The tool may return later, at the next free index.
 
 To regenerate, run `buck2 run //apps/club/app:club_shape_print -- "$PWD/apps/club/app/tests/shape"` and commit the
-files with the change. A new system also needs its file in `shape_lock` (`BUCK`) and in `tests/club_shape_lock.c`. Lane A reviews a lock diff. A widened range shows in the catalog's own lock (`tools/evlock.py
-grows`), not here. The lock lives under `tests/` so that `tools/evlock.py` treats it as a fixture and not as a catalog
+files with the change. A new system also needs its file in `shape_lock` (`BUCK`) and in `tests/club_shape_lock.c`. Lane A reviews a lock diff. A widened range shows in the catalog's own lock (`tools/evlock.sh
+grows`), not here. The lock lives under `tests/` so that `tools/evlock.sh` treats it as a fixture and not as a catalog
 lock.
 
 ## Systems (ruling AZ1)

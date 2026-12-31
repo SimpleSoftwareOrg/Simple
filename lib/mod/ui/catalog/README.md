@@ -55,5 +55,5 @@ An older program skips `ui.viewer`, whose kind it does not know, but still reads
 ## The lock
 
 `ui.lock` holds the hashes and ranges; regenerate it with
-`python3 -I -B tools/evlock.py --root . write lib/mod/ui/catalog > lib/mod/ui/catalog/ui.lock` after any change.
+`bash tools/evlock.sh write lib/mod/ui/catalog` after any change.
 Never change an entry that has shipped.

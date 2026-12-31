@@ -514,7 +514,7 @@ another need gets a number of its own when it exists.
 
 ## Files
 
-`notice.lock` is made by `python3 -I -B tools/evlock.py write lib/mod/notice/catalog`. In `tests/`: `notice_lock_test.c` checks it against the catalog,
+`notice.lock` is made by `bash tools/evlock.sh write lib/mod/notice/catalog`. In `tests/`: `notice_lock_test.c` checks it against the catalog,
 `notice_rows_test.c` every row and size, `notice_codes_test.c` every number, `notice_payload_test.c` the smallest and largest record, each range at its
 edge, each spare byte and the rows of a report, `notice_checks_test.c` the fields that belong together, `notice_texts_test.c` the title, words and choices, `notice_examples_test.c` seven written entries as
 bytes, `notice_book_test.c` and `notice_book_fuzz.c` the book, also a damaged one.

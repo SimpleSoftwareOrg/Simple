@@ -20,6 +20,6 @@ Front's system declaration (T634b) sets `.foreign` to this catalog; this package
 | File | Content |
 |---|---|
 | `front_foreign.h`, `front_foreign.c` | the kind names and the catalog |
-| `front_foreign.lock` | produced by `python3 -I -B tools/evlock.py write systems/front/foreign` |
+| `front_foreign.lock` | produced by `bash tools/evlock.sh write systems/front/foreign` |
 | `tests/front_foreign_lock_test.c` | `front_foreign_lock_matches`: the lock against the catalog through `lib/rt/evcat` |
 | `tests/front_foreign_entries_test.c` | name, scope, count, the owner entries by pointer, kinds, resolution, the lock's lines, hashes and ranges |

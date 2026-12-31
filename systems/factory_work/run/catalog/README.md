@@ -326,7 +326,7 @@ On merge, the catalog name `factory.run` (scope 3) and the order of these eighty
 `run.lock` is generated with:
 
 ```
-python3 -I -B tools/evlock.py write systems/factory_work/run/catalog > systems/factory_work/run/catalog/run.lock
+bash tools/evlock.sh write systems/factory_work/run/catalog
 ```
 
 ### The follow-up entries

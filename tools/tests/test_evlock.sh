@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests of tools/evlock.sh on the sample tree tools/tests/fixtures/demo, whose six catalogs are clean: every kind of fault in a catalog, a lock file or
-# tools/evscopes.toml is named, what may change may, and `write` prints the lock that the tree holds. The gate's own self test (selftest/catalog.sh) holds
+# tools/evscopes.toml is named, what may change may, and `write` writes the lock that the tree holds. The gate's own self test (selftest/catalog.sh) holds
 # the rules one by one. Without the tools of the gate only the wrong calls run and the rest is skipped.   bash tools/tests/test_evlock.sh [JOBS]
 set -uo pipefail
 export LC_ALL=C EVLOCK_JOBS=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
@@ -64,12 +64,12 @@ hash_of_a_foreign_entry|1|kiosk.foreign|change $foreign/foreign.lock '0 counts.a
 lock_without_its_last_line_end|1|no line end|truncate -s -1 $desk/desk.lock
 lock_that_is_a_link|2|is a link|mv $desk/desk.lock tools/desk.lock.copy && ln -s ../../../../tools/desk.lock.copy $desk/desk.lock
 lock_that_was_a_link|2|was a link in base|git checkout -q base && mv $desk/desk.lock kept && ln -s ../../../../kept $desk/desk.lock && keep base && git checkout -q -B change && rm $desk/desk.lock && mv kept $desk/desk.lock
-lock_gone|1|lock-not-extending-base|git rm -q $desk/desk.lock $desk/desk_catalog.c && sed -i '/^c_embed/,$d; s/desk_catalog.c/other.c/' $desk/BUCK && echo 'int other;' > $desk/other.c
+lock_gone|1|catalog-removed|git rm -q $desk/desk.lock $desk/desk_catalog.c && sed -i '/^c_embed/,$d; s/desk_catalog.c/other.c/' $desk/BUCK && echo 'int other;' > $desk/other.c
 lock_without_a_catalog|2|0 C sources|mkdir systems/demo_tally/counts/other && printf 'lock 1 tally.other 2\nhead 0 %064d\n' 0 > systems/demo_tally/counts/other/other.lock
 lock_of_another_scope|1|the first line is not the base|change $desk/desk.lock 'lock 1 kiosk.desk 1' 'lock 1 kiosk.desk 2'
 range_tightened|1|range-tightened|sed -i '7s/DESK_REQUEST_MAX/200/' $desk/desk_catalog.c && sed -i '3s/255/200/' $desk/desk.lock
 range_widened|0| 0 findings|sed -i '7s/DESK_REQUEST_MAX/300/' $desk/desk_catalog.c && sed -i '3s/255/300/' $desk/desk.lock
-entry_appended|0|with 17 entries|sed -i 's/^static const ev_entry .const desk_entries/const ev_entry desk_extra_entry = {.name = "desk.extra", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = 0};\n&/; s/&roll_present_entry}/\&roll_present_entry, \&desk_extra_entry}/' $desk/desk_catalog.c && bash "$evlock" write $desk > kept && mv kept $desk/desk.lock
+entry_appended|0|with 17 entries|sed -i 's/^static const ev_entry .const desk_entries/const ev_entry desk_extra_entry = {.name = "desk.extra", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = 0};\n&/; s/&roll_present_entry}/\&roll_present_entry, \&desk_extra_entry}/' $desk/desk_catalog.c && bash "$evlock" write $desk
 two_names_for_a_system|2|two names for systems/demo_tally|printf '\n[[application]]\nname = "other"\nroot = "apps/other"\nsystems = [{ name = "counting", root = "systems/demo_tally" }]\n' >> tools/evscopes.toml
 two_systems_of_a_name|2|two systems kiosk|change tools/evscopes.toml '{ name = "tally", root = "systems/demo_tally" }' '{ name = "kiosk", root = "systems/demo_tally" }'
 lock_below_tests|0|6 locks of the base|mkdir -p $probe/tests && cp $desk/desk.lock $probe/tests/desk.lock
@@ -109,11 +109,17 @@ while IFS= read -r lock; do # a lock that holds only its first line is written a
   sed 1q "$work/demo/$lock" > "$work/first"
   cp "$work/demo/$lock" "$work/whole"
   cp "$work/first" "$work/demo/$lock"
-  (cd "$work/demo" && bash "$evlock" write "$(dirname "$lock")") > "$work/written" 2> "$work/said" || bad "write $lock: $(head -n 2 "$work/said")"
-  cmp -s "$work/written" "$work/whole" || bad "write $lock: not the lock of the sample tree"
-  cmp -s "$work/first" "$work/demo/$lock" || bad "write $lock: it changed the file"
+  (cd "$work/demo" && bash "$evlock" write "$(dirname "$lock")") > "$work/said" 2>&1 || bad "write $lock: $(head -n 2 "$work/said")"
+  cmp -s "$work/demo/$lock" "$work/whole" || bad "write $lock: not the lock of the sample tree"
   cp "$work/whole" "$work/demo/$lock"
   calls=$((calls + 1))
 done < <(git -C "$work/demo" ls-files '*.lock')
+: > "$work/demo/$desk/desk.lock"
+wrong "is empty, as after a call with" write "$desk"
+cp "$here/fixtures/demo/$desk/desk.lock" "$work/demo/$desk/desk.lock"
+sed -i 's/"counter", .scalar/"count", .scalar/' "$work/demo/$counts/counts_catalog.c" # a finding: the lock stays
+if (cd "$work/demo" && bash "$evlock" write "$counts") > "$work/said" 2>&1; then bad "write with a finding ends well"; fi
+cmp -s "$work/demo/$counts/counts.lock" "$here/fixtures/demo/$counts/counts.lock" || bad "write with a finding changed the lock"
+calls=$((calls + 2))
 [ "$failed" = 0 ] || exit 1
 echo "test_evlock: $((calls + $(wc -l < "$work/cases"))) passed, 0 failed"

@@ -143,7 +143,7 @@ A bound sees one field. That an own file has zero `inputs` and a person, that th
 UTF-8 and that a person has the right are the deciding module's work, before it writes the event. A module that folds these entries still treats
 them as any stored value.
 
-The lock is produced by `python3 -I -B tools/evlock.py write systems/pictures/sets/catalog`.
+The lock is produced by `bash tools/evlock.sh write systems/pictures/sets/catalog`.
 
 ## Tests
 

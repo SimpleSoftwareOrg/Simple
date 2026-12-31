@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# The interim checks of plan/wave5/runtime.md section 7, run by the lead before every merge (ruling H1):
-# evlock.py lint, check and grows against <base-rev>, then evborders.sh, then house.sh check against <base-rev> (a new C file
-# has its place, and every struct and union typedef its tag, ruling CB2), then debtcheck.sh (the gate-debt ratchet, with the limits and
-# the rules of plan/wave5.md section 2), then evshape.sh check (the boundary of an application in a file), on the git work tree around the current directory. Every check runs, all at the
-# same time (they only read the work tree); what each printed comes in that order, one check after the other. The script exits
-# non-zero when any of them found something or failed. A second word divides the seven for two jobs of the CI: `debt` is the ratchet alone,
-# `rest` the six others.
+# The checks of the repository itself, run before every merge (plan/wave5/runtime.md section 7), on the git work tree around the current directory:
+#   evborders.sh    who may depend on whom, and what stands in the glue files of a module
+#   house.sh        a new C file has its place, and every struct and union typedef its tag; against <base-rev>
+#   evshape.sh      the boundary of an application in a file
+#   debtcheck.sh    the ratchet of the gate's old findings, with the limits and the rules of the house; against <base-rev>
+#   evlock.sh       the lock files of the event catalogs: their form, that they fit, and that they only grow since <base-rev>
+# Every check runs, all at the same time (they only read the work tree); what each printed comes in that order. The script exits non-zero when any of
+# them found something or failed. A second word divides the five for two jobs of the CI: `debt` the two that need the compiler and the gate's own
+# programs, `rest` the others.
 # Before them: no tracked file, in any folder, that Buck2 reads by itself beside BUCK, .buckconfig and .buckroot. A line in one would change
 # the build or a rule of the gate where nobody looks. The names are those the gate forbids in a product (gate/docs/product-checks.md, forbidden-file)
 # but for *.bzl and *.bxl, which Buck2 reads only when a BUCK file or a person names them. No .gitattributes either, which git itself reads,
@@ -62,14 +64,14 @@ run_check() {
 }
 
 if [ "$part" != debt ]; then
-    run_check python3 -I -B "$tools/evlock.py" --root "$root" lint
-    run_check python3 -I -B "$tools/evlock.py" --root "$root" check
-    run_check python3 -I -B "$tools/evlock.py" --root "$root" grows "$base"
     run_check bash "$tools/evborders.sh" "$root"
     run_check bash "$tools/house.sh" check "$base"
+    run_check bash "$tools/evshape.sh" check "$root"
 fi
-[ "$part" = rest ] || run_check bash "$tools/debtcheck.sh" "$base"
-[ "$part" = debt ] || run_check bash "$tools/evshape.sh" check "$root"
+if [ "$part" != rest ]; then
+    run_check bash "$tools/debtcheck.sh" "$base"
+    run_check bash "$tools/evlock.sh" lint check grows "$base"
+fi
 
 count="${#jobs[@]}"
 failed=0

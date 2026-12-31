@@ -20,7 +20,7 @@ What a package has, and which files name it (no line and exit 1: none):
 
 1. The two commands above for every package you changed, and for at most five that use it directly, the nearest first. Hundreds may use one of
    `lib/base`: name in `open_questions` what you did not build.
-2. The rules of the house. It ends with `7 of 7 checks passed`:
+2. The rules of the house. It ends with `5 of 5 checks passed`:
 
        tools/wave5-check.sh HEAD
 
@@ -37,10 +37,10 @@ for a person, also when it is the only way to a green check. Say it in `open_que
 Two of them grow with ordinary work. Only this much of it is yours; more readers look at it:
 
 - An event that exists never changes, not even by one field. New data is a new event at the end of its catalog, and the lock of the catalog gets its line.
-  This prints the whole new lock and writes no file; put what it prints in the place of the old one, for example for `lib/mod/acts/catalog`. Only new lines
-  and the last line, `head`, may differ:
+  This writes the lock file anew, for example for `lib/mod/acts/catalog`; do not add `> FILE`. Look at the difference then: only new lines and the last
+  line, `head`, may differ:
 
-      python3 -I -B tools/evlock.py write PACKAGE
+      bash tools/evlock.sh write PACKAGE
 
 - `tools/evscopes.toml`: a new folder may be added to the `systems` of its application or to `checked`. Everything else there waits for a person: `exempt`,
   `legacy`, `module_may_use` and its like. A module that may not use a library needs another design, not a row.

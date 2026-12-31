@@ -68,7 +68,7 @@ Totals: 10 libraries, 50 entries (limits: 16 libraries, 4,095 entries, 4,096 kin
 
 `clock.wake` (`MCP_CLOCK_WAKE` 4142, index 46) is appended after the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `mcp.lock` changed and the lock was
-produced again with `tools/evlock.py write`. `tests/mcp_wake_test.c` checks both against `tests/mcp_before_wake.lock`,
+produced again with `tools/evlock.sh write`. `tests/mcp_wake_test.c` checks both against `tests/mcp_before_wake.lock`,
 this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
 folds the wake yet.
 
@@ -83,7 +83,7 @@ its line and a new head. It is an input of Front: the root posts it as a setting
 | File | Content |
 |---|---|
 | `mcp_catalog.h`, `mcp_catalog.c` | the kind constants, the entry list and the catalog |
-| `mcp.lock` | produced by `python3 -I -B tools/evlock.py write systems/demo_front/mcp/catalog` |
+| `mcp.lock` | produced by `bash tools/evlock.sh write systems/demo_front/mcp/catalog` |
 | `tests/mcp_lock_test.c` | layout and the lock against the catalog through `lib/rt/evcat` |
 | `tests/mcp_catalog_test.c` | name, scope, order, every kind number pinned, pointer equality, no collision, limits, lock lines and head |
 | `tests/mcp_table_test.c` | walks the ten libraries: each entry's pointer, name, fixed size, tail and lock line |

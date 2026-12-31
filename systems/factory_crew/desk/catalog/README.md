@@ -82,7 +82,7 @@ an entry of `chat_answer_wanted` with `words_bytes` 0 that has no picture or a d
 
 ## Files
 
-`desk.lock` is the output of `python3 -I -B tools/evlock.py write systems/factory_crew/desk/catalog`; `crew_desk_lock_test` holds it to the catalog.
+`desk.lock` is written by `bash tools/evlock.sh write systems/factory_crew/desk/catalog`; `crew_desk_lock_test` holds it to the catalog.
 `crew_desk_rows_test` compares every field with a table of the plan, `crew_desk_codes_test` pins the numbers above, `crew_desk_payload_test` tries the
 smallest and the largest record, each spare byte, each range at its edges, each count with a wrong length, a message with words, with
 pictures and with both, and a planted sentence at every place; `crew_desk_fuzz` tries any bytes.

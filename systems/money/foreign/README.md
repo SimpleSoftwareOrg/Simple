@@ -30,6 +30,6 @@ neither. The catalog depends on the catalogs of the entries it lists and on the 
 | File | Content |
 |---|---|
 | `money_foreign.h`, `money_foreign.c` | the kind names and the catalog |
-| `money_foreign.lock` | produced by `python3 -I -B tools/evlock.py write systems/money/foreign` |
+| `money_foreign.lock` | produced by `bash tools/evlock.sh write systems/money/foreign` |
 | `tests/money_foreign_lock_test.c` | `money_foreign_lock_matches`: the lock against the catalog through `lib/rt/evcat` |
 | `tests/money_foreign_entries_test.c` | `lists_call_request_2_and_endpoints_verdict`, name, scope, count, every entry by pointer, kinds, resolution, the lock's lines, hashes and ranges |

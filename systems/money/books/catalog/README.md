@@ -73,7 +73,7 @@ are the `initial` content of Money's books `declare.rows` instance (T650b). `too
 
 `clock.wake` (`BOOKS_CLOCK_WAKE` 20524, index 44) is appended after the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `books.lock` changed and the lock was
-produced again with `tools/evlock.py write`. `tests/books_wake_test.c` checks both against
+produced again with `tools/evlock.sh write`. `tests/books_wake_test.c` checks both against
 `tests/books_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
 `every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
 
@@ -88,7 +88,7 @@ produced again with `tools/evlock.py write`. `tests/books_wake_test.c` checks bo
 | `books_request_entries.c`, `books_monthend_entries.c` | the request entries of the two families |
 | `books_answered_entries.c` | the answers and `raise_refused` |
 | `books_catalog.c`, `books_table.c` | the entry list and catalog; the tool rows |
-| `books.lock` | produced by `python3 -I -B tools/evlock.py write systems/money/books/catalog` |
+| `books.lock` | produced by `bash tools/evlock.sh write systems/money/books/catalog` |
 | `tests/books_kit.c` | payload builder and a standard-C model of the layout and value checks, records included |
 | `tests/*_test.c` | lock, catalog, shapes, values, one test per entry (facts, calls, raise), tool rows |
 | `tests/books_values_fuzz.c` | fuzz of `evcat_layout` and `evcat_values` on the 40 own entries against the model |

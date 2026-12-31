@@ -43,4 +43,4 @@ bytes) holds 32 projects and, for each, one hold of each kind of holder. A repla
 - `project_may_set` and `project_may_hold` give the reason before the event is written. A refused event changes nothing and is counted in `refused`.
 - `project_may_start`: open and held by nobody. `project_stops_runs`: some hold says that work is stopped.
 
-`project.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/project/catalog`; `project_lock_test` holds it to the catalog.
+`project.lock` is written by `bash tools/evlock.sh write lib/mod/project/catalog`; `project_lock_test` holds it to the catalog.

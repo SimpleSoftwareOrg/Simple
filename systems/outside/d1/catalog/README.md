@@ -144,7 +144,7 @@ Each field and the module that reads it.
 
 `clock.wake` (`D1_CLOCK_WAKE` 8206, index 14) is appended after the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `d1.lock` changed and the lock was
-produced again with `tools/evlock.py write`. `tests/d1_wake_test.c` checks both against `tests/d1_before_wake.lock`,
+produced again with `tools/evlock.sh write`. `tests/d1_wake_test.c` checks both against `tests/d1_before_wake.lock`,
 this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
 folds the wake yet.
 
@@ -170,7 +170,7 @@ the text tail holds up to 256 bytes. `url_len` 0 means unconfigured.
 | File | Content |
 |---|---|
 | `d1_catalog.h`, `d1_catalog.c` | kinds, constants, types, field rows, entries and the catalog |
-| `d1.lock` | produced by `python3 -I -B tools/evlock.py write systems/outside/d1/catalog` |
+| `d1.lock` | produced by `bash tools/evlock.sh write systems/outside/d1/catalog` |
 | `tests/d1_lock_test.c` | layout and the lock against the catalog through `lib/rt/evcat` |
 | `tests/d1_catalog_test.c` | name, scope, kind numbers, libraries, no collision, lock lines and head |
 | `tests/d1_rows_test.c` | every own entry's rows against its struct, borders, no time or secret field |

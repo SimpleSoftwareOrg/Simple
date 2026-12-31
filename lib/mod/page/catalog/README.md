@@ -40,7 +40,7 @@ The largest payload is 49,431 bytes. With the 32 bytes the event head takes that
 
 The largest payload is 536 bytes.
 
-The lock is produced by `python3 -I -B tools/evlock.py write lib/mod/page/catalog`.
+The lock is produced by `bash tools/evlock.sh write lib/mod/page/catalog`.
 
 ## Tests
 

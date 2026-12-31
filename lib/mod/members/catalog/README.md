@@ -143,7 +143,7 @@ the edge may use a library catalog and not the module. **Who writes an event ask
 
 ## Files
 
-`members.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/members/catalog`; `members_lock_test` holds it to the
+`members.lock` is written by `bash tools/evlock.sh write lib/mod/members/catalog`; `members_lock_test` holds it to the
 catalog. `members_payload_test` tries for each entry its smallest and largest record, wrong lengths, each spare byte and each range
 at its edges. `members_change_test` folds a small list, changes the key of the digests, stops after each event and starts again. Its fold is
 a small one of the test; the module has its own. `members_rules_test` asks the rules. The module is `../people_book`.

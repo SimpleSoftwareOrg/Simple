@@ -131,6 +131,6 @@ three bound to an open slot, because a slot does not say whether it is heard or 
 
 ## Files
 
-`acts.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/acts/catalog`; `acts_lock_test` holds it to the catalog.
+`acts.lock` is written by `bash tools/evlock.sh write lib/mod/acts/catalog`; `acts_lock_test` holds it to the catalog.
 `acts_payload_test` tries for each entry its smallest and largest record, wrong lengths, each spare byte and each range at its edges. `acts_rules_test`
 tries the rules at their edges, `acts_use_test` each reason not to use a yes, `acts_wiring_test` each way on which `agreed` could get out.

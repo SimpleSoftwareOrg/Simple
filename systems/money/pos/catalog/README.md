@@ -92,7 +92,7 @@ rows are the `initial` content of Money's pos `declare.rows` instance (T650b). `
 
 `clock.wake` (`POS_CLOCK_WAKE` 8231, index 39) is appended after the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `pos.lock` changed and the lock was
-produced again with `tools/evlock.py write`. `tests/pos_wake_test.c` checks both against `tests/pos_before_wake.lock`,
+produced again with `tools/evlock.sh write`. `tests/pos_wake_test.c` checks both against `tests/pos_before_wake.lock`,
 this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
 folds the wake yet.
 
@@ -112,7 +112,7 @@ entry lines of `tests/pos_before_wake.lock` moved with them (its head line is th
 | `pos_item_entries.c`, `pos_change_entries.c`, `pos_category_entries.c` | the facts (items, groups and rejections; changes; categories) |
 | `pos_answered_entries.c` | the two answers |
 | `pos_catalog.c`, `pos_table.c` | the entry list and catalog; the tool rows |
-| `pos.lock` | produced by `python3 -I -B tools/evlock.py write systems/money/pos/catalog` |
+| `pos.lock` | produced by `bash tools/evlock.sh write systems/money/pos/catalog` |
 | `tests/pos_kit.c` | payload builder and a standard-C model of the layout and value checks |
 | `tests/*_test.c` | lock, catalog, shapes, values, one test per entry (inputs, facts, calls), tool rows |
 | `tests/pos_values_fuzz.c` | fuzz of `evcat_layout` and `evcat_values` on the 37 own entries against the model |

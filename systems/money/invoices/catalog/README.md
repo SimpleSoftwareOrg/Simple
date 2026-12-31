@@ -129,7 +129,7 @@ old rows; `tool_rows_equal_golden_invoices` still compares the nine (`the_two_li
 
 `clock.wake` (`INVOICES_CLOCK_WAKE` 16405, index 21) is appended after the last entry, so no kind listed before it
 moves; `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `invoices.lock` changed and the
-lock was produced again with `tools/evlock.py write`. `tests/invoices_wake_test.c` checks both against
+lock was produced again with `tools/evlock.sh write`. `tests/invoices_wake_test.c` checks both against
 `tests/invoices_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
 `every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
 
@@ -145,7 +145,7 @@ lock was produced again with `tools/evlock.py write`. `tests/invoices_wake_test.
 | `invoices_answered_entries.c` | the two answers and `raise_refused` |
 | `invoices_line_entries.c` | `lines_set`, `submit_lines`, `answered_lines` |
 | `invoices_catalog.c`, `invoices_table.c` | the entry list and catalog; the tool rows |
-| `invoices.lock` | produced by `python3 -I -B tools/evlock.py write systems/money/invoices/catalog` |
+| `invoices.lock` | produced by `bash tools/evlock.sh write systems/money/invoices/catalog` |
 | `tests/invoices_kit.c` | payload builder and a standard-C model of the layout and value checks |
 | `tests/*_test.c` | lock, catalog, shapes, values, one test per entry (facts, calls, raise), tool rows |
 | `tests/invoices_values_fuzz.c` | fuzz of `evcat_layout` and `evcat_values` on the 17 own entries against the model |

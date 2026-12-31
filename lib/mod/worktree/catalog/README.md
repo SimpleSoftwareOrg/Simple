@@ -597,7 +597,7 @@ version that could not be read, a file that was only renamed.
 
 ## Files
 
-`worktree.lock` is made by `python3 -I -B tools/evlock.py --root . write lib/mod/worktree/catalog`. In `tests/`:
+`worktree.lock` is made by `bash tools/evlock.sh write lib/mod/worktree/catalog`. In `tests/`:
 
 | File | Holds |
 |---|---|

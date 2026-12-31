@@ -59,7 +59,7 @@ of Venue `people`) is 1..4,294,967,295. Every `reserved` field is zero.
 - Every entry is internal. A border is not part of an entry's hash, so a later task may make one external without a new
   entry when a route out of House needs it.
 
-The lock is produced by `python3 -I -B tools/evlock.py write systems/house/knowhow/catalog`.
+The lock is produced by `bash tools/evlock.sh write systems/house/knowhow/catalog`.
 
 ## The tool table
 

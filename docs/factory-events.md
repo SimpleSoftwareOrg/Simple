@@ -6,14 +6,14 @@
 
 ## Purpose and constraints
 
-Catalogs are append-only and hash-chained (`docs/architecture.md:404-431`; `lib/rt/evcat/README.md:77-105`). Once an entry merges, its lock line cannot be removed, reordered, or changed, and ranges may only widen (`tools/evlock.py:1078-1104`). The factory's first vocabulary must therefore agree on names, fields, widths, tails, capacities, and crash answers before any catalog is locked.
+Catalogs are append-only and hash-chained (`docs/architecture.md:404-431`; `lib/rt/evcat/README.md:77-105`). Once an entry merges, its lock line cannot be removed, reordered, or changed, and ranges may only widen (`tools/evlock.sh`). The factory's first vocabulary must therefore agree on names, fields, widths, tails, capacities, and crash answers before any catalog is locked.
 
 Hard layout limits enforced by the runtime today:
 
 - **Event head:** `EV_HEAD_BYTES = 32` (`ev_head`: `len` u32 at 0, `kind` u16 at 4, `reserved` u16 at 6, `seq` u64 at 8, `cause` u64 at 16, `time_us` i64 at 24; `lib/rt/evcontract/evcontract.h:9-27`, `docs/architecture.md:346-372`).
 - **Fixed part:** at most `EV_MAX_FIXED_BYTES = 256` bytes (`lib/rt/evcontract/evcontract.h:11`); must be a multiple of 8 when the entry has a tail (`lib/rt/evcat/README.md:22`).
 - **Total event:** at most `EV_MAX_EVENT_BYTES = 65536` bytes (`32 + fixed_bytes + tail_max_bytes <= 65536`), leaving `EV_MAX_PAYLOAD_BYTES = 65504` (`lib/rt/evcontract/evcontract.h:12-13`, `lib/rt/evcat/README.md:30`).
-- **Alignment and padding:** little-endian fixed-width scalars (`u8 u16 u32 u64 i8 i16 i32 i64 char`) or arrays thereof, each at a multiple of its scalar size, covering `[0, fixed_bytes)` with no gaps and explicit unsigned `reserved` fields that must be zero (`docs/architecture.md:435-437`, `lib/rt/evcat/README.md:19-25`). No pointers. No ranges on `reserved` or `char` fields (`lib/rt/evcat/README.md:31`, `tools/evlock.py:840-848`).
+- **Alignment and padding:** little-endian fixed-width scalars (`u8 u16 u32 u64 i8 i16 i32 i64 char`) or arrays thereof, each at a multiple of its scalar size, covering `[0, fixed_bytes)` with no gaps and explicit unsigned `reserved` fields that must be zero (`docs/architecture.md:435-437`, `lib/rt/evcat/README.md:19-25`). No pointers. No ranges on `reserved` or `char` fields (`lib/rt/evcat/README.md:31`, `gate/docs/catalog.md`).
 - **Tail:** at most one variable tail (`none`, `text`, or `records`). For `text`, `part` fields (`u8`, `u16`, or `u32` scalars) must follow each other in field order and partition the tail exactly (`lib/rt/evcat/README.md:24-29`).
 - **Blob hash:** `EV_BLOB_HASH_BYTES = 32` (SHA-256; `lib/rt/evcontract/evcontract.h:17`, `lib/drv/blobs/README.md:5`).
 - **Names and prefixes:** `[a-z][a-z0-9_]*` words joined by `.`, 1 to 47 bytes (`lib/rt/evcat/README.md:58-60`). A subsystem catalog `<system>.<subsystem>` uses prefix `<subsystem>.`; a library catalog `<lib>` uses prefix `<lib>.`.

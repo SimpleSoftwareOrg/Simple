@@ -89,6 +89,6 @@ figure; most of them are the reports of the nodes.
 
 ## Files
 
-`planwork.lock` is made by `python3 -I -B tools/evlock.py write lib/mod/planwork/catalog`. `tests/planwork_lock_test.c` checks it against the
+`planwork.lock` is made by `bash tools/evlock.sh write lib/mod/planwork/catalog`. `tests/planwork_lock_test.c` checks it against the
 catalog, `tests/planwork_rows_test.c` every row, size and code, `tests/planwork_payload_test.c` each field at its smallest and largest
 value and beyond, each spare byte, the rows of a day and the name of a piece.

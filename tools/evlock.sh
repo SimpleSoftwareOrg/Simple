@@ -2,8 +2,8 @@
 # The lock files of the event catalogs, judged by the gate (gate/docs/catalog.md):
 #   bash tools/evlock.sh lint check grows BASE   every catalog is written in the form that can be locked, its lock file fits it, and against the
 #                                                commit BASE a lock only grew
-#   bash tools/evlock.sh write FOLDER            prints the lock file of the catalog in FOLDER, and changes no file. A new catalog begins with a
-#                                                lock file that holds only its first line: lock 1 NAME SCOPE
+#   bash tools/evlock.sh write FOLDER            writes the lock file of the catalog in FOLDER anew, or leaves it as it is when the catalog has a
+#                                                finding. A new catalog begins with a lock file that holds only its first line: lock 1 NAME SCOPE
 # The files under tools/ are samples and no catalogs. A catalog is named after its folder, with the names of tools/evscopes.toml.
 # Exit 0: nothing found; 1: findings, one a line; 2: something cannot be read, or the tools of the gate are not there.
 # Environment: RIGOR_GATE_DIR, RIGOR_CLANG, RIGOR_SYSROOT, RIGOR_MBEDTLS (defaults: the lead's paths), EVLOCK_JOBS (default 3).
@@ -23,10 +23,13 @@ export RIGOR_SYSROOT=${RIGOR_SYSROOT:-/data/simple-cache/gate-tc/sysroot} RIGOR_
 [ -f "$RIGOR_GATE_DIR/tools/catalogs.sh" ] || stop "no gate directory with tools/catalogs.sh at $RIGOR_GATE_DIR (RIGOR_GATE_DIR)"
 if [ "$way" = lock ]; then
   locks=("$subject"/*.lock)
+  [ "${#locks[@]}" != 1 ] || [ ! -f "${locks[0]}" ] || [ -s "${locks[0]}" ] ||
+    stop "${locks[0]} is empty, as after a call with \`> ${locks[0]}\`; bring its first line back with git, and call without the arrow"
   [ "${#locks[@]}" = 1 ] && [ -f "${locks[0]}" ] || stop "$subject has no lock file, or several; a new catalog begins with one that holds only: lock 1 NAME SCOPE"
 fi
-names=$(mktemp)
-trap 'rm "$names"' EXIT
+work=$(mktemp -d)
+trap 'rm -r "$work"' EXIT
+names=$work/names said=$work/said
 
 # [systems]: the name of each system folder of an application. The library `clock` has its one place, because the runtime knows it by name.
 {
@@ -53,5 +56,11 @@ if [ "$way" = check ]; then # what a link points at was never compared: without 
   [ -z "$links" ] || stop "a lock file was a link in $subject: ${links//$'\n'/ }"
 fi
 code=0
-bash "$RIGOR_GATE_DIR/tools/catalogs.sh" "$way" "$subject" --names "$names" --without tools --cell simple --jobs "${EVLOCK_JOBS:-3}" || code=$?
+bash "$RIGOR_GATE_DIR/tools/catalogs.sh" "$way" "$subject" --names "$names" --without tools --cell simple --jobs "${EVLOCK_JOBS:-3}" > "$said" || code=$?
+if [ "$way" = lock ] && [ "$code" = 0 ]; then
+  cp "$said" "${locks[0]}"
+  echo "evlock: ${locks[0]} is written"
+else
+  cat "$said"
+fi
 exit "$code"

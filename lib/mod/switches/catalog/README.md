@@ -98,6 +98,6 @@ together with the owner; when that is too late, turn each switch off once and se
 
 ## Files
 
-`switches.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/switches/catalog`; `switches_lock_test` holds it to the
+`switches.lock` is written by `bash tools/evlock.sh write lib/mod/switches/catalog`; `switches_lock_test` holds it to the
 catalog. `switches_payload_test` tries the sizes, spare bytes and ranges at their edges, `switches_table_test` the table in the code.
 The folds and readings are tested one folder up.

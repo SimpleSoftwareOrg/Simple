@@ -97,7 +97,7 @@ tools/debtcheck.sh	sealed
 tools/debtpolicy.sh	sealed
 tools/borders	sealed
 tools/evborders.sh	sealed
-tools/evlock.py	sealed
+tools/evlock.sh	sealed
 tools/house.sh	sealed
 tools/wave5-check.sh	sealed
 lib/mod/acts/catalog/acts.lock	lines_shut

@@ -74,7 +74,7 @@ The folds `nodebook_book_on_*` change the state by one stored record:
 
 ## Files
 
-`nodework.lock` is made by `python3 -I -B tools/evlock.py write lib/mod/nodework/catalog`. `tests/nodework_lock_test.c` checks it
+`nodework.lock` is made by `bash tools/evlock.sh write lib/mod/nodework/catalog`. `tests/nodework_lock_test.c` checks it
 against the catalog, `tests/nodework_rows_test.c` every row, size and code, `tests/nodework_payload_test.c` the smallest and the
 largest record of each entry, each range at its edge, each reserved field and the number of tries. `tests/nodebook_compare_test.c`
 checks every pair of the table of the book, with equal, other and unknown digests, `tests/nodebook_fold_test.c` the folds.

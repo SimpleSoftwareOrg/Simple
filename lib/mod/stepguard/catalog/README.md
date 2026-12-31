@@ -43,4 +43,4 @@ Several systems can report into one kind of a system that collects. A `quiet` en
 
 A spare field is a plain field with the range 0 to 0: its range can grow and give it a meaning, its name and place stay.
 
-`stepguard.lock` is printed by `python3 -I -B tools/evlock.py --root . write lib/mod/stepguard/catalog`.
+`stepguard.lock` is written by `bash tools/evlock.sh write lib/mod/stepguard/catalog`.

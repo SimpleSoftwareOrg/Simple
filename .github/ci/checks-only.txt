@@ -22,7 +22,7 @@ tools/debtcheck.sh
 tools/debtpolicy.sh
 tools/borders/**
 tools/evborders.sh
-tools/evlock.py
+tools/evlock.sh
 tools/evscopes.toml
 tools/evshape.sh
 tools/findticket/**

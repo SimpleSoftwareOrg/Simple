@@ -192,7 +192,7 @@ Nothing is written on `answered`, `excuse_wanted`, `wish_lost`, `excuse_lost` an
 
 ## Files
 
-`fault.lock` is the output of `python3 -I -B tools/evlock.py write systems/factory_faults/fault/catalog`. Tests, all in `tests/`:
+`fault.lock` is written by `bash tools/evlock.sh write systems/factory_faults/fault/catalog`. Tests, all in `tests/`:
 
 - `fault_lock_test`, `fault_rows_test`, `fault_codes_test`: the lock, every field against a table of the plan, the numbers above.
 - `fault_payload_test`: the smallest and the largest record, each range at its edges and one beyond, each free byte, each text at its longest and one byte more.

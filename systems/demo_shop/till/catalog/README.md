@@ -16,4 +16,4 @@ The subsystem catalog of `till`, the only subsystem of the sample system `shop` 
 
 An ask has no ranges: `till.orders` judges it and answers `BAD_ASK`, so that a wrong number gets an answer. In the other own records, only fixed-limit fields have ranges: `till.answer` bounds only `outcome` (1..15), `forgets` in `till.order_opened` may be 0, and reserved fields have no range and must be zero. The constants (acts, outcomes, states, reasons) are in `till_catalog.h`.
 
-`till.lock` is made by `python3 -I -B tools/evlock.py write systems/demo_shop/till/catalog`. `tests/till_lock_test.c` checks the lock against the catalog, `tests/till_catalog_test.c` numbers, names, sizes and the edges of the ranges.
+`till.lock` is made by `bash tools/evlock.sh write systems/demo_shop/till/catalog`. `tests/till_lock_test.c` checks the lock against the catalog, `tests/till_catalog_test.c` numbers, names, sizes and the edges of the ranges.

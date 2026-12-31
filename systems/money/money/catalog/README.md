@@ -115,7 +115,7 @@ byte for byte (`MONEY_TOOLS_OF_MONEY` 3, `MONEY_CASH_TOOLS_END` 11), then `set_n
 
 `clock.wake` (`MONEY_CLOCK_WAKE` 4123, index 27) was appended after what was the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `money.lock` changed and the lock was
-produced again with `tools/evlock.py write`. `tests/money_wake_test.c` checks both against
+produced again with `tools/evlock.sh write`. `tests/money_wake_test.c` checks both against
 `tests/money_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
 `every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
 
@@ -133,7 +133,7 @@ produced again with `tools/evlock.py write`. `tests/money_wake_test.c` checks bo
 | `money_answered_entries.c` | rows and entries 19 to 21 |
 | `money_catalog.c` | the entry list, the three listed libraries and the catalog |
 | `money_table.c` | the twelve tool rows (`money_rows`, exported, count `MONEY_TOOLS`, ruling AT1) and `money_table` |
-| `money.lock` | produced by `python3 -I -B tools/evlock.py write systems/money/money/catalog` |
+| `money.lock` | produced by `bash tools/evlock.sh write systems/money/money/catalog` |
 | `tests/money_lock_test.c` | the lock matches, the layout check |
 | `tests/money_catalog_test.c` | name, scope, kinds, libraries, borders, the lock's lines, ranges and head |
 | `tests/money_sales_test.c`, `money_figures_test.c` | the sales entries; `night_figures_layout` |

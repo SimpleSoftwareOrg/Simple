@@ -87,6 +87,6 @@ Whether somebody is an owner stands in `members`; the caller says it in `passkey
 
 ## Files
 
-`passkeys.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/passkeys/catalog`; `passkeys_lock_test` holds it to the
+`passkeys.lock` is written by `bash tools/evlock.sh write lib/mod/passkeys/catalog`; `passkeys_lock_test` holds it to the
 catalog. `passkeys_payload_test` tries for each entry its smallest and largest record, wrong lengths, each spare byte and each range
 at its edges. `passkeys_rules_test` tries the rules at their edges.

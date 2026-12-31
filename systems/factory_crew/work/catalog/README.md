@@ -189,6 +189,6 @@ places of `records` are used.
 
 ## Files
 
-`work.lock` is the output of `python3 -I -B tools/evlock.py write systems/factory_crew/work/catalog`; `crew_work_lock_test` holds it to the catalog.
+`work.lock` is written by `bash tools/evlock.sh write systems/factory_crew/work/catalog`; `crew_work_lock_test` holds it to the catalog.
 `crew_rows_test` compares every field with a table of the plan, `crew_codes_test` pins the numbers above, `crew_payload_test` tries the smallest and the largest record,
 each spare byte and each choice at its edges, and the keys of limits and amounts, `crew_purse_test` folds a money limit, `crew_work_fuzz` changes records at random.

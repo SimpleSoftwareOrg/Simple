@@ -144,7 +144,7 @@ operation. `phase` is bounded only to 0..7; the parse module gives the values th
 
 `clock.wake` (`ICASH_CLOCK_WAKE` 4113, index 17) is appended after the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `icash.lock` changed and the lock was
-produced again with `tools/evlock.py write`. `tests/icash_wake_test.c` checks both against
+produced again with `tools/evlock.sh write`. `tests/icash_wake_test.c` checks both against
 `tests/icash_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
 `every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
 
@@ -171,7 +171,7 @@ operation past 10 as unknown and ignores it (F514a), so the widening is safe to 
 | File | Content |
 |---|---|
 | `icash_catalog.h`, `icash_catalog.c` | kinds, constants, types, field rows, entries and the catalog |
-| `icash.lock` | produced by `python3 -I -B tools/evlock.py write systems/outside/icash/catalog` |
+| `icash.lock` | produced by `bash tools/evlock.sh write systems/outside/icash/catalog` |
 | `tests/icash_lock_test.c` | layout and the lock against the catalog through `lib/rt/evcat` |
 | `tests/icash_catalog_test.c` | name, scope, kind numbers, libraries, no collision, lock lines and head |
 | `tests/icash_rows_test.c` | every own entry's rows against its struct, borders, no time or secret field |

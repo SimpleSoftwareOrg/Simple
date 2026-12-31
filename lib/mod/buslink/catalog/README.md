@@ -72,4 +72,4 @@ Plain functions on the state of `buslink.take`. They lie here so that a driver c
   and row: no table, numbers in a new table, a row half empty or twice, a kind that is not the first one bound to an open
   slot, other sizes than its entry, a largest event above 65,448 bytes, more than 32 ways.
 
-`buslink.lock` is printed by `python3 -I -B tools/evlock.py --root . write lib/mod/buslink/catalog`.
+`buslink.lock` is written by `bash tools/evlock.sh write lib/mod/buslink/catalog`.

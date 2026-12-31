@@ -53,7 +53,7 @@ BASE_LINES="$(printf '%s\n%s\n%s\n%s' \
   $'*:*_lock_test\tlock\told_logs\talways\t-\tEvents are locked.')"
 
 CORNERS_BASE=$'# number\tpath\n1\t.\there\n2\tlib/ds\there\n3\tsystems/shop\there\n4\ttools/checks\there\n'
-WAVE5_BASE='run_check tool "$tools/evlock.py" lint'$'\n'
+WAVE5_BASE='run_check tool "$tools/evlock.sh" lint'$'\n'
 
 new_tree() {
   CASE_DIR="$(mktemp -d "$SCRATCH/case.XXXXXX")"
@@ -64,7 +64,7 @@ new_tree() {
   write_file "gate/ctest/BUCK" $'c_test(name = "gate_own_test")\n'
   write_file "lib/ds/alpha/BUCK" $'c_test(name = "order_test", srcs = [])\nc_fuzz(name = "alpha_fuzz")\nc_library(name = "alpha")\n'
   write_file "systems/shop/list/BUCK" $'c_test(\n    name = "list_lock_test",\n)\n'
-  write_file "tools/evlock.py" ""
+  write_file "tools/evlock.sh" ""
   write_file "tools/wave5-check.sh" "$WAVE5_BASE"
   write_file "tools/checks/stage.tsv" $'record\t2026-12-26\n'
   write_file "tools/checks/corners.tsv" "$CORNERS_BASE"
@@ -177,10 +177,10 @@ test_a_line_that_names_nothing_is_red() {
 }
 
 test_a_house_rule_must_be_called() {
-  write_file "tools/wave5-check.sh" $'run_check tool "$tools/other.py" lint\n# "$tools/evlock.py" lint\n'
+  write_file "tools/wave5-check.sh" $'run_check tool "$tools/other.py" lint\n# "$tools/evlock.sh" lint\n'
   assert_red "tools/checks/known.tsv:3: 'check:evlock-lint' names nothing that exists"
   write_file "tools/wave5-check.sh" "$WAVE5_BASE"
-  rm -f "$ROOT/tools/evlock.py"
+  rm -f "$ROOT/tools/evlock.sh"
   assert_red "tools/checks/known.tsv:3: 'check:evlock-lint' names nothing that exists"
 }
 
@@ -554,7 +554,7 @@ test_a_line_that_came_by_a_merge_names_the_merge() {
 test_a_shallow_copy_has_no_list() {
   git_in init -q -b main
   git_commit first >/dev/null
-  write_file "tools/evlock.py" "x"
+  write_file "tools/evlock.sh" "x"
   git_commit second >/dev/null
   git_in rev-parse HEAD > "$ROOT/.git/shallow"
   run_known list
