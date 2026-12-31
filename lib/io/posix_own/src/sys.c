@@ -25,6 +25,11 @@ bool pown_sys_registers(void) {
     return getcontext(&registers) == 0;
 }
 
+static void wipe_bytes(void *bytes, size_t size) {
+    volatile unsigned char *cursor = bytes;
+    for (size_t index = 0; index < size; index++) cursor[index] = 0;
+}
+
 __attribute__((noinline)) static size_t wipe_far(void) {
     volatile uintptr_t *words = NULL;
     uintptr_t lowest = 0;
@@ -34,7 +39,7 @@ __attribute__((noinline)) static size_t wipe_far(void) {
     memcpy(&words, &lowest, sizeof lowest);
     while (untouched < WIPED_WORDS && words[untouched] == 0) untouched++;
     for (size_t index = untouched; index < WIPED_WORDS; index++) words[index] = 0;
-    memset(&wiper, 0, sizeof wiper);
+    wipe_bytes(&wiper, sizeof wiper);
     return (WIPED_WORDS - untouched) * sizeof *words;
 }
 
