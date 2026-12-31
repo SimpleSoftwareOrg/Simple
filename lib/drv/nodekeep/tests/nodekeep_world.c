@@ -177,12 +177,14 @@ nodekeep_boxes world_port(world *place) {
     return (nodekeep_boxes){place, port_start, port_stop, port_state, port_list, port_forget};
 }
 
+static const boxsim_hooks_ops world_box_ops = {.started = begins, .ended = ends};
+
 bool world_open(world *place) {
     simrng_t random;
     memset(place, 0, sizeof *place);
     place->run_ms = 1000;
     simrng_seed(&random, SEED);
-    return boxsim_init(&place->boxes, &machinesim_profiles[0], &(boxsim_hooks){place, begins, ends}, 0) &&
+    return boxsim_init(&place->boxes, &machinesim_profiles[0], &(boxsim_hooks){place, &world_box_ops}, 0) &&
            machinesim_init(&place->machine, &(machinesim_setup){.profile = &machinesim_profiles[0],
                                                                 .random = &random,
                                                                 .storage = place->storage,

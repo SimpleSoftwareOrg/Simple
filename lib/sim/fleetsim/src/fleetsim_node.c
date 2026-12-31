@@ -106,11 +106,13 @@ static bool line_send(void *context, const unsigned char *frame, uint32_t len) {
     return fleetsim_send(node->fleet, (netsim_path){node->host, FLEETSIM_HEAD}, len);
 }
 
+static const boxsim_hooks_ops node_box_ops = {.started = box_started, .ended = box_ended};
+
 bool fleetsim_node_init(fleetsim *fleet, uint16_t host) {
     fleetsim_node *node = &fleet->nodes[host];
     node->fleet = fleet;
     node->host = host;
-    return boxsim_init(&node->boxes, &fleet->machines[host].profile, &(boxsim_hooks){node, box_started, box_ended}, 0);
+    return boxsim_init(&node->boxes, &fleet->machines[host].profile, &(boxsim_hooks){node, &node_box_ops}, 0);
 }
 
 bool fleetsim_node_open(fleetsim_node *node) {

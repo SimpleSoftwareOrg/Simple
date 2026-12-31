@@ -13,12 +13,14 @@ static void count_and_try_again(accountsim_kit *kit, const accountsim_news *news
     if (news->word < ACCOUNTSIM_FAULTS) (void)accountsim_kit_go_on(kit, (accountsim_place){.at_ms = news->at_ms});
 }
 
+static const accountsim_kit_ops week_kit_ops = {.answer = count_and_try_again};
+
 static bool open_with_chances(void) {
     accountsim_setup setup = {.accounts = g_kit.accounts, .account_count = 1, .seed = SEED};
     accountsim_kit_lay(&g_kit, 1);
     g_kit.accounts[0].window_count = 0;
     g_kit.turns[0] = (accountsim_turn){.think_ms = 0};
-    g_kit.answer = count_and_try_again;
+    g_kit.ops = &week_kit_ops;
     for (uint32_t word = ACCOUNTSIM_LIMIT; word < ACCOUNTSIM_FAULTS; word++) g_kit.script.chances[word] = ONE_IN_TEN;
     if (!accountsim_kit_open(&g_kit, 1, 0)) return false;
     setup.hooks = g_kit.sim.hooks;

@@ -132,13 +132,15 @@ static void lay_script(void) {
     g_kit.script.silent_ms = g_input.silent_ms % TIME_MS;
 }
 
+static const accountsim_kit_ops fuzz_kit_ops = {.answer = answer};
+
 static uint64_t digest_with(uint64_t step_ms) {
     g_digest = 0;
     g_last_ms = 0;
     accountsim_kit_lay(&g_kit, TURNS);
     lay_accounts();
     lay_script();
-    g_kit.answer = answer;
+    g_kit.ops = &fuzz_kit_ops;
     require(accountsim_kit_open(&g_kit, ACCOUNTS, 0));
     simrng_seed(&g_kit.sim.random, g_input.seed);
     for (uint32_t session = 0; session < SESSIONS; session++) {
