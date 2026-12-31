@@ -53,5 +53,5 @@ function after_gap(text,    end) {
 }
 function plain_header(name) { # a header that this check reads, or one of the system
     if (substr(name, 1, 1) == "\\") return 1
-    return name ~ /^["<]([A-Za-z0-9_+-][A-Za-z0-9_.+-]*\/)*[A-Za-z0-9_+-][A-Za-z0-9_.+-]*\.h[">]/ && name !~ /^["<](\.git|buck-out|cache|gate|third_party|tools\/tests\/fixtures|tools\/borders\/tests\/demo)\//
+    return name ~ /^["<]([A-Za-z0-9_+-][A-Za-z0-9_.+-]*\/)*[A-Za-z0-9_+-][A-Za-z0-9_.+-]*\.h[">]/ && name !~ /^["<](\.git|buck-out|cache|gate|third_party|tools\/tests\/fixtures)\//
 }
