@@ -98,9 +98,9 @@ void rootswap_disk_wait(rootswap *swap, const char *sentence, evhost_rc result) 
     const char *why = sentence != NULL ? sentence : heard_body(swap->heard.text, kept);
     const char *named = join_why(full, sizeof full, why, result);
     const rootswap_ended how = {.end = waits ? ROOTSWAP_AT_START : ROOTSWAP_REFUSED, .unblamed = !waits, .sentence = named};
+    drvloop_hurry(&swap->running.memory->loop, false);
     if (waits) {
         rootswap_say_waits(swap, named, EVHOST_OK);
-        drvloop_hurry(&swap->running.memory->loop, false);
         settle_quietly(swap, &how);
         rootswap_forget(swap, how);
         return;

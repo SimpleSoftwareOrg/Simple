@@ -75,6 +75,7 @@ static bool busy_pending;
 static bool pushed_in_drain;
 static bool arm_stale_result;
 static bool hurry_at_end;
+static bool hurry_in_pause;
 static uint32_t held_count;
 
 static https_outcome silent_exchange(void *context, const root_asked *asked) {
@@ -261,6 +262,7 @@ static void reset_state(retry_place place, bool once) {
     pushed_in_drain = false;
     arm_stale_result = false;
     hurry_at_end = false;
+    hurry_in_pause = false;
     held_count = 0;
 }
 
@@ -321,11 +323,17 @@ static bool setup_place(const place_row *row, bool once) {
     return true;
 }
 
+static void note_pause(void) {
+    const bool pauses = rootswap_now(&rootswap_one) < rootswap_retry_of(&rootswap_one)->next_ms;
+    if (pauses && rootswap_one.step != ROOTSWAP_ANSWERING && rootswap_one.running.memory->loop.hurry) hurry_in_pause = true;
+}
+
 static bool advance_until_done(uint32_t seconds, bool stop_on_waits, uint32_t ends_before) {
     for (uint32_t second = 0; second < seconds; second++) {
         if (stop_on_waits && plan.answer.state == ROOTANSWER_WAITS) break;
         if (swap_kit.ends > ends_before && swap_kit.end == ROOTSWAP_SWITCHED) break;
         if (swap_kit_turns(SOME_TURNS) != ROOT_GOING) return false;
+        note_pause();
         simclock_advance(&fx_clock, STEP_MS);
     }
     return true;
@@ -371,7 +379,7 @@ static uint64_t lines_of(const place_row *row) {
 static void check_always_row(ctest_t *test, const place_row *row) {
     CHECK(test, setup_place(row, false) && advance_until_done(FAR_MS / STEP_MS, true, 0));
     CHECK(test, fault_fired && plan.answer.state == ROOTANSWER_WAITS && plan.answer.sentence[0] != '\0');
-    CHECK(test, !fx_data_has("application.try") && !hurry_at_end && held_count <= HELD_MOST);
+    CHECK(test, !fx_data_has("application.try") && !hurry_at_end && !hurry_in_pause && held_count <= HELD_MOST);
     CHECK_EQ_U64(test, lines_of(row), row->always_lines);
     CHECK(test, next_order_switches());
 }
