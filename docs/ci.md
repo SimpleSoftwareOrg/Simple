@@ -99,7 +99,7 @@ Beside it, `tools/nopython/check.sh --base` treats `tools/nopython/left.tsv` (be
 in the image, and runs the `tests/real_git.sh` of the repository outside of it, four side by side. `tools/realgit/README.md` says how one is written.
 
 **The checks are four jobs** side by side, so that none takes over four minutes: `checks` (what needs no build and no compiler: the security
-checks, the tests of the CI's own scripts, the locks and limits), `checks-debt` (the gate-debt ratchet with its compiler), `checks-git` (the real git)
+checks, the tests of the CI's own scripts, the borders and places), `checks-debt` (the gate-debt ratchet and the locks of the event catalogs, with their compiler), `checks-git` (the real git)
 and `checks-tools` (the tests of the checkers). The test of the selection, which rarely runs, is halved between the first two. One job took 12 to 14 minutes. Each more costs about 12 seconds to begin, and
 one of its own for `checks-tools`, which mostly has nothing to do, keeps the others under four minutes in the one change of seven that touches a
 checker. `.github/ci/checks-steps.tsv` says where each check stands and when it runs, and `checks-steps-test.sh` holds ci.yml to it. None waits for `plan`: each asks
