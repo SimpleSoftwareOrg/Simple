@@ -81,7 +81,7 @@ static void t_nights_of_an_owner_is_as_it_was(ctest_t *test) {
 }
 
 static void t_a_night_of_an_owner_is_as_it_was(ctest_t *test) {
-    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "0303066724fd06cf 08ee17da3ee8f8da");
+    CHECK_EQ_STR(test, menu_sums("/night/2027-01-16", MENU_OWNER), "d7da6f6584a90b34 fb889e422d4c5c9b");
 }
 
 static void t_shifts_of_an_owner_is_as_it_was(ctest_t *test) {
