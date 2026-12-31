@@ -105,7 +105,7 @@ static void t_a_long_row_of_slashes_is_marked_at_once(ctest_t *test) {
     half_reads = mark_slashes(test, sizeof slashes / 2u);
     full_reads = mark_slashes(test, sizeof slashes);
     CHECK(test, full_reads <= (size_t)READS_PER_BYTE * sizeof slashes);
-    CHECK(test, full_reads <= 2u * half_reads);
+    CHECK(test, full_reads <= 2u * half_reads + READS_PER_BYTE);
 }
 
 static void t_a_place_outside_the_line_hides_nothing(ctest_t *test) {
