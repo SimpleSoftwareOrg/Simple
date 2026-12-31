@@ -215,10 +215,13 @@ check "no token is in the stream or the log" 0 "$(cat "$work/out" "$work/err" | 
 check "a token split over two texts leaves the rest readable" "I say [login] and no more." \
   "$(jq -rj 'select(.step_update.step_index == 2) | .step_update.text_delta' "$work/out")"
 check "a token without an end is not held for ever" "[login]" "$(inside "${with_login[@]}" "$tag" bash -c '
-  { jq -ncr --arg part "$(printf "a%.0s" {1..100})" "range(200) | {event: \"step_update\", step_update: {step_index: 1, step_type: \"agent_response\",
-    state: \"ACTIVE\", text_delta: (if . == 0 then \"ya29.\" else \$part end)}}"; mkfifo /tmp/hang; exec 8<> /tmp/hang; read -r _ <&8; } \
-    | timeout 20 factory-log --agy-login /run/factory/agy-login/antigravity-cli/antigravity-oauth-token-unified 2> /dev/null &
-  wait $!' | jq -rj .step_update.text_delta)"
+  mkfifo /tmp/in /tmp/hang
+  { trap "exit 0" TERM; jq -ncr --arg part "$(printf "a%.0s" {1..100})" "range(200) | {event: \"step_update\", step_update: {step_index: 1, step_type: \"agent_response\",
+    state: \"ACTIVE\", text_delta: (if . == 0 then \"ya29.\" else \$part end)}}"; exec 8<> /tmp/hang; read -r _ <&8; } > /tmp/in &
+  writer=$!
+  timeout 20 factory-log --agy-login /run/factory/agy-login/antigravity-cli/antigravity-oauth-token-unified < /tmp/in 2> /dev/null || true
+  kill -TERM "$writer" 2> /dev/null || true
+  wait "$writer" 2> /dev/null || true' | jq -rj .step_update.text_delta)"
 check "the tokens' places are marked" 1 "$(grep -c '^run_command DONE: cat \[login\] \[login\] \[login\] \[login\] \[login\]$' "$work/err")"
 check "no sign-in address is shown" 0 "$(cat "$work/out" "$work/err" | grep -c 'accounts\.invalid\|https:' || true)"
 check "but that there was something is said" 1 "$(grep -c '^factory-agent: agy wrote to its error output' "$work/err")"
