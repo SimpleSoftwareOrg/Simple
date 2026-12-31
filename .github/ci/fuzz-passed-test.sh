@@ -479,14 +479,10 @@ is "fuzz-report writes reused count" 1 "$(cat "$work/rep.d/fuzz-1.reused")"
 is "fuzz-report copies passed file" 1 "$([ -s "$work/rep.d/fuzz-1.passed" ] && echo 1 || echo 0)"
 "$here/green.sh" "$work/rep.d" /dev/null '{"fuzz":{"result":"success"}}' > "$work/green.log"
 is "green.sh prints passed before count" 1 "$(grep -c '^fuzz: 1 passed before$' "$work/green.log" || true)"
-python3 -I - "$here/gate-record" "$work/rep.verdicts" << 'GR' || fail "gate-record mishandled passed before"
-import importlib.machinery, importlib.util, sys
-loader = importlib.machinery.SourceFileLoader("gr", sys.argv[1])
-mod = importlib.util.module_from_spec(importlib.util.spec_from_loader("gr", loader))
-loader.exec_module(mod)
-rows = [r for _, r in mod.ci_verdicts(sys.argv[2]) if r["target"] == "simple//a:p" and r["kind"] == "ordinary"]
-assert len(rows) == 1 and rows[0]["verdict"] == "passed before (run 555)" and rows[0]["passed_before"] == 555 and "report" not in rows[0]
-GR
+GATE_RECORD=1 GATE_RECORD_SPOOL="$work/rep.spool" GATE_RECORD_MIN_FREE_GB=0 "$here/gate-record" --exit 0 --verdicts "$work/rep.verdicts"
+gzip -dc "$work"/rep.spool/rec-*/verdicts.jsonl.gz | jq -se 'map(select(.target == "simple//a:p" and .kind == "ordinary"))
+  | length == 1 and (.[0] | .verdict == "passed before (run 555)" and .passed_before == 555 and (has("report") | not))' > /dev/null || fail "gate-record mishandled passed before"
+"$here/gate-record-test.sh" || fail "gate-record-test.sh failed"
 ok
 
 # compare.sh
