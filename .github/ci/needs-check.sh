@@ -294,8 +294,9 @@ for event, switch in ((event, switch) for switch in ("", "on") for event in ("me
     most = sum(int(width[part].split("/")[1]) for part in ("tests", "fuzz"))
     if range(int(width["from"]), int(width["from"]) + many) != (QUEUE if event in ("merge_group", "push") else OTHERS)[switch]:
         bad.append(f"{event} runs must keep to their own places (switch '{switch}')")
-    if width["lent"] != ("0/41/20" if (event, switch) == ("pull_request", "on") else ""):
-        bad.append(f"{event} runs (switch '{switch}') may take places of the queue: {width['lent']}; only a pull request may, while 20 stay free")
+    lent = {("pull_request", "on"): "0/41/20", ("merge_group", "on"): "41/22/8", ("push", "on"): "41/22/8"}.get((event, switch), "")
+    if width["lent"] != lent:
+        bad.append(f"{event} runs (switch '{switch}') take places of others by '{width['lent']}', not '{lent}': a pull request those of the queue while 20 stay free, the queue those of pull requests while 8 do")
     if full > many or most > many:
         bad.append(f"a {event} run (switch '{switch}') has up to {full} jobs, of a selection up to {most}: more than its {many} places, so it would wait for itself")
     if math.gcd(int(width["step"]), many) != 1 or not 0.3 < min(int(width["step"]), many - int(width["step"])) / many < 0.45:
