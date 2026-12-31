@@ -417,16 +417,22 @@ static bool has_no(const char *facts, const char *name) {
     return found == NULL || strncmp(found + strlen(name), "null", 4) == 0;
 }
 
-static void t_hand_free_matches_the_tool_and_free_only_night_is_clear(ctest_t *test) {
+static void t_hand_free_matches_the_tool(ctest_t *test) {
     const mix_free_set with_reason = {.night = NIGHT, .people = 12, .reason_bytes = 11};
     mix_sales_book *book = a_night();
     const char *text = attendance_of(book, &with_reason, "band guests");
     const char *facts = door(book, 3100);
-    uint32_t bytes = 0;
     CHECK(test, tells_visitors(text, facts) && strstr(facts, "\"hand_free\":12,\"hand_free_reason\":\"band guests\",") != NULL);
     CHECK(test, strstr(facts, "\"free_milli\":1000,\"free_most_milli\":1000,\"visitors_milli\":16000,") != NULL);
-    book = attend_menu(entry_word);
-    facts = door(book, 0);
+}
+
+static void t_a_night_with_only_hand_free_says_at_least(ctest_t *test) {
+    const mix_free_set twelve = {.night = NIGHT, .people = 12};
+    mix_sales_book *book = attend_menu(entry_word);
+    const char *text = attendance_of(book, &twelve, NULL);
+    const char *facts = door(book, 0);
+    uint32_t bytes = 0;
+    CHECK(test, tells_visitors(text, facts));
     CHECK(test, strstr(facts, "\"sold\":\"unknown\",\"door_cents\":0,") != NULL);
     CHECK(test, has_no(facts, "\"visitors_most_milli\":") && strstr(facts, "\"visitors_milli\":12000,") != NULL);
     CHECK(test, has_no(facts, "\"free_milli\":"));
@@ -451,7 +457,8 @@ static void t_hand_free_counts_at_both_ends_of_a_range(ctest_t *test) {
 
 CTEST_SUITE("mix_attend_door", {"hand_free_counts_at_both_ends_of_a_range", t_hand_free_counts_at_both_ends_of_a_range},
             {"the_facts_and_the_tool_tell_the_same_amounts", t_the_facts_and_the_tool_tell_the_same_amounts},
-            {"hand_free_matches_the_tool_and_free_only_night_is_clear", t_hand_free_matches_the_tool_and_free_only_night_is_clear},
+            {"hand_free_matches_the_tool", t_hand_free_matches_the_tool},
+            {"a_night_with_only_hand_free_says_at_least", t_a_night_with_only_hand_free_says_at_least},
             {"the_table_holds_facts_and_all_but_the_night_is_money", t_the_table_holds_facts_and_all_but_the_night_is_money},
             {"the_door_of_a_night", t_the_door_of_a_night},
             {"an_open_scheme_gives_a_range_and_no_note", t_an_open_scheme_gives_a_range_and_no_note},

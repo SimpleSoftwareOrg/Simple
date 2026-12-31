@@ -69,19 +69,24 @@ static void t_the_book_layout_is_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(mix_free_night, reason), 16);
 }
 
-static void t_a_night_is_set_replaced_and_taken_back(ctest_t *test) {
+static void t_a_night_is_set_and_replaced(ctest_t *test) {
     const char note[] = "band guests";
     const char short_note[] = "ok";
     mix_free_set first = {.night = SAMPLE_NIGHT, .people = SAMPLE_PEOPLE, .reason_bytes = testfit_u8(sizeof note - 1u)};
     mix_free_set shorter = {.night = SAMPLE_NIGHT, .people = OTHER_PEOPLE, .reason_bytes = testfit_u8(sizeof short_note - 1u)};
-    mix_free_set zero = {.night = SAMPLE_NIGHT, .people = 0, .reason_bytes = 0};
     const mix_free_night *found = NULL;
     CHECK(test, reset_bench() && fold_free(&first, note, 100));
     found = mix_free_night_of(&free_state.book, SAMPLE_NIGHT);
     CHECK(test, found != NULL && found->people == SAMPLE_PEOPLE && strcmp(found->reason, note) == 0);
     CHECK(test, fold_free(&shorter, short_note, 150));
     CHECK(test, found != NULL && strcmp(found->reason, short_note) == 0 && tail_is_zero(found->reason, sizeof short_note - 1u));
-    CHECK(test, fold_free(&zero, NULL, 200) && fold_free(&first, note, 199));
+}
+
+static void t_a_night_taken_back_stays_so_for_an_older_entry(ctest_t *test) {
+    mix_free_set first = {.night = SAMPLE_NIGHT, .people = SAMPLE_PEOPLE};
+    mix_free_set zero = {.night = SAMPLE_NIGHT, .people = 0};
+    CHECK(test, reset_bench() && fold_free(&first, NULL, 100) && fold_free(&first, NULL, 150));
+    CHECK(test, fold_free(&zero, NULL, 200) && fold_free(&first, NULL, 199));
     CHECK_EQ_U64(test, mix_free_people_on(&free_state.book, SAMPLE_NIGHT), 0);
     CHECK_EQ_U64(test, free_state.book.count, 1);
     CHECK_EQ_U64(test, free_state.book.sets, 3);
@@ -130,10 +135,11 @@ static void t_malformed_events_are_left_out_of_the_fold(ctest_t *test) {
         {.night = SAMPLE_NIGHT, .people = 1, .reserved = 1},
     };
     mix_free_set mismatch = {.night = SAMPLE_NIGHT, .people = 1, .reason_bytes = 2};
+    static const char note[MIX_FREE_REASON_MAX + 1] = "x";
     unsigned char bytes[MIX_FREE_SET_BYTES + 1] = {0};
     CHECK(test, reset_bench());
-    for (uint32_t index = 0; index < sizeof bad_values / sizeof bad_values[0]; index++) CHECK(test, fold_free(&bad_values[index], "x", 50));
-    for (uint32_t index = 0; index < sizeof bad_layout / sizeof bad_layout[0]; index++) CHECK(test, !fold_free(&bad_layout[index], "x", 50));
+    for (uint32_t index = 0; index < sizeof bad_values / sizeof bad_values[0]; index++) CHECK(test, fold_free(&bad_values[index], note, 50));
+    for (uint32_t index = 0; index < sizeof bad_layout / sizeof bad_layout[0]; index++) CHECK(test, !fold_free(&bad_layout[index], note, 50));
     memcpy(bytes, &mismatch, sizeof mismatch);
     CHECK(test, !fold_raw(bytes, MIX_FREE_SET_BYTES + 1u, 50) && !fold_raw(bytes, MIX_FREE_SET_BYTES - 1u, 50));
     CHECK_EQ_U64(test, free_state.book.count, 0);
@@ -189,7 +195,7 @@ static bool run_eviction_sequence(void) {
            fold_free(&newcomer, "hi", 100);
 }
 
-static void t_a_full_table_evicts_the_oldest_zero_and_replays_identically(ctest_t *test) {
+static void t_a_full_table_evicts_the_oldest_zero(ctest_t *test) {
     const mix_free_night *found = NULL;
     CHECK(test, run_eviction_sequence());
     CHECK_EQ_U64(test, free_state.book.count, MIX_FREE_NIGHTS);
@@ -199,6 +205,10 @@ static void t_a_full_table_evicts_the_oldest_zero_and_replays_identically(ctest_
     found = mix_free_night_of(&free_state.book, SAMPLE_NIGHT - FULL_CHECK_OFFSET);
     CHECK(test, found != NULL && found->people == SAMPLE_PEOPLE && strcmp(found->reason, "hi") == 0);
     CHECK(test, found != NULL && tail_is_zero(found->reason, 2));
+}
+
+static void t_an_eviction_replays_identically(ctest_t *test) {
+    CHECK(test, run_eviction_sequence());
     saved_book = free_state.book;
     CHECK(test, run_eviction_sequence());
     CHECK(test, memcmp(&saved_book, &free_state.book, sizeof saved_book) == 0);
@@ -206,11 +216,13 @@ static void t_a_full_table_evicts_the_oldest_zero_and_replays_identically(ctest_
 
 CTEST_SUITE("mix_free_book",
             {"the_book_layout_is_pinned", t_the_book_layout_is_pinned},
-            {"a_night_is_set_replaced_and_taken_back", t_a_night_is_set_replaced_and_taken_back},
+            {"a_night_is_set_and_replaced", t_a_night_is_set_and_replaced},
+            {"a_night_taken_back_stays_so_for_an_older_entry", t_a_night_taken_back_stays_so_for_an_older_entry},
             {"the_newest_origin_time_wins_and_ties_take_the_later", t_the_newest_origin_time_wins_and_ties_take_the_later},
             {"an_untimed_first_entry_is_kept_and_is_the_oldest", t_an_untimed_first_entry_is_kept_and_is_the_oldest},
             {"boundary_nights_and_people_are_kept", t_boundary_nights_and_people_are_kept},
             {"malformed_events_are_left_out_of_the_fold", t_malformed_events_are_left_out_of_the_fold},
             {"a_two_hundred_byte_reason_and_utf8_fit", t_a_two_hundred_byte_reason_and_utf8_fit},
             {"the_full_table_refuses_a_new_night_and_counts_it", t_the_full_table_refuses_a_new_night_and_counts_it},
-            {"a_full_table_evicts_the_oldest_zero_and_replays_identically", t_a_full_table_evicts_the_oldest_zero_and_replays_identically})
+            {"a_full_table_evicts_the_oldest_zero", t_a_full_table_evicts_the_oldest_zero},
+            {"an_eviction_replays_identically", t_an_eviction_replays_identically})
