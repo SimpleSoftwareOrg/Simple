@@ -86,6 +86,23 @@ c_shared(name = "demo_page_one_so", deps = [":page_one"], symbol = "simple_appli
 
 c_shared(name = "demo_page_two_so", deps = [":page_two"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
 
+c_library(
+    name = "probe",
+    srcs = ["demo_probe.c"],
+    headers = ["demo_probe.h"],
+    deps = ["//apps/demo/app:head", "//lib/mod/endpoints/catalog:catalog"],
+    exported_deps = ["//lib/drv/root:root"],
+    visibility = ["//apps/demo/..."],
+)
+
+c_library(name = "probe_one", srcs = ["demo_probe_one.c"], deps = _DEPS + [":probe"])
+
+c_library(name = "probe_two", srcs = ["demo_probe_two.c"], deps = _DEPS + [":probe"])
+
+c_shared(name = "demo_probe_one_so", deps = [":probe_one"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
+c_shared(name = "demo_probe_two_so", deps = [":probe_two"], symbol = "simple_application", max_bytes = 1048576, visibility = ["//apps/demo/..."])
+
 # One whose event file has larger groups than the others can read.
 c_library(name = "file_wide", srcs = ["demo_file_wide.c"], deps = [
     ":parts",

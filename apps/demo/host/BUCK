@@ -257,3 +257,20 @@ c_test(
         "//apps/demo/file:demo_wide_so_bytes",
     ],
 )
+
+c_test(
+    name = "stack_leak_test",
+    srcs = ["tests/stack_leak_test.c"],
+    real_stack = True,
+    deps = [
+        ":order_kit",
+        ":rooms",
+        "//apps/demo/file:demo_probe_one_so_bytes",
+        "//apps/demo/file:demo_probe_two_so_bytes",
+        "//apps/demo/file:probe",
+        "//lib/drv/rootload:rootload",
+        "//lib/drv/rootswap:rootswap",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_own:posix_own",
+    ],
+)
