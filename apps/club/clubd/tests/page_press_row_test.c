@@ -275,9 +275,7 @@ static void t_night_set_cost_is_checked_bound_and_drawn(ctest_t *test) {
     CHECK(test, page_kit_says("Save the cost"));
 }
 
-static void t_night_set_cost_is_asked_and_saved(ctest_t *test) {
-    CHECK(test, row_stage());
-    CHECK_EQ_U64(test, page_ask_send(row_press(row_valid), "page01"), 200);
+static void row_check_question(ctest_t *test) {
     CHECK(test, page_kit_says("\"title\":\"Save the cost?\""));
     CHECK(test, page_kit_says("\"Date: 2027-01-13\""));
     CHECK(test, page_kit_says("\"Line: Cleaning\""));
@@ -285,6 +283,12 @@ static void t_night_set_cost_is_asked_and_saved(ctest_t *test) {
     CHECK(test, page_kit_says("\"Paid: cash\""));
     CHECK(test, page_kit_says("\"Reason: Mop and soap\""));
     CHECK(test, page_kit_says("\"yes\":\"Save the cost\""));
+}
+
+static void t_night_set_cost_is_asked_and_saved(ctest_t *test) {
+    CHECK(test, row_stage());
+    CHECK_EQ_U64(test, page_ask_send(row_press(row_valid), "page01"), 200);
+    row_check_question(test);
     CHECK(test, row_nothing_written());
     CHECK(test, page_ask_read_number(page_ask_number));
     page_ask_pass(PAGE_ASK_WAIT_MS);
