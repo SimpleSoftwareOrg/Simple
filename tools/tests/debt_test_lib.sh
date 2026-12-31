@@ -142,10 +142,11 @@ debt_run_tc() {
 }
 
 debt_write_baseline() {
-  local cwd="$1" baseline="$2"
+  local cwd="$1" baseline="$2" code=0
   shift 2
-  env "RIGOR_GATE_DIR=$GATE_DIR" "RIGOR_CLANG=$CLANG_BIN" "RIGOR_SYSROOT=$SYSROOT_DIR" \
-    bash "$GATE_DIR/tools/debt.sh" --cell simple --write-baseline "$baseline" "$@" > /dev/null 2>&1 || true
+  (cd "$cwd" && env "RIGOR_GATE_DIR=$GATE_DIR" "RIGOR_CLANG=$CLANG_BIN" "RIGOR_SYSROOT=$SYSROOT_DIR" \
+    bash "$GATE_DIR/tools/debt.sh" --cell simple --write-baseline "$baseline" "$@") > "$DEBT_SCRATCH/baseline.out" 2>&1 || code=$?
+  [ -f "$baseline" ] || debt_fail "debt.sh wrote no baseline (exit $code): $(tail -n 2 "$DEBT_SCRATCH/baseline.out")"
 }
 
 debt_touched() {
