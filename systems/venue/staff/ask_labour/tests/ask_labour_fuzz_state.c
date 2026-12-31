@@ -52,7 +52,8 @@ static void fold_into(const ev_module *module, void *state, uint16_t kind, uint3
     const ev_selector *selector = &module->selectors[0];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = 1000};
     for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) selector->folds[index].fold(state, &head, folded);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind == kind) fold->fold(state, &head, folded);
     }
 }
 

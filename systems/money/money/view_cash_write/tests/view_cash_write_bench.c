@@ -26,8 +26,7 @@ enum {
     HEAD_ROWS = 64,
     HEAD_POOL = 65536,
     HOUR_SECONDS = 3600,
-    MINUTE_SECONDS = 60,
-    MICROSECONDS = 1000000
+    MINUTE_SECONDS = 60, MICROSECONDS = 1000000
 };
 
 static const uint64_t REPLY_CONN = 0x2233445566778899u;
@@ -293,7 +292,8 @@ uint8_t cwb_last_reason(void) {
 static void fold_into(const ev_module *module, void *state, const ev_head *head) {
     const ev_selector *selector = &module->selectors[0];
     for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == head->kind) selector->folds[index].fold(state, head, fact);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind == head->kind) fold->fold(state, head, fact);
     }
 }
 

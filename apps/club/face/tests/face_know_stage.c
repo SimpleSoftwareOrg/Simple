@@ -57,8 +57,9 @@ static bool know_folded(uint16_t kind, const void *payload, uint32_t bytes) {
     for (uint16_t place = 0; place < knowhow_keep_module.selector_count; place++) {
         const ev_selector *selector = &knowhow_keep_module.selectors[place];
         for (uint16_t index = 0; index < selector->fold_count; index++) {
-            if (selector->folds[index].kind != kind) continue;
-            selector->folds[index].fold(states[place], &head, payload);
+            const ev_fold *fold = &selector->folds[index];
+            if (fold->kind != kind) continue;
+            fold->fold(states[place], &head, payload);
             folded = true;
         }
     }

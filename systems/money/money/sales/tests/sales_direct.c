@@ -56,7 +56,8 @@ void direct_fold(money_sales_shared_sales *part, uint16_t kind, const void *byte
     const ev_selector *selector = &money_sales_shared_module.selectors[0];
     ev_head head = {.len = length, .kind = kind};
     for (uint32_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) selector->folds[index].fold(part, &head, bytes);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind == kind) fold->fold(part, &head, bytes);
     }
 }
 

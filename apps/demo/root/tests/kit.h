@@ -33,6 +33,10 @@ typedef struct kit_record {
 
 typedef bool (*kit_visit_fn)(void *context, const kit_record *record);
 
+typedef struct kit_visit_ops {
+    kit_visit_fn visit;
+} kit_visit_ops;
+
 extern hostsim kit_sim;
 
 __attribute__((warn_unused_result)) bool kit_bare(const root_config *config);
@@ -55,7 +59,7 @@ __attribute__((warn_unused_result)) uint32_t demo_root_kit_said(const char *text
 __attribute__((warn_unused_result)) const signin_store *kit_keys(void);
 __attribute__((warn_unused_result)) const counts_members_book *kit_members(void);
 __attribute__((warn_unused_result)) int64_t kit_total(uint32_t counter);
-__attribute__((warn_unused_result)) bool demo_root_kit_records(kit_visit_fn visit, void *context);
+__attribute__((warn_unused_result)) bool demo_root_kit_records(const kit_visit_ops *ops, void *context);
 __attribute__((warn_unused_result)) uint32_t kit_kinds_in_file(uint16_t system, uint16_t kind);
 __attribute__((warn_unused_result)) uint64_t demo_root_kit_file_bytes(void);
 __attribute__((warn_unused_result)) bool kit_replays_same(void);

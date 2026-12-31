@@ -70,8 +70,9 @@ bool notify_ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes, i
     const ev_selector *selector = &alerts_module.selectors[0];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = time_us};
     for (uint16_t row = 0; row < selector->fold_count; row++) {
-        if (selector->folds[row].kind != kind || bytes < selector->folds[row].least) continue;
-        selector->folds[row].fold((unsigned char *)&list_state + selector->offset, &head, payload);
+        const ev_fold *fold = &selector->folds[row];
+        if (fold->kind != kind || bytes < fold->least) continue;
+        fold->fold((unsigned char *)&list_state + selector->offset, &head, payload);
         return true;
     }
     return false;

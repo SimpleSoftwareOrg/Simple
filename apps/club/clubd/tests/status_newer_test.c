@@ -51,6 +51,8 @@ static void collect_line(void *context, clubd_line *line) {
     if (line->error && !line->lost) said_errors++;
 }
 
+static const clubd_status_sink_ops collect_sink_ops = {collect_line};
+
 static void said_nothing(void) {
     memset(said, 0, sizeof said);
     said_count = 0;
@@ -59,12 +61,12 @@ static void said_nothing(void) {
 
 static int32_t run_states(evreplay_report *report) {
     said_nothing();
-    return clubd_states_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, collect_line}, report);
+    return clubd_states_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, &collect_sink_ops}, report);
 }
 
 static int32_t run_status(evreplay_report *report) {
     said_nothing();
-    return clubd_status_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, collect_line}, report);
+    return clubd_status_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, &collect_sink_ops}, report);
 }
 
 static bool keep_last(void *context, const rawfile_record *record) {

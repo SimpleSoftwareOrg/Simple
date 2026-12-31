@@ -1,4 +1,5 @@
 [module."//apps/demo/root:kit"]
 callbacks = [
+    "kit_visit_ops.visit",
     "ports_kfs_ops_t.free_bytes",
 ]

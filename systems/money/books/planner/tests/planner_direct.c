@@ -192,10 +192,12 @@ static void direct_fold_one(const ev_head *head, const unsigned char *payload) {
         const evplan_ref *ref = evplan_ref_at(scene_plan(), row->folds + index);
         const evplan_instance *instance = ref == NULL ? NULL : evplan_instance_at(scene_plan(), 0, ref->instance);
         const ev_selector *selector;
+        const ev_fold *fold;
         ev_head copy = *head;
         if (instance == NULL || instance->state == NULL || ref->selector < instance->first_selector) continue;
         selector = &instance->module->selectors[ref->selector - instance->first_selector];
-        selector->folds[ref->row].fold((unsigned char *)instance->state + selector->offset, &copy, payload);
+        fold = &selector->folds[ref->row];
+        fold->fold((unsigned char *)instance->state + selector->offset, &copy, payload);
     }
 }
 

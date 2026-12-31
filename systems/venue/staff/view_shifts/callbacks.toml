@@ -1,3 +1,8 @@
+[module."//systems/venue/staff/view_shifts:bench"]
+callbacks = [
+    "ev_fold.fold",
+]
+
 [module."//systems/venue/staff/view_shifts:model"]
 callbacks = [
     "item_window:item",

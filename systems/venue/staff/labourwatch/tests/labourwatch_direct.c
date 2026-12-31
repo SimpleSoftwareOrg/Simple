@@ -204,8 +204,9 @@ static bool fold_with(const ev_module *module, const ev_head *head, const void *
     const ev_selector *selector = &module->selectors[0];
     void *state = state_of(module);
     for (uint16_t index = 0; state != NULL && index < selector->fold_count; index++) {
-        if (selector->folds[index].kind != head->kind || head->len < selector->folds[index].least) continue;
-        selector->folds[index].fold(state, head, payload);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind != head->kind || head->len < fold->least) continue;
+        fold->fold(state, head, payload);
         return true;
     }
     return false;

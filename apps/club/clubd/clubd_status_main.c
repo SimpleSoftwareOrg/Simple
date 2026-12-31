@@ -67,6 +67,8 @@ static void print_line(void *context, clubd_line *line) {
     line->lost = fwrite(line->text.ptr, 1, line->text.len, stream) != line->text.len || fputc('\n', stream) == EOF;
 }
 
+static const clubd_status_sink_ops print_sink_ops = {print_line};
+
 posix_fs_sys_t clubd_status_table(void) {
     posix_fs_sys_t table = posix_fs_sys_libc;
     table.mkdir = refuse_path;
@@ -113,7 +115,7 @@ int32_t clubd_read(const clubd_read_command *command, int32_t count, char **word
         say_error(command->title, ": cannot open the data directory");
         return CLUBD_STATUS_FAILED;
     }
-    code = command->print(posix_fs_port(&status_directory), (clubd_status_sink){NULL, print_line});
+    code = command->print(posix_fs_port(&status_directory), (clubd_status_sink){NULL, &print_sink_ops});
     posix_fs_close(&status_directory);
     return fflush(stdout) == 0 && ferror(stderr) == 0 ? code : CLUBD_STATUS_FAILED;
 }
