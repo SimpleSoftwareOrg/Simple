@@ -28,6 +28,7 @@ static const states_row states_rows[] = {
       "mix.entries"}},
     {&club_look_money_night_bar, {"money.sales_shared", "mix.book"}},
     {&club_look_money_night_door, {"money.sales_shared", "mix.book", "mix.entries", "mix.schemes", "mix.free"}},
+    {&club_look_bank_card_check, {"money.bank", "money.sales_shared"}},
     {&club_look_knowhow_list, {"house.roles", "knowhow.book", "knowhow.text", "knowhow.receipts"}},
     {&club_look_knowhow_get, {"house.roles", "knowhow.book", "knowhow.text", "knowhow.receipts"}},
     {&club_look_posting_not_sent_posts,

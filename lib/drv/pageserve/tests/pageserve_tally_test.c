@@ -155,7 +155,29 @@ static void pageserve_the_129th_person_does_not_break_the_count(ctest_t *test) {
     CHECK(test, strstr(pageserve_kit_lines(), ": people 128, phone 129, wide 0, presses 0\n") != NULL);
 }
 
+static void pageserve_ahead_is_in_no_count_or_slow_line(ctest_t *test) {
+    static const char AHEAD[] = "/look?at=/&wide=412&line=38&trouble=1,2&ahead=1";
+    CHECK(test, pageserve_kit_start());
+    pageserve_kit_asked.page = "nights";
+    pageserve_kit_asked.steps_needed = 2;
+    pageserve_kit_asked.step_ms = 60;
+    pageserve_kit_asked.read = (pageserve_read){.name = core_str_from_cstr("calendar.night"), .micros = 9000};
+    CHECK_EQ_U64(test, pageserve_kit_told_target(AHEAD), 200);
+    pageserve_kit_asked.ends = PAGESERVE_FAILED;
+    CHECK_EQ_U64(test, pageserve_kit_told_target(AHEAD), 503);
+    pageserve_kit_asked.ends = PAGESERVE_DONE;
+    pageserve_kit_asked.refuses = true;
+    CHECK_EQ_U64(test, pageserve_kit_told_target(AHEAD), 400);
+    pageserve_kit_asked.refuses = false;
+    CHECK_EQ_U64(test, pageserve_kit_driver.hour.page_count + pageserve_kit_driver.hour.others + pageserve_kit_driver.hour.failed, 0);
+    CHECK_EQ_U64(test, pageserve_kit_driver.hour.limited + pageserve_kit_driver.hour.troubles[0] + pageserve_kit_driver.hour.troubles[1], 0);
+    CHECK_EQ_U64(test, pageserve_kit_driver.hour.slow_page.len + pageserve_kit_driver.hour.slow_read.len, 0);
+    CHECK_EQ_U64(test, pageserve_kit_driver.night.people_count + pageserve_kit_driver.night.phone + pageserve_kit_driver.night.wide, 0);
+    CHECK_EQ_STR(test, pageserve_kit_lines(), "");
+}
+
 CTEST_SUITE("pageserve_tally", {"an_hour_is_two_lines_at_the_next_request", pageserve_an_hour_is_two_lines_at_the_next_request},
+            {"ahead_is_in_no_count_or_slow_line", pageserve_ahead_is_in_no_count_or_slow_line},
             {"the_line_waits_for_the_full_hour", pageserve_the_line_waits_for_the_full_hour},
             {"the_slowest_page_and_read_are_named", pageserve_the_slowest_page_and_read_are_named},
             {"refused_and_unknown_count_as_other", pageserve_refused_and_unknown_count_as_other},

@@ -101,7 +101,7 @@ void payments_on_outcall_done(const ev_view *view, const ev_head *head, const ou
     ended.order = book->items[place].order;
     ended.cents = book->items[place].cents;
     if (settles(event, &ended)) {
-        (void)payments_emit_payment_ended(out, &ended);
+        payments_emit_payment_ended_alone(out, &ended);
         return;
     }
     if (unclear.outcome > OUTCALL_OUTCOME_MAX) unclear.outcome = OUTCALL_OUTCOME_UNKNOWN;

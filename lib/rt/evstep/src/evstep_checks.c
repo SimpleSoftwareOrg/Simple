@@ -2,11 +2,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/apart.h"
 #include "lib/rt/evcat/evcat.h"
 #include "lib/rt/evstep/src/evstep_internal.h"
 
 static bool aligned(const void *pointer) {
-    return (uintptr_t)pointer % EV_ALIGN == 0;
+    return __builtin_is_aligned(pointer, EV_ALIGN);
 }
 
 static uint32_t largest_scratch(const evplan *plan, uint16_t system) {
@@ -33,10 +34,7 @@ bool evstep_area_holds(const evstep_area *area) {
 }
 
 bool evstep_outside(const evstep_area *area, const unsigned char *payload, uint32_t len) {
-    uint64_t first = (uint64_t)(uintptr_t)payload;
-    uint64_t area_first = (uint64_t)(uintptr_t)area->bytes;
-    if (payload == NULL) return true;
-    return first + len <= area_first || first >= area_first + area->cap;
+    return payload == NULL || core_apart(payload, len, area->bytes, area->cap);
 }
 
 bool evstep_seq_holds(uint64_t seq) {

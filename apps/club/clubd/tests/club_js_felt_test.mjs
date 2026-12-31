@@ -5,33 +5,46 @@ import path from "node:path";
 import { deferred, lookResponse, makeHarness, makePressAction, okResponse } from "./club_js_press_test.mjs";
 
 const SOURCE = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/club.js"), "utf8");
+const LATER_SOURCE = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/later.js"), "utf8");
 const ORIGIN = 1800000000000;
 const FIRST = 1800000000000001;
 const RAW = (input) => `0123456789abcdef-${input}`;
+
+class Canvas {
+  getContext() { return { drawImage() {}, getImageData: () => ({ data: [16, 17, 19, 255] }) }; }
+}
 
 function numberedAnswer(answer, number) {
   return { ...answer, headers: { get: (name) => (name === "request-number" ? (number ? String(number) : null) : answer.headers.get(name)) } };
 }
 
 // A page, a clock that the test moves, and a server that numbers its answers. `waits` holds an answer back until it is let go.
-async function open({ numbers = true, able = true, source, press = '{"outcome":"done"}', given = {} } = {}) {
+async function open({ numbers = true, able = true, source, laterSource, press = '{"outcome":"done"}', given = {} } = {}) {
   const clock = { now: 1000 };
   const asked = [];
   const server = { numbers, next: FIRST, status: 200, press: okResponse(200, press), waits: null, stamp: 0 };
   const fetch = async (target, init) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
     const number = server.numbers ? server.next++ : 0;
-    asked.push({ target: String(target), method: init.method, felt: init.headers.Felt, keepalive: init.keepalive, body: init.body, headers: init.headers });
+    asked.push({ target: url, method: init.method, felt: init.headers.Felt, keepalive: init.keepalive, body: init.body, headers: init.headers });
     clock.now += 100;
     if (server.waits) await server.waits.promise;
     if (target === "/receipt") return numberedAnswer(okResponse(200, "{}"), 0);
     if (target === "/press") return numberedAnswer(server.press, number);
-    if (server.old && target.includes("&was=")) return numberedAnswer(okResponse(400, "{}"), number);
+    if (server.old && url.includes("&was=")) return numberedAnswer(okResponse(400, "{}"), number);
     if (server.status !== 200) return numberedAnswer(okResponse(server.status, "{}"), number);
-    const at = new URLSearchParams(String(target).slice(6)).get("at");
+    const at = new URLSearchParams(url.slice(6)).get("at");
     server.stamp++;
     return numberedAnswer(lookResponse(at, `p${server.stamp}`, String(server.stamp).padStart(16, "0"), "12:00", server.extra), number);
   };
-  const page = makeHarness(source ?? SOURCE, { performance: { timeOrigin: ORIGIN, now: () => clock.now }, fetch, ...given });
+  const page = makeHarness(source ?? SOURCE, {
+    withLater: true, laterSource, OffscreenCanvas: Canvas,
+    performance: { timeOrigin: ORIGIN, now: () => clock.now }, fetch, ...given,
+  });
+  await page.flush();
+  page.elements.get("stage").querySelector = (q) => (q === "[data-id]" ? {} : null);
+  page.send({ type: "a11y" });
   await page.flush();
   // JUI as it does: the finger came down 80 ms before the action, a picture followed 16 ms later, and the answer is drawn 30 ms after now.
   page.tap = async (name, input, context = {}) => {
@@ -457,8 +470,8 @@ async function aReceiptThatFailsIsNotHeard() {
 // Measuring never costs a tap: whatever breaks in it, every request, line and word of the page is as without it.
 async function anErrorInTheMeasuringCostsNothing() {
   const steps = ["begin", "turns", "sent", "answered", "numbers", "broke", "ended", "drawn", "hide", "told"];
-  const walk = async (source) => {
-    const page = await open({ source });
+  const walk = async (laterSource) => {
+    const page = await open({ laterSource });
     await page.tap("_go./nights", 2);
     page.drawn(2);
     await page.tap("_press", 3);
@@ -470,10 +483,10 @@ async function anErrorInTheMeasuringCostsNothing() {
     await page.flush();
     return JSON.stringify([page.asked.filter(({ target }) => target !== "/receipt").map(({ target, method }) => [method, target.replace(/&was=\w+/, "")]), page.answers(), page.elements.get("notice-text").textContent]);
   };
-  const whole = await walk(SOURCE);
+  const whole = await walk(LATER_SOURCE);
   const call = "return taps?.[step](...given);";
-  assert.ok(SOURCE.includes(call));
-  for (const step of steps) assert.equal(await walk(SOURCE.replace(call, `if (step === "${step}") throw new Error("planted"); ${call}`)), whole, step);
+  assert.ok(LATER_SOURCE.includes(call));
+  for (const step of steps) assert.equal(await walk(LATER_SOURCE.replace(call, `if (step === "${step}") throw new Error("planted"); ${call}`)), whole, step);
 }
 
 const checks = [

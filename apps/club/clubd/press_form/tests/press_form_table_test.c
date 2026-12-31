@@ -5,7 +5,14 @@
 #include "apps/club/face/presses/club_presses.h"
 #include "ctest/ctest.h"
 
-enum { TABLE_TEXT_BYTES = 8192 };
+enum { TABLE_TEXT_BYTES = 8192, TABLE_BITS_MAX = 32 };
+
+typedef struct table_counts {
+    uint32_t needed;
+    uint32_t offered;
+    uint32_t money;
+    uint32_t days;
+} table_counts;
 
 static pressfields table_fields;
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char table_arena[PRESSFIELDS_ARENA_BYTES];
@@ -32,24 +39,50 @@ static uint32_t table_place(const screendoc_press *press, core_str_t field) {
     return place;
 }
 
-static void table_check(ctest_t *test, const screendoc_press *press, const front_press_name *name) {
-    core_arena_t arena;
-    uint32_t offered = 0;
-    uint32_t needed = 0;
-    CHECK(test, core_arena_init(&arena, table_arena, sizeof table_arena));
-    CHECK(test, press_form_describe(name, &table_fields, &arena));
+static bool table_unique_takes(const screendoc_press *press) {
+    uint32_t count = (uint32_t)press->take_count + (press->fields ? press->may_count : 0u);
+    for (uint32_t outer = 0; outer < count; outer++) {
+        for (uint32_t inner = 0; inner < outer; inner++) {
+            if (core_str_eq(core_str_from_cstr(press->takes[inner]), core_str_from_cstr(press->takes[outer]))) return false;
+        }
+    }
+    return true;
+}
+
+static void table_check_one(ctest_t *test, const screendoc_press *press, const pressfields_field *field, table_counts *counts) {
+    uint32_t place = table_place(press, field->name);
+    CHECK(test, place < (uint32_t)press->take_count + press->may_count && place < TABLE_BITS_MAX);
+    CHECK_EQ_U64(test, place < press->take_count, field->required);
+    if (place < TABLE_BITS_MAX) {
+        CHECK_EQ_U64(test, press->money >> place & 1u, field->kind == PRESSFIELDS_MONEY);
+        CHECK_EQ_U64(test, press->days >> place & 1u, field->kind == PRESSFIELDS_DAY);
+        if (field->kind == PRESSFIELDS_MONEY) counts->money |= UINT32_C(1) << place;
+        if (field->kind == PRESSFIELDS_DAY) counts->days |= UINT32_C(1) << place;
+    }
+    counts->needed += field->required ? 1u : 0u;
+    counts->offered++;
+}
+
+static table_counts table_check_fields(ctest_t *test, const screendoc_press *press) {
+    table_counts counts = {0};
     for (uint32_t index = 0; index < table_fields.count; index++) {
         const pressfields_field *field = &table_fields.rows[index];
-        if (field->filled == PRESSFIELDS_SERVER || field->kind == PRESSFIELDS_NOT_HERE) continue;
-        uint32_t place = table_place(press, field->name);
-        CHECK(test, place < (uint32_t)press->take_count + press->may_count);
-        CHECK_EQ_U64(test, place < press->take_count, field->required);
-        CHECK_EQ_U64(test, press->money >> place & 1u, field->kind == PRESSFIELDS_MONEY);
-        needed += field->required ? 1u : 0u;
-        offered++;
+        if (field->filled != PRESSFIELDS_SERVER && field->kind != PRESSFIELDS_NOT_HERE) table_check_one(test, press, field, &counts);
     }
-    CHECK_EQ_U64(test, press->take_count, needed);
-    CHECK_EQ_U64(test, (uint32_t)press->take_count + press->may_count, offered);
+    return counts;
+}
+
+static void table_check(ctest_t *test, const screendoc_press *press, const front_press_name *name) {
+    core_arena_t arena;
+    CHECK(test, core_arena_init(&arena, table_arena, sizeof table_arena));
+    CHECK(test, press_form_describe(name, &table_fields, &arena));
+    table_counts counts = table_check_fields(test, press);
+    CHECK_EQ_U64(test, press->take_count, counts.needed);
+    CHECK_EQ_U64(test, (uint32_t)press->take_count + press->may_count, counts.offered);
+    CHECK_EQ_U64(test, press->money, counts.money);
+    CHECK_EQ_U64(test, press->days, counts.days);
+    CHECK(test, table_unique_takes(press));
+    CHECK(test, press->fields || (press->money == 0 && press->days == 0));
     CHECK_EQ_U64(test, press->at_once != NULL, name->opened == FRONT_PRESS_AT_ONCE);
     CHECK_EQ_STR(test, press->word, face_deed_named(&club_deeds, name->deed)->verb);
 }

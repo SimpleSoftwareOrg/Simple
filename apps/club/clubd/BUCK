@@ -16,11 +16,17 @@ c_embed(name = "club_page", src = "page/club.html", symbol = "clubd_club_page", 
 
 c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 28672)
 
+c_embed(name = "club_press", src = "page/press.js", symbol = "clubd_club_press", max_bytes = 8192)
+
+c_embed(name = "club_notes", src = "page/notes.js", symbol = "clubd_club_notes", max_bytes = 4096)
+
+c_embed(name = "club_pages", src = "page/pages.js", symbol = "clubd_club_pages", max_bytes = 24576)
+
 c_embed(name = "club_form", src = "page/form.js", symbol = "clubd_club_form", max_bytes = 4096)
 
 c_embed(name = "club_try", src = "page/try.js", symbol = "clubd_club_try", max_bytes = 4096)
 
-c_embed(name = "club_emoji", src = "page/emoji.js", symbol = "clubd_club_emoji", max_bytes = 4096)
+c_embed(name = "club_later", src = "page/later.js", symbol = "clubd_club_later", max_bytes = 16384)
 
 c_embed(name = "club_style", src = "page/club.css", symbol = "clubd_club_style", max_bytes = 8192)
 
@@ -80,8 +86,11 @@ c_library(
         "//apps/club/face/keycard:keycard",
         "//systems/money/money/view_month:view_month",
         "//systems/posting/system:system",
-        ":club_emoji",
         ":club_form",
+        ":club_later",
+        ":club_notes",
+        ":club_pages",
+        ":club_press",
         ":club_script",
         ":club_try",
         ":club_page",
@@ -668,6 +677,8 @@ c_test(
 
 c_embed(name = "enter_income_form", src = "tests/forms/enter_income.json", symbol = "enter_income_form", nul = True)
 
+c_embed(name = "night_set_cost_form", src = "tests/forms/night_set_cost.json", symbol = "night_set_cost_form", nul = True)
+
 c_test(
     name = "page_press_keep_test",
     srcs = ["tests/page_press_keep_test.c"],
@@ -691,6 +702,25 @@ c_test(
         "//lib/view/screendoc:screendoc",
         "//systems/front/mcp/catalog:catalog",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
+    ],
+)
+
+c_test(
+    name = "page_press_row_test",
+    srcs = ["tests/page_press_row_test.c", "tests/page_screens_kit.c"],
+    deps = [
+        ":night_set_cost_form",
+        ":page_kit",
+        ":page_press_ask_kit",
+        ":page_screens_kit",
+        "//apps/club/app:app",
+        "//apps/club/face:pages",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/pageblocks:pageblocks",
+        "//lib/view/screendoc:screendoc",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/money/money/costs_rules:costs_rules",
+        "//systems/money/money/view_costs:view_costs",
     ],
 )
 
@@ -942,16 +972,19 @@ c_test(
 c_test(
     name = "club_page_test",
     srcs = ["tests/club_page_test.c"],
-    deps = [":club_emoji", ":club_page", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/io/reqtime/sums:sums", "//lib/view/drawnsigns:drawnsigns"],
+    deps = [":club_later", ":club_notes", ":club_page", ":club_pages", ":club_press", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/io/reqtime/sums:sums", "//lib/view/drawnsigns:drawnsigns", "//lib/view/screenframe:screenframe"],
 )
 
 c_test(
     name = "page_test",
     srcs = ["tests/page_test.c"],
     deps = [
-        ":club_emoji",
         ":club_form",
+        ":club_later",
+        ":club_notes",
         ":club_page",
+        ":club_pages",
+        ":club_press",
         ":club_script",
         ":club_style",
         ":club_style_wide",

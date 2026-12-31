@@ -88,6 +88,8 @@ c_test(name = "pageblocks_setting_test", srcs = ["tests/pageblocks_setting_test.
 
 c_test(name = "pageblocks_bind_test", srcs = ["tests/pageblocks_bind_test.c"], deps = [":kit"])
 
+c_test(name = "pageblocks_bind_form_test", srcs = ["tests/pageblocks_bind_form_test.c"], deps = [":pageblocks"])
+
 c_test(name = "pageblocks_change_test", srcs = ["tests/pageblocks_change_test.c"], deps = [":kit"])
 
 c_test(name = "pageblocks_chart_test", srcs = ["tests/pageblocks_chart_test.c"], deps = [":kit"])

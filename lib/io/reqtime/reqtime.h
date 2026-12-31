@@ -110,7 +110,9 @@ typedef struct reqtime_conn {
     bool used;
     bool answered;
     bool failed;
-    uint8_t reserved[6];
+    uint8_t ahead_phase;
+    uint8_t ahead_spaces;
+    uint8_t reserved[4];
     reqtime_say say;
     char lead[REQTIME_LEAD_BYTES];
     reqtime_tail tail;

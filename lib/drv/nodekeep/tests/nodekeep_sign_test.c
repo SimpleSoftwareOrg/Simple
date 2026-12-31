@@ -94,9 +94,11 @@ static void t_a_report_that_was_not_sent_comes_with_the_next_turn(ctest_t *test)
     CHECK(test, nodekeep_kit_open(&bench));
     bench.line_down = true;
     CHECK_EQ_U64(test, reports_after(0), 0);
+    CHECK_EQ_U64(test, bench.node.unsent, 2);
     bench.line_down = false;
     CHECK_EQ_U64(test, reports_after(1), 1);
     CHECK_EQ_U64(test, reports_after(1), 1);
+    CHECK_EQ_U64(test, bench.node.unsent, 2);
 }
 
 CTEST_SUITE("nodekeep_sign",

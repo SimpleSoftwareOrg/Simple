@@ -24,7 +24,8 @@ static int errno_of(ports_stream_err_t e)
 /* The transport state of this table is always the pnet_t given to tls_stream_pnet_transport(). */
 static pnet_t *pnet_of(tls_stream_tctx_t *ctx)
 {
-    return (pnet_t *) ctx;
+    void *state = ctx;
+    return state;
 }
 
 static int pnet_tconnect(tls_stream_tctx_t *ctx, core_str_t host, uint16_t port, uint64_t deadline_ms)

@@ -122,12 +122,14 @@ static void t_an_ended_workspace_keeps_its_last_state(ctest_t *test) {
     const outstore_round round_seven = {.now_s = start_s, .ended = &ended_seven, .ended_count = 1u};
     CHECK_EQ_I64(test, outstore_settle(outstore_kit_store(0), &round_seven, &report), OUTSTORE_OK);
     CHECK(test, outstore_kit_state_eq("c", "") && report.dropped == 2u);
+    CHECK_EQ_U64(test, outstore_kit_store(0)->going_count, 2u);
     outstore_kit_reset();
     CHECK(test, outstore_kit_seed_abc());
     const outstore_ended ended_eight = {.workspace = 8u, .keep = NULL, .keep_count = 0u};
     const outstore_round round_eight = {.now_s = start_s, .ended = &ended_eight, .ended_count = 1u};
     CHECK_EQ_I64(test, outstore_settle(outstore_kit_store(0), &round_eight, &report), OUTSTORE_OK);
     CHECK(test, outstore_kit_state_eq("abc", "") && report.dropped == 0u);
+    CHECK_EQ_U64(test, outstore_kit_store(0)->going_count, 0u);
     CHECK(test, outstore_kit_lock_free(1));
 }
 

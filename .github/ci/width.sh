@@ -12,7 +12,7 @@ set -euo pipefail
 [ $# = 1 ] || [ $# = 2 ] || { echo "usage: .github/ci/width.sh EVENT [SWITCH]" >&2; exit 2; }
 case "$1 ${2:-}" in
   #                              shards smokes tests fuzz    from many step lent
-  "merge_group on" | "push on") set -- 240/16 8 240/13 240/7   0 41 25 '' ;;
+  "merge_group on" | "push on") set -- 240/20 8 240/13 240/7   0 41 25 41/22/8 ;;
   "pull_request on")            set -- 3,5 8 240/10 240/7   41 22 13 0/41/20 ;;
   *" on")                       set -- 3,5 8 240/10 240/7   41 22 13 '' ;;
   "merge_group "* | "push "*)   set -- 3,7 8 240/12 240/6    0 27 17 '' ;;

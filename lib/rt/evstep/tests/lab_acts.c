@@ -141,8 +141,8 @@ static void go_two_reservations(const go_call *call) {
 }
 
 static void go_change_state(const go_call *call) {
-    probe_seen *seen = (probe_seen *)(uintptr_t)ev_view_state(call->view, 0, sizeof(probe_seen));
-    if (lab_remembered.cheats && seen != NULL) seen->reserved ^= 1u;
+    const probe_seen *read = ev_view_state(call->view, 0, sizeof(probe_seen));
+    if (lab_remembered.cheats && read != NULL) lab_seen_state()->reserved ^= 1u;
 }
 
 static void go_read_state(const go_call *call) {

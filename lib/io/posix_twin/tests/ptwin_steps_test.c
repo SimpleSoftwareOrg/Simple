@@ -164,7 +164,28 @@ static void t_a_table_with_a_hole_is_refused(ctest_t *test) {
     CHECK(test, ptwin_forget(NULL) == PTWIN_E_CLOSED && ptwin_close(NULL) == PTWIN_E_CLOSED);
 }
 
+static int64_t fail_trial_and_plain(void *context, ptwin_area place, int32_t file, ptwin_kind kind) {
+    if (kind == PTWIN_KIND_TRUE) {
+        return note(context, 's', place.pages == area && place.count == PAGES && file == FILE_NUMBER);
+    }
+    (void)note(context, kind == PTWIN_KIND_PLAIN ? 'p' : 't', true);
+    return -(int64_t)EAGAIN;
+}
+
+static void t_failed_plain_fallback_marks_twin_unusable(ctest_t *test) {
+    static ptwin_sys sys;
+    sys = fake_sys;
+    sys.map = fail_trial_and_plain;
+    world = (fake_world){.page = PTWIN_KIT_PAGE, .fails_at = NEVER};
+    CHECK_EQ_I64(test, ptwin_open(&twin, &sys, &world, whole), PTWIN_E_SYSTEM);
+    CHECK_EQ_I64(test, twin.state, PTWIN_UNUSABLE);
+    CHECK(test, ptwin_true(&twin) == NULL && ptwin_begin(&twin) == NULL);
+    CHECK_EQ_I64(test, ptwin_forget(&twin), PTWIN_E_CLOSED);
+    CHECK_EQ_I64(test, ptwin_close(&twin), PTWIN_E_CLOSED);
+}
+
 CTEST_SUITE("posix_twin_steps",
+            {"failed_plain_fallback_marks_twin_unusable", t_failed_plain_fallback_marks_twin_unusable},
             {"each_failed_call_of_open_is_an_error", t_each_failed_call_of_open_is_an_error},
             {"after_a_failed_forget_there_is_no_trial", t_after_a_failed_forget_there_is_no_trial},
             {"no_second_trial_without_forget", t_no_second_trial_without_forget},

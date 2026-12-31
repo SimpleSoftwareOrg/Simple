@@ -208,6 +208,7 @@ typedef struct tailcopy {
     listframe parsed;
     uint64_t turn_ms;
     uint64_t allowance;
+    uint64_t unsent;
     uint32_t into;
     uint32_t connected;
     uint32_t next_file;

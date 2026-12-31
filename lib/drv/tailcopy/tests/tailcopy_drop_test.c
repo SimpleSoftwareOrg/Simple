@@ -367,7 +367,31 @@ static void t_a_link_is_left_alone(ctest_t *test) {
     CHECK(test, tailcopy_kit_has(&world.disks[0], DROP_SET, cstr("lnk")));
 }
 
+static void t_unsent_replies_are_counted(ctest_t *test) {
+    static listframe drop_it;
+    static listframe tail;
+    drop_it = (listframe){.kind = LISTFRAME_TAIL_DROP, .name = cstr("sessions/1/u"),
+                          .body = {.tail_drop = {.generation = 1u, .step = LISTFRAME_DROP_IT}}};
+    tail = (listframe){.kind = LISTFRAME_TAIL, .name = cstr("sessions/1/u"),
+                       .body = {.tail = {.generation = 1u}}};
+    tailcopy_kit_reset(&world, DROP_TWO);
+    tailcopy_kit_connect_all(&world);
+    CHECK_EQ_I64(test, tailcopy_drop(&world.copies[0], cstr("sessions/1/u"), world.now_ms), TAILCOPY_OK);
+    tailcopy_kit_pass(&world, 1000u);
+    world.copies[0].unsent = 0u;
+    tailcopy_lost(&world.copies[0], 2u);
+    tailcopy_frame(&world.copies[0], 2u, &drop_it, world.now_ms);
+    tailcopy_frame(&world.copies[0], 2u, &tail, world.now_ms);
+    CHECK_EQ_U64(test, world.copies[0].unsent, 1u);
+    tailcopy_lost(&world.copies[1], 1u);
+    world.copies[1].unsent = 0u;
+    tailcopy_frame(&world.copies[1], 1u, &drop_it, world.now_ms);
+    tailcopy_frame(&world.copies[1], 1u, &tail, world.now_ms);
+    CHECK_EQ_U64(test, world.copies[1].unsent, 2u);
+}
+
 CTEST_SUITE("tailcopy_drop",
+            {"unsent_replies_are_counted", t_unsent_replies_are_counted},
             {"r16_a_dropped_file_does_not_come_back", t_r16_a_dropped_file_does_not_come_back},
             {"r16_origin_on_peer_returns_and_drops", t_r16_origin_on_peer_returns_and_drops},
             {"open_drops_are_said_before_the_first_tail", t_open_drops_are_said_before_the_first_tail},

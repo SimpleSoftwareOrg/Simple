@@ -210,6 +210,13 @@ static int32_t loopsys_test_clear_here(char *const *words) {
     return ended;
 }
 
+static bool loopsys_test_notes_priority(char *const *words) {
+    const uint32_t known = LOOPSYS_PRIORITY_CPU | LOOPSYS_PRIORITY_DISK;
+    loopsys_test_system.beside.priority_missed = UINT8_MAX;
+    if (loopsys_test_clear_here(words) != LOOPSYS_TEST_ENDED_WITH + LOOPWORLD_TAKEN) return false;
+    return (loopsys_test_system.beside.priority_missed & ~known) == 0;
+}
+
 static void the_program_beside_clears_one_run_and_no_other(ctest_t *test) {
     enum { WORDS = 4 };
     static char program[] = "factory-loop";
@@ -221,7 +228,7 @@ static void the_program_beside_clears_one_run_and_no_other(ctest_t *test) {
     CHECK(test, loopsys_is_beside(WORDS, words));
     CHECK(test, !loopsys_is_beside(WORDS - 1, words));
     CHECK(test, loopsys_test_does("mkdir -p 20/buck-out/a 20/kept 30/buck-out && echo one > 20/buck-out/a/one"));
-    CHECK_EQ_I64(test, loopsys_test_clear_here(words), LOOPSYS_TEST_ENDED_WITH + LOOPWORLD_TAKEN);
+    CHECK(test, loopsys_test_notes_priority(words));
     CHECK(test, loopsys_test_does("test ! -e 20/buck-out && test -d 20/kept && test -d 30/buck-out"));
     CHECK_EQ_I64(test, loopsys_test_clear_here(words), LOOPSYS_TEST_ENDED_WITH + LOOPWORLD_NOTHING);
     CHECK(test, loopsys_test_does("ln -s ../30/buck-out 20/buck-out"));
