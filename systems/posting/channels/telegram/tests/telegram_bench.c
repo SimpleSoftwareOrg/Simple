@@ -5,6 +5,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/rt/evplan/evplan.h"
 #include "systems/posting/channels/telegram/src/telegram_glue.h"
+#include "systems/posting/channels/telegram/telegram_parse.h"
 #include "rt/require.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/posting/channels/telegram/tests/telegram_bench.h"
@@ -169,12 +170,38 @@ static void *tg_scratch_fn(ev_out *evout, uint32_t *bytes) {
     return &tg_scratch;
 }
 
+static bool fold_tg_call(const ev_head *head, const unsigned char *payload) {
+    if (head->kind == CHANNELS_OUTCALL_GO && head->len >= sizeof(outcall_go)) {
+        outcall_go event;
+        memcpy(&event, payload, sizeof event);
+        telegram_gos_on_go(&tg_state.gos, head, &event);
+        return true;
+    }
+    if (head->kind == CHANNELS_OUTCALL_ANSWERED && head->len >= sizeof(outcall_answered)) {
+        outcall_answered event;
+        memcpy(&event, payload, sizeof event);
+        telegram_gos_on_answered(&tg_state.gos, head, &event);
+        return true;
+    }
+    if (head->kind == CHANNELS_OUTCALL_RESULT && head->len >= sizeof(outcall_result)) {
+        outcall_result event;
+        memcpy(&event, payload, sizeof event);
+        telegram_gos_on_result(&tg_state.gos, head, &event);
+        return true;
+    }
+    return false;
+}
+
 static void fold_tg_event(const ev_head *head, const unsigned char *payload) {
-    const ev_selector *sel = &telegram_module.selectors[0];
-    for (uint16_t idx = 0; idx < sel->fold_count; idx++) {
-        if (sel->folds[idx].kind == head->kind && head->len >= sel->folds[idx].least) {
-            sel->folds[idx].fold(&tg_state.gos, head, payload);
-        }
+    if (fold_tg_call(head, payload)) return;
+    if (head->kind == CHANNELS_OUTCALL_DONE && head->len >= sizeof(outcall_done)) {
+        outcall_done event;
+        memcpy(&event, payload, sizeof event);
+        telegram_gos_on_done(&tg_state.gos, head, &event);
+    } else if (head->kind == EV_KIND_STARTED && head->len >= sizeof(ev_started)) {
+        ev_started event;
+        memcpy(&event, payload, sizeof event);
+        telegram_gos_on_started(&tg_state.gos, head, &event);
     }
 }
 
