@@ -63,7 +63,8 @@ git commit -q --allow-empty -m 'straight to main @somebody'
 five="$(git rev-parse HEAD)"
 
 # --- what GitHub answers
-ago() { date -u -d "$1 minutes ago" +%Y-%m-%dT%H:%M:%SZ; }
+export FULL_RUN_NOW=1700000000 # the time of full-run.sh stands still here
+ago() { date -u -d "@$((FULL_RUN_NOW - $1 * 60))" +%Y-%m-%dT%H:%M:%SZ; }
 run() { # run ID COMMIT END MINUTES [BRANCH [TITLE [REPOSITORY]]]: one run; END is going for one that has not ended
   jq -n --argjson id "$1" --arg sha "$2" --arg end "$3" --arg at "$(ago "$4")" --arg branch "${5:-main}" --arg title "${6:-full run}" --arg repo "${7:-o/r}" --arg event "$event" '
     {id: $id, head_sha: $sha, created_at: $at, head_branch: $branch, display_title: $title, event: $event, head_repository: {full_name: $repo}}
