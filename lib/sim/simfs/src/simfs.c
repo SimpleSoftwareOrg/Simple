@@ -308,7 +308,7 @@ bool simfs_init(simfs_t *fs, simfs_storage storage, uint32_t nfiles, size_t data
     size_t need = simfs_storage_bytes(nfiles, data_cap);
     fs_t *state;
     if (fs == NULL || storage.data == NULL || need == 0 || storage.bytes < need ||
-        (uintptr_t)storage.data % SIMFS_ALIGN != 0) {
+        !__builtin_is_aligned(storage.data, SIMFS_ALIGN)) {
         return false;
     }
     state = (void *)fs;
