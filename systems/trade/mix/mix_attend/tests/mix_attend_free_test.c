@@ -50,16 +50,32 @@ static void t_zero_on_empty_night_gives_no_new_event(ctest_t *test) {
     CHECK(test, strstr(answer.text, "was 0, still 0 (unchanged).\n") != NULL);
 }
 
-static void t_the_same_number_gives_no_new_event(ctest_t *test) {
+static void t_reason_changes_keeps_or_clears_as_asked(ctest_t *test) {
     attend_answer answer;
     CHECK(test, start_sixty_eight_and_one());
+    answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":12,\"reason\":\"band guests\"}");
+    CHECK(test, answer.free_sent && attend_fold_outputs());
     answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":12}");
-    CHECK(test, answer.free_sent);
-    CHECK(test, attend_fold_outputs());
-    answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":12,\"reason\":\"ignored\"}");
-    CHECK(test, !answer.is_error);
-    CHECK(test, !answer.free_sent);
-    CHECK(test, strstr(answer.text, "was 12, still 12 (unchanged).\n") != NULL);
+    CHECK(test, !answer.is_error && !answer.free_sent);
+    CHECK(test, strstr(answer.text, "was 12, still 12 (unchanged).\nReason: band guests\n") != NULL);
+    answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":12,\"reason\":\"updated\"}");
+    CHECK(test, !answer.is_error && answer.free_sent && strcmp(answer.free_reason, "updated") == 0);
+    CHECK(test, strstr(answer.text, "was 12, now 12.\nReason: updated\n") != NULL && attend_fold_outputs());
+    answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":15}");
+    CHECK(test, !answer.is_error && answer.free_sent && answer.free_reason[0] == '\0');
+    CHECK(test, strstr(answer.text, "was 12, now 15.\nReason cleared.\n") != NULL && attend_fold_outputs());
+    CHECK_EQ_STR(test, mix_free_night_of(attend_free(), NIGHT)->reason, "");
+}
+
+static void t_a_clock_before_the_kept_entry_is_refused(ctest_t *test) {
+    mix_free_set later = {.night = NIGHT, .people = 5};
+    attend_answer answer;
+    CHECK(test, start_sixty_eight_and_one());
+    CHECK(test, attend_fold_free(&later, "kept", INT64_C(1900000000) * 1000000));
+    answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":12,\"reason\":\"new\"}");
+    CHECK(test, answer.replied && answer.is_error && !answer.free_sent);
+    CHECK_EQ_STR(test, answer.text, "Failed: the clock is before the kept free entrances for this night; nothing was changed.");
+    CHECK_EQ_U64(test, mix_free_people_on(attend_free(), NIGHT), 5);
 }
 
 static void t_zero_takes_the_entry_back(ctest_t *test) {
@@ -148,7 +164,8 @@ static void t_only_a_person_may_set_free_and_a_full_table_refuses(ctest_t *test)
 CTEST_SUITE("mix_attend_free",
             {"free_entrances_are_set_shown_and_counted_in_attendance", t_free_entrances_are_set_shown_and_counted_in_attendance},
             {"zero_on_empty_night_gives_no_new_event", t_zero_on_empty_night_gives_no_new_event},
-            {"the_same_number_gives_no_new_event", t_the_same_number_gives_no_new_event},
+            {"reason_changes_keeps_or_clears_as_asked", t_reason_changes_keeps_or_clears_as_asked},
+            {"a_clock_before_the_kept_entry_is_refused", t_a_clock_before_the_kept_entry_is_refused},
             {"zero_takes_the_entry_back", t_zero_takes_the_entry_back},
             {"nights_shows_free_entrances_even_without_receipts", t_nights_shows_free_entrances_even_without_receipts},
             {"an_hour_view_leaves_out_whole_night_free_entrances", t_an_hour_view_leaves_out_whole_night_free_entrances},

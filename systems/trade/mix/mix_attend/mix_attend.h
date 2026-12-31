@@ -79,7 +79,8 @@ typedef struct mix_attend_scratch {
     uint16_t free_before;
     uint8_t free_reason_bytes;
     uint8_t free_changed;
-    uint8_t free_reserved[2];
+    uint8_t free_reason_given;
+    uint8_t free_had_reason;
     mix_attend_totals totals;
 } mix_attend_scratch;
 

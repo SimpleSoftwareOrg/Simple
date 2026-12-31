@@ -25,6 +25,8 @@ static void clear_free_scratch(mix_attend_scratch *scratch) {
     scratch->free_before = 0;
     scratch->free_reason_bytes = 0;
     scratch->free_changed = 0;
+    scratch->free_reason_given = 0;
+    scratch->free_had_reason = 0;
 }
 
 static void read_people(args_reader *reader, mix_attend_scratch *scratch) {
@@ -43,20 +45,47 @@ static void read_reason(args_reader *reader, mix_attend_scratch *scratch) {
     }
     if (length > 0u) memcpy(scratch->reason, note.ptr, length);
     scratch->free_reason_bytes = length;
+    scratch->free_reason_given = 1u;
 }
 
-static void finish_free(mix_attend_run *run, int32_t night) {
+static uint8_t text_length(const char *text, uint8_t limit) {
+    uint8_t length = 0;
+    while (length < limit && text[length] != '\0') length++;
+    return length;
+}
+
+static bool reason_differs(const mix_free_night *kept, const mix_attend_scratch *scratch) {
+    uint8_t kept_len = kept == NULL ? 0u : text_length(kept->reason, MIX_FREE_REASON_MAX);
+    if (scratch->free_reason_given == 0u) return false;
+    if (kept_len != scratch->free_reason_bytes) return true;
+    return kept_len > 0u && memcmp(kept->reason, scratch->reason, kept_len) != 0;
+}
+
+static bool check_free_night(mix_attend_run *run, int32_t night, const mix_free_night *kept) {
     int32_t tonight = eutime_night(run->now_us / MICROS_PER_SECOND, MIX_SALES_UTC_OFFSET_S);
     if (night > tonight) {
         args_fail(run->reader, "date: must not be in the future.");
-        return;
+        return false;
     }
+    if (kept != NULL && run->now_us < kept->set_us) {
+        args_fail(run->reader, "the clock is before the kept free entrances for this night; nothing was changed.");
+        return false;
+    }
+    return true;
+}
+
+static void finish_free(mix_attend_run *run, int32_t night) {
+    const mix_free_night *kept = mix_free_night_of(run->free_book, night);
+    uint8_t kept_len = kept == NULL ? 0u : text_length(kept->reason, MIX_FREE_REASON_MAX);
+    if (!check_free_night(run, night, kept)) return;
     run->query.first = night;
     run->query.last = night;
     run->query.hour_given = 0;
     run->query.set_free = 1;
-    run->scratch->free_before = mix_free_people_on(run->free_book, night);
-    run->scratch->free_changed = run->scratch->free_before != run->scratch->free_people ? 1u : 0u;
+    run->scratch->free_before = kept == NULL ? 0u : kept->people;
+    run->scratch->free_had_reason = kept_len > 0u ? 1u : 0u;
+    run->scratch->free_changed =
+        (run->scratch->free_before != run->scratch->free_people || reason_differs(kept, run->scratch)) ? 1u : 0u;
     if (run->scratch->free_changed != 0u && !mix_free_has_room(run->free_book, night)) {
         args_fail(run->reader, "no more nights fit for free entrances; 512 are kept.");
     }
@@ -113,16 +142,34 @@ static void put_free_change(rows *builder, const mix_attend_run *run) {
     rows_literal(builder, scratch->free_changed == 0u ? " (unchanged).\n" : ".\n");
 }
 
+static void put_reason_line(rows *builder, const char *text, uint8_t length) {
+    rows_begin(builder, MIX_ATTEND_SHAPE_LINE);
+    rows_literal(builder, "Reason: ");
+    rows_text(builder, MIX_ATTEND_KEY_NAME, (core_str_t){.ptr = text, .len = length});
+    rows_literal(builder, "\n");
+}
+
+static void put_free_reason(rows *builder, const mix_attend_run *run) {
+    const mix_attend_scratch *scratch = run->scratch;
+    if (scratch->free_changed != 0u) {
+        if (scratch->free_reason_bytes > 0u) {
+            put_reason_line(builder, scratch->reason, scratch->free_reason_bytes);
+        } else if (scratch->free_had_reason != 0u) {
+            rows_begin(builder, MIX_ATTEND_SHAPE_LINE);
+            rows_literal(builder, "Reason cleared.\n");
+        }
+        return;
+    }
+    const mix_free_night *kept = mix_free_night_of(run->free_book, run->query.first);
+    uint8_t length = kept == NULL ? 0u : text_length(kept->reason, MIX_FREE_REASON_MAX);
+    if (length > 0u) put_reason_line(builder, kept->reason, length);
+}
+
 void mix_attend_fill_free(rows *builder, const void *subject) {
     const mix_attend_run *run = subject;
     const mix_attend_scratch *scratch = run->scratch;
     put_free_change(builder, run);
-    if (scratch->free_changed != 0u && scratch->free_reason_bytes > 0u) {
-        rows_begin(builder, MIX_ATTEND_SHAPE_LINE);
-        rows_literal(builder, "Reason: ");
-        rows_text(builder, MIX_ATTEND_KEY_NAME, (core_str_t){.ptr = scratch->reason, .len = scratch->free_reason_bytes});
-        rows_literal(builder, "\n");
-    }
+    put_free_reason(builder, run);
     rows_begin(builder, MIX_ATTEND_SHAPE_LINE);
     rows_literal(builder, "Attendance, night of ");
     words_put_date(builder, MIX_ATTEND_KEY_DAY, run->query.first);
