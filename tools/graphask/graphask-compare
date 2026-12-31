@@ -1,269 +1,305 @@
-#!/usr/bin/env python3
-"""Compare the answers of graphask with what Buck2 printed (README, "graphask-compare")."""
+#!/usr/bin/env bash
+# Compare the answers of graphask with what Buck2 printed (README, "graphask-compare").
+# Exit 0: no differences. Exit 1: differences found. Exit 2: usage or input error.
+set -uo pipefail
+export LC_ALL=C
 
-import argparse
-import json
-import os
-import pathlib
-import random
-import subprocess
-import sys
+die() { printf 'graphask-compare: %s\n' "$1" >&2; exit 2; }
 
-CELLS = {"simple": "", "root": "gate"}
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)" || die "cannot locate script directory"
+dir="" draw=0 targets_file="" deps_file="" users_file="" tests_file=""
+graphask_bin="${GRAPHASK:-$here/graphask}" seed=0 sample=200
 
-KINDS = {
-    "cxx_library": "c_library",
-    "cxx_test": "c_test",
-    "cxx_binary": "c_binary",
-    "fuzz_run": "c_fuzz",
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --draw) draw=1; shift ;;
+    --targets) [ $# -ge 2 ] || die "missing value for --targets"; targets_file="$2"; shift 2 ;;
+    --deps) [ $# -ge 2 ] || die "missing value for --deps"; deps_file="$2"; shift 2 ;;
+    --users) [ $# -ge 2 ] || die "missing value for --users"; users_file="$2"; shift 2 ;;
+    --tests) [ $# -ge 2 ] || die "missing value for --tests"; tests_file="$2"; shift 2 ;;
+    --graphask) [ $# -ge 2 ] || die "missing value for --graphask"; graphask_bin="$2"; shift 2 ;;
+    --seed) [ $# -ge 2 ] || die "missing value for --seed"; seed="$2"; shift 2 ;;
+    --sample) [ $# -ge 2 ] || die "missing value for --sample"; sample="$2"; shift 2 ;;
+    -h|--help)
+      echo "usage: graphask-compare DIR [--draw] [--targets FILE] [--deps FILE] [--users FILE] [--tests FILE] [--graphask PROG] [--seed N] [--sample N]"
+      exit 0 ;;
+    -*) die "unknown option: $1" ;;
+    *) [ -z "$dir" ] || die "unexpected argument: $1"; dir="$1"; shift ;;
+  esac
+done
+
+[ -n "$dir" ] || die "missing repository root directory"
+[[ "$seed" =~ ^-?[0-9]+$ ]] || die "--seed must be an integer"
+[[ "$sample" =~ ^[0-9]+$ ]] || die "--sample must not be negative"
+if [ "$draw" -eq 0 ] && { [ -z "$targets_file" ] || [ -z "$deps_file" ]; }; then
+  die "--targets and --deps are needed"
+fi
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/graphask-cmp.XXXXXX")" || die "cannot create temp directory"
+trap 'rm -rf -- "$work"' EXIT
+
+run_graphask() {
+  local out="$1"; shift
+  local err="$work/g.err"
+  if ! "$graphask_bin" "$dir" "$@" > "$out" 2> "$err"; then
+    local detail
+    detail="$(tr '\n' ' ' < "$err" | sed 's/ *$//')"
+    [ -n "$detail" ] || detail="graphask exited with error"
+    die "graphask $* failed: $detail"
+  fi
 }
 
-EMBED_SOURCE = ("__gen", "c_embed_gen")
-
-EVERY_KIND = ("c_library", "c_test", "c_binary", "c_fuzz", "c_embed")
-
-WRAPPERS = {
-    "c_facts": ("_facts", EVERY_KIND),
-    "c_san_facts": ("_facts_san", EVERY_KIND),
-    "mutsrc": ("_mutsrc", ("c_library", "c_embed")),
-    "c_embed_gen": ("__gen", ("c_embed",)),
-    "cov_report": ("_coverage", ("c_test",)),
-    "ctest_results": ("_results", ("c_test",)),
-    "needed_product": ("_needed", ("c_binary",)),
-    "cxx_binary": ("__bin", ("c_fuzz", "c_test")),
-    "cxx_library": ("__facts_unit", ("c_fuzz",)),
+check_json_file() {
+  local file="$1"
+  [ -f "$file" ] && [ -r "$file" ] || die "$file: cannot read file"
+  [ -s "$file" ] || die "$file: empty JSON file"
+  local dup_err="$work/dup.err"
+  local dup_msg
+  if ! dup_msg="$(jq -rn --stream '
+    reduce inputs as $ev ({stack: [{}], dup: null};
+      if .dup != null then .
+      elif (.stack | length) == 0 then .dup = "unexpected extra JSON value"
+      elif ($ev | length) == 1 then .stack |= .[:-1]
+      else
+        ($ev[0]) as $path | ($path | length) as $len |
+        if $len == 0 then .stack = []
+        else
+          reduce range(0; $len) as $idx (.;
+            if .dup != null then .
+            else
+              ($path[$idx]) as $key |
+              if ($key | type) == "string" then
+                if $idx == ($len - 1) then
+                  if (.stack[$idx] | has($key)) then .dup = ("duplicate JSON key " + ($key | tojson))
+                  else .stack[$idx][$key] = true end
+                elif (.stack | length) <= ($idx + 1) then
+                  if (.stack[$idx] | has($key)) then .dup = ("duplicate JSON key " + ($key | tojson))
+                  else .stack[$idx][$key] = true | .stack += [{}] end
+                else . end
+              elif $idx < ($len - 1) and (.stack | length) <= ($idx + 1) then .stack += [{}]
+              else . end
+            end
+          )
+        end
+      end
+    ) | if .dup != null then .dup else empty end
+  ' "$file" 2> "$dup_err")"; then
+    local detail
+    detail="$(tr '\n' ' ' < "$dup_err" | sed 's/ *$//')"
+    die "$file: ${detail:-malformed JSON}"
+  fi
+  [ -z "$dup_msg" ] || die "$file: $dup_msg"
 }
 
-MACRO_DEPS = {"c_test": {"gate//ctest:ctest"}}
+JQ_LIB='
+def norm_label:
+  if type != "string" or . != (gsub("^\\s+|\\s+$"; "")) or (contains("//") | not) or (contains(":") | not)
+  then error("not a target label: " + tojson)
+  else
+    (index("//")) as $pos | (.[0:$pos]) as $cell | (.[($pos + 2):]) as $rest |
+    ((if $cell == "simple" then "" elif $cell == "root" then "gate" else $cell end) + "//" + $rest)
+  end;
 
+def norm_pkg:
+  if type != "string" then error("not a package: " + tojson)
+  else
+    (sub("^simple"; "") | sub("^//"; "") | sub(":$"; "")) as $pkg |
+    if ($pkg | contains(":")) or ($pkg | contains("//")) then error("not a package: " + tojson) else $pkg end
+  end;
 
-class CompareError(Exception):
-    pass
+def labels_of:
+  if type != "array" then error("expected a list of labels, got " + (tojson | .[0:300]))
+  else map(norm_label) | unique end;
 
+def base_type:
+  if type != "string" then error("no buck.type string") else (split(":") | last) end;
 
-def normalize_label(raw):
-    if not isinstance(raw, str) or raw != raw.strip() or "//" not in raw or ":" not in raw:
-        raise CompareError(f"not a target label: {raw!r}")
-    cell, rest = raw.split("//", 1)
-    return f"{CELLS.get(cell, cell)}//{rest}"
+def kind_of($types; $label):
+  ($types[$label] // null) as $bt |
+  (if $bt == "cxx_library" then "c_library"
+   elif $bt == "cxx_test" then "c_test"
+   elif $bt == "cxx_binary" then "c_binary"
+   elif $bt == "fuzz_run" then "c_fuzz"
+   else null end) as $k |
+  if $k == "c_library" and ($types[$label + "__gen"] // null) == "c_embed_gen" then "c_embed" else $k end;
 
+def wrapper_spec($bt):
+  if $bt == "c_facts" then ["_facts", ["c_library","c_test","c_binary","c_fuzz","c_embed"]]
+  elif $bt == "c_san_facts" then ["_facts_san", ["c_library","c_test","c_binary","c_fuzz","c_embed"]]
+  elif $bt == "mutsrc" then ["_mutsrc", ["c_library","c_embed"]]
+  elif $bt == "c_embed_gen" then ["__gen", ["c_embed"]]
+  elif $bt == "cov_report" then ["_coverage", ["c_test"]]
+  elif $bt == "ctest_results" then ["_results", ["c_test"]]
+  elif $bt == "needed_product" then ["_needed", ["c_binary"]]
+  elif $bt == "cxx_binary" then ["__bin", ["c_fuzz","c_test"]]
+  elif $bt == "cxx_library" then ["__facts_unit", ["c_fuzz"]]
+  else ["", []] end;
 
-def normalize_package(raw):
-    package = raw.removeprefix("simple").removeprefix("//").removesuffix(":")
-    if ":" in package or "//" in package:
-        raise CompareError(f"not a package: {raw!r}")
-    return package
+def owner_of($types; $label):
+  wrapper_spec($types[$label] // null) as $spec |
+  ($spec[0]) as $suf | ($spec[1]) as $kinds |
+  if $suf != "" and ($label | endswith($suf)) then
+    ($label[0:($label | length) - ($suf | length)]) as $base |
+    (kind_of($types; $base)) as $bk |
+    if $bk != null and ($kinds | index($bk)) != null then $base else $label end
+  else $label end;
 
+def rows_to_map:
+  if type == "object" then to_entries | map({label: (.key | norm_label), row: .value})
+  elif type == "array" then
+    map(if type != "object" or ((.["buck.package"] | type) != "string") or ((.name | type) != "string")
+        then error("row without buck.package and name: " + (tojson | .[0:300]))
+        else {label: ((.["buck.package"] + ":" + .name) | norm_label), row: .} end)
+  else error("unexpected JSON " + type) end |
+  reduce .[] as $item (
+    {types: {}, deps: {}};
+    if (.types | has($item.label)) then error("duplicate target " + ($item.label | tojson))
+    elif ($item.row | type) != "object" or (($item.row["buck.type"] | type) != "string")
+    then error("no buck.type for " + ($item.label | tojson))
+    else
+      .types[$item.label] = ($item.row["buck.type"] | base_type) |
+      .deps[$item.label] = ((($item.row.deps // []) | labels_of) + (($item.row.exported_deps // []) | labels_of) | unique)
+    end
+  );
+'
 
-def reject_duplicate_keys(pairs):
-    found = {}
-    for key, value in pairs:
-        if key in found:
-            raise CompareError(f"duplicate JSON key {key!r}")
-        found[key] = value
-    return found
+run_jq_file() {
+  local file="$1" out="$2" filter="$3"
+  local err="$work/jq.err"
+  if ! jq -r "$JQ_LIB $filter" "$file" > "$out" 2> "$err"; then
+    local detail
+    detail="$(tr '\n' ' ' < "$err" | sed 's/ *$//')"
+    die "$file: ${detail:-invalid JSON}"
+  fi
+}
 
+run_graphask "$work/g_targets.tsv" targets
+awk -F'\t' 'NF != 2 { exit 1 } { pkg = substr($1, 3); sub(/:.*/, "", pkg); print pkg }' "$work/g_targets.tsv" | sort -u > "$work/packages" || die "malformed line of graphask targets"
+total_pkgs="$(wc -l < "$work/packages")"
+if [ "$total_pkgs" -le "$sample" ]; then
+  cp "$work/packages" "$work/drawn"
+else
+  while IFS= read -r pkg; do
+    sum="$(printf '%s %s\n' "$seed" "$pkg" | sha256sum | cut -d' ' -f1)"
+    printf '%s\t%s\n' "$sum" "$pkg"
+  done < "$work/packages" | sort | head -n "$sample" | cut -f2 | sort > "$work/drawn"
+fi
 
-def read_answer(path, expected, parse):
-    try:
-        data = json.loads(pathlib.Path(path).read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_keys)
-        if not isinstance(data, expected):
-            raise CompareError(f"unexpected JSON {type(data).__name__}")
-        return parse(data)
-    except (OSError, ValueError, CompareError) as error:
-        raise CompareError(f"{path}: {error}") from error
+if [ "$draw" -eq 1 ]; then
+  sed 's/.*/simple\/\/&:/' "$work/drawn"
+  exit 0
+fi
 
+check_json_file "$targets_file"
+run_jq_file "$targets_file" "$work/t_all.tsv" '
+  rows_to_map as $g |
+  (($g.types | keys[]) as $lbl |
+    (owner_of($g.types; $lbl)) as $own |
+    ("O\t" + $lbl + "\t" + $own),
+    (if $own == $lbl then ("T\t" + $lbl + "\t" + (kind_of($g.types; $lbl) // ("unknown:" + $g.types[$lbl]))) else empty end)),
+  (($g.deps | to_entries[]) |
+    (owner_of($g.types; .key)) as $own |
+    (kind_of($g.types; $own)) as $ok |
+    (.value[]) |
+    select(($ok == "c_test" and . == "gate//ctest:ctest") | not) |
+    ("D\t" + $own + "\t" + .))
+'
+awk -F'\t' '$1 == "T" { print $2 "\t" $3 }' "$work/t_all.tsv" | sort -t $'\t' -k1,1 > "$work/t_t.sorted"
+awk -F'\t' '$1 == "O" { print $2 "\t" $3 }' "$work/t_all.tsv" > "$work/owner_map.tsv"
 
-def labels_of(value):
-    if not isinstance(value, list):
-        raise CompareError(f"expected a list of labels, got {str(value)[:300]}")
-    return {normalize_label(raw) for raw in value}
+if [ "$deps_file" = "$targets_file" ]; then
+  awk -F'\t' '$1 == "D" { print $2 "\t" $3 }' "$work/t_all.tsv" | sort -u > "$work/t_d.sorted"
+else
+  check_json_file "$deps_file"
+  run_jq_file "$deps_file" "$work/t_deps.raw" '
+    rows_to_map as $g |
+    ($g.deps | to_entries[]) |
+    (owner_of($g.types; .key)) as $own |
+    (kind_of($g.types; $own)) as $ok |
+    (.value[]) |
+    select(($ok == "c_test" and . == "gate//ctest:ctest") | not) |
+    ($own + "\t" + .)
+  '
+  sort -u "$work/t_deps.raw" > "$work/t_d.sorted"
+fi
 
+sort -t $'\t' -k1,1 "$work/g_targets.tsv" > "$work/g_t.sorted"
+run_graphask "$work/g_deps.tsv" deps
+awk -F'\t' 'NF != 2 { exit 1 } { print }' "$work/g_deps.tsv" | sort -u > "$work/g_d.sorted" || die "malformed line of graphask deps"
 
-def rows_of(data):
-    if isinstance(data, dict):
-        yield from data.items()
-        return
-    for row in data:
-        if not isinstance(row, dict) or not all(isinstance(row.get(key), str) for key in ("buck.package", "name")):
-            raise CompareError(f"row without buck.package and name: {str(row)[:300]}")
-        yield f"{row['buck.package']}:{row['name']}", row
+: > "$work/diffs"
 
+awk -F'\t' '
+  NR == FNR { g[$1] = $2; next }
+  { t[$1] = $2 }
+  END {
+    for (k in g) {
+      if (!(k in t)) printf "DIFF targets only-graphask %s %s\n", k, g[k]
+      else if (g[k] != t[k]) printf "DIFF targets kind %s graphask=%s tool=%s\n", k, g[k], t[k]
+    }
+    for (k in t) {
+      if (!(k in g)) printf "DIFF targets only-tool %s %s\n", k, t[k]
+    }
+  }
+' "$work/g_t.sorted" "$work/t_t.sorted" | sort >> "$work/diffs"
 
-class ToolGraph:
-    """The targets Buck2 printed, by label, in the words of graphask."""
+comm -23 "$work/g_d.sorted" "$work/t_d.sorted" | sed 's/^/DIFF deps only-graphask /; s/\t/ /' >> "$work/diffs"
+comm -13 "$work/g_d.sorted" "$work/t_d.sorted" | sed 's/^/DIFF deps only-tool /; s/\t/ /' >> "$work/diffs"
 
-    def __init__(self, data):
-        self.types = {}
-        self.deps = {}
-        for raw_label, row in rows_of(data):
-            label = normalize_label(raw_label)
-            if label in self.types:
-                raise CompareError(f"duplicate target {label!r}")
-            if not isinstance(row, dict) or not isinstance(row.get("buck.type"), str):
-                raise CompareError(f"no buck.type for {label!r}")
-            self.types[label] = row["buck.type"].rsplit(":", 1)[-1]
-            self.deps[label] = labels_of(row.get("deps", [])) | labels_of(row.get("exported_deps", []))
+questions=2
+users_state=skipped
+tests_state=skipped
 
-    def kind(self, label):
-        kind = KINDS.get(self.types.get(label))
-        suffix, source_type = EMBED_SOURCE
-        if kind == "c_library" and self.types.get(label + suffix) == source_type:
-            return "c_embed"
-        return kind
+if [ -n "$users_file" ]; then
+  check_json_file "$users_file"
+  run_jq_file "$users_file" "$work/t_users.raw" '
+    if type != "object" then error("unexpected JSON " + type) else . end |
+    reduce to_entries[] as $e ({};
+      ($e.key | norm_pkg) as $pkg |
+      if has($pkg) then error("duplicate package " + ($pkg | tojson))
+      else .[$pkg] = ($e.value | labels_of) end
+    ) |
+    to_entries[] | .key as $pkg |
+    if (.value | length) == 0 then ($pkg + "\t") else (.value[] | ($pkg + "\t" + .)) end
+  '
+  cut -f1 "$work/t_users.raw" | sort -u > "$work/u_pkgs"
+  diff_pkgs="$(comm -3 "$work/drawn" "$work/u_pkgs" | head -n 1 | tr -d '\t' || true)"
+  if [ -n "$diff_pkgs" ]; then
+    diff_count="$(comm -3 "$work/drawn" "$work/u_pkgs" | wc -l)"
+    die "--users must answer exactly the packages of --draw with this --seed and --sample; $diff_count differ, first '$diff_pkgs'"
+  fi
+  while IFS= read -r pkg; do
+    run_graphask "$work/g_u.raw" users "$pkg"
+    sort -u "$work/g_u.raw" > "$work/g_u.sorted"
+    awk -F'\t' -v p="$pkg" '
+      NR == FNR { owner[$1] = $2; next }
+      $1 == p && $2 != "" { print ($2 in owner ? owner[$2] : $2) }
+    ' "$work/owner_map.tsv" "$work/t_users.raw" | sort -u > "$work/t_u.sorted"
+    comm -23 "$work/g_u.sorted" "$work/t_u.sorted" | sed "s|^|DIFF users package=$pkg only-graphask |" >> "$work/diffs"
+    comm -13 "$work/g_u.sorted" "$work/t_u.sorted" | sed "s|^|DIFF users package=$pkg only-tool |" >> "$work/diffs"
+    questions=$((questions + 1))
+  done < "$work/drawn"
+  users_state=checked
+fi
 
-    def owner(self, label):
-        """The declared target for which a macro made this one, or the label itself."""
-        suffix, owner_kinds = WRAPPERS.get(self.types.get(label), ("", ()))
-        base = label.removesuffix(suffix)
-        return base if base != label and self.kind(base) in owner_kinds else label
+if [ -n "$tests_file" ]; then
+  check_json_file "$tests_file"
+  run_jq_file "$tests_file" "$work/t_tests.raw" 'labels_of[]'
+  sort -u "$work/t_tests.raw" > "$work/t_tests.sorted"
+  if [ -s "$work/packages" ]; then
+    mapfile -t all_pkgs < "$work/packages"
+    run_graphask "$work/g_tests.raw" tests "${all_pkgs[@]}"
+    sort -u "$work/g_tests.raw" > "$work/g_tests.sorted"
+  else
+    : > "$work/g_tests.sorted"
+  fi
+  comm -23 "$work/g_tests.sorted" "$work/t_tests.sorted" | sed 's/^/DIFF tests only-graphask /' >> "$work/diffs"
+  comm -13 "$work/g_tests.sorted" "$work/t_tests.sorted" | sed 's/^/DIFF tests only-tool /' >> "$work/diffs"
+  questions=$((questions + 1))
+  tests_state=checked
+fi
 
-    def targets(self):
-        return {
-            label: self.kind(label) or f"unknown:{self.types[label]}"
-            for label in self.types
-            if self.owner(label) == label
-        }
-
-    def edges(self):
-        found = set()
-        for label, deps in self.deps.items():
-            owner = self.owner(label)
-            found.update((owner, dep) for dep in deps - MACRO_DEPS.get(self.kind(owner), set()))
-        return found
-
-
-def run_graphask(args, *words):
-    try:
-        proc = subprocess.run([args.graphask, args.dir, *words], capture_output=True, text=True, check=False)
-    except OSError as error:
-        raise CompareError(f"cannot run graphask ({args.graphask}): {error}") from error
-    if proc.returncode != 0:
-        detail = proc.stderr.strip() or f"exit {proc.returncode}"
-        raise CompareError(f"graphask {' '.join(words)[:200]} failed: {detail}")
-    return proc.stdout.splitlines()
-
-
-def run_graphask_pairs(args, word):
-    pairs = [tuple(line.split("\t")) for line in run_graphask(args, word)]
-    if any(len(pair) != 2 for pair in pairs):
-        raise CompareError(f"malformed line of graphask {word}")
-    return pairs
-
-
-def packages_of(targets):
-    return sorted({label[2:].split(":", 1)[0] for label in targets})
-
-
-def draw_packages(packages, args):
-    if len(packages) <= args.sample:
-        return packages
-    return sorted(random.Random(args.seed).sample(packages, args.sample))
-
-
-def compare_sets(section, graphask_set, tool_set, diffs):
-    diffs.extend(f"DIFF {section} only-graphask {item}" for item in sorted(graphask_set - tool_set))
-    diffs.extend(f"DIFF {section} only-tool {item}" for item in sorted(tool_set - graphask_set))
-
-
-def compare_targets(graphask_targets, tool_targets, diffs):
-    for label in sorted(set(graphask_targets) | set(tool_targets)):
-        left = graphask_targets.get(label)
-        right = tool_targets.get(label)
-        if right is None:
-            diffs.append(f"DIFF targets only-graphask {label} {left}")
-        elif left is None:
-            diffs.append(f"DIFF targets only-tool {label} {right}")
-        elif left != right:
-            diffs.append(f"DIFF targets kind {label} graphask={left} tool={right}")
-
-
-def compare_edges(graphask_edges, tool_edges, diffs):
-    diffs.extend(f"DIFF deps only-graphask {target} {dep}" for target, dep in sorted(graphask_edges - tool_edges))
-    diffs.extend(f"DIFF deps only-tool {target} {dep}" for target, dep in sorted(tool_edges - graphask_edges))
-
-
-def users_by_package(data):
-    answers = {}
-    for raw_package, value in data.items():
-        package = normalize_package(raw_package)
-        if package in answers:
-            raise CompareError(f"duplicate package {package!r}")
-        answers[package] = labels_of(value)
-    return answers
-
-
-def compare_users(args, drawn, tool, diffs):
-    answers = read_answer(args.users, dict, users_by_package)
-    wrong = sorted(set(drawn) ^ set(answers))
-    if wrong:
-        raise CompareError(
-            f"--users must answer exactly the packages of --draw with this --seed and --sample; {len(wrong)} differ, first {wrong[0]!r}"
-        )
-    for package in drawn:
-        users = {tool.owner(label) for label in answers[package]}
-        compare_sets(f"users package={package}", set(run_graphask(args, "users", package)), users, diffs)
-
-
-def compare_tests(args, packages, diffs):
-    ours = set(run_graphask(args, "tests", *packages)) if packages else set()
-    compare_sets("tests", ours, read_answer(args.tests, list, labels_of), diffs)
-
-
-def compare(args):
-    targets = dict(run_graphask_pairs(args, "targets"))
-    packages = packages_of(targets)
-    drawn = draw_packages(packages, args)
-    if args.draw:
-        sys.stdout.writelines(f"simple//{package}:\n" for package in drawn)
-        return 0
-    tool = read_answer(args.targets, (dict, list), ToolGraph)
-    tool_with_deps = tool if args.deps == args.targets else read_answer(args.deps, (dict, list), ToolGraph)
-    diffs = []
-    compare_targets(targets, tool.targets(), diffs)
-    compare_edges(set(run_graphask_pairs(args, "deps")), tool_with_deps.edges(), diffs)
-    questions = 2
-    if args.users:
-        compare_users(args, drawn, tool, diffs)
-        questions += len(drawn)
-    if args.tests:
-        compare_tests(args, packages, diffs)
-        questions += 1
-    sys.stdout.writelines(line + "\n" for line in diffs)
-    users = "checked" if args.users else "skipped"
-    tests = "checked" if args.tests else "skipped"
-    sys.stdout.write(f"SUMMARY questions={questions} differences={len(diffs)} users={users} tests={tests}\n")
-    return 1 if diffs else 0
-
-
-def parse_args():
-    sibling = pathlib.Path(__file__).resolve().parent / "graphask"
-    parser = argparse.ArgumentParser(description="Compare graphask with what Buck2 printed.")
-    parser.add_argument("dir", help="repository root directory")
-    parser.add_argument("--draw", action="store_true", help="print the packages to ask Buck2 about for --users, and stop")
-    parser.add_argument("--targets", help="JSON of `buck2 uquery` or `buck2 targets` with buck.type")
-    parser.add_argument("--deps", help="the same with deps and exported_deps; may be the same file")
-    parser.add_argument("--users", help="JSON of `buck2 uquery` with rdeps of each drawn package")
-    parser.add_argument("--tests", help="JSON of `buck2 uquery` with all cxx_test targets")
-    parser.add_argument("--graphask", default=os.environ.get("GRAPHASK") or str(sibling), help="path to the graphask program")
-    parser.add_argument("--seed", type=int, default=0, help="seed of the draw")
-    parser.add_argument("--sample", type=int, default=200, help="most packages drawn")
-    args = parser.parse_args()
-    if args.sample < 0:
-        parser.error("--sample must not be negative")
-    if not args.draw and not (args.targets and args.deps):
-        parser.error("--targets and --deps are needed")
-    return args
-
-
-def main():
-    args = parse_args()
-    try:
-        return compare(args)
-    except CompareError as error:
-        sys.stderr.write(f"graphask-compare: {error}\n")
-        return 2
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+cat "$work/diffs"
+diff_total="$(wc -l < "$work/diffs")"
+printf 'SUMMARY questions=%d differences=%d users=%s tests=%s\n' "$questions" "$diff_total" "$users_state" "$tests_state"
+[ "$diff_total" -eq 0 ]

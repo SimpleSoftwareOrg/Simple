@@ -87,7 +87,7 @@ fresh && git rm -q docs/a.table && look
 is a_word_that_names_no_file_is_red 1 "$reads: '# reads: \*.table' names no file$"
 
 fresh && git rm -q "$reads" && look
-is a_folder_without_a_test_is_red 1 '^tool tests: git knows no tests/test_\*.py below tools/graphask$' "$good: Ran 1 test in "
+is a_folder_without_a_test_is_red 1 '^tool tests: git knows no tests/test_\*\.py or tests/test_\*\.sh below tools/graphask$' "$good: Ran 1 test in "
 
 fresh && echo 'tools/lake/two/tests/test_gone.py  needs much' >> "$list" && look
 is each_line_of_the_list_exists 1 'test_gone.py is no test below tools/graphask tools/lake$' "not run: $listed: "

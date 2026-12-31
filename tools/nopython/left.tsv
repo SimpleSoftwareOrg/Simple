@@ -83,8 +83,6 @@ lines	tools/farcopy/farcopy	329
 lines	tools/farcopy/tests/test_farcopy.py	281
 lines	tools/findticket/findticket	334
 lines	tools/findticket/tests/test_findticket.py	273
-lines	tools/graphask/graphask-compare	269
-lines	tools/graphask/tests/test_graphask_compare.py	264
 lines	tools/lake/figures/figures.py	142
 lines	tools/lake/figures/tests/test_figures.py	295
 lines	tools/lake/parquet/merge.py	119
