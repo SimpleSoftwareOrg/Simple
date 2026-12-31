@@ -191,7 +191,7 @@ steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["fuzz-plan"]["steps"]
 script = [step["run"] for step in steps if step.get("id") == "plan"][0]
 names = sorted(f"simple//made/up{number}:up_fuzz" for number in range(300))
 bad = []
-few = names[:3]
+few = names[:6]
 tonight = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d")
 def places(event, switch): # those of width.sh
     said = subprocess.run([os.path.join(root, ".github/ci/width.sh"), event, switch], check=True, capture_output=True, text=True).stdout
@@ -215,7 +215,7 @@ for event, switch, at, jobs, chosen, seeds in (("merge_group", "", 10, 8, names,
         subprocess.run(["bash", "-euo", "pipefail", "-c", script], cwd=root, env=env, check=True, stdout=subprocess.DEVNULL)
         legs = json.loads(open(output).read().split("matrix=", 1)[1])["include"]
     ran = sorted(target for leg in legs for target in leg["targets"].split())
-    taken = [leg["place"] for leg in legs]
+    taken = [leg["place"] for leg in sorted(legs, key=lambda leg: -len(leg["targets"].split()))] # the best place for the job with the most targets
     want = [own[(after - own[0] + leg) % len(own)] for leg in range(jobs)]
     long_seed = tonight if event == "schedule" else "1"
     expected = sorted([f"{name}={seeds}" for name in chosen] + [f"{name}={long_seed}@2000+long" for name in chosen])
@@ -237,8 +237,8 @@ for event, switch, many, fewer in (("merge_group", "on", 299, True), ("pull_requ
     longs = {name: seeds for name, seeds in ran if seeds.endswith("+long")}
     long_seed = tonight if event == "schedule" else "1"
     short = {name for name, seeds in ordinary if "@" in seeds}
-    if sorted(name for name, _ in ordinary) != names[:many] or short != (set(names[3:many]) if fewer else set()) or longs != {name: f"{long_seed}@2000+long" for name in names[:many]}:
-        bad.append(f"{event} {switch}, {many} of 300 heavy targets, three near the change: {len(ordinary)} ordinary, {len(longs)} long, {len(short)} with fewer tries")
+    if sorted(name for name, _ in ordinary) != names[:many] or short != (set(names[len(few):many]) if fewer else set()) or longs != {name: f"{long_seed}@2000+long" for name in names[:many]}:
+        bad.append(f"{event} {switch}, {many} of 300 heavy targets, {len(few)} near the change: {len(ordinary)} ordinary, {len(longs)} long, {len(short)} with fewer tries")
 # Everything in the queue: a slow target shares its ordinary tries among up to 3 seeds (>=5000 each), a quick one does not; long stays one seed of 2000.
 slow, quick = "simple//lib/drv/outstore:outstore_fuzz", "simple//apps/club/face/night:night_join_fuzz"
 for event, switch, want in (("merge_group", "on", "1,2,3@5000"), ("merge_group", "", "1"), ("push", "on", "1"), ("workflow_dispatch", "on", "1"), ("schedule", "on", tonight)):
