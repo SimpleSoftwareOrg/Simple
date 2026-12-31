@@ -31,9 +31,10 @@ static void run_plan_fuzz_load(run_state *state, const uint8_t *data, size_t siz
 static void run_plan_fuzz_request(const run_state *state, uint16_t step_index) {
     work_guest_blob_type_wanted event = {0};
     work_run_stop_wanted stop_wanted = {0};
-    uint8_t job_id[WORK_JOB_ID_BYTES] = {0};
-    bool ready = run_plan_bound_ready(state, job_id, step_index);
+    static const uint8_t other_job[WORK_JOB_ID_BYTES] = {0};
+    bool ready = run_plan_bound_ready(state, state->active_job_id, step_index);
     bool runnable = run_plan_step_runnable(state, step_index);
+    (void)run_plan_bound_ready(state, other_job, step_index);
     (void)run_plan_frame_ready(state);
     (void)run_plan_submit_step(state);
     (void)run_plan_stop_matches(state, &stop_wanted);
