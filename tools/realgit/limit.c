@@ -135,11 +135,17 @@ static size_t kill_descendants(size_t count) {
 }
 
 static bool end_all(void) {
+    int32_t clean = 0;
     for (int32_t attempt = 0; attempt < END_TRIES; attempt++) {
         size_t count = 0;
         collect_children();
         if (!read_procs(&count)) return false;
-        if (kill_descendants(count) == 0) return true;
+        if (kill_descendants(count) == 0) {
+            clean++;
+            if (clean >= 2) return true;
+            continue;
+        }
+        clean = 0;
         (void)poll(NULL, 0, KILL_WAIT_MS);
     }
     return false;
@@ -195,16 +201,25 @@ static int32_t finish_status(int32_t waited, int status) {
     return EXIT_ERROR;
 }
 
+static bool prepare_parent(void) {
+    if (prctl(PR_SET_CHILD_SUBREAPER, 1UL, 0UL, 0UL, 0UL) != 0) {
+        fprintf(stderr, "limit: this system has no subreaper\n");
+        return false;
+    }
+    if (pproc_sys_libc.sigaction_default(NULL, SIGCHLD) != 0) {
+        fprintf(stderr, "limit: cannot reset SIGCHLD\n");
+        return false;
+    }
+    return true;
+}
+
 int main(int count, char *words[]) {
     int64_t seconds = 0;
     if (count < 3 || !parse_digits(words[1], MAX_SECONDS, &seconds)) {
         fprintf(stderr, "usage: limit SECONDS COMMAND...\n");
         return EXIT_ERROR;
     }
-    if (prctl(PR_SET_CHILD_SUBREAPER, 1UL, 0UL, 0UL, 0UL) != 0) {
-        fprintf(stderr, "limit: this system has no subreaper\n");
-        return EXIT_ERROR;
-    }
+    if (!prepare_parent()) return EXIT_ERROR;
     pid_t child = fork();
     if (child < 0) {
         fprintf(stderr, "limit: cannot start command\n");

@@ -35,6 +35,7 @@ build failed, when no test was found, and when git is missing or older than 2.45
 
 - `run.sh` finds and judges. `only.sh` makes the small repository. `limit.c` (built as `//tools/realgit:limit` via `build.sh`) runs one command and ends all that it started. `build.sh` builds in the
   image; only a hosted runner can do that.
-- For the tests of the step itself: `REALGIT_ONE_SECONDS`, `REALGIT_ALL_SECONDS`, `REALGIT_JOBS`, and `REALGIT_BUILD`, `REALGIT_CHANGED` and `REALGIT_LIMIT` (scripts/programs in place of
+- If `limit` itself is ended by a signal (such as `SIGTERM` or `SIGINT`), it exits without killing descendants, matching the prior program.
+- For the tests of the step itself: `REALGIT_ONE_SECONDS`, `REALGIT_ALL_SECONDS`, `REALGIT_JOBS`, `REALGIT_CLOCK_FILE`, and `REALGIT_BUILD`, `REALGIT_CHANGED` and `REALGIT_LIMIT` (scripts/programs in place of
   `build.sh`, `changed.sh` and `//tools/realgit:limit`).
 - `tests/real_git.sh` runs `tests/test_realgit.sh`, so the step tests itself in each CI. By hand: `bash tools/realgit/tests/test_realgit.sh /path/to/limit`.

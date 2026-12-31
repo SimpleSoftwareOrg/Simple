@@ -275,6 +275,12 @@ test_limit_ends_tree_on_signal() {
   assert_pids_dead 3
 }
 
+test_limit_resets_ignored_sigchld() {
+  local rc=0
+  env --ignore-signal=CHLD "$LIMIT_BIN" 5 true > /dev/null 2>&1 || rc=$?
+  [ "$rc" = 0 ] || fail "limit with SIGCHLD=SIG_IGN exited $rc != 0"
+}
+
 test_the_time_for_all_ends() {
   put "one/tests/real_git.sh"
   put "two/tests/real_git.sh"
@@ -551,6 +557,7 @@ CASES=(
   test_a_test_that_hangs_ends
   test_what_a_green_test_leaves_behind_ends
   test_limit_ends_tree_on_signal
+  test_limit_resets_ignored_sigchld
   test_the_time_for_all_ends
   test_a_file_over_the_limit_ends_the_test_red
   test_limit_allows_exact_file_size
