@@ -48,8 +48,8 @@ static const place_row places[RETRY_PLACE_COUNT] = {
     {RETRY_PLACE_TAIL_READ, "tail_read", false, false, true, true, false, 2, 2},
     {RETRY_PLACE_TAIL_CLOSED, "tail_closed", false, false, true, true, false, 2, 2},
     {RETRY_PLACE_BEGINS, "begins", false, false, false, true, false, 2, 2},
-    {RETRY_PLACE_SETTLED_FULL, "settled_full", false, false, false, true, false, 3, 4},
-    {RETRY_PLACE_SETTLED_LONG, "settled_long", false, false, false, true, false, 3, 4},
+    {RETRY_PLACE_SETTLED_FULL, "settled_full", false, false, false, true, false, 3, 5},
+    {RETRY_PLACE_SETTLED_LONG, "settled_long", false, false, false, true, false, 3, 5},
 };
 
 _Static_assert(sizeof places / sizeof places[0] == RETRY_PLACE_COUNT, "every exchange place has a row");
