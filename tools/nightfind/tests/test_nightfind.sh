@@ -5,6 +5,7 @@ set -uo pipefail
 export LC_ALL=C
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 TOOL="${NIGHTFIND_TOOL:-$HERE/../nightfind}"
+export NIGHTFIND_LOOK_SECONDS="${NIGHTFIND_LOOK_SECONDS:-0.05}"
 SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/nightfind-test.XXXXXX")"
 trap 'if ! chmod -R u+rwX "$SCRATCH" 2>/dev/null; then :; fi # a case may leave a room read-only
   if ! rm -rf -- "$SCRATCH" 2>/dev/null; then :; fi' EXIT
@@ -78,7 +79,9 @@ new_room() {
   export NIGHTFIND_MEMINFO="$ROOM/meminfo"
   export NIGHTFIND_LOADAVG="$ROOM/loadavg"
   export NIGHTFIND_STAT="$ROOM/stat"
+  export NIGHTFIND_UPTIME="$ROOM/uptime"
   export NIGHTFIND_NOW=1700000000
+  printf '0\n' > "$ROOM/uptime"
   {
     printf 'cpu  0 0 0 0 0 0 0 0 0 0\n'
     for number in 0 1 2 3 4 5 6 7; do printf 'cpu%s 0 0 0 0 0 0 0 0 0 0\n' "$number"; done
@@ -209,6 +212,24 @@ begin() {
   CHILD_PID=$(awk '{ print $1; exit }' "$ROOM/pids")
 }
 
+advance_clock() {
+  printf '%s\n' "$1" > "$ROOM/uptime"
+}
+
+run_blocked() {
+  # a night that begins nothing ends when the stop signal arrives
+  write_settings "${RULES-}"
+  "$TOOL" run "$ROOM/settings" 1 > "$ROOM/out" 2> "$ROOM/err" &
+  BG_PID=$!
+  wait_for_file "$STATE/lock"
+  sleep 0.3
+  if ! kill -TERM "$BG_PID" 2>/dev/null; then :; fi
+  wait_bg
+  read_into OUT "$ROOM/out"
+  read_into ERR "$ROOM/err"
+  assert_eq "blocked run exit" "$BG_STATUS" "0"
+}
+
 # ---- the cases of the old test, in the same order
 
 test_a_planted_fault_is_kept_once_with_its_seed_and_files() {
@@ -254,7 +275,7 @@ test_two_places_are_two_finds() {
     $'x: src/a.c:12: f: Assertion `size > 0\' failed.'
     $'x: src/b.c:12: f: Assertion `size > 0\' failed.'
   )
-  local number rules="workers 6"$'\n'
+  local number rules="workers 6"$'\nmost 6\n'
   make_program "$BIN/print_text" <<'PROG'
 cat -- "$1"
 exit 77
@@ -265,7 +286,7 @@ PROG
   done
   write_settings "$rules"
   local status=0
-  timeout -k 2 60 "$TOOL" run "$ROOM/settings" 4 > "$ROOM/out" 2> "$ROOM/err" || status=$?
+  timeout -k 2 60 "$TOOL" run "$ROOM/settings" 1 > "$ROOM/out" 2> "$ROOM/err" || status=$?
   STATUS=$status
   read_into OUT "$ROOM/out"; read_into ERR "$ROOM/err"
   mapfile -t marks < <(finds_marks)
@@ -286,9 +307,10 @@ PROG
   program hangs <<'PROG'
 printf 'found rule on Box x at step 1: y\n'
 mkfifo pipe
+printf '3\n' > "$TEST_ROOM/uptime"
 sleep 50
 PROG
-  RULES=$'grace 1\n'
+  RULES=$'grace 1\nmost 2\n'
   run_tool run 6
   mapfile -t marks < <(finds_marks)
   assert_eq "two finds" "${#marks[@]}" "2"
@@ -299,7 +321,9 @@ PROG
 test_a_run_that_hangs_makes_room_for_the_next() {
   program hangs <<'PROG'
 printf x >> "$TEST_ROOM/begun"
-sleep 50
+now=$(cat "$TEST_ROOM/uptime")
+printf '%s\n' "$((now + 5))" > "$TEST_ROOM/uptime"
+sleep 100000
 PROG
   RULES=$'grace 1\nworkers 1\n'
   run_tool run 8
@@ -311,6 +335,7 @@ test_a_program_that_empties_its_folder() {
 printf 'found rule on Text x\n'
 rm -rf -- "$PWD"
 PROG
+  RULES=$'most 1\n'
   run_tool run 2
   assert_contains "one new find" "$OUT" "new=1"
 }
@@ -318,9 +343,10 @@ PROG
 test_a_line_cut_by_the_end_is_no_find() {
   program cut <<'PROG'
 printf 'found rule on Text x\nfound rule on Bu'
+printf '3\n' > "$TEST_ROOM/uptime"
 sleep 50
 PROG
-  RULES=$'grace 1\n'
+  RULES=$'grace 1\nmost 1\n'
   run_tool run 4
   mapfile -t marks < <(finds_marks)
   assert_eq "one cut find" "${#marks[@]}" "1"
@@ -329,14 +355,16 @@ PROG
 
 test_no_file_grows_without_end() {
   program writes <<'PROG'
+printf '2\n' > "$TEST_ROOM/uptime"
 exec awk 'BEGIN { text=""; for (number=0; number<99999; number++) text=text "z"; while (1) print text }'
 PROG
-  run_tool run 3
+  run_tool run 1
   assert_contains "no find" "$OUT" "new=0"
   program writes <<'PROG'
 printf 'found rule on Text x\n'
 exec awk 'BEGIN { text=""; for (number=0; number<99999; number++) text=text "z"; while (1) print text }'
 PROG
+  RULES=$'most 1\n'
   run_tool run 3
   local logfile
   logfile=$(find "$STATE/finds" -name log -type f | head -n 1)
@@ -347,8 +375,9 @@ PROG
 test_the_lowest_priority() {
   program nice <<'PROG'
 awk '{ print $19 }' /proc/self/stat > "$TEST_ROOM/nice"
+printf '2\n' > "$TEST_ROOM/uptime"
 PROG
-  run_tool run 2
+  run_tool run 1
   assert_eq "nice" "$(cat "$ROOM/nice")" "19"
 }
 
@@ -358,7 +387,7 @@ test_twenty_finds_are_enough() {
     printf 'exit 1\n' | program "bad-${letters:number:1}"
   done
   RULES=$'workers 25\n'
-  run_tool run 20
+  run_tool run 1
   assert_contains "twenty waiting" "$OUT" "waiting=20 "
 }
 
@@ -366,17 +395,20 @@ test_a_child_that_a_run_leaves_is_ended() {
   program leaves <<'PROG'
 ( sleep 10 ) &
 printf '%s ' "$!" >> "$TEST_ROOM/pids"
-sleep 0.5
+while [ ! -e "$TEST_ROOM/go" ]; do sleep 0.05; done
 PROG
   begin 40 ""
+  touch "$ROOM/go"
   must_gone "$CHILD_PID"
 }
 
 test_seeds_are_new_each_time() {
   program seeds__bin <<'PROG'
 printf '%s\n' "$1" >> "$TEST_ROOM/seeds"
+runs=$(wc -l < "$TEST_ROOM/seeds")
+if [ "$runs" -ge 3 ]; then printf '9\n' > "$TEST_ROOM/uptime"; fi
 PROG
-  run_tool run 4
+  run_tool run 6
   mapfile -t seeds < "$ROOM/seeds"
   [ "${#seeds[@]}" -gt 1 ]
   assert_eq "unique seeds" "$(printf '%s\n' "${seeds[@]}" | LC_ALL=C sort -u | wc -l)" "${#seeds[@]}"
@@ -402,13 +434,19 @@ test_a_find_that_a_person_knows_does_not_come_again() {
   program bad <<'PROG'
 exit 1
 PROG
+  RULES=$'most 1\n'
   run_tool run 2
   local entry key
   entry=$(finds_dirs | head -n 1)
   key=${entry##*/}
   printf '%s\n' "$key" > "$STATE/known"
   mv -- "$entry" "$ROOM/seen"
-  run_tool run 2
+  program bad <<'PROG'
+printf '2\n' > "$TEST_ROOM/uptime"
+exit 1
+PROG
+  RULES=""
+  run_tool run 1
   assert_contains "known blocks find" "$OUT" "new=0 waiting=0"
 }
 
@@ -420,7 +458,7 @@ PROG
 printf 'found one_line on Text a at step 12: x\n'
 printf 'found hover on Button b at step 3: y\n'
 PROG
-  RULES="work screen $BIN/screen"$'\n'
+  RULES="work screen $BIN/screen"$'\nmost 2\n'
   run_tool run 2
   mapfile -t marks < <(finds_marks)
   assert_eq "two explorer marks" "${#marks[@]}" "2"
@@ -433,14 +471,14 @@ test_nothing_begins_without_memory_threads_or_with_a_stop() {
 : > "$TEST_ROOM/ran"
 PROG
   memory 10
-  run_tool run 2
+  run_blocked
   memory 64
   RULES=$'threads 100000\n'
-  run_tool run 2
+  run_blocked
   RULES=""
   touch "$ROOM/stop"
   RULES="stop $ROOM/stop"$'\n'
-  run_tool run 2
+  run_blocked
   assert_not_exists "$ROOM/ran"
 }
 
@@ -475,15 +513,19 @@ PROG
 
 test_a_program_killed_from_outside_is_no_find() {
   program killed <<'PROG'
+printf '2\n' > "$TEST_ROOM/uptime"
 kill -KILL $$
 PROG
   program shell <<'PROG'
+printf '2\n' > "$TEST_ROOM/uptime"
 exit 137
 PROG
   program interrupted <<'PROG'
+printf '2\n' > "$TEST_ROOM/uptime"
 exit 72
 PROG
-  run_tool run 2
+  RULES=$'workers 3\n'
+  run_tool run 1
   assert_contains "outside ends no find" "$OUT" "new=0"
 }
 
@@ -493,6 +535,7 @@ test_a_program_that_cannot_start_does_not_stop_the_others() {
   program bad <<'PROG'
 exit 1
 PROG
+  RULES=$'most 1\n'
   run_tool run 3
   assert_contains "broken counted" "$OUT" "broken=1"
   assert_eq "one find from bad" "$(finds_marks)" "bad ended badly"
@@ -522,6 +565,8 @@ test_a_program_that_ignores_term_is_ended() {
 trap '' TERM
 sleep 50 &
 printf '%s %s\n' "$$" "$!" >> "$TEST_ROOM/pids"
+now=$(cat "$TEST_ROOM/uptime")
+printf '%s\n' "$((now + 3))" > "$TEST_ROOM/uptime"
 wait
 PROG
   RULES=$'grace 1\n'
@@ -536,9 +581,10 @@ test_a_program_that_starts_a_child_and_goes_leaves_nothing() {
   program goes <<'PROG'
 ( sleep 50 ) &
 printf '%s\n' "$!" >> "$TEST_ROOM/pids"
+printf '2\n' > "$TEST_ROOM/uptime"
 exit 0
 PROG
-  run_tool run 2
+  run_tool run 1
   local pid
   for pid in $(cat "$ROOM/pids"); do must_gone "$pid"; done
   assert_eq "no run rest" "$(find "$STATE" -maxdepth 1 -name 'run-*' | wc -l)" "0"
@@ -634,6 +680,7 @@ exit 0
 PROG
   RULES="work 'two words' $BIN/blankwork"$'\n'
   RULES+="workers 2"$'\n'
+  RULES+="most 2"$'\n'
   run_tool run 2
   mapfile -t marks < <(finds_marks)
   assert_eq "two blank names" "${#marks[@]}" "2"
@@ -642,6 +689,129 @@ PROG
   local entry
   entry=$(grep -l '^has blank rule on Text$' "$STATE"/finds/*/FIND | head -n 1)
   assert_contains "quoted blank path" "$(cat "$entry")" "'$FUZZ/has blank__bin'"
+}
+
+# ---- the cases of this round
+
+test_a_run_ended_before_setsid_is_ended() {
+  local realsetsid
+  realsetsid=$(command -v setsid)
+  mkdir -p "$ROOM/fakebin"
+  make_program "$ROOM/fakebin/setsid" <<PROG
+: > "$TEST_ROOM/stuck"
+printf '%s\n' "\$\$" > "$TEST_ROOM/fake-pid"
+while [ ! -e "$TEST_ROOM/go" ]; do sleep 0.05; done
+exec "$realsetsid" "\$@"
+PROG
+  program long <<'PROG'
+printf '%s ' "$$" >> "$TEST_ROOM/pids"
+sleep 50
+PROG
+  write_settings $'seconds 50\nworkers 1\n'
+  PATH="$ROOM/fakebin:$PATH" "$TOOL" run "$ROOM/settings" 40 > "$ROOM/out" 2> "$ROOM/err" &
+  BG_PID=$!
+  wait_for_file "$ROOM/stuck"
+  if ! kill -TERM "$BG_PID" 2>/dev/null; then :; fi
+  wait_bg
+  assert_eq "stop exit" "$BG_STATUS" "0"
+  local pid
+  for pid in $(cat "$ROOM/fake-pid"); do must_gone "$pid"; done
+  assert_eq "no run rest" "$(find "$STATE" -maxdepth 1 -name 'run-*' | wc -l)" "0"
+}
+
+test_a_grandchild_with_its_own_session_does_not_hold_the_lock() {
+  make_program "$BIN/session_child" <<'PROG'
+( setsid sleep 50 ) &
+printf '%s\n' "$!" >> "$TEST_ROOM/grandchildren"
+now=$(cat "$TEST_ROOM/uptime")
+printf '%s\n' "$((now + 2))" > "$TEST_ROOM/uptime"
+exit 0
+PROG
+  RULES="work session_child $BIN/session_child"$'\n'
+  run_tool run 1
+  assert_eq "first night exit" "$STATUS" "0"
+  run_tool run 1
+  assert_eq "second night not locked" "$STATUS" "0"
+  local pid
+  for pid in $(cat "$ROOM/grandchildren"); do kill -KILL "$pid" 2>/dev/null || :; done
+}
+
+test_a_broken_memory_stops_with_an_error_and_a_line() {
+  program any <<'PROG'
+exit 0
+PROG
+  printf 'no MemAvailable here\n' > "$ROOM/meminfo"
+  run_tool run 3
+  assert_eq "broken memory exit" "$STATUS" "2"
+  assert_contains "error" "$ERR" "no MemAvailable"
+  assert_contains "night line" "$(cat "$STATE/nights")" "it was stopped"
+}
+
+test_no_process_of_a_run_stays_alive() {
+  program family <<'PROG'
+sleep 50 &
+printf '%s ' "$!" >> "$TEST_ROOM/pids"
+sleep 50 &
+printf '%s ' "$!" >> "$TEST_ROOM/pids"
+wait
+PROG
+  RULES=$'grace 1\n'
+  begin 40 ""
+  if ! kill -TERM "$BG_PID" 2>/dev/null; then :; fi
+  wait_bg
+  local pid
+  for pid in $(cat "$ROOM/pids"); do must_gone "$pid"; done
+  assert_eq "no run rest" "$(find "$STATE" -maxdepth 1 -name 'run-*' | wc -l)" "0"
+}
+
+# A stand-in for one program, first in PATH, that fails when its words hold the given piece.
+broken_program() {
+  local name=$1 piece=$2 real
+  real=$(command -v "$name")
+  mkdir -p "$ROOM/fakebin"
+  make_program "$ROOM/fakebin/$name" <<PROG
+case " \$* " in *"$piece"*) exit 1 ;; esac
+exec "$real" "\$@"
+PROG
+}
+
+test_a_find_that_cannot_be_kept_is_said() {
+  program shop <<'PROG'
+printf 'found lost/order on simple//shop:cart\n'
+PROG
+  broken_program mv finds
+  PATH="$ROOM/fakebin:$PATH" run_tool run 3
+  assert_eq "exit" "$STATUS" "2"
+  assert_contains "reason" "$ERR" "cannot keep a find of shop"
+}
+
+test_no_random_numbers_end_the_night() {
+  program shop <<'PROG'
+exit 0
+PROG
+  broken_program od -tu4
+  PATH="$ROOM/fakebin:$PATH" run_tool run 3
+  assert_eq "exit" "$STATUS" "2"
+  assert_contains "reason" "$ERR" "no random numbers"
+}
+
+test_a_night_without_a_time_is_said() {
+  program shop <<'PROG'
+exit 0
+PROG
+  broken_program date -u
+  PATH="$ROOM/fakebin:$PATH" run_tool run 0
+  assert_eq "exit" "$STATUS" "2"
+  assert_contains "reason" "$ERR" "no time for the line of the night"
+}
+
+test_a_fault_inside_is_said() {
+  local faulty="$ROOM/faulty"
+  sed '/^setup_settings "/a : "$NO_SUCH_NAME"' "$TOOL" > "$faulty"
+  chmod +x "$faulty"
+  TOOL="$faulty" run_tool count
+  assert_eq "exit" "$STATUS" "2"
+  assert_contains "reason" "$ERR" "a fault inside ended it"
 }
 
 # ---- run them all in the order above
@@ -673,6 +843,14 @@ run_case test_a_wrong_settings_line_is_refused
 run_case test_a_state_folder_that_cannot_be_written_is_refused
 run_case test_two_nightfinds_at_once
 run_case test_a_program_whose_name_has_a_blank
+run_case test_a_run_ended_before_setsid_is_ended
+run_case test_a_grandchild_with_its_own_session_does_not_hold_the_lock
+run_case test_a_broken_memory_stops_with_an_error_and_a_line
+run_case test_no_process_of_a_run_stays_alive
+run_case test_a_find_that_cannot_be_kept_is_said
+run_case test_no_random_numbers_end_the_night
+run_case test_a_night_without_a_time_is_said
+run_case test_a_fault_inside_is_said
 
 printf 'test_nightfind: %d passed, %d failed\n' "$PASSED" "$FAILED"
 [ "$FAILED" -eq 0 ]

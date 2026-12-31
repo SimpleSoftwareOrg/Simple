@@ -1,217 +1,515 @@
 #!/usr/bin/env bash
 # nightfind run SETTINGS [SECONDS] | count SETTINGS
-# Runs programs that play random input, each time with a new seed, keeps what they find for a person, and stops when enough finds wait.
+# Runs programs that play random input, each time with a new seed, keeps what they find for a person,
+# and stops when enough finds wait.
 set -euo pipefail
-exec 3>&2; exec 2>/dev/null; export LC_ALL=C; umask 077; shopt -s nullglob dotglob
+exec 3>&2
+exec 2>/dev/null
+export LC_ALL=C
+umask 077
+shopt -s nullglob dotglob
 DONE=0 WAITING=1 USAGE=2 LOCKED=3
-FILE_BYTES=20000000 LINE_MOST=1000 LOOK_SECONDS=1 SEEDS_MAX=999999999
+FILE_BYTES=20000000 LINE_MOST=1000 SEEDS_MAX=999999999
+LOOK_SECONDS=${NIGHTFIND_LOOK_SECONDS:-1}
 MOST=20 SECONDS_SET=300 WORKERS=4 MEMORY_GB=16 THREADS=8 GRACE=60
 STATE="" FINDS="" STOP_FILE="" SETTINGS_FILE="" COMMAND="" SECONDS_CLI=3600
+FREE_MEMORY="" MONO_NOW=""
 declare -A SETTING=() BROKEN=() USED_SEEDS=()
 FWORDS=() WORK_NAMES=() WORK_START=() WORK_LEN=() FUZZ_DIRS=()
 ENTRY_NAME=() ENTRY_START=() ENTRY_LEN=() CMD_WORDS=() QUEUE=()
 declare -a OPEN_IDS=() RUN_PID=() RUN_NAME=() RUN_SEED=() RUN_FOLDER=() RUN_LOG=() RUN_BEGUN=() RUN_CMD=()
-NIGHT_RUNS=0 NIGHT_FINDS=0 ID_SEQ=0 SIGNALED=0 NEXT_WORK_ID=-1 NEXT_SEED=0 RUN_STATUS=0 PARSED="" GO_REASON=""
+NIGHT_RUNS=0 NIGHT_FINDS=0 ID_SEQ=0 SIGNALED=0 NEXT_WORK_ID=-1 NEXT_SEED=0 RUN_STATUS=0 ENDED=0 PARSED="" GO_REASON=""
 
-fail() { printf 'nightfind: %s\n' "$*" >&3; exit "$USAGE"; }
-usage_error() { printf 'usage: nightfind [-h] {run,count} settings [seconds]\nnightfind: error: %s\n' "$1" >&3; exit "$USAGE"; }
-show_help() { printf 'usage: nightfind [-h] {run,count} settings [seconds]\n\nUses an idle machine to look for faults: runs programs that play random input,\neach time with a seed nobody has tried, keeps what they find once, and stops\nwhen enough finds wait for a person.\n\npositional arguments:\n  {run,count}\n  settings\n  seconds\n\noptions:\n  -h, --help   show this help message and exit\n'; }
-normalize_path() { local path=$1; while [[ $path == *//* ]]; do path=${path//\/\//\/}; done; while [[ $path == ./* || $path == */. || $path == */./* ]]; do path=${path//\/.\//\/}; path=${path#./}; if [[ $path == */. ]]; then path=${path%/.}; fi; done; if [[ $path == */ && $path != / ]]; then path=${path%/}; fi; [ -n "$path" ] || path=.; printf '%s' "$path"; }
-expand_tilde() { local path=$1; case $path in '~') path=${HOME:-~} ;; '~/'*) path="${HOME:-~}/${path#\~/}" ;; esac; normalize_path "$path"; }
+fail() {
+  printf 'nightfind: %s\n' "$*" >&3
+  exit "$USAGE"
+}
+
+night_fail() {
+  printf 'nightfind: %s\n' "$*" >&3
+  night_end
+  write_night_line "it was stopped" 2>/dev/null || :
+  exit "$USAGE"
+}
+
+usage_error() {
+  printf 'usage: nightfind [-h] {run,count} settings [seconds]\nnightfind: error: %s\n' "$1" >&3
+  exit "$USAGE"
+}
+
+show_help() {
+  cat <<'HELP'
+usage: nightfind [-h] {run,count} settings [seconds]
+
+Uses an idle machine to look for faults: runs programs that play random input,
+each time with a seed nobody has tried, keeps what they find once, and stops
+when enough finds wait for a person.
+
+positional arguments:
+  {run,count}
+  settings
+  seconds
+
+options:
+  -h, --help   show this help message and exit
+HELP
+}
+
+normalize_path() {
+  local path=$1
+  while [[ $path == *//* ]]; do path=${path//\/\//\/}; done
+  while [[ $path == ./* || $path == */. || $path == */./* ]]; do
+    path=${path//\/.\//\/}
+    path=${path#./}
+    [[ $path == */. ]] && path=${path%/.}
+  done
+  [[ $path == */ && $path != / ]] && path=${path%/}
+  [ -n "$path" ] || path=.
+  printf '%s' "$path"
+}
+
+expand_tilde() {
+  local path=$1 home=${HOME:-}
+  case $path in
+    \~) [ -n "$home" ] || fail "no HOME in which to expand '~'"; path=$home ;;
+    \~/*) [ -n "$home" ] || fail "no HOME in which to expand '~'"; path="$home/${path#\~/}" ;;
+  esac
+  normalize_path "$path"
+}
+
 split_line() {
   local text=$1
   local pos=0 length=${#text} char word="" state=space have=0 next
   WORDS=()
   while (( pos < length )); do
-    char=${text:pos:1}; pos=$((pos + 1))
+    char=${text:pos:1}
+    pos=$((pos + 1))
     case $state in
       space) case $char in
-          ' '|$'\t'|$'\r'|$'\v'|$'\f') ;; '#') return 0 ;; "'") state=single; have=1 ;; '"') state=double; have=1 ;;
-          '\') (( pos < length )) || fail "No escaped character"; word=${text:pos:1}; pos=$((pos + 1)); state=word; have=1 ;;
+          ' '|$'\t'|$'\r'|$'\v'|$'\f') ;;
+          '#') return 0 ;;
+          "'") state=single; have=1 ;;
+          '"') state=double; have=1 ;;
+          '\')
+            (( pos < length )) || fail "No escaped character"
+            word=${text:pos:1}; pos=$((pos + 1)); state=word; have=1 ;;
           *) word=$char; state=word; have=1 ;;
         esac ;;
       word) case $char in
-          ' '|$'\t'|$'\r'|$'\v'|$'\f') WORDS+=("$word"); word=""; have=0; state=space ;; '#') WORDS+=("$word"); return 0 ;;
-          "'") state=single ;; '"') state=double ;;
-          '\') (( pos < length )) || fail "No escaped character"; word+=${text:pos:1}; pos=$((pos + 1)) ;;
+          ' '|$'\t'|$'\r'|$'\v'|$'\f') WORDS+=("$word"); word=""; have=0; state=space ;;
+          '#') WORDS+=("$word"); return 0 ;;
+          "'") state=single ;;
+          '"') state=double ;;
+          '\')
+            (( pos < length )) || fail "No escaped character"
+            word+=${text:pos:1}; pos=$((pos + 1)) ;;
           *) word+=$char ;;
         esac ;;
-      single) if [[ $char == "'" ]]; then state=word; else word+=$char; fi ;;
-      double) if [[ $char == '"' ]]; then state=word; elif [[ $char == '\' ]]; then (( pos < length )) || fail "No escaped character"; next=${text:pos:1}; case $next in '"'|'\') word+=$next; pos=$((pos + 1)) ;; *) word+='\' ;; esac; else word+=$char; fi ;;
+      single) [[ $char == "'" ]] && state=word || word+=$char ;;
+      double) if [[ $char == '"' ]]; then state=word
+        elif [[ $char == '\' ]]; then
+          (( pos < length )) || fail "No escaped character"
+          next=${text:pos:1}
+          [[ $next == '"' || $next == '\' ]] && { word+=$next; pos=$((pos + 1)); } || word+='\'
+        else word+=$char
+        fi ;;
     esac
   done
-  [[ $state == single || $state == double ]] && fail "No closing quotation"; (( have == 1 )) && WORDS+=("$word"); return 0
+  [[ $state == single || $state == double ]] && fail "No closing quotation"
+  (( have == 1 )) && WORDS+=("$word")
+  return 0
 }
+
 read_settings() {
   local file=$1 number=0 line rule pos
   [ -e "$file" ] || fail "[Errno 2] No such file or directory: '$file'"
   [ ! -d "$file" ] || fail "[Errno 21] Is a directory: '$file'"
   [ -r "$file" ] || fail "[Errno 13] Permission denied: '$file'"
   while IFS= read -r line || [ -n "$line" ]; do
-    number=$((number + 1)); split_line "$line"; (( ${#WORDS[@]} )) || continue; rule=${WORDS[0]}
+    number=$((number + 1))
+    split_line "$line"
+    (( ${#WORDS[@]} )) || continue
+    rule=${WORDS[0]}
     case $rule in
       state|most|seconds|workers|memory|threads|stop|grace|fuzz)
         (( ${#WORDS[@]} == 2 )) || fail "line $number: $rule is no rule or has the wrong number of words"
         if [ "$rule" = fuzz ]; then FUZZ_DIRS+=("${WORDS[1]}"); else SETTING[$rule]=${WORDS[1]}; fi ;;
       work)
         (( ${#WORDS[@]} >= 3 )) || fail "line $number: work is no rule or has the wrong number of words"
-        WORK_NAMES+=("${WORDS[1]}"); WORK_START+=("${#FWORDS[@]}"); for (( pos=2; pos<${#WORDS[@]}; pos++ )); do FWORDS+=("${WORDS[$pos]}"); done; WORK_LEN+=("$(( ${#WORDS[@]} - 2 ))") ;;
+        WORK_NAMES+=("${WORDS[1]}")
+        WORK_START+=("${#FWORDS[@]}")
+        for (( pos=2; pos<${#WORDS[@]}; pos++ )); do FWORDS+=("${WORDS[$pos]}"); done
+        WORK_LEN+=("$(( ${#WORDS[@]} - 2 ))") ;;
       *) fail "line $number: $rule is no rule or has the wrong number of words" ;;
     esac
   done < "$file"
 }
-one() { if [[ -v SETTING[$1] ]]; then printf '%s' "${SETTING[$1]}"; else printf '%s' "${2-}"; fi; }
+
+one() {
+  [[ -v SETTING[$1] ]] && printf '%s' "${SETTING[$1]}" || printf '%s' "${2-}"
+}
+
 parse_int() {
   local raw=$1 sign digits
   [[ $raw =~ ^[[:space:]]*([+-]?)([0-9]+(_[0-9]+)*)[[:space:]]*$ ]] || fail "invalid literal for int() with base 10: '$raw'"
-  sign=${BASH_REMATCH[1]}; digits=${BASH_REMATCH[2]//_/}; digits=${digits#"${digits%%[!0]*}"}
-  if [ -z "$digits" ]; then PARSED=0; elif [[ $sign == - ]]; then PARSED="-$digits"; else PARSED=$digits; fi
+  sign=${BASH_REMATCH[1]}
+  digits=${BASH_REMATCH[2]//_/}
+  digits=${digits#"${digits%%[!0]*}"}
+  if [ -z "$digits" ]; then PARSED=0
+  elif [[ $sign == - ]]; then PARSED="-$digits"
+  else PARSED=$digits
+  fi
 }
-parse_float() { [[ $1 =~ ^[[:space:]]*([+-]?(([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?|[iI][nN][fF]([iI][nN][iI][tT][yY])?|[nN][aA][nN]))[[:space:]]*$ ]] || fail "could not convert string to float: '$1'"; PARSED=${BASH_REMATCH[1]}; }
+
+parse_float() {
+  local text=$1 pattern
+  pattern='^[[:space:]]*([+-]?(([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?'
+  pattern+='|[iI][nN][fF]([iI][nN][iI][tT][yY])?|[nN][aA][nN]))[[:space:]]*$'
+  [[ $text =~ $pattern ]] || fail "could not convert string to float: '$text'"
+  PARSED=${BASH_REMATCH[1]}
+}
+
 mkdir_error() {
   local code=13 text="Permission denied"
-  case $2 in *"Read-only file system"*) code=30; text="Read-only file system" ;; *"Not a directory"*) code=20; text="Not a directory" ;; *"File exists"*) code=17; text="File exists" ;; esac
+  case $2 in
+    *"Read-only file system"*) code=30; text="Read-only file system" ;;
+    *"Not a directory"*) code=20; text="Not a directory" ;;
+    *"File exists"*) code=17; text="File exists" ;;
+  esac
   fail "[Errno $code] $text: '$1'"
 }
+
 setup_settings() {
   local error=""
-  read_settings "$1"; [ -n "${SETTING[state]:-}" ] || fail "the settings need a line state"
-  STATE=$(expand_tilde "${SETTING[state]}"); FINDS="$STATE/finds"; error=$(mkdir -p -- "$FINDS" 2>&1) || mkdir_error "$FINDS" "$error"
-  parse_int "$(one most 20)"; MOST=$PARSED; parse_int "$(one seconds 300)"; SECONDS_SET=$PARSED; parse_int "$(one workers 4)"; WORKERS=$PARSED
-  parse_float "$(one memory 16)"; MEMORY_GB=$PARSED; parse_int "$(one threads 8)"; THREADS=$PARSED; parse_int "$(one grace 60)"; GRACE=$PARSED
-  if [ -n "${SETTING[stop]:-}" ]; then STOP_FILE=$(expand_tilde "${SETTING[stop]}"); fi
+  read_settings "$1"
+  [ -n "${SETTING[state]:-}" ] || fail "the settings need a line state"
+  STATE=$(expand_tilde "${SETTING[state]}")
+  FINDS="$STATE/finds"
+  error=$(mkdir -p -- "$FINDS" 2>&1) || mkdir_error "$FINDS" "$error"
+  parse_int "$(one most 20)"; MOST=$PARSED
+  parse_int "$(one seconds 300)"; SECONDS_SET=$PARSED
+  parse_int "$(one workers 4)"; WORKERS=$PARSED
+  parse_float "$(one memory 16)"; MEMORY_GB=$PARSED
+  parse_int "$(one threads 8)"; THREADS=$PARSED
+  parse_int "$(one grace 60)"; GRACE=$PARSED
+  if [ -n "${SETTING[stop]:-}" ]; then
+    STOP_FILE=$(expand_tilde "${SETTING[stop]}")
+  fi
 }
-random_u32() { local value; value=$(od -An -tu4 -N4 /dev/urandom) || fail "cannot read /dev/urandom"; printf '%s' "${value//[[:space:]]/}"; }
+
+random_u32() {
+  local value
+  value=$(od -An -tu4 -N4 /dev/urandom) || return 1
+  value=${value//[[:space:]]/}
+  [[ $value =~ ^[0-9]+$ ]] || return 1
+  printf '%s' "$value"
+}
+
 next_seed() {
   local value seed
-  while :; do value=$(random_u32); seed=$(( value % SEEDS_MAX + 1 )); if [[ -z "${USED_SEEDS[$seed]:-}" ]]; then USED_SEEDS[$seed]=1; NEXT_SEED=$seed; return 0; fi; done
+  while :; do
+    value=$(random_u32) || night_fail "no random numbers"
+    seed=$(( value % SEEDS_MAX + 1 ))
+    if [[ -z "${USED_SEEDS[$seed]:-}" ]]; then
+      USED_SEEDS[$seed]=1
+      NEXT_SEED=$seed
+      return 0
+    fi
+  done
 }
+
 shuffle_queue() {
   local upper=$(( ${#QUEUE[@]} - 1 )) lower swap random
-  for (( ; upper > 0; upper-- )); do random=$(random_u32); lower=$(( random % (upper + 1) )); swap=${QUEUE[$upper]}; QUEUE[$upper]=${QUEUE[$lower]}; QUEUE[$lower]=$swap; done
+  for (( ; upper > 0; upper-- )); do
+    random=$(random_u32) || night_fail "no random numbers"
+    lower=$(( random % (upper + 1) ))
+    swap=${QUEUE[$upper]}
+    QUEUE[$upper]=${QUEUE[$lower]}
+    QUEUE[$lower]=$swap
+  done
 }
+
 build_works() {
   local index name start length pos directory folder entry base
   ENTRY_NAME=() ENTRY_START=() ENTRY_LEN=() CMD_WORDS=()
   for (( index=0; index<${#WORK_NAMES[@]}; index++ )); do
-    name=${WORK_NAMES[index]}; start=${WORK_START[index]}; length=${WORK_LEN[index]}; ENTRY_NAME+=("$name"); ENTRY_START+=("${#CMD_WORDS[@]}"); ENTRY_LEN+=("$length")
+    name=${WORK_NAMES[index]}; start=${WORK_START[index]}; length=${WORK_LEN[index]}
+    ENTRY_NAME+=("$name"); ENTRY_START+=("${#CMD_WORDS[@]}"); ENTRY_LEN+=("$length")
     for (( pos=start; pos<start+length; pos++ )); do CMD_WORDS+=("${FWORDS[$pos]}"); done
   done
   for directory in "${FUZZ_DIRS[@]}"; do
-    folder=$(expand_tilde "$directory"); [ -d "$folder" ] || fail "[Errno 2] No such file or directory: '$folder'"
-    for entry in "$folder"/*; do if [ -f "$entry" ] && [ -x "$entry" ]; then base=${entry##*/}; name=${base%__bin}; ENTRY_NAME+=("$name"); ENTRY_START+=("${#CMD_WORDS[@]}"); ENTRY_LEN+=(7)
-      CMD_WORDS+=("$entry" "-seed={seed}" "-max_total_time={seconds}" "-rss_limit_mb=2048" "-timeout=25" "-print_final_stats=0" "-artifact_prefix={out}/"); fi; done
+    folder=$(expand_tilde "$directory")
+    [ -d "$folder" ] || fail "[Errno 2] No such file or directory: '$folder'"
+    for entry in "$folder"/*; do
+      if [ -f "$entry" ] && [ -x "$entry" ]; then
+        base=${entry##*/}; name=${base%__bin}
+        ENTRY_NAME+=("$name"); ENTRY_START+=("${#CMD_WORDS[@]}"); ENTRY_LEN+=(7)
+        CMD_WORDS+=("$entry" "-seed={seed}" "-max_total_time={seconds}" "-rss_limit_mb=2048" "-timeout=25")
+        CMD_WORDS+=("-print_final_stats=0" "-artifact_prefix={out}/")
+      fi
+    done
   done
 }
+
 next_work() {
   local index name
   if (( ${#QUEUE[@]} == 0 )); then
-    build_works; QUEUE=(); for (( index=0; index<${#ENTRY_NAME[@]}; index++ )); do name=${ENTRY_NAME[index]}; if [[ -z "${BROKEN[$name]:-}" ]]; then QUEUE+=("$index"); fi; done
-    (( ${#QUEUE[@]} )) || { NEXT_WORK_ID=-1; return 1; }; shuffle_queue
+    build_works
+    QUEUE=()
+    for (( index=0; index<${#ENTRY_NAME[@]}; index++ )); do
+      name=${ENTRY_NAME[index]}
+      [[ -z "${BROKEN[$name]:-}" ]] && QUEUE+=("$index")
+    done
+    (( ${#QUEUE[@]} )) || { NEXT_WORK_ID=-1; return 1; }
+    shuffle_queue
   fi
-  NEXT_WORK_ID=${QUEUE[${#QUEUE[@]} - 1]}; unset "QUEUE[$((${#QUEUE[@]} - 1))]"; QUEUE=("${QUEUE[@]}")
+  NEXT_WORK_ID=${QUEUE[${#QUEUE[@]} - 1]}
+  unset "QUEUE[$((${#QUEUE[@]} - 1))]"
+  QUEUE=("${QUEUE[@]}")
 }
+
 all_broken() {
   local index name directory folder entry base
-  for (( index=0; index<${#WORK_NAMES[@]}; index++ )); do name=${WORK_NAMES[index]}; [[ -n "${BROKEN[$name]:-}" ]] || return 1; done
-  for directory in "${FUZZ_DIRS[@]}"; do folder=$(expand_tilde "$directory"); [ -d "$folder" ] || fail "[Errno 2] No such file or directory: '$folder'"
-    for entry in "$folder"/*; do if [ -f "$entry" ] && [ -x "$entry" ]; then base=${entry##*/}; name=${base%__bin}; [[ -n "${BROKEN[$name]:-}" ]] || return 1; fi; done
+  for (( index=0; index<${#WORK_NAMES[@]}; index++ )); do
+    name=${WORK_NAMES[index]}; [[ -n "${BROKEN[$name]:-}" ]] || return 1
+  done
+  for directory in "${FUZZ_DIRS[@]}"; do
+    folder=$(expand_tilde "$directory")
+    [ -d "$folder" ] || fail "[Errno 2] No such file or directory: '$folder'"
+    for entry in "$folder"/*; do
+      if [ -f "$entry" ] && [ -x "$entry" ]; then
+        base=${entry##*/}; name=${base%__bin}; [[ -n "${BROKEN[$name]:-}" ]] || return 1
+      fi
+    done
   done
   return 0
 }
+
 free_memory() {
   local path=${NIGHTFIND_MEMINFO:-/proc/meminfo} value
-  [ -r "$path" ] || fail "[Errno 2] No such file or directory: '$path'"
-  value=$(awk 'match($0, /^MemAvailable:[[:space:]]+[0-9]+ kB/) { text=$0; sub(/^MemAvailable:[[:space:]]+/, "", text); sub(/[[:space:]]+kB.*/, "", text); printf "%.0f", text * 1024; found=1; exit } END { if (!found) exit 1 }' "$path") || fail "no MemAvailable in $path"
-  printf '%s' "$value"
+  [ -r "$path" ] || night_fail "[Errno 2] No such file or directory: '$path'"
+  value=$(awk 'match($0, /^MemAvailable:[[:space:]]+[0-9]+ kB/) { text=$0
+    sub(/^MemAvailable:[[:space:]]+/, "", text); sub(/[[:space:]]+kB.*/, "", text)
+    printf "%.0f", text * 1024; found=1; exit } END { if (!found) exit 1 }' "$path") || night_fail "no MemAvailable in $path"
+  FREE_MEMORY=$value
 }
+
 idle_condition() {
-  local open_count=$1 statpath=${NIGHTFIND_STAT:-/proc/stat} loadpath=${NIGHTFIND_LOADAVG:-/proc/loadavg} cpus loadavg
-  if [ -n "${NIGHTFIND_CPUS:-}" ]; then cpus=$NIGHTFIND_CPUS; else [ -r "$statpath" ] || fail "[Errno 2] No such file or directory: '$statpath'"; cpus=$(awk '/^cpu[0-9]+[[:space:]]/ { count++ } END { print count + 0 }' "$statpath"); fi
-  [ -r "$loadpath" ] || fail "[Errno 2] No such file or directory: '$loadpath'"; loadavg=$(awk '{ print $1; exit }' "$loadpath")
-  awk -v cpus="$cpus" -v loadavg="$loadavg" -v open="$open_count" -v threads="$THREADS" 'BEGIN { exit !((cpus - loadavg) + open >= threads) }'
+  local open=$1 statpath=${NIGHTFIND_STAT:-/proc/stat}
+  local loadpath=${NIGHTFIND_LOADAVG:-/proc/loadavg} cpus loadavg
+  if [ -n "${NIGHTFIND_CPUS:-}" ]; then
+    cpus=$NIGHTFIND_CPUS
+  else
+    [ -r "$statpath" ] || night_fail "[Errno 2] No such file or directory: '$statpath'"
+    cpus=$(awk '/^cpu[0-9]+[[:space:]]/ { count++ } END { if (count == 0) exit 1; print count + 0 }' "$statpath")
+    [[ -n "$cpus" ]] || night_fail "no cpus in $statpath"
+  fi
+  [ -r "$loadpath" ] || night_fail "[Errno 2] No such file or directory: '$loadpath'"
+  loadavg=$(awk '/[^[:space:]]/ { print $1; found=1; exit } END { if (!found) exit 1 }' "$loadpath") || night_fail "no load in $loadpath"
+  awk -v cpus="$cpus" -v loadavg="$loadavg" -v open="$open" -v threads="$THREADS" 'BEGIN { exit !((cpus - loadavg) + open >= threads) }'
 }
+
 is_stopped() { [ -n "$STOP_FILE" ] && [ -e "$STOP_FILE" ]; }
+
 may_begin() {
-  local free
-  if is_stopped; then return 1; fi; free=$(free_memory)
-  awk -v free="$free" -v memory="$MEMORY_GB" 'BEGIN { exit !(free >= memory * 1000000000) }' || return 1; idle_condition "$1"
+  is_stopped && return 1
+  free_memory
+  awk -v free="$FREE_MEMORY" -v memory="$MEMORY_GB" 'BEGIN { exit !(free >= memory * 1000000000) }' || return 1
+  idle_condition "$1"
 }
-memory_low() { local free; free=$(free_memory); awk -v free="$free" -v memory="$MEMORY_GB" 'BEGIN { exit !(free < memory * 1000000000 * 3 / 4) }'; }
-mono_now() { local path=${NIGHTFIND_UPTIME:-/proc/uptime} value rest; read -r value rest < "$path" || fail "[Errno 2] No such file or directory: '$path'"; printf '%s' "$value"; }
+
+memory_low() {
+  free_memory
+  awk -v free="$FREE_MEMORY" -v memory="$MEMORY_GB" 'BEGIN { exit !(free < memory * 1000000000 * 3 / 4) }'
+}
+
+mono_now() {
+  local path=${NIGHTFIND_UPTIME:-/proc/uptime} value rest
+  read -r value rest < "$path" || night_fail "[Errno 2] No such file or directory: '$path'"
+  MONO_NOW=$value
+}
+
 spawn_ok() {
   local program=$1 magic shebang rest interpreter
-  if [[ $program == */* ]]; then { [ -f "$program" ] && [ -x "$program" ]; } || return 1
-  else program=$(command -v -- "$program" 2>/dev/null) || return 1; [ -n "$program" ] || return 1; fi
+  if [[ $program == */* ]]; then
+    { [ -f "$program" ] && [ -x "$program" ]; } || return 1
+  else
+    program=$(command -v -- "$program" 2>/dev/null) || return 1
+    [ -n "$program" ] || return 1
+  fi
   magic=$(od -An -tx1 -N2 -- "$program" 2>/dev/null) || return 1
-  if [ "${magic//[[:space:]]/}" = "2321" ]; then shebang=$(head -n 1 -- "$program" 2>/dev/null) || return 1; rest=${shebang#\#!}; rest=${rest#"${rest%%[![:space:]]*}"}; interpreter=${rest%%[[:space:]]*}; [ -n "$interpreter" ] && [ -f "$interpreter" ] && [ -x "$interpreter" ] || return 1; fi
+  if [ "${magic//[[:space:]]/}" = "2321" ]; then
+    shebang=$(head -n 1 -- "$program" 2>/dev/null) || return 1
+    rest=${shebang#\#!}
+    rest=${rest#"${rest%%[![:space:]]*}"}
+    interpreter=${rest%%[[:space:]]*}
+    [ -n "$interpreter" ] && [ -f "$interpreter" ] && [ -x "$interpreter" ] || return 1
+  fi
   return 0
 }
 
-remove_tree() { local target=${1-}; [ -n "$target" ] || return 0; if ! rm -rf -- "$target" 2>/dev/null; then :; fi; } # rmtree(ignore_errors=True)
-clear_rests() { local entry; for entry in "$STATE"/run-*; do remove_tree "$entry"; done; }
+remove_tree() {
+  local target=${1-}
+  [ -n "$target" ] || return 0
+  rm -rf -- "$target" 2>/dev/null || :
+}
+
+clear_rests() {
+  local entry
+  for entry in "$STATE"/run-*; do remove_tree "$entry"; done
+}
+
 run_ended() {
   local pid=${RUN_PID[$1]} stat_line rest state
-  if [ ! -r "/proc/$pid/stat" ]; then return 0; fi
-  if IFS= read -r stat_line < "/proc/$pid/stat" 2>/dev/null; then rest=${stat_line##*") "}; state=${rest%% *}; [[ $state == Z || $state == X ]] && return 0; return 1; fi
+  [ -r "/proc/$pid/stat" ] || return 0
+  if IFS= read -r stat_line < "/proc/$pid/stat" 2>/dev/null; then
+    rest=${stat_line##*") "}
+    state=${rest%% *}
+    [[ $state == Z || $state == X ]] && return 0
+    return 1
+  fi
   [ ! -e "/proc/$pid/stat" ]
 }
-run_too_long() { local now; now=$(mono_now); awk -v now="$now" -v begun="${RUN_BEGUN[$1]}" -v seconds="$SECONDS_SET" -v grace="$GRACE" 'BEGIN { exit !(now - begun > seconds + grace) }'; }
-end_process() { local pid=${RUN_PID[$1]} status=0; if ! kill -KILL -- "-$pid" 2>/dev/null; then :; fi; wait "$pid" 2>/dev/null || status=$?; RUN_STATUS=$status; } # group may be gone
-open_has() { local run_id; for run_id in "${OPEN_IDS[@]}"; do if [ "$run_id" = "$1" ]; then return 0; fi; done; return 1; }
+
+run_too_long() {
+  mono_now
+  awk -v now="$MONO_NOW" -v begun="${RUN_BEGUN[$1]}" -v seconds="$SECONDS_SET" \
+    -v grace="$GRACE" 'BEGIN { exit !(now - begun > seconds + grace) }'
+}
+
+end_process() {
+  local pid=${RUN_PID[$1]} status=0
+  if ! kill -KILL -- "-$pid" 2>/dev/null; then
+    if ! run_ended "$1"; then
+      kill -KILL -- "$pid" 2>/dev/null || :
+      kill -KILL -- "-$pid" 2>/dev/null || :
+    fi
+  fi
+  wait "$pid" 2>/dev/null || status=$?
+  RUN_STATUS=$status
+}
+
+open_has() {
+  local run_id
+  for run_id in "${OPEN_IDS[@]}"; do
+    [[ $run_id == "$1" ]] && return 0
+  done
+  return 1
+}
+
 remove_open_id() {
   local index
-  for (( index=0; index<${#OPEN_IDS[@]}; index++ )); do if [ "${OPEN_IDS[$index]}" = "$1" ]; then unset "OPEN_IDS[$index]"; OPEN_IDS=("${OPEN_IDS[@]}"); return 0; fi; done
+  for (( index=0; index<${#OPEN_IDS[@]}; index++ )); do
+    if [ "${OPEN_IDS[$index]}" = "$1" ]; then
+      unset "OPEN_IDS[$index]"
+      OPEN_IDS=("${OPEN_IDS[@]}")
+      return 0
+    fi
+  done
 }
+
 begin_run() {
   local work_id name start length index word folder out logfile begun run_id command="" pos
   local -a words=()
-  if ! next_work; then return 1; fi
-  work_id=$NEXT_WORK_ID; name=${ENTRY_NAME[$work_id]}; start=${ENTRY_START[$work_id]}; length=${ENTRY_LEN[$work_id]}; next_seed
+  next_work || return 1
+  work_id=$NEXT_WORK_ID; name=${ENTRY_NAME[$work_id]}; start=${ENTRY_START[$work_id]}; length=${ENTRY_LEN[$work_id]}
+  next_seed
   folder=$(mktemp -d -- "$STATE/run-XXXXXX" 2>/dev/null) || { BROKEN["$name"]=1; return 0; }
-  out="$folder/out"; mkdir -- "$out" 2>/dev/null || { BROKEN["$name"]=1; remove_tree "$folder"; return 0; }
-  for (( index=0; index<length; index++ )); do word=${CMD_WORDS[$((start + index))]}; word=${word//\{seed\}/$NEXT_SEED}; word=${word//\{seconds\}/$SECONDS_SET}; word=${word//\{out\}/$out}; words+=("$word"); done
-  logfile="$folder/log"; : > "$logfile" 2>/dev/null || { BROKEN["$name"]=1; remove_tree "$folder"; return 0; }; begun=$(mono_now)
-  if ! spawn_ok "${words[0]}"; then BROKEN["$name"]=1; remove_tree "$folder"; return 0; fi
-  ( cd -- "$out" && exec nice -n 19 prlimit --fsize="$FILE_BYTES:$FILE_BYTES" -- setsid "${words[@]}" ) </dev/null >>"$logfile" 2>&1 &
-  ID_SEQ=$((ID_SEQ + 1)); run_id=$ID_SEQ
-  RUN_PID[$run_id]=$!; RUN_NAME[$run_id]=$name; RUN_SEED[$run_id]=$NEXT_SEED; RUN_FOLDER[$run_id]=$folder; RUN_LOG[$run_id]=$logfile; RUN_BEGUN[$run_id]=$begun
-  for (( pos=0; pos<${#words[@]}; pos++ )); do if (( pos > 0 )); then command+=$'\n'; fi; command+=${words[$pos]}; done
-  RUN_CMD[$run_id]=$command; OPEN_IDS+=("$run_id"); return 0
+  out="$folder/out"
+  mkdir -- "$out" 2>/dev/null || { BROKEN["$name"]=1; remove_tree "$folder"; return 0; }
+  for (( index=0; index<length; index++ )); do
+    word=${CMD_WORDS[$((start + index))]}
+    word=${word//\{seed\}/$NEXT_SEED}
+    word=${word//\{seconds\}/$SECONDS_SET}
+    word=${word//\{out\}/$out}
+    words+=("$word")
+  done
+  logfile="$folder/log"
+  : > "$logfile" 2>/dev/null || { BROKEN["$name"]=1; remove_tree "$folder"; return 0; }
+  mono_now
+  begun=$MONO_NOW
+  if ! spawn_ok "${words[0]}"; then
+    BROKEN["$name"]=1
+    remove_tree "$folder"
+    return 0
+  fi
+  ( cd -- "$out" && exec nice -n 19 prlimit --fsize="$FILE_BYTES:$FILE_BYTES" -- setsid "${words[@]}" ) </dev/null >>"$logfile" 2>&1 9>&- &
+  ID_SEQ=$((ID_SEQ + 1))
+  run_id=$ID_SEQ
+  RUN_PID[$run_id]=$!; RUN_NAME[$run_id]=$name; RUN_SEED[$run_id]=$NEXT_SEED
+  RUN_FOLDER[$run_id]=$folder; RUN_LOG[$run_id]=$logfile; RUN_BEGUN[$run_id]=$begun
+  for (( pos=0; pos<${#words[@]}; pos++ )); do
+    (( pos > 0 )) && command+=$'\n'
+    command+=${words[$pos]}
+  done
+  RUN_CMD[$run_id]=$command
+  OPEN_IDS+=("$run_id")
+  return 0
 }
+
 sh_quote() {
   local text=$1 char out="'" pos
-  if [[ $text =~ ^[A-Za-z0-9_@%+=:,./-]+$ ]]; then printf '%s' "$text"; return 0; fi
-  for (( pos=0; pos<${#text}; pos++ )); do char=${text:pos:1}; if [[ $char == "'" ]]; then out+="'\"'\"'"; else out+=$char; fi; done
+  [[ $text =~ ^[A-Za-z0-9_@%+=:,./-]+$ ]] && { printf '%s' "$text"; return 0; }
+  for (( pos=0; pos<${#text}; pos++ )); do
+    char=${text:pos:1}
+    [[ $char == "'" ]] && out+="'\"'\"'" || out+=$char
+  done
   printf "%s'" "$out"
 }
+
 copy_tree() {
   local source=$1 target=$2 entry name target_path
   mkdir -p -- "$target" 2>/dev/null || return 1
   for entry in "$source"/*; do
-    [ -e "$entry" ] || [ -L "$entry" ] || continue; name=${entry##*/}; target_path="$target/$name"
-    if [ -L "$entry" ]; then if ! ln -s -- "$(readlink -- "$entry")" "$target_path" 2>/dev/null; then :; fi # copytree collects entry errors
-    elif [ -f "$entry" ]; then if ! cp --preserve=mode,timestamps -- "$entry" "$target_path" 2>/dev/null; then :; fi # keep other entries
-    elif [ -d "$entry" ]; then if mkdir -- "$target_path" 2>/dev/null; then copy_tree "$entry" "$target_path" || :; fi; fi
+    [ -e "$entry" ] || [ -L "$entry" ] || continue
+    name=${entry##*/}; target_path="$target/$name"
+    if [ -L "$entry" ]; then ln -s -- "$(readlink -- "$entry")" "$target_path" 2>/dev/null || :
+    elif [ -f "$entry" ]; then cp --preserve=mode,timestamps -- "$entry" "$target_path" 2>/dev/null || :
+    elif [ -d "$entry" ]; then mkdir -- "$target_path" 2>/dev/null && copy_tree "$entry" "$target_path"; fi
   done
-  if ! chmod --reference="$source" "$target" 2>/dev/null; then :; fi
-  if ! touch --reference="$source" "$target" 2>/dev/null; then :; fi
+  chmod --reference="$source" "$target" 2>/dev/null || :
+  touch --reference="$source" "$target" 2>/dev/null || :
   return 0
 }
-waiting_count() { local entry count=0; for entry in "$FINDS"/*; do if [ -d "$entry" ]; then count=$((count + 1)); fi; done; printf '%s' "$count"; }
-waiting_list() { local entry; for entry in "$FINDS"/*; do if [ -d "$entry" ]; then printf '%s\n' "${entry##*/}"; fi; done | LC_ALL=C sort; }
+
+waiting_count() {
+  local entry count=0
+  for entry in "$FINDS"/*; do
+    [ -d "$entry" ] && count=$((count + 1))
+  done
+  printf '%s' "$count"
+}
+
+waiting_list() {
+  local entry
+  for entry in "$FINDS"/*; do
+    [ -d "$entry" ] && printf '%s\n' "${entry##*/}"
+  done | LC_ALL=C sort
+}
+
 keep_find() {
   local run_id=$1 mark=$2 key folder known beside line="" quoted word index
   local -a words=()
-  key=$(printf '%s' "$mark" | sha256sum) || return 1; key=${key%% *}; key=${key:0:12}; folder="$FINDS/$key"; known="$STATE/known"
-  if [ -e "$folder" ]; then return 1; fi
-  if [ -e "$known" ] && awk -v key="$key" '{ for (slot=1; slot<=NF; slot++) if ($slot == key) found=1 } END { exit !found }' "$known"; then return 1; fi
-  beside="$FINDS/.$key"; remove_tree "$beside"; copy_tree "${RUN_FOLDER[$run_id]}" "$beside" || return 1; mapfile -t words <<< "${RUN_CMD[$run_id]}"
-  for (( index=0; index<${#words[@]}; index++ )); do if ! quoted=$(sh_quote "${words[$index]}"); then return 1; fi; if (( index > 0 )); then line+=" "; fi; line+=$quoted; done
-  printf '%s\nseed %s\n%s\n' "$mark" "${RUN_SEED[$run_id]}" "$line" > "$beside/FIND" || return 1
-  mv -T -- "$beside" "$folder" || return 1
+  key=$(printf '%s' "$mark" | sha256sum) || return 1
+  key=${key%% *}; key=${key:0:12}; folder="$FINDS/$key"; known="$STATE/known"
+  [ -e "$folder" ] && return 1
+  if [ -e "$known" ] && awk -v key="$key" '{ for (slot=1; slot<=NF; slot++) if ($slot == key) found=1 } END { exit !found }' "$known"; then
+    return 1
+  fi
+  beside="$FINDS/.$key"
+  remove_tree "$beside"
+  copy_tree "${RUN_FOLDER[$run_id]}" "$beside" || return 2
+  mapfile -t words <<< "${RUN_CMD[$run_id]}"
+  for (( index=0; index<${#words[@]}; index++ )); do
+    quoted=$(sh_quote "${words[$index]}") || return 1
+    (( index > 0 )) && line+=" "
+    line+=$quoted
+  done
+  printf '%s\nseed %s\n%s\n' "$mark" "${RUN_SEED[$run_id]}" "$line" > "$beside/FIND" || return 2
+  mv -T -- "$beside" "$folder" || return 2
   return 0
 }
+
 read -r -d '' AWK_JUDGE <<'AWK' || true # read returns 1 at the end of the here-document; the text is complete
 function numbers_sub(text,    out) { out = ""; while (match(text, /0x[0-9a-f]+|[0-9]+/)) { out = out substr(text, 1, RSTART - 1) "N"; text = substr(text, RSTART + RLENGTH) }; return out text }
 function consume(line, terminated,    eff, clen, rest, addr, part) {
@@ -237,90 +535,206 @@ END {
   mark = name " " core " " place; sub(/[ \t\r\n\v\f]+$/, "", mark); print mark
 }
 AWK
+
 judge_run() {
-  local run_id=$1 by_itself=$2 code=$3 name log size full=0 output mark
-  name=${RUN_NAME[$run_id]}; log=${RUN_LOG[$run_id]}; size=$(stat -c %s -- "$log" 2>/dev/null) || size=0; if (( size >= FILE_BYTES )); then full=1; fi
-  output=$(NF_NAME="$name" awk -v by_itself="$by_itself" -v code="$code" -v full="$full" -v fsize="$size" -v cut="$LINE_MOST" "$AWK_JUDGE" "$log" | LC_ALL=C sort -u)
-  if [ -n "$output" ]; then while IFS= read -r mark; do if (( $(waiting_count) < MOST )); then if keep_find "$run_id" "$mark"; then NIGHT_FINDS=$((NIGHT_FINDS + 1)); fi; fi; done <<< "$output"; fi
-}
-close_run() {
-  local run_id=$1 name by_itself=0 status
-  if run_ended "$run_id"; then by_itself=1; fi
-  end_process "$run_id"; status=$RUN_STATUS; remove_open_id "$run_id"; if (( by_itself == 1 )); then NIGHT_RUNS=$((NIGHT_RUNS + 1)); fi; name=${RUN_NAME[$run_id]}
-  if (( by_itself == 1 )) && { [ "$status" -eq 126 ] || [ "$status" -eq 127 ]; }; then BROKEN["$name"]=1; else judge_run "$run_id" "$by_itself" "$status"; fi
-  remove_tree "${RUN_FOLDER[$run_id]}"
-}
-night_look() {
-  local candidates=() index run_id
-  for (( index=0; index<${#OPEN_IDS[@]}; index++ )); do run_id=${OPEN_IDS[$index]}; if run_ended "$run_id"; then candidates+=("$run_id"); elif run_too_long "$run_id"; then candidates+=("$run_id"); fi; done
-  for run_id in "${candidates[@]}"; do if open_has "$run_id"; then close_run "$run_id"; fi; done
-  if (( ${#OPEN_IDS[@]} > 0 )) && { is_stopped || memory_low; }; then close_run "${OPEN_IDS[$((${#OPEN_IDS[@]} - 1))]}"; fi
-}
-night_end() { local last; while (( ${#OPEN_IDS[@]} > 0 )); do last=$((${#OPEN_IDS[@]} - 1)); close_run "${OPEN_IDS[$last]}"; done; }
-night_go() {
-  local seconds_arg=$1 start until now reason="the time is over" count
-  start=$(mono_now); until=$(awk -v start="$start" -v seconds="$seconds_arg" 'BEGIN { printf "%.6f", start + seconds }')
-  while :; do
-    if (( SIGNALED == 1 )); then return 0; fi
-    now=$(mono_now); if ! awk -v now="$now" -v until="$until" 'BEGIN { exit !(now < until) }'; then break; fi
-    night_look; if (( SIGNALED == 1 )); then return 0; fi
-    count=$(waiting_count); if (( count >= MOST )); then reason="$MOST finds wait for a person"; break; fi
-    while (( ${#OPEN_IDS[@]} < WORKERS )); do
-      if (( SIGNALED == 1 )); then return 0; fi
-      if ! may_begin "${#OPEN_IDS[@]}"; then break; fi
-      if ! begin_run; then break; fi
-    done
-    if (( ${#OPEN_IDS[@]} == 0 )) && all_broken; then reason="there is nothing to run"; break; fi
-    sleep "$LOOK_SECONDS"; if (( SIGNALED == 1 )); then return 0; fi
-  done
-  night_end; GO_REASON=$reason; return 0
-}
-clock_now() { local value=${NIGHTFIND_NOW:-}; if [ -z "$value" ]; then date -u +%s; return 0; fi; if [ -r "$value" ] && [ ! -d "$value" ]; then awk 'NR == 1 { print $1; exit }' "$value"; return 0; fi; printf '%s' "$value"; }
-write_night_line() {
-  local moment stamp line
-  moment=$(clock_now); stamp=$(date -u -d "@$moment" +%Y-%m-%dT%H:%M:%SZ)
-  line="$stamp runs=$NIGHT_RUNS new=$NIGHT_FINDS waiting=$(waiting_count) broken=${#BROKEN[@]}: $1"
-  printf '%s\n' "$line" >> "$STATE/nights" || fail "cannot write $STATE/nights"; printf '%s\n' "$line"
-}
-cleanup_on_exit() {
-  local index run_id pid
-  for (( index=0; index<${#OPEN_IDS[@]}; index++ )); do
-    run_id=${OPEN_IDS[$index]}; pid=${RUN_PID[$run_id]:-}
-    if [ -n "$pid" ]; then
-      if ! kill -KILL -- "-$pid" 2>/dev/null; then :; fi # exit cleanup: the group may already be gone
-      if ! wait "$pid" 2>/dev/null; then :; fi # reap best effort on exit
-    fi
-    remove_tree "${RUN_FOLDER[$run_id]:-}"
-  done; OPEN_IDS=()
-}
-do_run() {
-  local seconds_arg=$1 reason="it was stopped"
-  exec 9>>"$STATE/lock" || fail "[Errno 13] Permission denied: '$STATE/lock'"; flock -n 9 || return "$LOCKED"
-  clear_rests; NIGHT_RUNS=0; NIGHT_FINDS=0; ID_SEQ=0; SIGNALED=0; BROKEN=(); USED_SEEDS=(); QUEUE=(); OPEN_IDS=()
-  trap 'SIGNALED=1' TERM INT HUP; night_go "$seconds_arg"; if (( SIGNALED == 0 )); then reason=$GO_REASON; fi
-  trap '' TERM INT HUP; night_end; write_night_line "$reason"; return 0
-}
-cmd_count() {
-  local list="" names=() count=0 first_text=""; list=$(waiting_list)
-  if [ -n "$list" ]; then mapfile -t names <<< "$list"; count=${#names[@]}; first_text=$(<"$FINDS/${names[0]}/FIND"); first_text=${first_text%%$'\n'*}; printf '%d finds wait: %s\n' "$count" "$first_text"; return "$WAITING"; fi
-  printf '0 finds wait\n'; return "$DONE"
-}
-parse_args() {
-  local raw sign digits arg
-  for arg in "$@"; do if [ "$arg" = "-h" ] || [ "$arg" = "--help" ]; then show_help; exit 0; fi; done
-  if [ $# -eq 0 ]; then usage_error "the following arguments are required: command, settings"; fi
-  COMMAND=$1; shift; case $COMMAND in run|count) ;; *) usage_error "argument command: invalid choice: '$COMMAND' (choose from run, count)" ;; esac
-  if [ $# -eq 0 ]; then usage_error "the following arguments are required: settings"; fi
-  SETTINGS_FILE=$1; shift; if [ $# -gt 1 ]; then usage_error "unrecognized arguments: ${*:2}"; fi
-  if [ $# -eq 1 ]; then
-    raw=$1; [[ $raw =~ ^[[:space:]]*([+-]?)([0-9]+(_[0-9]+)*)[[:space:]]*$ ]] || usage_error "argument seconds: invalid int value: '$raw'"
-    sign=${BASH_REMATCH[1]}; digits=${BASH_REMATCH[2]//_/}; digits=${digits#"${digits%%[!0]*}"}
-    if [ -z "$digits" ]; then SECONDS_CLI=0; elif [[ $sign == - ]]; then SECONDS_CLI="-$digits"; else SECONDS_CLI=$digits; fi
+  local run_id=$1 by_itself=$2 code=$3 name log size full=0 output mark kept
+  name=${RUN_NAME[$run_id]}; log=${RUN_LOG[$run_id]}
+  size=$(stat -c %s -- "$log" 2>/dev/null) || size=0
+  (( size >= FILE_BYTES )) && full=1
+  output=$(NF_NAME="$name" awk -v by_itself="$by_itself" -v code="$code" -v full="$full" \
+    -v fsize="$size" -v cut="$LINE_MOST" "$AWK_JUDGE" "$log" | LC_ALL=C sort -u) || night_fail "cannot judge the run of $name"
+  if [ -n "$output" ]; then
+    while IFS= read -r mark; do
+      if (( $(waiting_count) < MOST )); then
+        kept=0
+        keep_find "$run_id" "$mark" || kept=$?
+        (( kept != 2 )) || night_fail "cannot keep a find of $name"
+        (( kept != 0 )) || NIGHT_FINDS=$((NIGHT_FINDS + 1))
+      fi
+    done <<< "$output"
   fi
 }
 
-trap cleanup_on_exit EXIT
+close_run() {
+  local run_id=$1 name by_itself=0 status
+  run_ended "$run_id" && by_itself=1
+  end_process "$run_id"
+  status=$RUN_STATUS
+  remove_open_id "$run_id"
+  (( by_itself == 1 )) && NIGHT_RUNS=$((NIGHT_RUNS + 1))
+  name=${RUN_NAME[$run_id]}
+  if (( by_itself == 1 )) && { [ "$status" -eq 126 ] || [ "$status" -eq 127 ]; }; then
+    BROKEN["$name"]=1
+  else
+    judge_run "$run_id" "$by_itself" "$status"
+  fi
+  remove_tree "${RUN_FOLDER[$run_id]}"
+}
+
+night_look() {
+  local candidates=() index run_id
+  for (( index=0; index<${#OPEN_IDS[@]}; index++ )); do
+    run_id=${OPEN_IDS[$index]}
+    if run_ended "$run_id"; then candidates+=("$run_id")
+    elif run_too_long "$run_id"; then candidates+=("$run_id")
+    fi
+  done
+  for run_id in "${candidates[@]}"; do
+    open_has "$run_id" && close_run "$run_id"
+  done
+  if (( ${#OPEN_IDS[@]} > 0 )) && { is_stopped || memory_low; }; then
+    close_run "${OPEN_IDS[$((${#OPEN_IDS[@]} - 1))]}"
+  fi
+}
+
+night_end() {
+  local last
+  while (( ${#OPEN_IDS[@]} > 0 )); do
+    last=$((${#OPEN_IDS[@]} - 1))
+    close_run "${OPEN_IDS[$last]}"
+  done
+}
+
+night_go() {
+  local seconds_arg=$1 start until reason="the time is over" count
+  mono_now
+  start=$MONO_NOW
+  until=$(awk -v start="$start" -v seconds="$seconds_arg" 'BEGIN { printf "%.6f", start + seconds }')
+  while :; do
+    (( SIGNALED == 1 )) && return 0
+    mono_now
+    awk -v now="$MONO_NOW" -v until="$until" 'BEGIN { exit !(now < until) }' || break
+    night_look
+    (( SIGNALED == 1 )) && return 0
+    count=$(waiting_count)
+    if (( count >= MOST )); then reason="$MOST finds wait for a person"; break; fi
+    while (( ${#OPEN_IDS[@]} < WORKERS )); do
+      (( SIGNALED == 1 )) && return 0
+      may_begin "${#OPEN_IDS[@]}" || break
+      begin_run || break
+    done
+    if (( ${#OPEN_IDS[@]} == 0 )) && all_broken; then reason="there is nothing to run"; break; fi
+    sleep "$LOOK_SECONDS" 9>&-
+    (( SIGNALED == 1 )) && return 0
+  done
+  night_end
+  GO_REASON=$reason
+  return 0
+}
+
+clock_now() {
+  local value=${NIGHTFIND_NOW:-}
+  [ -z "$value" ] && { date -u +%s; return 0; }
+  if [ -r "$value" ] && [ ! -d "$value" ]; then
+    awk 'NR == 1 { print $1; exit }' "$value"
+    return 0
+  fi
+  printf '%s' "$value"
+}
+
+write_night_line() {
+  local moment stamp line
+  moment=$(clock_now) || fail "no time for the line of the night"
+  stamp=$(date -u -d "@$moment" +%Y-%m-%dT%H:%M:%SZ) || fail "no time for the line of the night"
+  line="$stamp runs=$NIGHT_RUNS new=$NIGHT_FINDS waiting=$(waiting_count) broken=${#BROKEN[@]}: $1"
+  printf '%s\n' "$line" >> "$STATE/nights" || fail "cannot write $STATE/nights"
+  printf '%s\n' "$line"
+}
+
+cleanup_on_exit() {
+  local status=$1 index run_id pid
+  if (( ENDED == 0 && status != USAGE )); then
+    printf 'nightfind: a fault inside ended it with %s\n' "$status" >&3
+    status=$USAGE
+  fi
+  for (( index=0; index<${#OPEN_IDS[@]}; index++ )); do
+    run_id=${OPEN_IDS[$index]}
+    pid=${RUN_PID[$run_id]:-}
+    if [ -n "$pid" ]; then
+      if ! kill -KILL -- "-$pid" 2>/dev/null; then
+        if ! run_ended "$run_id"; then
+          kill -KILL -- "$pid" 2>/dev/null || :
+          kill -KILL -- "-$pid" 2>/dev/null || :
+        fi
+      fi
+      wait "$pid" 2>/dev/null || :
+    fi
+    remove_tree "${RUN_FOLDER[$run_id]:-}"
+  done
+  OPEN_IDS=()
+  exit "$status"
+}
+
+do_run() {
+  local seconds_arg=$1 reason="it was stopped"
+  exec 9>>"$STATE/lock" || fail "[Errno 13] Permission denied: '$STATE/lock'"
+  flock -n 9 || return "$LOCKED"
+  clear_rests
+  NIGHT_RUNS=0 NIGHT_FINDS=0 ID_SEQ=0 SIGNALED=0
+  BROKEN=() USED_SEEDS=() QUEUE=() OPEN_IDS=()
+  trap 'SIGNALED=1' TERM INT HUP
+  night_go "$seconds_arg"
+  (( SIGNALED == 0 )) && reason=$GO_REASON
+  trap '' TERM INT HUP
+  night_end
+  write_night_line "$reason"
+  return 0
+}
+
+cmd_count() {
+  local list="" names=() count=0 first_text=""
+  list=$(waiting_list)
+  if [ -n "$list" ]; then
+    mapfile -t names <<< "$list"
+    count=${#names[@]}
+    first_text=$(<"$FINDS/${names[0]}/FIND")
+    first_text=${first_text%%$'\n'*}
+    printf '%d finds wait: %s\n' "$count" "$first_text"
+    return "$WAITING"
+  fi
+  printf '0 finds wait\n'
+  return "$DONE"
+}
+
+parse_args() {
+  local raw sign digits arg
+  for arg in "$@"; do
+    [ "$arg" = "-h" ] || [ "$arg" = "--help" ] && { show_help; ENDED=1; exit 0; }
+  done
+  [ $# -eq 0 ] && usage_error "the following arguments are required: command, settings"
+  COMMAND=$1
+  shift
+  case $COMMAND in
+    run|count) ;;
+    *) usage_error "argument command: invalid choice: '$COMMAND' (choose from run, count)" ;;
+  esac
+  [ $# -eq 0 ] && usage_error "the following arguments are required: settings"
+  SETTINGS_FILE=$1
+  shift
+  [ $# -gt 1 ] && usage_error "unrecognized arguments: ${*:2}"
+  if [ $# -eq 1 ]; then
+    raw=$1
+    [[ $raw =~ ^[[:space:]]*([+-]?)([0-9]+(_[0-9]+)*)[[:space:]]*$ ]] || usage_error "argument seconds: invalid int value: '$raw'"
+    sign=${BASH_REMATCH[1]}
+    digits=${BASH_REMATCH[2]//_/}
+    digits=${digits#"${digits%%[!0]*}"}
+    if [ -z "$digits" ]; then SECONDS_CLI=0
+    elif [[ $sign == - ]]; then SECONDS_CLI="-$digits"
+    else SECONDS_CLI=$digits
+    fi
+  fi
+}
+
+trap 'cleanup_on_exit "$?"' EXIT
 parse_args "$@"
 setup_settings "$SETTINGS_FILE"
-if [ "$COMMAND" = run ]; then status=0; do_run "$SECONDS_CLI" || status=$?; exit "$status"; fi
-status=0; cmd_count || status=$?; exit "$status"
+if [ "$COMMAND" = run ]; then
+  status=0
+  do_run "$SECONDS_CLI" || status=$?
+  ENDED=1
+  exit "$status"
+fi
+status=0
+cmd_count || status=$?
+ENDED=1
+exit "$status"
