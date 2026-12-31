@@ -5,6 +5,7 @@
 
 #include "apps/club/clubd/club_emoji.h"
 #include "apps/club/clubd/club_page.h"
+#include "apps/club/clubd/club_press.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
 #include "apps/club/clubd/club_style_wide.h"
@@ -27,6 +28,10 @@ static core_str_t club_emoji(void) {
     return (core_str_t){.ptr = (const char *)clubd_club_emoji, .len = clubd_club_emoji_len};
 }
 
+static core_str_t club_press(void) {
+    return (core_str_t){.ptr = (const char *)clubd_club_press, .len = clubd_club_press_len};
+}
+
 static core_str_t club_css(void) {
     return (core_str_t){.ptr = (const char *)clubd_club_style, .len = clubd_club_style_len};
 }
@@ -45,11 +50,16 @@ static uint32_t club_count(core_str_t text, const char *words) {
     return found;
 }
 
+static bool club_fits(size_t len, size_t limit) {
+    return len > 0 && len <= limit;
+}
+
 static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
-    CHECK(test, clubd_club_page_len > 0 && clubd_club_page_len <= 4096);
-    CHECK(test, clubd_club_script_len > 0 && clubd_club_script_len <= 28672);
-    CHECK(test, clubd_club_emoji_len > 0 && clubd_club_emoji_len <= 4096);
-    CHECK(test, clubd_club_style_len > 0 && clubd_club_style_len <= 8192);
+    CHECK(test, club_fits(clubd_club_page_len, 4096));
+    CHECK(test, club_fits(clubd_club_script_len, 28672));
+    CHECK(test, club_fits(clubd_club_press_len, 8192));
+    CHECK(test, club_fits(clubd_club_emoji_len, 4096));
+    CHECK(test, club_fits(clubd_club_style_len, 8192));
 }
 
 static const char *const club_never[] = {"http:", "https:", "\"//", "url(", "@import", "<style", "style=", "onclick", "onload", "innerHTML",
@@ -61,10 +71,11 @@ static void t_the_club_page_names_no_other_address_and_keeps_nothing(ctest_t *te
         CHECK_EQ_U64(test, club_count(club_html(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_js(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_emoji(), club_never[index]), 0);
+        CHECK_EQ_U64(test, club_count(club_press(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_css(), club_never[index]), 0);
     }
     CHECK_EQ_U64(test, club_count(club_html(), "localStorage") + club_count(club_css(), "localStorage"), 0);
-    CHECK_EQ_U64(test, club_count(club_emoji(), "localStorage"), 0);
+    CHECK_EQ_U64(test, club_count(club_emoji(), "localStorage") + club_count(club_press(), "localStorage"), 0);
 }
 
 static const char *const club_keeps[] = {"localStorage.setItem(`was.${number}`, text);", "localStorage.getItem(`was.${number}`) === text",
@@ -369,23 +380,15 @@ static void t_the_page_stays_when_the_file_for_typing_does_not_come(ctest_t *tes
 }
 
 static const char *const club_press_pieces[] = {
+    "import { makePressLine } from \"./press.js\";",
     "const NO_BUTTON = \"This button does not work now. Look at the page.\";",
     "crypto.getRandomValues(new Uint8Array(16))",
     "if (notes.cannot) return;",
-    "noted(\"refused\", BUSY);",
-    "const { status, text } = await request(\"/press\", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag);",
+    "request(\"/press\", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag)",
     "method: body || receipt ? \"POST\" : \"GET\", body, keepalive: receipt, credentials: \"same-origin\", redirect: \"manual\",",
     "headers: { ...(body ? { \"Content-Type\": \"application/json\" } : { \"X-Requested-With\": \"XMLHttpRequest\" }",
     "const HARMLESS = \"knowhow.read\";",
-    "if (!keep(sent.number, note) && !note.s) {",
-    "const end = status === 200 ? data?.outcome : shut && \"not_done\";",
-    "if (note.s && old.s === note.s && (!old.o || old.o === \"unknown\")) forget(number);\n    told = await look(goal, top()?.at === here.at ? tag : null);",
-    "else if ([401, 429].includes(status)) refused(status);",
-    "const shut = [403, 404].includes(status);",
-    "else if (!end && words) noted(\"refused\", words);",
-    "return release(here, told ? null : tag, end === \"done\");",
     "if (asking || notes.cannot || top()?.at !== here.at) return felt(\"ended\", tag, \"left\");",
-    "const out = done ? [] : [`{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"${here.surface}\",\"path\":\"/answers\",\"value\":[]}}`];",
     "const answeredTo = (tag) => `{\"version\":\"1.0\",\"juiAnswered\":{\"press\":\"${tag}\"}}`;",
     "if (tag) out.push(answeredTo(tag));",
     "if (out.length) feed(out);",
@@ -396,15 +399,31 @@ static const char *const club_press_pieces[] = {
     "press({ tap, thing, seen, number: num || hex() }, tag, context);",
     "const tag = num ? raw : null;"};
 
+static const char *const club_line_pieces[] = {
+    "const LINE_MAX = 50;",
+    "const QUEUE_MS = 60000;",
+    "const LOOK_MS = 1000;",
+    "const SILENT_429_MS = 3000;",
+    "tools.noted(\"refused\", tools.busyWords);",
+    "if (!tools.keep(sent.number, note) && !note.s) {",
+    "const shut = status === 403 || status === 404;",
+    "const end = status === 200 ? data?.outcome : shut && \"not_done\";",
+    "else if (!end && words) {\n      tools.noted(\"refused\", words);",
+    "if (!(end === \"done\" && told)) tools.release(here, tag, end === \"done\", hasOn(here.surface));"};
+
 static void t_the_press_script_sends_and_handles_one_press(ctest_t *test) {
     core_str_t script = club_js();
-    core_str_t press = club_body(script, "async function press(sent, tag, { named, kind })");
+    core_str_t line = club_press();
+    core_str_t press = club_body(script, "function press(sent, tag, { named, kind })");
     CHECK(test, press.len > 0);
     for (size_t index = 0; index < sizeof club_press_pieces / sizeof club_press_pieces[0]; index++) {
         CHECK_EQ_U64(test, club_count(script, club_press_pieces[index]), 1);
     }
-    CHECK_EQ_U64(test, club_count(press, "Done."), 0);
-    CHECK_EQ_U64(test, club_count(press, "body ? LONG_MS"), 0);
+    for (size_t index = 0; index < sizeof club_line_pieces / sizeof club_line_pieces[0]; index++) {
+        CHECK_EQ_U64(test, club_count(line, club_line_pieces[index]), 1);
+    }
+    CHECK_EQ_U64(test, club_count(press, "Done.") + club_count(line, "Done."), 0);
+    CHECK_EQ_U64(test, club_count(press, "body ? LONG_MS") + club_count(line, "fetch("), 0);
     CHECK_EQ_U64(test, club_count(club_body(script, "async function request("), "body ? LONG_MS : READ_MS"), 1);
     CHECK_EQ_U64(test, club_count(script, "const READ_MS = 20000;"), TIMESUMS_GIVEN_UP_US < 20000000 ? 1u : 2u);
 }

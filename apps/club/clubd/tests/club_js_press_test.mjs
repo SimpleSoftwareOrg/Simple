@@ -5,6 +5,8 @@ import vm from "node:vm";
 
 const scriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/club.js");
 const scriptSource = fs.readFileSync(scriptPath, "utf8");
+const pressScriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/press.js");
+const pressScriptSource = fs.readFileSync(pressScriptPath, "utf8");
 
 function makeElement(tagName) {
   const classes = new Set();
@@ -89,6 +91,7 @@ export function makeHarness(source = scriptSource, given = {}) {
   const every = [];
   const marks = [];
   const listeners = new Map();
+  const windowListeners = new Map();
   const doc = {
     title: "Club",
     hidden: false,
@@ -108,13 +111,16 @@ export function makeHarness(source = scriptSource, given = {}) {
     performance: { now: () => 0 },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     getComputedStyle: () => ({ fontSize: "16px" }),
-    addEventListener() {},
+    addEventListener(name, handler) { windowListeners.set(name, handler); },
     setTimeout(callback, delay) {
       const id = timers.length + 1;
       timers.push({ id, callback, delay });
       return id;
     },
-    clearTimeout() {},
+    clearTimeout(id) {
+      const index = timers.findIndex((timer) => timer.id === id);
+      if (index >= 0) timers[index].cleared = true;
+    },
     setInterval(callback, delay) { every.push({ callback, delay }); },
     requestAnimationFrame() {},
     AbortController,
@@ -167,7 +173,11 @@ export function makeHarness(source = scriptSource, given = {}) {
     if (target !== "/look?mark") return answering(target, init);
     return okResponse(200, marks.length ? `{"mark":${marks.at(-1)}}` : "{}");
   };
+  const pressModule = `const { makePressLine } = (() => {\n${pressScriptSource.replace("export function makePressLine", "function makePressLine")}\nreturn { makePressLine };\n})();`;
   const patched = source.replace(
+    'import { makePressLine } from "./press.js";',
+    pressModule,
+  ).replace(
     'const { startJui } = await import(`${base}js/main.js`);',
     "const { startJui } = globalThis;",
   ).replace('import("./emoji.js")', "loadEmoji()").replace('import("./try.js")', "loadTry()").replace('import("./form.js")', "loadForm()");
@@ -203,6 +213,7 @@ export function makeHarness(source = scriptSource, given = {}) {
       doc.hidden = hidden;
       listeners.get("visibilitychange")?.();
     },
+    online() { windowListeners.get("online")?.(); },
     clickNotice() { elements.get("notice-link").listeners.get("click")(); },
     clickOk() { elements.get("notice-ok").listeners.get("click")(); },
     parsedLines() {
@@ -424,17 +435,306 @@ async function testNavigationSuppressesAnswer(source) {
 async function testBusyBlocksSecondPress(source) {
   const harness = makeHarness(source);
   await harness.flush();
-  const gate = deferred();
+  harness.events.length = 0;
+  const first = deferred();
+  const second = deferred();
+  let call = 0;
   harness.setFetch(async (target) => {
-    if (target === "/press") return gate.promise;
+    if (target === "/press") return (++call === 1 ? first : second).promise;
     return lookResponse("/posts", "p2", "2222222222222222", "12:06");
   });
   harness.sendAction(makePressAction("0123456789abcdef-6"));
   harness.sendAction(makePressAction("0123456789abcdef-7"));
   await harness.flush(4);
   assert.equal(harness.presses.length, 1);
-  gate.resolve(okResponse(200, '{"outcome":"done"}'));
+  assert.equal(harness.elements.get("notice-text").textContent.replace(/^Loading$/, ""), "");
+  assert.equal(harness.parsedLines().filter((line) => line.juiAnswered).length, 0);
+  first.resolve(okResponse(200, '{"outcome":"done"}'));
+  await harness.flush(4);
+  assert.equal(harness.presses.length, 2);
+  assert.deepEqual(harness.presses.map((sent) => sent.number), [
+    "0123456789abcdef0000000000000006",
+    "0123456789abcdef0000000000000007",
+  ]);
+  second.resolve(okResponse(200, '{"outcome":"done"}'));
   await harness.flush();
+  assert.deepEqual(harness.parsedLines().filter((line) => line.juiAnswered).map((line) => line.juiAnswered.press), [
+    "0123456789abcdef-6",
+    "0123456789abcdef-7",
+  ]);
+}
+
+function makeFakeStorage() {
+  const data = new Map();
+  return {
+    data,
+    get length() { return data.size; },
+    key(index) { return [...data.keys()][index]; },
+    getItem(key) { return data.get(key) ?? null; },
+    setItem(key, value) { data.set(key, String(value)); },
+    removeItem(key) { data.delete(key); },
+  };
+}
+
+function retryResponse(status, body, retryAfter) {
+  return {
+    type: "basic",
+    ok: status >= 200 && status < 300,
+    status,
+    redirected: false,
+    headers: { get: (name) => (String(name).toLowerCase() === "retry-after" ? String(retryAfter) : "application/json") },
+    text: async () => body,
+  };
+}
+
+function makeQuickAction(index, thing = String(index), seen = "1") {
+  return {
+    name: "_press",
+    context: { tap: "knowhow.read", thing, seen, named: true },
+    metadata: { extensions: { org_simplesoftware_jui_press: `0123456789abcdef-${index}` } },
+  };
+}
+
+async function testFiveQuickPressesInOrderWithOneLook(source) {
+  const clock = { now: 1000000 };
+  const harness = makeHarness(source, { Date: { now: () => clock.now }, localStorage: makeFakeStorage() });
+  await harness.flush();
+  harness.looks.length = 0;
+  harness.events.length = 0;
+  const gates = [deferred(), deferred(), deferred(), deferred(), deferred()];
+  let sentIndex = 0;
+  harness.setFetch(async (target) => {
+    if (target === "/press") return gates[sentIndex++].promise;
+    harness.looks.push(String(target));
+    return lookResponse("/posts", "p2", "2222222222222222", "12:07");
+  });
+  for (let index = 1; index <= 5; index++) {
+    clock.now += 20;
+    harness.sendAction(makeQuickAction(index));
+  }
+  await harness.flush();
+  assert.equal(harness.presses.length, 1);
+  assert.equal(harness.elements.get("notice-text").textContent.replace(/^Loading$/, ""), "");
+  for (let index = 0; index < 5; index++) {
+    clock.now += 20;
+    gates[index].resolve(okResponse(200, '{"outcome":"done"}'));
+    await harness.flush();
+    assert.equal(harness.presses.length, Math.min(index + 2, 5));
+    assert.equal(harness.elements.get("notice-text").textContent.replace(/^Loading$/, ""), "");
+  }
+  assert.deepEqual(harness.presses.map((sent) => sent.thing), ["1", "2", "3", "4", "5"]);
+  assert.deepEqual(harness.presses.map((sent) => sent.number), [1, 2, 3, 4, 5].map((n) => `0123456789abcdef000000000000000${n}`));
+  assert.equal(harness.looks.length, 1, "one look after the last done press");
+  assert.deepEqual(harness.parsedLines().filter((line) => line.juiAnswered).map((line) => line.juiAnswered.press), [1, 2, 3, 4, 5].map((n) => `0123456789abcdef-${n}`));
+}
+
+async function testSlowServerBatchesLooksAndKeepsOrder(source) {
+  const clock = { now: 1000000 };
+  const harness = makeHarness(source, { Date: { now: () => clock.now }, localStorage: makeFakeStorage() });
+  await harness.flush();
+  harness.looks.length = 0;
+  const gates = [deferred(), deferred(), deferred(), deferred(), deferred()];
+  let sentIndex = 0;
+  harness.setFetch(async (target) => {
+    if (target === "/press") return gates[sentIndex++].promise;
+    harness.looks.push(String(target));
+    return lookResponse("/posts", "p2", "2222222222222222", "12:08");
+  });
+  for (let index = 1; index <= 5; index++) harness.sendAction(makeQuickAction(index));
+  for (let index = 0; index < 5; index++) {
+    clock.now += 3000;
+    gates[index].resolve(okResponse(200, '{"outcome":"done"}'));
+    await harness.flush();
+  }
+  assert.deepEqual(harness.presses.map((sent) => sent.thing), ["1", "2", "3", "4", "5"]);
+  assert.equal(harness.looks.length, 3, "at most one look per second plus final look");
+}
+
+async function testFailureInMiddleContinuesLine(source) {
+  const harness = makeHarness(source, { localStorage: makeFakeStorage() });
+  await harness.flush();
+  const gates = [deferred(), deferred(), deferred(), deferred(), deferred()];
+  let sentIndex = 0;
+  harness.setFetch(async (target) => {
+    if (target === "/press") return gates[sentIndex++].promise;
+    return lookResponse("/posts", "p2", "2222222222222222", "12:09");
+  });
+  for (let index = 1; index <= 5; index++) harness.sendAction(makeQuickAction(index));
+  gates[0].resolve(okResponse(200, '{"outcome":"done"}'));
+  await harness.flush();
+  gates[1].resolve(okResponse(200, '{"outcome":"done"}'));
+  await harness.flush();
+  gates[2].resolve(okResponse(200, '{"outcome":"refused","words":"Bad state."}'));
+  await harness.flush();
+  assert.equal(harness.elements.get("notice-text").textContent, "Bad state.");
+  gates[3].resolve(okResponse(200, '{"outcome":"done"}'));
+  await harness.flush();
+  gates[4].resolve(okResponse(200, '{"outcome":"done"}'));
+  await harness.flush();
+  assert.deepEqual(harness.presses.map((sent) => sent.thing), ["1", "2", "3", "4", "5"]);
+}
+
+async function testNavigationKeepsQueuedPresses(source) {
+  const storage = makeFakeStorage();
+  const harness = makeHarness(source, { localStorage: storage });
+  await harness.flush();
+  harness.events.length = 0;
+  const gates = [deferred(), deferred(), deferred()];
+  let sentIndex = 0;
+  harness.setFetch(async (target) => {
+    if (target === "/press") return gates[sentIndex++].promise;
+    return lookResponse("/nights", "p2", "2222222222222222", "12:10");
+  });
+  for (let index = 1; index <= 3; index++) harness.sendAction(makeQuickAction(index));
+  await harness.flush(4);
+  harness.sendAction({ name: "_go./nights", context: {} });
+  await harness.flush();
+  for (const gate of gates) {
+    gate.resolve(okResponse(200, '{"outcome":"done"}'));
+    await harness.flush();
+  }
+  assert.deepEqual(harness.presses.map((sent) => sent.thing), ["1", "2", "3"]);
+  assert.equal(harness.parsedLines().filter((line) => line.juiAnswered).length, 0);
+  const saved = [...storage.data.values()].map((text) => JSON.parse(text));
+  assert.ok(saved.every((note) => note.p === "/posts"));
+}
+
+async function testReloadResumesFreshAndReportsOldAndUsesKnownAnswer(source) {
+  const storage = makeFakeStorage();
+  const clock = { now: 1000000 };
+  const first = makeHarness(source, { Date: { now: () => clock.now }, localStorage: storage });
+  await first.flush();
+  const hold = deferred();
+  first.setFetch(async (target) => (target === "/press" ? hold.promise : lookResponse("/posts", "p1", "1111111111111111", "12:00", { me: "aaaaaaaaaaaaaaaa" })));
+  first.sendAction(makeQuickAction(1));
+  first.sendAction(makeQuickAction(2));
+  first.sendAction(makeQuickAction(3));
+  await first.flush(4);
+  const num2 = "0123456789abcdef0000000000000002";
+  const num3 = "0123456789abcdef0000000000000003";
+  assert.ok(JSON.parse(storage.getItem(`was.${num2}`)).q);
+  assert.ok(JSON.parse(storage.getItem(`was.${num3}`)).q);
+  assert.equal(JSON.parse(storage.getItem("was.0123456789abcdef0000000000000001")).q, undefined);
+
+  const oldNote = JSON.parse(storage.getItem(`was.${num3}`));
+  oldNote.t = clock.now - 61000;
+  oldNote.p = "/knowhow/9";
+  oldNote.n = "Bar guide";
+  storage.setItem(`was.${num3}`, JSON.stringify(oldNote));
+  const freshNote = JSON.parse(storage.getItem(`was.${num2}`));
+  freshNote.m = "aaaaaaaaaaaaaaaa";
+  storage.setItem(`was.${num2}`, JSON.stringify(freshNote));
+  const oldRef = JSON.parse(storage.getItem(`was.${num3}`));
+  oldRef.m = "aaaaaaaaaaaaaaaa";
+  storage.setItem(`was.${num3}`, JSON.stringify(oldRef));
+  storage.removeItem("was.0123456789abcdef0000000000000001");
+
+  const known = new Map([[num2, '{"outcome":"refused","words":"Already known."}']]);
+  const second = makeHarness(source, {
+    Date: { now: () => clock.now },
+    localStorage: storage,
+    fetch: async (target, init) => {
+      if (target === "/press") {
+        const sent = JSON.parse(init.body);
+        second.presses.push(sent);
+        return okResponse(200, known.get(sent.number) ?? '{"outcome":"done"}');
+      }
+      return lookResponse("/posts", "p1", "1111111111111111", "12:00", { me: "aaaaaaaaaaaaaaaa" });
+    },
+  });
+  await second.flush();
+  assert.deepEqual(second.presses.map((sent) => sent.number), [num2]);
+  assert.equal(second.elements.get("notice-text").textContent, "Bar guide: Not sent because the page was closed. (1 of 2)");
+  assert.equal(second.elements.get("notice-link").textContent, "Open");
+  second.clickOk();
+  await second.flush();
+  assert.equal(second.elements.get("notice-text").textContent, "Already known.");
+}
+
+async function testOfflinePausesAndResumesOnOnlineAndVisibilityAndTimer(source) {
+  for (const wake of ["online", "visible", "timer"]) {
+    const harness = makeHarness(source, { localStorage: makeFakeStorage() });
+    await harness.flush();
+    let offline = true;
+    harness.setFetch(async (target) => {
+      if (target === "/press") return offline ? okResponse(0, "") : okResponse(200, '{"outcome":"done"}');
+      return lookResponse("/posts", "p2", "2222222222222222", "12:11");
+    });
+    harness.sendAction(makeQuickAction(1));
+    harness.sendAction(makeQuickAction(2));
+    await harness.flush();
+    assert.deepEqual(harness.presses.map((sent) => sent.thing), ["1"]);
+    offline = false;
+    if (wake === "online") harness.online();
+    else if (wake === "visible") { harness.hide(true); harness.hide(false); }
+    else harness.timers.find((timer) => !timer.cleared && timer.delay === 2000).callback();
+    await harness.flush();
+    assert.deepEqual(harness.presses.map((sent) => sent.thing), ["1", "1", "2"], wake);
+    assert.equal(harness.presses[0].number, harness.presses[1].number, wake);
+  }
+}
+
+async function testAuth401KeepsQueueAndStops(source) {
+  const storage = makeFakeStorage();
+  const harness = makeHarness(source, { localStorage: storage });
+  await harness.flush();
+  harness.setFetch(async (target) => (target === "/press" ? okResponse(401, "") : lookResponse("/posts", "p1", "1111111111111111", "12:00")));
+  harness.sendAction(makeQuickAction(1));
+  harness.sendAction(makeQuickAction(2));
+  await harness.flush();
+  assert.equal(harness.presses.length, 1);
+  assert.equal(harness.elements.get("notice-text").textContent, "Your sign-in is over.");
+  assert.equal(storage.data.size, 2);
+  harness.online();
+  await harness.flush();
+  assert.equal(harness.presses.length, 1);
+}
+
+async function testRateLimit429WaitsSilentlyUnder3sAndShowsOver3s(source) {
+  for (const [after, expectedWords] of [[1, ""], [10, "One moment. Too many at once."]]) {
+    const harness = makeHarness(source, { localStorage: makeFakeStorage() });
+    await harness.flush();
+    let limited = true;
+    harness.setFetch(async (target) => {
+      if (target === "/press") return limited ? retryResponse(429, "", after) : okResponse(200, '{"outcome":"done"}');
+      return lookResponse("/posts", "p2", "2222222222222222", "12:12");
+    });
+    harness.sendAction(makeQuickAction(1));
+    harness.sendAction(makeQuickAction(2));
+    await harness.flush();
+    assert.equal(harness.presses.length, 1);
+    assert.equal(harness.elements.get("notice-text").textContent.replace(/^Loading$/, ""), expectedWords);
+    limited = false;
+    harness.timers.find((timer) => !timer.cleared && timer.delay === after * 1000).callback();
+    await harness.flush();
+    assert.deepEqual(harness.presses.map((sent) => sent.thing), ["1", "1", "2"]);
+  }
+}
+
+async function testLineCapAndControlIsolation(source) {
+  const harness = makeHarness(source, { localStorage: makeFakeStorage() });
+  await harness.flush();
+  harness.events.length = 0;
+  const gates = [];
+  harness.setFetch(async (target) => {
+    if (target === "/press") {
+      const gate = deferred();
+      gates.push(gate);
+      return gate.promise;
+    }
+    return lookResponse("/posts", "p2", "2222222222222222", "12:13");
+  });
+  for (let index = 1; index <= 50; index++) harness.sendAction(makeQuickAction(index));
+  await harness.flush(4);
+  assert.equal(harness.elements.get("notice-text").textContent.replace(/^Loading$/, ""), "");
+  harness.sendAction(makeQuickAction(51));
+  await harness.flush(4);
+  assert.equal(harness.elements.get("notice-text").textContent, "One moment. Your last press is still at work.");
+  assert.deepEqual(harness.parsedLines(), [{ version: "1.0", juiAnswered: { press: "0123456789abcdef-51" } }]);
+  harness.events.length = 0;
+  gates[0].resolve(okResponse(200, '{"outcome":"refused","words":"No."}'));
+  await harness.flush(4);
+  assert.deepEqual(harness.parsedLines(), [{ version: "1.0", juiAnswered: { press: "0123456789abcdef-1" } }]);
 }
 
 async function testLinksGoToEveryAddressOfOurs(source) {
@@ -542,6 +842,15 @@ export async function runAll(source = scriptSource) {
   await testRefusalsFreeSurface(source);
   await testNavigationSuppressesAnswer(source);
   await testBusyBlocksSecondPress(source);
+  await testFiveQuickPressesInOrderWithOneLook(source);
+  await testSlowServerBatchesLooksAndKeepsOrder(source);
+  await testFailureInMiddleContinuesLine(source);
+  await testNavigationKeepsQueuedPresses(source);
+  await testReloadResumesFreshAndReportsOldAndUsesKnownAnswer(source);
+  await testOfflinePausesAndResumesOnOnlineAndVisibilityAndTimer(source);
+  await testAuth401KeepsQueueAndStops(source);
+  await testRateLimit429WaitsSilentlyUnder3sAndShowsOver3s(source);
+  await testLineCapAndControlIsolation(source);
   await testLinksGoToEveryAddressOfOurs(source);
   await testKeptScreensAreSeenWithoutReload(source);
   await testAListOfATryStaysInTheTry(source);
@@ -551,5 +860,5 @@ export async function runAll(source = scriptSource) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   await runAll();
-  console.log("club_js_press_test: all 12 checks passed");
+  console.log("club_js_press_test: all 21 checks passed");
 }

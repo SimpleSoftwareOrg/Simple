@@ -309,7 +309,7 @@ const surfaces = (page) => page.parsedLines().filter((line) => line.createSurfac
 async function theMarkBelongsToThePageThatIsDrawn() {
   const server = makeServer();
   const page = await open(server, makeStorage());
-  server.press = async () => okResponse(0, "");
+  server.press = async () => okResponse(500, "");
   await page.press();
   server.me = OTHER;
   server.lookStatus = 500;
@@ -409,13 +409,27 @@ async function aClockSetBackCountsFromNow() {
 
 async function aSecondPressIsToldToWait() {
   const server = makeServer();
-  const page = await open(server, makeStorage());
-  server.press = () => deferred().promise;
+  const storage = makeStorage();
+  const page = await open(server, storage);
+  const first = deferred();
+  const second = deferred();
+  let call = 0;
+  server.press = () => (++call === 1 ? first : second).promise;
   await page.press();
   await page.press("0123456789abcdef-2");
   assert.equal(server.presses.length, 1);
-  assert.equal(page.words(), "One moment. Your last press is still at work.");
-  assert.deepEqual(page.parsedLines().filter((line) => line.juiAnswered).map((line) => line.juiAnswered.press), ["0123456789abcdef-2"]);
+  assert.equal(page.words(), "");
+  assert.equal(storage.data.size, 2);
+  assert.deepEqual(page.parsedLines().filter((line) => line.juiAnswered), []);
+  first.resolve(okResponse(200, '{"outcome":"done","words":"Done."}'));
+  await page.flush();
+  assert.equal(server.presses.length, 2);
+  second.resolve(okResponse(200, '{"outcome":"done","words":"Done."}'));
+  await page.flush();
+  assert.deepEqual(page.parsedLines().filter((line) => line.juiAnswered).map((line) => line.juiAnswered.press), [
+    "0123456789abcdef-1",
+    "0123456789abcdef-2",
+  ]);
 }
 
 async function thePhoneLayInThePocket() {

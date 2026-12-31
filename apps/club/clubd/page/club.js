@@ -1,3 +1,5 @@
+import { makePressLine } from "./press.js";
+
 const LINE_MS = 1000;
 const SLOW_MS = 8000;
 const LONG_MS = 10000;
@@ -38,6 +40,7 @@ const ASKING = "Not known yet. Asking again.";
 const THERE = "The page you had open";
 const BUSY = "One moment. Your last press is still at work.";
 const NO_NOTE = "Not sent: this browser cannot note it. Nothing was changed.";
+const UNSENT = "Not sent because the page was closed.";
 
 const HARMLESS = "knowhow.read";
 const ORDER = ["cannot", "over", "lost", "refused", "away", "was", "left", "wait"];
@@ -251,7 +254,7 @@ function forget(number) {
 
 const oldest = () => [...stored()].sort((one, other) => one[1].t - other[1].t);
 const mine = () => oldest().filter(([, note]) => me !== "" && note.m === (me ?? ""));
-const pending = (note) => !note.o || note.o === "waits";
+const pending = (note) => !note.q && (!note.o || note.o === "waits");
 
 function wanted() {
   if (older || me === "") return "";
@@ -281,8 +284,11 @@ function tell() {
   const due = [];
   const open = [];
   for (const [number, note] of mine()) {
+    if (note.q) continue;
     if (note.o === "done" && drawn.has(number)) {
       if (!document.hidden) forget(number);
+    } else if (note.o === "done" && pressLine.holds(number)) {
+      continue;
     } else if (note.o || vain.has(number)) due.push([number, note]);
     else if (number !== busy && !eased.has(number)) open.push([number, note]);
   }
@@ -321,7 +327,7 @@ function plan() {
 
 function settle(sent, began) {
   for (const [number, note] of mine()) {
-    if (!note.o && (older || sent.includes(number)) && began - note.t > SURE_MS && things.get(number)?.outcome !== "open") vain.add(number);
+    if (!note.q && !note.o && (older || sent.includes(number)) && began - note.t > SURE_MS && things.get(number)?.outcome !== "open") vain.add(number);
   }
   tell();
   plan();
@@ -388,7 +394,7 @@ async function request(target, stop = new AbortController(), full, body, tag) {
       const text = await answer.text();
       if (answer.ok && target.startsWith("/look?at=")) felt("numbers", answer.headers);
       felt("answered", one, answer);
-      return { status: answer.status, text };
+      return { status: answer.status, text, after: Number(answer.headers.get("retry-after")) || 0 };
     }
     const type = answer.headers.get("content-type") ?? "";
     if (!answer.ok || answer.redirected || !/^(?:text|application)\/(?:x-)?(?:java|ecma)script(?:\s*;|$)/i.test(type)) return { ok: false, text: "" };
@@ -472,6 +478,7 @@ async function take(text, sent, began, tag) {
   if (tag) lines.push(answeredTo(tag));
   if (lines.length) await feed(lines);
   for (const [number] of ended) drawn.add(number);
+  pressLine.resume();
   settle(sent, began);
 }
 
@@ -658,48 +665,27 @@ const judged = ({ code, message }) => (code === "VALIDATION_FAILED" && NOTED.fin
 
 const hex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((val) => val.toString(16).padStart(2, 0)).join("");
 
-function release(here, tag, done) {
+function release(here, tag, done, held) {
   if (asking || notes.cannot || top()?.at !== here.at) return felt("ended", tag, "left");
-  const out = done ? [] : [`{"version":"1.0","updateDataModel":{"surfaceId":"${here.surface}","path":"/answers","value":[]}}`];
+  const out = done || held || top()?.surface !== here.surface ? [] : [`{"version":"1.0","updateDataModel":{"surfaceId":"${here.surface}","path":"/answers","value":[]}}`];
   if (tag) out.push(answeredTo(tag));
   if (out.length) feed(out);
 }
 
-async function press(sent, tag, { named, kind }) {
+const pressLine = makePressLine({
+  keep, forget, mine, parsed, noted, fail, refused, tell, plan, release, bar, felt,
+  look, top, goal: () => goal, me: () => me, asking: () => asking, cannot: () => Boolean(notes.cannot), signedOut: () => Boolean(notes.over),
+  setBusy: (number) => (busy = number),
+  send: ({ sent, here, tag }) => request("/press", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag),
+  onDone: (note) => { for (const [number, old] of mine()) if (note.s && old.s === note.s && (!old.o || old.o === "unknown")) forget(number); },
+  lineMs: LINE_MS, busyWords: BUSY, noNote: NO_NOTE, noButton: NO_BUTTON, unsent: UNSENT,
+});
+
+function press(sent, tag, { named, kind }) {
   if (notes.cannot) return;
   const here = top();
-  if (busy) {
-    noted("refused", BUSY);
-    return release(here, tag);
-  }
   const note = { t: Date.now(), m: here.me ?? me ?? "", p: here.at, n: String((named === true ? here.title : kind) ?? "").slice(0, 80), s: sent.tap === HARMLESS ? sent.thing : "" };
-  if (!keep(sent.number, note) && !note.s) {
-    forget(sent.number);
-    fail("refused", NO_NOTE);
-    return release(here, tag);
-  }
-  const late = setTimeout(bar, LINE_MS, true);
-  busy = sent.number;
-  const { status, text } = await request("/press", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag);
-  if (status !== 200) felt("broke", tag);
-  clearTimeout(late);
-  busy = 0;
-  if (!asking) bar(false);
-  const data = parsed(text);
-  const shut = [403, 404].includes(status);
-  const end = status === 200 ? data?.outcome : shut && "not_done";
-  const words = shut ? NO_BUTTON : String(data?.words ?? "").slice(0, 200);
-  if (["done", "refused", "waits", "not_done"].includes(end)) keep(sent.number, Object.assign(note, { o: end, w: words }));
-  else if ([401, 429].includes(status)) refused(status);
-  else if (!end && words) noted("refused", words);
-  let told;
-  if (end === "done") {
-    for (const [number, old] of mine()) if (note.s && old.s === note.s && (!old.o || old.o === "unknown")) forget(number);
-    told = await look(goal, top()?.at === here.at ? tag : null);
-  }
-  tell();
-  plan();
-  return release(here, told ? null : tag, end === "done");
+  pressLine.add(sent, tag, { at: here.at, me: here.me, surface: here.surface, title: here.title }, note);
 }
 
 async function filled(action) {
@@ -798,6 +784,7 @@ function turned() {
     return;
   }
   back();
+  pressLine.resume();
   return notes.away || Date.now() - hidden > AWAY_MS ? look() : ask();
 }
 
@@ -811,7 +798,10 @@ byId("screen").addEventListener("pointerdown", back);
 matchMedia("(forced-colors: active)").addEventListener("change", () => setTimeout(tint, DRAWN_MS, FRAMES));
 document.addEventListener("visibilitychange", turned);
 addEventListener("popstate", came);
-addEventListener("online", () => notes.away && look());
+addEventListener("online", () => {
+  if (notes.away) look();
+  pressLine.resume();
+});
 addEventListener("pageshow", ({ persisted }) => persisted && look());
 say("wait", LOADING);
 waits(SLOW, SLOW_MS);
