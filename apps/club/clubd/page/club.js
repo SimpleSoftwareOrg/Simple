@@ -1,3 +1,4 @@
+import { makeNotes } from "./notes.js";
 import { makePressLine } from "./press.js";
 
 const LINE_MS = 1000;
@@ -18,7 +19,6 @@ const FRAMES = 60;
 const AT_BYTES = 128;
 const ASK_MS = [5000, 15000, 30000, 60000, 125000];
 const SURE_MS = 120000;
-const KEPT_MS = 604800000;
 const ADDRESS = /^\/(?!\/)[a-z\d._/-]*(?:\?(?:after|try)=[\w.,=-]+)?$/;
 
 const LOADING = "Loading";
@@ -59,7 +59,6 @@ const notes = {};
 const troubles = new Set();
 const told = new Set();
 const feeding = new Map();
-const spare = new Map();
 const things = new Map();
 const drawn = new Set();
 const vain = new Set();
@@ -202,57 +201,9 @@ const hush = (kind) => notes[kind]?.label === "OK" && say(kind, "");
 const bar = (on) => byId("stage").classList.toggle("busy", on);
 const pressed = (stay) => notes[ORDER.find((kind) => notes[kind])].press(stay);
 
-function parsed(text) {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
 const trouble = (kind) => told.has(kind) || troubles.add(kind);
 
-function stored() {
-  const all = new Map(spare);
-  try {
-    for (let index = localStorage.length - 1; index >= 0; index--) {
-      const key = localStorage.key(index);
-      if (!key.startsWith("was.")) continue;
-      const number = key.slice(4);
-      const note = parsed(localStorage.getItem(key));
-      if (/^[0-9a-f]{32}$/.test(number) && Number.isFinite(note?.t) && typeof note.m === "string" && typeof note.p === "string" && Date.now() - note.t < KEPT_MS) {
-        if (note.t > Date.now()) keep(number, Object.assign(note, { t: Date.now() }));
-        all.set(number, note);
-      } else localStorage.removeItem(key);
-    }
-  } catch {
-  }
-  return all;
-}
-
-function keep(number, note) {
-  const text = JSON.stringify(note);
-  try {
-    localStorage.setItem(`was.${number}`, text);
-    if (localStorage.getItem(`was.${number}`) === text) {
-      spare.delete(number);
-      return true;
-    }
-  } catch {
-  }
-  spare.set(number, note);
-  return false;
-}
-
-function forget(number) {
-  spare.delete(number);
-  try {
-    localStorage.removeItem(`was.${number}`);
-  } catch {
-  }
-}
-
-const oldest = () => [...stored()].sort((one, other) => one[1].t - other[1].t || (one[0] > other[0] ? 1 : -1));
+const { parsed, stored, read: readNote, keep, forget, oldest, renew } = makeNotes();
 const mine = () => oldest().filter(([, note]) => me !== "" && note.m === (me ?? ""));
 const pending = (note) => !note.q && (!note.o || note.o === "waits");
 
@@ -798,6 +749,7 @@ byId("screen").addEventListener("pointerdown", back);
 matchMedia("(forced-colors: active)").addEventListener("change", () => setTimeout(tint, DRAWN_MS, FRAMES));
 document.addEventListener("visibilitychange", turned);
 addEventListener("popstate", came);
+addEventListener("storage", renew);
 addEventListener("online", () => {
   if (notes.away) look();
   pressLine.resume();

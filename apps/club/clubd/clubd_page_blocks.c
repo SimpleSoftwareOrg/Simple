@@ -7,6 +7,7 @@
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/club_emoji.h"
 #include "apps/club/clubd/club_form.h"
+#include "apps/club/clubd/club_notes.h"
 #include "apps/club/clubd/club_press.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style_wide.h"
@@ -424,4 +425,5 @@ const pageserve_file clubd_blocks_files[CLUBD_BLOCKS_FILES] = {
     {.name = "form.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_form, .len = CLUBD_CLUB_FORM_BYTES},
     {.name = "try.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_try, .len = CLUBD_CLUB_TRY_BYTES},
     {.name = "press.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_press, .len = CLUBD_CLUB_PRESS_BYTES},
+    {.name = "notes.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_notes, .len = CLUBD_CLUB_NOTES_BYTES},
 };

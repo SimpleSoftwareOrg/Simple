@@ -7,6 +7,8 @@ const scriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/club.js");
 const scriptSource = fs.readFileSync(scriptPath, "utf8");
 const pressScriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/press.js");
 const pressScriptSource = fs.readFileSync(pressScriptPath, "utf8");
+const notesScriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/notes.js");
+const notesScriptSource = fs.readFileSync(notesScriptPath, "utf8");
 
 function makeElement(tagName) {
   const classes = new Set();
@@ -174,7 +176,11 @@ export function makeHarness(source = scriptSource, given = {}) {
     return okResponse(200, marks.length ? `{"mark":${marks.at(-1)}}` : "{}");
   };
   const pressModule = `const { makePressLine } = (() => {\n${pressScriptSource.replace("export function makePressLine", "function makePressLine")}\nreturn { makePressLine };\n})();`;
+  const notesModule = `const { makeNotes } = (() => {\n${notesScriptSource.replace("export function makeNotes", "function makeNotes")}\nreturn { makeNotes };\n})();`;
   const patched = source.replace(
+    'import { makeNotes } from "./notes.js";',
+    notesModule,
+  ).replace(
     'import { makePressLine } from "./press.js";',
     pressModule,
   ).replace(
@@ -214,6 +220,7 @@ export function makeHarness(source = scriptSource, given = {}) {
       listeners.get("visibilitychange")?.();
     },
     online() { windowListeners.get("online")?.(); },
+    storage(event) { windowListeners.get("storage")?.(event); },
     clickNotice() { elements.get("notice-link").listeners.get("click")(); },
     clickOk() { elements.get("notice-ok").listeners.get("click")(); },
     parsedLines() {

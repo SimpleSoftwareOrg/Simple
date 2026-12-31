@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/club_emoji.h"
+#include "apps/club/clubd/club_notes.h"
 #include "apps/club/clubd/club_page.h"
 #include "apps/club/clubd/club_press.h"
 #include "apps/club/clubd/club_script.h"
@@ -32,6 +33,10 @@ static core_str_t club_press(void) {
     return (core_str_t){.ptr = (const char *)clubd_club_press, .len = clubd_club_press_len};
 }
 
+static core_str_t club_notes(void) {
+    return (core_str_t){.ptr = (const char *)clubd_club_notes, .len = clubd_club_notes_len};
+}
+
 static core_str_t club_css(void) {
     return (core_str_t){.ptr = (const char *)clubd_club_style, .len = clubd_club_style_len};
 }
@@ -58,6 +63,7 @@ static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, club_fits(clubd_club_page_len, 4096));
     CHECK(test, club_fits(clubd_club_script_len, 28672));
     CHECK(test, club_fits(clubd_club_press_len, 8192));
+    CHECK(test, club_fits(clubd_club_notes_len, 4096));
     CHECK(test, club_fits(clubd_club_emoji_len, 4096));
     CHECK(test, club_fits(clubd_club_style_len, 8192));
 }
@@ -72,23 +78,29 @@ static void t_the_club_page_names_no_other_address_and_keeps_nothing(ctest_t *te
         CHECK_EQ_U64(test, club_count(club_js(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_emoji(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_press(), club_never[index]), 0);
+        CHECK_EQ_U64(test, club_count(club_notes(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_css(), club_never[index]), 0);
     }
     CHECK_EQ_U64(test, club_count(club_html(), "localStorage") + club_count(club_css(), "localStorage"), 0);
     CHECK_EQ_U64(test, club_count(club_emoji(), "localStorage") + club_count(club_press(), "localStorage"), 0);
+    CHECK_EQ_U64(test, club_count(club_js(), "localStorage"), 0);
 }
 
 static const char *const club_keeps[] = {"localStorage.setItem(`was.${number}`, text);", "localStorage.getItem(`was.${number}`) === text",
-                                         "localStorage.removeItem(`was.${number}`);", "if (!key.startsWith(\"was.\")) continue;",
-                                         "const note = { t: Date.now(), m: here.me ?? me ?? \"\", p: here.at, ",
-                                         "n: String((named === true ? here.title : kind) ?? \"\").slice(0, 80), ",
-                                         "s: sent.tap === HARMLESS ? sent.thing : \"\" };"};
+                                         "localStorage.removeItem(`was.${number}`);", "if (!key.startsWith(\"was.\")) continue;"};
+
+static const char *const club_note_shape[] = {"const note = { t: Date.now(), m: here.me ?? me ?? \"\", p: here.at, ",
+                                              "n: String((named === true ? here.title : kind) ?? \"\").slice(0, 80), ",
+                                              "s: sent.tap === HARMLESS ? sent.thing : \"\" };"};
 
 static void t_the_script_keeps_only_the_notes_of_presses(ctest_t *test) {
     for (size_t index = 0; index < sizeof club_keeps / sizeof club_keeps[0]; index++) {
-        CHECK_EQ_U64(test, club_count(club_js(), club_keeps[index]), 1);
+        CHECK_EQ_U64(test, club_count(club_notes(), club_keeps[index]), 1);
     }
-    CHECK_EQ_U64(test, club_count(club_js(), "localStorage.setItem"), 1);
+    for (size_t index = 0; index < sizeof club_note_shape / sizeof club_note_shape[0]; index++) {
+        CHECK_EQ_U64(test, club_count(club_js(), club_note_shape[index]), 1);
+    }
+    CHECK_EQ_U64(test, club_count(club_notes(), "localStorage.setItem"), 1);
 }
 
 static void t_the_club_page_loads_only_its_own_script_and_style(ctest_t *test) {
@@ -97,8 +109,9 @@ static void t_the_club_page_loads_only_its_own_script_and_style(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(club_html(), "<link rel=\"stylesheet\" href=\"/app/000000000000/club.css\">"), 1);
     CHECK_EQ_U64(test, club_count(club_html(), "src=\""), 1);
     CHECK_EQ_U64(test, club_count(club_html(), "<link rel=\"modulepreload\" href=\"/app/000000000000/press.js\">"), 1);
-    CHECK_EQ_U64(test, club_count(club_html(), "href=\""), 2 + CLUB_PRELOADS);
-    CHECK_EQ_U64(test, club_count(club_html(), "000000000000"), 3);
+    CHECK_EQ_U64(test, club_count(club_html(), "<link rel=\"modulepreload\" href=\"/app/000000000000/notes.js\">"), 1);
+    CHECK_EQ_U64(test, club_count(club_html(), "href=\""), 3 + CLUB_PRELOADS);
+    CHECK_EQ_U64(test, club_count(club_html(), "000000000000"), 4);
 }
 
 static bool club_version_same(core_str_t first, core_str_t text, size_t place) {
