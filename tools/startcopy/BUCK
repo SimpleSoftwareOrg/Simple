@@ -1,0 +1,25 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "boxgate_lib",
+    srcs = ["src/boxgate.c"],
+    headers = ["boxgate.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "boxgate",
+    srcs = ["src/boxgate_main.c"],
+    deps = [":boxgate_lib"],
+)
+
+c_binary(
+    name = "keys",
+    srcs = ["src/keys.c"],
+)
+
+c_test(
+    name = "boxgate_test",
+    srcs = ["tests/boxgate_test.c"],
+    deps = [":boxgate_lib"],
+)

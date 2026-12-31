@@ -1,347 +1,490 @@
-#!/usr/bin/env python3
-"""startcopy SETTINGS
+#!/usr/bin/env bash
+# startcopy SETTINGS | inside | enter FOLDER
+#
+# Starts a program from the copy that eventcopy keeps, in a closed box without a network, asks it, ends it, and
+# says whether the copy would really carry it on. The copy is only read, and nothing of the trial is left.
+set -euo pipefail
+DONE=0 FAILED=1 USAGE=2 LOCKED=3
+LOCK_SECONDS=60 END_SECONDS=100 PAUSE_SECONDS=0.1 TEXT_MOST=300
+ONE_RULES="copy room start ask want prove record seconds" ZERO_CAPS="0000000000000000"
+# Parsed settings, and the state that the trial fills and the signal handler reads.
+sc_copy="" sc_room="" sc_record="" sc_want="" sc_seconds=0
+sc_start=() sc_ask=() sc_prove=() sc_bring=() sc_write_files=() sc_write_lines=()
+error_message="" box_child="" trial_folder="" script_path="" boxgate_path=""
+status_good="" status_blobs="" status_held="" status_digest="" status_whole_bytes=0
+digest_result="" box_ready_ms=0 box_lines=0 trial_line="" answer_text="" answer_lines=0 open_files="" words=()
 
-Starts a program from the copy that `eventcopy` keeps, in a closed box without a network, asks it, ends it, and says whether the copy would
-really carry it on. The copy is only read, and nothing of the trial is left.
-"""
+now_ms() { # monotonic milliseconds from /proc/uptime
+    local whole=0 part=0 rest=""
+    IFS='. ' read -r whole part rest </proc/uptime || true # a machine without /proc/uptime is not run here
+    printf '%d' "$(( (10#${whole:-0}) * 1000 + (10#${part:-0}) * 10 ))"
+}
 
-import argparse
-import contextlib
-import ctypes
-import fcntl
-import hashlib
-import json
-import os
-import pathlib
-import platform
-import re
-import secrets
-import shlex
-import shutil
-import signal
-import struct
-import subprocess
-import sys
-import time
+now_stamp() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+single_line() { printf '%s' "$1" | tr '[:space:]' ' ' | tr -s ' ' | sed 's/^ //; s/ $//'; }
+expand_user() { case "$1" in "~") printf '%s' "$HOME" ;; "~"/*) printf '%s%s' "$HOME" "${1#\~/}" ;; *) printf '%s' "$1" ;; esac; }
+fail() { error_message="$(single_line "$1")"; } # record a reason; the caller returns right after it
+process_alive() { # 0 while the process runs (not a zombie, not gone)
+    local line="" state=""
+    IFS= read -r line 2>/dev/null < "/proc/$1/stat" || return 1
+    line="${line##*')' }"
+    state="${line:0:1}"
+    [[ "$state" != "Z" ]]
+}
 
-DONE, FAILED, USAGE, LOCKED = 0, 1, 2, 3
-ONE = ("copy", "room", "start", "ask", "want", "prove", "record", "seconds")
-RULES = (*ONE, "bring", "write")
-WORDS = {"copy": 2, "room": 2, "want": 2, "record": 2, "seconds": 2, "bring": 2, "write": 3}
-HERE = pathlib.Path(__file__).resolve()
-STATUS = re.compile(r"^ok good=(?P<good>\S+) .*\bblobs=(?P<blobs>\d+) .*\bheld=(?P<held>\d+) .*\bdigest=(?P<digest>[0-9a-f]{16})$", re.M)
-DIGEST = re.compile(r"\bskipped=0 .*\bdigest=([0-9a-f]{16,64})")
-UMOUNT_DETACH, PR_SET_SECCOMP, SECCOMP_MODE_FILTER = 2, 22, 2
-KEY_CALLS = {"x86_64": (0xC000003E, 248), "aarch64": (0xC00000B7, 217)}  # the kernel's word for the machine; the first of add_key, request_key, keyctl
-SIGNALS = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
-LOCK_SECONDS, END_SECONDS, PAUSE_SECONDS, TEXT_MOST = 60, 100, 0.1, 300
-RIGHT = re.compile(r"^(CapPrm|CapEff|CapBnd|NoNewPrivs|Seccomp):\s*(\w+)$", re.M)
-WAYS = re.compile(r"^\s*(\S+):", re.M)
+# Split one line into words[], as shlex.split with comments did: quotes and backslash, no expansion.
+split_line() {
+    local text="" word="" char="" index=0 length=0 state="plain" next=""
+    text="$1"
+    length=${#text}
+    words=()
+    while ((index < length)); do
+        char="${text:index:1}"
+        case "$state" in
+            plain) case "$char" in
+                "'") state="single" ;;
+                '"') state="double" ;;
+                '\') index=$((index + 1)); if ((index < length)); then word+="${text:index:1}"; else word+="\\"; fi ;;
+                ' '|$'\t'|$'\r') if [[ -n "$word" ]]; then words+=("$word"); word=""; fi ;;
+                '#') if [[ -z "$word" ]]; then return 0; fi; word+="#" ;;
+                *) word+="$char" ;;
+            esac ;;
+            single) if [[ "$char" == "'" ]]; then state="plain"; else word+="$char"; fi ;;
+            double) case "$char" in
+                '"') state="plain" ;;
+                '\') next=""; if ((index + 1 < length)); then next="${text:index+1:1}"; fi
+                    case "$next" in '"'|'\'|'$'|'`') word+="$next"; index=$((index + 1)) ;; *) word+="\\" ;; esac ;;
+                *) word+="$char" ;;
+            esac ;;
+        esac
+        index=$((index + 1))
+    done
+    [[ -n "$word" ]] && words+=("$word")
+}
 
+# refuse_want WANT: nothing and 0 when it is a plain POSIX regular expression, else a reason and 1.
+refuse_want() {
+    local want="$1" rc=0 index=0 length=0 char=""
+    length=${#want}
+    grep -E -- "$want" </dev/null >/dev/null 2>&1 || rc=$?
+    if ((rc == 2)); then printf 'the want %s is no POSIX regular expression' "$want"; return 1; fi
+    while ((index < length)); do
+        char="${want:index:1}"
+        if [[ "$char" == '\' ]] && ((index + 1 < length)); then
+            case "${want:index+1:1}" in
+                [[:alnum:]]|'<'|'>') printf 'the want %s uses a word this pattern does not know' "$want"; return 1 ;;
+            esac
+        elif [[ "$char" == '(' ]] && ((index + 1 < length)) && [[ "${want:index+1:1}" == '?' ]]; then
+            printf 'the want %s uses a group this pattern does not know' "$want"; return 1
+        elif [[ "$char" == '?' ]] && ((index > 0)); then
+            case "${want:index-1:1}" in
+                '*'|'+'|'?'|'}') printf 'the want %s uses a lazy mark this pattern does not know' "$want"; return 1 ;;
+            esac
+        fi
+        index=$((index + 1))
+    done
+    return 0
+}
 
-class StartError(Exception):
-    pass
+line_error() { printf 'startcopy: line %d: %s is no rule, stands twice or has the wrong number of words\n' "$1" "$2" >&2; }
+read_settings() {
+    local path="$1" number=0 line="" rule="" seen=" " want_reason=""
+    [[ -f "$path" ]] || { printf 'startcopy: no settings at %s\n' "$path" >&2; return 1; }
+    sc_copy="" sc_room="" sc_record="" sc_want="" sc_seconds=0
+    sc_start=() sc_ask=() sc_prove=() sc_bring=() sc_write_files=() sc_write_lines=()
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        number=$((number + 1))
+        split_line "$line"
+        [[ ${#words[@]} -gt 0 ]] || continue
+        rule="${words[0]}"
+        if [[ " $ONE_RULES bring write " != *" $rule "* || ${#words[@]} -lt 2 ]]; then line_error "$number" "$rule"; return 1; fi
+        if [[ " $ONE_RULES " == *" $rule "* && " $seen " == *" $rule "* ]]; then line_error "$number" "$rule"; return 1; fi
+        case "$rule" in
+            copy|room|want|record|seconds|bring) [[ ${#words[@]} -eq 2 ]] || { line_error "$number" "$rule"; return 1; } ;;
+            write) [[ ${#words[@]} -eq 3 ]] || { line_error "$number" "$rule"; return 1; } ;;
+        esac
+        case "$rule" in
+            copy) sc_copy="$(expand_user "${words[1]}")" ;;
+            room) sc_room="$(expand_user "${words[1]}")" ;;
+            record) sc_record="$(expand_user "${words[1]}")" ;;
+            want) sc_want="${words[1]}" ;;
+            seconds) sc_seconds="${words[1]}" ;;
+            start) sc_start=("${words[@]:1}") ;;
+            ask) sc_ask=("${words[@]:1}") ;;
+            prove) sc_prove=("${words[@]:1}") ;;
+            bring) sc_bring+=("$(expand_user "${words[1]}")") ;;
+            write) sc_write_files+=("${words[1]}"); sc_write_lines+=("${words[2]}") ;;
+        esac
+        seen="$seen $rule "
+    done < "$path"
+    for rule in $ONE_RULES; do
+        [[ " $seen " == *" $rule "* ]] || { printf 'startcopy: the settings need a line %s\n' "$rule" >&2; return 1; }
+    done
+    want_reason="$(refuse_want "$sc_want")" || { printf 'startcopy: %s\n' "$want_reason" >&2; return 1; }
+    [[ "$sc_seconds" =~ ^[0-9]+$ ]] || { printf 'startcopy: the seconds %s is no number\n' "$sc_seconds" >&2; return 1; }
+    return 0
+}
 
+find_open_files() { # fills open_files with the descriptors besides 0, 1, 2 and this script; never in $(...), which opens a pipe of its own
+    local entry="" name="" target="" script=""
+    script="$(readlink -f "$0")"
+    open_files=""
+    for entry in /proc/"$$"/fd/*; do
+        name="${entry##*/}"
+        case "$name" in 0|1|2) continue ;; esac
+        [[ -L "$entry" ]] || continue # the one that listed this folder is gone by now
+        target="$(readlink "$entry")" || target=""
+        [[ "$target" == "$script" ]] || open_files="$open_files $name"
+    done
+}
 
-class Settings:
-    def __init__(self, path):
-        rows = {name: [] for name in RULES}
-        for number, line in enumerate(pathlib.Path(path).read_text(encoding="utf-8").splitlines(), 1):
-            words = shlex.split(line, comments=True)
-            if words and (words[0] not in RULES or len(words) < 2 or (words[0] in ONE and rows[words[0]]) or len(words) != WORDS.get(words[0], len(words))):
-                raise StartError(f"line {number}: {words[0]} is no rule, stands twice or has the wrong number of words")
-            if words:
-                rows[words[0]].append(words[1:])
-        missing = [name for name in ONE if not rows[name]]
-        if missing:
-            raise StartError(f"the settings need a line {missing[0]}")
-        self.copy, self.room, self.record = (pathlib.Path(rows[name][0][0]).expanduser() for name in ("copy", "room", "record"))
-        self.start, self.ask, self.prove = (rows[name][0] for name in ("start", "ask", "prove"))
-        self.want = rows["want"][0][0]
-        re.compile(self.want, re.M)
-        self.seconds = int(rows["seconds"][0][0])
-        self.bring = [pathlib.Path(words[0]).expanduser() for words in rows["bring"]]
-        self.write = rows["write"]
+closed_check() { # the reason the box is not closed, or nothing
+    local interfaces="" listing="" id="" parent="" major="" root="" mountpoint="" options="" rest=""
+    local mount_count=0 usr_writable=0 cap_prm="" cap_eff="" cap_bnd="" no_new_privs="" seccomp=""
+    if [[ -n "$open_files" ]]; then printf 'it has open descriptors:%s' "$open_files"; return 0; fi
+    interfaces=$(sed -n 's/^[[:space:]]*\([^[:space:]]*\):.*/\1/p' /proc/net/dev | sort)
+    if [[ "$interfaces" != "lo" ]]; then
+        printf 'there is a network: %s' "$(printf '%s' "$interfaces" | tr '\n' ' ' | sed 's/ $//')"
+        return 0
+    fi
+    listing=$(find / -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)
+    if [[ "$listing" != $'bin\ndev\nlib\nlib64\nproc\nsbin\ntmp\nusr\nwork' ]]; then
+        printf 'it shows %s' "$(printf '%s' "$listing" | tr '\n' ' ' | sed 's/ $//')"
+        return 0
+    fi
+    while read -r id parent major root mountpoint options rest; do
+        [[ "$mountpoint" == "/" ]] && mount_count=$((mount_count + 1))
+        case "$mountpoint" in /usr|/usr/*) [[ ",$options," != *,ro,* ]] && usr_writable=1 ;; esac
+    done < /proc/self/mountinfo
+    [[ $mount_count -eq 1 ]] || { printf 'the old root is still there'; return 0; }
+    [[ $usr_writable -eq 0 ]] || { printf '/usr can be written'; return 0; }
+    cap_prm=$(sed -n 's/^CapPrm:[[:space:]]*//p' /proc/self/status)
+    cap_eff=$(sed -n 's/^CapEff:[[:space:]]*//p' /proc/self/status)
+    cap_bnd=$(sed -n 's/^CapBnd:[[:space:]]*//p' /proc/self/status)
+    no_new_privs=$(sed -n 's/^NoNewPrivs:[[:space:]]*//p' /proc/self/status)
+    seccomp=$(sed -n 's/^Seccomp:[[:space:]]*//p' /proc/self/status)
+    if [[ "$cap_prm" != "$ZERO_CAPS" || "$cap_eff" != "$ZERO_CAPS" || "$cap_bnd" != "$ZERO_CAPS" ]] \
+        || [[ "$no_new_privs" != "1" || "$seccomp" != "2" ]]; then
+        printf 'it has rights: CapPrm %s CapEff %s CapBnd %s NoNewPrivs %s Seccomp %s' \
+            "$cap_prm" "$cap_eff" "$cap_bnd" "$no_new_privs" "$seccomp"
+        return 0
+    fi
+    return 0
+}
 
+answered() { # asks once; 0 when the wanted answer came, and answer_lines holds how many
+    local rc=0
+    answer_text="$("${order_ask[@]}" </dev/null 2>&1)" || rc=$?
+    if ((rc == 0)) && grep -qE -- "$order_want" <<<"$answer_text"; then # no pipe: grep -q ends at the first hit
+        answer_lines=$(printf '%s\n' "$answer_text" | grep -oE -- "$order_want" | wc -l)
+        return 0
+    fi
+    return 1
+}
 
-# ---- the box: this program again, as the first process of its own small world
+close_fds() { # closes every descriptor but 0, 1 and 2, in this shell
+    local fd=""
+    for fd in /proc/self/fd/*; do
+        fd="${fd##*/}"
+        case "$fd" in 0|1|2) continue ;; esac
+        eval "exec $fd>&-"
+    done
+}
 
-BOX = """set -euo pipefail
-PATH=$PATH:/usr/sbin:/sbin
-folder=$1; shift
-root=$folder/root
-mkdir "$root"
-mount -t tmpfs -o size=64m tmpfs "$root"
-mkdir "$root"/usr "$root"/proc "$root"/dev "$root"/work "$root"/tmp
-mount --rbind /usr "$root/usr"
-mount -o remount,bind,ro "$root/usr"
-for one in bin lib lib64 sbin; do ln -s "usr/$one" "$root/$one"; done
-for one in null zero urandom random; do : > "$root/dev/$one"; mount --bind "/dev/$one" "$root/dev/$one"; done
-ln -s /proc/self/fd "$root/dev/fd"
-mount --bind "$folder/work" "$root/work"
-mount -t proc proc "$root/proc"
-exec /usr/bin/python3 -I -B "$folder/work/startcopy" enter "$root"
-"""
+inside() { # in /work: starts the program, waits for the answer, ends it, prints one line
+    local reason="" ready_ms=0 code=0 good=0 begun=0 child=0
+    find_open_files
+    reason="$(closed_check)"
+    if [[ -n "$reason" ]]; then printf 'bad the box is not closed: %s\n' "$(single_line "$reason")"; return 1; fi
+    # shellcheck disable=SC1091
+    source ./order
+    begun="$(now_ms)"
+    "${order_start[@]}" </dev/null >log 2>&1 &
+    child=$!
+    while [[ $good -eq 0 ]] && process_alive "$child" && (( $(now_ms) - begun < order_seconds * 1000 )); do
+        sleep "$PAUSE_SECONDS"
+        if answered; then good=1; fi
+    done
+    ready_ms=$(( $(now_ms) - begun ))
+    if ! process_alive "$child"; then
+        code="$(wait_status "$child")"
+        printf 'bad the program ended by itself with %s: %s\n' "$code" "$(tail -c "$TEXT_MOST" log)"
+        return 1
+    fi
+    kill -TERM "$child" 2>/dev/null || true
+    if wait_for_death "$child" "$END_SECONDS"; then code="$(wait_status "$child")"; else code="no end"; fi
+    if [[ $good -eq 1 && $code == 0 ]]; then printf 'ok %s %s\n' "$ready_ms" "$answer_lines"; return 0; fi
+    if [[ $good -eq 1 ]]; then printf 'bad the program ended with %s\n' "$code"
+    else printf 'bad it gave no wanted answer in %s s: %s\n' "$order_seconds" \
+        "$(single_line "$(printf '%s' "$answer_text" | tail -c "$TEXT_MOST")")"; fi
+    return 1
+}
 
+wait_for_death() {
+    local deadline=$(( $(now_ms) + $2 * 1000 ))
+    while process_alive "$1"; do
+        if (( $(now_ms) >= deadline )); then return 1; fi
+        sleep 0.05
+    done
+    return 0
+}
 
-def without_keys(libc):
-    """No call that asks the kernel for stored keys gets through from here on; the keys belong to the user, and a namespace does not hide them."""
-    machine, first = KEY_CALLS[platform.machine()]
-    rows = ((0x20, 0, 0, 4), (0x15, 1, 0, machine), (0x06, 0, 0, 0x50001), (0x20, 0, 0, 0), (0x35, 0, 1, 0x40000000), (0x06, 0, 0, 0x50001),
-            (0x35, 0, 2, first), (0x35, 1, 0, first + 3), (0x06, 0, 0, 0x50001), (0x06, 0, 0, 0x7FFF0000))
-    code = ctypes.create_string_buffer(b"".join(struct.pack("HBBI", *row) for row in rows))
-    if libc.prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, ctypes.create_string_buffer(struct.pack("HP", len(rows), ctypes.addressof(code)))) != 0:
-        raise OSError(ctypes.get_errno(), "prctl")
+wait_status() { # the exit status of a dead child, without set -e seeing a failure
+    local pid="$1" code=0
+    set +e
+    wait "$pid" 2>/dev/null
+    code=$?
+    set -e
+    printf '%d' "$code"
+}
 
+enter() { # the first process of the box: mounts, detaches the old root, then drops rights and enters
+    local folder="" root="" name="" interfaces=""
+    folder="$1"
+    root="$folder/root"
+    mkdir "$root"
+    mount -t tmpfs -o size=64m tmpfs "$root"
+    mkdir "$root"/usr "$root"/proc "$root"/dev "$root"/work "$root"/tmp
+    mount --rbind /usr "$root/usr"
+    mount -o remount,bind,ro "$root/usr"
+    for name in bin lib lib64 sbin; do ln -s "usr/$name" "$root/$name"; done
+    for name in null zero urandom random; do
+        : > "$root/dev/$name"
+        mount --bind "/dev/$name" "$root/dev/$name"
+    done
+    ln -s /proc/self/fd "$root/dev/fd"
+    mount --bind "$folder/work" "$root/work"
+    mount -t proc proc "$root/proc"
+    cd "$root"
+    pivot_root . .
+    umount -l .
+    cd /work
+    interfaces=$(sed -n 's/^[[:space:]]*\([^[:space:]]*\):.*/\1/p' /proc/net/dev | sort)
+    if [[ "$interfaces" != "lo" ]]; then
+        printf 'bad the box is not closed: there is a network: %s\n' \
+            "$(printf '%s' "$interfaces" | tr '\n' ' ' | sed 's/ $//')"
+        return 1
+    fi
+    if ! ip link set lo up 2>/dev/null; then
+        printf 'bad the loopback cannot come up\n'
+        return 1
+    fi
+    exec env -i PATH=/usr/bin:/usr/sbin HOME=/work LANG=C.UTF-8 \
+        /work/boxgate setpriv --bounding-set=-all --inh-caps=-all --no-new-privs /work/startcopy inside
+}
 
-def enter(root):
-    """Makes `root` the only root there is, and becomes the first process in it. The old one is put on the same place and taken away. Then every right goes."""
-    libc = ctypes.CDLL(None, use_errno=True)
-    os.chdir(root)
-    for call, words in ((libc.pivot_root, (b".", b".")), (libc.umount2, (b".", UMOUNT_DETACH))):
-        if call(*words) != 0:
-            raise OSError(ctypes.get_errno(), call.__name__)
-    os.chdir("/work")
-    subprocess.run(["/usr/sbin/ip", "link", "set", "lo", "up"], stdin=subprocess.DEVNULL, check=False)
-    without_keys(libc)
-    words = ["setpriv", "--bounding-set=-all", "--inh-caps=-all", "--no-new-privs", "/usr/bin/python3", "-I", "-B", "/work/startcopy", "inside"]
-    os.execve("/usr/bin/setpriv", words, {"PATH": "/usr/bin:/usr/sbin", "HOME": "/work", "LANG": "C.UTF-8"})
+field_of() { # the value of KEY=VALUE in a line of words
+    local line="$1" key="$2" field=""
+    for field in $line; do
+        if [[ "$field" == "$key="* ]]; then printf '%s' "${field#"$key="}"; return 0; fi
+    done
+    return 1
+}
 
+acquire_copy_lock() {
+    local deadline=$(( $(now_ms) + LOCK_SECONDS * 1000 ))
+    exec {copy_fd}>>"$sc_copy/lock" || { fail "the copy's lock cannot be opened"; return 1; }
+    while ! flock -n "$copy_fd" 2>/dev/null; do
+        (( $(now_ms) < deadline )) || { fail "the copy was at work for $LOCK_SECONDS s"; return 1; }
+        sleep "$PAUSE_SECONDS"
+    done
+}
 
-def closed():
-    """Why the box is not closed, or nothing. Asked inside, before the program of the copy starts."""
-    network = sorted(WAYS.findall(pathlib.Path("/proc/net/dev").read_text(encoding="ascii")))
-    if network != ["lo"]:
-        return f"there is a network: {' '.join(network)}"
-    shown = sorted(os.listdir("/"))
-    if shown != sorted(("bin", "dev", "lib", "lib64", "proc", "sbin", "tmp", "usr", "work")):
-        return f"it shows {' '.join(shown)}"
-    mounts = [line.split()[4:6] for line in pathlib.Path("/proc/self/mountinfo").read_text(encoding="utf-8").splitlines()]
-    if [place for place, _ in mounts].count("/") != 1:
-        return "the old root is still there"
-    if any(f"{place}/".startswith("/usr/") and "ro" not in how.split(",") for place, how in mounts):
-        return "/usr can be written"
-    rights = dict(RIGHT.findall(pathlib.Path("/proc/self/status").read_text(encoding="ascii")))
-    return "" if rights == {"CapPrm": "0" * 16, "CapEff": "0" * 16, "CapBnd": "0" * 16, "NoNewPrivs": "1", "Seccomp": "2"} else f"it has rights: {rights}"
+take_blobs() {
+    local source="$1" target="$2" least="$3" count=0 digest="" name="" entry=""
+    mkdir -p "$target" || { fail "no folder for the copy's blobs can be made"; return 1; }
+    for entry in "$source"/*; do
+        [[ -e "$entry" ]] || break
+        name="${entry##*/}"
+        count=$((count + 1))
+        digest="$(sha256sum "$entry" 2>/dev/null | cut -d' ' -f1)"
+        [[ "$digest" == "$name" ]] || { fail "the blob $name does not fit its name"; return 1; }
+        cp "$entry" "$target/$name" || { fail "the blob $name cannot be copied"; return 1; }
+    done
+    ((count >= least)) || { fail "the copy has $count blobs, its STATUS says $least"; return 1; }
+}
 
+take_copy() { # the last good state, into $state, under the lock of the copy
+    local state="$1" status_line="" whole="" bytes=0 status_pattern=""
+    status_pattern='^ok good=[^ ]+ .* blobs=[0-9]+ .* held=[0-9]+ .* digest=[0-9a-f]{16}$'
+    acquire_copy_lock || return 1
+    status_line="$(grep -E "$status_pattern" "$sc_copy/STATUS" 2>/dev/null | head -n1)" || true # no match is no good line
+    [[ -n "$status_line" ]] || { fail "the last run of the copy was not good"; return 1; }
+    status_good="$(field_of "$status_line" good)"
+    status_blobs="$(field_of "$status_line" blobs)"
+    status_held="$(field_of "$status_line" held)"
+    status_digest="$(field_of "$status_line" digest)"
+    whole="$(cat "$sc_copy/whole" 2>/dev/null)" || { fail "the copy says a whole that is no number"; return 1; }
+    [[ "$whole" =~ ^[0-9]+$ ]] || { fail "the copy says a whole that is no number"; return 1; }
+    status_whole_bytes="$whole"
+    take_blobs "$sc_copy/blobs" "$state/blobs" "$status_blobs" || return 1
+    cp "$sc_copy/events.raw" "$state/events.raw" || { fail "the copy cannot be read"; return 1; }
+    bytes="$(wc -c < "$state/events.raw" 2>/dev/null)" || { fail "the copied events cannot be counted"; return 1; }
+    (( bytes >= status_whole_bytes )) || { fail "the copy is shorter than it says"; return 1; }
+    truncate -s "$status_whole_bytes" "$state/events.raw" || { fail "the copy cannot be cut to its whole"; return 1; }
+    exec {copy_fd}>&-
+}
 
-def answered(order):
-    """Asks once; the answer when it is the wanted one, else what came instead."""
-    asked = subprocess.run(order["ask"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=END_SECONDS, check=False)
-    text = asked.stdout.decode("utf-8", "replace")
-    return asked.returncode == 0 and re.search(order["want"], text, re.M) is not None, text
+digest_of() { # the first 16 hex of the digest that prove prints; digest_result holds it
+    local state="$1" prove_out="$trial_folder/prove.out" output="" rc=0 digest="" last=""
+    ( close_fds; exec timeout "$sc_seconds" "${sc_prove[@]}" "$state" </dev/null >"$prove_out" 2>&1 ) || rc=$?
+    output="$(cat "$prove_out" 2>/dev/null)"
+    digest="$(printf '%s\n' "$output" | sed -nE 's/.*skipped=0 .*digest=([0-9a-f]{16,64}).*/\1/p' | head -n1 | cut -c1-16)"
+    last="$(single_line "$(printf '%s' "$output" | tail -c "$TEXT_MOST")")"
+    [[ $rc -eq 0 && -n "$digest" ]] || { fail "the copy cannot be opened: $last"; return 1; }
+    digest_result="$digest"
+}
 
+prepare() { # bring the files, the script, boxgate, the written lines and the order into $work
+    local work="$1" source="" index=0 secret="" line=""
+    for source in "${sc_bring[@]}"; do
+        cp "$source" "$work/$(basename "$source")" || { fail "no bring file at $source"; return 1; }
+    done
+    cp "$script_path" "$work/startcopy" || { fail "no startcopy to copy"; return 1; }
+    cp "$boxgate_path" "$work/boxgate" || { fail "no boxgate to copy"; return 1; }
+    secret="$(head -c 32 /dev/urandom | od -An -v -tx1 | tr -d ' \n')"
+    (( ${#secret} >= 64 )) || { fail "no secret could be made"; return 1; }
+    for index in "${!sc_write_files[@]}"; do
+        line="${sc_write_lines[$index]//\{secret\}/$secret}"
+        printf '%s\n' "$line" >> "$work/${sc_write_files[$index]}" || { fail "a write line cannot be written"; return 1; }
+    done
+    { printf 'order_start=('; for word in "${sc_start[@]}"; do printf '%q ' "$word"; done; printf ')\n'
+      printf 'order_ask=('; for word in "${sc_ask[@]}"; do printf '%q ' "$word"; done; printf ')\n'
+      printf 'order_want=%q\n' "$sc_want"
+      printf 'order_seconds=%q\n' "$sc_seconds"; } > "$work/order" || { fail "the order cannot be written"; return 1; }
+}
 
-def inside():
-    """In `/work`: starts the program, waits for the wanted answer, ends it as a machine would, and prints one JSON object."""
-    reason = closed()
-    if reason:
-        print(json.dumps({"reason": f"the box is not closed: {reason}"}))
-        return FAILED
-    order = json.loads(pathlib.Path("order.json").read_text(encoding="utf-8"))
-    begun = time.monotonic()
-    with open("log", "wb") as log:
-        child = subprocess.Popen(order["start"], stdin=subprocess.DEVNULL, stdout=log, stderr=log)
-    good, text = False, "nothing"
-    while not good and child.poll() is None and time.monotonic() - begun < order["seconds"]:
-        time.sleep(PAUSE_SECONDS)
-        good, text = answered(order)
-    ready = time.monotonic() - begun
-    if child.poll() is not None:
-        print(json.dumps({"reason": f"the program ended by itself with {child.returncode}: {pathlib.Path('log').read_text(errors='replace')[-TEXT_MOST:]}"}))
-        return FAILED
-    child.send_signal(signal.SIGTERM)
-    try:
-        code = child.wait(END_SECONDS)
-    except subprocess.TimeoutExpired:
-        code = "no end"
-    reason = "" if good and code == 0 else f"the program ended with {code}" if good else f"it gave no wanted answer in {order['seconds']} s: {text[-TEXT_MOST:]}"
-    print(json.dumps({"reason": reason, "ready_ms": round(ready * 1000), "lines": len(re.findall(order["want"], text, re.M))}))
-    return FAILED if reason else DONE
+end_box_group() { # KILL the box: its group first, else the process, then the group again
+    if [[ -z "$box_child" ]]; then return 0; fi
+    kill -KILL -- "-$box_child" 2>/dev/null || true
+    if kill -0 "$box_child" 2>/dev/null; then
+        kill -KILL "$box_child" 2>/dev/null || true
+        kill -KILL -- "-$box_child" 2>/dev/null || true
+    fi
+}
 
+run_box() { # starts the box and reads its one line; box_ready_ms and box_lines hold the answer
+    local box_out="$trial_folder/box.out" box_err="$trial_folder/box.err"
+    local output="" last_line="" deadline=0 box_rc=0
+    : > "$box_out" || { fail "the box output cannot be opened"; return 1; }
+    : > "$box_err" || { fail "the box error cannot be opened"; return 1; }
+    ( close_fds; exec setsid unshare --user --map-root-user --net --mount --ipc --uts --pid --fork --kill-child \
+        "$trial_folder/work/startcopy" enter "$trial_folder" ) </dev/null >"$box_out" 2>"$box_err" &
+    box_child=$!
+    deadline=$(( $(now_ms) + (sc_seconds + 2 * END_SECONDS) * 1000 ))
+    while process_alive "$box_child"; do
+        if (( $(now_ms) >= deadline )); then end_box_group; break; fi
+        sleep 0.05
+    done
+    wait "$box_child" 2>/dev/null
+    box_rc=$?
+    box_child=""
+    output="$(cat "$box_out")"
+    last_line="$(printf '%s\n' "$output" | sed -n '$p')"
+    # The program in the box can reach this file as well, but not the exit code of the box: both must say that it is good.
+    if ((box_rc == 0)) && [[ "$output" =~ ^ok\ ([0-9]+)\ ([0-9]+)$ ]]; then
+        box_ready_ms="${BASH_REMATCH[1]}"
+        box_lines="${BASH_REMATCH[2]}"
+        return 0
+    fi
+    if [[ "$last_line" == bad\ * ]]; then fail "${last_line#bad }"; return 1; fi
+    fail "the box ended with $box_rc: $(single_line "$(tail -c "$TEXT_MOST" "$box_err")")"
+    return 1
+}
 
-# ---- the trial
+remove_folder() { # removes the trial folder, also what the program closed
+    [[ -n "$1" && -e "$1" ]] || return 0
+    find "$1" -type d -exec chmod 700 {} + 2>/dev/null || true # a folder the program closed still goes
+    rm -rf "$1"
+}
 
+trial() {
+    local state="$trial_folder/work/state" begun="" before="" bytes=0 new_bytes=0
+    mkdir -p "$state" || { fail "no state folder can be made"; return 1; }
+    take_copy "$state" || return 1
+    digest_of "$state" || return 1
+    before="$digest_result"
+    [[ "$before" == "$status_digest" ]] || { fail "the copy opens to $before, its STATUS says $status_digest"; return 1; }
+    prepare "$trial_folder/work" || return 1
+    begun="$(now_ms)"
+    run_box || return 1
+    cmp -s -n "$status_whole_bytes" "$state/events.raw" "$sc_copy/events.raw" || { fail "the program changed old events"; return 1; }
+    digest_of "$state" || return 1
+    bytes="$(wc -c < "$state/events.raw" 2>/dev/null)" || { fail "the new events cannot be counted"; return 1; }
+    new_bytes=$(( bytes - status_whole_bytes ))
+    trial_line="good=$status_good events=$status_whole_bytes new=$new_bytes blobs=$status_blobs held=$status_held digest=$before"
+    trial_line="$trial_line ready_ms=$box_ready_ms lines=$box_lines seconds=$(( ($(now_ms) - begun) / 1000 ))"
+}
 
-@contextlib.contextmanager
-def quiet_copy(settings):
-    """Holds the lock of the copy, so that no run of `eventcopy` changes it meanwhile."""
-    with open(settings.copy / "lock", "a", encoding="ascii") as lock:
-        until = time.monotonic() + LOCK_SECONDS
-        while True:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError as error:
-                if time.monotonic() > until:
-                    raise StartError(f"the copy was at work for {LOCK_SECONDS} s") from error
-                time.sleep(PAUSE_SECONDS)
-        yield
+run() {
+    local code=$DONE line=""
+    mkdir -p -m 700 "$sc_room"
+    exec {room_fd}>>"$sc_room/startcopy.lock"
+    if ! flock -n "$room_fd" 2>/dev/null; then
+        exec {room_fd}>&-
+        return $LOCKED
+    fi
+    trial_folder="$sc_room/startcopy.trial"
+    remove_folder "$trial_folder"
+    mkdir "$trial_folder"
+    trap 'handle_signal SIGTERM' TERM
+    trap 'handle_signal SIGINT' INT
+    trap 'handle_signal SIGHUP' HUP
+    if trial; then
+        line="ok at=$(now_stamp) $trial_line"
+        code=$DONE
+    else
+        line="FAIL at=$(now_stamp) $(single_line "$error_message")"
+        code=$FAILED
+    fi
+    trap '' TERM INT HUP # a signal during the tidying is not heard, as before
+    remove_folder "$trial_folder"
+    trial_folder=""
+    printf '%s\n' "$line" >> "$sc_record"
+    printf '%s\n' "$line"
+    exec {room_fd}>&-
+    return $code
+}
 
+handle_signal() {
+    local name="$1"
+    trap '' TERM INT HUP
+    if [[ -n "$box_child" ]]; then
+        end_box_group
+        wait "$box_child" 2>/dev/null || true
+        box_child=""
+    fi
+    remove_folder "$trial_folder" || true
+    if [[ -n "$sc_record" ]]; then printf 'FAIL at=%s ended by %s\n' "$(now_stamp)" "$name" >> "$sc_record" || true; fi
+    printf 'FAIL at=%s ended by %s\n' "$(now_stamp)" "$name"
+    exit 1
+}
 
-def take_blobs(source, target, least):
-    """Copies the blobs, each of which has to fit its name, the SHA-256 of its bytes."""
-    target.mkdir()
-    names = sorted(os.listdir(source))
-    if len(names) < least:
-        raise StartError(f"the copy has {len(names)} blobs, its STATUS says {least}")
-    for name in names:
-        data = (source / name).read_bytes()
-        if hashlib.sha256(data).hexdigest() != name:
-            raise StartError(f"the blob {name} does not fit its name")
-        (target / name).write_bytes(data)
+main() {
+    local settings_path="$1"
+    [[ -n "$settings_path" ]] || { printf 'startcopy: usage: startcopy SETTINGS\n' >&2; return $USAGE; }
+    umask 077
+    script_path="$(readlink -f "$0")"
+    boxgate_path="${STARTCOPY_BOXGATE:-}"
+    if [[ -z "$boxgate_path" ]]; then boxgate_path="$(dirname "$script_path")/boxgate"; fi
+    boxgate_path="$(readlink -f "$boxgate_path")"
+    export PATH="$PATH:/usr/sbin:/sbin" # a timer may have neither
+    for tool in unshare mount pivot_root setpriv; do
+        [[ -n "$(type -P "$tool")" ]] || { printf 'startcopy: no program %s on this machine\n' "$tool" >&2; return $USAGE; }
+    done
+    [[ -x "$boxgate_path" ]] || { printf 'startcopy: no boxgate at %s\n' "$boxgate_path" >&2; return $USAGE; }
+    read_settings "$settings_path" || return $USAGE
+    run
+}
 
-
-def take_copy(settings, state):
-    """The last good state of the copy, and what its STATUS says about it."""
-    with quiet_copy(settings):
-        said = STATUS.search((settings.copy / "STATUS").read_text(encoding="utf-8"))
-        if not said:
-            raise StartError("the last run of the copy was not good")
-        whole = int((settings.copy / "whole").read_text(encoding="ascii"))
-        take_blobs(settings.copy / "blobs", state / "blobs", int(said["blobs"]))
-        with open(settings.copy / "events.raw", "rb") as source, open(state / "events.raw", "wb") as target:
-            shutil.copyfileobj(source, target)
-            if target.tell() < whole:
-                raise StartError("the copy is shorter than it says")
-            target.truncate(whole)
-    return said, whole
-
-
-def digest_of(settings, state):
-    proved = subprocess.run([*settings.prove, str(state)], capture_output=True, text=True, timeout=settings.seconds, check=False)
-    said = DIGEST.search(proved.stdout)
-    if proved.returncode != 0 or not said:
-        raise StartError(f"the copy cannot be opened: {(proved.stdout + proved.stderr).strip()[-TEXT_MOST:]}")
-    return said[1][:16]
-
-
-def same_beginning(first, second, size):
-    """Whether `first` begins with the `size` bytes of `second`."""
-    block = 1 << 20
-    with open(first, "rb") as one, open(second, "rb") as two:
-        while size > 0:
-            part = one.read(min(block, size))
-            if not part or part != two.read(len(part)):
-                return False
-            size -= len(part)
-    return True
-
-
-def prepare(settings, work, state):
-    for source in settings.bring:
-        shutil.copy(source, work / source.name)
-    shutil.copy(HERE, work / "startcopy")
-    values = {"secret": secrets.token_hex(32)}
-    for name, line in settings.write:
-        with open(work / name, "a", encoding="utf-8") as file:
-            file.write(re.sub(r"\{(\w+)\}", lambda match: values.get(match[1], match[0]), line) + "\n")
-    order = {"start": settings.start, "ask": settings.ask, "want": settings.want, "seconds": settings.seconds}
-    (work / "order.json").write_text(json.dumps(order), encoding="utf-8")
-
-
-def run_box(settings, folder):
-    words = ["unshare", "--user", "--map-root-user", "--net", "--mount", "--ipc", "--uts", "--pid", "--fork", "--kill-child", "bash", "-c", BOX, "box", str(folder)]
-    child = subprocess.Popen(words, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", start_new_session=True)
-    try:
-        text, errors = child.communicate(timeout=settings.seconds + 2 * END_SECONDS)
-    except subprocess.TimeoutExpired as error:
-        raise StartError("the box did not end") from error
-    finally:
-        if child.poll() is None:
-            os.killpg(child.pid, signal.SIGKILL)
-            child.wait()
-    try:
-        said = json.loads(text.splitlines()[-1])
-    except (ValueError, IndexError) as error:
-        raise StartError(f"the box ended with {child.returncode}: {errors.strip()[-TEXT_MOST:]}") from error
-    if said["reason"]:
-        raise StartError(said["reason"])
-    return said
-
-
-def trial(settings, folder):
-    begun = time.monotonic()
-    work, state = folder / "work", folder / "work" / "state"
-    state.mkdir(parents=True)
-    copy, whole = take_copy(settings, state)
-    before = digest_of(settings, state)
-    if before != copy["digest"]:
-        raise StartError(f"the copy opens to {before}, its STATUS says {copy['digest']}")
-    prepare(settings, work, state)
-    said = run_box(settings, folder)
-    if not same_beginning(state / "events.raw", settings.copy / "events.raw", whole):
-        raise StartError("the program changed old events")
-    digest_of(settings, state)
-    new = (state / "events.raw").stat().st_size - whole
-    return (f"good={copy['good']} events={whole} new={new} blobs={copy['blobs']} held={copy['held']} digest={before} ready_ms={said['ready_ms']} "
-            f"lines={said['lines']} seconds={time.monotonic() - begun:.0f}")
-
-
-def remove(folder):
-    """Removes the folder of a trial, also what the program closed for its owner."""
-    for inner, folders, _ in os.walk(folder):
-        for name in folders:
-            if not os.path.islink(os.path.join(inner, name)):
-                os.chmod(os.path.join(inner, name), 0o700)
-    if folder.exists():
-        shutil.rmtree(folder)
-
-
-def run(settings):
-    settings.room.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with open(settings.room / "startcopy.lock", "a", encoding="ascii") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            return LOCKED
-        folder = settings.room / "startcopy.trial"
-        try:
-            remove(folder)
-            folder.mkdir()
-            try:
-                line, code = f"ok at={{}} {trial(settings, folder)}", DONE
-            finally:
-                deaf()
-                remove(folder)
-        except (StartError, OSError, ValueError, subprocess.SubprocessError) as error:
-            line, code = f"FAIL at={{}} {' '.join(str(error).split())}", FAILED
-    line = line.replace("{}", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), 1)
-    with open(settings.record, "a", encoding="utf-8") as record:
-        record.write(line + "\n")
-    print(line)
-    return code
-
-
-def deaf():
-    """No signal disturbs the tidying from here on."""
-    for name in SIGNALS:
-        signal.signal(name, signal.SIG_IGN)
-
-
-def stop(number, _):
-    """The first signal ends the trial as a failure."""
-    deaf()
-    raise StartError(f"ended by {signal.Signals(number).name}")
-
-
-def main(words):
-    if words == ["inside"]:
-        return inside()
-    if words[:1] == ["enter"]:
-        return enter(words[1])
-    os.umask(0o077)
-    parser = argparse.ArgumentParser(prog="startcopy", description=__doc__.split("\n\n")[1])
-    parser.add_argument("settings")
-    options = parser.parse_args(words)
-    for name in SIGNALS:
-        signal.signal(name, stop)
-    try:
-        return run(Settings(options.settings))
-    except (StartError, OSError, ValueError, re.error) as error:
-        print(f"startcopy: {error}", file=sys.stderr)
-        return USAGE
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+if [[ "${1:-}" == inside ]]; then
+    inside
+    exit $?
+fi
+if [[ "${1:-}" == enter ]]; then
+    shift
+    enter "${1:-}"
+    exit $?
+fi
+main "${1:-}"
+exit $?

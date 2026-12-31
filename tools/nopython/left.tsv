@@ -82,8 +82,6 @@ lines	tools/lake/parquet/merge.py	119
 lines	tools/lake/parquet/tests/test_lake.py	337
 lines	tools/lake/print/tests/test_rdeps.py	67
 lines	tools/screenblocks.py	324
-lines	tools/startcopy/startcopy	347
-lines	tools/startcopy/tests/test_startcopy.py	255
 lines	tools/tests/fixturetree.py	129
 lines	tools/tests/test_evborders.py	1016
 lines	tools/tests/test_evlock.py	588
