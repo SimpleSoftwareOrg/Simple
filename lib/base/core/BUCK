@@ -23,7 +23,7 @@ c_library(
         "str.h",
         "units.h",
     ],
-    deps = ["gate//rt:conv"],
+    deps = ["gate//rt:conv", "gate//rt:require"],
     visibility = ["PUBLIC"],
 )
 
