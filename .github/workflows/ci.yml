@@ -1181,7 +1181,7 @@ jobs:
           pattern: report-fuzz-*
           path: ${{ runner.temp }}/report
           merge-multiple: true
-      - name: Join the fuzz runs that passed with full tries (.github/ci/fuzz-passed.sh join)
+      - name: Join the fuzz runs that passed (.github/ci/fuzz-passed.sh join)
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.run_id }}
