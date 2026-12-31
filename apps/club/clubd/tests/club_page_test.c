@@ -265,7 +265,7 @@ static void t_the_script_asks_about_emoji(ctest_t *test) {
     CHECK(test, club_next(script, "&ground=", 0) < club_next(script, "&emoji=1", 0));
     CHECK(test, club_next(script, "&emoji=1", 0) < club_next(script, "&trouble=", 0));
     CHECK_EQ_U64(test, club_count(script, "const emoji ="), 0);
-    CHECK_EQ_U64(test, club_count(script, "let emoji = null;"), 1);
+    CHECK_EQ_U64(test, club_count(script, "let emoji = null, quietSince"), 1);
     CHECK_EQ_U64(test, club_count(script, "signs.js"), 0);
     CHECK_EQ_U64(test, club_count(club_later(), "signs.js"), 1);
     CHECK_EQ_U64(test, club_count(script, "navigator.userAgent") + club_count(club_later(), "navigator.userAgent"), 0);
@@ -362,7 +362,7 @@ static void t_a_good_look_retries_the_emoji_probe(ctest_t *test) {
 }
 
 static const char *const club_emoji_sets[] = {
-    "let emoji = null;",
+    "let emoji = null, quietSince",
     "if (emoji === null) emoji = told;",
     "emoji = false;"};
 
