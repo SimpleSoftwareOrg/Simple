@@ -72,8 +72,6 @@ lines	tools/desk/test/stopped.py	47
 lines	tools/desk/viewer/test/check.py	524
 lines	tools/desk/viewer/viewer.py	489
 lines	tools/evborders.py	1235
-lines	tools/eventcopy/eventcopy	596
-lines	tools/eventcopy/tests/test_eventcopy.py	315
 lines	tools/evlimits.py	1051
 lines	tools/evlock.py	1185
 lines	tools/evshape.py	418
@@ -84,12 +82,8 @@ lines	tools/lake/figures/tests/test_figures.py	295
 lines	tools/lake/parquet/merge.py	119
 lines	tools/lake/parquet/tests/test_lake.py	337
 lines	tools/lake/print/tests/test_rdeps.py	67
-lines	tools/machinewatch/machinewatch	411
-lines	tools/machinewatch/tests/test_machinewatch.py	289
 lines	tools/nightfind/nightfind	326
 lines	tools/nightfind/tests/test_nightfind.py	227
-lines	tools/quietpush/quietpush	254
-lines	tools/quietpush/tests/test_quietpush.py	225
 lines	tools/screenblocks.py	324
 lines	tools/startcopy/startcopy	347
 lines	tools/startcopy/tests/test_startcopy.py	255
