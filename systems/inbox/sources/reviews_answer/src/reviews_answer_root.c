@@ -19,7 +19,7 @@ bool reviews_answer_parse_handle_root_key(reviews_answer_work *work, const jpull
     return reviews_answer_parse_root_scalar(work, key, kind);
 }
 
-bool reviews_answer_parse_envelope(reviews_answer_work *work, core_str_t body, reviews_answer_sink sink,
+bool reviews_answer_parse_envelope(reviews_answer_work *work, core_str_t body, const reviews_answer_sink_ops *sink,
                                    void *context) {
     work->sink = sink;
     work->sink_context = context;
@@ -28,6 +28,6 @@ bool reviews_answer_parse_envelope(reviews_answer_work *work, core_str_t body, r
         uint8_t step = reviews_answer_parse_step(work, body);
         if (step == REVIEWS_ANSWER_STEP_DONE) return true;
         if (step != REVIEWS_ANSWER_STEP_ITEM) return false;
-        if (work->sink != NULL) work->sink(work->sink_context, &work->item);
+        if (work->sink != NULL && work->sink->sink != NULL) work->sink->sink(work->sink_context, &work->item);
     }
 }

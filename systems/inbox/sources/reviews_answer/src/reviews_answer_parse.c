@@ -39,7 +39,7 @@ static void reviews_answer_stage_item(reviews_answer_work *work, uint8_t item_co
     if (item_code == REVIEWS_ANSWER_ITEM_NO_TEXT) {
         work->sum.no_text = reviews_answer_sat_add(work->sum.no_text, 1);
     }
-    if (work->sink != NULL) work->sink(work->sink_context, &work->item);
+    if (work->sink != NULL && work->sink->sink != NULL) work->sink->sink(work->sink_context, &work->item);
     work->sum.accepted = reviews_answer_sat_add(slot, 1);
 }
 
