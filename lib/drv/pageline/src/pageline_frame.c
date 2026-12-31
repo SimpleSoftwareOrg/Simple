@@ -280,6 +280,14 @@ static void pageline_read_error(pageline *driver, uint32_t index, wsframe_read_r
     }
 }
 
+static bool pageline_finish_feed(pageline_slot *slot, wsframe_bytes chunk, bool from_raw) {
+    if (!pageline_can_read_ws(slot)) return false;
+    if (!from_raw) return pageline_keep_tail(slot, chunk);
+    slot->raw_off = core_at_most_u16(slot->raw_off + (slot->raw_len - chunk.len), UINT16_MAX);
+    slot->raw_len = core_at_most_u16(chunk.len, UINT16_MAX);
+    return true;
+}
+
 static bool pageline_feed_ws(pageline *driver, uint32_t index, wsframe_bytes chunk, bool from_raw) {
     pageline_slot *slot = &driver->slots[index];
     while (chunk.len > 0 && pageline_can_read_ws(slot)) {
@@ -295,11 +303,7 @@ static bool pageline_feed_ws(pageline *driver, uint32_t index, wsframe_bytes chu
         pageline_handle_event(driver, index, &event);
         if (event.kind == WSFRAME_EVENT_TEXT && pageline_send_pending(slot)) break;
     }
-    if (!pageline_can_read_ws(slot)) return false;
-    if (!from_raw) return pageline_keep_tail(slot, chunk);
-    slot->raw_off = core_at_most_u16(slot->raw_off + (slot->raw_len - chunk.len), UINT16_MAX);
-    slot->raw_len = core_at_most_u16(chunk.len, UINT16_MAX);
-    return true;
+    return pageline_finish_feed(slot, chunk, from_raw);
 }
 
 static bool pageline_wants_read(const pageline_slot *slot) {
@@ -317,16 +321,22 @@ static bool pageline_read_ws_chunk(pageline *driver, uint32_t index) {
     return pageline_feed_ws(driver, index, (wsframe_bytes){driver->recv_buf, got}, false);
 }
 
+static bool pageline_read_chunks(pageline *driver, uint32_t index, bool keep, uint32_t *chunks) {
+    pageline_slot *slot = &driver->slots[index];
+    while (keep && pageline_wants_read(slot) && *chunks < PAGELINE_READ_CHUNKS) {
+        keep = pageline_read_ws_chunk(driver, index);
+        if (keep) (*chunks)++;
+    }
+    return keep;
+}
+
 void pageline_consume_input(pageline *driver, uint32_t index) {
     pageline_slot *slot = &driver->slots[index];
     bool keep = true;
     uint32_t chunks = 0;
     slot->read_more = false;
     if (slot->raw_len > 0) keep = pageline_feed_ws(driver, index, (wsframe_bytes){slot->in_buf + slot->raw_off, slot->raw_len}, true);
-    while (keep && pageline_wants_read(slot) && chunks < PAGELINE_READ_CHUNKS) {
-        keep = pageline_read_ws_chunk(driver, index);
-        if (keep) chunks++;
-    }
+    keep = pageline_read_chunks(driver, index, keep, &chunks);
     if (keep && pageline_wants_read(slot) && chunks == PAGELINE_READ_CHUNKS) slot->read_more = true;
     if (!keep && slot->phase == PAGELINE_CLOSING) pageline_pump_send(driver, index);
 }

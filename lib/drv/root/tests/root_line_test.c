@@ -150,8 +150,8 @@ static int64_t net_close(void *context, int32_t handle) {
     return 0;
 }
 
-static int64_t net_wait(void *ctx, const int32_t *fds, size_t n, uint32_t ms) { (void)ctx; (void)fds; (void)n; (void)ms; return 0; }
-static int64_t net_wait_one(void *ctx, int32_t fd, bool wr, uint32_t ms) { (void)ctx; (void)fd; (void)wr; (void)ms; return 0; }
+static int64_t net_wait(void *ctx, const int32_t *fds, size_t count, uint32_t wait_ms) { (void)ctx; (void)fds; (void)count; (void)wait_ms; return 0; }
+static int64_t net_wait_one(void *ctx, int32_t handle, bool writing, uint32_t wait_ms) { (void)ctx; (void)handle; (void)writing; (void)wait_ms; return 0; }
 
 static const plis_sys_t *line_net_table(void) {
     static const plis_sys_t table = {net_socket, net_ok, net_bind, net_listen, net_name, net_accept,
@@ -465,24 +465,27 @@ static void check_twenty_open(ctest_t *test, root_job *job) {
         CHECK(test, has_bytes(&net_state.clients[index], "101 Switching Protocols") && !net_state.clients[index].closed);
     }
 }
+static void check_newcomer_1013(ctest_t *test, root_job *job) {
+    line_test_client *newcomer = connect_raw("page06", PAGE_ORIGIN, NULL);
+    CHECK(test, newcomer != NULL && run_step(job, 4));
+    CHECK(test, has_bytes(newcomer, "101 Switching Protocols") && newcomer->closed);
+    CHECK_EQ_U64(test, last_close_code(newcomer), PAGELINE_CLOSE_NO_ROOM);
+}
+static void check_fifth_evicts_1000(ctest_t *test, root_job *job) {
+    line_test_client *fifth = connect_raw("page01", PAGE_ORIGIN, NULL);
+    CHECK(test, fifth != NULL && run_step(job, 4));
+    CHECK(test, net_state.clients[0].closed && !net_state.clients[1].closed && !fifth->closed);
+    CHECK_EQ_U64(test, last_close_code(&net_state.clients[0]), WSFRAME_CLOSE_NORMAL);
+    CHECK(test, has_bytes(fifth, "101 Switching Protocols"));
+}
 static void t_twenty_limit_returns_1013_and_evicts_oldest_1000(ctest_t *test) {
-    root_job job;
-    root_crew crew;
-    line_test_client *newcomer;
-    line_test_client *fifth;
+    root_job job; root_crew crew;
     CHECK(test, prepare(true, true));
     app_state.allow_six = true;
     CHECK(test, start_serving(&job));
     check_twenty_open(test, &job);
-    newcomer = connect_raw("page06", PAGE_ORIGIN, NULL);
-    CHECK(test, newcomer != NULL && run_step(&job, 4));
-    CHECK(test, has_bytes(newcomer, "101 Switching Protocols") && newcomer->closed);
-    CHECK_EQ_U64(test, last_close_code(newcomer), PAGELINE_CLOSE_NO_ROOM);
-    fifth = connect_raw("page01", PAGE_ORIGIN, NULL);
-    CHECK(test, fifth != NULL && run_step(&job, 4));
-    CHECK(test, net_state.clients[0].closed && !net_state.clients[1].closed && !fifth->closed);
-    CHECK_EQ_U64(test, last_close_code(&net_state.clients[0]), WSFRAME_CLOSE_NORMAL);
-    CHECK(test, has_bytes(fifth, "101 Switching Protocols"));
+    check_newcomer_1013(test, &job);
+    check_fifth_evicts_1000(test, &job);
     crew = root_crew_of(&job);
     CHECK_EQ_I64(test, root_exit(&crew, ROOT_EXIT_OK), ROOT_EXIT_OK);
 }
