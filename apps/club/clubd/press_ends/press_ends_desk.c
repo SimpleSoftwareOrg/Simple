@@ -49,7 +49,9 @@ void press_ends_begin(press_ends_desk *desk, press_ends_seat *seat, const pagese
 }
 
 pageserve_step press_ends_finish(const press_ends_seat *seat, pageserve_step step, core_buf_t *lines) {
-    const core_str_t ends = {.ptr = seat->text, .len = seat->bytes};
-    if (step == PAGESERVE_DONE && press_ends_fit(lines, PAGESERVE_TEXT_BYTES - 1u, ends)) press_ends_splice(lines, ends);
+    core_str_t ends = {.ptr = seat->text, .len = seat->bytes};
+    if (step != PAGESERVE_DONE) return step;
+    if (!press_ends_fit(lines, PAGESERVE_TEXT_BYTES - 1u, ends)) ends = press_ends_person(ends);
+    if (press_ends_fit(lines, PAGESERVE_TEXT_BYTES - 1u, ends)) press_ends_splice(lines, ends);
     return step;
 }
