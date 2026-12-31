@@ -1,3 +1,4 @@
+#include "systems/trade/mix/mix_free/mix_free.h"
 #include "systems/trade/mix/mix_sales/mix_sales.h"
 #include "systems/trade/mix/mix_scheme/mix_scheme.h"
 #include "systems/trade/mix/mix_sold/mix_sold.h"
@@ -31,6 +32,10 @@ static const fill_table tables[] = {
      sizeof(((const mix_scheme_book *)0)->events[0]), sizeof(((const mix_scheme_book *)0)->events), FILL_PLACES, NULL},
     {"trade", "mix.schemes", "schemes", sizeof(mix_scheme_book), offsetof(mix_scheme_book, schemes),
      sizeof(((const mix_scheme_book *)0)->schemes[0]), sizeof(((const mix_scheme_book *)0)->schemes), FILL_PLACES, NULL},
+    {"trade", "mix.free", "nights", sizeof(mix_free_book), offsetof(mix_free_book, nights),
+     sizeof(((const mix_free_book *)0)->nights[0]), sizeof(((const mix_free_book *)0)->nights), FILL_PLACES, NULL},
+    {"trade", "mix.free", "dropped", sizeof(mix_free_book), offsetof(mix_free_book, dropped),
+     sizeof(((const mix_free_book *)0)->dropped), 0, FILL_LOST, NULL},
     {"trade", "mix.book", "items", sizeof(mix_sales_book), offsetof(mix_sales_book, items),
      sizeof(((const mix_sales_book *)0)->items[0]), sizeof(((const mix_sales_book *)0)->items), FILL_PLACES, NULL},
     {"trade", "mix.book", "categories", sizeof(mix_sales_book), offsetof(mix_sales_book, categories),

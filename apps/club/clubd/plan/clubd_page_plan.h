@@ -8,7 +8,7 @@
 #include "apps/club/clubd/plan/clubd_page_try.h"
 #include "apps/club/face/keycard/keycard.h"
 #include "lib/base/core/arena.h"
-#include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/view/pageblocks/pageblocks.h"
 #include "lib/view/screenfile/shelf/screenshelf.h"
 
@@ -38,6 +38,13 @@ typedef struct clubd_plan_desk clubd_plan_desk;
 
 enum { CLUBD_PLAN_OFF_COSTS = 7, CLUBD_PLAN_SYSTEM_ON = 8, CLUBD_PLAN_OFF_NAMES = 9 };
 
+enum { CLUBD_PLAN_OUTSIDE_SYSTEM = 1u << 0, CLUBD_PLAN_OUTSIDE_KEYS = 1u << 1 };
+
+typedef struct clubd_plan_sources {
+    uint32_t homes;
+    uint32_t outside;
+} clubd_plan_sources;
+
 extern pageblocks_rules clubd_plan_rules;
 extern const char *const clubd_plan_off_names[CLUBD_PLAN_OFF_NAMES];
 
@@ -57,6 +64,8 @@ __attribute__((warn_unused_result)) pageblocks_found clubd_plan_page_in(clubd_pl
 __attribute__((warn_unused_result)) bool clubd_plan_shows_tonight(clubd_plan_desk *desk, core_str_t address);
 __attribute__((warn_unused_result)) bool clubd_plan_shows_posts(clubd_plan_desk *desk, core_str_t address);
 __attribute__((warn_unused_result)) uint32_t clubd_plan_homes_in(clubd_plan_desk *desk, const char *page);
+__attribute__((warn_unused_result)) clubd_plan_sources clubd_plan_sources_at_in(clubd_plan_desk *desk, core_str_t address, const clubd_try *tried,
+                                                                                screenshelf *shelf);
 __attribute__((warn_unused_result)) uint32_t clubd_plan_homes_at_in(clubd_plan_desk *desk, core_str_t address, const clubd_try *tried, screenshelf *shelf);
 
 __attribute__((warn_unused_result)) clubd_plan_desk *clubd_plan_held(void);

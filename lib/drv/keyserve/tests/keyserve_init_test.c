@@ -33,19 +33,23 @@ static ports_random_err_t keyserve_draw_nothing(void *context, void *bytes, size
     return *result;
 }
 
+__attribute__((noinline)) static bool taken_with(ports_random_t random) {
+    keyserve_setup = keyserve_kit_config();
+    keyserve_setup.random = random;
+    return keyserve_init(&keyserve_spare, &keyserve_setup);
+}
+
 static void keyserve_no_page_without_a_random_run(ctest_t *test) {
     static const ports_random_ops_t draws = {.fill = keyserve_draw_nothing};
     static ports_random_err_t result;
     drv port = keyserve_driver(&keyserve_spare);
     drv_turn turn = {.starts = 1, .accept = true, .low_space = false, .away_ms = 0};
-    keyserve_setup = keyserve_kit_config();
-    keyserve_setup.random = (ports_random_t){.ops = NULL, .ctx = NULL};
-    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
-    keyserve_setup.random = (ports_random_t){.ops = &draws, .ctx = &result};
+    const ports_random_t draw = {.ops = &draws, .ctx = &result};
+    CHECK(test, !taken_with((ports_random_t){.ops = NULL, .ctx = NULL}));
     result = PORTS_RANDOM_OK;
-    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
+    CHECK(test, !taken_with(draw));
     result = PORTS_RANDOM_E_FAIL;
-    CHECK(test, !keyserve_init(&keyserve_spare, &keyserve_setup));
+    CHECK(test, !taken_with(draw));
     port.turn(port.self, &turn);
     CHECK_EQ_U64(test, keyserve_spare.starts, 0);
 }

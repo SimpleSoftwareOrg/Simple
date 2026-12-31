@@ -27,7 +27,7 @@ typedef struct clubd_blocks_seat {
     pageserve_read slowest;
     clubd_blocks_turn turn;
     uint32_t person;
-    uint32_t homes;
+    clubd_plan_sources sources;
     uint32_t plans;
     uint64_t changes;
     bool looked;

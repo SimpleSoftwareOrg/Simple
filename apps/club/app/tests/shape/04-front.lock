@@ -303,5 +303,6 @@ declare front 4 1 action 243 screens undo
 declare front 4 1 action 244 screens history
 declare front 4 1 action 245 screens drop
 declare front 4 1 action 246 money set_night_costs
+declare front 4 1 action 247 sales set_free
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp

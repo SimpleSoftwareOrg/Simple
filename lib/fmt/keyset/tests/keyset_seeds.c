@@ -136,7 +136,6 @@ static const seed_t seeds[KSFX_SEEDS] = {
 };
 
 core_str_t ksfx_seed(size_t which, keyset_doc_rc_t *expected) {
-    const seed_t *seed = &seeds[which % KSFX_SEEDS];
-    *expected = seed->expected;
-    return seed->build();
+    *expected = seeds[which % KSFX_SEEDS].expected;
+    return seeds[which % KSFX_SEEDS].build();
 }

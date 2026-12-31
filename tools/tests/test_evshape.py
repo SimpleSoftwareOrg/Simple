@@ -148,6 +148,20 @@ class Shape(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("tools/evshape.py write", text)
 
+    def test_a_file_of_an_application_cannot_read_what_only_the_program_knows(self):
+        _, _, written = self.run_on("write")
+        files = {**BASE, evshape.SHAPE_FILE: written, evshape.HOST_ONLY: "struct root_memory { int loop; };\n",
+                 "lib/drv/rootpages/rootpages.h": f'#include "{evshape.HOST_ONLY}"\n',
+                 "apps/one/BUCK": 'c_library(name = "part", srcs = ["part.c"])\nc_library(name = "other", srcs = ["other.c"])\n'
+                                  'c_shared(name = "file", deps = [":part"], symbol = "one", max_bytes = 1)\n',
+                 "apps/one/other.c": f'#include "{evshape.HOST_ONLY}"\n', "apps/one/part.h": "", "apps/one/part.c": '#include "apps/one/part.h"\n'}
+        self.assertEqual(self.run_on("check", files=files)[0], 0)
+        files["apps/one/part.h"] = '#include "lib/drv/rootpages/rootpages.h"\n'
+        code, text, _ = self.run_on("check", files=files)
+        self.assertEqual(code, 1)
+        self.assertIn("host-only apps/one/part.c:1: a file of an application reads lib/drv/rootsetup/rootsetup.h by "
+                      "apps/one/part.h -> lib/drv/rootpages/rootpages.h", text)
+
     def test_a_tree_without_a_boundary_has_nothing_to_check(self):
         code, text, _ = self.run_on("check", files={"lib/other.h": "\n"})
         self.assertEqual((code, text), (0, "evshape: no application is loaded from a file here; nothing checked\n"))

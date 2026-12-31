@@ -4,7 +4,7 @@
 #include "apps/club/face/tests/face_day_kit.h"
 #include "ctest/ctest.h"
 
-enum { SHIFTS_NOW_OFFSET = 20 * 60, SHIFTS_MANY = 24, SHIFTS_EXTRA = 28, SHIFTS_THIRTY_EXTRA = 27, SHIFTS_CUT_EXTRA = 42 };
+enum { SHIFTS_NOW_OFFSET = 20 * 60, SHIFTS_EXTRA = 28, SHIFTS_THIRTY_EXTRA = 27, SHIFTS_CUT_EXTRA = 42 };
 
 enum { SHIFTS_NAMED = 3, SHIFTS_TEXT_BYTES = 32768, SHIFTS_DECIMAL = 10, SHIFTS_ROW_BYTES = 1024 };
 
@@ -200,14 +200,14 @@ static void t_more_than_the_read_gave_is_said(ctest_t *test) {
     kit->nights = 31;
     face_day_stage_nights(SHIFTS_EXTRA);
     CHECK(test, face_day_kit_run(kit) && face_day_kit_sound(kit));
-    CHECK(test, face_day_kit_count("Open Table") >= 14 && face_day_kit_count("Open Table") <= SHIFTS_MANY);
+    CHECK(test, face_day_kit_count("Open Table") >= 14 && face_day_kit_count("Open Table") <= SHIFTS_NAMED + SHIFTS_EXTRA);
     CHECK_EQ_U64(test, shifts_shown_and_told(), SHIFTS_NAMED + SHIFTS_EXTRA);
     CHECK_EQ_U64(test, face_day_kit_count("\"componentId\":\"_more\""), 1);
     CHECK_EQ_U64(test, face_day_kit_count("\"componentId\":\"_place\""), 1);
     CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing."), 1);
 }
 
-static void t_thirty_shifts_in_thirty_one_days_on_phone_shows_more(ctest_t *test) {
+static void t_thirty_shifts_in_thirty_one_days_all_stand_on_a_phone(ctest_t *test) {
     face_day_kit *kit = shifts_kit_now("my_shifts");
     kit->ask.wide = 390;
     kit->nights = 31;
@@ -216,7 +216,7 @@ static void t_thirty_shifts_in_thirty_one_days_on_phone_shows_more(ctest_t *test
     CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Velvet Hour\""), 1);
     CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Quiet Garden\""), 1);
     CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Glass Harbour\""), 1);
-    CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Open Table\""), 22);
+    CHECK_EQ_U64(test, face_day_kit_count("\"event_title\":\"Open Table\""), SHIFTS_THIRTY_EXTRA);
     CHECK_EQ_U64(test, shifts_shown_and_told(), SHIFTS_NAMED + SHIFTS_THIRTY_EXTRA);
     CHECK_EQ_U64(test, face_day_kit_count("Some shifts may be missing."), 1);
 }
@@ -290,7 +290,7 @@ CTEST_SUITE("face_day_shifts",
             {"no_shift_is_said_once", t_no_shift_is_said_once},
             {"a_failed_read_is_not_no_shift", t_a_failed_read_is_not_no_shift},
             {"more_than_the_read_gave_is_said", t_more_than_the_read_gave_is_said},
-            {"thirty_shifts_in_thirty_one_days_on_phone_shows_more", t_thirty_shifts_in_thirty_one_days_on_phone_shows_more},
+            {"thirty_shifts_in_thirty_one_days_all_stand_on_a_phone", t_thirty_shifts_in_thirty_one_days_all_stand_on_a_phone},
             {"a_cut_source_does_not_look_whole", t_a_cut_source_does_not_look_whole},
             {"tonight_still_shows_its_shift", t_tonight_still_shows_its_shift},
             {"roles_at_both_widths_see_no_more_than_today", t_roles_at_both_widths_see_no_more_than_today})

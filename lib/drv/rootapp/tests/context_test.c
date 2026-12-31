@@ -35,8 +35,9 @@ static const ev_module counter = {.name = "counts.counter", .state_bytes = COUNT
 static const ev_instance file_instances[] = {{.module = &counter, .state_bytes = COUNT_BYTES}};
 static const ev_subsystem file_subsystem = {.name = "counts", .catalog = &counts, .instances = file_instances, .instance_count = 1};
 static const ev_system file_system = {.name = "tally", .subsystems = &file_subsystem, .subsystem_count = 1, .step_bytes = 1024};
-static const ev_system *const file_systems[] = {&file_system};
-static const ev_application file_application = {.name = "demo", .systems = file_systems, .system_count = 1};
+static const ev_system first_system = {.name = "first", .subsystems = &file_subsystem, .subsystem_count = 1, .step_bytes = 1024};
+static const ev_system *const file_systems[] = {&first_system, &file_system};
+static const ev_application file_application = {.name = "demo", .systems = file_systems, .system_count = 2};
 static const evhost_config file_host = {.application = &file_application, .group_bytes = GROUP_BYTES, .window_bytes = WINDOW_BYTES,
                                         .block_bytes = BLOCK_BYTES, .group_steps = 4, .scratch_bytes = SCRATCH_BYTES,
                                         .refusal_limit = 1, .reserve_bytes = RESERVE_BYTES};
@@ -82,6 +83,13 @@ static const char *seated_words(const root_config *config) {
     return seated(config) == ROOTAPP_READY ? "ready" : application.sentence;
 }
 
+static size_t state_place(uint16_t system) {
+    const unsigned char *state = application.seat.systems[system].subsystems[0].instances[0].state;
+    size_t place = 0;
+    while (place < sizeof states && states + place != state) place++;
+    return place;
+}
+
 static void t_a_page_reads_the_state_in_the_memory_of_the_program(ctest_t *test) {
     static const unsigned char hash[] = {1};
     static const root_key_page keys = {.asks = {.context = &file_system, .known = known}, .screen = {.context = &file_system, .write = writes}};
@@ -89,9 +97,10 @@ static void t_a_page_reads_the_state_in_the_memory_of_the_program(ctest_t *test)
     const root_config *taken = &application.config;
     CHECK_EQ_STR(test, seated_words(&config), "ready");
     CHECK_EQ_U64(test, fate(&file_system, hash), 0);
-    states[0] = MARK;
+    states[state_place(1)] = MARK;
     CHECK_EQ_U64(test, taken->media_fate.look(taken->media_fate.context, hash), MARK + 1u);
     CHECK_EQ_U64(test, taken->key_page->asks.known(taken->key_page->asks.context, 2), MARK + 2u);
+    CHECK(test, state_place(0) != state_place(1) && state_place(1) < sizeof states);
     CHECK(test, taken->key_page->screen.write(taken->key_page->screen.context, NULL, NULL));
 }
 
@@ -109,6 +118,7 @@ static void t_a_context_that_is_none_of_the_systems_is_refused(ctest_t *test) {
     static const root_key_page screen = {.asks = {.context = &file_system}, .screen = {.context = states}};
     static const root_config wrong[] = {{.host = &file_host, .key_page = &asks},
                                  {.host = &file_host, .key_page = &screen},
+                                 {.host = &file_host, .check_context = states},
                                  {.host = &file_host, .media_fate = {.context = states}},
                                  {.host = &file_host, .exports = {.context = states}}};
     for (size_t index = 0; index < sizeof wrong / sizeof wrong[0]; index++) {

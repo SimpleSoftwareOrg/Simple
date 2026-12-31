@@ -42,6 +42,7 @@ typedef struct mix_attend_door_read {
     const mix_sales_book *book;
     const mix_attend_book *entries;
     const mix_scheme_book *schemes;
+    const mix_free_book *free_book;
     mix_attend_door_scratch *scratch;
     int64_t door_cents;
     int32_t night;

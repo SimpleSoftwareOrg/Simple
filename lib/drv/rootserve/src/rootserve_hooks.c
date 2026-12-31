@@ -53,6 +53,10 @@ void root_hooks_listen(const root_crew *crew) {
     uint16_t port = crew->memory->args.hooks_port;
     core_buf_t line;
     if (hooks->server.config.host == NULL) return;
+    if (crew->memory->held.hooks) {
+        hooks->listening = true;
+        return;
+    }
     hooks->listening = hookserve_listen(&hooks->server, &port);
     if (!hooks->listening) {
         root_warn(crew, HOOKS_NO_PORT);

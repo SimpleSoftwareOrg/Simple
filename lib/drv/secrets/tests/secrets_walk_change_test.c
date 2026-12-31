@@ -113,7 +113,7 @@ static void t_nothing_is_walked_after_a_forget_or_a_failed_load(ctest_t *test) {
     CHECK_EQ_I64(test, secrets_kit_take("access_token", "api.example.com", "fake-token-0001"), SECRETS_OK);
     CHECK_EQ_I64(test, kit_load("ALPHA_KEY=fake-alpha-secret-1\r\n"), SECRETS_E_FILE);
     CHECK(test, kit_walk_is("api.example.com", none) && kit_store_zero());
-    CHECK_EQ_I64(test, kit_load_named(secrets_kit_view("missing-file")), SECRETS_E_FILE);
+    CHECK_EQ_I64(test, kit_load_named(secrets_kit_view("missing-file")), SECRETS_E_UNREAD);
     CHECK(test, kit_walk_is("api.example.com", none));
 }
 

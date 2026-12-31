@@ -34,7 +34,7 @@ const NO_PAGE = (at, s = "p1") => lookResponse(at, s, "2222222222222222", "12:01
 
 const tick = async (n = 8) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
 
-const JUI_LIMITS = [512, 2047, 32768, 61440];
+const JUI_LIMITS = [512, 2047, 32768, 81920];
 const utf8Len = (s) => Buffer.byteLength(s, "utf8");
 const round4 = (n) => Math.ceil(n / 4) * 4;
 const juiEncoder = (v) => {
@@ -2040,7 +2040,7 @@ async function R6_F3_heavyKeptPageDropsOldFirstAcrossAllFourLimits() {
     ["components", () => ({ comps: Array.from({ length: 300 }, (_, i) => ({ id: `t${i}`, component: "Text", text: "a" })), model: { _: { as_of: "12:00" } }, weight: [300, 3, 100, 10000] })],
     ["values", () => ({ comps: [], model: { _: { as_of: "12:00" }, arr: Array.from({ length: 1100 }, () => 1) }, weight: [1, 1103, 100, 100] })],
     ["bytes", () => ({ comps: [], model: { _: { as_of: "12:00" }, big: "x".repeat(18000) }, weight: [1, 4, 18100, 100] })],
-    ["kept", () => ({ comps: Array.from({ length: 20 }, (_, i) => ({ id: `b${i}`, component: "Button", label: "a".repeat(1700) })), model: { _: { as_of: "12:00" } }, weight: [20, 3, 100, 35000] })],
+    ["kept", () => ({ comps: Array.from({ length: 26 }, (_, i) => ({ id: `b${i}`, component: "Button", label: "a".repeat(1700) })), model: { _: { as_of: "12:00" } }, weight: [26, 3, 100, 45000] })],
   ];
   for (const [name, build] of cases) {
     const heavy = build();
@@ -2075,7 +2075,7 @@ async function R6_F3_weightBoundariesAndParentKeptAndBackThroughStore() {
     const comps = parent ? [{ id: "_back", component: "Button", action: { event: { name: `_back.${parent}` } } }] : [];
     return okResponse(200, `${head}\n${JSON.stringify({ version: "1.0", createSurface: { surfaceId: "p1", components: comps, dataModel: { _: { as_of: "12:00" } } } })}\n`);
   };
-  const limits = [[512, 0], [2047, 1], [32768, 2], [61440, 3]];
+  const limits = [[512, 0], [2047, 1], [32768, 2], [81920, 3]];
   const w = makeDirectWorker(async (t) => {
     const at = new URLSearchParams(String(t).slice(6)).get("at");
     const idx = Number(at.slice(2, 3));

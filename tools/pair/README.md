@@ -12,7 +12,7 @@ sudo python3 -B tools/pair/pair.py CLUBD CLUB_HOST CLUB_SO tools/e2e/seeds/full_
 |---|---|
 | the answers to the requests of `cases.py` | byte for byte, but a minute that an answer names (`2026-12-30 16:11`) may lie two minutes from the other one. At most 12 requests may be refused by both |
 | the pages, the answers to an owner, the events and the states | `file_test` (`//apps/club/clubd:file_test`), given the folder in `CLUB_APP_FOLDER`, loads the same file in the simulated host of the tests, whose sign-in has made-up keys, and says which file it was. The released programs take no made-up key, so they cannot show a page here |
-| the processes | read from the system, not from the program: no other user reads its memory, no mapping is writable and executable, one listener, on 127.0.0.1, `Seccomp`, `NoNewPrivs`, no capability, the same signals and limits, the same rights in the state folder, no made-up secret in the log, a clean end |
+| the processes | read from the system, not from the program: no other user reads its memory, no mapping is writable and executable, one listener, on 127.0.0.1, `Seccomp`, `NoNewPrivs`, no capability, the same signals and limits, the same files and rights in the state folder except one file `application` of `club_host` alone (`lib/drv/rootanswer`), which has to name the loaded file, no made-up secret in the log, a clean end |
 
 Both run as transient services with the settings that a server of this kind gets, as another user than the owner of the application's folder.
 All events, names and secrets are made up, and only loopback can be reached.

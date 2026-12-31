@@ -53,7 +53,7 @@ const declare_tool mix_rows[MIX_TOOLS] = {
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "list_sales_attendance",
      .title = "Show one night's attendance by entry price and comps",
-     .description = "Shows, for one night (date) or one hour of it (hour), the visitors counted from the entry products: per "
+     .description = "Shows, for one night (date) or one hour of it (hour), the visitors counted from the entry products and set_free_entrances: per "
                     "product and price the paid entries and their revenue, the comps (entry products at 0 on the door till), "
                     "the total, and income, bar income and receipts per visitor. Entry products are every product of the "
                     "point-of-sale category named \xd0\x92\xd1\x85\xd0\xbe\xd0\xb4 plus those set with set_sales_entries. "
@@ -104,6 +104,18 @@ const declare_tool mix_rows[MIX_TOOLS] = {
                     "Read-only.",
      .schema = "{\"type\":\"object\",\"properties\":{}}",
      .annotations = DECLARE_READ_ONLY},
+    {.name = "set_free_entrances",
+     .title = "Set free entrances entered by hand for a night",
+     .description = "Sets how many people came in free on a past or running night (date, YYYY-MM-DD) when the till does not "
+                    "know them (people, 0 to 2000; 0 takes the entry back), with an optional reason (at most 200 bytes). "
+                    "Shows what stood before, what stands now and the visitors of the night with it. The same number again "
+                    "writes nothing, unless the reason is another one; a new number without a reason drops the old reason. "
+                    "It changes no sales figure, only the visitors counted.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"the night, "
+               "YYYY-MM-DD\"},\"people\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":2000,\"description\":\"free "
+               "entrances, 0 takes the entry back\"},\"reason\":{\"type\":\"string\",\"maxLength\":200,\"description\":"
+               "\"optional note, at most 200 bytes\"}},\"required\":[\"date\",\"people\"]}",
+     .annotations = DECLARE_IDEMPOTENT},
 };
 
 const declare_table mix_table = {

@@ -68,16 +68,17 @@ static secrets_rc read_file(secrets *store, secrets_reading *reading) {
     }
     if (result == PORTS_KFS_OK || result == PORTS_KFS_E_TOO_BIG) {
         credfile_put_too_large(reading->why);
-    } else {
-        credfile_put_unreadable(reading->why);
+        return SECRETS_E_FILE;
     }
-    return SECRETS_E_FILE;
+    credfile_put_unreadable(reading->why);
+    return SECRETS_E_UNREAD;
 }
 
 static secrets_rc read_and_parse(secrets *store, secrets_reading *reading) {
     core_str_t bytes;
-    if (read_file(store, reading) != SECRETS_OK) {
-        return SECRETS_E_FILE;
+    const secrets_rc result = read_file(store, reading);
+    if (result != SECRETS_OK) {
+        return result;
     }
     bytes = (core_str_t){store->bytes, reading->len};
     return credfile_parse(&store->index, bytes, reading->why) == CREDFILE_OK ? SECRETS_OK : SECRETS_E_FILE;
@@ -89,6 +90,7 @@ static bool arguments_ok(ports_kfs_t dir, core_str_t file, const core_buf_t *why
 
 secrets_rc secrets_load(secrets *store, ports_kfs_t dir, core_str_t file, core_buf_t *why) {
     secrets_reading reading = {dir, file, why, 0};
+    secrets_rc result;
     if (store == NULL) {
         return SECRETS_E_ARG;
     }
@@ -96,9 +98,10 @@ secrets_rc secrets_load(secrets *store, ports_kfs_t dir, core_str_t file, core_b
     if (!arguments_ok(dir, file, why)) {
         return SECRETS_E_ARG;
     }
-    if (read_and_parse(store, &reading) != SECRETS_OK) {
+    result = read_and_parse(store, &reading);
+    if (result != SECRETS_OK) {
         secrets_forget(store);
-        return SECRETS_E_FILE;
+        return result;
     }
     name_short_secrets(&store->index, why);
     return SECRETS_OK;

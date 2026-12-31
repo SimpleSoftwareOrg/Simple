@@ -5,6 +5,8 @@ set -euo pipefail
   exit 2
 }
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# shellcheck source=tools/testtime/until.sh
+. "${TESTTIME_UNTIL:-$here/../../../../tools/testtime/until.sh}"
 releaser="$here/../factory-releaser"
 work="$(mktemp -d "${TMPDIR:-/tmp}/releaser-trial.XXXXXX")"
 home="$work/home" dir="$work/dir" keeper="" least_places=16
@@ -17,13 +19,15 @@ fail() {
 }
 
 stop_starter() {
-  local left=60
   [ -n "$keeper" ] || return 0
   kill -TERM "$keeper" 2> /dev/null || true
-  while kill -0 "$keeper" 2> /dev/null && [ "$left" -gt 0 ]; do
-    left=$((left - 1))
-    sleep 0.1
-  done
+  if ! TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.05 testtime_until testtime_pid_gone "$keeper"; then
+    echo "releaser_trial: starter $keeper did not stop after TERM" >&2
+    kill -KILL "$keeper" 2> /dev/null || true
+    TESTTIME_UNTIL_TRIES=40 TESTTIME_UNTIL_STEP=0.05 testtime_until testtime_pid_gone "$keeper" \
+      || echo "releaser_trial: starter $keeper still alive after KILL" >&2
+  fi
+  wait "$keeper" 2> /dev/null || true
   keeper=""
 }
 end_all() {
@@ -96,6 +100,7 @@ die_at() {
 set_up() {
   mkdir -p "$home/app" "$home/parts" "$dir/blobs"
   export WORK="$work" RELEASER_PAUSE_S=0.1 RELEASER_ASK_S=0 RELEASER_WATCH_S=20
+  export TESTTIME_UNTIL="${TESTTIME_UNTIL:-$here/../../../../tools/testtime/until.sh}"
   cp "$1" "$work/real-starter"
   export -f docker cp sync mv die_at
   program "$home/starter" <<< 'case "$2" in take | back) die_at before ;; esac; if [ "$2" = back ] && [ -e "$WORK/fail-back" ]; then rm "$WORK/fail-back"; exit 1; fi; if [ "$2" = take ] && [ -e "$WORK/lose-take" ]; then "$WORK/real-starter" "$@" > /dev/null; exit 1; fi; "$WORK/real-starter" "$@"; code=$?; case "$2" in take | back) die_at after ;; esac; exit $code'
@@ -104,7 +109,7 @@ set_up() {
 }
 
 need() {
-  local live="trap 'exit 0' TERM; echo $1 > \"\$WORK/lives\"; echo ready >&3; while kill -0 \$PPID 2> /dev/null; do sleep 1 & wait \$!; done"
+  local live="trap 'exit 0' TERM; echo $1 > \"\$WORK/lives\"; echo ready >&3; . \"\$TESTTIME_UNTIL\"; testtime_hang"
   local change="printf x | dd of=\"$dir/events.raw\" conv=notrunc status=none"
   [ -z "${version[$1]:-}" ] || return 0
   case "$1" in
@@ -112,7 +117,7 @@ need() {
     noway) make_version "$1" "$live" 0 1 ;;
     other) make_version "$1" "$live" 1 0 ;;
     ends) make_version "$1" 'exit 3' 0 0 ;;
-    mute) make_version "$1" 'trap "exit 0" TERM; while kill -0 $PPID 2> /dev/null; do sleep 1 & wait $!; done' 0 0 ;;
+    mute) make_version "$1" 'trap "exit 0" TERM; . "$TESTTIME_UNTIL"; testtime_hang' 0 0 ;;
     silent) make_version "$1" "touch \"\$WORK/silent-silent\"; $live" 0 0 ;;
     late) make_version "$1" 'trap "exit 0" TERM; echo late > "$WORK/lives"; echo ready >&3; sleep 0.4; exit 5' 0 0 ;;
     biter) make_version "$1" "$change; exit 3" 0 0 ;;
@@ -122,12 +127,7 @@ need() {
 }
 
 await() {
-  local left=200
-  until "$@" > /dev/null 2>&1; do
-    left=$((left - 1))
-    [ "$left" -gt 0 ] || fail "waited too long for: $*"
-    sleep 0.1
-  done
+  TESTTIME_UNTIL_TRIES=200 TESTTIME_UNTIL_STEP=0.1 testtime_until "$@" || fail "waited too long for: $*"
 }
 
 proven() { grep -qE "^run [0-9]+ ready " "$home/run" && grep -qx "proven ${version[$1]}" "$home/run"; }
@@ -139,15 +139,20 @@ starter_answers() {
 }
 
 begin_starter() {
-  local left=200
+  local early=0
   "$work/real-starter" "$home" run --ready-ms 1500 --trial-ms "$1" --end-ms 1000 --pause-ms 50 2> "$work/starter.said" &
   keeper=$!
-  until starter_answers; do
-    kill -0 "$keeper" 2> /dev/null || fail "the starter did not come up"
-    left=$((left - 1))
-    [ "$left" -gt 0 ] || fail "waited too long for: starter_answers"
-    sleep 0.1
-  done
+  starter_up() {
+    starter_answers && return 0
+    if ! kill -0 "$keeper" 2> /dev/null; then
+      starter_answers && return 0
+      early=1
+      return 0
+    fi
+    return 1
+  }
+  TESTTIME_UNTIL_TRIES=200 TESTTIME_UNTIL_STEP=0.1 testtime_until starter_up || fail "waited too long for: starter_answers"
+  [ "$early" = 0 ] || fail "the starter did not come up"
 }
 
 begin_with_old() {
@@ -348,7 +353,7 @@ part_forgets_again() {
 
 part_forgets_hangs() {
   begin_with_old
-  echo 'trap "" TERM; for i in {1..60}; do sleep 0.1; done; : > "$WORK/forgets-end"' > "$work/forgets-good"
+  echo 'trap "" TERM; . "$TESTTIME_UNTIL"; testtime_hang; : > "$WORK/forgets-end"' > "$work/forgets-good"
   export -f timeout
   RELEASER_FORGETS_S=0.2 asks_on_the_way_back good "a version that is left and its check hangs"
   not_known "no answer in 0.2 s"

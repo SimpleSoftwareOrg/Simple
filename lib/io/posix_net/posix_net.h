@@ -15,7 +15,9 @@
  *   resolve(ctx, host, out, cap, &n)  host is a NUL-terminated copy of the caller's host (an IP literal such
  *                      as "127.0.0.1" or "::1", or a name). 0 = ok with *n in 1..cap addresses stored in
  *                      out[0..*n) in the resolver's order, or -errno. cap is PNET_ADDR_MAX. A real name may
- *                      block outside the deadline (the real table calls getaddrinfo); an IP literal never does.
+ *                      block (the real table calls getaddrinfo); an IP literal never does. With less
+ *                      than 5 s left the real table asks each name server once, for the IPv4 address of the full
+ *                      name only, for 1 s (2 s when the connect has 2 s or more). Otherwise the system's times hold.
  *   socket(ctx, family) a NON-BLOCKING, close-on-exec TCP socket of PNET_V4 or PNET_V6: the fd, or -errno.
  *   connect(ctx, fd, addr, port)  one connect attempt of the non-blocking fd to addr:port. 0 = connected now;
  *                      -EINPROGRESS (or -EINTR) = the connect continues in the background; any other negative

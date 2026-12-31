@@ -15,6 +15,7 @@ static bool seated(rootapp *application, const void **context) {
 
 bool rootapp_contexts(rootapp *application) {
     root_config *config = &application->config;
+    if (config->check_context != NULL) return false;
     if (config->key_page != NULL) {
         application->key_page = *config->key_page;
         config->key_page = &application->key_page;

@@ -1,6 +1,6 @@
 system 5 trade
 catalog trade 0 rt 3
-catalog trade 1 trade.mix 10
+catalog trade 1 trade.mix 11
 catalog trade 2 trade.recipes 9
 catalog trade 3 trade.supply 8
 catalog trade 15 trade.foreign 22
@@ -22,6 +22,7 @@ declare trade 5 1 tool 7 list_sales_nights
 declare trade 5 1 tool 8 set_sales_entries
 declare trade 5 1 tool 9 set_sales_scheme
 declare trade 5 1 tool 10 list_sales_schemes
+declare trade 5 1 tool 11 set_free_entrances
 declare trade 5 2 tool 0 list_recipes
 declare trade 5 2 tool 1 get_recipe
 declare trade 5 2 tool 2 set_recipe

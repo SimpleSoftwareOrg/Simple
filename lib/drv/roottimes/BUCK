@@ -34,6 +34,8 @@ c_test(
     ],
 )
 
+c_test(name = "roottimes_switch_test", srcs = ["tests/roottimes_switch_test.c"], deps = [":roottimes", "//lib/sim/simfs:simfs"])
+
 c_test(name = "roottimes_press_test", srcs = ["tests/roottimes_press_test.c"], deps = [":roottimes"])
 
 c_fuzz(name = "roottimes_name_fuzz", srcs = ["tests/roottimes_name_fuzz.c"], deps = [":roottimes"])

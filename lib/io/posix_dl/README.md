@@ -24,7 +24,11 @@ The steps, in this order:
 5. The copy is opened by its descriptor (`/proc/self/fd/N`), with `RTLD_NOW | RTLD_LOCAL`. If the loader already knows a file of
    that name, it would hand back that one, so this is refused (`PDL_LOAD`).
 6. The symbol must exist in this file itself, be data and be large enough for the numbers (`PDL_SYMBOL`), and must begin with exactly `order.numbers` (`PDL_NUMBERS`), before anything behind
-   it is read. For a system these are the 16 numbers of `evgraft_export` (`lib/rt/evgraft`).
+   it is read; `file.found` is then the first number that it has. For a system these are the 16 numbers of `evgraft_export` (`lib/rt/evgraft`).
+
+`pdl_begin` makes the steps 1 and 2 and `pdl_turn` the others: the digest is computed over 256 KiB in each turn (`PDL_GOING`), so a program can serve requests while a
+large file is checked. The copy is sealed before the first turn, so what was read in an earlier turn is what is loaded. Between the first call and the last the order may be made anew, with the
+same digest; its source may be closed. `pdl_open` is all of them at once.
 
 After any refusal nothing stays open, and `file.exported` is NULL. The one exception is `PDL_CLOSE` from `pdl_open`: the file was
 refused, but the loader would not close it, so `pdl_close` has to be tried again. `file.reason` has the words of the loader for `PDL_LOAD`
@@ -39,6 +43,11 @@ the next copy would get the same number and so the same name, and the loader wou
 
 `pdl_close(file)`: only after the caller has shown that nothing points into the file any more (`evgraft_drop`). A close
 that fails keeps everything and can be tried again.
+
+**The place of a closed file is never given out again.** After the close its pages are mapped without any right (address space only, no memory). The loader of the C
+library keeps the start of a closed file in a table of its own until the next file is opened (glibc 2.35 and later, `_dl_find_object`). If the next file came to lie at the same
+place, that old start would look like an address into it, and a search for such addresses (`lib/io/posix_own`) would keep it loaded for good. An address that somebody kept
+into a closed file now leads to a fault and never into another file. When the kernel refuses the mapping, the program goes on without it.
 
 | Result | Meaning |
 |---|---|

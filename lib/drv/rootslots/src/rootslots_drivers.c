@@ -43,23 +43,36 @@ drv root_drop_driver(uint64_t *dropped) {
     return driver;
 }
 
+static https_outcome answered(const root_exchanger *inner, const root_asked *asked) {
+    https_outcome kept = HTTPS_ANSWERED;
+    if (inner->kept != NULL && inner->kept(inner->keeper, asked, &kept)) return kept;
+    return inner->exchange(inner->context, asked);
+}
+
 static https_outcome counted(void *context, const https_exchange *exchange, https_reply *reply) {
     root_counter *counter = context;
-    const root_exchanger *inner = &counter->inner;
-    root_asked asked = {.exchange = exchange, .reply = reply, .spent = &counter->spent};
+    const root_asked asked = {.exchange = exchange, .reply = reply, .spent = &counter->spent};
     https_outcome outcome;
     reqtime_class was = REQTIME_OWN;
     if (counter->exchanges < UINT32_MAX) counter->exchanges++;
     if (counter->book != NULL) was = reqtime_enter(counter->book, REQTIME_OUTSIDE);
-    outcome = inner->exchange(inner->context, &asked);
+    outcome = answered(&counter->inner, &asked);
     if (counter->book != NULL) reqtime_leave(counter->book, was);
     return outcome;
+}
+
+static bool is_at_hand(const void *context, const https_wire *wire) {
+    const root_counter *counter = context;
+    const root_exchanger *inner = &counter->inner;
+    const https_exchange exchange = {.wire = wire};
+    const root_asked asked = {.exchange = &exchange};
+    return inner->kept != NULL && inner->kept(inner->keeper, &asked, NULL);
 }
 
 https_transport root_counter_transport(root_counter *counter, root_exchanger inner) {
     counter->inner = inner;
     counter->exchanges = 0;
-    return (https_transport){.context = counter, .exchange = counted};
+    return (https_transport){.context = counter, .exchange = counted, .at_hand = is_at_hand};
 }
 
 static ports_lock_err_t hold_acquire(void *context, core_str_t key, uint64_t deadline_ms) {

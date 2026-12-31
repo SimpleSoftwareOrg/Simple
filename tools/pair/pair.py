@@ -202,8 +202,23 @@ def process(name):
     return seen
 
 
+def compare_answer_file(pair):
+    """club_host keeps one file more than clubd: what it says about its application (lib/drv/rootanswer). It names the file that was loaded."""
+    entry = ("application", "0o100600")
+    if entry not in pair["state folder"]:
+        fault(f"club_host keeps no {entry}: {pair['state folder']}")
+        return
+    pair["state folder"].remove(entry)
+    loaded = [name for name in os.listdir(PLACE + "/app") if name.endswith(".so")][0].removesuffix(".so")
+    with open("/var/lib/club-pair-club_host/application", encoding="ascii") as file:
+        said = dict(line.partition(" ")[::2] for line in file.read().splitlines())
+    if said.get("application") != "1" or said.get("state") not in ("serving", "kept") or loaded not in (said.get("running"), said.get("served")):
+        fault(f"the file application of club_host does not say that it serves {loaded}: {said}")
+
+
 def compare_processes():
     linked, pair = settled(process, lambda *seen: seen[0] == seen[1])
+    compare_answer_file(pair)
     for word, value in linked.items():
         if pair[word] != value:
             fault(f"{word}: clubd {value}, club_host {pair[word]}")

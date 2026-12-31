@@ -300,7 +300,7 @@ c_library(
         "//lib/sim/testfit:testfit",
         "//systems/venue/shared/venue_people:venue_people",
     ],
-    exported_deps = [":keys_kit", "//lib/fmt/sha256:sha256"],
+    exported_deps = [":keys_kit", "//lib/drv/pageserve:pageserve", "//lib/fmt/sha256:sha256"],
 )
 
 c_library(
@@ -354,6 +354,7 @@ c_test(
         "//apps/club/face:looks",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
+        "//lib/view/screenframe:screenframe",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
         "//systems/trade/mix/mix_sales:mix_sales",
     ],
@@ -492,6 +493,7 @@ c_test(
         "//apps/club/clubd/plan:plan",
         "//apps/club/face/reach:reach",
         ":look_kit",
+        ":month_kit",
         ":page",
         ":till_kit",
         "//apps/club/app:app",
@@ -502,8 +504,26 @@ c_test(
         "//lib/fmt/jdom:jdom",
         "//lib/view/may:may",
         "//lib/view/pagelook:pagelook",
+        "//systems/posting/system:system",
         "//systems/venue/people/people:people",
         "//systems/venue/shared/venue_people:venue_people",
+    ],
+)
+
+c_test(
+    name = "page_watch_test",
+    srcs = ["tests/page_watch_test.c"],
+    deps = [
+        "//apps/club/app:app",
+        "//apps/club/clubd/plan:plan",
+        "//apps/club/clubd/system:system",
+        "//apps/club/screens:screens",
+        "//lib/mod/clock/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+        ":month_kit",
+        ":page",
+        ":store_kit",
+        ":till_kit",
     ],
 )
 

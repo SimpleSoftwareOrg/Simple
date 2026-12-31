@@ -361,7 +361,7 @@ async function go(text, tag, turn, noPush) {
   if (pages.at(-2)?.at === at) return reveal(true, tag);
   if (later && !turn) {
     const seq = ++navSeq;
-    goal = { at, push: !noPush }; stopNav(); askTag = tag || null; keptSeq = seq;
+    goal = { at, push: !noPush }; rate.drop(); stopNav(); askTag = tag || null; keptSeq = seq;
     const c = await later.kept(at);
     if (gone) return;
     if (seq === navSeq) keptSeq = 0;
@@ -439,9 +439,9 @@ function flushDeferred() {
 function release(h, tag, done, held) {
   const s = h.surface;
   if (gone) return;
-  if (notes.cannot || top()?.at !== h.at) return felt("ended", tag, "left");
+  if (notes.cannot) return felt("ended", tag, "left");
   if (held && !done) stuck.add(s);
-  if (asking) { if (goal?.at === h.at) defer.push({ here: h, tag, done }); return felt("ended", tag, "left"); }
+  if (asking || top()?.at !== h.at) { defer.push({ here: h, tag, done }); return felt("ended", tag, "left"); }
   const reset = !held && (!done || stuck.has(s)) && top()?.surface === s;
   if (reset) stuck.delete(s);
   const out = [...(reset ? [resetLine(s)] : []), ...(tag ? [answeredTo(tag)] : [])];
@@ -510,7 +510,7 @@ async function loadLater() {
     if (typeof mod.open !== "function") throw new Error("later");
     later = mod.open({
       net: request, rate, layout: layoutQuery, pages: () => pages, release, noted, keep, forget, press: pressLine,
-      renew: (at) => { if (goal?.at !== at) { navSeq++; dropAskTag("left"); } look({ at, revalidate: true }); },
+      renew: (at) => { if (keptSeq === navSeq) return; if (goal?.at !== at) { navSeq++; dropAskTag("left"); } look({ at, revalidate: true }); },
       emoji: () => emoji, setEmoji: (told) => { if (emoji === null) emoji = told; },
       snap: () => ({ down, hidden: hid(), pressing: !!busy, userLook: !!asking, goalAt: goal?.at, stopped: !!(notes.over || notes.cannot),
         me: me || null, activeMark: mark, numbered, shown }),
