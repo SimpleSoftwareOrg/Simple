@@ -80,21 +80,51 @@ test_a_new_c_file_in_no_list_is_found_and_an_old_one_is_not() {
   debt_assert_contains "house: 7 C files, 1 findings"
 }
 
+GUARD=$'#ifndef ALONE_H\n#define ALONE_H\n#include "lib/scratch/scratch.h"\n'
+
+test_the_headers_of_a_package_without_sources_are_read_here() {
+  new_tree "$LISTS"
+  debt_write "$DEBT_ROOT" lib/pages/alone/BUCK $'c_library(name = "alone", headers = ["alone.h"])\n'
+  debt_write "$DEBT_ROOT" lib/fmt/alone/BUCK $'c_library(name = "alone", headers = ["alone.h"])\n'
+  debt_write "$DEBT_ROOT" lib/fmt/alone/alone.h $'// exempt\n#define ALONE 1\n'
+  debt_write "$DEBT_ROOT" lib/scratch/scratch.h "$DEBT_HEADER"$'// the gate reads this one\n'
+  debt_commit_base
+  debt_write "$DEBT_ROOT" lib/pages/alone/alone.h "$GUARD"$'static const char *const alone = "// no \\" /* comment";\nstatic const char mark = \'"\'; \n#endif\n'
+  house check base
+  ends 0
+  local text
+  for text in '// planted' 'extern int one; /* planted' 'extern const char *one; // "planted"' "static const char mark = '\"'; // planted"; do
+    debt_write "$DEBT_ROOT" lib/pages/alone/alone.h "$GUARD$text"$'\n#endif\n'
+    house check base
+    ends 1; debt_assert_contains "comment lib/pages/alone/alone.h:4: "
+  done
+  for text in '#define PLANTED 3' ' # define ALONE_H' '#if 1' '#undef ALONE_H' '#ifndef OTHER' '#pragma pack(1)'; do
+    debt_write "$DEBT_ROOT" lib/pages/alone/alone.h "$GUARD$text"$'\n#endif\n'
+    house check base
+    ends 1; debt_assert_contains "macro-in-source lib/pages/alone/alone.h:4: "
+  done
+  debt_write "$DEBT_ROOT" lib/pages/alone/alone.h $'#ifndef ALONE_H\n#define ALONE_H 1\n#endif\n'
+  house check base
+  ends 1; debt_assert_contains "macro-in-source lib/pages/alone/alone.h:2: "
+}
+
 test_a_typedef_without_a_tag_is_found_in_every_folder() {
   new_tree "$LISTS"
   debt_commit_base
   local text
-  for text in 'typedef struct {' 'typedef union{' '  typedef const struct' 'typedef struct __attribute__((packed)) { int one; } thing;'; do
+  for text in 'typedef struct {' 'typedef union{' $'  typedef const struct\n{' 'typedef struct __attribute__((packed)) { int one; } thing;' \
+    'typedef struct /* why */ {' $'typedef\nstruct {' 'int one; typedef struct {' 'typedef struct __attribute__((aligned(8))) {' 'typedef struct [[gnu::packed]] {'; do
     debt_write "$DEBT_ROOT" "lib/fmt/words/words.c" $'int words_none(void);\n'"$text"$'\n'
     house check base
     ends 1; debt_assert_contains "untagged lib/fmt/words/words.c:2: "
   done
-  for text in 'typedef unsigned char digest[32];' 'typedef struct words row[2][COUNT] ;'; do
+  for text in 'typedef unsigned char digest[32];' 'typedef struct words row[2][COUNT] ;' $'typedef unsigned char\n    digest[32];' 'typedef int row[sizeof(int)];'; do
     debt_write "$DEBT_ROOT" "lib/fmt/words/words.c" "$text"$'\n'
     house check base
     ends 1; debt_assert_contains "array-typedef lib/fmt/words/words.c:1: "
   done
-  for text in 'typedef struct words {' 'typedef enum {' 'typedef void (*words_fn)(int rows[2]);' 'typedef struct words { int rows[2]; } words;' 'struct {'; do
+  for text in 'typedef struct words {' 'typedef enum {' 'typedef void (*words_fn)(int rows[2]);' 'typedef struct words { int rows[2]; } words;' 'struct {' \
+    $'typedef struct\nwords {' '// typedef struct {' $'/* typedef\nstruct { */' 'const char *text = "typedef struct {";' 'struct one { int typedefs[2]; };'; do
     debt_write "$DEBT_ROOT" "lib/fmt/words/words.c" "$text"$'\n'
     house check base
     ends 0
@@ -227,6 +257,7 @@ CASES=(
   test_no_policy_for_what_is_exempt_unknown_or_without_c
   test_lists_that_are_not_whole_are_refused
   test_a_new_c_file_in_no_list_is_found_and_an_old_one_is_not
+  test_the_headers_of_a_package_without_sources_are_read_here
   test_a_typedef_without_a_tag_is_found_in_every_folder
   test_the_test_macros_stand_below_tests_only
   test_a_list_of_tests_has_at_most_30_lines_in_a_checked_folder
