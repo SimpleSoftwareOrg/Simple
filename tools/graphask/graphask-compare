@@ -53,6 +53,9 @@ check_json_file() {
   local file="$1"
   [ -f "$file" ] && [ -r "$file" ] || die "$file: cannot read file"
   [ -s "$file" ] || die "$file: empty JSON file"
+  if ! iconv -f UTF-8 -t UTF-8 < "$file" > /dev/null 2> "$work/utf.err"; then
+    die "$file: invalid UTF-8"
+  fi
   local dup_err="$work/dup.err"
   local dup_msg
   if ! dup_msg="$(jq -rn --stream '
@@ -92,8 +95,11 @@ check_json_file() {
 }
 
 JQ_LIB='
+def has_bad_ctl:
+  contains("\t") or contains("\n") or contains("\r") or contains("\u0000");
+
 def norm_label:
-  if type != "string" or . != (gsub("^\\s+|\\s+$"; "")) or (contains("//") | not) or (contains(":") | not)
+  if type != "string" or has_bad_ctl or . != (gsub("^\\s+|\\s+$"; "")) or (contains("//") | not) or (contains(":") | not)
   then error("not a target label: " + tojson)
   else
     (index("//")) as $pos | (.[0:$pos]) as $cell | (.[($pos + 2):]) as $rest |
@@ -101,7 +107,7 @@ def norm_label:
   end;
 
 def norm_pkg:
-  if type != "string" then error("not a package: " + tojson)
+  if type != "string" or has_bad_ctl then error("not a package: " + tojson)
   else
     (sub("^simple"; "") | sub("^//"; "") | sub(":$"; "")) as $pkg |
     if ($pkg | contains(":")) or ($pkg | contains("//")) then error("not a package: " + tojson) else $pkg end
@@ -112,7 +118,7 @@ def labels_of:
   else map(norm_label) | unique end;
 
 def base_type:
-  if type != "string" then error("no buck.type string") else (split(":") | last) end;
+  if type != "string" or has_bad_ctl then error("no buck.type string") else (split(":") | last) end;
 
 def kind_of($types; $label):
   ($types[$label] // null) as $bt |
@@ -158,7 +164,11 @@ def rows_to_map:
     then error("no buck.type for " + ($item.label | tojson))
     else
       .types[$item.label] = ($item.row["buck.type"] | base_type) |
-      .deps[$item.label] = ((($item.row.deps // []) | labels_of) + (($item.row.exported_deps // []) | labels_of) | unique)
+      .deps[$item.label] = (
+        ((if ($item.row | has("deps")) then $item.row.deps else [] end) | labels_of) +
+        ((if ($item.row | has("exported_deps")) then $item.row.exported_deps else [] end) | labels_of)
+        | unique
+      )
     end
   );
 '
@@ -223,6 +233,32 @@ else
   sort -u "$work/t_deps.raw" > "$work/t_d.sorted"
 fi
 
+if [ -n "$users_file" ]; then
+  check_json_file "$users_file"
+  run_jq_file "$users_file" "$work/t_users.raw" '
+    if type != "object" then error("unexpected JSON " + type) else . end |
+    reduce to_entries[] as $e ({};
+      ($e.key | norm_pkg) as $pkg |
+      if has($pkg) then error("duplicate package " + ($pkg | tojson))
+      else .[$pkg] = ($e.value | labels_of) end
+    ) |
+    to_entries[] | .key as $pkg |
+    if (.value | length) == 0 then ($pkg + "\t") else (.value[] | ($pkg + "\t" + .)) end
+  '
+  cut -f1 "$work/t_users.raw" | sort -u > "$work/u_pkgs"
+  diff_count="$(comm -3 "$work/drawn" "$work/u_pkgs" | wc -l)"
+  if [ "$diff_count" -ne 0 ]; then
+    diff_pkgs="$(comm -3 "$work/drawn" "$work/u_pkgs" | head -n 1 | tr -d '\t')"
+    die "--users must answer exactly the packages of --draw with this --seed and --sample; $diff_count differ, first '$diff_pkgs'"
+  fi
+fi
+
+if [ -n "$tests_file" ]; then
+  check_json_file "$tests_file"
+  run_jq_file "$tests_file" "$work/t_tests.raw" 'labels_of[]'
+  sort -u "$work/t_tests.raw" > "$work/t_tests.sorted"
+fi
+
 sort -t $'\t' -k1,1 "$work/g_targets.tsv" > "$work/g_t.sorted"
 run_graphask "$work/g_deps.tsv" deps
 awk -F'\t' 'NF != 2 { exit 1 } { print }' "$work/g_deps.tsv" | sort -u > "$work/g_d.sorted" || die "malformed line of graphask deps"
@@ -251,23 +287,6 @@ users_state=skipped
 tests_state=skipped
 
 if [ -n "$users_file" ]; then
-  check_json_file "$users_file"
-  run_jq_file "$users_file" "$work/t_users.raw" '
-    if type != "object" then error("unexpected JSON " + type) else . end |
-    reduce to_entries[] as $e ({};
-      ($e.key | norm_pkg) as $pkg |
-      if has($pkg) then error("duplicate package " + ($pkg | tojson))
-      else .[$pkg] = ($e.value | labels_of) end
-    ) |
-    to_entries[] | .key as $pkg |
-    if (.value | length) == 0 then ($pkg + "\t") else (.value[] | ($pkg + "\t" + .)) end
-  '
-  cut -f1 "$work/t_users.raw" | sort -u > "$work/u_pkgs"
-  diff_pkgs="$(comm -3 "$work/drawn" "$work/u_pkgs" | head -n 1 | tr -d '\t' || true)"
-  if [ -n "$diff_pkgs" ]; then
-    diff_count="$(comm -3 "$work/drawn" "$work/u_pkgs" | wc -l)"
-    die "--users must answer exactly the packages of --draw with this --seed and --sample; $diff_count differ, first '$diff_pkgs'"
-  fi
   while IFS= read -r pkg; do
     run_graphask "$work/g_u.raw" users "$pkg"
     sort -u "$work/g_u.raw" > "$work/g_u.sorted"
@@ -283,9 +302,6 @@ if [ -n "$users_file" ]; then
 fi
 
 if [ -n "$tests_file" ]; then
-  check_json_file "$tests_file"
-  run_jq_file "$tests_file" "$work/t_tests.raw" 'labels_of[]'
-  sort -u "$work/t_tests.raw" > "$work/t_tests.sorted"
   if [ -s "$work/packages" ]; then
     mapfile -t all_pkgs < "$work/packages"
     run_graphask "$work/g_tests.raw" tests "${all_pkgs[@]}"

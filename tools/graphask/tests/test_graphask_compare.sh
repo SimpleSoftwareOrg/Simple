@@ -311,6 +311,16 @@ test_bad_input_is_refused() {
     '{"lib/a": {"buck.type": "cxx_library"}}'
     '[{"name": "a", "buck.type": "cxx_library"}]'
     '{"simple//lib/a:a": {"buck.type": "cxx_library", "deps": "simple//lib/b:b"}}'
+    '{"simple//lib/a:a": {"buck.type": "cxx_library", "deps": null}}'
+    '{"simple//lib/a:a": {"buck.type": "cxx_library", "deps": false}}'
+    '{"simple//lib/a:a": {"buck.type": "cxx_library", "exported_deps": null}}'
+    '{"simple//lib/a:a": {"buck.type": "cxx_library", "exported_deps": false}}'
+    '{"simple//lib/a:a\tb": {"buck.type": "cxx_library"}}'
+    '{"simple//lib/a:a\nb": {"buck.type": "cxx_library"}}'
+    '{"simple//lib/a:a\rb": {"buck.type": "cxx_library"}}'
+    '{"simple//lib/a:a\u0000b": {"buck.type": "cxx_library"}}'
+    '{"simple//lib/a:a": {"buck.type": "cxx_library", "deps": ["simple//lib/b:b\tc"]}}'
+    '{"simple//lib/a:a": {"buck.type": "cxx_library", "deps": ["simple//lib/b:b\nc"]}}'
   )
   local bad
   for bad in "${bad_inputs[@]}"; do
@@ -318,6 +328,9 @@ test_bad_input_is_refused() {
     cmp_graph "$WORK/bad.json"
     assert_refused "bad.json: "
   done
+  printf '{"simple//lib/a:a": {"buck.type": "cxx_library", "extra": "\377"}}\n' > "$WORK/bad_utf8.json"
+  cmp_graph "$WORK/bad_utf8.json"
+  assert_refused "invalid UTF-8"
   run_cmp --targets /no/such/file --deps /no/such/file
   assert_refused "/no/such/file"
   run_cmp --targets x
@@ -326,6 +339,32 @@ test_bad_input_is_refused() {
   assert_refused "--sample"
   run_cmp --repo "$WORK/gone" --draw
   assert_refused "graphask targets failed"
+}
+
+test_missing_root_package_is_refused() {
+  local root_bin="$WORK/root_stand_in.sh"
+  cat > "$root_bin" <<'EOF'
+#!/usr/bin/env bash
+shift
+case "$*" in
+  targets) printf '//:top\tc_library\n' ;;
+  deps) : ;;
+  "users ") printf '//:top\n' ;;
+  *) echo "unexpected query: $*" >&2; exit 1 ;;
+esac
+EOF
+  chmod 755 "$root_bin"
+  printf '{"simple//:top": {"buck.type": "cxx_library"}}\n' > "$WORK/root_graph.json"
+  printf '{}\n' > "$WORK/root_users_empty.json"
+  local saved_bin="$BIN"
+  BIN="$root_bin"
+  cmp_graph "$WORK/root_graph.json" --users "$WORK/root_users_empty.json"
+  assert_refused "1 differ, first ''"
+  printf '{"simple//:": ["simple//:top"]}\n' > "$WORK/root_users_ok.json"
+  cmp_graph "$WORK/root_graph.json" --users "$WORK/root_users_ok.json"
+  assert_diffs
+  [ "$cmp_out" = "SUMMARY questions=3 differences=0 users=checked tests=skipped" ] || fail "$cmp_out"
+  BIN="$saved_bin"
 }
 
 test_extra_faults() {
@@ -359,6 +398,7 @@ CASES=(
   test_users_of_other_packages_are_refused
   test_duplicates_are_refused
   test_bad_input_is_refused
+  test_missing_root_package_is_refused
   test_extra_faults
 )
 
