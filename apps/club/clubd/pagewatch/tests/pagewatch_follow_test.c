@@ -15,6 +15,7 @@
 #include "lib/rt/evfollow/evfollow.h"
 #include "lib/rt/evplan/evplan.h"
 #include "lib/rt/rawfile/rawfile.h"
+#include "lib/sim/simfs/simfs.h"
 #include "systems/money/money/catalog/money_catalog.h"
 
 enum {
@@ -24,35 +25,31 @@ enum {
     FOLLOW_IDLE_POLLS = 10,
     FOLLOW_K_EVENTS = 3,
     FOLLOW_SCALE_FACTOR = 20,
-    FOLLOW_BATCH_EVENTS = 8,
+    FOLLOW_BATCH_EVENTS = 64,
     FOLLOW_MAX_BATCHES = 4000,
     FOLLOW_FLIP_OFFSET = 20,
+    FOLLOW_FLIP_BITS = 0xFF,
+    FOLLOW_IMAGE_BYTES = 4194304,
     FOLLOW_SEQ_JUMP = 5,
     FOLLOW_IDLE_PRESS = 1u,
     FOLLOW_BAD_PLACE_STEP = 8,
-    FOLLOW_PAGES = 17,
-    FOLLOW_BAD_SYSTEM_AT = 8
+    FOLLOW_PAGES = 17
 };
 
 typedef enum follow_fault {
-    FAULT_NONE = 0,
-    FAULT_TAKEN_BACK,
+    FAULT_TAKEN_BACK = 0,
     FAULT_CORRUPT,
     FAULT_MISSING,
     FAULT_IO,
     FAULT_REFUSED
 } follow_fault;
 
-typedef struct follow_probe {
-    ports_kfs_t inner;
-    uint64_t read_all_calls;
-    uint64_t read_at_calls;
-    uint64_t bytes_read;
+typedef struct follow_case {
     follow_fault fault;
-    uint64_t place_offset;
-    uint64_t prev_end;
-    bool fault_hit;
-} follow_probe;
+    evfollow_rc found;
+    bool reads_bytes;
+    bool reopen_start;
+} follow_case;
 
 static const char *const follow_addresses[FOLLOW_PAGES] = {
     "/", "/nights", "/night/2027-01-13", "/shifts", "/bar", "/bar/group/10", "/bar/101", "/knowhow",
@@ -62,94 +59,77 @@ static const char *const follow_addresses[FOLLOW_PAGES] = {
 
 static clubd_pagewatch follow_watch;
 static evfollow follow_reader;
-static follow_probe follow_port;
+static simfs_t *follow_disk;
+static simfs_watch follow_calls;
+static uint64_t follow_bytes_before;
+static unsigned char follow_kept[FOLLOW_IMAGE_BYTES];
+static _Alignas(CLUBD_PAGEWATCH_FOLLOW_ALIGN) unsigned char follow_damaged[FOLLOW_IMAGE_BYTES];
+static size_t follow_image_bytes;
 static _Alignas(CLUBD_PAGEWATCH_FOLLOW_ALIGN) unsigned char follow_buffer[CLUBD_PAGEWATCH_FOLLOW_BUFFER_BYTES];
 static int64_t follow_now;
 static int64_t follow_tick_s;
 static keycard_ask follow_keys;
 
-static void probe_reset(follow_probe *probe) {
-    probe->read_all_calls = 0;
-    probe->read_at_calls = 0;
-    probe->bytes_read = 0;
-    probe->fault_hit = false;
+static core_str_t follow_name(void) {
+    return core_str_from_cstr("events.raw");
 }
 
-static bool probe_covers(uint64_t offset, size_t got, uint64_t target) {
-    return target >= offset && target < offset + got;
+static void disk_count(void) {
+    follow_calls = (simfs_watch){.fail_kind = SIMFS_WATCH_ANY};
+    follow_bytes_before = simfs_bytes_read(follow_disk);
 }
 
-static void probe_corrupt_refused(follow_probe *probe, uint64_t offset, unsigned char *bytes, size_t got) {
-    uint64_t record_at = probe->place_offset;
-    uint64_t system_at = record_at + FOLLOW_BAD_SYSTEM_AT;
-    if (!probe_covers(offset, got, system_at + 1u)) return;
-    if (!probe_covers(offset, got, record_at)) return;
-    uint32_t rel = 0;
-    if (!core_narrow_u32(record_at - offset, &rel)) return;
-    uint32_t size = core_load_le32(bytes + rel + RAWFILE_SIZE_AT);
-    if (size < RAWFILE_FRAME_BYTES || rel + size > got) return;
-    uint64_t seq_at = record_at + RAWFILE_EVENT_HEAD_AT + RAWFILE_HEAD_SEQ_AT;
-    if (probe_covers(offset, got, seq_at + sizeof(uint64_t))) {
-        uint64_t old_seq = core_load_le64(bytes + (seq_at - offset));
-        core_store_le64(bytes + (seq_at - offset), old_seq + FOLLOW_SEQ_JUMP);
-        probe->fault_hit = rawfile_seal(bytes + rel, size);
-    }
+static uint64_t disk_bytes_read(void) {
+    return simfs_bytes_read(follow_disk) - follow_bytes_before;
 }
 
-static void probe_apply_fault(follow_probe *probe, uint64_t offset, void *buf, size_t got) {
-    unsigned char *bytes = buf;
-    if (bytes == NULL || got == 0) return;
-    if (probe->fault == FAULT_TAKEN_BACK && probe->prev_end > RAWFILE_COMMIT_BYTES) {
-        uint64_t target = probe->prev_end - RAWFILE_COMMIT_BYTES - 1u;
-        if (probe_covers(offset, got, target)) {
-            bytes[target - offset] ^= 0xFFu;
-            probe->fault_hit = true;
-        }
-    } else if (probe->fault == FAULT_CORRUPT) {
-        uint64_t target = probe->place_offset + FOLLOW_FLIP_OFFSET;
-        if (probe_covers(offset, got, target)) {
-            bytes[target - offset] ^= 0xFFu;
-            probe->fault_hit = true;
-        }
-    } else if (probe->fault == FAULT_REFUSED) {
-        probe_corrupt_refused(probe, offset, bytes, got);
-    }
+static bool disk_keep(void) {
+    const simfs_read read = {.buffer = follow_kept, .capacity = sizeof follow_kept, .bytes = &follow_image_bytes};
+    if (simfs_read_all(follow_disk, follow_name(), &read) != PORTS_KFS_OK) return false;
+    memcpy(follow_damaged, follow_kept, follow_image_bytes);
+    return true;
 }
 
-static ports_kfs_err_t probe_read_all(void *ctx, core_str_t name, void *buf, size_t cap, size_t *out_bytes) {
-    follow_probe *probe = ctx;
-    probe->read_all_calls += 1u;
-    if (probe->fault == FAULT_MISSING) {
-        probe->fault_hit = true;
-        return PORTS_KFS_E_NOT_FOUND;
-    }
-    ports_kfs_err_t result = probe->inner.ops->read_all(probe->inner.ctx, name, buf, cap, out_bytes);
-    if (buf != NULL && out_bytes != NULL) probe->bytes_read += *out_bytes;
-    return result;
+static bool disk_write(const unsigned char *image) {
+    if (simfs_append_sync(follow_disk, follow_name(), image, 0) != PORTS_KFS_OK) return false;
+    if (simfs_truncate(follow_disk, follow_name(), 0) != PORTS_KFS_OK) return false;
+    return simfs_append_sync(follow_disk, follow_name(), image, follow_image_bytes) == PORTS_KFS_OK;
 }
 
-static ports_kfs_err_t probe_read_at(void *ctx, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *out_bytes) {
-    follow_probe *probe = ctx;
-    probe->read_at_calls += 1u;
-    if (probe->fault == FAULT_IO) {
-        probe->fault_hit = true;
-        return PORTS_KFS_E_IO;
-    }
-    ports_kfs_err_t result = probe->inner.ops->read_at(probe->inner.ctx, name, offset, buf, cap, out_bytes);
-    if (result == PORTS_KFS_OK && out_bytes != NULL) {
-        probe->bytes_read += *out_bytes;
-        probe_apply_fault(probe, offset, buf, *out_bytes);
-    }
-    return result;
+static bool damage_byte(uint64_t offset) {
+    if (offset >= follow_image_bytes) return false;
+    follow_damaged[offset] ^= FOLLOW_FLIP_BITS;
+    return disk_write(follow_damaged);
 }
 
-static const ports_kfs_ops_t probe_ops = {
-    .read_all = probe_read_all,
-    .read_at = probe_read_at,
-};
+static bool damage_number(uint64_t offset) {
+    if (offset + RAWFILE_EVENT_HEAD_AT + RAWFILE_HEAD_CAUSE_AT > follow_image_bytes) return false;
+    unsigned char *record = follow_damaged + offset;
+    uint32_t size = core_load_le32(record + RAWFILE_SIZE_AT);
+    if (size > follow_image_bytes - offset) return false;
+    unsigned char *number = record + RAWFILE_EVENT_HEAD_AT + RAWFILE_HEAD_SEQ_AT;
+    core_store_le64(number, core_load_le64(number) + FOLLOW_SEQ_JUMP);
+    return rawfile_seal(record, size) && disk_write(follow_damaged);
+}
 
-static ports_kfs_t probe_kfs(void) {
-    return (ports_kfs_t){.ops = &probe_ops, .ctx = &follow_port};
+static bool disk_change(follow_fault fault, uint64_t end) {
+    if (fault == FAULT_TAKEN_BACK) return end > RAWFILE_COMMIT_BYTES && damage_byte(end - RAWFILE_COMMIT_BYTES - 1u);
+    if (fault == FAULT_CORRUPT) return damage_byte(end + FOLLOW_FLIP_OFFSET);
+    if (fault == FAULT_MISSING) return simfs_remove(follow_disk, follow_name()) == PORTS_KFS_OK;
+    if (fault == FAULT_REFUSED) return damage_number(end);
+    return fault == FAULT_IO;
+}
+
+static bool disk_damage(follow_fault fault, uint64_t end) {
+    bool changed = disk_keep() && disk_change(fault, end);
+    disk_count();
+    if (fault == FAULT_IO) follow_calls = (simfs_watch){.fail_kind = SIMFS_WATCH_READ_AT, .fail_at = 1u, .lasting = true};
+    return changed;
+}
+
+static bool disk_heal(void) {
+    disk_count();
+    return disk_write(follow_kept);
 }
 
 static clubd_pagewatch_world follow_world(uint64_t press_bits) {
@@ -160,33 +140,31 @@ static clubd_pagewatch_world follow_world(uint64_t press_bits) {
 }
 
 static bool follow_open(const evfollow_place *from) {
-    const evfollow_args args = {.files = probe_kfs(), .name = core_str_from_cstr("events.raw"),
+    const evfollow_args args = {.files = simfs_port(follow_disk), .name = follow_name(),
                                 .buffer = follow_buffer, .buffer_bytes = sizeof follow_buffer, .from = from};
     return evfollow_open(&follow_reader, &args) == EVFOLLOW_OK;
 }
 
-static bool follow_setup_empty(void) {
+static bool follow_begin(void) {
     follow_now = FOLLOW_START_S;
     follow_tick_s = FOLLOW_START_S;
     follow_keys = (keycard_ask){.linked = true, .state = KEYCARD_OPEN, .late_limit_s = 60,
                                 .entries = {"telegram-bot-token-test"}, .held = {KEYCARD_HELD_THERE}};
-    if (!page_kit_start("PAGE_BLOCKS=on\nPAGE_OFF=system-on\n")) return false;
-    follow_port = (follow_probe){.inner = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA)};
+    follow_disk = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA).ctx;
+    simfs_watch_set(follow_disk, &follow_calls);
     if (!follow_open(NULL)) return false;
     const clubd_pagewatch_world world = follow_world(0);
     return clubd_pagewatch_init(&follow_watch, &world);
 }
 
+static bool follow_setup_empty(void) {
+    if (!page_kit_start("PAGE_BLOCKS=on\nPAGE_OFF=system-on\n")) return false;
+    return follow_begin();
+}
+
 static bool follow_setup(void) {
-    follow_now = FOLLOW_START_S;
-    follow_tick_s = FOLLOW_START_S;
-    follow_keys = (keycard_ask){.linked = true, .state = KEYCARD_OPEN, .late_limit_s = 60,
-                                .entries = {"telegram-bot-token-test"}, .held = {KEYCARD_HELD_THERE}};
     if (!till_kit_club("PAGE_BLOCKS=on\nPAGE_OFF=system-on\n")) return false;
-    follow_port = (follow_probe){.inner = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA)};
-    if (!follow_open(NULL)) return false;
-    const clubd_pagewatch_world world = follow_world(0);
-    return clubd_pagewatch_init(&follow_watch, &world);
+    return follow_begin();
 }
 
 static bool follow_push_ticks(uint32_t count) {
@@ -282,13 +260,12 @@ static void check_all_pages_changed(ctest_t *test, uint64_t since) {
 
 static void check_idle_zero_reads(ctest_t *test) {
     const clubd_pagewatch_world world = follow_world(0);
-    probe_reset(&follow_port);
+    disk_count();
     for (uint32_t poll = 0; poll < FOLLOW_IDLE_POLLS; poll++) {
         CHECK(test, clubd_pagewatch_sync(&follow_watch, &world));
     }
-    CHECK_EQ_U64(test, follow_port.read_all_calls, 0);
-    CHECK_EQ_U64(test, follow_port.read_at_calls, 0);
-    CHECK_EQ_U64(test, follow_port.bytes_read, 0);
+    CHECK_EQ_U64(test, follow_calls.seen, 0);
+    CHECK_EQ_U64(test, disk_bytes_read(), 0);
 }
 
 static void t_idle_sync_reads_no_file(ctest_t *test) {
@@ -299,11 +276,10 @@ static void t_idle_sync_reads_no_file(ctest_t *test) {
     CHECK(test, since != 0);
     check_idle_zero_reads(test);
     config_world = follow_world(FOLLOW_IDLE_PRESS);
-    probe_reset(&follow_port);
+    disk_count();
     CHECK(test, clubd_pagewatch_sync(&follow_watch, &config_world));
-    CHECK_EQ_U64(test, follow_port.read_all_calls, 0);
-    CHECK_EQ_U64(test, follow_port.read_at_calls, 0);
-    CHECK_EQ_U64(test, follow_port.bytes_read, 0);
+    CHECK_EQ_U64(test, follow_calls.seen, 0);
+    CHECK_EQ_U64(test, disk_bytes_read(), 0);
     check_all_pages_changed(test, since);
 }
 
@@ -326,10 +302,10 @@ static void follow_measure_k(ctest_t *test, follow_sample *sample) {
     sample->size = evhost_synced_end(&clubd_kit_sim.memory.host);
     check_idle_zero_reads(test);
     CHECK(test, follow_push_k_groups(FOLLOW_K_EVENTS));
-    probe_reset(&follow_port);
+    disk_count();
     CHECK(test, clubd_pagewatch_sync(&follow_watch, &world));
-    sample->bytes = follow_port.bytes_read;
-    sample->reads = follow_port.read_at_calls;
+    sample->bytes = disk_bytes_read();
+    sample->reads = follow_calls.seen;
     CHECK(test, sample->bytes > 0 && sample->reads > 0);
 }
 
@@ -350,27 +326,34 @@ static void t_sync_bytes_depend_on_k_not_n(ctest_t *test) {
     CHECK(test, large.bytes * FOLLOW_SCALE_FACTOR < large.size);
 }
 
-static void check_fault_triggered(ctest_t *test, follow_fault fault, uint64_t before) {
+static bool follow_accept(void *context, const rawfile_record *record) {
+    (void)context;
+    return record != NULL;
+}
+
+static void check_fault_triggered(ctest_t *test, const follow_case *given, uint64_t before) {
     const clubd_pagewatch_world world = follow_world(0);
-    follow_port.fault = fault;
+    const evfollow_visit visit = {.call = follow_accept};
+    uint64_t end = evfollow_at(&follow_reader).offset;
     CHECK(test, follow_push_ticks(1u));
+    CHECK(test, disk_damage(given->fault, end));
     CHECK(test, !clubd_pagewatch_sync(&follow_watch, &world));
-    CHECK(test, follow_port.fault_hit);
-    CHECK_EQ_U64(test, evfollow_is_open(&follow_reader), fault != FAULT_REFUSED);
+    CHECK(test, follow_calls.seen > 0);
+    CHECK_EQ_U64(test, follow_calls.hit, given->fault == FAULT_IO);
+    CHECK_EQ_U64(test, disk_bytes_read() > 0, given->reads_bytes);
+    CHECK_EQ_U64(test, evfollow_is_open(&follow_reader), given->fault != FAULT_REFUSED);
+    CHECK_EQ_U64(test, evfollow_read(&follow_reader, NULL, visit, NULL), given->found);
     CHECK_EQ_U64(test, clubd_pagewatch_now(&follow_watch), 0);
     check_all_pages_changed(test, before);
 }
 
-static void check_fault_and_recovery(ctest_t *test, follow_fault fault, bool reopen_start) {
+static void check_fault_and_recovery(ctest_t *test, const follow_case *given) {
     const clubd_pagewatch_world world = follow_world(0);
     uint64_t before = clubd_pagewatch_now(&follow_watch);
     evfollow_place place = evfollow_at(&follow_reader);
-    follow_port.place_offset = place.offset;
-    follow_port.prev_end = place.offset;
-    probe_reset(&follow_port);
-    check_fault_triggered(test, fault, before);
-    follow_port.fault = FAULT_NONE;
-    if (reopen_start) CHECK(test, follow_open(NULL));
+    check_fault_triggered(test, given, before);
+    CHECK(test, disk_heal());
+    if (given->reopen_start) CHECK(test, follow_open(NULL));
     else if (!evfollow_is_open(&follow_reader)) CHECK(test, follow_open(&place));
     CHECK(test, clubd_pagewatch_sync(&follow_watch, &world));
     uint64_t after = clubd_pagewatch_now(&follow_watch);
@@ -383,19 +366,16 @@ static void check_fault_and_recovery(ctest_t *test, follow_fault fault, bool reo
 }
 
 static void t_follow_errors_unsure_and_recover(ctest_t *test) {
-    static const struct {
-        follow_fault fault;
-        bool reopen_start;
-    } cases[] = {
-        {FAULT_TAKEN_BACK, true},
-        {FAULT_CORRUPT, false},
-        {FAULT_MISSING, false},
-        {FAULT_IO, false},
-        {FAULT_REFUSED, false},
+    static const follow_case cases[] = {
+        {FAULT_TAKEN_BACK, EVFOLLOW_TAKEN_BACK, true, true},
+        {FAULT_CORRUPT, EVFOLLOW_CORRUPT, true, false},
+        {FAULT_MISSING, EVFOLLOW_MISSING, false, false},
+        {FAULT_IO, EVFOLLOW_IO, false, false},
+        {FAULT_REFUSED, EVFOLLOW_CLOSED, true, false},
     };
     CHECK(test, follow_setup());
     for (size_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
-        check_fault_and_recovery(test, cases[index].fault, cases[index].reopen_start);
+        check_fault_and_recovery(test, &cases[index]);
         check_idle_zero_reads(test);
     }
 }
@@ -409,7 +389,7 @@ static void t_follow_bad_place_and_buffer_check(ctest_t *test) {
     CHECK(test, follow_setup());
     world = follow_world(0);
     before = clubd_pagewatch_now(&follow_watch);
-    args = (evfollow_args){.files = probe_kfs(), .name = core_str_from_cstr("events.raw"),
+    args = (evfollow_args){.files = simfs_port(follow_disk), .name = follow_name(),
                            .buffer = follow_buffer, .buffer_bytes = CLUBD_PAGEWATCH_FOLLOW_BUFFER_BYTES - 1u};
     CHECK_EQ_U64(test, evfollow_open(&follow_reader, &args), EVFOLLOW_ARG);
     args.buffer_bytes = sizeof follow_buffer;

@@ -109,6 +109,7 @@ c_test(
         "//lib/rt/evfollow:evfollow",
         "//lib/rt/evplan:evplan",
         "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simfs:simfs",
         "//systems/money/money/catalog:catalog",
     ],
 )
