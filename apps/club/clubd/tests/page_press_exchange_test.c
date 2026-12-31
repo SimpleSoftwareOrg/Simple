@@ -58,9 +58,17 @@ static void t_a_press_is_under_way_until_its_answer_is_taken(ctest_t *test) {
     CHECK(test, page_kit_wait());
     CHECK(test, exchange_under_way());
     CHECK_EQ_I64(test, exchange_step(&press), PAGESERVE_DONE);
-    clubd_press_drop(NULL, &press.handle);
     CHECK(test, !exchange_under_way());
     CHECK_EQ_U64(test, page_ask_in_log(MCP_PRESS_ANSWERED), 1);
+}
+
+static void t_a_press_answered_by_the_page_server_is_no_longer_under_way(ctest_t *test) {
+    CHECK(test, page_ask_start(page_ask_on_lines) && exchange_tap());
+    CHECK(test, !exchange_under_way());
+    page_ask_clock_ms += PAGE_ASK_WAIT_MS;
+    CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
+    CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}");
+    CHECK(test, !exchange_under_way());
 }
 
 static void t_a_press_whose_person_left_is_under_way_until_it_ends(ctest_t *test) {
@@ -74,4 +82,5 @@ static void t_a_press_whose_person_left_is_under_way_until_it_ends(ctest_t *test
 
 CTEST_SUITE("clubd_page_press_exchange", {"a_lost_question_is_said_and_can_be_asked_again", t_a_lost_question_is_said_and_can_be_asked_again},
             {"a_press_is_under_way_until_its_answer_is_taken", t_a_press_is_under_way_until_its_answer_is_taken},
+            {"a_press_answered_by_the_page_server_is_no_longer_under_way", t_a_press_answered_by_the_page_server_is_no_longer_under_way},
             {"a_press_whose_person_left_is_under_way_until_it_ends", t_a_press_whose_person_left_is_under_way_until_it_ends})
