@@ -41,12 +41,34 @@ TESTTIME_UNTIL_TRIES=5 TESTTIME_UNTIL_STEP=0 testtime_until third "two words" ||
 [ "$(cat "$work/count")" = 3 ] || fail "third ran $(cat "$work/count") times, not 3"
 
 # testtime_hang exits once its parent exits.
-bash -c '. "$1"; TESTTIME_HANG_TRIES=200 TESTTIME_UNTIL_STEP=0.02 testtime_hang & echo $! > "$2/child.pid"; exit 0' \
+bash -c '. "$1"; { : > "$2/child.ready"; TESTTIME_HANG_TRIES=200 TESTTIME_UNTIL_STEP=0.02 testtime_hang; } & echo $! > "$2/child.pid"; TESTTIME_UNTIL_TRIES=50 TESTTIME_UNTIL_STEP=0.02 testtime_until test -e "$2/child.ready"; exit 0' \
   _ "$here/until.sh" "$work"
 TESTTIME_UNTIL_TRIES=50 TESTTIME_UNTIL_STEP=0.02 testtime_until test -s "$work/child.pid" || fail "hang child pid missing"
 hang_child="$(cat "$work/child.pid")"
 TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.02 testtime_until testtime_pid_gone "$hang_child" \
   || { kill -KILL "$hang_child" 2> /dev/null || true; fail "testtime_hang outlived its parent"; }
+
+# testtime_hang stays alive while its parent is alive (no arg), and ends on TERM.
+bash -c '. "$1"; TESTTIME_HANG_TRIES=400 TESTTIME_UNTIL_STEP=0.05 testtime_hang' _ "$here/until.sh" &
+noarg_live=$!
+if TESTTIME_UNTIL_TRIES=5 TESTTIME_UNTIL_STEP=0.02 testtime_until testtime_pid_gone "$noarg_live"; then
+  wait "$noarg_live" 2> /dev/null || true
+  fail "testtime_hang with no arg returned while its parent was alive"
+fi
+kill -TERM "$noarg_live" 2> /dev/null || true
+TESTTIME_UNTIL_TRIES=50 TESTTIME_UNTIL_STEP=0.02 testtime_until testtime_pid_gone "$noarg_live" || fail "noarg hang did not stop on TERM"
+wait "$noarg_live" 2> /dev/null || true
+
+# testtime_hang with explicit target PID stays alive even after its immediate parent exits.
+bash -c '(. "$1"; TESTTIME_HANG_TRIES=400 TESTTIME_UNTIL_STEP=0.05 testtime_hang "$2") & echo $! > "$3/grand.pid"; exit 0' \
+  _ "$here/until.sh" "$$" "$work"
+TESTTIME_UNTIL_TRIES=50 TESTTIME_UNTIL_STEP=0.02 testtime_until test -s "$work/grand.pid" || fail "grandchild pid missing"
+grand_child="$(cat "$work/grand.pid")"
+if TESTTIME_UNTIL_TRIES=5 TESTTIME_UNTIL_STEP=0.02 testtime_until testtime_pid_gone "$grand_child"; then
+  fail "testtime_hang with explicit target exited when its immediate parent exited"
+fi
+kill -TERM "$grand_child" 2> /dev/null || true
+TESTTIME_UNTIL_TRIES=50 TESTTIME_UNTIL_STEP=0.02 testtime_until testtime_pid_gone "$grand_child" || fail "grandchild hang did not stop on TERM"
 
 # testtime_hang stays alive while its parent is alive, then stops after TESTTIME_HANG_TRIES.
 TESTTIME_HANG_TRIES=4 TESTTIME_UNTIL_STEP=0 testtime_hang "$$" || fail "bounded testtime_hang failed"
@@ -68,4 +90,4 @@ kill -TERM "$live" 2> /dev/null || true
 TESTTIME_UNTIL_TRIES=50 TESTTIME_UNTIL_STEP=0.02 testtime_until testtime_pid_gone "$live" || fail "terminated process was not seen as gone"
 wait "$live" 2> /dev/null || true
 
-echo "until_test: 7 of 7 cases ok"
+echo "until_test: 9 of 9 cases ok"

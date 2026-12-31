@@ -21,11 +21,12 @@ testtime_until() {
 
 testtime_ppid() {
   local stat ppid _
+  TESTTIME_PPID=""
   [ -r /proc/self/stat ] || return 1
   IFS= read -r stat < /proc/self/stat || return 1
   stat="${stat##*) }"
   read -r _ ppid _ <<< "$stat"
-  printf '%s\n' "$ppid"
+  TESTTIME_PPID="$ppid"
 }
 
 testtime_pid_gone() {
@@ -52,12 +53,16 @@ testtime_parent_gone() {
 }
 
 testtime_hang() {
-  local parent="${1:-}"
-  if [ -z "$parent" ]; then
-    parent="$(testtime_ppid)" || return 0
+  local target="${1:-}"
+  if [ -n "$target" ]; then
+    TESTTIME_UNTIL_TRIES="${TESTTIME_HANG_TRIES:-1200}" \
+      TESTTIME_UNTIL_STEP="${TESTTIME_UNTIL_STEP:-0.05}" \
+      testtime_until testtime_pid_gone "$target" || true
+    return 0
   fi
+  testtime_ppid || return 0
   TESTTIME_UNTIL_TRIES="${TESTTIME_HANG_TRIES:-1200}" \
     TESTTIME_UNTIL_STEP="${TESTTIME_UNTIL_STEP:-0.05}" \
-    testtime_until testtime_parent_gone "$parent" || true
+    testtime_until testtime_parent_gone "$TESTTIME_PPID" || true
   return 0
 }

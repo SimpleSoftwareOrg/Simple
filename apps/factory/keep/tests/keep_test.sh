@@ -77,7 +77,8 @@ echo launch >> "$WORK/order"
 printf '%s\n' "$@" > "$WORK/launch.words"
 trap 'exit 0' TERM
 launch_done() { [ -e "$WORK/launch-ends" ] || testtime_parent_gone "$1"; }
-parent="$(testtime_ppid)"
+testtime_ppid || exit 0
+parent="$TESTTIME_PPID"
 TESTTIME_UNTIL_TRIES=1200 TESTTIME_UNTIL_STEP=0.05 testtime_until launch_done "$parent" || true
 [ ! -e "$WORK/launch-ends" ] || exit "$(cat "$WORK/launch-ends")"
 SCRIPT
