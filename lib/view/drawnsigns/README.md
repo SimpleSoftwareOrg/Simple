@@ -9,7 +9,7 @@ ranges and verified Unicode table, or not shown. Pure, static memory, no allocat
 
 | Mark | Ranges | Places per page |
 |---|---|---|
-| `c7785f320258` | `U+2190..U+2BFF`, `U+1F000..U+1FAFF` | 100 |
+| `1aa375e1b494` | `U+2190..U+2BFF`, `U+1F000..U+1FAFF` | 100 |
 
 A new bundle needs its own row: read its ranges from `js/signs.js` of that bundle, never copy the row above. The test
 `clubd_club_page/the_signs_of_the_renderer_in_use_are_known` takes the mark from `club.html` and turns red when the club serves a bundle
