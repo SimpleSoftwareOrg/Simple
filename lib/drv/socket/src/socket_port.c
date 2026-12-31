@@ -121,7 +121,7 @@ static void rest(sock *driver, const drv_turn *turn, uint64_t began) {
     uint32_t timeout = idle_for(driver);
     timeout = turn->wait_ms < timeout ? turn->wait_ms : timeout;
     if (timeout == 0) return;
-    sock_wait(driver, turn, timeout);
+    if (!sock_wait(driver, turn, timeout)) return;
     carry(driver, turn, began);
     pass(driver, turn);
 }
