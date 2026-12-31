@@ -18,14 +18,29 @@ fail() {
   exit 1
 }
 
+stop_pid() {
+  local label="$1" process="$2"
+  kill -TERM "$process" 2> /dev/null || true
+  if ! TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.05 testtime_until testtime_pid_gone "$process"; then
+    echo "rescue_trial: $label $process did not stop after TERM" >&2
+    kill -KILL "$process" 2> /dev/null || true
+    TESTTIME_UNTIL_TRIES=40 TESTTIME_UNTIL_STEP=0.05 testtime_until testtime_pid_gone "$process" \
+      || echo "rescue_trial: $label $process still alive after KILL" >&2
+  fi
+}
+
 stop_all() {
-  local process
+  local process file
+  for file in "$work/child.pid" "$work/check.pid"; do
+    if [ -s "$file" ]; then
+      stop_pid "leftover" "$(cat "$file")"
+      rm -f "$file"
+    fi
+  done
   process="$(cat "$work/starter.pid" 2> /dev/null || true)"
   [ -n "$process" ] || return 0
-  kill -TERM "$process" 2> /dev/null || true
-  wait "$process" 2> /dev/null || true
-  kill -KILL "$process" 2> /dev/null || true
-  rm "$work/starter.pid"
+  stop_pid "starter" "$process"
+  rm -f "$work/starter.pid"
 }
 trap 'stop_all; rm -rf -- "$work"' EXIT
 
@@ -33,15 +48,14 @@ make_version() {
   local name="$1" look="$2" digest
   cat > "$work/start" << SCRIPT
 #!/usr/bin/env bash
-[ "\${1:-}" != look ] || [ $name != slow ] || { mkfifo "\$WORK/slow.fifo" 2> /dev/null || true; exec 8<> "\$WORK/slow.fifo"; read -r _ <&8; }
+[ "\${1:-}" != look ] || [ $name != slow ] || { . "\$TESTTIME_UNTIL"; testtime_hang; }
 [ "\${1:-}" != look ] || { [ $look = 0 ] || echo "part launch is damaged" >&2; exit $look; }
 echo $name >> "\$WORK/starts"
 trap "exit 0" TERM
 [ ! -e "\$WORK/fails-$name" ] || exit 4
 [ $name = mute ] || echo ready >&3
-mkfifo "\$WORK/hold-$name.fifo" 2> /dev/null || true
-exec 8<> "\$WORK/hold-$name.fifo"
-read -r _ <&8
+. "\$TESTTIME_UNTIL"
+testtime_hang
 SCRIPT
   digest="$(sha256sum "$work/start" | cut -d ' ' -f 1)"
   install -m 700 "$work/start" "$home/app/$digest"
@@ -50,6 +64,7 @@ SCRIPT
 
 set_up() {
   export WORK="$work" RESCUE_WAIT_S=6 RESCUE_SOON_S=2 RESCUE_LOOK_S=2 RESCUE_END_S=10 PATH="$work/bin:$PATH"
+  export TESTTIME_UNTIL="$here/../../../../tools/testtime/until.sh" TESTTIME_PARENT_PID="$$"
   mkdir -p "$home/app" "$work/bin"
   cp "$1" "$home/starter"
   printf '#!/bin/sh\necho "$*" >> "$WORK/units"\n[ -e "$WORK/unit-works" ] || exit 1\n[ ! -e "$WORK/unit-lies" ] || exit 0\n[ "$2" != reset-failed ] || exit 1\n[ "$2" != start ] || setsid -f "$WORK/home/begin" < /dev/null > /dev/null 2>&1\n' > "$work/bin/systemctl"
@@ -345,7 +360,7 @@ part_forgets_nobody() {
 }
 
 part_forgets_hangs() {
-  echo 'trap "" TERM; mkfifo "$WORK/check.fifo" 2> /dev/null || true; exec 8<> "$WORK/check.fifo"; read -r _ <&8; : > "$WORK/check.end"' > "$work/answer"
+  echo 'trap "" TERM; . "$TESTTIME_UNTIL"; testtime_hang; : > "$WORK/check.end"' > "$work/answer"
   with_two
   export -f timeout
   RESCUE_ASK_S=0.2 ask 2 ask before
@@ -361,18 +376,19 @@ timeout() { # a tenth of the time before the hard end
 }
 
 ends_while_asking() {
-  echo 'echo "$$" > "$WORK/check.pid"; mkfifo "$WORK/ask.fifo" 2> /dev/null || true; exec 8<> "$WORK/ask.fifo"; read -r _ <&8' > "$work/answer"
+  echo 'echo "$$" > "$WORK/check.pid"; . "$TESTTIME_UNTIL"; testtime_hang "$TESTTIME_PARENT_PID"' > "$work/answer"
   with_two
   "$rescue" "$home" "$1" before > "$work/said" 2>&1 &
   soon "nobody is asked" test -s "$work/check.pid"
   kill -TERM "$!"
   ! wait "$!" 2> /dev/null || fail "a rescue that was ended says that all is well"
   soon "the check goes on after the rescue" ends "$(cat "$work/check.pid")"
+  rm -f "$work/check.pid"
   [ -z "$(find "$home" -maxdepth 1 -name 'rescue-ask.*')" ] || fail "the copy is still there"
   runs "$2" "a rescue that is ended while it asks ($1) leaves nothing"
 }
 
-ends() { ! kill -0 "$1" 2> /dev/null; }
+ends() { testtime_pid_gone "$1"; }
 
 soon() { # WHAT IS WRONG IF NOT, COMMAND... : asks for at most 5 s
   TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.05 testtime_until "${@:2}" || fail "$1"
@@ -392,10 +408,15 @@ part_forgets_otherwise() {
 }
 
 part_forgets_child() {
-  echo '(mkfifo "$WORK/child.fifo" 2> /dev/null || true; exec 8<> "$WORK/child.fifo"; read -r _ <&8) & echo $! > "$WORK/child.pid"; echo "way back: can go back"; exit 0' > "$work/answer"
+  echo '(. "$TESTTIME_UNTIL"; testtime_hang "$TESTTIME_PARENT_PID") & echo $! > "$WORK/child.pid"; echo "way back: can go back"; exit 0' > "$work/answer"
   with_two
   goes_back "knows everything" "a child of the check that lives on does not hold up a rescue"
-  [ ! -s "$work/child.pid" ] || kill -KILL "$(cat "$work/child.pid")" 2> /dev/null || true
+  [ -s "$work/child.pid" ] || fail "the child pid was not recorded"
+  local child
+  child="$(cat "$work/child.pid")"
+  ! testtime_pid_gone "$child" || fail "the rescue waited for or ended the living child $child"
+  stop_pid "child" "$child"
+  rm -f "$work/child.pid"
 }
 
 part_forgets_dead() {
