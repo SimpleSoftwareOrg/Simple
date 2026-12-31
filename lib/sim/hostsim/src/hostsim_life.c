@@ -68,7 +68,9 @@ static void wipe(void *bytes, size_t len) {
 }
 
 static void process_ended(hostsim *sim) {
-    if (sim->config.process_ended != NULL) sim->config.process_ended(sim->config.process_context);
+    if (sim->config.process_ended != NULL && sim->config.process_ended->ended != NULL) {
+        sim->config.process_ended->ended(sim->config.process_context);
+    }
 }
 
 static int32_t finish(hostsim *sim, int32_t code) {

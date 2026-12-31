@@ -70,11 +70,13 @@ static bool club_nwc_settings(void) {
                               club_nwc_text, (size_t)written, 0600) == PORTS_KFS_OK;
 }
 
+static const hostsim_serve_ops club_nwc_serve_ops = {.serve = club_nwc_serve};
+
 static bool club_nwc_start(void) {
     const root_config *root = club_sim_root(0);
     uint64_t mark = hostsim_push_mark(root);
     uint32_t blob_bytes = (uint32_t)mark + 16777216u;
-    hostsim_config given = {.root = root, .serve = club_nwc_serve,
+    hostsim_config given = {.root = root, .serve = &club_nwc_serve_ops,
                             .blobs = {club_nwc_blobs, sizeof club_nwc_blobs, blob_bytes}};
     if (mark == 0u || !club_disk_ready(&given) || !hostsim_init(&club_sim_host, &given)) return false;
     return club_nwc_settings() && hostsim_serve_keys(&club_sim_host) == 1u && club_sim_again();

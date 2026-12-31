@@ -3,6 +3,8 @@ callbacks = [
     "clockwake_probe.need",
     "drv.busy",
     "drv.idle_ms",
+    "hostsim_process_ops.ended",
+    "hostsim_serve_ops.serve",
     "ports_clock_ops_t.now_ms",
     "ports_kfs_ops_t.free_bytes",
     "ports_kfs_ops_t.replace",

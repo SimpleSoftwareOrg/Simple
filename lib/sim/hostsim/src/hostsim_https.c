@@ -64,7 +64,9 @@ static void log_exchange(hostsim *sim, const hostsim_rule *rule) {
 }
 
 static https_outcome no_rule(hostsim *sim, const https_exchange *call, https_reply *reply) {
-    if (sim->config.serve != NULL) return sim->config.serve(sim->config.serve_context, call, reply);
+    if (sim->config.serve != NULL && sim->config.serve->serve != NULL) {
+        return sim->config.serve->serve(sim->config.serve_context, call, reply);
+    }
     sim->unmatched++;
     return HTTPS_UNREACHABLE;
 }

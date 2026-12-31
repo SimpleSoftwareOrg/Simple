@@ -353,9 +353,11 @@ static bool trial_compose_and_plan_weekly(const club_trial_plan *plan, uint32_t 
     return trial_approve_post(post_hex) && trial_schedule_post(post_hex, plan->week->weekly_due_utc);
 }
 
+static const hostsim_serve_ops trial_serve_ops = {.serve = trial_serve};
+
 static bool trial_start_host(const club_trial_week_def *week) {
     const root_config *root = club_sim_root(0);
-    hostsim_config given = {.root = root, .wall_start = week->start_wall_s, .serve = trial_serve,
+    hostsim_config given = {.root = root, .wall_start = week->start_wall_s, .serve = &trial_serve_ops,
                             .blobs = {trial_blobs, sizeof trial_blobs, hostsim_push_mark(root) + TRIAL_BLOBS_ROOM}};
     trial_active_week = week;
     trial_move_event_flag = false;

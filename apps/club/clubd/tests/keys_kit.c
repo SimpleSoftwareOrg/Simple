@@ -204,10 +204,12 @@ bool keys_kit_drop(const char *name) {
 const punix_sys_t *keys_kit_local;
 void *keys_kit_local_context;
 
+static const hostsim_serve_ops keys_kit_serve_ops = {.serve = keys_kit_serve};
+
 bool keys_kit_start_with(const root_config *root, const char *lines) {
     uint64_t mark = hostsim_push_mark(root);
     size_t blob_bytes = (size_t)mark + KEYS_KIT_BLOB_ROOM;
-    hostsim_config given = {.root = root, .serve = keys_kit_serve, .serve_context = &keys_kit_sent,
+    hostsim_config given = {.root = root, .serve = &keys_kit_serve_ops, .serve_context = &keys_kit_sent,
                             .blobs = {kit_blobs, sizeof kit_blobs, blob_bytes}};
     memset(&keys_kit_sent, 0, sizeof keys_kit_sent);
     if (mark == 0 || simfs_storage_bytes(HOSTSIM_BLOB_FILES, blob_bytes) > sizeof kit_blobs) return false;

@@ -96,9 +96,11 @@ static bool club_order_blob_bytes(const root_config *root, uint32_t *bytes) {
     return mark <= UINT32_MAX && core_narrow_u32(mark + 16777216u, bytes);
 }
 
+static const hostsim_serve_ops club_order_serve_ops = {.serve = club_order_serve};
+
 bool club_order_start(const root_config *first) {
     const root_config *root = club_sim_root(0);
-    hostsim_config given = {.root = root, .serve = club_order_serve};
+    hostsim_config given = {.root = root, .serve = &club_order_serve_ops};
     uint32_t blob_bytes = 0;
     size_t need;
     club_order_calls = 0;

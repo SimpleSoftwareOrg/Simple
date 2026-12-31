@@ -97,12 +97,14 @@ static bool club_mdb_write_creds(void) {
                               club_mdb_text, (size_t)written, 0600) == PORTS_KFS_OK;
 }
 
+static const hostsim_serve_ops club_mdb_serve_ops = {.serve = club_mdb_serve};
+
 static bool club_mdb_start(void) {
     const root_config *root = club_sim_root(0);
     uint64_t mark = hostsim_push_mark(root);
     uint32_t blob_bytes = (uint32_t)mark + 16777216u;
     size_t blob_need = simfs_storage_bytes(HOSTSIM_BLOB_FILES, blob_bytes);
-    hostsim_config given = {.root = root, .serve = club_mdb_serve, .serve_context = &club_mdb_net,
+    hostsim_config given = {.root = root, .serve = &club_mdb_serve_ops, .serve_context = &club_mdb_net,
                             .blobs = {club_mdb_blobs, sizeof club_mdb_blobs, blob_bytes}};
     if (mark == 0u || blob_need == 0u || blob_need > sizeof club_mdb_blobs) return false;
     memset(&club_mdb_net, 0, sizeof club_mdb_net);

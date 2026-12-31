@@ -266,9 +266,11 @@ static bool life_put_log(const hostsim_config *given, const club_life_log *log) 
     return given->data.ops->append_sync(given->data.ctx, core_str_from_cstr("events.raw"), log->bytes, log->count) == PORTS_KFS_OK;
 }
 
+static const hostsim_serve_ops life_serve_ops = {.serve = life_serve};
+
 bool club_life_start_on(const club_life_log *log, uint32_t has) {
     const root_config *root = club_sim_root(0);
-    hostsim_config given = {.root = root, .wall_start = log->wall_s, .serve = life_serve, .serve_context = &club_life_telegram,
+    hostsim_config given = {.root = root, .wall_start = log->wall_s, .serve = &life_serve_ops, .serve_context = &club_life_telegram,
                             .blobs = {life_blobs, sizeof life_blobs, hostsim_push_mark(root) + LIFE_BLOBS_ROOM}};
     life_wall_start_s = log->wall_s != 0 ? log->wall_s : HOSTSIM_WALL_START;
     memset(&club_life_telegram, 0, sizeof club_life_telegram);

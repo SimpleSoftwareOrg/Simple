@@ -180,6 +180,8 @@ static void club_ig_prepare_application(void) {
     club_ig_root.host = &club_ig_host;
 }
 
+static const hostsim_serve_ops club_ig_serve_ops = {.serve = club_ig_serve};
+
 static bool club_ig_start(void) {
     const root_config *root = &club_ig_root;
     uint64_t mark;
@@ -187,7 +189,7 @@ static bool club_ig_start(void) {
     mark = hostsim_push_mark(root);
     uint32_t blob_bytes = (uint32_t)mark + 16777216u;
     size_t blob_need = simfs_storage_bytes(HOSTSIM_BLOB_FILES, blob_bytes);
-    hostsim_config given = {.root = root, .serve = club_ig_serve, .serve_context = &club_ig_net,
+    hostsim_config given = {.root = root, .serve = &club_ig_serve_ops, .serve_context = &club_ig_net,
                             .blobs = {club_ig_blobs, sizeof club_ig_blobs, blob_bytes}};
     if (mark == 0u || blob_need == 0u || blob_need > sizeof club_ig_blobs) return false;
     memset(&club_ig_net, 0, sizeof club_ig_net);

@@ -209,10 +209,12 @@ static bool ran(uint32_t span_ms) {
     return hostsim_run_for(&sim_host, span_ms) == HOSTSIM_RUNNING;
 }
 
+static const hostsim_process_ops parent_died_ops = {.ended = parent_died};
+
 static bool start_factory(void) {
     hostsim_config given = {.root = &factory_root_config,
                             .blobs = {.storage = blob_room, .storage_bytes = sizeof blob_room, .data_bytes = BLOB_DATA_BYTES},
-                            .process_ended = parent_died,
+                            .process_ended = &parent_died_ops,
                             .process_context = &procs_world};
     ports_kfs_t files;
     memset(&seen, 0, sizeof seen);

@@ -175,10 +175,12 @@ static void club_history_use(const root_config *root) {
     club_sim_host.job.config = root;
 }
 
+static const hostsim_serve_ops club_history_serve_ops = {.serve = club_history_serve};
+
 static bool club_history_start(const root_config *first) {
     const root_config *root = club_sim_root(0);
     uint32_t blob_bytes = (uint32_t)hostsim_push_mark(root) + 16777216u;
-    hostsim_config given = {.root = root, .serve = club_history_serve, .serve_context = &club_history_calls,
+    hostsim_config given = {.root = root, .serve = &club_history_serve_ops, .serve_context = &club_history_calls,
                             .blobs = {club_history_blobs, sizeof club_history_blobs, blob_bytes}};
     size_t need = simfs_storage_bytes(HOSTSIM_BLOB_FILES, blob_bytes);
     club_history_calls = 0;

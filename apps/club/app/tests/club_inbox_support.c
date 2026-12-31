@@ -139,13 +139,15 @@ static bool club_inbox_test_seed_files(void) {
            club_inbox_test_put_blob(club_inbox_test_reply_text);
 }
 
+static const hostsim_serve_ops club_inbox_serve_ops = {.serve = club_inbox_test_serve};
+
 static bool club_inbox_test_prepare(const root_config *root) {
     uint64_t mark = hostsim_push_mark(root);
     uint64_t blob_bytes64 = mark + 16777216u;
     uint32_t blob_bytes = 0;
     if (mark == 0u || blob_bytes64 > UINT32_MAX) return false;
     memcpy(&blob_bytes, &blob_bytes64, sizeof blob_bytes);
-    club_inbox_test_given = (hostsim_config){.root = root, .serve = club_inbox_test_serve,
+    club_inbox_test_given = (hostsim_config){.root = root, .serve = &club_inbox_serve_ops,
         .serve_context = &club_inbox_test_net,
         .blobs = {club_inbox_test_blobs, sizeof club_inbox_test_blobs, blob_bytes}};
     size_t blob_need = simfs_storage_bytes(HOSTSIM_BLOB_FILES, blob_bytes);

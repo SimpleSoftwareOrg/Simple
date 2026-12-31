@@ -60,6 +60,14 @@ enum { HOSTSIM_PLACE_DATA = 1, HOSTSIM_PLACE_BLOBS, HOSTSIM_PLACE_SECRETS, HOSTS
 
 typedef https_outcome (*hostsim_serve_fn)(void *context, const https_exchange *call, https_reply *reply);
 
+typedef struct hostsim_serve_ops {
+    hostsim_serve_fn serve;
+} hostsim_serve_ops;
+
+typedef struct hostsim_process_ops {
+    void (*ended)(void *context);
+} hostsim_process_ops;
+
 typedef struct hostsim_probe {
     const ev_module *module;
     const clockwake_probe *probe;
@@ -88,11 +96,11 @@ typedef struct hostsim_config {
     const char *origin;
     ports_kfs_t data;
     int64_t wall_start;
-    hostsim_serve_fn serve;
+    const hostsim_serve_ops *serve;
     void *serve_context;
     hostsim_place blobs;
     simfs_t *data_place;
-    void (*process_ended)(void *context);
+    const hostsim_process_ops *process_ended;
     void *process_context;
 } hostsim_config;
 
