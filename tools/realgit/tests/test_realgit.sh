@@ -497,6 +497,18 @@ test_a_change_elsewhere_runs_nothing() {
   [ "$(cat "$marks/asked")" = "base //lib/y:y" ] || fail "asked: $(cat "$marks/asked")"
 }
 
+test_nothing_is_built_when_no_test_is_due() {
+  choose_setup
+  put "docs/a.md" "another word"
+  choose_commit
+  printf 'echo "$@" >> %q/built\nexit 1\n' "$marks" > "$build"
+  printf 'exit 0\n' > "$changed"
+  rm -f -- "$marks/built"
+  run_all --no-limit --base base --env "REALGIT_CHANGED=$changed"
+  [ "$run_rc" = 0 ] || fail "exit $run_rc != 0: $run_said"
+  [ ! -e "$marks/built" ] || fail "built: $(cat "$marks/built")"
+}
+
 test_a_change_of_what_a_test_reads_runs_it_alone() {
   choose_setup
   choose_ran "" 0 base one/tool
@@ -572,6 +584,7 @@ CASES=(
   test_a_wrong_line_of_what_is_read_is_red
   test_the_tests_run_side_by_side
   test_a_change_elsewhere_runs_nothing
+  test_nothing_is_built_when_no_test_is_due
   test_a_change_of_what_a_test_reads_runs_it_alone
   test_a_changed_program_runs_the_tests_that_need_it
   test_when_buck2_cannot_tell_each_test_with_a_program_runs

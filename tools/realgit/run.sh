@@ -138,8 +138,10 @@ if [ -n "$limit_bin" ]; then
   limit_bin="$(cd "$(dirname "$limit_bin")" && pwd)/$(basename "$limit_bin")"
 fi
 
+due=0 # how many tests run: without one, nothing is built
 for file in "${files[@]}"; do
   [ -z "${left_out[$file]:-}" ] || continue
+  due=$((due + 1))
   if needs="$(needs_of "$file")"; then
     for target in $needs; do
       [ -z "${place[$target]+x}" ] || continue
@@ -148,7 +150,7 @@ for file in "${files[@]}"; do
     done
   fi
 done
-if [ -z "$limit_bin" ] && [ -z "${place[//tools/realgit:limit]+x}" ]; then
+if [ "$due" -gt 0 ] && [ -z "$limit_bin" ] && [ -z "${place[//tools/realgit:limit]+x}" ]; then
   place[//tools/realgit:limit]=""
   targets+=("//tools/realgit:limit")
 fi
@@ -158,7 +160,7 @@ if [ "${#targets[@]}" -gt 0 ]; then
   while read -r target program; do [ -z "$target" ] || place["${target#simple}"]="$program"; done < "$work/listing"
   echo "realgit: ${#targets[@]} programs, built in $((($(milliseconds) - begun) / 1000)) s"
 fi
-if [ -z "$limit_bin" ]; then
+if [ "$due" -gt 0 ] && [ -z "$limit_bin" ]; then
   limit_bin="${place[//tools/realgit:limit]:-}"
   [ -f "$limit_bin" ] && [ -x "$limit_bin" ] || stop "//tools/realgit:limit was not built"
 fi

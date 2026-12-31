@@ -126,6 +126,9 @@ is a_shell_test_with_zero_passed_is_red 1 'shell/tests/test_shell\.sh failed \(e
 fresh && shell_test tools/lake/shell/tests/test_shell.sh 'echo "test_shell: 1 passed, 1 failed"' && look
 is a_shell_test_with_failed_case_and_exit_0_is_red 1 'shell/tests/test_shell\.sh failed \(exit 0\)$'
 
+fresh && shell_test tools/lake/shell/tests/test_shell.sh $'echo "test_shell: 2 passed, 0 failed"\nexit 1' && look
+is a_shell_test_with_a_good_line_and_exit_1_is_red 1 'shell/tests/test_shell\.sh failed \(exit 1\)$'
+
 fresh && shell_test tools/lake/shell/tests/test_shell.sh $'echo "test_shell: 2 passed, 0 failed"\necho "trailing text"' && look
 is a_shell_test_with_text_after_a_good_line_is_red 1 'shell/tests/test_shell\.sh failed \(exit 0\)$' 'trailing text'
 
