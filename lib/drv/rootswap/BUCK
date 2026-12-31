@@ -99,22 +99,32 @@ c_test(
     ],
 )
 
-c_test(
-    name = "rootswap_line_test",
-    srcs = [
-        "tests/rootswap_line_kit.c",
-        "tests/rootswap_line_net.c",
-        "tests/rootswap_line_test.c",
-    ],
+c_library(
+    name = "line_kit",
+    srcs = ["tests/rootswap_line_kit.c", "tests/rootswap_line_net.c"],
+    headers = ["tests/rootswap_line_kit.h"],
     deps = [
-        ":swap_kit",
         "//lib/base/core:core",
-        "//lib/drv/root:root_kit",
-        "//lib/drv/rootapp:rootapp",
         "//lib/drv/rootserve:rootserve",
         "//lib/fmt/keyset:keyset",
-        "//lib/fmt/wsframe:wsframe",
         "//lib/io/posix_own:posix_own",
         "//lib/sim/hostsim:hostsim",
+    ],
+    exported_deps = [
+        "//lib/drv/root:root_kit",
+        "//lib/drv/rootapp:rootapp",
+        ":swap_kit",
+    ],
+)
+
+c_test(
+    name = "rootswap_line_test",
+    srcs = ["tests/rootswap_line_test.c"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/drv/rootserve:rootserve",
+        "//lib/fmt/wsframe:wsframe",
+        "//lib/io/posix_own:posix_own",
+        ":line_kit",
     ],
 )
