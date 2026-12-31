@@ -255,7 +255,7 @@ function spawnTab(tabId, startAt, clock, rng, server, shared) {
       this.workerSelf = workerSelf;
       const wCtx = vm.createContext({
         Date: { now: clock.dateNow }, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
-        URL, URLSearchParams, TextEncoder, AbortController, Map, Set, Array, Object, Number, String, Boolean, JSON, Math: { ...Math, random: () => rng.unit() }, Promise, RegExp, Error,
+        URL, URLSearchParams, TextEncoder, AbortController, Map, Set, Array, Object, Number, String, Boolean, JSON, Math: Object.assign(Object.create(Math), { random: () => rng.unit() }), Promise, RegExp, Error,
         WorkerGlobalScope, self: workerSelf, fetch: (u, init) => server.handleFetch(tabId, u, init),
       });
       vm.runInContext(pagesSource, wCtx, { filename: "pages.js" });
@@ -296,7 +296,7 @@ function spawnTab(tabId, startAt, clock, rng, server, shared) {
     document: { get hidden() { return hidden; }, title: "Club", documentElement: { style: { setProperty() {} } }, getElementById: getEl, querySelector: () => ({ content: "/ui/0/" }), elementFromPoint: () => null, addEventListener: (e, fn) => (docListeners.get(e) ?? docListeners.set(e, []).get(e)).push(fn) },
     addEventListener: (e, fn) => (winListeners.get(e) ?? winListeners.set(e, []).get(e)).push(fn),
     fetch: (u, init) => server.handleFetch(tabId, u, init),
-    loadLater: () => laterFn(),
+    bringLater: () => laterFn(),
     startJui: async (_el, cfg) => {
       onJui = cfg.onMessage;
       return {
@@ -324,8 +324,8 @@ function spawnTab(tabId, startAt, clock, rng, server, shared) {
   const clubCode = clubSource
     .replace('import { makeNotes, makeRate } from "./notes.js";', `const { makeNotes, makeRate } = (() => {\n${notesCode}\nreturn { makeNotes, makeRate };\n})();`)
     .replace('import { makePressLine } from "./press.js";', `const { makePressLine } = (() => {\n${pressCode}\nreturn { makePressLine };\n})();`)
-    .replace('import("./later.js")', "Promise.resolve(loadLater())")
-    .replace("import(`${base}js/main.js`)", "Promise.resolve({ startJui })")
+    .replace('import("./later.js")', "Promise.resolve(bringLater())")
+    .replace("import(`${base}js/main.js`)", "Promise.resolve({ startJui: globalThis.startJui })")
     .replace("ready = start();", "globalThis.dbg = () => ({ pages, goal, busy, notes, press: globalThis.dbgPress?.(), topAt: pages.at(-1)?.at, topOld: pages.at(-1)?.old, asking: Boolean(asking) }); ready = start();");
   listen((ev) => (winListeners.get("storage") ?? []).forEach((fn) => fn(ev)));
   vm.runInContext(clubCode, ctx, { filename: "club.js" });
@@ -458,5 +458,25 @@ async function runSeed(seed) {
   for (const tab of tabs) tab.close();
 }
 
+async function theLastTapWins() {
+  const rng = makeRng(7), clock = makeClock(), server = makeServer(clock, rng), shared = makeSharedStorage();
+  server.healthy = true;
+  const tab = spawnTab(1, "/a", clock, rng, server, shared);
+  await clock.advance(1000);
+  for (const at of ["/b", "/c", "/a"]) { tab.tapGo(at); await clock.advance(1000); }
+  for (let early = 40; early >= -4; early--) {
+    tab.tapGo("/b"); await clock.advance(30000);
+    const began = clock.now;
+    for (let i = 0; i < 12; i++) { tab.tapGo("/b"); await clock.advance(60); }
+    await clock.advance(3000 - early - (clock.now - began));
+    const other = tab.dbg().pages.at(-2)?.at === "/c" ? "/a" : "/c";
+    tab.tapGo(other); await clock.advance(2500);
+    const { topAt, goal, asking } = tab.dbg();
+    assert.deepEqual([topAt, goal.at, asking], [other, other, false], `twelve taps on the shown page, then another page ${early} ms before the next request may go`);
+  }
+  tab.close();
+}
+
+await theLastTapWins();
 for (let seed = 1; seed <= 200; seed++) await runSeed(seed);
 console.log("club_js_calm_test: all 200 seeds passed");
