@@ -61,6 +61,7 @@ typedef struct line_test_app {
     uint32_t state_calls;
     bool keys_ready;
     bool stop_now;
+    bool allow_six;
 } line_test_app;
 
 static line_test_net net_state;
@@ -143,23 +144,14 @@ static int64_t net_send(void *context, int32_t handle, const void *buffer, size_
 static int64_t net_close(void *context, int32_t handle) {
     line_test_client *client = client_of(handle);
     (void)context;
-    if (handle == LINE_TEST_LISTENER) {
-        net_state.listener_open = false;
-        net_state.listener_closes++;
-        return 0;
-    }
+    if (handle == LINE_TEST_LISTENER) { net_state.listener_open = false; net_state.listener_closes++; return 0; }
     if (client == NULL) return -LINE_TEST_NET_BAD;
     client->closed = true;
     return 0;
 }
 
-static int64_t net_wait(void *context, const int32_t *handles, size_t count, uint32_t timeout_ms) {
-    (void)context; (void)handles; (void)count; (void)timeout_ms; return 0;
-}
-
-static int64_t net_wait_one(void *context, int32_t handle, bool write, uint32_t timeout_ms) {
-    (void)context; (void)handle; (void)write; (void)timeout_ms; return 0;
-}
+static int64_t net_wait(void *ctx, const int32_t *fds, size_t n, uint32_t ms) { (void)ctx; (void)fds; (void)n; (void)ms; return 0; }
+static int64_t net_wait_one(void *ctx, int32_t fd, bool wr, uint32_t ms) { (void)ctx; (void)fd; (void)wr; (void)ms; return 0; }
 
 static const plis_sys_t *line_net_table(void) {
     static const plis_sys_t table = {net_socket, net_ok, net_bind, net_listen, net_name, net_accept,
@@ -168,13 +160,15 @@ static const plis_sys_t *line_net_table(void) {
 }
 
 static pageserve_person stand_person(void *context, core_str_t email) {
+    static const char *const emails[] = {"caller01@example.org", "caller02@example.org", "caller03@example.org",
+                                         "caller04@example.org", "caller05@example.org", "caller06@example.org"};
+    uint32_t limit = app_state.allow_six ? 6u : 2u;
     (void)context;
     app_state.person_calls++;
-    if (core_str_eq(email, core_str_from_cstr("caller01@example.org"))) {
-        return (pageserve_person){.number = 1, .standing = PAGESERVE_KNOWN};
-    }
-    if (core_str_eq(email, core_str_from_cstr("caller02@example.org"))) {
-        return (pageserve_person){.number = 2, .standing = PAGESERVE_KNOWN};
+    for (uint32_t index = 0; index < limit; index++) {
+        if (core_str_eq(email, core_str_from_cstr(emails[index]))) {
+            return (pageserve_person){.number = index + 1u, .standing = PAGESERVE_KNOWN};
+        }
     }
     return (pageserve_person){.standing = PAGESERVE_NOBODY};
 }
@@ -370,20 +364,14 @@ static void t_without_flag_opens_no_listener_and_adds_no_row(ctest_t *test) {
     CHECK(test, prepare(true, true));
     fx_turns_left = 4;
     CHECK_EQ_I64(test, fx_run_words(WITHOUT_FLAG, (int32_t)(sizeof WITHOUT_FLAG / sizeof WITHOUT_FLAG[0])), ROOT_EXIT_OK);
-    CHECK_EQ_U64(test, net_state.listens, 0);
-    CHECK_EQ_U64(test, fx_memory.pageline.table_count, 0);
-    CHECK(test, !fx_said("serving line"));
+    CHECK(test, net_state.listens == 0 && fx_memory.pageline.table_count == 0 && !fx_said("serving line"));
 }
-
 static void check_missing_line_case(ctest_t *test, bool with_page, bool with_line, const char *warning) {
     CHECK(test, prepare(with_page, with_line));
     fx_turns_left = 4;
     CHECK_EQ_I64(test, fx_run_words(WITH_FLAG, (int32_t)(sizeof WITH_FLAG / sizeof WITH_FLAG[0])), ROOT_EXIT_OK);
-    CHECK(test, fx_said_error(warning));
-    CHECK_EQ_U64(test, fx_said_count(warning), 1);
-    CHECK_EQ_U64(test, net_state.listens, 0);
-    CHECK_EQ_U64(test, fx_memory.pageline.table_count, 0);
-    CHECK(test, !fx_said("serving line"));
+    CHECK(test, fx_said_error(warning) && fx_said_count(warning) == 1);
+    CHECK(test, net_state.listens == 0 && fx_memory.pageline.table_count == 0 && !fx_said("serving line"));
 }
 
 static void t_warns_without_line_block_or_page_site(ctest_t *test) {
@@ -403,59 +391,34 @@ static void check_client_stop(ctest_t *test, const line_test_client *client) {
 }
 
 static void check_updates(ctest_t *test, root_job *job, const line_test_client *client) {
-    app_state.mark = 2;
-    app_state.state_person_one = PAGELINE_PAGE_CHANGED;
-    CHECK(test, run_step(job, 4));
-    CHECK(test, has_bytes(client, "\"changed\":[\"/nights\"]"));
-    app_state.mark = 3;
-    app_state.state_person_one = PAGELINE_PAGE_GONE;
-    CHECK(test, run_step(job, 4));
-    CHECK(test, has_bytes(client, "\"gone\":[\"/nights\"]"));
+    app_state.mark = 2; app_state.state_person_one = PAGELINE_PAGE_CHANGED;
+    CHECK(test, run_step(job, 4) && has_bytes(client, "\"changed\":[\"/nights\"]"));
+    app_state.mark = 3; app_state.state_person_one = PAGELINE_PAGE_GONE;
+    CHECK(test, run_step(job, 4) && has_bytes(client, "\"gone\":[\"/nights\"]"));
 }
-
 static void t_greet_changed_gone_and_stop_1001(ctest_t *test) {
-    root_job job;
-    root_crew crew;
-    line_test_client *client;
-    CHECK(test, prepare(true, true));
-    CHECK(test, start_serving(&job));
+    root_job job; root_crew crew; line_test_client *client;
+    CHECK(test, prepare(true, true) && start_serving(&job));
     CHECK(test, fx_said("serving line on http://127.0.0.1:18092/live"));
     client = connect_raw("page01", PAGE_ORIGIN, NULL);
-    CHECK(test, client != NULL);
-    CHECK(test, feed_text(client, HELLO_NIGHTS));
-    CHECK(test, run_step(&job, 4));
+    CHECK(test, client != NULL && feed_text(client, HELLO_NIGHTS) && run_step(&job, 4));
     check_client_hello(test, client);
     check_updates(test, &job, client);
     crew = root_crew_of(&job);
     CHECK_EQ_I64(test, root_exit(&crew, ROOT_EXIT_OK), ROOT_EXIT_OK);
     check_client_stop(test, client);
 }
-
 static void check_separate_answers(ctest_t *test, const line_test_client *first, const line_test_client *second) {
-    CHECK(test, has_bytes(first, "\"changed\":[\"/nights\"]"));
-    CHECK(test, !has_bytes(first, "\"gone\":[\"/nights\"]"));
-    CHECK(test, has_bytes(second, "\"gone\":[\"/nights\"]"));
-    CHECK(test, !has_bytes(second, "\"changed\":[\"/nights\"]"));
-    CHECK(test, app_state.person_calls >= 2u);
+    CHECK(test, has_bytes(first, "\"changed\":[\"/nights\"]") && !has_bytes(first, "\"gone\":[\"/nights\"]"));
+    CHECK(test, has_bytes(second, "\"gone\":[\"/nights\"]") && !has_bytes(second, "\"changed\":[\"/nights\"]") && app_state.person_calls >= 2u);
 }
-
 static void t_two_persons_get_separate_answers(ctest_t *test) {
-    root_job job;
-    root_crew crew;
-    line_test_client *first;
-    line_test_client *second;
-    CHECK(test, prepare(true, true));
-    CHECK(test, start_serving(&job));
+    root_job job; root_crew crew; line_test_client *first, *second;
+    CHECK(test, prepare(true, true) && start_serving(&job));
     first = connect_raw("page01", PAGE_ORIGIN, NULL);
     second = connect_raw("page02", PAGE_ORIGIN, NULL);
-    CHECK(test, first != NULL);
-    CHECK(test, second != NULL);
-    CHECK(test, feed_text(first, HELLO_NIGHTS));
-    CHECK(test, feed_text(second, HELLO_NIGHTS));
-    CHECK(test, run_step(&job, 4));
-    app_state.mark = 2;
-    app_state.state_person_one = PAGELINE_PAGE_CHANGED;
-    app_state.state_person_two = PAGELINE_PAGE_GONE;
+    CHECK(test, first != NULL && second != NULL && feed_text(first, HELLO_NIGHTS) && feed_text(second, HELLO_NIGHTS) && run_step(&job, 4));
+    app_state.mark = 2; app_state.state_person_one = PAGELINE_PAGE_CHANGED; app_state.state_person_two = PAGELINE_PAGE_GONE;
     CHECK(test, run_step(&job, 4));
     check_separate_answers(test, first, second);
     crew = root_crew_of(&job);
@@ -491,9 +454,42 @@ static void t_wrong_signin_is_refused(ctest_t *test) {
     CHECK_EQ_I64(test, root_exit(&crew, ROOT_EXIT_OK), ROOT_EXIT_OK);
 }
 
+static void check_twenty_open(ctest_t *test, root_job *job) {
+    static const char *const tokens[] = {"page01", "page02", "page03", "page04", "page05"};
+    for (uint32_t index = 0; index < 20u; index++) {
+        line_test_client *client = connect_raw(tokens[index / 4u], PAGE_ORIGIN, NULL);
+        CHECK(test, client != NULL && feed_text(client, HELLO_NIGHTS));
+    }
+    CHECK(test, run_step(job, 24));
+    for (uint32_t index = 0; index < 20u; index++) {
+        CHECK(test, has_bytes(&net_state.clients[index], "101 Switching Protocols") && !net_state.clients[index].closed);
+    }
+}
+static void t_twenty_limit_returns_1013_and_evicts_oldest_1000(ctest_t *test) {
+    root_job job;
+    root_crew crew;
+    line_test_client *newcomer;
+    line_test_client *fifth;
+    CHECK(test, prepare(true, true));
+    app_state.allow_six = true;
+    CHECK(test, start_serving(&job));
+    check_twenty_open(test, &job);
+    newcomer = connect_raw("page06", PAGE_ORIGIN, NULL);
+    CHECK(test, newcomer != NULL && run_step(&job, 4));
+    CHECK(test, has_bytes(newcomer, "101 Switching Protocols") && newcomer->closed);
+    CHECK_EQ_U64(test, last_close_code(newcomer), PAGELINE_CLOSE_NO_ROOM);
+    fifth = connect_raw("page01", PAGE_ORIGIN, NULL);
+    CHECK(test, fifth != NULL && run_step(&job, 4));
+    CHECK(test, net_state.clients[0].closed && !net_state.clients[1].closed && !fifth->closed);
+    CHECK_EQ_U64(test, last_close_code(&net_state.clients[0]), WSFRAME_CLOSE_NORMAL);
+    CHECK(test, has_bytes(fifth, "101 Switching Protocols"));
+    crew = root_crew_of(&job);
+    CHECK_EQ_I64(test, root_exit(&crew, ROOT_EXIT_OK), ROOT_EXIT_OK);
+}
 CTEST_SUITE("root_line",
             {"without_flag_opens_no_listener_and_adds_no_row", t_without_flag_opens_no_listener_and_adds_no_row},
             {"warns_without_line_block_or_page_site", t_warns_without_line_block_or_page_site},
             {"greet_changed_gone_and_stop_1001", t_greet_changed_gone_and_stop_1001},
             {"two_persons_get_separate_answers", t_two_persons_get_separate_answers},
-            {"wrong_signin_is_refused", t_wrong_signin_is_refused})
+            {"wrong_signin_is_refused", t_wrong_signin_is_refused},
+            {"twenty_limit_returns_1013_and_evicts_oldest_1000", t_twenty_limit_returns_1013_and_evicts_oldest_1000})

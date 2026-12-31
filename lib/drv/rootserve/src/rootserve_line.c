@@ -7,6 +7,8 @@
 #include "lib/drv/rootserve/rootserve.h"
 #include "lib/fmt/wsframe/wsframe.h"
 
+enum { LINE_MAX_LINES = 20 };
+
 static const char LINE_NO_HANDLER[] = "--line-port needs a line handler in the application; going on without it";
 static const char LINE_NO_SITE[] = "--line-port needs PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE; going on without it";
 static const char LINE_NO_SEAT[] = "cannot start: the program has no place for the line driver";
@@ -228,7 +230,7 @@ bool root_line_init(const root_crew *crew) {
                                .wall = crew->world->wall,
                                .signin = {.site = root_pages_site(memory), .context = memory, .keys = root_keys_of},
                                .asks = {.context = memory, .person = line_person, .mark = line_mark, .state = line_state},
-                               .max_lines = 0};
+                               .max_lines = LINE_MAX_LINES};
     return pageline_init(&lines->server, &config);
 }
 

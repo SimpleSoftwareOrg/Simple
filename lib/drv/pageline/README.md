@@ -8,9 +8,10 @@ messages, `lib/fmt/claims` to read token expiry, and `lib/io/posix_listen` for l
 
 - Up to 24 open lines (`PAGELINE_LINES`), at most 4 per person (`PAGELINE_PER_PERSON`); a person's newest line pushes out
   their oldest with close code 1000.
-- `max_lines` defaults to 24 when 0. When `active_lines >= max_lines`, an extra accepted connection completes the 101
-  handshake and closes immediately with 1013. Because `PLIS_ROOM_CONN` in `lib/io/posix_listen` is 24, accepting a 25th
-  simultaneous connection requires raising `PLIS_ROOM_CONN` above 24.
+- `max_lines` defaults to 24 when 0. `lib/drv/rootserve` passes 20 (`LINE_MAX_LINES`), leaving 4 socket slots so extra
+  newcomers complete the 101 handshake and close immediately with 1013. When `active_lines >= max_lines`, an extra
+  accepted connection completes the 101 handshake and closes immediately with 1013. Because `PLIS_ROOM_CONN` in
+  `lib/io/posix_listen` is 24, accepting a 25th simultaneous connection requires raising `PLIS_ROOM_CONN` above 24.
 - `wsframe_write_close` rejects 1013, so `pageline_write_close_frame` encodes the 4-byte 1013 close frame directly.
 - One shared 8,192-byte head buffer (`head_buf`) and 8,192-byte text copy (`head_text`) serve HTTP upgrades one at a
   time within the 10 s head deadline (per-slot head buffers would cost 192 KiB).

@@ -79,6 +79,7 @@ static void t_no_room_accepts_then_closes_1013(ctest_t *test) {
     evicting = pageline_kit_open("page01");
     CHECK_EQ_U64(test, pageline_kit_status(evicting), 101u);
     CHECK(test, !evicting->closed && first->closed);
+    CHECK_EQ_U64(test, pageline_kit_last_close(first), 1000u);
 }
 
 static void t_held_pages_twelve_ok_thirteen_closed_1007(ctest_t *test) {

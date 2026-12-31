@@ -61,7 +61,7 @@ static void check_swapped_gone(ctest_t *test) {
     CHECK(test, sw_seen_b.person_calls > 0);
 }
 
-static void t_twenty_four_open_lines_swap_to_new_app(ctest_t *test) {
+static void t_twenty_open_lines_swap_to_new_app(ctest_t *test) {
     CHECK(test, sw_line_start(true));
     CHECK(test, sw_line_open_all());
     CHECK(test, root_calm(rootswap_one.running.memory));
@@ -127,7 +127,7 @@ static void t_half_message_is_calm_and_carries_over(ctest_t *test) {
     check_half_message_finished(test, flen, len_b, part_b);
 }
 
-static void t_exchange_back_keeps_all_twenty_four_open_lines(ctest_t *test) {
+static void t_exchange_back_keeps_all_twenty_open_lines(ctest_t *test) {
     uint32_t changed = 0;
     CHECK(test, sw_line_start(true));
     CHECK(test, sw_line_open_all());
@@ -225,9 +225,9 @@ static void t_new_host_without_line_port_closes_with_1001(ctest_t *test) {
 }
 
 CTEST_SUITE("rootswap_line",
-            {"twenty_four_open_lines_swap_to_new_app", t_twenty_four_open_lines_swap_to_new_app},
+            {"twenty_open_lines_swap_to_new_app", t_twenty_open_lines_swap_to_new_app},
             {"half_message_is_calm_and_carries_over", t_half_message_is_calm_and_carries_over},
-            {"exchange_back_keeps_all_twenty_four_open_lines", t_exchange_back_keeps_all_twenty_four_open_lines},
+            {"exchange_back_keeps_all_twenty_open_lines", t_exchange_back_keeps_all_twenty_open_lines},
             {"address_search_finds_no_old_app_pointer", t_address_search_finds_no_old_app_pointer},
             {"new_app_without_line_block_closes_with_1001", t_new_app_without_line_block_closes_with_1001},
             {"new_host_without_line_port_closes_with_1001", t_new_host_without_line_port_closes_with_1001})

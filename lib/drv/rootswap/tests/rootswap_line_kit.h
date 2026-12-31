@@ -11,7 +11,7 @@
 #include "lib/drv/rootswap/tests/swap_kit.h"
 
 enum {
-    SW_CLIENTS = 24,
+    SW_CLIENTS = 20,
     SW_INPUT_CAP = 4096,
     SW_OUTPUT_CAP = 8192,
     SW_FRAME_CAP = 2048
