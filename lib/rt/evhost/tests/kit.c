@@ -252,6 +252,8 @@ evhost_config kit_second_config(const ev_application *application) {
 }
 
 evhost_rc kit_open(const evhost_config *config, evhost_report *report) {
+    pair_knob.memory = config == NULL ? NULL : config->memory.bytes;
+    pair_knob.memory_bytes = config == NULL ? 0 : config->memory.size;
     return evhost_open(&kit_host, config, report);
 }
 

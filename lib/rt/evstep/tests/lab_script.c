@@ -84,9 +84,11 @@ static void op_state(script_run *run) {
 }
 
 static void change_handled(script_run *run, uint16_t cheat) {
-    unsigned char *bytes = (unsigned char *)(uintptr_t)lab_remembered.handled;
+    unsigned char *bytes;
     uint8_t offset = next_byte(run);
-    if (!lab_remembered.cheats || bytes == NULL || lab_remembered.handled_len == 0) return;
+    if (!lab_remembered.cheats || lab_remembered.handled == NULL || lab_remembered.handled_len == 0) return;
+    bytes = lab_writable(lab_remembered.handled);
+    if (bytes == NULL) return;
     lab_remembered.cheat = cheat;
     lab_change(bytes, offset % lab_remembered.handled_len);
 }

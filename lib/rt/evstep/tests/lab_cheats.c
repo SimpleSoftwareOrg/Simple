@@ -43,17 +43,28 @@ static void emit_first(ev_out *out, uint32_t index, uint16_t act) {
     if (probe_emit_first(out, &first, 0) != NULL) ev_commit(out);
 }
 
-static unsigned char *cheat_writable(const unsigned char *bytes) {
-    return (unsigned char *)(uintptr_t)bytes;
+static bool inside_range(const unsigned char *base, uint32_t len, const unsigned char *place) {
+    return base != NULL && place >= base && place < base + len;
+}
+
+unsigned char *lab_writable(const unsigned char *place) {
+    if (place == NULL) return NULL;
+    if (inside_range(lab_remembered.area, lab_remembered.area_cap, place)) {
+        return lab_remembered.area + (place - lab_remembered.area);
+    }
+    if (inside_range(lab_remembered.input_base, lab_remembered.input_cap, place)) {
+        return lab_remembered.input_base + (place - lab_remembered.input_base);
+    }
+    testfit_sure(false);
+    return NULL;
 }
 
 static void go_handled_change(const cheat_call *call) {
-    unsigned char *bytes = cheat_writable(lab_remembered.handled);
     if (!cheating()) {
-        report(call->out, bytes[offsetof(probe_go, arg)]);
+        report(call->out, lab_remembered.handled[offsetof(probe_go, arg)]);
         return;
     }
-    lab_change(bytes, offsetof(probe_go, arg));
+    lab_change(lab_writable(lab_remembered.handled), offsetof(probe_go, arg));
 }
 
 static void go_input_change(const cheat_call *call) {
@@ -147,11 +158,11 @@ void lab_go_cheat(const ev_view *view, const probe_go *event, ev_out *out) {
 }
 
 void lab_first_cheat(const ev_view *view, const probe_first *event, ev_out *out) {
-    unsigned char *target = cheat_writable(lab_remembered.input_payload);
+    const unsigned char *target = lab_remembered.input_payload;
     uint32_t offset = offsetof(probe_go, arg);
     (void)view;
     if (event->act == FIRST_KEEP) {
-        lab_remembered.earlier = cheat_writable(lab_remembered.handled);
+        lab_remembered.earlier = lab_writable(lab_remembered.handled);
         return;
     }
     if (event->act == FIRST_EARLIER_CHANGE) {
@@ -159,8 +170,11 @@ void lab_first_cheat(const ev_view *view, const probe_first *event, ev_out *out)
         offset = offsetof(probe_first, seen);
     }
     if (target == NULL) return;
-    if (cheating()) lab_change(target, offset);
-    else report(out, target[offset]);
+    if (!cheating()) {
+        report(out, target[offset]);
+        return;
+    }
+    lab_change(lab_writable(target), offset);
 }
 
 static void bump_table(const evplan *plan, uint8_t choice) {
@@ -173,13 +187,34 @@ static void bump_table(const evplan *plan, uint8_t choice) {
     if (choice == 3) plan->tables.refs[counts.refs - 1u].route++;
 }
 
+static ev_view *view_in_system(const evplan *plan, uint16_t system, const ev_view *view) {
+    uint16_t count = evplan_instance_count(plan, system);
+    for (uint16_t number = 0; number < count; number++) {
+        evplan_instance *instance = evplan_instance_at(plan, system, number);
+        if (instance != NULL && &instance->view == view) return &instance->view;
+    }
+    return NULL;
+}
+
+static ev_view *writable_view(const evplan *plan, const ev_view *view) {
+    uint16_t systems = evplan_system_count(plan);
+    for (uint16_t system = 0; system < systems; system++) {
+        ev_view *found = view_in_system(plan, system, view);
+        if (found != NULL) return found;
+    }
+    testfit_sure(false);
+    return NULL;
+}
+
 void lab_bump_plan(const ev_view *view, uint8_t choice) {
-    ev_view *own = (ev_view *)(uintptr_t)view;
+    ev_view *own;
     if (lab_remembered.plan == NULL) return;
     if (choice % 4u != 0) {
         bump_table(lab_remembered.plan, choice % 4u);
         return;
     }
+    own = writable_view(lab_remembered.plan, view);
+    if (own == NULL) return;
     own->tail_bytes++;
     lab_remembered.cheated = true;
 }
@@ -197,13 +232,26 @@ static uint32_t fold_read(uint16_t target, const unsigned char *payload) {
     return payload[LAB_STEP_BYTES];
 }
 
+static void write_window(const unsigned char *payload) {
+    unsigned char *bytes = lab_writable(payload);
+    size_t offset;
+    if (bytes == NULL) return;
+    testfit_sure(inside_range(lab_remembered.area, lab_remembered.area_cap, bytes));
+    offset = (size_t)(bytes - lab_remembered.area);
+    testfit_sure(LAB_STEP_BYTES < lab_remembered.area_cap - offset);
+    bytes[LAB_STEP_BYTES] = STRAY_BYTE;
+}
+
 static void fold_write(uint16_t target, const unsigned char *payload) {
-    unsigned char *bytes = cheat_writable(payload);
+    unsigned char *bytes;
     lab_remembered.cheated = true;
     if (target == FOLD_OTHER_STATE) lab_kept_state()->notes++;
-    if (target == FOLD_RECORD) bytes[0] = testfit_low_u8(bytes[0] + 1u);
+    if (target == FOLD_RECORD) {
+        bytes = lab_writable(payload);
+        if (bytes != NULL) bytes[0] = testfit_low_u8(bytes[0] + 1u);
+    }
     if (target == FOLD_PLAN) lab_bump_plan(NULL, 2);
-    if (target == FOLD_WINDOW) bytes[LAB_STEP_BYTES] = STRAY_BYTE;
+    if (target == FOLD_WINDOW) write_window(payload);
 }
 
 void lab_fold_cheat(probe_seen *seen, const unsigned char *payload) {

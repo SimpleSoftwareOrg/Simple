@@ -32,10 +32,20 @@ static bool a_later_group_wrote_there(const unsigned char *record) {
     return size != pair_knob.last_size;
 }
 
+static unsigned char *writable_record(const unsigned char *place) {
+    const unsigned char *base = pair_knob.memory;
+    size_t offset;
+    testfit_sure(base != NULL && place >= base && place < base + pair_knob.memory_bytes);
+    offset = (size_t)(place - base);
+    testfit_sure(RAWFILE_EVENT_HEAD_AT + EV_HEAD_BYTES < pair_knob.memory_bytes - offset);
+    return pair_knob.memory + offset;
+}
+
 static void cheat(uint16_t how) {
-    unsigned char *record = (unsigned char *)(uintptr_t)pair_knob.last_record;
+    unsigned char *record;
     if (how == CHEAT_STATE && pair_knob.state_target != NULL) *pair_knob.state_target ^= STATE_FLIP;
-    if (how == CHEAT_NONE || how == CHEAT_STATE || record == NULL) return;
+    if (how == CHEAT_NONE || how == CHEAT_STATE || pair_knob.last_record == NULL) return;
+    record = writable_record(pair_knob.last_record);
     record[RAWFILE_EVENT_HEAD_AT + EV_HEAD_BYTES] ^= 0x01;
     if (how == CHEAT_RESEAL) testfit_sure(rawfile_seal(record, pair_knob.last_size) || a_later_group_wrote_there(record));
 }
