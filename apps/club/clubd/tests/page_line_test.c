@@ -3,10 +3,13 @@
 
 #include "apps/club/clubd/tests/line_kit.h"
 #include "ctest/ctest.h"
+#include "lib/io/reqtime/sums/timesums.h"
 
 enum { LINE_PAGES = 3, LINE_TEXT_BYTES = 1024, LINE_FILE_BYTES = 33554432, LINE_MINUTE_MS = 61000, LINE_TAIL = 100, LINE_PARTS = 5 };
+enum { LINE_ME_BYTES = 24, LINE_TURN_MS = 2000, LINE_TURNS = 30, LINE_SAY_TURNS = 15, LINE_NO_NEWS = 1000, LINE_MICROS = 1000, LINE_ASK_US = 9000 };
 
 static const char line_blocks[] = "PAGE_BLOCKS=on\n";
+static const char line_system[] = "PAGE_BLOCKS=on\nPAGE_OFF=system-on\n";
 static const char *const line_pages[LINE_PAGES] = {"/bar", "/nights", "/knowhow"};
 static const char line_create[] = "\"action\":\"create\",\"title\":\"Closing the bar\",\"body\":\"Wipe the counter.\"";
 static const char line_nights_for_owners[] =
@@ -16,6 +19,8 @@ static const char line_nights_for_owners[] =
 static char line_marks[LINE_PAGES][LINE_KIT_MARK_BYTES];
 static char line_text[LINE_TEXT_BYTES];
 static char line_later[LINE_KIT_MARK_BYTES];
+static char line_me[LINE_ME_BYTES];
+static timesums line_sums;
 static char line_kept[PAGE_KIT_REPLY_BYTES];
 static unsigned char line_file[LINE_FILE_BYTES];
 
@@ -144,6 +149,78 @@ static void t_an_address_with_a_try_or_of_no_page_has_no_mark(ctest_t *test) {
     CHECK(test, page_kit_get("/look?at=/money&wide=412&line=38", "page02") == 200 && !page_kit_says("\"live\""));
 }
 
+static bool line_me_of_the_look(void) {
+    const char *end = strchr(page_kit_reply, '\n');
+    const char *found = strstr(page_kit_reply, "\"me\":\"");
+    if (found == NULL || end == NULL || found > end) return false;
+    memcpy(line_me, found, sizeof line_me - 1u);
+    return line_me[sizeof line_me - 2u] == '"';
+}
+
+static void t_the_hello_names_the_same_person_as_a_look(ctest_t *test) {
+    static const char *const tokens[] = {"page01", "page02"};
+    line_me[0] = '\0';
+    for (size_t person = 0; person < sizeof tokens / sizeof tokens[0]; person++) {
+        CHECK(test, line_kit_start(&clubd_root_config, "PAGE_BLOCKS=on\nPAGE_PRESS=knowhow\n"));
+        CHECK(test, line_looked(tokens[person]) && (person == 0 || !page_kit_says(line_me)));
+        CHECK(test, line_me_of_the_look() && line_kit_open(tokens[person], line_hello()) && line_kit_hears(line_me));
+    }
+}
+
+static root_page_times line_times(void *context) {
+    (void)context;
+    return (root_page_times){.sums = &line_sums, .known = true};
+}
+
+static void line_others_ask(uint32_t count) {
+    timerow row = {.kind = TIMEROW_PAGE, .began_us = hostsim_wall_ms(&clubd_kit_sim) * LINE_MICROS, .whole_us = LINE_ASK_US, .own_us = LINE_ASK_US};
+    timerow_name(&row, core_str_from_cstr("bar"));
+    for (uint32_t ask = 0; ask < count; ask++) timesums_add(&line_sums, &row);
+}
+
+static bool line_ready_for_system(void) {
+    if (!line_kit_start(&clubd_root_config, line_system)) return false;
+    memset(&line_sums, 0, sizeof line_sums);
+    clubd_kit_sim.memory.pages.ports.times = line_times;
+    line_others_ask(2);
+    return true;
+}
+
+static bool line_on_system(void) {
+    if (!line_kit_look("/system", "page01", line_later)) return false;
+    memcpy(line_kept, page_kit_reply, sizeof line_kept);
+    const int written = snprintf(line_text, sizeof line_text, "{\"v\":1,\"hello\":{\"mark\":\"%s\",\"held\":[{\"at\":\"/system\",\"mark\":\"%s\"}]}}",
+                                 line_later, line_later);
+    return written > 0 && (size_t)written < sizeof line_text && line_kit_open("page01", line_text) && !line_kit_hears("changed");
+}
+
+static uint32_t line_news_in(uint32_t turns) {
+    uint32_t news = 0;
+    for (uint32_t turn = 0; turn < turns; turn++) {
+        line_others_ask(1);
+        if (turn % LINE_SAY_TURNS == 0 && !line_kit_say("{\"ask\":true}")) return LINE_NO_NEWS;
+        if (!line_kit_listen(LINE_TURN_MS) || line_kit_hears("closed")) return LINE_NO_NEWS;
+        if (line_kit_hears("\"changed\":[\"/system\"]")) news++;
+    }
+    return news;
+}
+
+static void t_requests_of_others_change_the_system_page_once_a_minute(ctest_t *test) {
+    CHECK(test, line_ready_for_system() && line_on_system());
+    CHECK_EQ_U64(test, line_news_in(LINE_TURNS), 1);
+    CHECK_EQ_U64(test, line_news_in(LINE_TURNS), 1);
+    CHECK(test, line_kit_look("/system", "page01", line_later) && strcmp(line_kept, page_kit_reply) != 0);
+}
+
+static void t_a_look_at_the_system_page_shows_the_newest_numbers(ctest_t *test) {
+    CHECK(test, line_ready_for_system() && line_kit_look("/system", "page01", line_later));
+    memcpy(line_kept, page_kit_reply, sizeof line_kept);
+    line_others_ask(3);
+    CHECK(test, line_kit_look("/system", "page01", line_marks[0]));
+    CHECK_EQ_STR(test, line_marks[0], line_later);
+    CHECK(test, strcmp(line_kept, page_kit_reply) != 0);
+}
+
 static bool line_without_the_mark(void) {
     char *member = strstr(page_kit_reply, "\"live\":\"");
     char *end = member == NULL ? NULL : strstr(member, "\",");
@@ -175,5 +252,8 @@ CTEST_SUITE("page_line", {"a_page_says_its_mark_and_the_line_names_what_changed"
             {"after_a_start_every_page_is_looked_at_again_once", t_after_a_start_every_page_is_looked_at_again_once},
             {"a_file_with_a_damaged_end_ends_the_marks_until_it_is_sound_again", t_a_file_with_a_damaged_end_ends_the_marks_until_it_is_sound_again},
             {"an_address_with_a_try_or_of_no_page_has_no_mark", t_an_address_with_a_try_or_of_no_page_has_no_mark},
+            {"the_hello_names_the_same_person_as_a_look", t_the_hello_names_the_same_person_as_a_look},
+            {"requests_of_others_change_the_system_page_once_a_minute", t_requests_of_others_change_the_system_page_once_a_minute},
+            {"a_look_at_the_system_page_shows_the_newest_numbers", t_a_look_at_the_system_page_shows_the_newest_numbers},
             {"without_the_port_the_answer_is_what_it_was", t_without_the_port_the_answer_is_what_it_was},
             {"without_the_new_pages_there_is_no_line", t_without_the_new_pages_there_is_no_line})

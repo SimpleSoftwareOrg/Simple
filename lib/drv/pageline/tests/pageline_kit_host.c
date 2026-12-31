@@ -169,7 +169,15 @@ static pageline_state kit_state_of(void *context, pageline_person person, core_s
     return PAGELINE_PAGE_SAME;
 }
 
-static const pageline_asks_ops kit_asks_ops = {.person = kit_person, .mark = kit_mark, .state = kit_state_of};
+static bool kit_me(void *context, pageline_person person, core_buf_t *signs) {
+    const pageline_kit_world *world = context;
+    if (world->me == NULL) return false;
+    core_buf_put_str(signs, core_str_from_cstr(world->me));
+    core_buf_put_u64(signs, person.number);
+    return true;
+}
+
+static const pageline_asks_ops kit_asks_ops = {.person = kit_person, .mark = kit_mark, .state = kit_state_of, .me = kit_me};
 
 static evhost_config kit_host_config(void) {
     evhost_config config = {.application = &application, .files = simfs_port(&disk), .guard = &guard,

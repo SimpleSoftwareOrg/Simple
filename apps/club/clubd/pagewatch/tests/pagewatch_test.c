@@ -286,7 +286,7 @@ static void t_non_event_marks_system_and_store(ctest_t *test) {
     since = clubd_pagewatch_now(&test_watch);
     test_fake_times.days_unread = 1;
     CHECK(test, clubd_pagewatch_sync(&test_watch, &world));
-    check_verdict(test, &(test_expect){TEST_OWNER_PERSON, "/system", CLUBD_PAGEWATCH_CHANGED}, since);
+    check_verdict(test, &(test_expect){TEST_OWNER_PERSON, "/system", CLUBD_PAGEWATCH_SAME}, since);
     check_owner_list(test, sys_miss, since, CLUBD_PAGEWATCH_SAME);
     since = clubd_pagewatch_now(&test_watch);
     test_have_keys = false;

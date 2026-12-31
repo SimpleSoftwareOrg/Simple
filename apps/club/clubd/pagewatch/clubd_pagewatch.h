@@ -98,15 +98,6 @@ typedef struct clubd_pagewatch_ask {
     uint8_t reserved[2];
 } clubd_pagewatch_ask;
 
-typedef struct clubd_pagewatch_times {
-    const timesums *sums;
-    int64_t minute;
-    int64_t days_unread;
-    uint32_t requests;
-    bool known;
-    uint8_t reserved[3];
-} clubd_pagewatch_times;
-
 typedef struct clubd_pagewatch {
     const ev_application *application;
     uint64_t start_epoch;
@@ -118,7 +109,8 @@ typedef struct clubd_pagewatch {
     uint64_t minute_version;
     uint64_t day_version;
     uint64_t last_system_mark;
-    clubd_pagewatch_times seen_times;
+    uint64_t system_told;
+    int64_t system_minute;
     uint64_t last_store_mark;
     uint64_t off_bits;
     uint64_t press_bits;

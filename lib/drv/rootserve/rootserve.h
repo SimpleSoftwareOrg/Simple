@@ -40,6 +40,7 @@ void root_hooks_listen(const root_crew *crew);
 __attribute__((warn_unused_result)) int32_t root_line_take(const root_crew *crew);
 __attribute__((warn_unused_result)) int32_t root_line_seat(const root_crew *crew, const root_driver_spec *drivers, uint8_t count);
 __attribute__((warn_unused_result)) bool root_line_init(const root_crew *crew);
+__attribute__((warn_unused_result)) bool root_line_serves(const root_memory *memory);
 void root_line_listen(const root_crew *crew);
 void root_line_park(const root_memory *memory, root_line_parked *parked);
 void root_line_restore(root_memory *memory, root_line_parked *parked);

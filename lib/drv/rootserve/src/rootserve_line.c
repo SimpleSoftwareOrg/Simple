@@ -13,6 +13,8 @@ enum { LINE_MAX_LINES = 20 };
 static const char LINE_NO_HANDLER[] = "--line-port needs a line handler in the application; going on without it";
 static const char LINE_NO_SITE[] = "--line-port needs PAGE_PORT, PAGE_ORIGIN and PAGE_AUDIENCE; going on without it";
 static const char LINE_NO_SEAT[] = "the program has no place for the line driver; going on without it";
+static const char LINE_NO_PAGES[] = "--line-port needs the pages, and they are not served; going on without it";
+static const char LINE_NO_DRIVER[] = "the line driver did not initialise; going on without it";
 static const char LINE_NO_PORT[] = "cannot listen for line on 127.0.0.1; going on without it";
 
 static bool line_sound(const root_line *line) {
@@ -226,15 +228,22 @@ static pageline_state line_state(void *context, pageline_person person, core_str
     return state;
 }
 
-static const pageline_asks_ops line_asks_ops = {.person = line_person, .mark = line_mark, .state = line_state};
+static bool line_me(void *context, pageline_person person, core_buf_t *signs) {
+    root_memory *memory = context;
+    const root_line *line = memory->pageline.line;
+    bool known;
+    if (line == NULL || line->me == NULL) return false;
+    memory->pageline.in_call = true;
+    known = line->me(memory->pages.page->asks.context, &memory->pages.ports, person.number, signs);
+    memory->pageline.in_call = false;
+    return known;
+}
 
-bool root_line_init(const root_crew *crew) {
+static const pageline_asks_ops line_asks_ops = {.person = line_person, .mark = line_mark, .state = line_state, .me = line_me};
+
+static bool line_begin(const root_crew *crew) {
     root_memory *memory = crew->memory;
-    root_pageline *lines = &memory->pageline;
     pageline_config config;
-    if (!lines->planned) return true;
-    if (crew->world->line_listener == NULL || memory->args.line_port == 0) return memory->held.line;
-    if (!memory->pages.served) return false;
     config = (pageline_config){.host = &memory->host,
                                .listener = crew->world->line_listener,
                                .mono = crew->world->mono,
@@ -242,7 +251,26 @@ bool root_line_init(const root_crew *crew) {
                                .signin = {.site = root_pages_site(memory), .context = memory, .keys = root_keys_of},
                                .asks = {.context = memory, .ops = &line_asks_ops},
                                .max_lines = LINE_MAX_LINES};
-    return pageline_init(&lines->server, &config);
+    return pageline_init(&memory->pageline.server, &config);
+}
+
+static void line_leave_out(const root_crew *crew, const char *cause) {
+    root_pageline *lines = &crew->memory->pageline;
+    lines->planned = false;
+    lines->listening = false;
+    root_warn(crew, cause);
+}
+
+bool root_line_init(const root_crew *crew) {
+    const root_memory *memory = crew->memory;
+    if (!memory->pageline.planned || memory->args.line_port == 0) return true;
+    if (!memory->pages.served) line_leave_out(crew, LINE_NO_PAGES);
+    else if (!line_begin(crew)) line_leave_out(crew, LINE_NO_DRIVER);
+    return true;
+}
+
+bool root_line_serves(const root_memory *memory) {
+    return memory->pageline.server.config.host != NULL && memory->pages.listening;
 }
 
 void root_line_listen(const root_crew *crew) {
@@ -250,6 +278,10 @@ void root_line_listen(const root_crew *crew) {
     uint16_t port = crew->memory->args.line_port;
     core_buf_t text;
     if (lines->server.config.host == NULL) return;
+    if (!root_line_serves(crew->memory)) {
+        line_leave_out(crew, LINE_NO_PAGES);
+        return;
+    }
     if (crew->memory->held.line) {
         lines->listening = true;
         return;

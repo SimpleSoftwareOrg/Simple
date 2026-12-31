@@ -44,7 +44,7 @@ static void t_four_lines_per_person_and_fifth_pushes_oldest(ctest_t *test) {
     lines[4] = pageline_kit_greet("page01", "{\"v\":1,\"hello\":{\"mark\":\"1\"}}");
     pageline_kit_turns(2);
     CHECK(test, lines[0]->closed);
-    CHECK_EQ_U64(test, pageline_kit_last_close(lines[0]), 1000u);
+    CHECK_EQ_U64(test, pageline_kit_last_close(lines[0]), 4001u);
     CHECK(test, all_open(lines + 1, 4u) && !other->closed);
 }
 
@@ -79,7 +79,7 @@ static void t_no_room_accepts_then_closes_1013(ctest_t *test) {
     evicting = pageline_kit_open("page01");
     CHECK_EQ_U64(test, pageline_kit_status(evicting), 101u);
     CHECK(test, !evicting->closed && first->closed);
-    CHECK_EQ_U64(test, pageline_kit_last_close(first), 1000u);
+    CHECK_EQ_U64(test, pageline_kit_last_close(first), 4001u);
 }
 
 static void t_held_pages_twelve_ok_thirteen_closed_1007(ctest_t *test) {

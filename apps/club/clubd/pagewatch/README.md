@@ -133,6 +133,11 @@ Note on rights and legacy home:
   the 07:00 club day still do. When `ask->by_minute` is `true`, minute
   boundaries also trigger `CHANGED` on pages carrying
   `CLUBD_PAGEWATCH_TIME_MINUTE`.
+- `/system` shows figures that every request of anybody moves. The system mark is
+  therefore read once in a minute, and with `by_minute` false the events of a page
+  with a system block wait for that same moment: such a page is `CHANGED` at most
+  once a minute. Configuration, rights and a new start are not held back, and an
+  ordinary look always reads the newest figures.
 
 ## Known limits
 

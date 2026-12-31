@@ -142,13 +142,19 @@ static bool pagewatch_non_event_moved(const clubd_pagewatch *watch, uint64_t sin
     return false;
 }
 
+static bool pagewatch_events_moved(const clubd_pagewatch *watch, const clubd_pagewatch_ask *ask, uint16_t page_index) {
+    const uint64_t touched = watch->page_touched[page_index];
+    const bool waits = !ask->by_minute && (watch->pages[page_index].flags & CLUBD_PAGEWATCH_OUTSIDE_SYSTEM) != 0;
+    return touched > ask->since && (!waits || touched <= watch->system_told);
+}
+
 static bool pagewatch_since_moved(const clubd_pagewatch *watch, const clubd_pagewatch_ask *ask,
                                   uint16_t page_index, bool is_owner) {
     uint8_t flags = watch->pages[page_index].flags;
     if ((flags & CLUBD_PAGEWATCH_UNSURE) != 0) return true;
     if (ask->since == 0 || ask->since > watch->version || ask->since < watch->reset_version) return true;
     if (watch->config_version > ask->since) return true;
-    if (watch->page_touched[page_index] > ask->since) return true;
+    if (pagewatch_events_moved(watch, ask, page_index)) return true;
     if (pagewatch_time_moved(watch, ask, flags)) return true;
     return pagewatch_non_event_moved(watch, ask->since, flags, is_owner);
 }

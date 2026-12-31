@@ -7,7 +7,10 @@ messages, `lib/fmt/claims` to read token expiry, and `lib/io/posix_listen` for l
 ## Limits and buffering
 
 - Up to 24 open lines (`PAGELINE_LINES`), at most 4 per person (`PAGELINE_PER_PERSON`); a person's newest line pushes out
-  their oldest with close code 1000.
+  their oldest with close code 4001 (`PAGELINE_CLOSE_TAKEN`: another tab or device of the same person took this place).
+  Nothing else begins a close with 4001; a client that closes with a code hears its own code back.
+- The server's `hello` carries `me`, up to 16 signs that the application writes for the person (`pageline_asks_ops.me`).
+  Without that function, or when it answers false or writes more, `hello` leaves `me` out.
 - `max_lines` defaults to 24 when 0. `lib/drv/rootserve` passes 20 (`LINE_MAX_LINES`), leaving 4 socket slots so extra
   newcomers complete the 101 handshake and close immediately with 1013. When `active_lines >= max_lines`, an extra
   accepted connection completes the 101 handshake and closes immediately with 1013. Because `PLIS_ROOM_CONN` in

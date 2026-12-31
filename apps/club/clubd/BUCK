@@ -312,7 +312,7 @@ c_library(
     exported_deps = [":page_kit"],
 )
 
-c_test(name = "page_line_test", srcs = ["tests/page_line_test.c"], deps = [":line_kit"])
+c_test(name = "page_line_test", srcs = ["tests/page_line_test.c"], deps = [":line_kit", "//lib/io/reqtime/sums:sums"])
 
 c_test(name = "page_line_cost_test", srcs = ["tests/page_line_cost_test.c"], deps = [":line_kit", ":page", "//lib/sim/simfs:simfs"])
 

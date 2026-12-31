@@ -42,6 +42,7 @@ static void pagewatch_reset_stamps(clubd_pagewatch *watch, uint64_t stamp) {
     watch->reset_version = stamp;
     watch->config_version = stamp;
     watch->system_mark_version = stamp;
+    watch->system_told = stamp;
     watch->store_mark_version = stamp;
     watch->minute_version = stamp;
     watch->day_version = stamp;
@@ -230,22 +231,16 @@ void clubd_pagewatch_note_store_mark(clubd_pagewatch *watch, uint64_t mark) {
     }
 }
 
-static bool pagewatch_times_same(const clubd_pagewatch_times *first, const clubd_pagewatch_times *second) {
-    return first->sums == second->sums && first->minute == second->minute && first->days_unread == second->days_unread &&
-           first->requests == second->requests && first->known == second->known;
-}
-
 static void pagewatch_refresh_system(clubd_pagewatch *watch, const clubd_pagewatch_world *world) {
+    const int64_t minute = pagewatch_minute_of(world->now_utc);
     if (world->ports == NULL || world->ports->times == NULL) {
         watch->system_mark_unsure = true;
         return;
     }
-    const root_page_times times = world->ports->times(world->ports->context);
-    const clubd_pagewatch_times seen = {.sums = times.sums, .minute = pagewatch_minute_of(world->now_utc), .days_unread = times.days_unread,
-                                        .requests = times.sums == NULL ? 0 : times.sums->requests, .known = times.known};
-    if (watch->have_system_mark && !watch->system_mark_unsure && pagewatch_times_same(&watch->seen_times, &seen)) return;
-    watch->seen_times = seen;
+    if (watch->have_system_mark && !watch->system_mark_unsure && watch->system_minute == minute) return;
+    watch->system_minute = minute;
     clubd_pagewatch_note_system_mark(watch, clubd_page_system_mark(&watch->system, world->ports, world->now_utc));
+    watch->system_told = watch->version;
 }
 
 bool pagewatch_refresh_non_events(clubd_pagewatch *watch, const clubd_pagewatch_world *world) {

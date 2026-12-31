@@ -6,7 +6,7 @@
 #include "lib/base/core/narrow.h"
 #include "lib/drv/pageline/src/pageline_internal.h"
 
-enum { PAGELINE_PROTOCOL_VERSION = 1, PAGELINE_MARK_ROOM = PAGELINE_MARK_BYTES + 1 };
+enum { PAGELINE_PROTOCOL_VERSION = 1, PAGELINE_MARK_ROOM = PAGELINE_MARK_BYTES + 1, PAGELINE_ME_ROOM = PAGELINE_ME_BYTES + 1 };
 
 pageline_person pageline_ask_person(const pageline_asks *asks, core_str_t email) {
     return asks->ops->person(asks->context, email);
@@ -26,6 +26,16 @@ static void pageline_put_mark(json_writer_t *writer, uint64_t mark) {
     if (!core_buf_init(&text, digits, sizeof digits)) return;
     core_buf_put_u64(&text, mark);
     json_w_string(writer, core_buf_str(&text));
+}
+
+static void pageline_put_me(pageline *driver, pageline_person person) {
+    const pageline_asks *asks = &driver->config.asks;
+    char room[PAGELINE_ME_ROOM];
+    core_buf_t signs;
+    if (asks->ops->me == NULL || !core_buf_init(&signs, room, sizeof room)) return;
+    if (!asks->ops->me(asks->context, person, &signs) || core_buf_overflow(&signs) || core_buf_len(&signs) == 0) return;
+    json_w_key(&driver->writer, core_str_from_cstr("me"));
+    json_w_string(&driver->writer, core_buf_str(&signs));
 }
 
 bool pageline_rights_ok(pageline *driver, uint32_t index, int64_t now_utc, bool wall_known) {
@@ -70,6 +80,7 @@ static void pageline_send_hello(pageline *driver, uint32_t index, uint64_t mark)
     pageline_put_mark(&driver->writer, mark);
     json_w_key(&driver->writer, core_str_from_cstr("every"));
     json_w_u64(&driver->writer, PAGELINE_ALIVE_S);
+    pageline_put_me(driver, driver->slots[index].record.person);
     json_w_end_object(&driver->writer);
     json_w_end_object(&driver->writer);
     pageline_send_json(driver, index, &text);

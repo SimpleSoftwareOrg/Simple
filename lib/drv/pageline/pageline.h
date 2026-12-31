@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/loop/drvport.h"
@@ -44,7 +45,9 @@ enum {
     PAGELINE_MARK_BYTES = 20,
     PAGELINE_ORIGIN_MAX = 256,
     PAGELINE_RECORD_MAX = 2048,
-    PAGELINE_CLOSE_NO_ROOM = 1013
+    PAGELINE_ME_BYTES = 16,
+    PAGELINE_CLOSE_NO_ROOM = 1013,
+    PAGELINE_CLOSE_TAKEN = 4001
 };
 
 typedef enum pageline_standing {
@@ -69,6 +72,7 @@ typedef struct pageline_asks_ops {
     pageline_person (*person)(void *context, core_str_t email);
     uint64_t (*mark)(void *context);
     pageline_state (*state)(void *context, pageline_person person, core_str_t address, uint64_t since_mark);
+    bool (*me)(void *context, pageline_person person, core_buf_t *signs);
 } pageline_asks_ops;
 
 typedef struct pageline_asks {

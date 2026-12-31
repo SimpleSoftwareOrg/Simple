@@ -1,6 +1,7 @@
 [module."//lib/drv/pageline:pageline"]
 callbacks = [
     "pageline_asks_ops.mark",
+    "pageline_asks_ops.me",
     "pageline_asks_ops.person",
     "pageline_asks_ops.state",
     "pageline_signin.keys",

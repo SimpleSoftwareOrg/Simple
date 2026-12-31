@@ -44,7 +44,7 @@ void rootswap_let_in(rootswap *swap) {
 
 static void take_over_lines(rootswap *swap, const root_crew *crew) {
     if (!swap->ports.held.line) return;
-    if (crew->memory->pageline.server.config.host != NULL) {
+    if (root_line_serves(crew->memory)) {
         root_line_restore(crew->memory, &swap->parked_line);
     } else {
         root_line_close_all(crew, &swap->parked_line);

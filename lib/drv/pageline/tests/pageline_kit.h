@@ -64,6 +64,7 @@ typedef struct pageline_kit_world {
     uint32_t per_person_standing[PAGELINE_KIT_PERSONS];
     uint32_t default_standing;
     uint32_t forced_person;
+    const char *me;
     pageline_kit_page_rule rules[PAGELINE_KIT_PAGES];
     char last_email[EDGETOKEN_EMAIL_BYTES];
     uint16_t last_email_len;

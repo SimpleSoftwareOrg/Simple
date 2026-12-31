@@ -22,7 +22,7 @@
 enum {
     ALL_PAGES = 17, ALL_ADDRESS_BYTES = 96, ALL_ARGS_BYTES = 256, ALL_STEPS = 256, ALL_SYNC_MS = 30000,
     ALL_OWNER_PERSON = 1, ALL_STEP_KINDS_MAX = 512, ALL_OFF_SYSTEM_ON = 1u << CLUBD_PLAN_SYSTEM_ON,
-    ALL_WIDE = 412, ALL_LINE = 38, ALL_SECONDS_IN_DAY = 86400
+    ALL_WIDE = 412, ALL_LINE = 38, ALL_MINUTE_S = 60, ALL_SECONDS_IN_DAY = 86400
 };
 
 typedef bool (*all_op_fn)(void);
@@ -392,6 +392,15 @@ static void all_count_false(uint16_t page_index) {
     }
 }
 
+static clubd_pagewatch_verdict all_state_a_minute_later(clubd_pagewatch_ask ask) {
+    static clubd_pagewatch later;
+    clubd_pagewatch_world world = all_world();
+    later = all_watch;
+    world.now_utc += ALL_MINUTE_S;
+    ask.now_utc = world.now_utc;
+    return clubd_pagewatch_sync(&later, &world) ? clubd_pagewatch_state(&later, &ask) : CLUBD_PAGEWATCH_SAME;
+}
+
 static bool all_check_mode(const all_op *operation, size_t page_slot, uint64_t since, bool by_minute) {
     const char *address = all_address_of(&all_pages[page_slot]);
     uint16_t page_index = 0;
@@ -402,6 +411,7 @@ static bool all_check_mode(const all_op *operation, size_t page_slot, uint64_t s
     bool differs = strcmp(all_before[page_slot], all_after) != 0;
     if (!clubd_pagewatch_page_index(&all_watch, core_str_from_cstr(address), &page_index)) return false;
     verdict = clubd_pagewatch_state(&all_watch, &ask);
+    if (!by_minute && strcmp(address, "/system") == 0) verdict = all_state_a_minute_later(ask);
     if (differs && verdict != CLUBD_PAGEWATCH_CHANGED) {
         all_diff_failed = true;
         (void)snprintf(all_first_fail, sizeof all_first_fail, "%s:%s:%s:m=%d", operation->name,

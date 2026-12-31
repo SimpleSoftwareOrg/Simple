@@ -22,14 +22,10 @@ enum {
     LINE_TEST_OUTPUT_CAP = 8192,
     LINE_TEST_FRAME_CAP = 2048,
     LINE_TEST_CRED_CAP = 1024,
-    LINE_TEST_ASK_CAP = 2048,
-    LINE_TEST_NET_AGAIN = 11,
-    LINE_TEST_NET_BAD = 9,
-    LINE_TEST_WS_FIN = 0x80,
-    LINE_TEST_WS_MASK = 0x80,
-    LINE_TEST_WS_LEN_16 = 126,
-    LINE_TEST_WS_SHORT = 125
+    LINE_TEST_ASK_CAP = 2048
 };
+enum { LINE_TEST_NET_AGAIN = 11, LINE_TEST_NET_BAD = 9 };
+enum { LINE_TEST_WS_FIN = 0x80, LINE_TEST_WS_MASK = 0x80, LINE_TEST_WS_LEN_16 = 126, LINE_TEST_WS_SHORT = 125 };
 
 typedef struct line_test_client {
     unsigned char input[LINE_TEST_INPUT_CAP];
@@ -56,11 +52,7 @@ typedef struct line_test_app {
     uint64_t mark;
     pageline_state state_person_one;
     pageline_state state_person_two;
-    uint32_t person_calls;
-    uint32_t mark_calls;
-    uint32_t state_calls;
-    bool keys_ready;
-    bool stop_now;
+    uint32_t person_calls, mark_calls, state_calls;
     bool allow_six;
 } line_test_app;
 
@@ -367,17 +359,27 @@ static void t_without_flag_opens_no_listener_and_adds_no_row(ctest_t *test) {
     CHECK_EQ_I64(test, fx_run_words(WITHOUT_FLAG, (int32_t)(sizeof WITHOUT_FLAG / sizeof WITHOUT_FLAG[0])), ROOT_EXIT_OK);
     CHECK(test, net_state.listens == 0 && fx_memory.pageline.table_count == 0 && !fx_said("serving line"));
 }
-static void check_missing_line_case(ctest_t *test, bool with_page, bool with_line, const char *warning) {
-    CHECK(test, prepare(with_page, with_line));
+static void check_goes_on_without(ctest_t *test, const char *warning) {
     fx_turns_left = 4;
     CHECK_EQ_I64(test, fx_run_words(WITH_FLAG, (int32_t)(sizeof WITH_FLAG / sizeof WITH_FLAG[0])), ROOT_EXIT_OK);
     CHECK(test, fx_said_error(warning) && fx_said_count(warning) == 1);
-    CHECK(test, net_state.listens == 0 && fx_memory.pageline.table_count == 0 && !fx_said("serving line"));
+    CHECK(test, net_state.listens == 0 && !fx_memory.pageline.planned && !fx_said("serving line"));
 }
 
 static void t_warns_without_line_block_or_page_site(ctest_t *test) {
-    check_missing_line_case(test, true, false, "--line-port needs a line handler");
-    check_missing_line_case(test, false, true, "--line-port needs PAGE_PORT");
+    CHECK(test, prepare(true, false));
+    check_goes_on_without(test, "--line-port needs a line handler");
+    CHECK(test, prepare(false, true));
+    check_goes_on_without(test, "--line-port needs PAGE_PORT");
+}
+
+static void t_starts_without_the_line_when_the_pages_are_not_served(ctest_t *test) {
+    CHECK(test, prepare(true, true));
+    served_page.shell.len = 0;
+    check_goes_on_without(test, "--line-port needs the pages, and they are not served");
+    CHECK(test, prepare(true, true));
+    served_page.owned = NULL;
+    check_goes_on_without(test, "--line-port needs the pages, and they are not served");
 }
 
 static void check_client_hello(ctest_t *test, const line_test_client *client) {
@@ -439,9 +441,7 @@ static void check_site_refusals(ctest_t *test, root_job *job) {
     CHECK(test, has_bytes(no_origin, "403 Forbidden") && has_bytes(cross_site, "403 Forbidden"));
 }
 static void t_wrong_signin_is_refused(ctest_t *test) {
-    root_job job;
-    root_crew crew;
-    line_test_client *missing, *wrong_aud, *wrong_origin, *unknown;
+    root_job job; root_crew crew; line_test_client *missing, *wrong_aud, *wrong_origin, *unknown;
     CHECK(test, prepare(true, true) && start_serving(&job));
     missing = connect_raw(NULL, PAGE_ORIGIN, NULL);
     wrong_aud = connect_raw("caller01", PAGE_ORIGIN, NULL);
@@ -472,28 +472,29 @@ static void check_newcomer_1013(ctest_t *test, root_job *job) {
     CHECK(test, has_bytes(newcomer, "101 Switching Protocols") && newcomer->closed);
     CHECK_EQ_U64(test, last_close_code(newcomer), PAGELINE_CLOSE_NO_ROOM);
 }
-static void check_fifth_evicts_1000(ctest_t *test, root_job *job) {
+static void check_fifth_evicts_4001(ctest_t *test, root_job *job) {
     line_test_client *fifth = connect_raw("page01", PAGE_ORIGIN, NULL);
     CHECK(test, fifth != NULL && run_step(job, 4));
     CHECK(test, net_state.clients[0].closed && !net_state.clients[1].closed && !fifth->closed);
-    CHECK_EQ_U64(test, last_close_code(&net_state.clients[0]), WSFRAME_CLOSE_NORMAL);
+    CHECK_EQ_U64(test, last_close_code(&net_state.clients[0]), PAGELINE_CLOSE_TAKEN);
     CHECK(test, has_bytes(fifth, "101 Switching Protocols"));
 }
-static void t_twenty_limit_returns_1013_and_evicts_oldest_1000(ctest_t *test) {
+static void t_twenty_limit_returns_1013_and_evicts_oldest_4001(ctest_t *test) {
     root_job job; root_crew crew;
     CHECK(test, prepare(true, true));
     app_state.allow_six = true;
     CHECK(test, start_serving(&job));
     check_twenty_open(test, &job);
     check_newcomer_1013(test, &job);
-    check_fifth_evicts_1000(test, &job);
+    check_fifth_evicts_4001(test, &job);
     crew = root_crew_of(&job);
     CHECK_EQ_I64(test, root_exit(&crew, ROOT_EXIT_OK), ROOT_EXIT_OK);
 }
 CTEST_SUITE("root_line",
             {"without_flag_opens_no_listener_and_adds_no_row", t_without_flag_opens_no_listener_and_adds_no_row},
             {"warns_without_line_block_or_page_site", t_warns_without_line_block_or_page_site},
+            {"starts_without_the_line_when_the_pages_are_not_served", t_starts_without_the_line_when_the_pages_are_not_served},
             {"greet_changed_gone_and_stop_1001", t_greet_changed_gone_and_stop_1001},
             {"two_persons_get_separate_answers", t_two_persons_get_separate_answers},
             {"wrong_signin_is_refused", t_wrong_signin_is_refused},
-            {"twenty_limit_returns_1013_and_evicts_oldest_1000", t_twenty_limit_returns_1013_and_evicts_oldest_1000})
+            {"twenty_limit_returns_1013_and_evicts_oldest_4001", t_twenty_limit_returns_1013_and_evicts_oldest_4001})
