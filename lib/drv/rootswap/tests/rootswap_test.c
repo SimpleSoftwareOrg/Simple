@@ -265,7 +265,7 @@ static void watch_drain(drain_watch *watch) {
 }
 
 static void t_a_busy_program_backs_off_its_drain_holds(ctest_t *test) {
-    drain_watch watch = {.holds = 0};
+    static drain_watch watch;
     root_fx_reset();
     CHECK(test, serves());
     rootswap_one.running.memory->loop.drivers[0].busy = is_busy_forever;
