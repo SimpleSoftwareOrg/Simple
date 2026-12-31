@@ -22,7 +22,7 @@ read_ok='/^(#|$)/ { next }; NF != 3 || ($1 != "lines" && $1 != "calls") || $3 !~
   { key = $1 SUBSEP $2; if (key in seen) exit 2; seen[key] = $3 }'
 work="$(mktemp -d "${TMPDIR:-/tmp}/nopython.XXXXXX")" || die "cannot create temp directory"
 trap 'rm -rf -- "$work"' EXIT
-bfile="" first_base=0
+bfile="" first_base=0; : > "$work/badnames"; : > "$work/syms"
 if [ "$has_base" -eq 1 ]; then
   git rev-parse --verify "${base}^{commit}" >/dev/null 2>&1 || die "unknown base revision $base"
   if git cat-file -e "$base:$list" 2>/dev/null; then
@@ -41,7 +41,6 @@ elif [ "$mode" = check ]; then die "missing $list; to begin, run --write to crea
 fi
 [ "$has_list" -eq 0 ] || [ "$mode" != write ] || [ "$has_base" -eq 0 ] || die "cannot combine --write and --base"
 [ "$has_list" -eq 0 ] || [ "$first_base" -eq 0 ] || printf 'no-python: no %s at %s; checking as the first list\n' "$list" "$base" >&2
-: > "$work/badnames"; : > "$work/syms"
 git -c core.quotepath=false ls-files -sz | awk -v RS='\0' -v badf="$work/badnames" -v syms="$work/syms" -v advice="$advice" '
   { tab = index($0, "\t"); if (tab == 0) next; mode = substr($0, 1, 6); file = substr($0, tab + 1)
     if (mode !~ /^100/ && mode != "120000") next
