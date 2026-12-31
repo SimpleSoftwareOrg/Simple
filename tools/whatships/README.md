@@ -31,7 +31,7 @@ A folder without a row is `not-known`, and that is class D in `relclass`: a new 
 
 ## Exit codes
 
-0: printed. 1: wrong call of `whatships-compare`. 2: wrong call of `whatships.py`, or a list that is refused (its line is named).
+0: printed. 1: wrong call of `whatships-compare`. 2: a list that cannot be read or is refused (its line is named).
 3: a commit, a build or a query failed. 5: an app needs too much memory; all apps are printed.
 6: the output cannot be written, or is too large.
 

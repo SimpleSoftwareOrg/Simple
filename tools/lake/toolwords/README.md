@@ -55,7 +55,6 @@ An error is not judged when its own end is not known, or when no second try is p
 ## Exit codes
 
 `toolwords-rows`: 0 done, 1 usage, 2 missing file, 3 cannot be read, 4 damaged or wrong numbers, 5 output failed, 6 more than 4,096 open calls.
-`toolwords.py`: 0 done, 1 usage, 2 configuration, 3 lake, 4 bad rows, 5 disk full, 6 program error, 7 busy (same as `../tables`).
 
 ## Tests
 

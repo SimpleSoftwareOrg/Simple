@@ -1,4 +1,4 @@
-# Tests below the four folders of .github/ci/tool-tests.sh that it does not run, one per line: "<file>  <the program that is
+# Tests below the two folders of .github/ci/tool-tests.sh that it does not run, one per line: "<file>  <the program that is
 # missing in the hosted checks>". They are printed each time as "not run". The README beside each program says how to run them by hand. A line
 # that names no test file, has no reason or stands twice is red. Only a missing program is a reason, never a red test.
 tools/lake/parquet/tests/test_lake.py  needs the program uv with DuckDB 2.0.1 (LAKE_UV) and the built programs lakeprint and lakegen (LAKEPRINT, LAKEGEN)

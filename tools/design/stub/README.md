@@ -81,9 +81,6 @@ size and offsets are checked at compile time. Tails (`text`, `records`) are not 
 The room for files (598) holds 64 modules, 5 subsystems and 16 libraries at once. From about 35 events of one field on, the
 source of a catalog is longer than the 500 lines that the tree allows.
 
-Exit 0: all checks are green. Exit 1: a complaint. Exit 2: something could not be checked, or the log names no file of the design, which
-does not mean that it is clean.
-
 ## What it does not do
 
 No module logic, no wiring into an application, no permanent catalogs, no changes to files that exist.
