@@ -7,8 +7,8 @@ callbacks = [
     "drv_ops.rests",
     "drv_ops.take",
     "drv_ops.turn",
-    "drvloop_wait_ops.wait",
     "drvloop_slow_port.say",
+    "drvloop_wait_ops.wait",
     "ports_clock_ops_t.now_ms",
 ]
 
