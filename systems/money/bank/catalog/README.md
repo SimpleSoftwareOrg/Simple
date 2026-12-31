@@ -78,7 +78,7 @@ alone, as the converter writes it for a sequence without its request.
 
 `clock.wake` (`BANK_CLOCK_WAKE` 12317, index 29) is appended after the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `bank.lock` changed and the lock was
-produced again with `tools/evlock.py write`. `tests/bank_wake_test.c` checks both against `tests/bank_before_wake.lock`,
+produced again with `tools/evlock.sh write`. `tests/bank_wake_test.c` checks both against `tests/bank_before_wake.lock`,
 this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
 folds the wake yet.
 
@@ -92,7 +92,7 @@ folds the wake yet.
 | `bank_cardpay_entries.c`, `bank_wallet_entries.c`, `bank_payreq_entries.c` | the mirror inputs and facts of the three old modules |
 | `bank_request_entries.c`, `bank_answered_entries.c` | the three requests; the two answers and `raise_refused` |
 | `bank_catalog.c`, `bank_table.c` | the entry list and catalog; the tool rows |
-| `bank.lock` | produced by `python3 -I -B tools/evlock.py write systems/money/bank/catalog` |
+| `bank.lock` | produced by `bash tools/evlock.sh write systems/money/bank/catalog` |
 | `tests/bank_kit.c` | payload builder and a standard-C model of the layout and value checks |
 | `tests/*_test.c` | lock, catalog, shapes, values, one test per entry (facts, calls, raise), tool rows |
 | `tests/bank_values_fuzz.c` | fuzz of `evcat_layout` and `evcat_values` on the 25 own entries against the model |

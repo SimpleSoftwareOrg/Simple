@@ -533,7 +533,7 @@ a yes or a proof. `book_group_protected` is false for group 1 alone. `book_part_
 
 ## Files
 
-`book.lock` is made by `python3 -I -B tools/evlock.py --root . write systems/factory_checks/book/catalog`.
+`book.lock` is made by `bash tools/evlock.sh write systems/factory_checks/book/catalog`.
 
 | Test | Holds |
 |---|---|

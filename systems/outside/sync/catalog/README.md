@@ -78,7 +78,7 @@ AT1). The table has no family, action or endpoint row: Front's table has them (T
 
 `clock.wake` (`SYNC_CLOCK_WAKE` 16392, index 8) is appended after the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `sync.lock` changed and the lock was
-produced again with `tools/evlock.py write`. `tests/sync_wake_test.c` checks both against `tests/sync_before_wake.lock`,
+produced again with `tools/evlock.sh write`. `tests/sync_wake_test.c` checks both against `tests/sync_before_wake.lock`,
 this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
 folds the wake yet.
 
@@ -88,7 +88,7 @@ folds the wake yet.
 |---|---|
 | `sync_catalog.h`, `sync_catalog.c` | kinds, constants, structs, field rows, entries and the catalog |
 | `sync_table.c` | the two tool rows |
-| `sync.lock` | produced by `python3 -I -B tools/evlock.py write systems/outside/sync/catalog` |
+| `sync.lock` | produced by `bash tools/evlock.sh write systems/outside/sync/catalog` |
 | `tests/sync_lock_test.c` | layout and the lock against the catalog through `lib/rt/evcat` |
 | `tests/sync_catalog_test.c` | name, scope, kind numbers, libraries, no collision, lock lines and head |
 | `tests/sync_rows_test.c` | every own entry's rows against its struct, borders, tails |

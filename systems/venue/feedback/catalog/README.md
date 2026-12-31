@@ -75,7 +75,7 @@ endpoint row (Front's table has them).
 
 `clock.wake` (`FEEDBACK_CLOCK_WAKE` 20494, index 14) is appended after the last entry, so no kind listed before it
 moves; `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `feedback.lock` changed and the
-lock was produced again with `tools/evlock.py write`. `tests/feedback_wake_test.c` checks both against
+lock was produced again with `tools/evlock.sh write`. `tests/feedback_wake_test.c` checks both against
 `tests/feedback_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
 `every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
 
@@ -85,7 +85,7 @@ lock was produced again with `tools/evlock.py write`. `tests/feedback_wake_test.
 |---|---|
 | `feedback_catalog.h`, `feedback_catalog.c` | structs, constants, field rows, entries and the catalog |
 | `feedback_table.c` | the eight tool rows |
-| `feedback.lock` | produced by `python3 -I -B tools/evlock.py write systems/venue/feedback/catalog` |
+| `feedback.lock` | produced by `bash tools/evlock.sh write systems/venue/feedback/catalog` |
 | `tests/feedback_lock_test.c` | layout and the lock against the catalog through `lib/rt/evcat` |
 | `tests/feedback_catalog_test.c` | name, scope, kind numbers, libraries, lock lines and head |
 | `tests/feedback_rows_test.c`, `tests/feedback_call_rows_test.c` | every row against its struct, borders, tails |

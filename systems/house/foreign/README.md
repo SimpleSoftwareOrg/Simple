@@ -16,5 +16,5 @@ House's foreign catalog (scope 15, F532, 18 entries since F537): the entries oth
 Every entry is external. `people.owners_seeded` and `staff.contracts_role_set` were internal until F532 made them external
 to route them here (a border is not part of an entry's hash, so their locks did not change).
 
-The lock is produced by `python3 -I -B tools/evlock.py write systems/house/foreign`; `tests/house_foreign_lock_test.c`
+The lock is produced by `bash tools/evlock.sh write systems/house/foreign`; `tests/house_foreign_lock_test.c`
 checks the order, the kinds, the borders, the layout and the lock.

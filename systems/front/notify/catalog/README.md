@@ -84,7 +84,7 @@ a system shows the level either way.
 |---|---|
 | `notify_catalog.h`, `notify_catalog.c` | structs, constants, field rows, entries and the catalog |
 | `notify_watch.h`, `notify_watch.c` | the two entries about the running program and their check |
-| `notify.lock` | produced by `python3 -I -B tools/evlock.py write systems/front/notify/catalog` |
+| `notify.lock` | produced by `bash tools/evlock.sh write systems/front/notify/catalog` |
 | `tests/notify_lock_test.c` | layout and the lock against the catalog through `lib/rt/evcat` |
 | `tests/notify_catalog_test.c` | name, scope, no library, kind numbers, borders, lock lines and head |
 | `tests/notify_rows_test.c`, `tests/notify_call_rows_test.c` | every row against its struct, borders, tails |

@@ -19,5 +19,5 @@ its own: it lists those of `lib/mod/nodework/catalog` and so gives them their nu
 
 These numbers stand in every event file of a head. A new entry goes to the end; no line here ever moves or goes away.
 
-`work.lock` is the output of `python3 -I -B tools/evlock.py write systems/fleet/work/catalog`. `tests/work_lock_test.c` checks the
+`work.lock` is written by `bash tools/evlock.sh write systems/fleet/work/catalog`. `tests/work_lock_test.c` checks the
 layout, the lock and every number above.

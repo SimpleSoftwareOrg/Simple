@@ -47,5 +47,5 @@ u8[3] zero, `amount_milli` i64. A night may be sent again: the latest sending ho
 | 5 | `list_missing_recipes` | read-only (F522) |
 | 6 | `get_stock_drain` | read-only (F522) |
 
-`recipes.lock` is written by `python3 -I -B tools/evlock.py write systems/trade/recipes/catalog`. Tests: `recipes_lock_test`
+`recipes.lock` is written by `bash tools/evlock.sh write systems/trade/recipes/catalog`. Tests: `recipes_lock_test`
 (layout and lock), `recipes_entries_test` (kinds, table, tail limits and the value bounds at their edges).

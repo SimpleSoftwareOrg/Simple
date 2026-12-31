@@ -57,7 +57,7 @@ for mode in release san; do
 done
 check "the compiler was not unpacked again" 0 "$(find "$work/repo/buck-out" -path '*__llvm__*' -type f | wc -l)"
 check "b2 finds the build" 0 "$(told b2)"
-check "the checks before a change" "0 wave5-check: 7 of 7 checks passed against HEAD" "$(told checks)"
+check "the checks before a change" "0 wave5-check: 5 of 5 checks passed against HEAD" "$(told checks)"
 inside "$tag" factory-harvest > "$work/patch" 2> "$work/err"
 check "the harvest has the agent's change alone" "lib/fmt/sha256/README.md" "$(sed -n 's/^diff --git a\/\([^ ]*\) .*/\1/p' "$work/patch")"
 echo "simple_test: ok"

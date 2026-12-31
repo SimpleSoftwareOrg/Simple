@@ -97,5 +97,5 @@ trace. Nothing else ever takes a person out. How long an answer may be kept is a
 
 ## Files
 
-`consentbook.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/consentbook/catalog`; `consentbook_lock_test` holds it to the
+`consentbook.lock` is written by `bash tools/evlock.sh write lib/mod/consentbook/catalog`; `consentbook_lock_test` holds it to the
 catalog. `consentbook_payload_test` tries sizes, ranges and spare bytes at their edges. The book is tested one folder up.

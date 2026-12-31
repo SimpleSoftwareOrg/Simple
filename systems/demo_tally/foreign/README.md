@@ -26,7 +26,7 @@ listed by the subsystem catalog; that is the `counts` catalog's growth in T563a.
 | File | Content |
 |---|---|
 | `tally_foreign.h`, `tally_foreign.c` | the kind names and the catalog |
-| `tally_foreign.lock` | produced by `python3 -I -B tools/evlock.py write systems/demo_tally/foreign` |
+| `tally_foreign.lock` | produced by `bash tools/evlock.sh write systems/demo_tally/foreign` |
 | `tests/tally_foreign_lock_test.c` | the lock against the catalog through `lib/rt/evcat` |
 | `tests/tally_foreign_entries_test.c` | name, scope, pointers, kinds, Front's kinds, the lock's lines, hashes and ranges |
 | `tests/tally_foreign_bench.h`, `tests/tally_foreign_bench.c` | the fixture applications |

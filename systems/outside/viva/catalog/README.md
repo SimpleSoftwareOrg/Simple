@@ -147,7 +147,7 @@ data (the pull's window and mark), as in the table of 4.7. Old `VIVA_OP_*`, `VIV
 
 `clock.wake` (`VIVA_CLOCK_WAKE` 12303, index 15) is appended after the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `viva.lock` changed and the lock was
-produced again with `tools/evlock.py write`. `tests/viva_wake_test.c` checks both against `tests/viva_before_wake.lock`,
+produced again with `tools/evlock.sh write`. `tests/viva_wake_test.c` checks both against `tests/viva_before_wake.lock`,
 this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
 folds the wake yet.
 
@@ -172,7 +172,7 @@ account call, as the old binary never made one.
 | File | Content |
 |---|---|
 | `viva_catalog.h`, `viva_catalog.c` | kinds, constants, types, field rows, entries, the catalog and `viva_done_token_valid` |
-| `viva.lock` | produced by `python3 -I -B tools/evlock.py write systems/outside/viva/catalog` |
+| `viva.lock` | produced by `bash tools/evlock.sh write systems/outside/viva/catalog` |
 | `tests/viva_lock_test.c` | layout and the lock against the catalog through `lib/rt/evcat` |
 | `tests/viva_catalog_test.c` | name, scope, kind numbers, libraries, no collision, lock lines and head |
 | `tests/viva_rows_test.c` | every own entry's rows against its struct, borders, no time or secret field |

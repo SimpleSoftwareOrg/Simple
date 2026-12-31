@@ -8,5 +8,5 @@ On merge, the catalog name `factory.foreign` (scope 15) and the order of these t
 `factory_foreign.lock` is generated with:
 
 ```
-python3 -I -B tools/evlock.py write systems/factory_work/foreign
+bash tools/evlock.sh write systems/factory_work/foreign
 ```

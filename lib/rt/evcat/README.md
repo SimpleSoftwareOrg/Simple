@@ -135,7 +135,7 @@ then against the catalog. It returns the first problem:
 on the lock line for entry problems, the entry whose ranges are wrong, the first missing entry, else
 `EVCAT_NO_INDEX`. `expected` is always NUL-terminated and never holds the `\n`. Since the grammar admits one
 spelling of every line, `EVCAT_LOCK_OK` means the text equals the lock the catalog would write byte for byte. That
-a range only widens is checked against history by `tools/evlock.py grows`, not here.
+a range only widens is checked against history by `tools/evlock.sh grows`, not here.
 
 ## Payload checks
 

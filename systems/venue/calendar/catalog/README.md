@@ -92,7 +92,7 @@ all read-only. They are the `initial` content of Venue's calendar `declare.rows`
 
 `clock.wake` (`CALENDAR_CLOCK_WAKE` 4120, index 24) is appended after the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `calendar.lock` changed and the lock was
-produced again with `tools/evlock.py write`. `tests/calendar_wake_test.c` checks both against
+produced again with `tools/evlock.sh write`. `tests/calendar_wake_test.c` checks both against
 `tests/calendar_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
 `every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
 
@@ -106,7 +106,7 @@ produced again with `tools/evlock.py write`. `tests/calendar_wake_test.c` checks
 | `calendar_answered.c` | the rows and the entry of `calendar.answered` (unchanged) |
 | `calendar_catalog.c` | the entry list, the three listed libraries and the catalog |
 | `calendar_table.c` | the four tool rows (`calendar_rows`, exported, count `CALENDAR_TOOLS`, ruling AT1) and `calendar_table` |
-| `calendar.lock` | produced by `python3 -I -B tools/evlock.py write systems/venue/calendar/catalog` |
+| `calendar.lock` | produced by `bash tools/evlock.sh write systems/venue/calendar/catalog` |
 | `tests/calendar_lock_test.c` | `calendar_lock_matches` and the layout check |
 | `tests/calendar_catalog_test.c` | name, scope, kinds, `lists_clock_call_and_declare`, borders, the lock's lines, ranges and head |
 | `tests/calendar_rows_test.c` | every layout's rows against its struct: offsets, roles, ranges, tails, largest payloads |

@@ -72,7 +72,7 @@ optional. Days are local days 10,957..47,481 (2000-01-01..2099-12-31), 0 for non
 - The case export is its own change after F540, with the kinds it needs; `cases.exported` waits for it.
 - `rights_changed` exists because a handler runs before the folds of its own event: the recheck must see the new rights.
 
-The lock is produced by `python3 -I -B tools/evlock.py write systems/house/cases/catalog`.
+The lock is produced by `bash tools/evlock.sh write systems/house/cases/catalog`.
 
 ## The tool table
 

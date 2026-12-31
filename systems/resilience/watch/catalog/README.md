@@ -31,5 +31,5 @@ often they come stands there.
 These numbers stand in every event file with this system. A new entry goes to the end; no line here ever moves or goes away. No application has this
 subsystem yet; its modules come with #1340, #1341 and #1342.
 
-`watch.lock` is the output of `python3 -I -B tools/evlock.py --root . write systems/resilience/watch/catalog`. `tests/watch_lock_test.c` checks the layout and the
+`watch.lock` is written by `bash tools/evlock.sh write systems/resilience/watch/catalog`. `tests/watch_lock_test.c` checks the layout and the
 lock, `tests/watch_rows_test.c` every number above.

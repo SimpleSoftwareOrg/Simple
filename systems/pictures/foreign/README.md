@@ -28,7 +28,7 @@ be taken back. An application that links `pictures` routes the `calendar` and `p
 
 `sets.book` folds `calendar.event_set`. No other entry has a reader yet.
 
-The lock is produced by `python3 -I -B tools/evlock.py write systems/pictures/foreign`.
+The lock is produced by `bash tools/evlock.sh write systems/pictures/foreign`.
 
 ## Tests
 

@@ -24,6 +24,6 @@ Entries 2 to 6 (T616a) are the owners' entries by pointer (`systems/money/money/
 | File | Content |
 |---|---|
 | `venue_foreign.h`, `venue_foreign.c` | the kind names and the catalog |
-| `venue_foreign.lock` | produced by `python3 -I -B tools/evlock.py write systems/venue/foreign` |
+| `venue_foreign.lock` | produced by `bash tools/evlock.sh write systems/venue/foreign` |
 | `tests/venue_foreign_lock_test.c` | `venue_foreign_lock_matches`: the lock against the catalog through `lib/rt/evcat` |
 | `tests/venue_foreign_entries_test.c` | `lists_call_request_1_and_endpoints_verdict`, name, scope, kinds, the Money and Front entries by pointer, the lock's lines, hashes and ranges |

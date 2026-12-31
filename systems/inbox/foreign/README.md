@@ -15,5 +15,5 @@ It lists the owner's entries by pointer and owns none.
 | 6 | `INBOX_FOREIGN_PEOPLE_OWNERS_SEEDED` | `people.owners_seeded` | Venue `people` |
 
 Every entry is external.
-The lock is produced by `python3 -I -B tools/evlock.py write systems/inbox/foreign`.
+The lock is produced by `bash tools/evlock.sh write systems/inbox/foreign`.
 `tests/inbox_foreign_lock_test.c` checks the order, kinds, borders, layout, and lock.

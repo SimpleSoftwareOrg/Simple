@@ -12,5 +12,5 @@ module writes and another reads. Such a type stands beside the catalog, because 
 `the_lock_matches_the_catalog` turns red. Repair the catalog then, not the lock.
 
 A real catalog lies in `systems/SYSTEM/PART/catalog` or `lib/mod/NAME/catalog`. There this command writes the lock, and house
-checks compare it with main: `python3 -I -B tools/evlock.py write FOLDER > FOLDER/NAME.lock`. That tool does not look below `tools/`.
+checks compare it with main: `bash tools/evlock.sh write FOLDER`. That tool does not look below `tools/`.
 The lock here was written from a copy in `systems/example/lamp/catalog`; only the test holds it.

@@ -35,6 +35,6 @@ Applications wiring `posting_system` must route the 4 `people.*` entries from `v
 | File | Content |
 |---|---|
 | `posting_foreign.h`, `posting_foreign.c` | kind names and catalog descriptor |
-| `posting_foreign.lock` | produced by `python3 -I -B tools/evlock.py write systems/posting/foreign` |
+| `posting_foreign.lock` | produced by `bash tools/evlock.sh write systems/posting/foreign` |
 | `tests/posting_foreign_lock_test.c` | layout check and lock check through `lib/rt/evcat` |
 | `tests/posting_foreign_entries_test.c` | name, scope, count, owner pointers, kinds, borders, and lock hashes |

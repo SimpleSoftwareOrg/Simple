@@ -143,7 +143,7 @@ exist. No test here holds it.
 
 ## Files
 
-`explore.lock` is made by `python3 -I -B tools/evlock.py write lib/mod/explore/catalog`.
+`explore.lock` is made by `bash tools/evlock.sh write lib/mod/explore/catalog`.
 
 | Test | Holds |
 |---|---|

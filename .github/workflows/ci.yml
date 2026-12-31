@@ -501,7 +501,7 @@ jobs:
         run: |
           .github/ci/when-test.sh
           .github/ci/checks-steps-test.sh
-      - name: tools/wave5-check.sh but its ratchet (locks, growth, borders, places and tags of C files)
+      - name: tools/wave5-check.sh without its ratchet and the locks (borders, places and tags of C files, the shape of an application)
         if: env.TESTED != 'true'
         run: tools/wave5-check.sh "$BASE" rest
       - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, first half, when it or the gate changed)
@@ -555,8 +555,8 @@ jobs:
         if: env.TESTED != 'true'
         run: |
           .github/ci/when.sh --here gate-debt lib apps systems 'tools/*.c' 'tools/*.h' 'tools/*BUCK' gate tools/debt tools/debtcheck.sh tools/debtpolicy.sh tools/house.sh \
-            tools/evscopes.toml tools/wave5-check.sh .github/ci/debt-tools.sh .github/ci/debt-tests.sh tools/tests/debt_test_lib.sh \
-            tools/tests/test_debtcheck.sh tools/tests/test_debtpolicy.sh tools/tests/test_house.sh -- \
+            tools/evscopes.toml tools/wave5-check.sh tools/evlock.sh tools/evborders.sh tools/evshape.sh tools/borders .github/ci/debt-tools.sh .github/ci/debt-tests.sh \
+            tools/tests -- \
             bash -c 'echo needed=true >> "$GITHUB_OUTPUT"'
       - name: Tools of the gate-debt ratchet
         if: steps.debt.outputs.needed == 'true'
@@ -564,14 +564,14 @@ jobs:
           start=$SECONDS
           .github/ci/debt-tools.sh
           echo "debt tools in $((SECONDS - start)) s"
-      - name: tools/wave5-check.sh, its ratchet (tools/debtcheck.sh)
+      - name: tools/wave5-check.sh, its ratchet and the locks of the event catalogs (tools/debtcheck.sh, tools/evlock.sh)
         if: steps.debt.outputs.needed == 'true'
-        run: DEBTCHECK_BASE="$BASE" DEBTCHECK_JOBS="$(nproc)" tools/wave5-check.sh "$BASE" debt
+        run: DEBTCHECK_BASE="$BASE" DEBTCHECK_JOBS="$(nproc)" EVLOCK_JOBS="$(nproc)" tools/wave5-check.sh "$BASE" debt
       - name: The ratchet's own tests with the compiler, no case left out (.github/ci/debt-tests.sh, when it or the ratchet changed)
         if: env.TESTED != 'true'
         run: |
           .github/ci/when.sh debt-tests .github/ci/debt-tests.sh .github/ci/debt-tools.sh gate tools/debt tools/debtcheck.sh tools/debtpolicy.sh tools/house.sh \
-            tools/tests/debt_test_lib.sh tools/tests/test_debtcheck.sh tools/tests/test_debtpolicy.sh tools/tests/test_house.sh -- .github/ci/debt-tests.sh
+            tools/wave5-check.sh tools/evlock.sh tools/evborders.sh tools/evshape.sh tools/borders tools/tests -- .github/ci/debt-tests.sh
       - name: A pull request's selection reaches all that depends on a change (.github/ci/select-test.sh, second half, when it or the gate changed)
         if: env.TESTED != 'true'
         run: |

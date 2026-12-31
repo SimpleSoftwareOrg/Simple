@@ -47,7 +47,7 @@ action or endpoint row (Front's table has them).
 
 `clock.wake` (`PEOPLE_CLOCK_WAKE` 8211, index 19) is appended after the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `people.lock` changed and the lock was
-produced again with `tools/evlock.py write`. `tests/people_wake_test.c` checks both against
+produced again with `tools/evlock.sh write`. `tests/people_wake_test.c` checks both against
 `tests/people_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
 `every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
 
@@ -120,7 +120,7 @@ than 12 hours, or an end before the beginning, does not compile. The numbers sta
 | `people_catalog.h`, `people_catalog.c` | structs, constants, field rows, entries and the catalog |
 | `people_table.c` | the four tool rows |
 | `people_areas.h`, `people_areas.c` | the areas of rights, the pairs and the filling window |
-| `people.lock` | produced by `python3 -I -B tools/evlock.py write systems/venue/people/catalog` |
+| `people.lock` | produced by `bash tools/evlock.sh write systems/venue/people/catalog` |
 | `tests/people_lock_test.c` | layout and the lock against the catalog through `lib/rt/evcat` |
 | `tests/people_catalog_test.c` | name, scope, kind numbers, libraries, lock lines and head |
 | `tests/people_rows_test.c`, `tests/people_call_rows_test.c` | every row against its struct, borders, tails |

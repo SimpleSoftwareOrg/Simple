@@ -50,7 +50,7 @@ time in the head is a whole minute, is for the writer to hold and for the reader
 
 ## Files
 
-`measure.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/measure/catalog`. The command only prints the lock;
-the output has to be redirected into the file. `tests/measure_lock_test.c` checks it against the catalog, `tests/measure_rows_test.c` every
+`measure.lock` is written by `bash tools/evlock.sh write lib/mod/measure/catalog`.
+`tests/measure_lock_test.c` checks it against the catalog, `tests/measure_rows_test.c` every
 row, size and code, `tests/measure_payload_test.c` the smallest and the largest record of each entry, each range at its edges and each
 reserved field, `tests/measure_machine_test.c` the 53 columns, `tests/measure_groups_test.c` rule R3.

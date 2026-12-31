@@ -62,5 +62,5 @@ away. So the entries of one library may stand in two places, as those of `caller
 - The last field of `work.answered`, `spare`, is always 0 today and plain, never reserved: a range may grow, a role may not.
 - `acts.agreed` is only the note that a person touched. Who waits for a yes listens to `acts.accepted`.
 
-`access_work.lock` is the output of `python3 -I -B tools/evlock.py write systems/access/work/catalog`. `access_work_lock_test` checks the layout, the
+`access_work.lock` is written by `bash tools/evlock.sh write systems/access/work/catalog`. `access_work_lock_test` checks the layout, the
 lock, that every entry of the first five libraries has exactly one number, and each number above.

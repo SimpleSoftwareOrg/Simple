@@ -37,5 +37,5 @@ Each field with its place, type and range. A field without a range takes every v
 
 ## Files
 
-`looks.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/looks/catalog`; `looks_lock_test` holds it to the catalog.
+`looks.lock` is written by `bash tools/evlock.sh write lib/mod/looks/catalog`; `looks_lock_test` holds it to the catalog.
 `looks_payload_test` tries for each entry its smallest and largest record, wrong lengths, each spare byte and each range at its edges.

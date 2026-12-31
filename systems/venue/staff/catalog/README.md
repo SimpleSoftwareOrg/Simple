@@ -86,7 +86,7 @@ families and actions are Front's table (T619a).
 
 `clock.wake` (`STAFF_CLOCK_WAKE` 16413, index 29) is appended after the last entry, so no kind listed before it moves;
 `clock.tick` is now 16 bytes (`at_s`, `asked_s`), so its line and the head of `staff.lock` changed and the lock was
-produced again with `tools/evlock.py write`. `tests/staff_wake_test.c` checks both against
+produced again with `tools/evlock.sh write`. `tests/staff_wake_test.c` checks both against
 `tests/staff_before_wake.lock`, this catalog's lock before the wake (`no_listed_kind_moves`,
 `every_listing_lock_is_produced_again`). No module emits or folds the wake yet.
 
@@ -101,7 +101,7 @@ produced again with `tools/evlock.py write`. `tests/staff_wake_test.c` checks bo
 | `staff_answered_entries.c` | the three `answered` entries |
 | `staff_catalog.c` | the entry list, the three listed libraries and the catalog |
 | `staff_tools.h`, `staff_table.c` | the 17 tool rows and the table |
-| `staff.lock` | produced by `python3 -I -B tools/evlock.py write systems/venue/staff/catalog` |
+| `staff.lock` | produced by `bash tools/evlock.sh write systems/venue/staff/catalog` |
 | `tests/staff_lock_test.c` | the layout and the lock through `lib/rt/evcat` |
 | `tests/staff_catalog_test.c` | name, scope, kinds, libraries, borders, the lock's lines and head |
 | `tests/staff_rows_test.c` | sizes, `staged_defaults_fit_one_tail`, the approval and planned tails, the call prefix |

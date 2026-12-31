@@ -18,6 +18,6 @@ the `tally.counts` catalog package and nothing else of tally.
 | File | Content |
 |---|---|
 | `kiosk_foreign.h`, `kiosk_foreign.c` | the kind names and the catalog |
-| `kiosk_foreign.lock` | produced by `python3 -I -B tools/evlock.py write systems/demo_kiosk/foreign` |
+| `kiosk_foreign.lock` | produced by `bash tools/evlock.sh write systems/demo_kiosk/foreign` |
 | `tests/kiosk_foreign_lock_test.c` | the lock against the catalog through `lib/rt/evcat` |
 | `tests/kiosk_foreign_entries_test.c` | name, scope, each entry is tally's by pointer, kinds, the desk's slots, the lock's lines and ranges |

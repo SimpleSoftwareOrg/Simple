@@ -43,6 +43,6 @@ modules issue is listed; none the old code never issues.
 | File | Content |
 |---|---|
 | `outside_foreign.h`, `outside_foreign.c` | the kind names and the catalog |
-| `outside_foreign.lock` | produced by `python3 -I -B tools/evlock.py write systems/outside/foreign` |
+| `outside_foreign.lock` | produced by `bash tools/evlock.sh write systems/outside/foreign` |
 | `tests/outside_foreign_lock_test.c` | `outside_foreign_lock_matches`: the lock against the catalog through `lib/rt/evcat` |
 | `tests/outside_foreign_entries_test.c` | name, scope, count, the envelope and verdict, the owner entries by pointer and in order, kinds, resolution, borders, the item facts last, the lock's lines, hashes and ranges |

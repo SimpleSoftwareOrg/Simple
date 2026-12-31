@@ -26,6 +26,6 @@ Tail: one text part, the label, `label_bytes` bytes, at most 32.
 
 ## Files
 
-`roll.lock` holds the hash and the head, produced by `python3 -I -B tools/evlock.py write lib/mod/roll/catalog`.
+`roll.lock` holds the hash and the head, produced by `bash tools/evlock.sh write lib/mod/roll/catalog`.
 `tests/roll_lock_test.c` is the C lock test through `lib/rt/evcat`; `tests/roll_rows_test.c` pins the rows against
 the struct; `tests/roll_payload_test.c` pins the layout and value rules of the payload.

@@ -87,6 +87,6 @@ An application provides 144,776 bytes of static memory for them; its group, wind
 
 ## Files
 
-`keyring.lock` is the output of `python3 -I -B tools/evlock.py write lib/mod/keyring/catalog`; `keyring_lock_test` holds it to the
+`keyring.lock` is written by `bash tools/evlock.sh write lib/mod/keyring/catalog`; `keyring_lock_test` holds it to the
 catalog. `keyring_payload_test` tries for each entry its smallest and largest record, wrong lengths, each spare byte and each range at
 its edges.

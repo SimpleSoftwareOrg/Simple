@@ -21,7 +21,7 @@ the conversation).
 | File | Content |
 |---|---|
 | `desk_catalog.h`, `desk_catalog.c` | structs, constants, field rows, entries and the catalog |
-| `desk.lock` | produced by `python3 -I -B tools/evlock.py write systems/demo_kiosk/desk/catalog` |
+| `desk.lock` | produced by `bash tools/evlock.sh write systems/demo_kiosk/desk/catalog` |
 | `tests/desk_lock_test.c` | the lock against the catalog through `lib/rt/evcat` |
 | `tests/desk_catalog_test.c` | name, scope, kind numbers, kind to entry, the lock's lines, hashes, head and ranges |
 | `tests/desk_rows_test.c` | every row against its struct, entry attributes, offsets, largest payloads |

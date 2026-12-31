@@ -75,7 +75,7 @@ Departures from the feature plan, accepted by the lead:
 - The head carries `total_cents` and the flag "total known": a receipt-wide discount makes the sum of the lines differ from the total.
 - Line totals are bounded at ±1,000,000,000 cents, as in `icash_lines`, so that no bound overflows `int32_t`.
 
-The lock is produced by `python3 -I -B tools/evlock.py write systems/trade/mix/catalog`.
+The lock is produced by `bash tools/evlock.sh write systems/trade/mix/catalog`.
 
 ## Tools (`mix_table`)
 

@@ -19,4 +19,4 @@ What each event holds stands in the README of its library: `lib/mod/NAME/catalog
   with blobs and headers are left out, and of `io` the parts of a blob: nothing here needs them yet. What is needed later comes at the end.
 - Later libraries come at the end too: `watch` (#1677) and those of other applications (#1760).
 - The subsystem is `foryou`, not `notice`: a subsystem may not have the name of a library that it lists (`lib/rt/evwire`, finding 3).
-- `foryou.lock` is what this prints: `python3 -I -B tools/evlock.py --root . write systems/notices/foryou/catalog`.
+- `foryou.lock` is what this writes: `bash tools/evlock.sh write systems/notices/foryou/catalog`.

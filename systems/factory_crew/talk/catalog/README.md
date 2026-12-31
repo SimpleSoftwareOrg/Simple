@@ -84,6 +84,6 @@ A reader also refuses these answers (`talk.answered`):
 
 ## Files
 
-`talk.lock` is the output of `python3 -I -B tools/evlock.py write systems/factory_crew/talk/catalog`; `crew_talk_lock_test` holds it to the catalog.
+`talk.lock` is written by `bash tools/evlock.sh write systems/factory_crew/talk/catalog`; `crew_talk_lock_test` holds it to the catalog.
 `crew_talk_rows_test` compares every field with a table of the plan, `crew_talk_codes_test` pins the numbers above, `crew_talk_payload_test` tries the
 smallest and the largest record, each spare byte and each choice at its edges, `crew_said_test` the rules of a question, `crew_talk_fuzz` any bytes.

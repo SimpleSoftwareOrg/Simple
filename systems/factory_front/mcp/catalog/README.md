@@ -9,5 +9,5 @@ On merge, the catalog name `factory_front.mcp` (scope 1) and the order of its pr
 `mcp.lock` is generated with:
 
 ```
-python3 -I -B tools/evlock.py write systems/factory_front/mcp/catalog
+bash tools/evlock.sh write systems/factory_front/mcp/catalog
 ```

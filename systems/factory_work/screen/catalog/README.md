@@ -12,5 +12,5 @@ On merge, the catalog name `factory.screen` (scope 2) and the order of the first
 `screen.lock` is generated with:
 
 ```
-python3 -I -B tools/evlock.py write systems/factory_work/screen/catalog
+bash tools/evlock.sh write systems/factory_work/screen/catalog
 ```

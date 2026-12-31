@@ -159,7 +159,7 @@ Two targets, `:buildbook_book` and `:tellbook_book`, for the states that other m
 
 ## Files
 
-`buildwork.lock` is made by `python3 -I -B tools/evlock.py write lib/mod/buildwork/catalog`.
+`buildwork.lock` is made by `bash tools/evlock.sh write lib/mod/buildwork/catalog`.
 
 | Test | Holds |
 |---|---|

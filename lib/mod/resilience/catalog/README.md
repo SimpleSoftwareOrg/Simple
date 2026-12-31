@@ -551,7 +551,7 @@ Issue #1236 began with 15 entries in two catalogs. The layout decided later wins
 
 ## Files
 
-`resilience.lock` is made by `python3 -I -B tools/evlock.py --root . write lib/mod/resilience/catalog`. In `tests/`:
+`resilience.lock` is made by `bash tools/evlock.sh write lib/mod/resilience/catalog`. In `tests/`:
 
 | File | Holds |
 |---|---|
