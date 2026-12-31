@@ -221,7 +221,9 @@ static void the_program_beside_clears_one_run_and_no_other(ctest_t *test) {
     CHECK(test, loopsys_is_beside(WORDS, words));
     CHECK(test, !loopsys_is_beside(WORDS - 1, words));
     CHECK(test, loopsys_test_does("mkdir -p 20/buck-out/a 20/kept 30/buck-out && echo one > 20/buck-out/a/one"));
+    loopsys_test_system.beside.priority_missed = UINT8_MAX;
     CHECK_EQ_I64(test, loopsys_test_clear_here(words), LOOPSYS_TEST_ENDED_WITH + LOOPWORLD_TAKEN);
+    CHECK(test, (loopsys_test_system.beside.priority_missed & ~(LOOPSYS_PRIORITY_CPU | LOOPSYS_PRIORITY_DISK)) == 0);
     CHECK(test, loopsys_test_does("test ! -e 20/buck-out && test -d 20/kept && test -d 30/buck-out"));
     CHECK_EQ_I64(test, loopsys_test_clear_here(words), LOOPSYS_TEST_ENDED_WITH + LOOPWORLD_NOTHING);
     CHECK(test, loopsys_test_does("ln -s ../30/buck-out 20/buck-out"));
