@@ -156,6 +156,21 @@ static void t_kinds_and_ports_are_checked_at_init(ctest_t *test) {
     CHECK(test, refuses(&config));
 }
 
+static void t_a_folder_port_with_a_gap_is_refused(ctest_t *test) {
+    procd_config config = base_config();
+    const procd_dirs_ops whole = *config.dirs.ops;
+    procd_dirs_ops without_open = whole;
+    without_open.open_dir = NULL;
+    config.dirs.ops = &without_open;
+    CHECK(test, refuses(&config));
+    procd_dirs_ops without_close = whole;
+    without_close.close_dir = NULL;
+    config.dirs.ops = &without_close;
+    CHECK(test, refuses(&config));
+    config.dirs.ops = &whole;
+    CHECK(test, procd_init(&driver, &config));
+}
+
 static void t_graces_and_root_are_checked_at_init(ctest_t *test) {
     procd_config config = base_config();
     config.kill_grace_ms = 60001u;
@@ -229,6 +244,7 @@ CTEST_SUITE("procd_rows",
             {"rows_are_checked_at_init", t_rows_are_checked_at_init},
             {"templates_and_environment_are_checked_at_init", t_templates_and_environment_are_checked_at_init},
             {"kinds_and_ports_are_checked_at_init", t_kinds_and_ports_are_checked_at_init},
+            {"a_folder_port_with_a_gap_is_refused", t_a_folder_port_with_a_gap_is_refused},
             {"graces_and_root_are_checked_at_init", t_graces_and_root_are_checked_at_init},
             {"values_are_checked_by_type", t_values_are_checked_by_type},
             {"an_instance_key_is_checked_at_init", t_an_instance_key_is_checked_at_init})

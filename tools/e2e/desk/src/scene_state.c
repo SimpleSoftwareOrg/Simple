@@ -318,14 +318,18 @@ static void desk_scene_init_settings(desk_scene *scene) {
     scene->settings.has_owner_uid = 1u;
 }
 
+static const desk_root_world_ops desk_scene_world_ops = {
+    .open_place = desk_scene_open_place,
+    .close_places = desk_scene_close_places,
+    .say = desk_scene_say,
+    .stopping = desk_scene_stopping,
+};
+
 static void desk_scene_bind_world(desk_scene *scene) {
     scene->world = (desk_root_world){
         .context = scene,
-        .open_place = desk_scene_open_place,
-        .close_places = desk_scene_close_places,
+        .ops = &desk_scene_world_ops,
         .shots_reader = simforeign_port(&scene->shots_folder),
-        .say = desk_scene_say,
-        .stopping = desk_scene_stopping,
         .lock = {.ops = &desk_scene_lock_ops, .ctx = scene},
         .lock_key = core_str_from_cstr("events.raw.lock"),
         .mono = simclock_port(&scene->clock),
