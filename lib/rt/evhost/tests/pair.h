@@ -2,6 +2,7 @@
 #define LIB_RT_EVHOST_TESTS_PAIR_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/rt/evcontract/evcontract.h"
@@ -97,6 +98,8 @@ typedef struct pair_knobs {
     uint16_t started_cheat;
     uint16_t stray_cheat;
     unsigned char *state_target;
+    unsigned char *memory;
+    size_t memory_bytes;
     const unsigned char *last_record;
     uint32_t last_size;
 } pair_knobs;
