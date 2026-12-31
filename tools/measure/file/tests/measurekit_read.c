@@ -12,7 +12,7 @@ typedef struct kit_reading {
     uint64_t last[MEASUREFILE_OWN + 1];
     uint64_t records;
     bool closed;
-    ports_kfs_dirent_t at;
+    ports_kfs_dirent_t entry;
 } kit_reading;
 
 static kit_reading reading;
@@ -107,15 +107,15 @@ measurekit_tally measurekit_read(ports_kfs_t folder, uint32_t start) {
     char last[PORTS_KFS_NAME_MAX];
     bool more = true;
     memset(&reading, 0, sizeof reading);
-    reading.at = (ports_kfs_dirent_t){.name = "m-", .name_len = 2};
+    reading.entry = (ports_kfs_dirent_t){.name = "m-", .name_len = 2};
     memset(kit_seen, 0, sizeof kit_seen);
     while (more) {
-        core_str_t after = {last, reading.at.name_len};
+        core_str_t after = {last, reading.entry.name_len};
         int64_t at_ms = 0;
         uint32_t found = 0;
-        memcpy(last, reading.at.name, reading.at.name_len);
-        if (next_name(folder, after, &reading.at, &more) == 0u) break;
-        after = (core_str_t){reading.at.name, reading.at.name_len};
+        memcpy(last, reading.entry.name, reading.entry.name_len);
+        if (next_name(folder, after, &reading.entry, &more) == 0u) break;
+        after = (core_str_t){reading.entry.name, reading.entry.name_len};
         if (measurefile_name_read(after, &at_ms, &found) && found == start) read_file(folder, after);
     }
     return reading.tally;
