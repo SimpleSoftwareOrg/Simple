@@ -201,17 +201,16 @@ static int64_t asked_at(void) {
     return (eutime_night_start_utc(ASKED_DAY, MIX_SCHEME_UTC_OFFSET_S) + EVENING_S) * 1000000;
 }
 
-static bool deliver(uint16_t tool, uint8_t caller, const char *args) {
+static bool deliver_at(uint16_t tool, uint8_t caller, const char *args, int64_t time_us) {
     static unsigned char sent[SENT_BYTES];
     uint32_t length = 0;
     while (length < SENT_BYTES && args[length] != 0) length++;
     call_request request = {.ticket = {.conn = CONN, .person = 9, .tool = tool, .caller = caller},
                             .address = {.system = TRADE_NUMBER, .slot = 1}, .args_bytes = length};
-    evtest_event event = {.kind = MIX_CALL_ASKED, .len = CALL_REQUEST_BYTES + length, .payload = sent, .time_us = asked_at(), .stored = true};
+    evtest_event event = {.kind = MIX_CALL_ASKED, .len = CALL_REQUEST_BYTES + length, .payload = sent, .time_us = time_us, .stored = true};
     if (length + sizeof request > sizeof sent) return false;
     memcpy(sent, &request, sizeof request);
     memcpy(sent + sizeof request, args, length);
-    kit.bench.instance = (tool == MIX_TOOL_SET_SCHEME || tool == MIX_TOOL_SCHEMES) ? scheme_instance : attend_instance;
     return evtest_kit_deliver(&kit, &event) == EVTEST_OK;
 }
 
@@ -255,10 +254,24 @@ static void collect(attend_answer *answer) {
     }
 }
 
-attend_answer attend_ask(uint16_t tool, uint8_t caller, const char *args) {
+attend_answer attend_ask_at(uint16_t tool, uint8_t caller, const char *args, int64_t time_us) {
     attend_answer answer = {.replied = false, .is_error = false, .entries_sent = false, .scheme_sent = false,
                             .free_sent = false, .outputs = 0, .free_reason = "", .text = ""};
-    if (!opened || !deliver(tool, caller, args)) return answer;
+    kit.bench.instance = (tool == MIX_TOOL_SET_SCHEME || tool == MIX_TOOL_SCHEMES) ? scheme_instance : attend_instance;
+    if (!opened || !deliver_at(tool, caller, args, time_us)) return answer;
+    collect(&answer);
+    return answer;
+}
+
+attend_answer attend_ask(uint16_t tool, uint8_t caller, const char *args) {
+    return attend_ask_at(tool, caller, args, asked_at());
+}
+
+attend_answer attend_ask_scheme(uint16_t tool, uint8_t caller, const char *args) {
+    attend_answer answer = {.replied = false, .is_error = false, .entries_sent = false, .scheme_sent = false,
+                            .free_sent = false, .outputs = 0, .free_reason = "", .text = ""};
+    kit.bench.instance = scheme_instance;
+    if (!opened || !deliver_at(tool, caller, args, asked_at())) return answer;
     collect(&answer);
     return answer;
 }

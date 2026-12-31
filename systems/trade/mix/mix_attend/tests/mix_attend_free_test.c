@@ -104,6 +104,8 @@ static void t_nights_shows_free_entrances_even_without_receipts(ctest_t *test) {
                                     "income 692.00 EUR, bar 12.00 EUR, 3 receipts; per visitor income 8.54 EUR, bar 0.14 EUR\n") != NULL);
     CHECK(test, strstr(answer.text, "Total: 93 visitors (68 paid, 1 comp, 24 free entered by hand); "
                                     "income 692.00 EUR, bar 12.00 EUR, 3 receipts; per visitor income 7.44 EUR, bar 0.12 EUR\n") != NULL);
+    answer = attend_ask(MIX_TOOL_ATTENDANCE, CALL_CALLER_READER, "{\"date\":\"2026-01-07\"}");
+    CHECK(test, strstr(answer.text, "Attendance, night of 2026-01-07: 12 visitors (0 paid, 0 comps, 12 free entered by hand)\n") != NULL);
 }
 
 static void t_an_hour_view_leaves_out_whole_night_free_entrances(ctest_t *test) {
@@ -113,6 +115,7 @@ static void t_an_hour_view_leaves_out_whole_night_free_entrances(ctest_t *test) 
     answer = attend_ask(MIX_TOOL_ATTENDANCE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"hour\":22}");
     CHECK(test, !answer.is_error);
     CHECK(test, strstr(answer.text, "Attendance, night of 2026-01-09, hour 22: 69 visitors (68 paid, 1 comp)\n") != NULL);
+    CHECK(test, strstr(answer.text, "Free entrances entered by hand (12) are not shown by the hour.\n") != NULL);
 }
 
 static void t_bad_arguments_and_future_nights_are_refused(ctest_t *test) {
@@ -145,11 +148,13 @@ static void t_bad_arguments_and_future_nights_are_refused(ctest_t *test) {
 }
 
 static void t_only_a_person_may_set_free_and_a_full_table_refuses(ctest_t *test) {
+    static const uint8_t refused[] = {CALL_CALLER_READER, CALL_CALLER_LOGGED, CALL_CALLER_DESK, CALL_CALLER_INBOX};
     attend_answer answer;
     CHECK(test, start_sixty_eight_and_one());
-    answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_READER, "{\"date\":\"2026-01-09\",\"people\":1}");
-    CHECK(test, answer.is_error && !answer.free_sent);
-    CHECK_EQ_STR(test, answer.text, "Failed: only a person may set free entrances.");
+    for (uint32_t index = 0; index < sizeof refused; index++) {
+        answer = attend_ask(MIX_TOOL_SET_FREE, refused[index], "{\"date\":\"2026-01-09\",\"people\":1}");
+        CHECK(test, answer.is_error && !answer.free_sent && strcmp(answer.text, "Failed: only a person may set free entrances.") == 0);
+    }
     for (int32_t offset = 0; offset < MIX_FREE_NIGHTS; offset++) {
         mix_free_set entry = {.night = NIGHT - offset - 1, .people = 1};
         CHECK(test, attend_fold_free(&entry, NULL, 10));
@@ -157,8 +162,62 @@ static void t_only_a_person_may_set_free_and_a_full_table_refuses(ctest_t *test)
     answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":5}");
     CHECK(test, answer.is_error && !answer.free_sent);
     CHECK_EQ_STR(test, answer.text, "Failed: no more nights fit for free entrances; 512 are kept.");
+    answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":0}");
+    CHECK(test, !answer.is_error && !answer.free_sent);
     answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-08\",\"people\":2}");
     CHECK(test, !answer.is_error && answer.free_sent);
+}
+
+static void t_untimed_call_is_refused(ctest_t *test) {
+    attend_answer answer;
+    CHECK(test, start_sixty_eight_and_one());
+    answer = attend_ask_at(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":1}", INT64_MIN);
+    CHECK(test, answer.replied && answer.is_error && !answer.free_sent);
+    CHECK_EQ_STR(test, answer.text, "Failed: the time is not known.");
+}
+
+static void t_boundaries_empty_utf8_and_max_reason_work_through_tool(ctest_t *test) {
+    static char args[LONG_REASON_LEN + 80];
+    static char exact[LONG_REASON_LEN + 1];
+    attend_answer answer;
+    CHECK(test, start_sixty_eight_and_one());
+    answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":1,\"reason\":\"guest \\u00e9\"}");
+    CHECK(test, !answer.is_error && answer.free_sent && strcmp(answer.free_reason, "guest \xc3\xa9") == 0);
+    CHECK(test, attend_fold_outputs());
+    answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, "{\"date\":\"2026-01-09\",\"people\":1,\"reason\":\"\"}");
+    CHECK(test, !answer.is_error && answer.free_sent && strstr(answer.text, "Reason cleared.\n") != NULL);
+    CHECK(test, attend_fold_outputs());
+    memset(exact, 'r', LONG_REASON_LEN);
+    exact[LONG_REASON_LEN] = '\0';
+    (void)snprintf(args, sizeof args, "{\"date\":\"2026-01-09\",\"people\":2000,\"reason\":\"%s\"}", exact);
+    answer = attend_ask(MIX_TOOL_SET_FREE, CALL_CALLER_PERSON, args);
+    CHECK(test, !answer.is_error && answer.free_sent && strlen(answer.free_reason) == LONG_REASON_LEN);
+    CHECK(test, attend_fold_outputs() && mix_free_people_on(attend_free(), NIGHT) == MIX_FREE_PEOPLE_MAX);
+}
+
+static void t_clearing_to_zero_hides_night_in_views(ctest_t *test) {
+    mix_free_set twelve = {.night = NIGHT - SECOND_NIGHT_OFFSET, .people = FREE_COUNT};
+    attend_answer answer;
+    CHECK(test, attend_reset(attend_menu(entry_word)) && attend_fold_free(&twelve, NULL, 10));
+    twelve.people = 0;
+    CHECK(test, attend_fold_free(&twelve, NULL, 20));
+    answer = attend_ask(MIX_TOOL_NIGHTS, CALL_CALLER_READER, "{\"from_date\":\"2026-01-07\",\"to_date\":\"2026-01-07\"}");
+    CHECK(test, strstr(answer.text, "No sales.\n") != NULL);
+    answer = attend_ask(MIX_TOOL_ATTENDANCE, CALL_CALLER_READER, "{\"date\":\"2026-01-07\"}");
+    CHECK(test, strstr(answer.text, ": 0 visitors (0 paid, 0 comps)\n") != NULL);
+}
+
+static void t_refund_canceling_hand_free_shows_no_visitors(ctest_t *test) {
+    static const mix_kit_line refund[] = {{"2001", -12000, -12000, 0}};
+    mix_free_set twelve = {.night = NIGHT, .people = FREE_COUNT};
+    mix_sales_book *book = attend_menu(entry_word);
+    attend_answer answer;
+    attend_sell(&(attend_receipt){.receipt = 1, .night = NIGHT, .minutes_after_noon = 600, .reg = MIX_REG_DOOR,
+                                  .status = MIX_STATUS_NORMAL, .count = 1, .lines = refund});
+    CHECK(test, attend_reset(book) && attend_fold_free(&twelve, NULL, 30));
+    answer = attend_ask(MIX_TOOL_ATTENDANCE, CALL_CALLER_READER, "{\"date\":\"2026-01-09\"}");
+    CHECK(test, !answer.is_error && strstr(answer.text, "0 visitors (-12 paid, 0 comps, 12 free entered by hand)\n") != NULL);
+    CHECK(test, strstr(answer.text, "no visitors\n") != NULL);
 }
 
 CTEST_SUITE("mix_attend_free",
@@ -170,4 +229,8 @@ CTEST_SUITE("mix_attend_free",
             {"nights_shows_free_entrances_even_without_receipts", t_nights_shows_free_entrances_even_without_receipts},
             {"an_hour_view_leaves_out_whole_night_free_entrances", t_an_hour_view_leaves_out_whole_night_free_entrances},
             {"bad_arguments_and_future_nights_are_refused", t_bad_arguments_and_future_nights_are_refused},
-            {"only_a_person_may_set_free_and_a_full_table_refuses", t_only_a_person_may_set_free_and_a_full_table_refuses})
+            {"only_a_person_may_set_free_and_a_full_table_refuses", t_only_a_person_may_set_free_and_a_full_table_refuses},
+            {"untimed_call_is_refused", t_untimed_call_is_refused},
+            {"boundaries_empty_utf8_and_max_reason_work_through_tool", t_boundaries_empty_utf8_and_max_reason_work_through_tool},
+            {"clearing_to_zero_hides_night_in_views", t_clearing_to_zero_hides_night_in_views},
+            {"refund_canceling_hand_free_shows_no_visitors", t_refund_canceling_hand_free_shows_no_visitors})

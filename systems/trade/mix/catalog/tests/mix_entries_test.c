@@ -196,29 +196,33 @@ static void t_parts_flags_and_receipt_are_bounded(ctest_t *test) {
     }
 }
 
-static bool free_valid(int32_t night, uint16_t people, uint8_t reason_bytes, uint8_t reserved) {
-    unsigned char bytes[MIX_FREE_SET_BYTES + MIX_FREE_REASON_MAX + 1] = {0};
-    mix_free_set head = {.night = night, .people = people, .reason_bytes = reason_bytes, .reserved = reserved};
-    uint32_t length = (uint32_t)sizeof head + reason_bytes;
-    memcpy(bytes, &head, sizeof head);
-    if (reason_bytes > 0u) memset(bytes + sizeof head, 'x', reason_bytes);
+static bool free_raw_valid(const mix_free_set *head, uint32_t length) {
+    unsigned char bytes[MIX_FREE_SET_BYTES + MIX_FREE_REASON_MAX + 2] = {0};
+    memcpy(bytes, head, sizeof *head);
+    if (length > sizeof *head) memset(bytes + sizeof *head, 'x', length - sizeof *head);
     if (evcat_layout(&mix_free_set_entry, bytes, length) != EVCAT_VALID) return false;
     return evcat_values(&mix_free_set_entry, bytes, length) == EVCAT_VALID;
 }
 
+static bool free_valid(int32_t night, uint16_t people, uint8_t reason_bytes, uint8_t reserved) {
+    mix_free_set head = {.night = night, .people = people, .reason_bytes = reason_bytes, .reserved = reserved};
+    return free_raw_valid(&head, (uint32_t)sizeof head + reason_bytes);
+}
+
 static void t_free_entrances_bound_night_people_and_reason(ctest_t *test) {
+    mix_free_set zero_note = {.night = 20462, .people = 1, .reason_bytes = 0};
+    mix_free_set two_note = {.night = 20462, .people = 1, .reason_bytes = 2};
+    mix_free_set full_note = {.night = 20462, .people = 1, .reason_bytes = MIX_FREE_REASON_MAX};
     CHECK_EQ_U64(test, sizeof(mix_free_set), 8);
     CHECK_EQ_STR(test, mix_free_set_entry.name, "mix.free_set");
     CHECK_EQ_U64(test, mix_free_set_entry.border, EV_INTERNAL);
     CHECK_EQ_I64(test, mix_free_set_entry.tail, EV_TAIL_TEXT);
     CHECK_EQ_U64(test, mix_free_set_entry.tail_max_bytes, 200);
-    CHECK(test, free_valid(10957, 0, 0, 0));
-    CHECK(test, free_valid(47481, 2000, 200, 0));
-    CHECK(test, !free_valid(10956, 1, 0, 0));
-    CHECK(test, !free_valid(47482, 1, 0, 0));
-    CHECK(test, !free_valid(20462, 2001, 0, 0));
-    CHECK(test, !free_valid(20462, 1, 201, 0));
-    CHECK(test, !free_valid(20462, 1, 0, 1));
+    CHECK(test, free_valid(10957, 0, 0, 0) && free_valid(47481, 2000, 200, 0));
+    CHECK(test, !free_valid(10956, 1, 0, 0) && !free_valid(47482, 1, 0, 0));
+    CHECK(test, !free_valid(20462, 2001, 0, 0) && !free_valid(20462, 1, 201, 0) && !free_valid(20462, 1, 0, 1));
+    CHECK(test, !free_raw_valid(&zero_note, MIX_FREE_SET_BYTES - 1u) && !free_raw_valid(&zero_note, MIX_FREE_SET_BYTES + 1u));
+    CHECK(test, !free_raw_valid(&two_note, MIX_FREE_SET_BYTES) && !free_raw_valid(&full_note, MIX_FREE_SET_BYTES + MIX_FREE_REASON_MAX + 1u));
 }
 
 CTEST_SUITE("mix_entries",

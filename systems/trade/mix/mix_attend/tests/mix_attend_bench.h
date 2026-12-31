@@ -39,6 +39,8 @@ void attend_sell(const attend_receipt *receipt);
 __attribute__((warn_unused_result)) bool attend_reset(const mix_sales_book *book);
 __attribute__((warn_unused_result)) bool attend_fold_entries(const mix_entries_set *event, int64_t time_us);
 __attribute__((warn_unused_result)) attend_answer attend_ask(uint16_t tool, uint8_t caller, const char *args);
+__attribute__((warn_unused_result)) attend_answer attend_ask_at(uint16_t tool, uint8_t caller, const char *args, int64_t time_us);
+__attribute__((warn_unused_result)) attend_answer attend_ask_scheme(uint16_t tool, uint8_t caller, const char *args);
 __attribute__((warn_unused_result)) bool attend_event(uint8_t event, uint8_t series, int32_t night, const char *name);
 __attribute__((warn_unused_result)) bool attend_scheme(uint8_t series, int32_t night, int32_t from_night, const mix_scheme_row rows[2]);
 __attribute__((warn_unused_result)) bool attend_fold_free(const mix_free_set *event, const char *reason, int64_t time_us);
