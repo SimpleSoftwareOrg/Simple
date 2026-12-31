@@ -37,7 +37,7 @@ e2e_rc new_serve_keys(e2e_runner *runner);
 void new_outside_clear(e2e_runner *runner);
 const char *new_outside_credentials(e2e_runner *runner);
 bool new_outside_answer(e2e_runner *runner, const case_step *step, uint32_t step_index);
-hostsim_serve_fn new_outside_server(void);
+const hostsim_serve_ops *new_outside_server(void);
 bool new_outside_blobs_fit(const e2e_runner *runner, const root_config *root);
 hostsim_place new_outside_blobs(const e2e_runner *runner, const root_config *root);
 void new_crash_clear(e2e_runner *runner);

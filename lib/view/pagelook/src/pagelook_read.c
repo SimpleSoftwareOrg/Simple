@@ -99,7 +99,7 @@ void pagelook_read_next(pagelook *look) {
     pagelook_answer answer = {.place = look->answer, .capacity = sizeof look->answer};
     if (core_str_eq(source->name, look->ask.after_source)) asked.after = look->ask.after;
     look->next++;
-    pagelook_state state = look->asks.read(look->asks.context, &look->ask, &asked, &answer);
+    pagelook_state state = look->asks.ops->read(look->asks.context, &look->ask, &asked, &answer);
     if (state == PAGELOOK_DENIED) shown->state = SCREENFRAME_DENIED;
     if (state != PAGELOOK_READ || answer.bytes > sizeof look->answer) return;
     if (!rows_data_open(&list.data, look->answer, answer.bytes, source->read->table)) return;

@@ -92,13 +92,17 @@ typedef struct desk_root_guest_args_io {
     uint32_t reserved;
 } desk_root_guest_args_io;
 
-typedef struct desk_root_world {
-    void *context;
+typedef struct desk_root_world_ops {
     bool (*open_place)(void *context, uint8_t place, core_str_t path, ports_kfs_t *out_files);
     void (*close_places)(void *context);
-    ports_foreign shots_reader;
     void (*say)(void *context, bool error, core_str_t line);
     bool (*stopping)(void *context);
+} desk_root_world_ops;
+
+typedef struct desk_root_world {
+    void *context;
+    const desk_root_world_ops *ops;
+    ports_foreign shots_reader;
     ports_lock_t lock;
     core_str_t lock_key;
     ports_clock_t mono;

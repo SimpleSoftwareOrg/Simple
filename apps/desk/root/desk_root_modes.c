@@ -106,12 +106,12 @@ static const char *desk_root_check_lock(const desk_root_world *world, core_str_t
 static void desk_root_mode_say(desk_root_world *world, const char *reason) {
     char line[96];
     core_buf_t buf;
-    if (world == NULL || world->say == NULL || reason == NULL) return;
+    if (world == NULL || world->ops == NULL || world->ops->say == NULL || reason == NULL) return;
     if (!core_buf_init(&buf, line, sizeof line)) return;
     core_buf_put_str(&buf, core_str_from_cstr("desk_worker: "));
     core_buf_put_str(&buf, core_str_from_cstr(reason));
     if (core_buf_overflow(&buf)) return;
-    world->say(world->context, true, core_buf_str(&buf));
+    world->ops->say(world->context, true, core_buf_str(&buf));
 }
 
 int32_t desk_root_check_modes(desk_root_world *world, const desk_root_settings *settings) {

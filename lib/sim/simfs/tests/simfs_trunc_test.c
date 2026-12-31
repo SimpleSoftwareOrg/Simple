@@ -38,7 +38,7 @@ static void rig(ctest_t *t) {
 }
 
 static ports_kfs_err_t put(const char *nm, const char *d) {
-    return g_k.ops->replace(g_k.ctx, S(nm), d, strlen(d), 0640);
+    return g_k.ops->replace(g_k.ctx, S(nm), (ports_bytes_t){d, strlen(d)}, 0640);
 }
 
 static ports_kfs_err_t trn(const char *nm, uint64_t size) {
@@ -53,13 +53,13 @@ static void is(ctest_t *t, const char *nm, const char *want) {
     uint32_t cnt = 0;
     bool more = true, seen = false;
     memset(g_buf, 0xEE, sizeof g_buf);
-    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S(nm), g_buf, sizeof g_buf, &n), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S(nm), (ports_room_t){g_buf, sizeof g_buf}, &n), E_OK);
     CHECK_EQ_U64(t, n, len);
     CHECK_EQ_MEM(t, g_buf, len, want, len);
     n = 99u;
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S(nm), 0, g_buf, sizeof g_buf, &n), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S(nm), (ports_kfs_window_t){0, g_buf, sizeof g_buf}, &n), E_OK);
     CHECK_EQ_U64(t, n, len);
-    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, S(""), e, NF, &cnt, &more), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, S(""), (ports_kfs_page_t){e, NF, &cnt, &more}), E_OK);
     for (uint32_t i = 0; i < cnt; i++) {
         if (strcmp(e[i].name, nm) == 0) {
             seen = true;
@@ -121,7 +121,7 @@ static void t_not_found_name_and_null_ctx(ctest_t *t) {
     CHECK_EQ_I64(t, put("k", "abc"), E_OK);
     CHECK_EQ_I64(t, trn("nope", 0), E_NF);
     CHECK_EQ_I64(t, trn("nope", 5), E_NF);
-    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, S(""), e, NF, &cnt, &more), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, S(""), (ports_kfs_page_t){e, NF, &cnt, &more}), E_OK);
     CHECK_EQ_U64(t, cnt, 1); /* nothing was created */
     CHECK_EQ_I64(t, trn("k", 3), E_OK); /* control */
     for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
@@ -169,12 +169,12 @@ static void t_read_and_append_after_truncate(ctest_t *t) {
     CHECK_EQ_I64(t, trn("k", 4), E_OK);
     CHECK_EQ_I64(t, g_k.ops->free_bytes(g_k.ctx, &after), E_OK); /* the dropped bytes are free again */
     CHECK_EQ_U64(t, after, before + 6u);
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), 2, g_buf, 8, &n), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), (ports_kfs_window_t){2, g_buf, 8}, &n), E_OK);
     CHECK_EQ_U64(t, n, 2);
     CHECK_EQ_MEM(t, g_buf, 2, "23", 2);
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), 4, g_buf, 8, &n), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), (ports_kfs_window_t){4, g_buf, 8}, &n), E_OK);
     CHECK_EQ_U64(t, n, 0);
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), 6, g_buf, 8, &n), E_OK); /* old bytes do not come back */
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), (ports_kfs_window_t){6, g_buf, 8}, &n), E_OK); /* old bytes do not come back */
     CHECK_EQ_U64(t, n, 0);
     CHECK_EQ_I64(t, g_k.ops->append_sync(g_k.ctx, S("k"), "XY", 2), E_OK);
     is(t, "k", "0123XY");
@@ -193,10 +193,10 @@ static void t_truncate_frees_room_for_a_replace(ctest_t *t) {
     static char big[DCAP];
     rig(t);
     memset(big, 'b', sizeof big);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("k"), big, 3000, 0600), E_OK);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("j"), big, 2000, 0600), PORTS_KFS_E_NO_SPACE); /* control */
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("k"), (ports_bytes_t){big, 3000}, 0600), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("j"), (ports_bytes_t){big, 2000}, 0600), PORTS_KFS_E_NO_SPACE); /* control */
     CHECK_EQ_I64(t, trn("k", 100), E_OK);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("j"), big, 2000, 0600), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("j"), (ports_bytes_t){big, 2000}, 0600), E_OK);
 }
 
 static void t_fsync_fault_rolls_back(ctest_t *t) {

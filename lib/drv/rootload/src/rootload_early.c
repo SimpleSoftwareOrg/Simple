@@ -25,7 +25,7 @@ static ends ends_before(const ports_kfs_t *data) {
     ends before = {.older = 0, .newer = 0};
     size_t length = 0;
     core_str_t rest;
-    if (data->ops->read_all(data->ctx, core_str_from_cstr(EARLY_FILE), text, sizeof text, &length) != PORTS_KFS_OK) return before;
+    if (data->ops->read_all(data->ctx, core_str_from_cstr(EARLY_FILE), (ports_room_t){text, sizeof text}, &length) != PORTS_KFS_OK) return before;
     rest = (core_str_t){text, length};
     if (number_until(&rest, SPACE, &before.older) && number_until(&rest, LINE_END, &before.newer)) return before;
     return (ends){.older = 0, .newer = 0};
@@ -40,7 +40,7 @@ static bool is_written(const ports_kfs_t *data, const ends *now) {
     core_buf_put_u64(&line, now->newer);
     core_buf_put_str(&line, core_str_from_cstr(LINE_END));
     whole = core_buf_str(&line);
-    return data->ops->replace(data->ctx, core_str_from_cstr(EARLY_FILE), whole.ptr, whole.len, FILE_MODE) == PORTS_KFS_OK;
+    return data->ops->replace(data->ctx, core_str_from_cstr(EARLY_FILE), (ports_bytes_t){whole.ptr, whole.len}, FILE_MODE) == PORTS_KFS_OK;
 }
 
 bool rootload_may_end_early(const ports_kfs_t *data, uint64_t now_s) {

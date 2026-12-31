@@ -38,6 +38,8 @@ static bool add_up(void *context, const kit_record *record) {
     return true;
 }
 
+static const kit_visit_ops add_up_ops = {add_up};
+
 static bool ready(bool known) {
     if (!kit_serving(&demo_root_config)) return false;
     if (!known) return true;
@@ -47,12 +49,12 @@ static bool ready(bool known) {
 static bytes_walk stored_by(request_fn request, bool known) {
     bytes_walk walk;
     memset(&walk, 0, sizeof walk);
-    if (!ready(known) || !kit_stopped() || !demo_root_kit_records(add_up, &walk)) return (bytes_walk){0, 0, 0, 0};
+    if (!ready(known) || !kit_stopped() || !demo_root_kit_records(&add_up_ops, &walk)) return (bytes_walk){0, 0, 0, 0};
     walk = (bytes_walk){.index = 0, .from = walk.index};
     if (!ready(known) || request(hostsim_now(&kit_sim)) == 0 || !kit_quiet() || !kit_stopped()) {
         return (bytes_walk){0, 0, 0, 0};
     }
-    if (!demo_root_kit_records(add_up, &walk)) return (bytes_walk){0, 0, 0, 0};
+    if (!demo_root_kit_records(&add_up_ops, &walk)) return (bytes_walk){0, 0, 0, 0};
     return walk;
 }
 

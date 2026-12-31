@@ -34,10 +34,12 @@ static void keep_access(uint32_t turn) {
     keep_text(6, seen_edge.inbox_client_id);
 }
 
+static const fx_turn_ops keep_access_ops = {.on_turn = keep_access};
+
 static int serve_with(const char *credentials) {
     root_fx_reset();
     seen = false;
-    fx_on_turn = keep_access;
+    fx_on_turn = &keep_access_ops;
     if (credentials != NULL && !fx_write_credentials(credentials)) return -100;
     return fx_serve(2);
 }
@@ -132,7 +134,7 @@ static void t_the_access_values_reach_the_socket_driver(ctest_t *test) {
                                         "https://app.example", "--credentials", "/etc/demo/credentials"};
     root_fx_reset();
     seen = false;
-    fx_on_turn = keep_access;
+    fx_on_turn = &keep_access_ops;
     CHECK(test, fx_write_credentials("ACCESS_ISSUER=https://issuer.example\nACCESS_AUDIENCE=demo-audience\n"
                                      "ACCESS_READER_CLIENT_ID=demo-reader\nACCESS_MODE=log\n"));
     fx_turns_left = 2;

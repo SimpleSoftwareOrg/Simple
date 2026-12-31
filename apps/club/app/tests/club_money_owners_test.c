@@ -33,7 +33,7 @@ static bool write_credentials(const char *owners) {
                            "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\nACCESS_MODE=enforce\n%s",
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr, (int)reader.len, reader.ptr, owners);
     if (written <= 0 || (size_t)written >= sizeof credentials) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), credentials, (size_t)written, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){credentials, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
 
 static bool first_start(uint16_t settings, const char *owners) {

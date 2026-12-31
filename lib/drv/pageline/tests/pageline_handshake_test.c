@@ -47,6 +47,7 @@ static void t_only_get_live_is_accepted(ctest_t *test) {
     }
     ask = pageline_kit_upgrade("page01");
     ask.method = "POST";
+    ask.fetch_site = "same-origin";
     CHECK_EQ_U64(test, ask_status(&ask), 405);
     ask = pageline_kit_upgrade("page01");
     ask.extra = "Content-Length: 0\r\n";
@@ -71,6 +72,9 @@ static void t_signin_and_origin_rules_hold(ctest_t *test) {
     ask = pageline_kit_upgrade("page01");
     ask.fetch_site = "cross-site";
     CHECK_EQ_U64(test, ask_status(&ask), 403);
+    ask = pageline_kit_upgrade("page01");
+    ask.fetch_site = "same-origin";
+    CHECK_EQ_U64(test, ask_status(&ask), 101);
 }
 
 static void t_bad_ws_headers_and_duplicates_are_refused(ctest_t *test) {

@@ -33,12 +33,14 @@ static void ended(void *ctx, uint64_t name, const boxsim_end *end) {
     }
 }
 
+static const boxsim_hooks_ops boxkit_hooks_ops = {.started = started, .ended = ended};
+
 bool boxkit_open(boxkit *kit, const machinesim_profile *profile) {
     memset(kit, 0, sizeof *kit);
     kit->refuse = BOXSIM_NEVER;
     kit->crash_at_start = BOXSIM_NEVER;
     kit->crash_at_end = BOXSIM_NEVER;
-    return boxsim_init(&kit->boxes, profile, &(boxsim_hooks){kit, started, ended}, 0);
+    return boxsim_init(&kit->boxes, profile, &(boxsim_hooks){kit, &boxkit_hooks_ops}, 0);
 }
 
 boxsim_rc boxkit_start(boxkit *kit, uint64_t name, const boxsim_script *script) {

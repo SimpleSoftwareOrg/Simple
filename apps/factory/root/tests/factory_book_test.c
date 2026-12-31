@@ -47,7 +47,7 @@ static bool write_file(const char *second) {
     (void)core_buf_init(&text, conf, sizeof conf);
     core_buf_put_str(&text, core_str_from_cstr(book_first));
     core_buf_put_str(&text, core_str_from_cstr(second));
-    return files.ops->replace(files.ctx, core_str_from_cstr(projects_file), conf, core_buf_len(&text), BOOK_FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(projects_file), (ports_bytes_t){conf, core_buf_len(&text)}, BOOK_FILE_MODE) == PORTS_KFS_OK;
 }
 
 static bool starts(void) {

@@ -5,6 +5,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/rt/evplan/evplan.h"
 #include "systems/posting/channels/telegram/src/telegram_glue.h"
+#include "systems/posting/channels/telegram/telegram_parse.h"
 #include "rt/require.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/posting/channels/telegram/tests/telegram_bench.h"
@@ -169,12 +170,44 @@ static void *tg_scratch_fn(ev_out *evout, uint32_t *bytes) {
     return &tg_scratch;
 }
 
+static bool fold_tg_call(const ev_head *head, const unsigned char *payload) {
+    if (head->kind == CHANNELS_OUTCALL_GO && head->len >= sizeof(outcall_go)) {
+        outcall_go event;
+        memcpy(&event, payload, sizeof event);
+        telegram_gos_on_go(&tg_state.gos, head, &event);
+        return true;
+    }
+    if (head->kind == CHANNELS_OUTCALL_ANSWERED && head->len >= sizeof(outcall_answered)) {
+        outcall_answered event;
+        memcpy(&event, payload, sizeof event);
+        telegram_gos_on_answered(&tg_state.gos, head, &event);
+        return true;
+    }
+    return false;
+}
+
+static bool fold_tg_out(const ev_head *head, const unsigned char *payload) {
+    if (head->kind == CHANNELS_OUTCALL_RESULT && head->len >= sizeof(outcall_result)) {
+        outcall_result event;
+        memcpy(&event, payload, sizeof event);
+        telegram_gos_on_result(&tg_state.gos, head, &event);
+        return true;
+    }
+    if (head->kind == CHANNELS_OUTCALL_DONE && head->len >= sizeof(outcall_done)) {
+        outcall_done event;
+        memcpy(&event, payload, sizeof event);
+        telegram_gos_on_done(&tg_state.gos, head, &event);
+        return true;
+    }
+    return false;
+}
+
 static void fold_tg_event(const ev_head *head, const unsigned char *payload) {
-    const ev_selector *sel = &telegram_module.selectors[0];
-    for (uint16_t idx = 0; idx < sel->fold_count; idx++) {
-        if (sel->folds[idx].kind == head->kind && head->len >= sel->folds[idx].least) {
-            sel->folds[idx].fold(&tg_state.gos, head, payload);
-        }
+    if (fold_tg_call(head, payload) || fold_tg_out(head, payload)) return;
+    if (head->kind == EV_KIND_STARTED && head->len >= sizeof(ev_started)) {
+        ev_started event;
+        memcpy(&event, payload, sizeof event);
+        telegram_gos_on_started(&tg_state.gos, head, &event);
     }
 }
 
@@ -190,13 +223,15 @@ static void step_tg_handle(const ev_view *evview, const ev_head *head, const uns
     }
 }
 
+static const ev_out_ops tg_out_ops = {.reserve = tg_reserve_fn, .commit = tg_commit_fn, .scratch = tg_scratch_fn};
+
 static bool step_tg(uint16_t kind, const unsigned char *payload, uint32_t len, uint32_t tail_bytes) {
     ev_head head = {.len = len, .kind = kind, .seq = tg_next_seq, .cause = tg_next_seq,
                     .time_us = (int64_t)TG_BENCH_BASE_TIME_S * TG_BENCH_MICROS};
     ev_view_read reads[2] = {{&tg_pc_state, sizeof tg_pc_state, 0}, {&tg_state.gos, sizeof tg_state.gos, 0}};
     ev_view evview = {.reads = reads, .read_count = 2,
                       .tail = tail_bytes > 0 ? payload + (len - tail_bytes) : NULL, .tail_bytes = tail_bytes};
-    ev_out evout = {.reserve = tg_reserve_fn, .commit = tg_commit_fn, .scratch = tg_scratch_fn};
+    ev_out evout = {.ops = &tg_out_ops};
     if (!tg_opened) return false;
     tg_next_seq++;
     tg_cur_cause = head.seq;

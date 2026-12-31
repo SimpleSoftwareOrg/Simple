@@ -25,8 +25,10 @@ static bool idle_busy(const void *self) {
     return false;
 }
 
+static const drv_ops idle_ops = {.take = idle_take, .idle_ms = idle_never, .turn = idle_turn, .busy = idle_busy};
+
 drv root_idle_driver(void) {
-    return (drv){.self = NULL, .take = idle_take, .idle_ms = idle_never, .turn = idle_turn, .busy = idle_busy};
+    return (drv){.self = NULL, .ops = &idle_ops};
 }
 
 static bool drop_take(void *self, const evhost_delivery *delivery) {
@@ -36,11 +38,10 @@ static bool drop_take(void *self, const evhost_delivery *delivery) {
     return true;
 }
 
+static const drv_ops drop_ops = {.take = drop_take, .idle_ms = idle_never, .turn = idle_turn, .busy = idle_busy};
+
 drv root_drop_driver(uint64_t *dropped) {
-    drv driver = root_idle_driver();
-    driver.self = dropped;
-    driver.take = drop_take;
-    return driver;
+    return (drv){.self = dropped, .ops = &drop_ops};
 }
 
 static https_outcome answered(const root_exchanger *inner, const root_asked *asked) {
@@ -69,10 +70,12 @@ static bool is_at_hand(const void *context, const https_wire *wire) {
     return inner->kept != NULL && inner->kept(inner->keeper, &asked, NULL);
 }
 
+static const https_transport_ops counter_transport_ops = {.exchange = counted, .at_hand = is_at_hand};
+
 https_transport root_counter_transport(root_counter *counter, root_exchanger inner) {
     counter->inner = inner;
     counter->exchanges = 0;
-    return (https_transport){.context = counter, .exchange = counted, .at_hand = is_at_hand};
+    return (https_transport){.context = counter, .ops = &counter_transport_ops};
 }
 
 static ports_lock_err_t hold_acquire(void *context, core_str_t key, uint64_t deadline_ms) {

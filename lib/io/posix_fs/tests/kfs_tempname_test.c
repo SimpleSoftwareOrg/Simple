@@ -17,7 +17,7 @@ static char g_trace[TRN];
 static char g_want[TRN];
 
 static ports_kfs_err_t rep(const char *name, const void *p, size_t n) {
-    return g_rig.port.ops->replace(g_rig.port.ctx, (core_str_t){name, strlen(name)}, p, n, 0600u);
+    return g_rig.port.ops->replace(g_rig.port.ctx, (core_str_t){name, strlen(name)}, (ports_bytes_t){p, n}, 0600u);
 }
 
 static void trace_now(void) { kf_trace(&g_rig.kf, g_trace, sizeof g_trace); }
@@ -144,7 +144,7 @@ static void t_list_skips_per_key_and_old_temp_names(ctest_t *t) {
     CHECK(t, kf_put(&g_rig.kf, "k.tmp", "key", 3)); /* control: a valid key that merely ends in ".tmp" */
     CHECK(t, kf_put(&g_rig.kf, "z", "2", 1));
     CHECK(t, kf_put(&g_rig.kf, "." KEY64 ".tmp", "long", 4));
-    CHECK_EQ_I64(t, g_rig.port.ops->list(g_rig.port.ctx, NM(""), ent, 4, &cnt, &more), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, g_rig.port.ops->list(g_rig.port.ctx, NM(""), (ports_kfs_page_t){ent, 4, &cnt, &more}), PORTS_KFS_OK);
     CHECK_EQ_U64(t, cnt, 3);
     CHECK(t, !more);
     CHECK_EQ_STR(t, ent[0].name, "a");

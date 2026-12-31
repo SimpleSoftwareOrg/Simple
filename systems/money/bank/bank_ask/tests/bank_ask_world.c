@@ -150,6 +150,8 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return direct_scratch_area;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 void bank_ask_bench_direct(const bench_scene *scene, const call_request *call, bench_book *book) {
     const ev_view_read reads[4] = {{.state = &world_bank, .bytes = sizeof world_bank},
                                    {.state = &world_invoices, .bytes = sizeof world_invoices},
@@ -157,7 +159,7 @@ void bank_ask_bench_direct(const bench_scene *scene, const call_request *call, b
                                    {.state = &world_wallet, .bytes = sizeof world_wallet}};
     ev_view view = {.reads = reads, .read_count = book->without_state ? 0u : 4u, .tail = scene->tail,
                     .tail_bytes = scene->tail_bytes};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = book};
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = BANK_CALL_ASKED, .seq = 1, .time_us = scene->time_us};
     bool without_state = book->without_state;
     memset(book, 0, sizeof *book);

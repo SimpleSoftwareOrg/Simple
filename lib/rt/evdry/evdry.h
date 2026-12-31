@@ -35,11 +35,15 @@ typedef enum {
 typedef void *(*evdry_begin_fn)(void *context);
 typedef bool (*evdry_forget_fn)(void *context);
 
+typedef struct evdry_twin_ops {
+    evdry_begin_fn begin;
+    evdry_forget_fn forget;
+} evdry_twin_ops;
+
 typedef struct evdry_twin {
     void *true_base;
     size_t view_bytes;
-    evdry_begin_fn begin;
-    evdry_forget_fn forget;
+    const evdry_twin_ops *ops;
     void *context;
 } evdry_twin;
 

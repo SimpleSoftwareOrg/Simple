@@ -201,7 +201,7 @@ static bool trial_write_creds(void) {
     for (size_t index = 0u; index < sizeof parts / sizeof parts[0]; index++) {
         if (!trial_add(&used, parts[index])) return false;
     }
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), trial_text_buf, used, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){trial_text_buf, used}, 0600) == PORTS_KFS_OK;
 }
 
 static bool trial_save_reply(uint32_t client) {
@@ -353,9 +353,11 @@ static bool trial_compose_and_plan_weekly(const club_trial_plan *plan, uint32_t 
     return trial_approve_post(post_hex) && trial_schedule_post(post_hex, plan->week->weekly_due_utc);
 }
 
+static const hostsim_serve_ops trial_serve_ops = {.serve = trial_serve};
+
 static bool trial_start_host(const club_trial_week_def *week) {
     const root_config *root = club_sim_root(0);
-    hostsim_config given = {.root = root, .wall_start = week->start_wall_s, .serve = trial_serve,
+    hostsim_config given = {.root = root, .wall_start = week->start_wall_s, .serve = &trial_serve_ops,
                             .blobs = {trial_blobs, sizeof trial_blobs, hostsim_push_mark(root) + TRIAL_BLOBS_ROOM}};
     trial_active_week = week;
     trial_move_event_flag = false;
@@ -429,8 +431,7 @@ bool club_trial_snap_take(club_trial_snap *snap) {
     if (files.ops->free_bytes(files.ctx, &snap->free_bytes) != PORTS_KFS_OK) {
         return false;
     }
-    return files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"),
-                               snap->bytes, sizeof snap->bytes, &snap->byte_len) == PORTS_KFS_OK;
+    return files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), (ports_room_t){snap->bytes, sizeof snap->bytes}, &snap->byte_len) == PORTS_KFS_OK;
 }
 
 bool club_trial_snap_same(const club_trial_snap *before) {
@@ -444,7 +445,7 @@ bool club_trial_snap_same(const club_trial_snap *before) {
         return false;
     }
     if (files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"),
-                            trial_after_bytes, sizeof trial_after_bytes, &after_len) != PORTS_KFS_OK) {
+            (ports_room_t){trial_after_bytes, sizeof trial_after_bytes}, &after_len) != PORTS_KFS_OK) {
         return false;
     }
     return after_len == before->byte_len && memcmp(trial_after_bytes, before->bytes, before->byte_len) == 0;

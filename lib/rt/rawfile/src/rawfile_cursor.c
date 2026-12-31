@@ -27,7 +27,7 @@ static bool size_fits(const rawfile *file, const rawfile_cursor *cursor, uint32_
 
 static rawfile_rc read_into(const rawfile *file, uint64_t from, unsigned char *into, uint32_t count) {
     size_t got = 0;
-    ports_kfs_err_t err = file->files.ops->read_at(file->files.ctx, file->name, from, into, count, &got);
+    ports_kfs_err_t err = file->files.ops->read_at(file->files.ctx, file->name, (ports_kfs_window_t){from, into, count}, &got);
     if (err != PORTS_KFS_OK) return rawfile_rc_of(err);
     return got == count ? RAWFILE_OK : RAWFILE_IO;
 }

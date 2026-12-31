@@ -135,7 +135,7 @@ static void check_aligned_geometry(ctest_t *t) {
     ports_thread_t th;
     osal_setup(t);
     fill_thread(&th);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, noop_fn, NULL), PORTS_OS_OK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_OK);
     OSAL_SEQ(t, OP_ATTR_INIT, OP_ATTR_SETSTACK, OP_THREAD_CREATE, OP_ATTR_DESTROY);
     check_aligned_entry(t);
     CHECK(t, !thread_untouched(&th) && g_fn_calls == 0);
@@ -145,13 +145,13 @@ static void t_thread_start_seam_calls_and_stack_geometry(ctest_t *t) {
     ports_thread_t th;
     check_aligned_geometry(t);
     osal_setup(t);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk + 3, 20001, noop_fn, NULL), PORTS_OS_OK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk + 3, 20001}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_OK);
     OSAL_SEQ(t, OP_ATTR_INIT, OP_ATTR_SETSTACK, OP_THREAD_CREATE, OP_ATTR_DESTROY);
     CHECK(t, osal_fake.log[1].p1 == (uintptr_t)(g_stk + 16));
     CHECK_EQ_I64(t, osal_fake.log[1].a, 20000 - 16 - (int64_t)OSAL_STACK_RESERVE);
     CHECK(t, osal_fake.entry_arg == (void *)(g_stk + 20000 - OSAL_STACK_RESERVE));
     osal_setup(t);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk + 32, 20015, noop_fn, NULL), PORTS_OS_OK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk + 32, 20015}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_OK);
     CHECK(t, osal_fake.log[1].p1 == (uintptr_t)(g_stk + 32));
     CHECK_EQ_I64(t, osal_fake.log[1].a, 20000 - (int64_t)OSAL_STACK_RESERVE);
     CHECK(t, osal_fake.entry_arg == (void *)(g_stk + 20032 - OSAL_STACK_RESERVE));
@@ -164,30 +164,30 @@ static void t_thread_start_entry_runs_fn_with_arg_once(ctest_t *t) {
     osal_fake.run_entry = 1;
     g_fn_calls = 0;
     g_fn_arg = NULL;
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, count_fn, &token), PORTS_OS_OK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){count_fn, &token}), PORTS_OS_OK);
     CHECK_EQ_I64(t, g_fn_calls, 1);
     CHECK(t, g_fn_arg == (void *)&token && osal_fake.entry_ret == NULL);
     osal_setup(t);
     osal_fake.run_entry = 1;
     g_fn_calls = 0;
     g_fn_arg = &token;
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, count_fn, NULL), PORTS_OS_OK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){count_fn, NULL}), PORTS_OS_OK);
     CHECK_EQ_I64(t, g_fn_calls, 1);
     CHECK(t, g_fn_arg == NULL);
 }
 
 static void check_stack_boundaries(ctest_t *t, ports_thread_t *th, size_t min) {
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, th, g_stk, min, noop_fn, NULL), PORTS_OS_OK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, th, (ports_stack_t){g_stk, min}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_OK);
     CHECK_EQ_I64(t, osal_fake.log[1].a, OSAL_STACK_MIN);
     osal_setup(t);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, th, g_stk + 1, min + 15, noop_fn, NULL), PORTS_OS_OK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, th, (ports_stack_t){g_stk + 1, min + 15}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_OK);
     CHECK_EQ_I64(t, osal_fake.log[1].a, OSAL_STACK_MIN);
     CHECK(t, osal_fake.log[1].p1 == (uintptr_t)(g_stk + 16));
     osal_setup(t);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, th, g_stk, min + 15, noop_fn, NULL), PORTS_OS_OK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, th, (ports_stack_t){g_stk, min + 15}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_OK);
     CHECK_EQ_I64(t, osal_fake.log[1].a, OSAL_STACK_MIN);
     osal_setup(t);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, th, g_stk + 2, min + 13, noop_fn, NULL), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, th, (ports_stack_t){g_stk + 2, min + 13}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_E_STACK);
     CHECK_EQ_U64(t, osal_fake.n, 0);
 }
 
@@ -196,16 +196,16 @@ static void t_thread_start_checks_arguments_and_stack_size(ctest_t *t) {
     const size_t min = OSAL_STACK_MIN + OSAL_STACK_RESERVE;
     osal_setup(t);
     fill_thread(&th);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, NULL, g_stk, 20000, noop_fn, NULL), PORTS_OS_E_ARG);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, NULL, NULL), PORTS_OS_E_ARG);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, NULL, 20000, NULL, NULL), PORTS_OS_E_ARG);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, NULL, 20000, noop_fn, NULL), PORTS_OS_E_STACK);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 0, noop_fn, NULL), PORTS_OS_E_STACK);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 5, noop_fn, NULL), PORTS_OS_E_STACK);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk + 1, 5, noop_fn, NULL), PORTS_OS_E_STACK);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, min - 1, noop_fn, NULL), PORTS_OS_E_STACK);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, OSAL_STACK_MIN, noop_fn, NULL), PORTS_OS_E_STACK);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk + 1, min + 14, noop_fn, NULL), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, NULL, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_E_ARG);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){NULL, NULL}), PORTS_OS_E_ARG);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){NULL, 20000}, (ports_thread_run_t){NULL, NULL}), PORTS_OS_E_ARG);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){NULL, 20000}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 0}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 5}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk + 1, 5}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, min - 1}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, OSAL_STACK_MIN}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk + 1, min + 14}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_E_STACK);
     CHECK_EQ_U64(t, osal_fake.n, 0);
     CHECK(t, thread_untouched(&th));
     check_stack_boundaries(t, &th, min);
@@ -218,19 +218,19 @@ static void check_start_failure_entry(ctest_t *t, emap_t entry) {
     osal_setup(t);
     fill_thread(&th);
     osal_fake.err[OP_ATTR_INIT] = entry.e;
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, noop_fn, NULL), entry.r);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){noop_fn, NULL}), entry.r);
     OSAL_SEQ(t, OP_ATTR_INIT);
     CHECK(t, thread_untouched(&th));
     osal_setup(t);
     fill_thread(&th);
     osal_fake.err[OP_ATTR_SETSTACK] = entry.e;
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, noop_fn, NULL), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_E_STACK);
     OSAL_SEQ(t, OP_ATTR_INIT, OP_ATTR_SETSTACK, OP_ATTR_DESTROY);
     CHECK(t, thread_untouched(&th));
     osal_setup(t);
     fill_thread(&th);
     osal_fake.err[OP_THREAD_CREATE] = entry.e;
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, noop_fn, NULL), create_answer(entry));
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){noop_fn, NULL}), create_answer(entry));
     OSAL_SEQ(t, OP_ATTR_INIT, OP_ATTR_SETSTACK, OP_THREAD_CREATE, OP_ATTR_DESTROY);
     CHECK(t, thread_untouched(&th));
 }
@@ -244,7 +244,7 @@ static void t_thread_start_error_at_each_seam_call(ctest_t *t) {
         osal_setup(t);
         fill_thread(&th);
         osal_fake.err[OP_ATTR_DESTROY] = osal_map_g[i].e;
-        CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, noop_fn, NULL), PORTS_OS_OK);
+        CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_OK);
         OSAL_SEQ(t, OP_ATTR_INIT, OP_ATTR_SETSTACK, OP_THREAD_CREATE, OP_ATTR_DESTROY);
         CHECK(t, !thread_untouched(&th));
         CHECK_EQ_I64(t, OSAL_CALL(thread_join, &th), PORTS_OS_OK);
@@ -252,19 +252,19 @@ static void t_thread_start_error_at_each_seam_call(ctest_t *t) {
     osal_setup(t);
     osal_fake.err[OP_ATTR_SETSTACK] = EINVAL;
     osal_fake.err[OP_ATTR_DESTROY] = EIO;
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, noop_fn, NULL), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_E_STACK);
     osal_setup(t);
     osal_fake.err[OP_THREAD_CREATE] = EAGAIN;
     osal_fake.err[OP_ATTR_DESTROY] = EIO;
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, noop_fn, NULL), PORTS_OS_E_RESOURCE);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_E_RESOURCE);
 }
 
 static void t_thread_join_makes_one_seam_call_with_the_created_id(ctest_t *t) {
     ports_thread_t a, b;
     unsigned char id_a[OSAL_TID_SIZE], id_b[OSAL_TID_SIZE];
     osal_setup(t);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &a, g_stk, 20000, noop_fn, NULL), PORTS_OS_OK);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &b, g_stk + 20000, 20000, noop_fn, NULL), PORTS_OS_OK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &a, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_OK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &b, (ports_stack_t){g_stk + 20000, 20000}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_OK);
     CHECK_EQ_U64(t, osal_fake.next_tid, 2);
     for (unsigned i = 0; i < 8; i++) {
         id_a[i] = (unsigned char)((uint64_t)1 >> (8u * i));
@@ -285,7 +285,7 @@ static void t_thread_join_makes_one_seam_call_with_the_created_id(ctest_t *t) {
 static void t_thread_join_twice_unstarted_and_null_are_arg(ctest_t *t) {
     ports_thread_t th, zero;
     osal_setup(t);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, noop_fn, NULL), PORTS_OS_OK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_OK);
     CHECK_EQ_I64(t, OSAL_CALL(thread_join, &th), PORTS_OS_OK);
     osal_clear_log();
     CHECK_EQ_I64(t, OSAL_CALL(thread_join, &th), PORTS_OS_E_ARG);
@@ -295,7 +295,7 @@ static void t_thread_join_twice_unstarted_and_null_are_arg(ctest_t *t) {
     CHECK_EQ_I64(t, OSAL_CALL(thread_join, &zero), PORTS_OS_E_ARG);
     CHECK_EQ_I64(t, OSAL_CALL(thread_join, NULL), PORTS_OS_E_ARG);
     CHECK_EQ_U64(t, osal_fake.n, 0);
-    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, noop_fn, NULL), PORTS_OS_OK);
+    CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_OK);
     CHECK_EQ_I64(t, OSAL_CALL(thread_join, &th), PORTS_OS_OK);
     CHECK_EQ_I64(t, OSAL_CALL(thread_join, &th), PORTS_OS_E_ARG);
 }
@@ -309,7 +309,7 @@ static void t_thread_join_error_mapping_and_handle_stays_started(ctest_t *t) {
             m = extra[1];
         }
         osal_setup(t);
-        CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, g_stk, 20000, noop_fn, NULL), PORTS_OS_OK);
+        CHECK_EQ_I64(t, OSAL_CALL(thread_start, &th, (ports_stack_t){g_stk, 20000}, (ports_thread_run_t){noop_fn, NULL}), PORTS_OS_OK);
         osal_clear_log();
         osal_fake.err[OP_THREAD_JOIN] = m.e;
         CHECK_EQ_I64(t, OSAL_CALL(thread_join, &th), m.r);

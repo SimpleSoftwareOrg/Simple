@@ -126,10 +126,13 @@ static bool kit_leads(void *context, const pageblocks_ask *ask, const pageaddres
     return ask->asking->person != NULL && strcmp(page->name, kit->closed_page) != 0;
 }
 
+static const pageblocks_asks_ops kit_asks_ops = {
+    .now = kit_now, .plan = kit_plan, .read = kit_read, .leads = kit_leads};
+
 static void kit_rules(face_day_kit *kit) {
     kit->rules = (pageblocks_rules){.addresses = kit_addresses, .documents = &club_documents, .needs = &front_needs, .classes = club_class_needs,
                                     .class_words = club_class_words, .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S, .address_count = KIT_ADDRESSES};
-    kit->asks = (pageblocks_asks){.context = kit, .rules = &kit->rules, .now = kit_now, .plan = kit_plan, .read = kit_read, .leads = kit_leads};
+    kit->asks = (pageblocks_asks){.context = kit, .ops = &kit_asks_ops, .rules = &kit->rules};
 }
 
 void face_day_kit_block(face_day_kit *kit, const char *block) {

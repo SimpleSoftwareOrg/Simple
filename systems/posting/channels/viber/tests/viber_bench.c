@@ -283,13 +283,15 @@ static void viber_load_pc(const posting_content_view *item) {
     rigor_require(posting_content_kit_approve_held(&bench_pc_state, post->post_id));
 }
 
+static const ev_out_ops fake_out_ops = {.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
+
 void viber_bench_run_request(const posting_content_view *item, const outcall_go *req,
                              viber_capture_out *captured) {
     ev_view_read reads[1];
     ev_view evview = {.reads = reads, .read_count = 1};
     ev_head head = {.kind = CHANNELS_OUTCALL_GO, .len = sizeof *req, .seq = 77};
     viber_fake_out fake = {captured, bench_req_scratch, sizeof bench_req_scratch, false, 0, 0};
-    ev_out evout = {fake_reserve, fake_commit, fake_scratch, &fake};
+    ev_out evout = {.ops = &fake_out_ops, .host = &fake};
     memset(captured, 0, sizeof *captured);
     if (item != NULL) {
         viber_load_pc(item);
@@ -308,7 +310,7 @@ void viber_bench_run_parse_table(const viber_go_table *table, const outcall_answ
                       .tail = (const unsigned char *)body.ptr, .tail_bytes = bench_u32(body.len)};
     ev_head head = {.kind = CHANNELS_OUTCALL_ANSWERED, .len = bench_u32(sizeof *ans) + bench_u32(body.len), .seq = 88};
     viber_fake_out fake = {captured, bench_parse_scratch, sizeof bench_parse_scratch, false, 0, 0};
-    ev_out evout = {fake_reserve, fake_commit, fake_scratch, &fake};
+    ev_out evout = {.ops = &fake_out_ops, .host = &fake};
     memset(captured, 0, sizeof *captured);
     viber_on_answered(&evview, &head, ans, &evout);
 }
@@ -322,7 +324,7 @@ void viber_bench_run_parse(const outcall_answered_headers *ans, const viber_pars
                       .blob = fake_blob, .host = &blob_ctx};
     ev_head head = {.kind = CHANNELS_OUTCALL_ANSWERED, .len = bench_u32(sizeof *ans) + input->tail_len, .seq = 88};
     viber_fake_out fake = {captured, bench_parse_scratch, sizeof bench_parse_scratch, false, 0, 0};
-    ev_out evout = {fake_reserve, fake_commit, fake_scratch, &fake};
+    ev_out evout = {.ops = &fake_out_ops, .host = &fake};
     memset(&bench_go_table, 0, sizeof bench_go_table);
     bench_go_table.slots[0] = (viber_go_slot){.go_seq = ans->go_seq, .call = 1u, .operation = CHANNELS_OP_SEND,
                                               .channel = VIBER_CHANNEL_SLOT, .used = 1u};

@@ -120,10 +120,12 @@ static bool add_tools(void) {
     return simproc_program_add(&procs_world, &placer);
 }
 
+static const hostsim_process_ops parent_died_ops = {.ended = parent_died};
+
 static bool host_made(uint8_t engine) {
     hostsim_config given = {.root = &factory_root_config,
                             .blobs = {.storage = blob_room, .storage_bytes = sizeof blob_room, .data_bytes = BLOB_DATA_BYTES},
-                            .process_ended = parent_died, .process_context = &procs_world};
+                            .process_ended = &parent_died_ops, .process_context = &procs_world};
     if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given)) return false;
     given.credentials = again_files_settings(sim_host.credentials, engine);
     return given.credentials != NULL && hostsim_init(&sim_host, &given);
@@ -260,15 +262,15 @@ bool again_bench_lose(const char *name) {
 bool again_bench_spoil(const char *name) {
     ports_kfs_t files = hostsim_files(&sim_host, HOSTSIM_PLACE_BLOBS);
     size_t bytes = 0;
-    if (files.ops->read_all(files.ctx, core_str_from_cstr(name), blob_bytes, sizeof blob_bytes, &bytes) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, core_str_from_cstr(name), (ports_room_t){blob_bytes, sizeof blob_bytes}, &bytes) != PORTS_KFS_OK) return false;
     if (bytes < 2u) return false;
     blob_bytes[bytes - 2u] ^= 1u;
-    return files.ops->replace(files.ctx, core_str_from_cstr(name), blob_bytes, bytes, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(name), (ports_bytes_t){blob_bytes, bytes}, 0600) == PORTS_KFS_OK;
 }
 
 static bool blob_holds(ports_kfs_t files, const char *name, const char *text) {
     size_t bytes = 0;
-    if (files.ops->read_all(files.ctx, core_str_from_cstr(name), blob_bytes, sizeof blob_bytes, &bytes) != PORTS_KFS_OK) return true;
+    if (files.ops->read_all(files.ctx, core_str_from_cstr(name), (ports_room_t){blob_bytes, sizeof blob_bytes}, &bytes) != PORTS_KFS_OK) return true;
     return holds((core_str_t){.ptr = (const char *)blob_bytes, .len = bytes}, text);
 }
 
@@ -278,7 +280,7 @@ uint32_t again_bench_blobs(const char *text, char *name) {
     uint32_t count = 0;
     uint32_t found = 0;
     bool more = false;
-    if (files.ops->list(files.ctx, core_str_from_cstr(""), entries, BLOB_LIST, &count, &more) != PORTS_KFS_OK || more) return UINT32_MAX;
+    if (files.ops->list(files.ctx, core_str_from_cstr(""), (ports_kfs_page_t){entries, BLOB_LIST, &count, &more}) != PORTS_KFS_OK || more) return UINT32_MAX;
     for (uint32_t index = 0; index < count; index++) {
         if (!blob_holds(files, entries[index].name, text)) continue;
         memcpy(name, entries[index].name, AGAIN_NAME_BYTES);

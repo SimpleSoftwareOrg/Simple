@@ -33,7 +33,7 @@ bool e2e_place(e2e_runner *runner, core_str_t raw) {
         return false;
     }
     files = runner->files;
-    return files.ops->replace(files.ctx, e2e_file_name(), raw.ptr, raw.len, NEW_PLACED_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, e2e_file_name(), (ports_bytes_t){raw.ptr, raw.len}, NEW_PLACED_MODE) == PORTS_KFS_OK;
 }
 
 static e2e_rc settled(int code) {

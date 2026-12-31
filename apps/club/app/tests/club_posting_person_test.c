@@ -94,16 +94,17 @@ static bool cp_write_creds(void) {
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr,
                            (int)reader.len, reader.ptr, cp_desk_client_id, cp_owner, cp_creds_extra);
     if (written <= 0 || (size_t)written >= sizeof cp_text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), cp_text, (size_t)written,
-                              0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){cp_text, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
+
+static const hostsim_serve_ops cp_serve_ops = {.serve = cp_serve};
 
 static bool cp_start(void) {
     const root_config *root = club_sim_root(0);
     uint64_t mark = hostsim_push_mark(root);
     uint32_t blob_bytes = (uint32_t)mark + 16777216u;
     size_t blob_need = simfs_storage_bytes(HOSTSIM_BLOB_FILES, blob_bytes);
-    hostsim_config given = {.root = root, .serve = cp_serve, .serve_context = &cp_net,
+    hostsim_config given = {.root = root, .serve = &cp_serve_ops, .serve_context = &cp_net,
                             .blobs = {cp_blobs, sizeof cp_blobs, blob_bytes}};
     if (mark == 0u || blob_need == 0u || blob_need > sizeof cp_blobs) return false;
     memset(&cp_net, 0, sizeof cp_net);

@@ -1,5 +1,6 @@
 [module."//lib/rt/evfollow:evfollow"]
 callbacks = [
+    "evfollow_visit_ops.call",
     "ports_kfs_ops_t.read_all",
     "ports_kfs_ops_t.read_at",
 ]

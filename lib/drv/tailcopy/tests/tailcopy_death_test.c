@@ -113,11 +113,11 @@ static void t_a_torn_last_row_at_chunk_edge_truncates(ctest_t *test) {
     size_t got = 0;
     fill_book_255();
     book = simfs_port(&world.books[0]);
-    CHECK_EQ_I64(test, book.ops->read_at(book.ctx, cstr("drops"), 0u, death_good_row, DEATH_ROW_BYTES, &got), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, book.ops->read_at(book.ctx, cstr("drops"), (ports_kfs_window_t){0u, death_good_row, DEATH_ROW_BYTES}, &got), PORTS_KFS_OK);
     CHECK_EQ_U64(test, got, DEATH_ROW_BYTES);
     CHECK_EQ_I64(test, book.ops->append_sync(book.ctx, cstr("drops"), death_bad_row, DEATH_ROW_BYTES), PORTS_KFS_OK);
     CHECK_EQ_I64(test, tailcopy_kit_start(&world, 1u), TAILCOPY_OK);
-    CHECK_EQ_I64(test, book.ops->read_at(book.ctx, cstr("drops"), TAILCOPY_WORK_BYTES - DEATH_ROW_BYTES, &probe, 1u, &got), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, book.ops->read_at(book.ctx, cstr("drops"), (ports_kfs_window_t){TAILCOPY_WORK_BYTES - DEATH_ROW_BYTES, &probe, 1u}, &got), PORTS_KFS_OK);
     CHECK_EQ_U64(test, got, 0u);
     CHECK_EQ_I64(test, tailcopy_follow(&world.copies[0], 0u, cstr("b254")), TAILCOPY_DROPPED);
     CHECK_EQ_I64(test, book.ops->append_sync(book.ctx, cstr("drops"), death_bad_row, DEATH_ROW_BYTES), PORTS_KFS_OK);

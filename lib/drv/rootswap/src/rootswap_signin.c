@@ -64,7 +64,7 @@ static bool asks_at_all(const root_job *job) {
 }
 
 static bool needs_keys_elsewhere(const root_memory *memory) {
-    return memory->args.media_port != 0 || memory->args.hooks_port != 0 || memory->keys.port != 0;
+    return memory->args.media_port != 0 || memory->args.hooks_port != 0 || memory->args.line_port != 0 || memory->keys.port != 0;
 }
 
 static bool only_logs(const root_memory *memory) {

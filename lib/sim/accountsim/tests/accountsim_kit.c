@@ -7,7 +7,7 @@ static void told(void *context, const accountsim_news *news) {
     accountsim_kit *kit = context;
     if (kit->told < ACCOUNTSIM_KIT_NEWS) kit->news[kit->told] = *news;
     kit->told++;
-    if (kit->answer != NULL) kit->answer(kit, news);
+    if (kit->ops != NULL && kit->ops->answer != NULL) kit->ops->answer(kit, news);
 }
 
 accountsim_window accountsim_kit_window(uint64_t limit, accountsim_begin begin) {
@@ -26,9 +26,11 @@ void accountsim_kit_lay(accountsim_kit *kit, uint32_t turns) {
     kit->script = (accountsim_script){.turns = kit->turns, .turn_count = turns};
 }
 
+static const accountsim_hooks_ops kit_hooks_ops = {.told = told};
+
 bool accountsim_kit_open(accountsim_kit *kit, uint32_t accounts, uint64_t now_ms) {
     const accountsim_setup setup = {
-        .accounts = kit->accounts, .account_count = accounts, .seed = 1, .now_ms = now_ms, .hooks = {kit, told}};
+        .accounts = kit->accounts, .account_count = accounts, .seed = 1, .now_ms = now_ms, .hooks = {kit, &kit_hooks_ops}};
     kit->told = 0;
     return accountsim_init(&kit->sim, &setup);
 }

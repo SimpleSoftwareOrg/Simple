@@ -121,7 +121,7 @@ static void rest(sock *driver, const drv_turn *turn, uint64_t began) {
     uint32_t timeout = idle_for(driver);
     timeout = turn->wait_ms < timeout ? turn->wait_ms : timeout;
     if (timeout == 0) return;
-    sock_wait(driver, turn, timeout);
+    if (!sock_wait(driver, turn, timeout)) return;
     carry(driver, turn, began);
     pass(driver, turn);
 }
@@ -141,6 +141,9 @@ static void turn_driver(void *self, const drv_turn *turn) {
     rest(driver, turn, began);
 }
 
+static const drv_ops socket_ops = {.take = take_delivery, .idle_ms = idle_for, .turn = turn_driver,
+                                   .busy = never_busy, .rests = sock_rests};
+
 drv sock_driver(sock *socket_driver) {
-    return (drv){.self = socket_driver, .take = take_delivery, .idle_ms = idle_for, .turn = turn_driver, .busy = never_busy, .rests = sock_rests};
+    return (drv){.self = socket_driver, .ops = &socket_ops};
 }

@@ -277,16 +277,16 @@ static void t_it_looks_every_five_seconds(ctest_t *test) {
     CHECK(test, figurefilekit_begin(1));
     figurefilekit_move(0, table_alpha);
     driver = figurefile_driver(&figurefilekit_files);
-    CHECK_EQ_U64(test, driver.idle_ms(driver.self), 0u);
-    driver.turn(driver.self, NULL);
-    CHECK_EQ_U64(test, driver.idle_ms(driver.self), 5000u);
+    CHECK_EQ_U64(test, driver.ops->idle_ms(driver.self), 0u);
+    driver.ops->turn(driver.self, NULL);
+    CHECK_EQ_U64(test, driver.ops->idle_ms(driver.self), 5000u);
     figurefilekit_pass(4999u);
-    driver.turn(driver.self, NULL);
-    CHECK_EQ_U64(test, driver.idle_ms(driver.self), 1u);
+    driver.ops->turn(driver.self, NULL);
+    CHECK_EQ_U64(test, driver.ops->idle_ms(driver.self), 1u);
     CHECK_EQ_U64(test, figurefilekit_reads, 0u);
     figurefilekit_pass(1u);
-    CHECK_EQ_U64(test, driver.idle_ms(driver.self), 0u);
-    driver.turn(driver.self, NULL);
+    CHECK_EQ_U64(test, driver.ops->idle_ms(driver.self), 0u);
+    driver.ops->turn(driver.self, NULL);
     CHECK_EQ_U64(test, figurefilekit_reads, 1u);
     CHECK_EQ_U64(test, figurefilekit_last.count, 1u);
 }

@@ -22,7 +22,8 @@ __attribute__((noinline)) static uint16_t keyserve_person_status(keyserve *drive
     keyserve_wipe(&driver->work, sizeof driver->work);
     if (status != 0) return status;
     slot->email_len = person.email_len;
-    slot->person = driver->config.asks.owner(driver->config.asks.context, (core_str_t){.ptr = slot->email, .len = slot->email_len});
+    const keyserve_asks *asks = &driver->config.asks;
+    slot->person = asks->ops->owner(asks->context, (core_str_t){.ptr = slot->email, .len = slot->email_len});
     return slot->person == 0 ? KEYSERVE_FORBIDDEN : 0;
 }
 

@@ -228,7 +228,8 @@ static core_str_t reviews_answer_fuzz_make_body(const uint8_t *data, size_t size
 
 static void reviews_answer_fuzz_parse_answer(const uint8_t *data, size_t size, uint8_t selector) {
     core_str_t body = reviews_answer_fuzz_make_body(data, size, selector);
-    (void)reviews_answer_parse_envelope(&reviews_answer_fuzz_work, body, reviews_answer_fuzz_sink, NULL);
+    static const reviews_answer_sink_ops sink_ops = {.sink = reviews_answer_fuzz_sink};
+    (void)reviews_answer_parse_envelope(&reviews_answer_fuzz_work, body, &sink_ops, NULL);
     memset(reviews_answer_fuzz_work.reader.text, 0, sizeof reviews_answer_fuzz_work.reader.text);
 }
 

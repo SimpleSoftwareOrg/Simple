@@ -161,9 +161,11 @@ static void check_resolve_cases(ctest_t *test, uint32_t origin_crc) {
                  EVFOLLOW_CLOSED);
 }
 
+static const evfollow_visit_ops capture_visit_ops = {.call = capture_received};
+
 static void t_a_received_record_resolves_its_origin(ctest_t *test) {
     rawfile_origin origin = {EVFOLLOW_KIT_SYSTEM, 1, RAWFILE_HEADER_BYTES, 0};
-    evfollow_visit visit = {capture_received, NULL};
+    evfollow_visit visit = {&capture_visit_ops, NULL};
     uint32_t used;
     uint64_t groups = 0;
     bool seen = false;

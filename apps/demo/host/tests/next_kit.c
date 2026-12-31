@@ -141,7 +141,7 @@ const rootanswer *next_kit_answer(void) {
     const ports_kfs_t *data = sight.data;
     size_t length = 0;
     memset(&answer, 0, sizeof answer);
-    if (data->ops->read_all(data->ctx, core_str_from_cstr("application"), text, sizeof text, &length) != PORTS_KFS_OK) return &answer;
+    if (data->ops->read_all(data->ctx, core_str_from_cstr("application"), (ports_room_t){text, sizeof text}, &length) != PORTS_KFS_OK) return &answer;
     if (!rootanswer_read((core_str_t){text, length}, &answer)) memset(&answer, 0, sizeof answer);
     return &answer;
 }

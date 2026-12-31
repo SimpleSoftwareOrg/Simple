@@ -152,6 +152,10 @@ void desk_ctl_observe(void *context, const evhost_delivery *delivery) {
     desk_ctl_note_work_event(ctl, delivery);
 }
 
+static const desk_app_observer_ops desk_ctl_observer_ops = {
+    .observe = desk_ctl_observe,
+};
+
 void desk_ctl_init(desk_ctl_state *ctl, desk_app *app) {
     const console_lock_state *con;
     if (ctl == NULL || app == NULL) return;
@@ -159,7 +163,7 @@ void desk_ctl_init(desk_ctl_state *ctl, desk_app *app) {
     ctl->obs.was_locked = (con == NULL || !console_lock_work_allowed(con)) ? 1u : 0u;
     ctl->obs.input_since_lock = 0u;
     ctl->obs.capture_since_lock = 0u;
-    desk_app_set_observer(app, desk_ctl_observe, ctl);
+    desk_app_set_observer(app, &desk_ctl_observer_ops, ctl);
 }
 
 static bool desk_ctl_poll_due(desk_ctl_state *ctl) {

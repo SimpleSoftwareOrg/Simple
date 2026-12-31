@@ -22,7 +22,7 @@ static bool evsaved_frame_read(const evsaved *saved, uint32_t file, evsaved_look
 
 static void evsaved_look_at(const evsaved *saved, uint32_t file, const unsigned char *key, evsaved_look *look) {
     size_t size = 0;
-    ports_kfs_err_t err = saved->files.ops->read_all(saved->files.ctx, evsaved_file_name(file), NULL, 0, &size);
+    ports_kfs_err_t err = saved->files.ops->read_all(saved->files.ctx, evsaved_file_name(file), (ports_room_t){NULL, 0}, &size);
     memset(look, 0, sizeof *look);
     if (err != PORTS_KFS_E_TOO_BIG || size < EVSAVED_HEAD_BYTES + EVSAVED_END_BYTES) return;
     look->size = size;

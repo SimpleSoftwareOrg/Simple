@@ -85,10 +85,14 @@ static void *mail_link_audit_direct_scratch_fn(ev_out *out, uint32_t *bytes) {
     return &mail_link_audit_direct_scratch;
 }
 
+static const ev_out_ops mail_link_audit_direct_out_ops = {
+    .reserve = mail_link_audit_direct_reserve,
+    .commit = mail_link_audit_direct_commit,
+    .scratch = mail_link_audit_direct_scratch_fn,
+};
+
 static ev_out mail_link_audit_direct_out(void) {
-    return (ev_out){.reserve = mail_link_audit_direct_reserve,
-                    .commit = mail_link_audit_direct_commit,
-                    .scratch = mail_link_audit_direct_scratch_fn, .host = NULL};
+    return (ev_out){.ops = &mail_link_audit_direct_out_ops, .host = NULL};
 }
 
 static ev_view mail_link_audit_direct_view(const char *args, uint32_t args_bytes, bool drop_roles) {

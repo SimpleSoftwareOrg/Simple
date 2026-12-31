@@ -305,6 +305,8 @@ static bool real_count_tick(disk_watch_state_t *state) {
     return real_ticks != real_tick_stop;
 }
 
+static const disk_watch_tick_ops_t real_count_tick_ops = {.on_tick = real_count_tick};
+
 static bool real_measure_child(uint32_t stop, disk_result_t *result) {
     static disk_watch_root_t root;
     static disk_watch_root_info_t info;
@@ -318,7 +320,7 @@ static bool real_measure_child(uint32_t stop, disk_result_t *result) {
     }
     real_ticks = 0u;
     real_tick_stop = stop;
-    disk_watch_measure_req_t req = {&root, info.dev, "child", 5u, 60000u, real_count_tick, &real_state};
+    disk_watch_measure_req_t req = {&root, info.dev, "child", 5u, 60000u, &real_count_tick_ops, &real_state};
     return disk_watch_ops_real.measure_folder(&real_cap.sys, &req, result);
 }
 

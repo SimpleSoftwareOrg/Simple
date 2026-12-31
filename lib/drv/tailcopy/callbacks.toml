@@ -4,7 +4,8 @@ callbacks = [
     "ports_kfs_ops_t.read_at",
     "ports_kfs_ops_t.replace",
     "ports_kfs_ops_t.truncate",
-    "tailcopy_config.tell",
+    "tailcopy_ops.send",
+    "tailcopy_ops.tell",
     "tailcopy_sys.append",
     "tailcopy_sys.inside",
     "tailcopy_sys.newest",
@@ -12,4 +13,9 @@ callbacks = [
     "tailcopy_sys.remove",
     "tailcopy_sys.see",
     "tailcopy_sys.sync",
+]
+
+[module."//lib/drv/tailcopy:tailcopy_kit"]
+callbacks = [
+    "tailcopy_kit_send_ops.on_send",
 ]

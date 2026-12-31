@@ -97,7 +97,7 @@ bool new_files_save(ports_kfs_t files, core_str_t name, const char *path) {
         return false;
     }
     do {
-        fine = files.ops->read_at(files.ctx, name, offset, chunk, sizeof chunk, &length) == PORTS_KFS_OK &&
+        fine = files.ops->read_at(files.ctx, name, (ports_kfs_window_t){offset, chunk, sizeof chunk}, &length) == PORTS_KFS_OK &&
                fwrite(chunk, 1, length, stream) == length;
         offset += length;
     } while (fine && length == sizeof chunk);
@@ -106,5 +106,5 @@ bool new_files_save(ports_kfs_t files, core_str_t name, const char *path) {
 
 bool new_files_has(ports_kfs_t files, core_str_t name) {
     size_t length = 0;
-    return files.ops->read_at(files.ctx, name, 0, NULL, 0, &length) != PORTS_KFS_E_NOT_FOUND;
+    return files.ops->read_at(files.ctx, name, (ports_kfs_window_t){0, NULL, 0}, &length) != PORTS_KFS_E_NOT_FOUND;
 }

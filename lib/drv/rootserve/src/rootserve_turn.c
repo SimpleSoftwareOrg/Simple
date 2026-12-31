@@ -30,19 +30,26 @@ static uint32_t custom_stop_cause(const root_memory *memory) {
     uint8_t count = 0;
     const root_driver_spec *drivers = root_active_drivers(memory, &count);
     for (uint8_t index = 0; index < count; index++) {
-        const drv_inlet *inlet = drivers[index].inlet != NULL ? drivers[index].inlet(memory) : NULL;
-        uint32_t code = inlet != NULL ? failed_push(inlet) : EVHOST_OK;
+        const root_driver_spec *spec = &drivers[index];
+        const drv_inlet *inlet = NULL;
+        uint32_t code;
+        if (spec->inlet != NULL) inlet = spec->inlet(memory);
+        code = inlet != NULL ? failed_push(inlet) : EVHOST_OK;
         if (code != EVHOST_OK) return code;
     }
     return failed_push(&memory->issuer_inlet);
 }
 
+static bool is_built_in(const root_memory *memory) {
+    if (memory->driver_count != 0 || memory->keys.table_count != 0) return false;
+    return memory->pages.table_count == 0 && memory->pageline.table_count == 0;
+}
+
 static uint32_t stop_cause(const root_memory *memory) {
     uint32_t result = memory->loop.host_rc;
-    bool built_in = memory->driver_count == 0 && memory->keys.table_count == 0 && memory->pages.table_count == 0;
     uint32_t code;
     if (result != EVHOST_OK && result != EVHOST_NOT_OPEN) return result;
-    code = built_in ? default_stop_cause(memory) : custom_stop_cause(memory);
+    code = is_built_in(memory) ? default_stop_cause(memory) : custom_stop_cause(memory);
     if (code == EVHOST_OK) code = failed_push(&memory->keys.gone);
     if (code == EVHOST_OK) code = failed_push(&memory->watch.inlet);
     if (code != EVHOST_OK) return code;
@@ -146,6 +153,7 @@ int32_t root_listen_all(const root_crew *crew) {
     int32_t code = listen_now(crew);
     if (code == ROOT_GOING) root_media_listen(crew);
     if (code == ROOT_GOING) root_hooks_listen(crew);
+    if (code == ROOT_GOING) root_line_listen(crew);
     if (code == ROOT_GOING) root_ready_begin(crew);
     if (code == ROOT_GOING) root_times_serving(crew);
     return code;
@@ -163,6 +171,7 @@ void root_wipe_drivers(root_memory *memory) {
     root_wipe(&memory->hooks.server, sizeof memory->hooks.server);
     root_wipe(&memory->keys.server, sizeof memory->keys.server);
     root_wipe(&memory->pages.server, sizeof memory->pages.server);
+    root_wipe(&memory->pageline.server, sizeof memory->pageline.server);
 }
 
 static void say_dropped(const root_crew *crew) {
@@ -181,6 +190,7 @@ static void ports_close(const root_crew *crew) {
     if (memory->hooks.listening) plis_drop(crew->world->hooks_listener);
     root_keys_end(crew);
     root_pages_end(crew);
+    root_line_end(crew);
     memory->listening = false;
     memory->media.listening = false;
     memory->hooks.listening = false;

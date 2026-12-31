@@ -374,6 +374,8 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return scratch;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 void vlb_direct(const invoices_answered_list *answered, const char *tail, uint32_t tail_bytes, vlb_direct_run *run) {
     ev_view_read reads[4] = {{.state = &staged_invoices, .bytes = sizeof staged_invoices},
                              {.state = &staged_ledger, .bytes = sizeof staged_ledger},
@@ -383,7 +385,7 @@ void vlb_direct(const invoices_answered_list *answered, const char *tail, uint32
     uint32_t reads_missing = run->reads_missing;
     bool with_scratch = run->with_scratch;
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = read_count};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = run};
     ev_head head = {.len = testfit_u32(sizeof *answered + tail_bytes), .kind = INVOICES_ANSWERED_LIST, .seq = 1, .time_us = now_us};
     memset(run, 0, sizeof *run);
     run->reads_missing = reads_missing;

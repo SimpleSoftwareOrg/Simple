@@ -54,13 +54,19 @@ static void manual_refusal_on_queue(manual_fx_state_box *box, const editorial_pu
     manual_module.selectors[0].folds[4].fold(&box->value, &head, payload);
 }
 
+static const ev_out_ops manual_refusal_on_out_ops = {
+    .reserve = manual_refusal_on_reserve,
+    .commit = manual_refusal_on_commit,
+    .scratch = manual_refusal_on_scratch_get,
+};
+
 static void manual_refusal_on_run_tick(manual_fx_state_box *box, posting_content_state *content) {
     unsigned char payload[sizeof(clock_tick)];
     clock_tick tick = {.at_s = 10};
     ev_head head = {.kind = ASSIST_CLOCK_TICK, .len = sizeof tick, .seq = 1};
     ev_view_read reads[2] = {{content, sizeof *content, 0}, {&box->value, sizeof box->value, 0}};
     ev_view view = {.reads = reads, .read_count = 2};
-    ev_out out = {manual_refusal_on_reserve, manual_refusal_on_commit, manual_refusal_on_scratch_get, NULL};
+    ev_out out = {.ops = &manual_refusal_on_out_ops, .host = NULL};
     memset(manual_refusal_on_cap_buf, 0x5A, sizeof manual_refusal_on_cap_buf);
     manual_refusal_on_cap_kind = 0;
     manual_refusal_on_cap_len = 0;

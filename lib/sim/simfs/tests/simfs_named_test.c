@@ -38,7 +38,7 @@ static void t_named_append_and_read_match_the_port(ctest_t *test) {
     CHECK_EQ_I64(test, simfs_append_sync(&named_fs, name, LETTERS, sizeof LETTERS), PORTS_KFS_OK);
     CHECK_EQ_I64(test, port.ops->append_sync(port.ctx, name, LETTERS, sizeof LETTERS), PORTS_KFS_OK);
     CHECK_EQ_I64(test, named_read(&named_fs, named_bytes, &named_count), PORTS_KFS_OK);
-    CHECK_EQ_I64(test, port.ops->read_all(port.ctx, name, ported_bytes, sizeof ported_bytes, &ported_count), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, port.ops->read_all(port.ctx, name, (ports_room_t){ported_bytes, sizeof ported_bytes}, &ported_count), PORTS_KFS_OK);
     CHECK_EQ_U64(test, named_count, 6);
     CHECK_EQ_U64(test, ported_count, 6);
     CHECK_EQ_MEM(test, named_bytes, sizeof named_bytes, LETTERS, sizeof LETTERS);

@@ -263,12 +263,14 @@ static void init_cap_book(uint32_t n_entries, uint32_t last_fact) {
     if (n_entries > 0) cap_book.entry[n_entries - 1].said.fact = last_fact;
 }
 
+static const ev_out_ops cap_out_ops = {.reserve = cap_reserve, .commit = cap_commit, .scratch = cap_scratch};
+
 static void run_direct(const char *args) {
     uint32_t len = (uint32_t)strlen(args);
     call_request call = ask_money_bench_call(NIGHT, len);
     const ev_view_read reads[3] = {{&cap_venue, sizeof cap_venue, 0}, {&cap_book, sizeof cap_book, 0}, {&cap_sales, sizeof cap_sales, 0}};
     ev_view view = {.reads = reads, .read_count = 3, .tail = (const unsigned char *)args, .tail_bytes = len};
-    ev_out out = {.reserve = cap_reserve, .commit = cap_commit, .scratch = cap_scratch, .host = &direct_box};
+    ev_out out = {.ops = &cap_out_ops, .host = &direct_box};
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = MONEY_CALL_ASKED, .seq = 1, .time_us = call_time_us};
     memset(&direct_box, 0, sizeof direct_box);
     ask_money_module.handlers[0].handle(&view, &head, (const unsigned char *)&call, &out);

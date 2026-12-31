@@ -110,6 +110,8 @@ c_library(
     headers = ["tests/posting_content_week_kit.h"],
     deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
         "//systems/posting/foreign:foreign",
     ],
     exported_deps = [":posting_content"],

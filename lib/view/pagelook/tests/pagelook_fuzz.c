@@ -29,7 +29,8 @@ static pagelook_state fuzz_read(void *context, const pagelook_ask *ask, const pa
     const fuzz_answer *raw = context;
     fuzz_require(ask->number > 0 && source->rows > 0 && source->rows <= SCREENDOC_ROWS_MAX && raw->size <= answer->capacity);
     if (raw->size > 0 && raw->data[0] % 2 == 1) {
-        fuzz_require(raw->whole.read(raw->whole.context, ask, source, answer) == PAGELOOK_READ);
+        fuzz_require(raw->whole.ops != NULL && raw->whole.ops->read != NULL &&
+                     raw->whole.ops->read(raw->whole.context, ask, source, answer) == PAGELOOK_READ);
         fuzz_edit(raw, answer);
         return PAGELOOK_READ;
     }
@@ -38,12 +39,14 @@ static pagelook_state fuzz_read(void *context, const pagelook_ask *ask, const pa
     return PAGELOOK_READ;
 }
 
+static const pagelook_asks_ops fuzz_asks_ops = {.read = fuzz_read};
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     look_kit *kit = pagelook_look_kit_begin();
     fuzz_answer raw = {.data = data, .size = size < PAGELOOK_ANSWER_BYTES ? size : PAGELOOK_ANSWER_BYTES, .whole = kit->asks};
-    kit->asks = (pagelook_asks){.context = &raw, .read = fuzz_read};
+    kit->asks = (pagelook_asks){.context = &raw, .ops = &fuzz_asks_ops};
     fuzz_require(look_kit_run(kit, PAGELOOK_ARENA_BYTES) == PAGELOOK_DONE);
     fuzz_require(look_kit_says("Signed in as Ash") && look_kit_clean(PAGELOOK_ARENA_BYTES));
     for (size_t index = 0; index < sizeof fuzz_hidden / sizeof *fuzz_hidden; index++) fuzz_require(!look_kit_says(fuzz_hidden[index]));

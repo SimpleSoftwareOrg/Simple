@@ -38,7 +38,8 @@ static media_outcome reap_next(media_store *store, media_reap *reap, const media
     ports_kfs_t files = store->config.files;
     uint32_t count = 0;
     bool more = false;
-    if (files.ops->list(files.ctx, from, store->listing, MEDIA_LISTING, &count, &more) != PORTS_KFS_OK || count > MEDIA_LISTING) return media_fail(store);
+    if (files.ops->list(files.ctx, from,
+            (ports_kfs_page_t){store->listing, MEDIA_LISTING, &count, &more}) != PORTS_KFS_OK || count > MEDIA_LISTING) return media_fail(store);
     if (count == 0) {
         if (more) return media_fail(store);
         if (reap->from_len != 0) return media_sure(store);

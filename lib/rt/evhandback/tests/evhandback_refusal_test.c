@@ -127,7 +127,7 @@ static void t_unknown_refusal_yields_to_poison_and_malformed(ctest_t *test) {
     seq = evhandback_kit_next_seq(evhandback_kit_source_name());
     CHECK(test, evhandback_kit_append_refusal(evhandback_kit_source_name(), EV_REFUSED_BLOB_WINDOWS + 1u, seq));
     files = simfs_port(&evhandback_kit_fs);
-    CHECK_EQ_I64(test, files.ops->replace(files.ctx, core_str_from_cstr("source.poisoned"), "0\n", 2, 0600),
+    CHECK_EQ_I64(test, files.ops->replace(files.ctx, core_str_from_cstr("source.poisoned"), (ports_bytes_t){"0\n", 2}, 0600),
                  PORTS_KFS_OK);
     CHECK_EQ_I64(test, evhandback_check(&g_config, &evhandback_kit_answers, &evhandback_kit_report), EVHANDBACK_IO);
     CHECK_EQ_I64(test, evhandback_kit_report.file_result, RAWFILE_POISONED);

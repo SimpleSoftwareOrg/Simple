@@ -132,6 +132,10 @@ static uint32_t kit_person_number(const pageline_kit_world *world, core_str_t em
     return 1u;
 }
 
+enum { PAGELINE_KIT_STANDINGS = PAGELINE_PAUSED + 1 };
+
+static const pageline_standing kit_standings[PAGELINE_KIT_STANDINGS] = {PAGELINE_NOBODY, PAGELINE_KNOWN, PAGELINE_LEFT, PAGELINE_PAUSED};
+
 static pageline_person kit_person(void *context, core_str_t email) {
     pageline_kit_world *world = context;
     uint32_t number = kit_person_number(world, email);
@@ -141,7 +145,7 @@ static pageline_person kit_person(void *context, core_str_t email) {
     world->last_email_len = core_at_most_u16(email.len, sizeof world->last_email);
     if (world->last_email_len > 0) memcpy(world->last_email, email.ptr, world->last_email_len);
     if (number < PAGELINE_KIT_PERSONS && world->per_person_standing[number] != 0) standing = world->per_person_standing[number] - 1u;
-    return (pageline_person){.number = number, .standing = core_at_most_u8(standing, UINT8_MAX)};
+    return (pageline_person){.number = number, .standing = standing < PAGELINE_KIT_STANDINGS ? kit_standings[standing] : PAGELINE_NOBODY};
 }
 
 static uint64_t kit_mark(void *context) {
@@ -164,6 +168,16 @@ static pageline_state kit_state_of(void *context, pageline_person person, core_s
     }
     return PAGELINE_PAGE_SAME;
 }
+
+static bool kit_me(void *context, pageline_person person, core_buf_t *signs) {
+    const pageline_kit_world *world = context;
+    if (world->signs == NULL) return false;
+    core_buf_put_str(signs, core_str_from_cstr(world->signs));
+    core_buf_put_u64(signs, person.number);
+    return true;
+}
+
+static const pageline_asks_ops kit_asks_ops = {.person = kit_person, .mark = kit_mark, .state = kit_state_of, .signs = kit_me};
 
 static evhost_config kit_host_config(void) {
     evhost_config config = {.application = &application, .files = simfs_port(&disk), .guard = &guard,
@@ -206,7 +220,7 @@ static pageline_config kit_driver_config(uint32_t max_lines) {
     config.signin.site.token.audience = hostsim_setting("page_audience");
     config.signin.context = &pageline_kit_keys;
     config.signin.keys = kit_signin;
-    config.asks = (pageline_asks){.context = &pageline_kit_state, .person = kit_person, .mark = kit_mark, .state = kit_state_of};
+    config.asks = (pageline_asks){.context = &pageline_kit_state, .ops = &kit_asks_ops};
     return config;
 }
 
@@ -257,11 +271,11 @@ bool pageline_kit_restart(void) {
 }
 
 static void kit_run(const drv *port, const drv_turn *turn) {
-    port->turn(port->self, turn);
+    port->ops->turn(port->self, turn);
 }
 
 static uint32_t kit_idle_of(const drv *port) {
-    return port->idle_ms(port->self);
+    return port->ops->idle_ms(port->self);
 }
 
 void pageline_kit_turn(uint32_t away_ms) {
@@ -305,7 +319,7 @@ pageline_kit_ask pageline_kit_upgrade(const char *token_name) {
                               .target = "/live",
                               .host = "pages.example.org",
                               .origin = pageline_kit_origin,
-                              .fetch_site = "same-origin",
+                              .fetch_site = NULL,
                               .token = token_name == NULL ? NULL : pageline_kit_token(token_name),
                               .upgrade = "websocket",
                               .connection = "Upgrade",

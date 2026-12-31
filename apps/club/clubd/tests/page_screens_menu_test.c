@@ -253,15 +253,15 @@ static bool menu_begin(uint32_t place) {
                                .now_utc = hostsim_wall_ms(&clubd_kit_sim) / 1000};
     memset(seat->lines, 0, sizeof seat->lines);
     seat->step = PAGESERVE_MORE;
-    menu_asks()->turn_to(menu_asks()->context, place);
-    return core_buf_init(&seat->out, seat->lines, sizeof seat->lines - 1u) && menu_asks()->begin(menu_asks()->context, &ask);
+    menu_asks()->ops->turn_to(menu_asks()->context, place);
+    return core_buf_init(&seat->out, seat->lines, sizeof seat->lines - 1u) && menu_asks()->ops->begin(menu_asks()->context, &ask);
 }
 
 static void menu_step(uint32_t place) {
     menu_seat *seat = &menu_seats[place];
     if (seat->step != PAGESERVE_MORE) return;
-    menu_asks()->turn_to(menu_asks()->context, place);
-    seat->step = menu_asks()->step(menu_asks()->context, &seat->out);
+    menu_asks()->ops->turn_to(menu_asks()->context, place);
+    seat->step = menu_asks()->ops->step(menu_asks()->context, &seat->out);
 }
 
 static bool menu_end(uint32_t place) {

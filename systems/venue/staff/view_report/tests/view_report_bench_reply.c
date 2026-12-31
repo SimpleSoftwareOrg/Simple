@@ -168,8 +168,9 @@ const vr_direct_run *vr_direct_bytes(const staff_answered_report *answered, cons
     ev_view_read reads[5];
     ev_view view = {.tail = tail, .tail_bytes = tail_bytes, .reads = reads,
                     .read_count = (flags & VR_DIRECT_NO_MONEY) != 0 ? 4u : 5u};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run,
-                  .scratch = (flags & VR_DIRECT_NO_SCRATCH) != 0 ? no_scratch : direct_scratch};
+    static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+    static const ev_out_ops no_scratch_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = no_scratch};
+    ev_out out = {.ops = (flags & VR_DIRECT_NO_SCRATCH) != 0 ? &no_scratch_out_ops : &direct_out_ops, .host = run};
     ev_head head = {.len = STAFF_ANSWERED_REPORT_BYTES + tail_bytes, .kind = STAFF_ANSWERED_REPORT, .seq = 1,
                     .time_us = vr_now() * SECONDS};
     staff_answered_report fixed = *answered;

@@ -120,7 +120,8 @@ static void stage_fold(const ev_entry *entry, const void *payload, uint32_t byte
     const ev_selector *roster = &shifts_module.selectors[0];
     const ev_head head = {.len = bytes, .seq = 1, .time_us = INT64_MIN};
     for (uint16_t index = 0; index < roster->fold_count; index++) {
-        if (roster->folds[index].entry == entry) roster->folds[index].fold(&stage_one.roster, &head, payload);
+        const ev_fold *fold = &roster->folds[index];
+        if (fold->entry == entry) fold->fold(&stage_one.roster, &head, payload);
     }
 }
 

@@ -68,9 +68,11 @@ static void outside_told(void *context, const root_page_facts *facts) {
     }
 }
 
+static const pageserve_asks_ops outside_asks_ops = {
+    .person = outside_person, .begin = outside_begin, .step = outside_step, .drop = outside_drop, .page_name = outside_name};
+
 static const root_club_page outside_page = {
-    .asks = {.context = &outside_book, .person = outside_person, .begin = outside_begin, .step = outside_step,
-             .drop = outside_drop, .page_name = outside_name},
+    .asks = {.context = &outside_book, .ops = &outside_asks_ops},
     .told = outside_told,
     .owned = outside_owned,
     .need_of = clubd_page_need_of,

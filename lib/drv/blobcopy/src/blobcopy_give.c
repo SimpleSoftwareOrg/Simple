@@ -49,7 +49,7 @@ static bool probe_any(const blobcopy *copy, const unsigned char digest[LISTFRAME
 static bool send_part_frame(blobcopy *copy, uint32_t machine, const listframe *answer) {
     uint32_t length = 0;
     if (listframe_write(copy->frame, &length, answer) != LISTFRAME_OK) return false;
-    return copy->config.send(copy->config.context, machine, copy->frame, length);
+    return copy->config.ops->send(copy->config.context, machine, copy->frame, length);
 }
 
 static bool build_found(blobcopy *copy, const blobcopy_asked *entry, size_t size, listframe *answer) {
@@ -61,7 +61,8 @@ static bool build_found(blobcopy *copy, const blobcopy_asked *entry, size_t size
     if (size == 0u) return true;
     if (!find_file(copy, entry->digest, &folder, &got)) return false;
     got = 0u;
-    if (copy->folders[folder].ops->read_at(copy->folders[folder].ctx, key, begin, copy->piece, LISTFRAME_PIECE_BYTES, &got) != PORTS_KFS_OK) {
+    if (copy->folders[folder].ops->read_at(copy->folders[folder].ctx, key,
+            (ports_kfs_window_t){begin, copy->piece, LISTFRAME_PIECE_BYTES}, &got) != PORTS_KFS_OK) {
         return false;
     }
     if (got == 0u || got > LISTFRAME_PIECE_BYTES || !core_narrow_u32(got, &answer->count)) return false;

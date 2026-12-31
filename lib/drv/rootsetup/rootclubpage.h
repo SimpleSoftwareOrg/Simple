@@ -12,6 +12,7 @@
 #include "lib/io/reqtime/sums/timesums.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/rt/evhost/evhost.h"
+#include "lib/rt/evplan/evplan.h"
 
 enum { ROOT_PAGE_LINKS = 5, ROOT_PAGE_LINK_BYTES = 200, ROOT_PAGE_NOTE_BYTES = 80, ROOT_PAGE_SWITCH_BAD_BYTES = 32, ROOT_PAGE_ROOM_ALIGN = 4096 };
 
@@ -35,6 +36,15 @@ typedef struct root_page_times {
     uint8_t reserved[6];
 } root_page_times;
 
+typedef struct root_page_log {
+    const evplan *plan;
+    const ev_version *versions;
+    ports_kfs_t files;
+    core_str_t name;
+    uint64_t starts;
+    uint64_t end;
+} root_page_log;
+
 typedef struct root_page_ports {
     void *context;
     const void *(*state)(void *context, uint16_t system, const char *name, uint32_t *bytes);
@@ -45,7 +55,10 @@ typedef struct root_page_ports {
     bool (*store_serves)(void *context, core_str_t name);
     core_str_t (*audience)(void *context);
     root_page_times (*times)(void *context);
+    root_page_log (*log)(void *context);
+    bool (*has_line)(void *context);
     ports_clock_t mono;
+    ports_wall_t wall;
     ports_random_t random;
 } root_page_ports;
 
@@ -59,8 +72,11 @@ typedef struct root_page_facts {
     size_t room_bytes;
 } root_page_facts;
 
+struct root_line;
+
 typedef struct root_club_page {
     pageserve_asks asks;
+    const struct root_line *line;
     void (*told)(void *context, const root_page_facts *facts);
     bool (*owned)(void *context);
     uint8_t (*need_of)(core_str_t name);

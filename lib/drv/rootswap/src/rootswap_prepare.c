@@ -138,7 +138,7 @@ bool rootswap_seat(rootswap *swap, const root_config *config) {
     root_job *next = &swap->other;
     root_crew crew;
     next->config = config;
-    if (root_begin(next, &swap->words) != ROOT_GOING) return false;
+    if (root_begin_next(next, &swap->words) != ROOT_GOING) return false;
     crew = root_crew_of(next);
     take_places(next->memory, swap->running.memory);
     if (root_wire(next) != ROOT_GOING || root_outlets_bound(next) != ROOT_GOING) return false;
@@ -167,6 +167,7 @@ void rootswap_forget(rootswap *swap, rootswap_ended ended) {
     evhost_beside_close(&swap->beside);
     memset(&swap->beside, 0, sizeof swap->beside);
     root_wipe(&swap->parked, sizeof swap->parked);
+    root_wipe(&swap->parked_line, sizeof swap->parked_line);
     memset(&swap->ports, 0, sizeof swap->ports);
     if (!ended.unblamed) *rootswap_retry_of(swap) = (rootswap_retry){.order = 0};
     swap->beside_next = false;

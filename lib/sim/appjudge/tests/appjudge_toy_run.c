@@ -126,10 +126,14 @@ static bool row_start(const root_crew *crew) {
     return uistream_init(&stream, &config);
 }
 
+static drv_ops row_ops;
+
 static drv row_port(const root_crew *crew) {
     drv port = uistream_driver(&stream);
     (void)crew;
-    port.idle_ms = stream_idle;
+    row_ops = *port.ops;
+    row_ops.idle_ms = stream_idle;
+    port.ops = &row_ops;
     return port;
 }
 

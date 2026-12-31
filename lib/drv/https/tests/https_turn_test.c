@@ -56,17 +56,25 @@ static void t_indoors_no_exchange_begins(ctest_t *test) {
     call = fx_get("alpha.example", 45);
     fx_next = fx_ok(200, "{}");
     CHECK(test, fx_take(FIRST_REQUEST, &call, false));
-    driver.turn(driver.self, &turn);
+    driver.ops->turn(driver.self, &turn);
     CHECK_EQ_U64(test, fx_wire.exchanges, 0);
-    CHECK(test, driver.busy(driver.self) && driver.idle_ms(driver.self) == UINT32_MAX);
+    CHECK(test, driver.ops->busy(driver.self) && driver.ops->idle_ms(driver.self) == UINT32_MAX);
     turn.indoors = false;
-    driver.turn(driver.self, &turn);
+    driver.ops->turn(driver.self, &turn);
     CHECK_EQ_U64(test, fx_wire.exchanges, 1);
+}
+
+static https_outcome beta_exchange(void *context, const https_exchange *exchange, https_reply *reply) {
+    const https_transport base = https_fx_transport();
+    (void)context;
+    return base.ops->exchange(base.context, exchange, reply);
 }
 
 static bool only_beta(const void *context, const https_wire *wire) {
     return context != NULL && core_str_eq(wire->host, https_fx_text("beta.example"));
 }
+
+static const https_transport_ops beta_transport_ops = {.exchange = beta_exchange, .at_hand = only_beta};
 
 static void t_indoors_a_request_with_its_answer_at_hand_is_served(ctest_t *test) {
     drv driver;
@@ -74,21 +82,21 @@ static void t_indoors_a_request_with_its_answer_at_hand_is_served(ctest_t *test)
     fx_call away;
     fx_call here;
     CHECK(test, https_fx_start());
-    fx_driver.config.transport.at_hand = only_beta;
+    fx_driver.config.transport.ops = &beta_transport_ops;
     driver = https_driver(&fx_driver);
     away = fx_get("alpha.example", 45);
     here = fx_get("beta.example", 46);
     fx_next = fx_ok(200, "{}");
     CHECK(test, fx_take(FIRST_REQUEST, &away, false) && fx_take(FIRST_REQUEST, &here, false));
-    driver.turn(driver.self, &turn);
-    driver.turn(driver.self, &turn);
+    driver.ops->turn(driver.self, &turn);
+    driver.ops->turn(driver.self, &turn);
     CHECK_EQ_U64(test, fx_wire.exchanges, 1);
     CHECK(test, core_str_eq(fx_wire.host, https_fx_text("beta.example")));
-    CHECK(test, driver.busy(driver.self) && driver.idle_ms(driver.self) == UINT32_MAX);
+    CHECK(test, driver.ops->busy(driver.self) && driver.ops->idle_ms(driver.self) == UINT32_MAX);
     turn.indoors = false;
-    driver.turn(driver.self, &turn);
+    driver.ops->turn(driver.self, &turn);
     CHECK_EQ_U64(test, fx_wire.exchanges, 2);
-    CHECK(test, core_str_eq(fx_wire.host, https_fx_text("alpha.example")) && !driver.busy(driver.self));
+    CHECK(test, core_str_eq(fx_wire.host, https_fx_text("alpha.example")) && !driver.ops->busy(driver.self));
 }
 
 static void t_a_request_that_waited_5_s_times_out_with_no_exchange(ctest_t *test) {

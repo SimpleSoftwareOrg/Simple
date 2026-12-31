@@ -65,13 +65,12 @@ static void desk_kit_write_fake_shot(desk_root_kit *kit, const char *cmd, size_t
     if (!desk_kit_extract_shot_name(cmd, len, shot_name)) return;
     kit->qmp_shot_seq++;
     if (kit->shot_bytes != NULL && kit->shot_bytes_len > 0u) {
-        (void)shots.ops->replace(shots.ctx, (core_str_t){shot_name, 25u},
-                                 kit->shot_bytes, kit->shot_bytes_len, 0600u);
+        (void)shots.ops->replace(shots.ctx, (core_str_t){shot_name, 25u}, (ports_bytes_t){kit->shot_bytes, kit->shot_bytes_len}, 0600u);
         return;
     }
     memset(pixels, (int)(0x30u + (kit->qmp_shot_seq & 0x3fu)), sizeof pixels);
     testfit_sure(simforeign_picture_head(pixels, sizeof pixels, kit->settings.display_width, kit->settings.display_height));
-    (void)shots.ops->replace(shots.ctx, (core_str_t){shot_name, 25u}, pixels, sizeof pixels, 0600u);
+    (void)shots.ops->replace(shots.ctx, (core_str_t){shot_name, 25u}, (ports_bytes_t){pixels, sizeof pixels}, 0600u);
 }
 
 static uint64_t desk_kit_parse_cmd_id(const char *cmd, size_t len) {

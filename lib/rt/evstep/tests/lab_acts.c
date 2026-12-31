@@ -150,10 +150,11 @@ static void go_read_state(const go_call *call) {
 }
 
 static void go_write_handled(const go_call *call) {
-    unsigned char *bytes = (unsigned char *)(uintptr_t)lab_remembered.handled;
+    unsigned char *bytes;
     (void)call;
-    if (!lab_remembered.cheats || bytes == NULL || lab_remembered.handled_len <= offsetof(probe_go, arg)) return;
-    bytes[offsetof(probe_go, arg)] ^= 1;
+    if (!lab_remembered.cheats || lab_remembered.handled == NULL || lab_remembered.handled_len <= offsetof(probe_go, arg)) return;
+    bytes = lab_writable(lab_remembered.handled);
+    if (bytes != NULL) bytes[offsetof(probe_go, arg)] ^= 1;
 }
 
 static void go_sized(const go_call *call) {

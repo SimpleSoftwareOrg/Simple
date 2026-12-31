@@ -60,7 +60,9 @@ typedef struct fx_line {
     char text[FX_LINE_BYTES];
 } fx_line;
 
-typedef void (*fx_turn_fn)(uint32_t turn);
+typedef struct fx_turn_ops {
+    void (*on_turn)(uint32_t turn);
+} fx_turn_ops;
 
 extern root_memory fx_memory;
 extern root_world fx_world;
@@ -87,7 +89,7 @@ extern ports_kfs_t fx_export_files;
 extern char fx_credentials_dir[FX_LINE_BYTES];
 extern uint32_t fx_turns;
 extern uint32_t fx_turns_left;
-extern fx_turn_fn fx_on_turn;
+extern const fx_turn_ops *fx_on_turn;
 extern bool fx_store_loaded_while_running;
 extern const ev_application fx_application;
 extern const ev_application *fx_serving;

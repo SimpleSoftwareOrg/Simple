@@ -113,10 +113,12 @@ static const ev_handler *direct_row(uint16_t kind) {
     return NULL;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 bool direct_handle(uint16_t kind, const void *payload, uint32_t bytes) {
     const ev_handler *row = direct_row(kind);
     const evplan_instance *instance = direct_instance();
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch, .host = NULL};
+    ev_out out = {.ops = &direct_out_ops, .host = NULL};
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = step_time_us};
     ev_view view;
     direct_sink_reset(row);
@@ -192,10 +194,12 @@ static void direct_fold_one(const ev_head *head, const unsigned char *payload) {
         const evplan_ref *ref = evplan_ref_at(scene_plan(), row->folds + index);
         const evplan_instance *instance = ref == NULL ? NULL : evplan_instance_at(scene_plan(), 0, ref->instance);
         const ev_selector *selector;
+        const ev_fold *fold;
         ev_head copy = *head;
         if (instance == NULL || instance->state == NULL || ref->selector < instance->first_selector) continue;
         selector = &instance->module->selectors[ref->selector - instance->first_selector];
-        selector->folds[ref->row].fold((unsigned char *)instance->state + selector->offset, &copy, payload);
+        fold = &selector->folds[ref->row];
+        fold->fold((unsigned char *)instance->state + selector->offset, &copy, payload);
     }
 }
 

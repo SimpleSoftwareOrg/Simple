@@ -52,7 +52,8 @@ static void fold_into(uint16_t kind, uint32_t bytes, int64_t time_us) {
     const ev_selector *selector = &shifts_module.selectors[0];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = time_us};
     for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) selector->folds[index].fold(&work.roster, &head, folded);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind == kind) fold->fold(&work.roster, &head, folded);
     }
 }
 

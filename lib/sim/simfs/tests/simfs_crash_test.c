@@ -54,7 +54,7 @@ static core_str_t S(const char *c) {
 }
 
 static kerr_t put(const char *nm, const char *d) {
-    return g_k.ops->replace(g_k.ctx, S(nm), d, strlen(d), 0644);
+    return g_k.ops->replace(g_k.ctx, S(nm), (ports_bytes_t){d, strlen(d)}, 0644);
 }
 
 static kerr_t app(const char *nm, const char *d) {
@@ -66,7 +66,7 @@ static kerr_t del(const char *nm) {
 }
 
 static kerr_t get(const char *nm, char *buf, size_t cap, size_t *n) {
-    return g_k.ops->read_all(g_k.ctx, S(nm), buf, cap, n);
+    return g_k.ops->read_all(g_k.ctx, S(nm), (ports_room_t){buf, cap}, n);
 }
 
 static uint64_t freeb(void) {
@@ -97,7 +97,7 @@ static void snap(char *out, size_t cap) {
     bool more = true;
     size_t o = 0;
     out[0] = 0;
-    while (more && guard++ < 100 && g_k.ops->list(g_k.ctx, after, e, 3, &n, &more) == E_OK) {
+    while (more && guard++ < 100 && g_k.ops->list(g_k.ctx, after, (ports_kfs_page_t){e, 3, &n, &more}) == E_OK) {
         for (i = 0; i < n; i++) {
             size_t m = 0;
             if (get(e[i].name, c, sizeof c - 1, &m) != E_OK || m != e[i].size) {
@@ -155,13 +155,13 @@ static const scen_t k_scen[NOPS] = {
 };
 
 static bool base_fs(void) {
-    return rig(NF, CAP) && g_k.ops->replace(g_k.ctx, S("a"), "OLD", 3, 0640) == E_OK && put("z", "zz") == E_OK;
+    return rig(NF, CAP) && g_k.ops->replace(g_k.ctx, S("a"), (ports_bytes_t){"OLD", 3}, 0640) == E_OK && put("z", "zz") == E_OK;
 }
 
 static kerr_t do_op(unsigned which) {
     switch (which) {
-    case 0: return g_k.ops->replace(g_k.ctx, S("a"), "NEW", 3, 0604);
-    case 1: return g_k.ops->replace(g_k.ctx, S("b"), "NEW", 3, 0604);
+    case 0: return g_k.ops->replace(g_k.ctx, S("a"), (ports_bytes_t){"NEW", 3}, 0604);
+    case 1: return g_k.ops->replace(g_k.ctx, S("b"), (ports_bytes_t){"NEW", 3}, 0604);
     case 2: return app("a", "+X");
     case 3: return app("b", "+X");
     default: return del("a");
@@ -196,12 +196,12 @@ static void t_zero_step_calls(ctest_t *t) {
     CHECK_EQ_I64(t, get("a", buf, sizeof buf, &n), E_OK);
     CHECK_EQ_I64(t, get("a", buf, 1, &n), E_BIG);
     CHECK_EQ_I64(t, get("nope", buf, sizeof buf, &n), E_NF);
-    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, S(""), e, 2, &cnt, &more), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->list(g_k.ctx, S(""), (ports_kfs_page_t){e, 2, &cnt, &more}), E_OK);
     CHECK_EQ_U64(t, freeb(), CAP - 5u);
     CHECK_EQ_I64(t, del("nope"), E_NF);
     CHECK_EQ_I64(t, put(".bad", "x"), E_NAME);
     CHECK_EQ_I64(t, app("", "x"), E_NAME);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("x"), NULL, 1, 0644), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("x"), (ports_bytes_t){NULL, 1}, 0644), E_ARG);
     CHECK_EQ_U64(t, simfs_steps(&g_fs), s0);
     CHECK_EQ_U64(t, simfs_fsyncs(&g_fs), f0);
 }
@@ -251,8 +251,8 @@ static void t_crash_frees_temp_space(ctest_t *t) {
         CHECK(t, arm(SIMFS_FAULT_CRASH, k));
         CHECK_EQ_I64(t, do_op(0), E_IO);
         CHECK_EQ_U64(t, freeb(), CAP - 5u);
-        CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), g_pat, CAP - 4u, 0644), E_NOSP);
-        CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), g_pat, CAP - 5u, 0644), E_OK);
+        CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), (ports_bytes_t){g_pat, CAP - 4u}, 0644), E_NOSP);
+        CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), (ports_bytes_t){g_pat, CAP - 5u}, 0644), E_OK);
     }
 }
 

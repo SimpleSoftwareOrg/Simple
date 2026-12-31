@@ -9,7 +9,7 @@
 enum { CLUB_STAFF_KEPT = 4, CLUB_STAFF_BODY = 1536, CLUB_STAFF_FILE = 4096, CLUB_STAFF_WAIT_S = 600, CLUB_STAFF_LONG_S = 7200 };
 
 typedef struct club_staff_far {
-    hostsim_serve_fn channel;
+    const hostsim_serve_ops *channel;
     void *channel_context;
     const char *answer;
     uint32_t sends;
@@ -34,7 +34,7 @@ static https_outcome club_staff_serve(void *context, const https_exchange *call,
     size_t length = strlen(far->answer);
     core_str_t body;
     if (call == NULL || call->wire == NULL || !core_str_eq(call->wire->path, core_str_from_cstr(club_staff_path))) {
-        return far->channel(far->channel_context, call, reply);
+        return far->channel->serve(far->channel_context, call, reply);
     }
     body = call->wire->body;
     if (far->sends < CLUB_STAFF_KEPT && body.len < CLUB_STAFF_BODY) memcpy(far->bodies[far->sends], body.ptr, body.len);
@@ -69,13 +69,15 @@ static bool club_staff_credentials(const char *key, const char *hosts) {
     size_t used = 0;
     size_t first = strlen(key);
     size_t more = strlen(hosts);
-    if (files.ops->read_all(files.ctx, name, text, sizeof text, &used) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, name, (ports_room_t){text, sizeof text}, &used) != PORTS_KFS_OK) return false;
     if (used + first + more >= sizeof text) return false;
     memcpy(text + used, key, first);
     used += first;
     memcpy(text + used, hosts, more);
-    return files.ops->replace(files.ctx, name, text, used + more, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, name, (ports_bytes_t){text, used + more}, 0600) == PORTS_KFS_OK;
 }
+
+static const hostsim_serve_ops club_staff_serve_ops = {.serve = club_staff_serve};
 
 static void club_staff_open(ctest_t *test, const char *key, const char *hosts, const char *answer) {
     char post[CLUB_LIFE_POST_CHARS];
@@ -85,7 +87,7 @@ static void club_staff_open(ctest_t *test, const char *key, const char *hosts, c
     club_staff_side.answer = answer;
     club_staff_side.channel = club_sim_host.config.serve;
     club_staff_side.channel_context = club_sim_host.config.serve_context;
-    club_sim_host.config.serve = club_staff_serve;
+    club_sim_host.config.serve = &club_staff_serve_ops;
     club_sim_host.config.serve_context = &club_staff_side;
     club_staff_know_the_rules();
     CHECK(test, club_staff_credentials(key, hosts) && club_sim_stopped() && club_sim_again());

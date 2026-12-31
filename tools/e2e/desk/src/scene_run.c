@@ -278,7 +278,7 @@ static bool desk_scene_collect_place(desk_scene *scene, simfs_t *sim, const char
     uint32_t count = 0u;
     bool more = false;
     core_buf_t path;
-    if (files.ops->list(files.ctx, core_str_from_cstr(""), scene->list_entries, 32u, &count, &more) != PORTS_KFS_OK) {
+    if (files.ops->list(files.ctx, core_str_from_cstr(""), (ports_kfs_page_t){scene->list_entries, 32u, &count, &more}) != PORTS_KFS_OK) {
         return false;
     }
     for (uint32_t idx = 0u; idx < count; idx++) {

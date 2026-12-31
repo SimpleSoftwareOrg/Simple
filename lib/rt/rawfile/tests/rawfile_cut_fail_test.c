@@ -153,13 +153,13 @@ static bool big_torn_file_with_side(uint64_t side_bytes) {
     if (open_big(&opened) != RAWFILE_OK || fixture_commit(&g_file, 1, 1) != RAWFILE_OK) return false;
     if (fixture_commit(&g_file, 2, 1) != RAWFILE_OK || fixture_put_events(g_tail, sizeof g_tail, 3, 2) == 0) return false;
     if (port.ops->append_sync(port.ctx, fixture_name(), g_tail, TORN) != PORTS_KFS_OK) return false;
-    return port.ops->replace(port.ctx, side_name(), g_zeros, side_bytes, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, side_name(), (ports_bytes_t){g_zeros, side_bytes}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 static uint64_t big_size(core_str_t name) {
     ports_kfs_t port = big_port();
     size_t size = 0;
-    ports_kfs_err_t err = port.ops->read_all(port.ctx, name, NULL, 0, &size);
+    ports_kfs_err_t err = port.ops->read_all(port.ctx, name, (ports_room_t){NULL, 0}, &size);
     return err == PORTS_KFS_OK || err == PORTS_KFS_E_TOO_BIG ? size : UINT64_MAX;
 }
 

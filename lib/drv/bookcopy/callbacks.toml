@@ -1,5 +1,8 @@
 [module."//lib/drv/bookcopy:bookcopy"]
 callbacks = [
+    "bookcopy_line_ops.send",
+    "bookcopy_line_ops.take",
+    "bookcopy_told_ops.copied",
     "ports_kfs_ops_t.read_all",
     "ports_kfs_ops_t.remove",
     "ports_kfs_ops_t.replace",

@@ -177,6 +177,10 @@ typedef struct desk_kept {
 } desk_kept;
 
 typedef struct lab_memory {
+    unsigned char *area;
+    uint32_t area_cap;
+    unsigned char *input_base;
+    uint32_t input_cap;
     const unsigned char *handled;
     uint32_t handled_len;
     const unsigned char *input_payload;
@@ -230,6 +234,7 @@ void lab_go_more(const ev_view *view, const probe_go *event, ev_out *out);
 void probe_on_first(const ev_view *view, const ev_head *head, const probe_first *event, ev_out *out);
 void lab_go_cheat(const ev_view *view, const probe_go *event, ev_out *out);
 void lab_first_cheat(const ev_view *view, const probe_first *event, ev_out *out);
+__attribute__((warn_unused_result)) unsigned char *lab_writable(const unsigned char *place);
 void lab_change(unsigned char *payload, uint32_t offset);
 void lab_bump_plan(const ev_view *view, uint8_t choice);
 void lab_fold_cheat(probe_seen *seen, const unsigned char *payload);

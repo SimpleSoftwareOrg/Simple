@@ -49,6 +49,8 @@ static void t_a_stalled_machine_gives_its_boxes_no_time(ctest_t *test) {
     CHECK_EQ_U64(test, run_ms_of(&fleetkit_world.tries[0]), whole_ms + STALL_MS);
 }
 
+static const boxsim_hooks_ops time_box_ops = {.started = begins, .ended = finishes};
+
 static void t_seven_boxes_that_do_not_divide_evenly_end_in_time(ctest_t *test) {
     static boxsim boxes;
     const boxsim_limits limits = {.memory_bytes = ROOMY, .disk_bytes = ROOMY};
@@ -56,7 +58,7 @@ static void t_seven_boxes_that_do_not_divide_evenly_end_in_time(ctest_t *test) {
     ends seen = {.boxes = &boxes};
     script.steps[0].work[BOXSIM_CPU] = EQUAL_WORK_MS;
     script.steps[0].most[BOXSIM_CPU] = WISH_MILLI;
-    CHECK(test, boxsim_init(&boxes, &machinesim_profiles[0], &(boxsim_hooks){&seen, begins, finishes}, 0));
+    CHECK(test, boxsim_init(&boxes, &machinesim_profiles[0], &(boxsim_hooks){&seen, &time_box_ops}, 0));
     for (uint64_t name = 0; name < EQUAL_BOXES; name++) CHECK_EQ_I64(test, boxsim_start(&boxes, name, &limits, &script), BOXSIM_OK);
     boxsim_advance(&boxes, EXACT_MS + NEAR_MS);
     for (uint64_t name = 0; name < EQUAL_BOXES; name++) CHECK(test, seen.at_ms[name] >= EXACT_MS);

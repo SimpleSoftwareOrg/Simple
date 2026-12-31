@@ -43,7 +43,7 @@ static bool take_file(void) {
     size_t used = 0;
     do {
         size_t room = sizeof recorded - used < CHUNK_BYTES ? sizeof recorded - used : CHUNK_BYTES;
-        if (room == 0 || port.ops->read_at(port.ctx, e2e_file_name(), used, recorded + used, room, &length) != PORTS_KFS_OK) {
+        if (room == 0 || port.ops->read_at(port.ctx, e2e_file_name(), (ports_kfs_window_t){used, recorded + used, room}, &length) != PORTS_KFS_OK) {
             return false;
         }
         used += length;

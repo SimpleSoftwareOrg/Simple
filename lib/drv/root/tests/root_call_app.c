@@ -318,8 +318,7 @@ static bool root_call_blob_file(const unsigned char digest[OUTCALL_HASH_BYTES], 
         name[2u * index + 1u] = ROOT_CALL_HEX[digest[index] & 15u];
     }
     name[2u * OUTCALL_HASH_BYTES] = '\0';
-    return files.ops->replace(files.ctx, (core_str_t){name, 2u * OUTCALL_HASH_BYTES}, data, length,
-                              0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, (core_str_t){name, 2u * OUTCALL_HASH_BYTES}, (ports_bytes_t){data, length}, 0600) == PORTS_KFS_OK;
 }
 
 bool root_call_seed_blob(void) {

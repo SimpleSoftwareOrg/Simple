@@ -68,7 +68,7 @@ All take `const outside_venue_venue *` and treat NULL as empty.
 | `outside_venue_next_outbound` | `resv_next_change` | the ready change with the lowest number, its request and five texts |
 | `outside_venue_outbound_of` | `resv_outbound` | the same for one change, false when it is not ready |
 | `outside_venue_counts` | `resv_counts` | records, waiting changes, failed marks (the newest change of a reservation failed and nothing of it waiting), bookings waiting without a record |
-| `outside_venue_record_ids` | `resv_record_ids` | the mirror ids after `after` (NULL: from the lowest) in byte order, the first `cap` |
+| `outside_venue_record_ids` | `resv_record_ids` | the mirror ids after `after` (NULL: from the lowest) in byte order, the first `cap`; returns how many, 0 after the last one and without a state or `out`. `d1_request` and `d1_sync` walk the mirror with it; it calls nothing outside this package, which the gate's cycle rule can see only when this package is judged with them |
 
 A change is ready when it waits, every text it declares is held, and no older change of the same reservation waits.
 Port.md 2.1 also names `resv_valid`; the old `resv_valid` is a static function of `d1wire_resv.c` that checks the

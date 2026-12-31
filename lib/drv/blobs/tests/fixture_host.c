@@ -233,7 +233,7 @@ void fx_turn(bool low_space) {
 void fx_turn_after(uint32_t away_ms, bool low_space) {
     drv port = fx_port();
     drv_turn turn = {.wait_ms = 0, .away_ms = away_ms, .starts = fx_starts(), .accept = true, .low_space = low_space};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 bool fx_one_answer(uint16_t system, uint8_t outcome) {
@@ -263,7 +263,7 @@ bool fx_deliver(const fx_record *record) {
     delivery_seq++;
     delivery.head = (ev_head){.len = record->len, .kind = record->kind, .seq = delivery_seq, .time_us = 0};
     delivery.payload = record->bytes;
-    return port.take(port.self, &delivery);
+    return port.ops->take(port.self, &delivery);
 }
 
 void fx_part_record(fx_record *record, uint64_t stream, uint32_t index, uint32_t bytes) {

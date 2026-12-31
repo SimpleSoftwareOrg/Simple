@@ -242,8 +242,8 @@ static void month_blk_begin(uint32_t wide, uint8_t flags, uint8_t caller) {
                                     .classes = club_class_needs, .class_words = club_class_words,
                                     .base_offset_s = VENUE_CALENDAR_UTC_OFFSET_S, .address_count = 2,
                                     .viewer_classes = 1U << ROWS_CLASS_OPEN | 1U << ROWS_CLASS_MONEY};
-    env->asks = (pageblocks_asks){.context = env, .rules = &env->rules, .now = month_blk_now_cb,
-                                  .plan = month_blk_plan_cb, .read = month_blk_read_cb, .leads = month_blk_leads_cb};
+    static const pageblocks_asks_ops ops = {.now = month_blk_now_cb, .plan = month_blk_plan_cb, .read = month_blk_read_cb, .leads = month_blk_leads_cb};
+    env->asks = (pageblocks_asks){.context = env, .ops = &ops, .rules = &env->rules};
 }
 
 static bool month_blk_run(void) {

@@ -9,7 +9,7 @@ static kit_rig_t g_rig;
 static unsigned char g_buf[64];
 
 static ports_kfs_err_t rd(const char *name, size_t cap, size_t *n) {
-    return g_rig.port.ops->read_all(g_rig.port.ctx, (core_str_t){name, strlen(name)}, g_buf, cap, n);
+    return g_rig.port.ops->read_all(g_rig.port.ctx, (core_str_t){name, strlen(name)}, (ports_room_t){g_buf, cap}, n);
 }
 
 static void fill(void) { memset(g_buf, 0xEE, sizeof g_buf); }
@@ -57,11 +57,11 @@ static void t_size_probe(ctest_t *t) {
     kit_rig_open(t, &g_rig);
     CHECK(t, kf_put(&g_rig.kf, "full", "abc", 3));
     CHECK(t, kf_put(&g_rig.kf, "empty", "", 0));
-    CHECK_EQ_I64(t, g_rig.port.ops->read_all(g_rig.port.ctx, NM("full"), NULL, 0, &n), PORTS_KFS_E_TOO_BIG);
+    CHECK_EQ_I64(t, g_rig.port.ops->read_all(g_rig.port.ctx, NM("full"), (ports_room_t){NULL, 0}, &n), PORTS_KFS_E_TOO_BIG);
     CHECK_EQ_U64(t, n, 3);
     n = 99u;
     kf_log_reset(&g_rig.kf);
-    CHECK_EQ_I64(t, g_rig.port.ops->read_all(g_rig.port.ctx, NM("empty"), NULL, 0, &n), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, g_rig.port.ops->read_all(g_rig.port.ctx, NM("empty"), (ports_room_t){NULL, 0}, &n), PORTS_KFS_OK);
     CHECK_EQ_U64(t, n, 0);
     CHECK_EQ_STR(t, kf_log(&g_rig.kf), "rZC"); /* an empty file needs no read call */
 }
@@ -161,8 +161,8 @@ static void t_read_is_a_snapshot_of_one_version(ctest_t *t) {
 static void t_read_sees_a_replace_made_through_the_port(ctest_t *t) {
     size_t n = 0;
     kit_rig_open(t, &g_rig);
-    CHECK_EQ_I64(t, g_rig.port.ops->replace(g_rig.port.ctx, NM("k"), "one", 3, 0600u), PORTS_KFS_OK);
-    CHECK_EQ_I64(t, g_rig.port.ops->replace(g_rig.port.ctx, NM("k"), "three", 5, 0600u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, g_rig.port.ops->replace(g_rig.port.ctx, NM("k"), (ports_bytes_t){"one", 3}, 0600u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, g_rig.port.ops->replace(g_rig.port.ctx, NM("k"), (ports_bytes_t){"three", 5}, 0600u), PORTS_KFS_OK);
     CHECK_EQ_I64(t, rd("k", sizeof g_buf, &n), PORTS_KFS_OK);
     CHECK_EQ_U64(t, n, 5);
     CHECK(t, memcmp(g_buf, "three", 5) == 0);

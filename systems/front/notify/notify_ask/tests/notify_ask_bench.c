@@ -70,8 +70,9 @@ bool notify_ask_bench_fold(uint16_t kind, const void *payload, uint32_t bytes, i
     const ev_selector *selector = &alerts_module.selectors[0];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = time_us};
     for (uint16_t row = 0; row < selector->fold_count; row++) {
-        if (selector->folds[row].kind != kind || bytes < selector->folds[row].least) continue;
-        selector->folds[row].fold((unsigned char *)&list_state + selector->offset, &head, payload);
+        const ev_fold *fold = &selector->folds[row];
+        if (fold->kind != kind || bytes < fold->least) continue;
+        fold->fold((unsigned char *)&list_state + selector->offset, &head, payload);
         return true;
     }
     return false;
@@ -155,10 +156,12 @@ static void *sink_scratch(ev_out *out, uint32_t *bytes) {
     return sink->scratch_bytes == 0u ? NULL : scratch_area;
 }
 
+static const ev_out_ops sink_out_ops = {.reserve = sink_reserve, .commit = sink_commit, .scratch = sink_scratch};
+
 void ask_bench_run(const bench_scene *scene, const call_request *call, bench_sink *sink) {
     const evplan_instance *instance = ask_bench_instance("notify.ask");
     ev_view view = instance->view;
-    ev_out out = {.reserve = sink_reserve, .commit = sink_commit, .scratch = sink_scratch, .host = sink};
+    ev_out out = {.ops = &sink_out_ops, .host = sink};
     ev_head head = {.len = CALL_REQUEST_BYTES + scene->tail_bytes, .kind = MCP_CALL_REQUEST_4, .seq = 1,
                     .time_us = scene->time_us};
     memset(sink, 0, sizeof *sink);

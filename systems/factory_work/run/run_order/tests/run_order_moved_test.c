@@ -204,11 +204,13 @@ static void drop_commit(ev_out *out) {
     (void)out;
 }
 
+static const ev_out_ops keep_first_out_ops = {.reserve = keep_first, .commit = drop_commit};
+
 static void t_a_start_without_any_state_is_answered(ctest_t *test) {
     run_start_asked asked = {.issue = 8u, .given = RUN_GIVEN_LISTED, .source = RUN_SOURCE_SCREEN};
     ev_view view = {.read_count = 0};
     ev_head head = {.seq = 1u, .time_us = SECOND};
-    ev_out out = {.reserve = keep_first, .commit = drop_commit};
+    ev_out out = {.ops = &keep_first_out_ops};
     run_answered answer = {.answer = 0};
     outs = 0;
     run_order_on_start_asked(&view, &head, &asked, &out);

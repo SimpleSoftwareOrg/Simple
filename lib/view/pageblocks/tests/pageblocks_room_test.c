@@ -54,11 +54,38 @@ static pageblocks_found room_plan(void *context, const pageaddress *address, con
     return PAGEBLOCKS_PAGE;
 }
 
+static const pageblocks_asks_ops *room_base_ops;
+
+static bool room_base_now(void *ctx, const pageblocks_ask *ask, pageblocks_moment *moment) {
+    return room_base_ops->now(ctx, ask, moment);
+}
+
+static pageblocks_state room_base_read(void *ctx, const pageblocks_ask *ask, const pageblocks_source *src, pageblocks_answer *ans) {
+    return room_base_ops->read(ctx, ask, src, ans);
+}
+
+static bool room_base_opened(void *ctx, const pageblocks_ask *ask, const pageblocks_source *src) {
+    return room_base_ops->opened(ctx, ask, src);
+}
+
+static bool room_base_leads(void *ctx, const pageblocks_ask *ask, const pageaddress_row *page) {
+    return room_base_ops->leads(ctx, ask, page);
+}
+
+static bool room_base_late(void *ctx) {
+    return room_base_ops->late(ctx);
+}
+
+static const pageblocks_asks_ops room_asks_ops = {
+    .now = room_base_now, .plan = room_plan, .read = room_base_read,
+    .opened = room_base_opened, .leads = room_base_leads, .late = room_base_late};
+
 static blocks_kit *room_page(void) {
     blocks_kit *kit = blocks_kit_begin();
     memset(&room_all, 0, sizeof room_all);
     blocks_kit_block(kit, PART_LOANS);
-    kit->asks.plan = room_plan;
+    room_base_ops = kit->asks.ops;
+    kit->asks.ops = &room_asks_ops;
     return kit;
 }
 

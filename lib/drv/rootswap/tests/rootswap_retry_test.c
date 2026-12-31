@@ -105,6 +105,23 @@ static bool busy_once(const void *self) {
     return true;
 }
 
+static const drv_ops *saved_driver_ops;
+
+static bool retry_take(void *self, const evhost_delivery *delivery) {
+    return saved_driver_ops->take(self, delivery);
+}
+
+static uint32_t retry_idle(const void *self) {
+    return saved_driver_ops->idle_ms(self);
+}
+
+static void retry_turn(void *self, const drv_turn *turn) {
+    saved_driver_ops->turn(self, turn);
+}
+
+static const drv_ops busy_once_ops = {.take = retry_take, .idle_ms = retry_idle,
+                                      .turn = retry_turn, .busy = busy_once};
+
 static void clear_fault_now(void) {
     fault_active = false;
     simfs_watch_set(&fx_data_fs, NULL);
@@ -295,7 +312,8 @@ static bool prepare_row_hooks(const place_row *row) {
     }
     if (row->needs_drain) {
         draining_loop = &rootswap_one.running.memory->loop;
-        draining_loop->drivers[0].busy = busy_once;
+        saved_driver_ops = draining_loop->drivers[0].ops;
+        draining_loop->drivers[0].ops = &busy_once_ops;
         busy_pending = true;
     }
     return true;
@@ -421,6 +439,9 @@ static bool busy_forever(const void *self) {
     return true;
 }
 
+static const drv_ops busy_forever_ops = {.take = retry_take, .idle_ms = retry_idle,
+                                         .turn = retry_turn, .busy = busy_forever};
+
 static bool pause_clears_try(retry_place place) {
     if (!setup_place(&places[place], true)) return false;
     for (uint32_t step = 0; step < SOME_TURNS && !fault_fired; step++) {
@@ -445,7 +466,8 @@ static void t_a_recovered_error_before_no_quiet_is_refused(ctest_t *test) {
     CHECK(test, setup_place(&places[RETRY_PLACE_BESIDE_FOLD], true));
     CHECK(test, advance_until_done(SOME_TURNS, true, 0) && fault_fired);
     clear_fault_now();
-    rootswap_one.running.memory->loop.drivers[0].busy = busy_forever;
+    saved_driver_ops = rootswap_one.running.memory->loop.drivers[0].ops;
+    rootswap_one.running.memory->loop.drivers[0].ops = &busy_forever_ops;
     CHECK(test, advance_until_done(FAR_MS / STEP_MS, false, 0));
     CHECK(test, swap_kit.ends == 1 && swap_kit.end == ROOTSWAP_REFUSED && fx_said("no quiet moment for the new application"));
 }

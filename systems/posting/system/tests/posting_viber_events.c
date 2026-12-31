@@ -243,8 +243,8 @@ static bool event_contains(const unsigned char *haystack, size_t haystack_len, c
 
 static bool event_log_read(ports_kfs_t files, uint64_t offset, size_t carry, size_t *out_got) {
     *out_got = 0u;
-    if (files.ops->read_at(files.ctx, core_str_from_cstr("events.raw"), offset, event_chunk + carry,
-                           POSTING_VIBER_EVENT_CHUNK, out_got) != PORTS_KFS_OK) return false;
+    if (files.ops->read_at(files.ctx, core_str_from_cstr("events.raw"),
+            (ports_kfs_window_t){offset, event_chunk + carry, POSTING_VIBER_EVENT_CHUNK}, out_got) != PORTS_KFS_OK) return false;
     return true;
 }
 

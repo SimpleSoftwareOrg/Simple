@@ -345,6 +345,8 @@ const char *posting_viber_app_token(void) {
     return viber_app_token_text;
 }
 
+static const hostsim_serve_ops app_serve_ops = {.serve = app_serve};
+
 bool posting_viber_app_boot(void) {
     hostsim_config given;
     memset(&app_seen, 0, sizeof app_seen);
@@ -356,7 +358,7 @@ bool posting_viber_app_boot(void) {
            strlen("{\"status\":0,\"status_message\":\"ok\",\"message_token\":5741311803571721087}"));
     app_template();
     app_config();
-    given = (hostsim_config){.root = &app_root, .credentials = viber_app_credentials, .serve = app_serve};
+    given = (hostsim_config){.root = &app_root, .credentials = viber_app_credentials, .serve = &app_serve_ops};
     if (!hostsim_init(&app_sim, &given)) return false;
     return hostsim_start(&app_sim) == HOSTSIM_RUNNING;
 }

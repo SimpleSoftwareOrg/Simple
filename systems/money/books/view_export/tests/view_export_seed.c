@@ -252,8 +252,9 @@ static bool fold_sales(uint16_t kind, const void *payload, uint32_t length) {
     if (length > sizeof copy) return false;
     memcpy(copy, payload, length);
     for (uint16_t fold = 0; fold < selector->fold_count; fold++) {
-        if (selector->folds[fold].kind != kind || length < selector->folds[fold].least) continue;
-        selector->folds[fold].fold((unsigned char *)export_sales() + selector->offset, &head, copy);
+        const ev_fold *entry = &selector->folds[fold];
+        if (entry->kind != kind || length < entry->least) continue;
+        entry->fold((unsigned char *)export_sales() + selector->offset, &head, copy);
         return true;
     }
     return false;

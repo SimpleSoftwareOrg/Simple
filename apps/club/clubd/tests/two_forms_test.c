@@ -71,12 +71,18 @@ static void t_the_key_pages_differ_in_their_system_alone(ctest_t *test) {
     memcpy(&keys, &clubd_key_page, sizeof keys);
     keys.asks.context = clubd_file_key_page.asks.context;
     keys.screen.context = clubd_file_key_page.screen.context;
+    CHECK_EQ_U64(test, first_difference(keys.asks.ops, clubd_file_key_page.asks.ops, sizeof *keys.asks.ops), sizeof *keys.asks.ops);
+    CHECK_EQ_U64(test, first_difference(keys.events.ops, clubd_file_key_page.events.ops, sizeof *keys.events.ops), sizeof *keys.events.ops);
+    keys.asks.ops = clubd_file_key_page.asks.ops;
+    keys.events.ops = clubd_file_key_page.events.ops;
     CHECK_EQ_U64(test, first_difference(&keys, &clubd_file_key_page, sizeof keys), sizeof keys);
     CHECK(test, clubd_file_key_page.asks.context != NULL && clubd_file_key_page.screen.context != NULL);
 }
 
 static bool answers_all(const pageserve_asks *asks) {
-    return asks->person != NULL && asks->begin != NULL && asks->step != NULL && asks->drop != NULL && asks->page_name != NULL && asks->slowest_read != NULL;
+    const pageserve_asks_ops *ops = asks->ops;
+    return ops != NULL && ops->person != NULL && ops->begin != NULL && ops->step != NULL && ops->drop != NULL &&
+           ops->page_name != NULL && ops->slowest_read != NULL;
 }
 
 static void page_takes_room(const root_club_page *linked, const root_club_page *filed) {
@@ -93,12 +99,8 @@ static void page_takes_room(const root_club_page *linked, const root_club_page *
 static void t_the_first_pages_differ_in_their_room_alone(ctest_t *test) {
     const root_club_page *filed = simple_application.config->club_page;
     page_takes_room(clubd_root_config.club_page, filed);
-    page.asks.person = filed->asks.person;
-    page.asks.begin = filed->asks.begin;
-    page.asks.step = filed->asks.step;
-    page.asks.drop = filed->asks.drop;
-    page.asks.page_name = filed->asks.page_name;
-    page.asks.slowest_read = filed->asks.slowest_read;
+    CHECK(test, page.asks.ops->turn_to == NULL && filed->asks.ops->turn_to == NULL);
+    page.asks.ops = filed->asks.ops;
     page.owned = filed->owned;
     page.check = filed->check;
     page.switched = filed->switched;
@@ -110,12 +112,13 @@ static void t_the_first_pages_differ_in_their_room_alone(ctest_t *test) {
 
 static void t_the_pages_of_blocks_differ_in_their_room_alone(ctest_t *test) {
     const root_club_page *filed = simple_application.config->club_page->switched;
+    const pageserve_presses_ops *ops = filed->presses.ops;
     page_takes_room(clubd_root_config.club_page->switched, filed);
-    page.presses.begin = filed->presses.begin;
-    page.presses.step = filed->presses.step;
-    page.presses.drop = filed->presses.drop;
+    CHECK_EQ_U64(test, first_difference(page.asks.ops, filed->asks.ops, sizeof *page.asks.ops), sizeof *page.asks.ops);
+    page.asks.ops = filed->asks.ops;
+    page.presses.ops = ops;
     CHECK_EQ_U64(test, first_difference(&page, filed, sizeof page), sizeof page);
-    CHECK(test, filed->presses.begin != NULL && filed->presses.step != NULL && filed->presses.drop != NULL);
+    CHECK(test, ops != NULL && ops->begin != NULL && ops->step != NULL && ops->drop != NULL);
     CHECK(test, filed->told != NULL && filed->under_way != NULL);
 }
 

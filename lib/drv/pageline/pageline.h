@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 #include "lib/base/ports/ports.h"
 #include "lib/drv/loop/drvport.h"
@@ -27,6 +28,7 @@ enum {
     PAGELINE_OUT_ROOM = PAGELINE_OUT_MAX + WSFRAME_TEXT_HEAD_MAX,
     PAGELINE_CONTROL_ROOM = WSFRAME_CONTROL_FRAME_MAX,
     PAGELINE_RECV_CHUNK = 4096,
+    PAGELINE_READ_CHUNKS = 4,
     PAGELINE_RATE_MESSAGES = 120,
     PAGELINE_RATE_WINDOW_MS = 60000,
     PAGELINE_HEAD_MS = 10000,
@@ -43,7 +45,9 @@ enum {
     PAGELINE_MARK_BYTES = 20,
     PAGELINE_ORIGIN_MAX = 256,
     PAGELINE_RECORD_MAX = 2048,
-    PAGELINE_CLOSE_NO_ROOM = 1013
+    PAGELINE_ME_BYTES = 16,
+    PAGELINE_CLOSE_NO_ROOM = 1013,
+    PAGELINE_CLOSE_TAKEN = 4001
 };
 
 typedef enum pageline_standing {
@@ -55,8 +59,7 @@ typedef enum pageline_standing {
 
 typedef struct pageline_person {
     uint32_t number;
-    uint8_t standing;
-    uint8_t reserved[3];
+    pageline_standing standing;
 } pageline_person;
 
 typedef enum pageline_state {
@@ -65,11 +68,16 @@ typedef enum pageline_state {
     PAGELINE_PAGE_GONE
 } pageline_state;
 
-typedef struct pageline_asks {
-    void *context;
+typedef struct pageline_asks_ops {
     pageline_person (*person)(void *context, core_str_t email);
     uint64_t (*mark)(void *context);
     pageline_state (*state)(void *context, pageline_person person, core_str_t address, uint64_t since_mark);
+    bool (*signs)(void *context, pageline_person person, core_buf_t *signs);
+} pageline_asks_ops;
+
+typedef struct pageline_asks {
+    void *context;
+    const pageline_asks_ops *ops;
 } pageline_asks;
 
 typedef struct pageline_signin {
@@ -152,6 +160,7 @@ typedef struct pageline_slot {
     bool close_pending;
     bool send_blocked;
     bool ctrl_blocked;
+    bool read_more;
     uint8_t out_buf[PAGELINE_OUT_ROOM];
     uint8_t ctrl_buf[PAGELINE_CONTROL_ROOM];
     uint8_t in_buf[PAGELINE_IN_MAX];
@@ -196,6 +205,10 @@ _Static_assert(PAGELINE_LINES <= PLIS_ROOM_CONN, "pageline lines fit posix_liste
 __attribute__((warn_unused_result)) bool pageline_init(pageline *driver, const pageline_config *config);
 __attribute__((warn_unused_result)) bool pageline_listen(pageline *driver, uint16_t *port);
 __attribute__((warn_unused_result)) drv pageline_driver(pageline *driver);
+void pageline_turn(void *self, const drv_turn *turn);
+__attribute__((warn_unused_result)) uint32_t pageline_idle(const void *self);
+__attribute__((warn_unused_result)) drv_open pageline_still_open(const pageline *driver);
+void pageline_take_over(pageline *driver, drv_open left);
 void pageline_stop(pageline *driver);
 __attribute__((warn_unused_result)) bool pageline_stopped(const pageline *driver);
 

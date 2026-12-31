@@ -1,0 +1,4 @@
+[module."//systems/front/notify/notify_ask:bench"]
+callbacks = [
+    "ev_fold.fold",
+]

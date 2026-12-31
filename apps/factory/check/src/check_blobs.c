@@ -16,7 +16,7 @@ static bool read_whole(const check_blobs *blobs, const unsigned char *hash, unsi
     char name[NAME_BYTES];
     uint8_t digest[SHA256_BYTES];
     const ports_kfs_t files = blobs->files;
-    if (files.ops->read_all(files.ctx, name_of(hash, name), window, CHECK_BLOB_BYTES, got) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, name_of(hash, name), (ports_room_t){window, CHECK_BLOB_BYTES}, got) != PORTS_KFS_OK) return false;
     return sha256_of(window, *got, digest) && memcmp(digest, hash, sizeof digest) == 0;
 }
 

@@ -12,7 +12,7 @@ c_library(
         "pngrows.h",
         "src/pngrows_internal.h",
     ],
-    deps = ["//lib/base/core:core"],
+    deps = ["//lib/base/core:core", "gate//rt:conv"],
     exported_deps = [
         "//lib/fmt/inflate:inflate",
     ],

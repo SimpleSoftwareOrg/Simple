@@ -147,7 +147,7 @@ repeat 68 1 2932 known check=n:shop:check:h100+1 version=n:v1 yes=n:c1 project=1
 # somebody writes "removed" without the proof
 3160 handed list=d:K7 commit=g:M7 bytes=9800 made_us=3300000 lines=70 project=1 what=1 commit_form=1
 3170 list_answered list=d:K7 handed=3160 lines=70 bad_line=1 what=1 result=3 reason=2
-# known.py prints nothing at all: too many would be gone
+# known.sh prints nothing at all: too many would be gone
 3180 handed list=d:K8 commit=g:M8 made_us=3400000 project=1 what=1 commit_form=1
 3190 list_answered list=d:K8 handed=3180 what=1 result=3 reason=5
 # a program that began to read before 2910 comes in late

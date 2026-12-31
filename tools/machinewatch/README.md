@@ -8,7 +8,7 @@ machinewatch tell SETTINGS      prints that list, and notes that somebody asked
 machinewatch gather SETTINGS    asks every machine for its list, and adds what is new to one log
 ```
 
-It needs Python 3, no root and nothing else. A timer starts `look` on each machine and `gather` on one of them, for example every two minutes.
+It is a single C17 binary (`//tools/machinewatch:machinewatch`) with no runtime dependencies beyond standard system libraries. A timer starts `look` on each machine and `gather` on one of them, for example every two minutes.
 
 ## Rules of `look`
 
@@ -51,4 +51,4 @@ Exit code 0: done; 2: wrong call or settings, or a file cannot be used; 3: anoth
 
 Not here: a message to a person, ending a process, forecasts (`tools/hwwarn` gives them through `look`).
 
-Tests, with invented processes and machines: `python3 -I -B tools/machinewatch/tests/test_machinewatch.py`.
+Tests: `//tools/machinewatch:machinewatch_test`.

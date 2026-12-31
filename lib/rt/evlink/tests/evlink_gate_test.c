@@ -111,7 +111,7 @@ static void t_a_route_listed_before_its_flag_takes_the_history_once(ctest_t *tes
 
 static bool put_file(const unsigned char *bytes, size_t size) {
     ports_kfs_t port = simfs_port(link_kit_fs());
-    return port.ops->replace(port.ctx, core_str_from_cstr("links"), bytes, size, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, core_str_from_cstr("links"), (ports_bytes_t){bytes, size}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 static void expect_file(ctest_t *test, const unsigned char *bytes, size_t size) {

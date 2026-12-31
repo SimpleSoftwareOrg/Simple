@@ -45,7 +45,7 @@ static bool checked(mserve *driver, uint32_t index) {
     mserve_slot *slot = &driver->slots[index];
     const ports_wall_t *wall = &driver->config.wall;
     ports_wall_time_t now = {0, 0};
-    media_head head = {.bytes = slot->head, .len = slot->head_len, .keys = driver->config.keys(driver->config.keys_context)};
+    media_head head = {.bytes = slot->head, .len = slot->head_len, .keys = driver->config.keys_ops->keys(driver->config.keys_context)};
     media_head_rc result;
     if (wall->ops->now_utc(wall->ctx, &now) != PORTS_WALL_OK) {
         mserve_refuse(driver, index, MEDIA_STATUS_TRY_AGAIN);

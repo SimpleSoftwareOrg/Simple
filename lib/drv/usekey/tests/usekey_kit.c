@@ -286,6 +286,7 @@ static void kit_say(void *context, core_str_t line) {
     kit_note(kit, line.ptr, line.len);
 }
 
+static const usekey_say_ops kit_say_ops = {kit_say};
 static const ports_random_ops_t kit_random_ops = {kit_fill};
 
 usekey_settings usekey_kit_settings(usekey_kit *kit) {
@@ -298,7 +299,7 @@ usekey_settings usekey_kit_settings(usekey_kit *kit) {
         .sys = &kit_sys,
         .sys_context = kit,
         .guard = &kit_guard,
-        .say = kit_say,
+        .say = &kit_say_ops,
         .say_context = kit,
     };
     return settings;

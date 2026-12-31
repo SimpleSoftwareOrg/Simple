@@ -13,7 +13,7 @@ static void seconds_pass(uint32_t count) {
 
 static uint32_t idle_ms(void) {
     drv port = drvclock_driver(&clock_kit_clock);
-    return port.idle_ms(port.self);
+    return port.ops->idle_ms(port.self);
 }
 
 static void t_no_tick_while_the_clock_has_not_passed_the_last(ctest_t *test) {

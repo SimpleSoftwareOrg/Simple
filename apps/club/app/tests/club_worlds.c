@@ -68,7 +68,7 @@ bool club_worlds_replay(club_world world) {
     ports_kfs_t files;
     if (raw.length == 0 || !simfs_init(&disk, (simfs_storage){storage, sizeof storage}, FILES, FILE_ROOM)) return false;
     files = simfs_port(&disk);
-    if (files.ops->replace(files.ctx, core_str_from_cstr(FILE_NAME), raw.bytes, raw.length, FILE_MODE) != PORTS_KFS_OK) return false;
+    if (files.ops->replace(files.ctx, core_str_from_cstr(FILE_NAME), (ports_bytes_t){raw.bytes, raw.length}, FILE_MODE) != PORTS_KFS_OK) return false;
     config = replay_config();
     guard.poisoned = false;
     return evreplay_run(&replay, &config, &report) == EVREPLAY_SAME && report.records > 0 && report.skipped == 0;

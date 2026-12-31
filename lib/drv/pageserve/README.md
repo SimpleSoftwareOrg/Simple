@@ -51,7 +51,7 @@ Somebody who is signed in and whom the application does not know gets the shell 
 
 ## Counters
 
-For each person in 60 seconds: 30 looks, 90 changes, 60 receipts, 200 pictures. None eats from another. The shell and the files are not counted, and a refused request is not counted.
+For each person in 60 seconds: 120 looks, 90 changes, 60 receipts, 200 pictures. None eats from another. The shell and the files are not counted, and a refused request is not counted.
 The mark and `/receipt` are the receipts. 32 persons are counted at once; one more is refused with 429 until a counter is free. All persons with number 0 share one counter.
 When `config.presses` is set, presses use `PAGESERVE_KIND_CHANGE` (90 in 60 seconds), and a refused press counts once the person is known.
 There is no counter by address, because every request comes from the proxy.
@@ -159,4 +159,4 @@ No name, number, body or address of a press is written to the journal; `presses`
 - A client that takes no byte of an answer for ten seconds is cut, and every answer ends after thirty seconds. Time in which the server itself was away is not counted against a client.
 - A refusal to somebody who is not signed in is closed at once, also when the client does not read it. So strangers hold no place.
 - A look has five seconds from the moment it waits, else 503.
-- At most 8 files; the shell has at most 4,096 bytes.
+- At most 9 files; the shell has at most 4,096 bytes.

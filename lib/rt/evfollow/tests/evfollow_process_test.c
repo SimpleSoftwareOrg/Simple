@@ -42,11 +42,13 @@ static void nap(void) {
     (void)poll(NULL, 0, PROCESS_NAP_MS);
 }
 
+static const stepdisk_ops nap_ops = {.call = nap};
+
 static bool write_group(uint32_t index) {
     uint64_t seq = (uint64_t)index * 3u + 1u;
     uint32_t count = 1u + index % 3u;
     if (index % PROCESS_FAILS_EACH == 0) {
-        stepdisk_fail_sync(&g_disk, 2, nap);
+        stepdisk_fail_sync(&g_disk, 2, &nap_ops);
         if (evfollow_kit_commit_events(&g_writer, seq + PROCESS_OTHER_SEQ, count, EVFOLLOW_KIT_PAYLOAD)) return false;
         if (!evfollow_kit_open_writer(&g_writer, &g_guard)) return false;
     }
@@ -62,8 +64,10 @@ static bool write_groups(void) {
     return true;
 }
 
+static const evfollow_visit_ops process_visit_ops = {.call = keep_seq};
+
 static bool follow_once(bool *news) {
-    evfollow_visit visit = {keep_seq, &g_followed};
+    evfollow_visit visit = {&process_visit_ops, &g_followed};
     uint64_t groups = 0;
     evfollow_rc result = evfollow_read(&g_reader, NULL, visit, &groups);
     *news = groups != 0 || result == EVFOLLOW_TAKEN_BACK;
@@ -89,7 +93,7 @@ static bool follow_until_the_end(pid_t child, int *status) {
 }
 
 static void check_against_the_file(ctest_t *test) {
-    evfollow_visit stored = {keep_seq, &g_stored};
+    evfollow_visit stored = {&process_visit_ops, &g_stored};
     rawfile_opened opened;
     CHECK_EQ_U64(test, evfollow_kit_read_whole(stored, &opened), RAWFILE_OK);
     CHECK_EQ_U64(test, opened.groups, PROCESS_GROUPS);

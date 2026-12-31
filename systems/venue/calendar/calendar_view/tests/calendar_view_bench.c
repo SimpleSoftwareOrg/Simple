@@ -407,12 +407,14 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return direct_scratch_area;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 void calendar_view_vb_direct(const calendar_answered *answered, const char *tail, uint32_t tail_bytes, vb_direct_run *run) {
     ev_view_read reads[2] = {{.state = &staged, .bytes = sizeof staged},
                              {.state = &staged_content, .bytes = sizeof staged_content}};
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads,
                     .read_count = run->without_state ? 0u : 2u};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = run};
     ev_head head = {.len = CALENDAR_ANSWERED_BYTES + tail_bytes, .kind = CALENDAR_ANSWERED, .seq = 1,
                     .time_us = now_us};
     bool without_state = run->without_state;
@@ -431,7 +433,7 @@ void calendar_view_vb_direct_content(const calendar_content_answered *answered, 
                              {.state = &staged_content, .bytes = sizeof staged_content}};
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads,
                     .read_count = run->without_state ? 0u : 2u};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = run};
     ev_head head = {.len = CALENDAR_CONTENT_ANSWERED_BYTES + tail_bytes, .kind = CALENDAR_CONTENT_ANSWERED,
                     .seq = 1, .time_us = now_us};
     bool without_state = run->without_state;

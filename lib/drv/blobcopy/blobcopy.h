@@ -97,11 +97,15 @@ typedef struct blobcopy_file {
     blobcopy_state state;
 } blobcopy_file;
 
-typedef struct blobcopy_config {
-    void *context;
+typedef struct blobcopy_ops {
     bool (*send)(void *context, uint32_t machine, const unsigned char *frame, uint32_t length);
     void (*tell)(void *context, blobcopy_says what, const blobcopy_file *file);
     bool (*made_again)(void *context, uint16_t system, uint16_t kind);
+} blobcopy_ops;
+
+typedef struct blobcopy_config {
+    void *context;
+    const blobcopy_ops *ops;
     const blobcopy_row *rows;
     const ports_kfs_t *folders;
     const uint32_t *lists;

@@ -283,8 +283,8 @@ static void ps_err_check_view_error(ctest_t *test, bool with_facts) {
     editorial_posting_answered answer;
     ev_view view = {.reads = reads, .slots = indices, .read_count = with_facts ? 12u : 0u,
                     .slot_count = with_facts ? 12u : 0u, .system = 1u};
-    ev_out out = {.reserve = ps_err_reserve, .commit = ps_err_commit,
-                  .scratch = ps_err_get_scratch, .host = &ps_err_sink_state};
+    static const ev_out_ops ps_err_out_ops = {.reserve = ps_err_reserve, .commit = ps_err_commit, .scratch = ps_err_get_scratch};
+    ev_out out = {.ops = &ps_err_out_ops, .host = &ps_err_sink_state};
     ev_head head;
     call_reply fixed;
     ps_err_fill_view_reads(reads);
@@ -375,8 +375,8 @@ static void t_posting_schedule_unavailable_changes_nothing(ctest_t *test) {
                         .args_bytes = 2u};
     ev_view view = {.system = 1u, .base = EDITORIAL_SCOPE * EV_SCOPE_KINDS,
                     .tail = (const unsigned char *)"{}", .tail_bytes = 2u};
-    ev_out out = {.reserve = ps_err_reserve, .commit = ps_err_commit,
-                  .scratch = ps_err_get_scratch, .host = &ps_err_sink_state};
+    static const ev_out_ops ps_err_out_ops = {.reserve = ps_err_reserve, .commit = ps_err_commit, .scratch = ps_err_get_scratch};
+    ev_out out = {.ops = &ps_err_out_ops, .host = &ps_err_sink_state};
     ev_head head = {.kind = EDITORIAL_CALL_ASKED, .len = CALL_REQUEST_BYTES + 2u, .seq = 1u,
                     .time_us = (int64_t)POSTING_ASK_BENCH_START_UTC * 1000000};
     editorial_posting_answered answer;
@@ -426,8 +426,8 @@ static void t_posting_schedule_tail_mismatch_changes_nothing(ctest_t *test) {
     ev_view view = {.reads = reads, .slots = indices, .read_count = 11u, .slot_count = 11u, .system = 1u,
                     .base = EDITORIAL_SCOPE * EV_SCOPE_KINDS, .tail = (const unsigned char *)"{}",
                     .tail_bytes = 2u};
-    ev_out out = {.reserve = ps_err_reserve, .commit = ps_err_commit,
-                  .scratch = ps_err_get_ask_scratch, .host = &ps_err_sink_state};
+    static const ev_out_ops ps_err_ask_out_ops = {.reserve = ps_err_reserve, .commit = ps_err_commit, .scratch = ps_err_get_ask_scratch};
+    ev_out out = {.ops = &ps_err_ask_out_ops, .host = &ps_err_sink_state};
     ev_head head = {.kind = EDITORIAL_CALL_ASKED, .len = CALL_REQUEST_BYTES + 2u, .seq = 1u,
                     .time_us = (int64_t)POSTING_ASK_BENCH_START_UTC * 1000000};
     editorial_posting_answered answer;

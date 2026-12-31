@@ -116,7 +116,7 @@ static void t_two_programs_write_one_file_one_after_the_other(ctest_t *test) {
     reqtime_turn_part(&second, 0);
     reqtime_turn_end(&second, core_str_from_cstr("run"));
     CHECK(test, reqtime_flush(&second) == REQTIME_KEPT);
-    CHECK(test, posix_fs_ops.read_all(&reqtime_kit_folder, core_str_from_cstr(TODAY), bytes, sizeof bytes, &got) == PORTS_KFS_OK);
+    CHECK(test, posix_fs_ops.read_all(&reqtime_kit_folder, core_str_from_cstr(TODAY), (ports_room_t){bytes, sizeof bytes}, &got) == PORTS_KFS_OK);
     CHECK_EQ_U64(test, got, sizeof bytes);
     CHECK(test, timerow_read(bytes, &row) && row.whole_us == REQTIME_SLOW_TURN_US + 1);
     CHECK(test, timerow_read(bytes + TIMEROW_BYTES, &row) && row.whole_us == 2 * REQTIME_SLOW_TURN_US);

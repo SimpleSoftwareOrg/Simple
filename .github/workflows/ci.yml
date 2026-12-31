@@ -483,11 +483,11 @@ jobs:
       - name: Gate
         if: env.TESTED != 'true'
         run: .github/ci/setup.sh
-      - name: The tables of the checks, and no corner lost its number or path (tools/checks/known.py)
+      - name: The tables of the checks, and no corner lost its number or path (tools/checks/known.sh)
         if: env.TESTED != 'true'
         run: |
           git show "$BASE:tools/checks/corners.tsv" > "$RUNNER_TEMP/corners.before.tsv"
-          python3 -I -B tools/checks/known.py check --before "$RUNNER_TEMP/corners.before.tsv"
+          bash tools/checks/known.sh check --before "$RUNNER_TEMP/corners.before.tsv"
       - name: No new Python files or python/uv/pip calls (tools/nopython/check.sh)
         run: tools/nopython/check.sh --base "$BASE"
       - name: The cases of the no-Python check, when it changes (tools/nopython/check-test.sh)
@@ -519,7 +519,7 @@ jobs:
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-checks-debt-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-checks-debt-1' || 'prod-checks-debt-2') || (endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '3')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'pr-checks-3' || 'pr-checks-4' }}
       queue: max
-    timeout-minutes: 30
+    timeout-minutes: 70 # a gate step touches nearly every package and is judged twice, here and at the base; a cut run has no verdict
     env:
       EVENT: ${{ github.event_name }}
     steps:
@@ -983,7 +983,7 @@ jobs:
       - name: The released pair answers like clubd and runs like it (tools/pair); on main only a warning
         if: steps.build.outputs.app != ''
         run: |
-          timeout -k 10 180 sudo python3 -B tools/pair/pair.py "$RUNNER_TEMP/clubd/clubd" "$RUNNER_TEMP/club-app/club_host" "$RUNNER_TEMP/club-app/club.so" \
+          timeout -k 10 180 sudo bash tools/pair/pair.sh "$RUNNER_TEMP/clubd/clubd" "$RUNNER_TEMP/club-app/club_host" "$RUNNER_TEMP/club-app/club.so" \
             tools/e2e/seeds/full_venue.raw "$RUNNER_TEMP/club-pair/file_test" | tee -a "$GITHUB_STEP_SUMMARY" || {
             why="club.so with club_host does not do what clubd does: see the lines DIFFERENT in this step"
             [ "$GITHUB_EVENT_NAME" = push ] || { echo "::error::$why"; exit 1; }

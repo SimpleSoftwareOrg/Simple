@@ -33,7 +33,7 @@ static outindex_rc write_own(outindex *index) {
     const core_str_t name = outindex_name(text, pins_word, index->place);
     if (index->own.count == 0u) return remove_file(index, name);
     index->own.sum = sum_of(&index->own);
-    return outindex_said(files.ops->replace(files.ctx, name, &index->own, bytes_of(index->own.count), FILE_MODE));
+    return outindex_said(files.ops->replace(files.ctx, name, (ports_bytes_t){&index->own, bytes_of(index->own.count)}, FILE_MODE));
 }
 
 static outindex_rc find_place(outindex *index) {
@@ -90,7 +90,7 @@ outindex_rc outindex_unpin(outindex *index, const outindex_digest *digests, size
 static outindex_rc read_pins(outindex *index, core_str_t name, outindex_pinned *pinned) {
     const ports_kfs_t files = index->ports.files;
     size_t bytes = 0;
-    const ports_kfs_err_t read = files.ops->read_all(files.ctx, name, &index->other, sizeof index->other, &bytes);
+    const ports_kfs_err_t read = files.ops->read_all(files.ctx, name, (ports_room_t){&index->other, sizeof index->other}, &bytes);
     if (read == PORTS_KFS_E_NOT_FOUND) return OUTINDEX_OK;
     const outindex_rc said = outindex_lock(index, index->ports.probe_lock, name, 0);
     if (said == OUTINDEX_OK) {

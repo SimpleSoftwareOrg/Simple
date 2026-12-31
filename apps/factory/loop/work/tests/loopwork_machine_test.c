@@ -80,7 +80,7 @@ static uint32_t loopwork_machine_said(const char *words) {
     const ports_kfs_t home = simfs_port(&loopwork_machine_stage.home.files);
     size_t length = 0;
     uint32_t count = 0;
-    if (home.ops->read_all(home.ctx, core_str_from_cstr("asks.log"), text, sizeof text - 1u, &length) != PORTS_KFS_OK) return 0;
+    if (home.ops->read_all(home.ctx, core_str_from_cstr("asks.log"), (ports_room_t){text, sizeof text - 1u}, &length) != PORTS_KFS_OK) return 0;
     text[length] = '\0';
     for (const char *place = strstr(text, words); place != NULL; place = strstr(place + 1, words)) count++;
     return count;

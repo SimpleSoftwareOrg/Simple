@@ -20,7 +20,7 @@ bool drvloop_is_busy(const drvloop *loop) {
     if (loop == NULL) return false;
     for (uint8_t index = 0; index < loop->config.driver_count; index++) {
         const drv *driver = &loop->drivers[index];
-        if (driver->busy(driver->self)) return true;
+        if (driver->ops->busy(driver->self)) return true;
     }
     return false;
 }
@@ -29,7 +29,7 @@ bool drvloop_calm(const drvloop *loop) {
     if (loop == NULL) return false;
     for (uint8_t index = 0; index < loop->config.driver_count; index++) {
         const drv *driver = &loop->drivers[index];
-        if (driver->calm != NULL && !driver->calm(driver->self)) return false;
+        if (driver->ops->calm != NULL && !driver->ops->calm(driver->self)) return false;
     }
     return true;
 }
@@ -43,7 +43,7 @@ bool drvloop_rests(const drvloop *loop) {
     if (loop == NULL || loop->config.host == NULL || !host_rests(loop) || drvloop_is_busy(loop)) return false;
     for (uint8_t index = 0; index < loop->config.driver_count; index++) {
         const drv *driver = &loop->drivers[index];
-        if (driver->rests != NULL && !driver->rests(driver->self)) return false;
+        if (driver->ops->rests != NULL && !driver->ops->rests(driver->self)) return false;
     }
     return true;
 }

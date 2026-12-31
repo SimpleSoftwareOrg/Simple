@@ -15,6 +15,10 @@ bool press_ends_marked(const press_ends_desk *desk, uint32_t person, const uint8
     return desk->ports != NULL && press_ends_is_mark_of(ends_audience(desk), person, who);
 }
 
+bool press_ends_me(const press_ends_desk *desk, uint32_t person, core_buf_t *signs) {
+    return desk->ports != NULL && press_ends_signs(ends_audience(desk), person, signs);
+}
+
 static const void *ends_state(void *context, const char *name, size_t bytes) {
     const press_ends_desk *desk = context;
     return desk->host.state(desk->ports, name, bytes);

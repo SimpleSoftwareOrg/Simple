@@ -16,26 +16,25 @@ callbacks = [
 
 [module."//apps/club/clubd:look_kit"]
 callbacks = [
-    "pageserve_asks.begin",
-    "pageserve_asks.step",
-    "pageserve_asks.turn_to",
+    "pageserve_asks_ops.begin",
+    "pageserve_asks_ops.step",
+    "pageserve_asks_ops.turn_to",
 ]
 
 [module."//apps/club/clubd:page"]
 callbacks = [
     "ports_clock_ops_t.now_ms",
-    "root_page_ports.store_serves",
-    "root_page_ports.system",
+    "root_page_ports.has_line",
 ]
 
 [module."//apps/club/clubd:page_compose"]
 callbacks = [
-    "pageserve_asks.begin",
-    "pageserve_asks.drop",
-    "pageserve_asks.person",
-    "pageserve_asks.slowest_read",
-    "pageserve_asks.step",
-    "pageserve_asks.turn_to",
+    "pageserve_asks_ops.begin",
+    "pageserve_asks_ops.drop",
+    "pageserve_asks_ops.person",
+    "pageserve_asks_ops.slowest_read",
+    "pageserve_asks_ops.step",
+    "pageserve_asks_ops.turn_to",
     "ports_clock_ops_t.now_ms",
 ]
 
@@ -52,4 +51,5 @@ callbacks = [
 [module."//apps/club/clubd:status"]
 callbacks = [
     "clubd_read_command.print",
+    "clubd_status_sink_ops.line",
 ]

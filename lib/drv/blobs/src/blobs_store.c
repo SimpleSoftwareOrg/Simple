@@ -80,7 +80,7 @@ bool blobs_sweep(blobs *store) {
     while (more) {
         uint32_t count = 0;
         sweep_rc page;
-        if (files.ops->list(files.ctx, from, store->listing, BLOBS_LISTING, &count, &more) != PORTS_KFS_OK) return false;
+        if (files.ops->list(files.ctx, from, (ports_kfs_page_t){store->listing, BLOBS_LISTING, &count, &more}) != PORTS_KFS_OK) return false;
         if (count == 0 || count > BLOBS_LISTING) return count == 0 && !more;
         page = sweep_page(store, count);
         if (page != SWEEP_MORE) return page == SWEEP_DONE;
@@ -118,7 +118,7 @@ static bool same_bytes(blobs *store, core_str_t name, const unsigned char *bytes
     while (offset < len) {
         size_t got = 0;
         uint32_t want = len - offset < BLOBS_CHUNK_BYTES ? len - offset : BLOBS_CHUNK_BYTES;
-        if (files.ops->read_at(files.ctx, name, offset, store->chunk, want, &got) != PORTS_KFS_OK) return false;
+        if (files.ops->read_at(files.ctx, name, (ports_kfs_window_t){offset, store->chunk, want}, &got) != PORTS_KFS_OK) return false;
         if (got != want || memcmp(store->chunk, bytes + offset, want) != 0) return false;
         offset += want;
     }
@@ -128,7 +128,7 @@ static bool same_bytes(blobs *store, core_str_t name, const unsigned char *bytes
 static bool already_kept(blobs *store, core_str_t name, const unsigned char *bytes, uint32_t len) {
     ports_kfs_t files = store->config.files;
     size_t size = 0;
-    ports_kfs_err_t probe = files.ops->read_all(files.ctx, name, NULL, 0, &size);
+    ports_kfs_err_t probe = files.ops->read_all(files.ctx, name, (ports_room_t){NULL, 0}, &size);
     if (probe != PORTS_KFS_OK && probe != PORTS_KFS_E_TOO_BIG) return false;
     return size == len && same_bytes(store, name, bytes, len);
 }
@@ -139,5 +139,5 @@ bool blobs_keep(blobs *store, const unsigned char *bytes, uint32_t len, const un
     ports_kfs_t files = store->config.files;
     if (already_kept(store, final_name, bytes, len)) return true;
     if (!blobs_room(store, len)) return false;
-    return files.ops->replace(files.ctx, final_name, bytes, len, BLOBS_FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, final_name, (ports_bytes_t){bytes, len}, BLOBS_FILE_MODE) == PORTS_KFS_OK;
 }

@@ -38,7 +38,7 @@ static bool root_keys_place_open(const root_crew *crew) {
 
 static ports_kfs_err_t root_keys_look(const root_keys *keys, core_str_t name) {
     size_t len = 0;
-    return keys->files.ops->read_at(keys->files.ctx, name, 0, NULL, 0, &len);
+    return keys->files.ops->read_at(keys->files.ctx, name, (ports_kfs_window_t){0, NULL, 0}, &len);
 }
 
 static const char *root_keys_book_read(const root_crew *crew) {
@@ -156,8 +156,8 @@ static bool root_keys_push_gone(root_memory *memory) {
     unsigned char bytes[KEYSERVE_EVENT_BYTES];
     evhost_input input = {.system = events->system, .kind = events->page_kind, .len = 0, .payload = bytes};
     memset(bytes, 0, sizeof bytes);
-    input.len = events->page((core_str_t){nothing, 0}, bytes, sizeof bytes);
-    if (input.len == 0 || input.len > sizeof bytes || !events->valid(events->page_kind, bytes, input.len)) return false;
+    input.len = events->ops->page((core_str_t){nothing, 0}, bytes, sizeof bytes);
+    if (input.len == 0 || input.len > sizeof bytes || !events->ops->valid(events->page_kind, bytes, input.len)) return false;
     keys->gone = (drv_inlet){.host = &memory->host, .bytes = keys->gone_held, .capacity = sizeof keys->gone_held};
     return drv_inlet_push(&keys->gone, &input) != DRV_STOPPED;
 }
@@ -165,7 +165,7 @@ static bool root_keys_push_gone(root_memory *memory) {
 void root_keys_clear(const root_crew *crew) {
     root_keys *keys = &crew->memory->keys;
     const root_key_page *page = keys->page;
-    if (page == NULL || keys->listening || page->asks.page(page->asks.context).len == 0) return;
+    if (page == NULL || keys->listening || page->asks.ops->page(page->asks.context).len == 0) return;
     if (!root_keys_push_gone(crew->memory)) root_keys_say_off(crew, STILL_TOLD);
 }
 

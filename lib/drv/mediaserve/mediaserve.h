@@ -33,7 +33,9 @@ enum {
 
 enum { MSERVE_FATE_UNKNOWN = 0, MSERVE_FATE_USED = 1, MSERVE_FATE_ERASED = 2 };
 
-typedef const signin_store *(*mserve_keys_fn)(void *context);
+typedef struct mserve_keys_ops {
+    const signin_store *(*keys)(void *context);
+} mserve_keys_ops;
 
 typedef struct mserve_fate {
     const void *context;
@@ -62,7 +64,7 @@ typedef struct mserve_config {
     ports_clock_t mono;
     ports_wall_t wall;
     media_site site;
-    mserve_keys_fn keys;
+    const mserve_keys_ops *keys_ops;
     void *keys_context;
     mserve_kinds kinds;
     media_store *media;

@@ -1,5 +1,6 @@
 [module."//lib/sim/nastyserve:nastyserve"]
 callbacks = [
+    "nastyserve_fake.knows",
     "nastyserve_fake.serve",
     "ports_clock_ops_t.now_ms",
 ]

@@ -66,11 +66,11 @@ static ports_kfs_err_t replace_open(const posix_fs_t *f, const char *tmp, int *f
     return r < 0 ? posix_fs_map(r) : PORTS_KFS_OK;
 }
 
-ports_kfs_err_t posix_fs_op_replace(void *c, core_str_t name, const void *p, size_t n, uint16_t mode) {
+ports_kfs_err_t posix_fs_op_replace(void *c, core_str_t name, ports_bytes_t content, uint16_t mode) {
     posix_fs_t *f = c;
     char nm[PORTS_KFS_NAME_MAX + 1u], tmp[POSIX_FS_TEMP_NAME_MAX + 1u];
     int fd = -1;
-    if (f == NULL || (n > 0u && p == NULL) || n > POSIX_FS_MAX_SIZE) {
+    if (f == NULL || (content.n > 0u && content.p == NULL) || content.n > POSIX_FS_MAX_SIZE) {
         return PORTS_KFS_E_ARG;
     }
     ports_kfs_err_t st = posix_fs_gate_name(f, name, nm);
@@ -78,7 +78,7 @@ ports_kfs_err_t posix_fs_op_replace(void *c, core_str_t name, const void *p, siz
     temp_name(name, tmp);
     st = replace_open(f, tmp, &fd);
     if (st != PORTS_KFS_OK) return st;
-    st = replace_fill(f, fd, (posix_fs_cbytes_t){p, n}, mode);
+    st = replace_fill(f, fd, (posix_fs_cbytes_t){content.p, content.n}, mode);
     posix_fs_c_close(f, fd);
     return replace_finish(f, tmp, nm, st);
 }

@@ -106,7 +106,7 @@ static bool poison_mark_present(void) {
     ports_kfs_t files = simfs_port(&exit_fs);
     size_t size = 0;
     core_str_t name = {.ptr = mark, .len = sizeof mark - 1u};
-    return files.ops->read_all(files.ctx, name, NULL, 0, &size) != PORTS_KFS_E_NOT_FOUND;
+    return files.ops->read_all(files.ctx, name, (ports_room_t){NULL, 0}, &size) != PORTS_KFS_E_NOT_FOUND;
 }
 
 static void judge_refusal(exit_damage_findings *found, uint64_t steps) {

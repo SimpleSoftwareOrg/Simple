@@ -158,7 +158,7 @@ static uint16_t loop_bindings(void) {
         loop_rows[count] = (drv_binding){.system = system, .kind = EV_KIND_STEP_REFUSED, .driver = 0};
         count++;
     }
-    if (clock_kit_set.beside.take == NULL) return count;
+    if (clock_kit_set.beside.ops == NULL) return count;
     loop_rows[count] = (drv_binding){.system = BAND, .kind = BEAT_WAKE, .driver = 1};
     count++;
     return count;
@@ -175,7 +175,7 @@ static bool loop_ready(void) {
     loop_config.host = &clock_kit_host;
     loop_config.mono = kit_mono_port();
     loop_config.drivers = loop_drivers;
-    loop_config.driver_count = clock_kit_set.beside.take == NULL ? 1u : 2u;
+    loop_config.driver_count = clock_kit_set.beside.ops == NULL ? 1u : 2u;
     loop_config.bindings = loop_rows;
     loop_config.binding_count = loop_bindings();
     return drvloop_init(&kit_loop, &loop_config);
@@ -243,7 +243,7 @@ drvloop_rc clock_kit_turns(uint32_t count, uint64_t step_ms) {
 
 bool kit_take(evhost_delivery delivery) {
     drv port = drvclock_driver(&clock_kit_clock);
-    return port.take(port.self, &delivery);
+    return port.ops->take(port.self, &delivery);
 }
 
 evhost_delivery kit_wake(uint16_t system, uint16_t kind, uint32_t after_s, uint32_t from_s) {
@@ -279,7 +279,7 @@ evhost_delivery clock_kit_refusal(uint16_t system, uint64_t cause, uint16_t orig
 static uint64_t file_size(void) {
     ports_kfs_t files = simfs_port(&clock_kit_fs);
     size_t size = 0;
-    ports_kfs_err_t result = files.ops->read_all(files.ctx, file_name(), NULL, 0, &size);
+    ports_kfs_err_t result = files.ops->read_all(files.ctx, file_name(), (ports_room_t){NULL, 0}, &size);
     if (result != PORTS_KFS_OK && result != PORTS_KFS_E_TOO_BIG) return 0;
     return size;
 }

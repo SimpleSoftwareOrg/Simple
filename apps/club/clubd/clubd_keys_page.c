@@ -8,15 +8,13 @@
 #include "systems/posting/channels/catalog/channels_keys.h"
 #include "systems/posting/system/posting_system.h"
 
+static const keyserve_asks_ops clubd_keys_asks_ops = {.owner = posting_key_owner, .known = posting_key_change, .page = posting_key_page};
+static const keyserve_events_ops clubd_keys_events_ops = {.changed = clubd_key_changed, .page = clubd_key_page_event, .valid = clubd_key_event_valid};
+
 const root_key_page clubd_key_page = {
     .rules = posting_key_rules,
-    .asks = {.context = &posting_system, .owner = posting_key_owner, .known = posting_key_change, .page = posting_key_page},
-    .events = {.system = CLUB_POSTING,
-               .changed_kind = CHANNELS_KEY_CHANGED,
-               .page_kind = CHANNELS_KEY_PAGE,
-               .changed = clubd_key_changed,
-               .page = clubd_key_page_event,
-               .valid = clubd_key_event_valid},
+    .asks = {.context = &posting_system, .ops = &clubd_keys_asks_ops},
+    .events = {.system = CLUB_POSTING, .changed_kind = CHANNELS_KEY_CHANGED, .page_kind = CHANNELS_KEY_PAGE, .ops = &clubd_keys_events_ops},
     .page = {.bytes = clubd_keys_page, .len = CLUBD_KEYS_PAGE_BYTES},
     .script = {.bytes = clubd_keys_script, .len = CLUBD_KEYS_SCRIPT_BYTES},
     .style = {.bytes = clubd_keys_style, .len = CLUBD_KEYS_STYLE_BYTES},

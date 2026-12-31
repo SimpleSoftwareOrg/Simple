@@ -14,8 +14,10 @@ static const root_binding bindings[] = {
     {.system = 0, .kind = NASTYTOY_TICK, .driver = ROOT_DRIVER_CLOCK},
     {.system = 0, .kind = NASTYTOY_WAKE, .driver = ROOT_DRIVER_CLOCK}};
 
+static const hostsim_serve_ops nastytoy_serve_ops = {.serve = nastyserve_serve};
+
 bool nastytoy_open(const nastytoy_plan *plan, nastyserve_config *config) {
-    hostsim_config host = {.root = &root, .serve = nastyserve_serve, .serve_context = &nastykit_nasty};
+    hostsim_config host = {.root = &root, .serve = &nastytoy_serve_ops, .serve_context = &nastykit_nasty};
     nastytoy_given = *plan;
     root = (root_config){.host = nastytoy_hosting(), .program = "nastytoy", .bindings = bindings,
                          .binding_count = sizeof bindings / sizeof bindings[0], .front = 0,

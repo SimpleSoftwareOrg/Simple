@@ -79,10 +79,14 @@ typedef struct tailcopy_set {
     int32_t folder;
 } tailcopy_set;
 
-typedef struct tailcopy_config {
-    void *context;
+typedef struct tailcopy_ops {
     bool (*send)(void *context, uint32_t machine, const unsigned char *frame, uint32_t length);
     void (*tell)(void *context, tailcopy_says what, core_str_t name, uint32_t machine);
+} tailcopy_ops;
+
+typedef struct tailcopy_config {
+    void *context;
+    const tailcopy_ops *ops;
     const tailcopy_sys *sys;
     void *sys_context;
     const tailcopy_set *sets;

@@ -29,7 +29,7 @@ static bool desk_media_clear(desk_app *app) {
         uint32_t count = 0u;
         bool more = false;
         if (app->config.media_files.ops->list(app->config.media_files.ctx, (core_str_t){"", 0u},
-                                              entries, DESK_MEDIA_LIST_CAP, &count, &more) != PORTS_KFS_OK) return false;
+                (ports_kfs_page_t){entries, DESK_MEDIA_LIST_CAP, &count, &more}) != PORTS_KFS_OK) return false;
         if (count == 0u) return true;
         if (!desk_media_remove_page(app, entries, count)) return false;
         if (!more) return true;
@@ -65,8 +65,8 @@ static uint8_t desk_media_write_one(desk_app *app, uint8_t slot_idx, const work_
     }
     if (blob_bytes != ref->byte_len) return WORK_MEDIA_ERR_LENGTH;
     if (!desk_media_slot_name(slot_idx, name)) return WORK_MEDIA_ERR_WRITE;
-    if (app->config.media_files.ops->replace(app->config.media_files.ctx, (core_str_t){name, sizeof name}, ptr, blob_bytes,
-                                             DESK_MEDIA_FILE_MODE) != PORTS_KFS_OK) {
+    if (app->config.media_files.ops->replace(app->config.media_files.ctx, (core_str_t){name, sizeof name},
+            (ports_bytes_t){ptr, blob_bytes}, DESK_MEDIA_FILE_MODE) != PORTS_KFS_OK) {
         return WORK_MEDIA_ERR_WRITE;
     }
     if (app->counts.media_staged_count < UINT64_MAX) app->counts.media_staged_count++;

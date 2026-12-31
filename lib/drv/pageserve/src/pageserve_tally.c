@@ -57,13 +57,13 @@ static pageserve_name pagetally_page_name(const pageserve *driver, uint32_t inde
     const pageserve_slot *slot = &driver->slots[index];
     if (pageserve_viewing(slot)) return pagetally_name(core_str_from_cstr(TALLY_VIEWER), false);
     if (slot->phase != PAGESERVE_WORKING || slot->person.standing != PAGESERVE_KNOWN) return pagetally_name(core_str_from_cstr(TALLY_OTHER), false);
-    return pagetally_name(asks->page_name(asks->context), false);
+    return pagetally_name(asks->ops->page_name(asks->context), false);
 }
 
 static void pagetally_open(pageserve *driver, core_buf_t *line) { CORE_BUF_START(line, driver->line); }
 static void pagetally_text(core_buf_t *line, const char *text) { core_buf_put_str(line, core_str_from_cstr(text)); }
 static void pagetally_say(const pageserve *driver, const core_buf_t *line) {
-    if (!core_buf_overflow(line)) driver->config.sink.say(driver->config.sink.context, false, core_buf_str(line));
+    if (!core_buf_overflow(line)) driver->config.sink.ops->say(driver->config.sink.context, false, core_buf_str(line));
 }
 
 static void pagetally_hour_name(const pageserve *driver, core_buf_t *line, const char *word) {
@@ -175,7 +175,7 @@ void pageserve_tally_press(pageserve *driver) {
 
 void pageserve_tally_press_strange(pageserve *driver) {
     static const char strange[] = "pageserve: a press got the answer of another one, and it was not sent";
-    driver->config.sink.say(driver->config.sink.context, true, core_str_from_cstr(strange));
+    driver->config.sink.ops->say(driver->config.sink.context, true, core_str_from_cstr(strange));
 }
 
 void pageserve_tally_viewer(pageserve *driver) {
@@ -240,8 +240,8 @@ static void pagetally_slowest(pageserve *driver, const pageserve_name *name, uin
         hour->slow_page = *name;
         hour->slow_page_ms = work_ms;
     }
-    if (asks->slowest_read == NULL) return;
-    read = asks->slowest_read(asks->context);
+    if (asks->ops == NULL || asks->ops->slowest_read == NULL) return;
+    read = asks->ops->slowest_read(asks->context);
     if (read.name.len == 0 || (hour->slow_read.len > 0 && read.micros <= hour->slow_read_us)) return;
     hour->slow_read = pagetally_name(read.name, true);
     hour->slow_read_us = read.micros;

@@ -50,8 +50,24 @@ static root_page_times ports_times(void *context) {
                              .days_unread = times->running ? reqtime_days_unread(&times->times) : 0};
 }
 
+static root_page_log ports_log(void *context) {
+    root_memory *memory = context;
+    const evhost *host = &memory->host;
+    const ports_kfs_t *files = &host->config.files;
+    if (!evhost_is_open(host)) return (root_page_log){0};
+    memory->pages.log_reads = (ports_kfs_ops_t){.read_all = files->ops->read_all, .read_at = files->ops->read_at};
+    return (root_page_log){.plan = &host->plan, .versions = host->versions, .files = {.ops = &memory->pages.log_reads, .ctx = files->ctx},
+                           .name = host->config.file_name, .starts = evhost_starts(host), .end = evhost_synced_end(host)};
+}
+
+static bool ports_has_line(void *context) {
+    const root_memory *memory = context;
+    return memory->pageline.listening;
+}
+
 root_page_ports root_pages_ports(root_memory *memory, const root_world *world) {
     return (root_page_ports){.context = memory, .state = ports_state, .system = ports_system, .events = ports_events,
                              .skipped = ports_skipped, .push = ports_push, .store_serves = ports_store_serves,
-                             .audience = ports_audience, .times = ports_times, .mono = world->mono, .random = world->random};
+                             .audience = ports_audience, .times = ports_times, .log = ports_log,
+                             .has_line = ports_has_line, .mono = world->mono, .wall = world->wall, .random = world->random};
 }

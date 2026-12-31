@@ -28,7 +28,7 @@ static loopcli_end loopcli_test_do(const char *what, const char *const *words, u
 
 static const char *loopcli_test_file(const ports_kfs_t *files, const char *name) {
     size_t length = 0;
-    if (files->ops->read_all(files->ctx, core_str_from_cstr(name), loopcli_test_text, sizeof loopcli_test_text - 1u, &length) != PORTS_KFS_OK) {
+    if (files->ops->read_all(files->ctx, core_str_from_cstr(name), (ports_room_t){loopcli_test_text, sizeof loopcli_test_text - 1u}, &length) != PORTS_KFS_OK) {
         return "no file";
     }
     loopcli_test_text[length] = '\0';
@@ -114,7 +114,7 @@ static void loopcli_test_ask(ports_kfs_t *files) {
                   "{\"at\": 1, \"what\": \"started\", \"issue\": 7, \"run\": 20}\n"
                   "{\"at\": 1, \"what\": \"asked_reading\", \"issue\": 7, \"run\": 20, \"digest\": \"aa\"}\n");
     *files = simfs_port(&loopcli_test_stage.readings[0].files);
-    (void)files->ops->replace(files->ctx, core_str_from_cstr("request.json"), request, strlen(request), 0600);
+    (void)files->ops->replace(files->ctx, core_str_from_cstr("request.json"), (ports_bytes_t){request, strlen(request)}, 0600);
 }
 
 static void a_verdict_is_only_for_the_digest_that_was_asked(ctest_t *test) {
@@ -222,7 +222,7 @@ static void a_question_taken_back_takes_no_answer(ctest_t *test) {
                   "{\"at\": 1, \"what\": \"started\", \"issue\": 7, \"run\": 20}\n"
                   "{\"at\": 1, \"what\": \"beside\", \"issue\": 7, \"run\": 20, \"digest\": \"aa\"}\n");
     CHECK_EQ_I64(test, loopcli_test_do("verdict", refuses, 4), LOOPCLI_DONE);
-    (void)files.ops->replace(files.ctx, core_str_from_cstr("request.json"), back, strlen(back), 0600);
+    (void)files.ops->replace(files.ctx, core_str_from_cstr("request.json"), (ports_bytes_t){back, strlen(back)}, 0600);
     CHECK_EQ_I64(test, loopcli_test_do("verdict", refuses, 4), LOOPCLI_WRONG);
 }
 

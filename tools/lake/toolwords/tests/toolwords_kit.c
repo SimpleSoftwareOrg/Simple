@@ -135,21 +135,21 @@ bool toolwords_kit_tear(void) {
     ports_kfs_t files = simfs_port(&kit_files);
     size_t length = 0;
     kit_close();
-    if (files.ops->read_all(files.ctx, kit_name(), kit_before, sizeof kit_before, &length) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, kit_name(), (ports_room_t){kit_before, sizeof kit_before}, &length) != PORTS_KFS_OK) return false;
     if (length <= KIT_TEAR_BYTES) return false;
-    return files.ops->replace(files.ctx, kit_name(), kit_before, length - KIT_TEAR_BYTES, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, kit_name(), (ports_bytes_t){kit_before, length - KIT_TEAR_BYTES}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 bool toolwords_kit_snapshot(void) {
     ports_kfs_t files = simfs_port(&kit_files);
     kit_close();
-    return files.ops->read_all(files.ctx, kit_name(), kit_before, sizeof kit_before, &kit_saved_length) == PORTS_KFS_OK;
+    return files.ops->read_all(files.ctx, kit_name(), (ports_room_t){kit_before, sizeof kit_before}, &kit_saved_length) == PORTS_KFS_OK;
 }
 
 bool toolwords_kit_same(void) {
     ports_kfs_t files = simfs_port(&kit_files);
     size_t length = 0;
-    if (files.ops->read_all(files.ctx, kit_name(), kit_after, sizeof kit_after, &length) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, kit_name(), (ports_room_t){kit_after, sizeof kit_after}, &length) != PORTS_KFS_OK) return false;
     return length == kit_saved_length && memcmp(kit_before, kit_after, length) == 0;
 }
 

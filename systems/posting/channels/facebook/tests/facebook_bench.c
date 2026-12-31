@@ -226,6 +226,8 @@ static void step_fb_handle(const ev_view *evview, const ev_head *head, const uns
     }
 }
 
+static const ev_out_ops fb_out_ops = {.reserve = fb_reserve_fn, .commit = fb_commit_fn, .scratch = fb_scratch_fn};
+
 static bool step_fb(uint16_t kind, const unsigned char *payload, uint32_t len, uint32_t tail_bytes) {
     ev_head head = {.len = len, .kind = kind, .seq = bench_next_seq, .cause = bench_next_seq,
                     .time_us = (int64_t)BENCH_TIME_S * BENCH_MICROS};
@@ -234,7 +236,7 @@ static bool step_fb(uint16_t kind, const unsigned char *payload, uint32_t len, u
                              {&bench_sends_state, sizeof bench_sends_state, 0}};
     ev_view evview = {.reads = reads, .read_count = 3,
                       .tail = tail_bytes > 0 ? payload + (len - tail_bytes) : NULL, .tail_bytes = tail_bytes};
-    ev_out evout = {.reserve = fb_reserve_fn, .commit = fb_commit_fn, .scratch = fb_scratch_fn};
+    ev_out evout = {.ops = &fb_out_ops};
     if (!bench_opened) return false;
     bench_next_seq++; bench_cur_cause = head.seq; bench_out_used = 0;
     step_fb_handle(&evview, &head, payload, &evout);

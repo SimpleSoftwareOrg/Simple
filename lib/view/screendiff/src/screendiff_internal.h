@@ -1,6 +1,7 @@
 #ifndef LIB_VIEW_SCREENDIFF_SRC_SCREENDIFF_INTERNAL_H
 #define LIB_VIEW_SCREENDIFF_SRC_SCREENDIFF_INTERNAL_H
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/screendiff/screendiff.h"
 

@@ -97,7 +97,7 @@ static bool loopwork_take_patch(loopwork *work, const ports_kfs_t *files, const 
     size_t length = 0;
     if (name.len != LOOPWORK_DIGEST_SIGNS || entry->size != work->view.bytes) return false;
     if (!core_str_starts_with(name, work->view.hash)) return false;
-    if (files->ops->read_all(files->ctx, name, work->patch, sizeof work->patch, &length) != PORTS_KFS_OK) return false;
+    if (files->ops->read_all(files->ctx, name, (ports_room_t){work->patch, sizeof work->patch}, &length) != PORTS_KFS_OK) return false;
     if (length != entry->size || !loopwork_is_digest(entry->name, (core_str_t){work->patch, length})) return false;
     work->patch_bytes = length;
     return looptext_copy(work->digest, sizeof work->digest, name);
@@ -114,7 +114,7 @@ bool loopwork_find_patch(loopwork *work) {
     if (work->view.hash.len == 0) return true;
     entries = core_arena_alloc(loopwork_arena(work, LOOPWORK_SMALL), LOOPWORK_BLOBS * sizeof *entries, _Alignof(ports_kfs_dirent_t));
     if (entries == NULL || !work->world->ops->open(work->world->context, folder, &files)) return loopwork_fail(work, "cannot open", folder);
-    if (files.ops->list(files.ctx, work->view.hash, entries, LOOPWORK_BLOBS, &count, &more) != PORTS_KFS_OK) {
+    if (files.ops->list(files.ctx, work->view.hash, (ports_kfs_page_t){entries, LOOPWORK_BLOBS, &count, &more}) != PORTS_KFS_OK) {
         return loopwork_fail(work, "cannot list", folder);
     }
     for (uint32_t index = 0; index < count; index++) {

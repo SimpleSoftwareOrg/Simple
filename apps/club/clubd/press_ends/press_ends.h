@@ -10,7 +10,7 @@
 #include "lib/base/core/str.h"
 #include "lib/mod/press/press.h"
 
-enum { PRESS_ENDS_BYTES = 12288, PRESS_ENDS_MARK_BYTES = 8, PRESS_ENDS_TITLE_BYTES = 120 };
+enum { PRESS_ENDS_BYTES = 12288, PRESS_ENDS_MARK_BYTES = 8, PRESS_ENDS_SIGNS_ROOM = 2 * PRESS_ENDS_MARK_BYTES + 1, PRESS_ENDS_TITLE_BYTES = 120 };
 
 typedef struct press_ends_from {
     const press_book *book;
@@ -23,6 +23,7 @@ typedef struct press_ends_from {
 } press_ends_from;
 
 __attribute__((warn_unused_result)) bool press_ends_is_mark_of(core_str_t audience, uint32_t person, const uint8_t mark[PRESS_ENDS_MARK_BYTES]);
+__attribute__((warn_unused_result)) bool press_ends_signs(core_str_t audience, uint32_t person, core_buf_t *signs);
 void press_ends_write(core_buf_t *out, const press_ends_from *from, core_str_t was, const face_day_ask *asker);
 __attribute__((warn_unused_result)) bool press_ends_fit(const core_buf_t *lines, size_t most, core_str_t ends);
 __attribute__((warn_unused_result)) core_str_t press_ends_person(core_str_t ends);

@@ -60,7 +60,7 @@ static evfollow_rc deliver_records(read_state *state, uint32_t group_length) {
             return EVFOLLOW_CORRUPT;
         }
         record.group = follower->place.offset;
-        if (!state->visit.call(state->visit.context, &record)) {
+        if (!state->visit.ops->call(state->visit.context, &record)) {
             evfollow_close(follower);
             return EVFOLLOW_REFUSED;
         }
@@ -148,7 +148,7 @@ static evfollow_rc read_window(read_state *state) {
 
 static evfollow_rc begin_read(read_state *state) {
     evfollow_rc result;
-    if (state->follower == NULL || state->visit.call == NULL) return EVFOLLOW_ARG;
+    if (state->follower == NULL || state->visit.ops == NULL || state->visit.ops->call == NULL) return EVFOLLOW_ARG;
     if (!state->follower->open) return EVFOLLOW_CLOSED;
     result = look_again(state);
     if (result != EVFOLLOW_OK || state->stop == NULL) return result;

@@ -246,17 +246,20 @@ static evhost_config make_host_cfg(void) {
         .group_steps = 4, .refusal_limit = 8, .reserve_bytes = 65536};
 }
 
+static const procd_dirs_ops rec_dirs_ops = {.open_dir = rec_open_dir, .close_dir = rec_close_dir};
+static const procd_scan_ops rec_scan_ops = {rec_scan};
+
 static procd_config make_procd_cfg(const procd_program *rows, uint32_t row_count) {
     return (procd_config){
         .host = &host, .mono = simclock_port(&sim_clock), .sys = &rec_sys,
-        .dirs = {.open_dir = rec_open_dir, .close_dir = rec_close_dir, .ctx = NULL},
+        .dirs = {.ops = &rec_dirs_ops, .ctx = NULL},
         .store = &store, .programs = rows, .work_root = hands_work_root(), .program_count = row_count,
         .kinds = {.system = 0, .start_wanted = DRV_TEST_ASK_START, .kill_wanted = DRV_TEST_ASK_KILL,
                   .started = DRV_TEST_IN_STARTED,
                   .exited = DRV_TEST_IN_EXITED, .killed = DRV_TEST_IN_KILLED, .timed_out = DRV_TEST_IN_TIMED_OUT,
                   .unknown = DRV_TEST_IN_UNKNOWN, .start_refused = DRV_TEST_IN_REFUSED,
                   .output_stored = DRV_TEST_IN_OUTPUT, .blob_stored = DRV_TEST_IN_BLOB},
-        .scan = rec_scan};
+        .scan = &rec_scan_ops};
 }
 
 static int64_t start_with_rows(const procd_program *rows, uint32_t row_count) {
@@ -294,8 +297,8 @@ static bool capture_program(const procd_program *row, uint64_t run_id, uint32_t 
     if (len == 0u) return false;
     delivery = (evhost_delivery){.system = 0, .head = {.len = len, .kind = DRV_TEST_ASK_START, .seq = run_id},
                                  .payload = start_payload};
-    if (!port.take(port.self, &delivery)) return false;
-    port.turn(port.self, &turn);
+    if (!port.ops->take(port.self, &delivery)) return false;
+    port.ops->turn(port.self, &turn);
     return rec.called;
 }
 

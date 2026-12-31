@@ -11,7 +11,7 @@ static outstore_rc keep_disk_copy(outstore *store, outstore_entry *entry, core_s
     size_t len = 0u;
     if (remove_memory && remove_quiet(store, OUTBOOK_MEMORY, name) != OUTSTORE_OK) return OUTSTORE_FAILED;
     entry->twice = false;
-    const ports_kfs_err_t err = disk.ops->read_all(disk.ctx, name, store->config.room, store->config.room_bytes, &len);
+    const ports_kfs_err_t err = disk.ops->read_all(disk.ctx, name, (ports_room_t){store->config.room, store->config.room_bytes}, &len);
     if (err == PORTS_KFS_OK) {
         entry->place = OUTBOOK_DISK;
         entry->size = len;
@@ -29,7 +29,7 @@ static outstore_rc resolve_one_twice(outstore *store, outstore_entry *entry) {
     char text[OUTSTORE_NAME_BYTES];
     size_t len = 0u;
     const core_str_t name = outstore_hex(text, &entry->digest);
-    const ports_kfs_err_t err = memory.ops->read_all(memory.ctx, name, store->config.room, store->config.room_bytes, &len);
+    const ports_kfs_err_t err = memory.ops->read_all(memory.ctx, name, (ports_room_t){store->config.room, store->config.room_bytes}, &len);
     if (err == PORTS_KFS_OK && outstore_hash_matches(store->config.room, len, &entry->digest)) {
         if (remove_quiet(store, OUTBOOK_DISK, name) != OUTSTORE_OK) return OUTSTORE_FAILED;
         entry->twice = false;

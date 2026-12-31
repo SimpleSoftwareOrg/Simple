@@ -121,7 +121,7 @@ static void t_a_page_server_that_did_not_start_has_an_idle_driver(ctest_t *test)
     seat_fill(8);
     root_pages_seat(&crew, seat_rows, 8);
     idle = seat_memory.pages.table[8].port(&crew);
-    CHECK_EQ_U64(test, idle.idle_ms(idle.self), UINT32_MAX);
+    CHECK_EQ_U64(test, idle.ops->idle_ms(idle.self), UINT32_MAX);
     seat_memory.pages.served = true;
     CHECK(test, seat_memory.pages.table[8].port(&crew).self == &seat_memory.pages.server);
 }

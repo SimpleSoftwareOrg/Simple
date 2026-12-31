@@ -49,7 +49,8 @@ static bool loopwork_steps_until(loopbook_state state) {
 static bool loopwork_steps_asks(const char *words) {
     const ports_kfs_t home = simfs_port(&loopwork_steps_stage.home.files);
     size_t length = 0;
-    if (home.ops->read_all(home.ctx, core_str_from_cstr("asks.log"), loopwork_steps_text, sizeof loopwork_steps_text, &length) != PORTS_KFS_OK) return false;
+    if (home.ops->read_all(home.ctx, core_str_from_cstr("asks.log"),
+            (ports_room_t){loopwork_steps_text, sizeof loopwork_steps_text}, &length) != PORTS_KFS_OK) return false;
     return core_str_find((core_str_t){loopwork_steps_text, length}, core_str_from_cstr(words)) != CORE_NPOS;
 }
 

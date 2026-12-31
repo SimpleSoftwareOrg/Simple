@@ -1,4 +1,5 @@
 [module."//systems/trade/recipes/recipes_drained:bench"]
 callbacks = [
+    "ev_fold.fold",
     "ev_handler.handle",
 ]

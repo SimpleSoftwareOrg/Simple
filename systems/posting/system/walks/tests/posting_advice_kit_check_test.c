@@ -18,12 +18,14 @@ static void advice_kit_audit_log(uint32_t observed, uint32_t expected, bool is_c
     }
 }
 
+static const advice_audit_ops advice_kit_audit_log_ops = {.report = advice_kit_audit_log};
+
 static void advice_kit_reset_log(void) {
     advice_kit_red_calls = 0u;
     advice_kit_count_calls = 0u;
     advice_kit_last_observed = 0u;
     advice_kit_last_expected = 0u;
-    advice_set_audit_reporter(advice_kit_audit_log);
+    advice_set_audit_reporter(&advice_kit_audit_log_ops);
 }
 
 static void advice_kit_context_fill(advice_context *context, uint16_t tool, uint8_t step, uint8_t reason) {

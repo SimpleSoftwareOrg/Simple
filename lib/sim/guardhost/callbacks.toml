@@ -1,0 +1,5 @@
+[module."//lib/sim/guardhost:guardhost"]
+callbacks = [
+    "drv_ops.take",
+    "drv_ops.turn",
+]

@@ -92,7 +92,7 @@ __attribute__((warn_unused_result)) bool posting_view_can_approve_post(const pos
 void posting_view_fill_wait_entry(const posting_view_ctx *ctx, const posts_entry *entry, posting_page_wait_row *row);
 void posting_view_render_show_found(const posting_view_ctx *ctx, const posts_entry *entry, posting_view_buf *reply);
 typedef struct posting_view_show_cbs {
-    posting_page_place_fn get_place;
+    const posting_page_place_ops *place_ops;
     posting_view_show_fn visit;
     const void *user;
 } posting_view_show_cbs;

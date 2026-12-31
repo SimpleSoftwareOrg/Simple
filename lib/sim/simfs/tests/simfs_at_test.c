@@ -40,14 +40,14 @@ static void rig(ctest_t *t) {
 }
 
 static ports_kfs_err_t put(const char *nm, const void *d, size_t n) {
-    return g_k.ops->replace(g_k.ctx, S(nm), d, n, 0644);
+    return g_k.ops->replace(g_k.ctx, S(nm), (ports_bytes_t){d, n}, 0644);
 }
 
 /* read_at into the sentinel-filled g_buf; *n starts at 99. */
 static ports_kfs_err_t at(const char *nm, uint64_t off, size_t cap, size_t *n) {
     memset(g_buf, SENT, sizeof g_buf);
     *n = 99u;
-    return g_k.ops->read_at(g_k.ctx, S(nm), off, g_buf, cap, n);
+    return g_k.ops->read_at(g_k.ctx, S(nm), (ports_kfs_window_t){off, g_buf, cap}, n);
 }
 
 typedef struct window_expect {
@@ -124,24 +124,24 @@ static void t_cap_zero(ctest_t *t) {
     rig(t);
     CHECK_EQ_I64(t, put("k", "abc", 3), E_OK);
     memset(g_buf, SENT, sizeof g_buf);
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), 0, NULL, 0, &n), E_OK); /* NULL buf is fine */
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), (ports_kfs_window_t){0, NULL, 0}, &n), E_OK); /* NULL buf is fine */
     CHECK_EQ_U64(t, n, 0);
     n = 99u;
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), 1, g_buf, 0, &n), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), (ports_kfs_window_t){1, g_buf, 0}, &n), E_OK);
     CHECK_EQ_U64(t, n, 0);
     CHECK_EQ_U64(t, g_buf[0], SENT);
     n = 99u;
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), 77, NULL, 0, &n), E_OK); /* past the size too */
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), (ports_kfs_window_t){77, NULL, 0}, &n), E_OK); /* past the size too */
     CHECK_EQ_U64(t, n, 0);
     n = 99u;
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), 0, g_buf, 1, &n), E_OK); /* control: cap 1 reads a byte */
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), (ports_kfs_window_t){0, g_buf, 1}, &n), E_OK); /* control: cap 1 reads a byte */
     CHECK_EQ_U64(t, n, 1);
     CHECK_EQ_U64(t, g_buf[0], 'a');
     /* cap 0 still reports the name rules and NOT_FOUND */
     n = 99u;
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("nope"), 0, NULL, 0, &n), E_NF);
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("nope"), (ports_kfs_window_t){0, NULL, 0}, &n), E_NF);
     CHECK_EQ_U64(t, n, 99u);
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("a/b"), 0, NULL, 0, &n), E_NAME);
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("a/b"), (ports_kfs_window_t){0, NULL, 0}, &n), E_NAME);
     CHECK_EQ_U64(t, n, 99u);
 }
 
@@ -161,7 +161,7 @@ static void t_not_found_and_name(ctest_t *t) {
         CHECK_EQ_U64(t, n, 99u);
         CHECK_EQ_U64(t, g_buf[0], SENT);
     }
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, (core_str_t){"a\0b", 3}, 0, g_buf, 4, &n), E_NAME);
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, (core_str_t){"a\0b", 3}, (ports_kfs_window_t){0, g_buf, 4}, &n), E_NAME);
     memset(long_name, 'n', sizeof long_name);
     long_name[PORTS_KFS_NAME_MAX + 1u] = '\0';
     CHECK_EQ_I64(t, at(long_name, 0, 4, &n), E_NAME);
@@ -174,17 +174,17 @@ static void t_arg_errors(ctest_t *t) {
     rig(t);
     CHECK_EQ_I64(t, put("k", "abc", 3), E_OK);
     memset(g_buf, SENT, sizeof g_buf);
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), 0, g_buf, 4, NULL), E_ARG); /* NULL n */
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), 0, g_buf, 0, NULL), E_ARG);
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), 0, NULL, 4, &n), E_ARG); /* NULL buf, cap > 0 */
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), (ports_kfs_window_t){0, g_buf, 4}, NULL), E_ARG); /* NULL n */
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), (ports_kfs_window_t){0, g_buf, 0}, NULL), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), (ports_kfs_window_t){0, NULL, 4}, &n), E_ARG); /* NULL buf, cap > 0 */
     CHECK_EQ_U64(t, n, 99u);
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), 50, NULL, 4, &n), E_ARG); /* even past the size */
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), (ports_kfs_window_t){50, NULL, 4}, &n), E_ARG); /* even past the size */
     CHECK_EQ_U64(t, n, 99u);
-    CHECK_EQ_I64(t, g_k.ops->read_at(NULL, S("k"), 0, g_buf, 4, &n), E_ARG); /* NULL ctx */
+    CHECK_EQ_I64(t, g_k.ops->read_at(NULL, S("k"), (ports_kfs_window_t){0, g_buf, 4}, &n), E_ARG); /* NULL ctx */
     CHECK_EQ_U64(t, n, 99u);
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, (core_str_t){NULL, 1}, 0, g_buf, 4, &n), E_ARG); /* NULL name */
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, (core_str_t){NULL, 1}, (ports_kfs_window_t){0, g_buf, 4}, &n), E_ARG); /* NULL name */
     CHECK_EQ_U64(t, n, 99u);
-    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), 0, g_buf, (size_t)SIMFS_MAX_IO + 1u, &n), E_ARG);
+    CHECK_EQ_I64(t, g_k.ops->read_at(g_k.ctx, S("k"), (ports_kfs_window_t){0, g_buf, (size_t)SIMFS_MAX_IO + 1u}, &n), E_ARG);
     CHECK_EQ_U64(t, n, 99u);
     CHECK_EQ_U64(t, g_buf[0], SENT);
     window(t, "k", (window_expect){0, 4, "abc", 3});
@@ -210,7 +210,7 @@ static void t_last_4096_bytes_window(ctest_t *t) {
     CHECK_EQ_I64(t, at("day", 0, 5000, &n), E_OK);
     CHECK_EQ_U64(t, n, 5000);
     CHECK_EQ_MEM(t, g_buf, 5000, g_big, 5000);
-    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("day"), g_buf, sizeof g_buf, &n), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("day"), (ports_room_t){g_buf, sizeof g_buf}, &n), E_OK);
     CHECK_EQ_U64(t, n, BIGN);
     CHECK_EQ_MEM(t, g_buf, BIGN, g_big, BIGN);
 }
@@ -227,15 +227,15 @@ static void t_read_at_changes_nothing_and_costs_no_step(ctest_t *t) {
         CHECK_EQ_I64(t, at("k", i, 3, &n), E_OK);
     }
     CHECK_EQ_U64(t, simfs_bytes_read(&g_fs), 3u + 3u + 3u + 2u + 1u);
-    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("k"), NULL, 0, &n), PORTS_KFS_E_TOO_BIG);
-    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("k"), g_buf, sizeof g_buf, &n), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("k"), (ports_room_t){NULL, 0}, &n), PORTS_KFS_E_TOO_BIG);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("k"), (ports_room_t){g_buf, sizeof g_buf}, &n), E_OK);
     CHECK_EQ_U64(t, simfs_bytes_read(&g_fs), 12u + 5u);
     CHECK_EQ_I64(t, at("nope", 0, 3, &n), E_NF);
     CHECK_EQ_U64(t, simfs_steps(&g_fs), steps);
     CHECK_EQ_U64(t, simfs_fsyncs(&g_fs), fsyncs);
     CHECK_EQ_I64(t, g_k.ops->free_bytes(g_k.ctx, &freeb2), E_OK);
     CHECK_EQ_U64(t, freeb2, freeb);
-    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("k"), g_buf, sizeof g_buf, &n), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S("k"), (ports_room_t){g_buf, sizeof g_buf}, &n), E_OK);
     CHECK_EQ_U64(t, n, 5);
     CHECK_EQ_MEM(t, g_buf, 5, "hello", 5);
     CHECK_EQ_I64(t, put("k2", "x", 1), E_OK); /* control: a counted call does move the counters */

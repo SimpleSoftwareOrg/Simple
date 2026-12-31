@@ -1,0 +1,12 @@
+[module."//apps/club/clubd/pagewatch:pagewatch"]
+callbacks = [
+    "root_page_ports.events",
+    "root_page_ports.log",
+]
+
+[module."//apps/club/clubd/pagewatch:time_kit"]
+callbacks = [
+    "pageserve_asks_ops.begin",
+    "pageserve_asks_ops.step",
+    "pageserve_asks_ops.turn_to",
+]

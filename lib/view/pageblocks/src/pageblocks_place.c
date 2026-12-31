@@ -77,12 +77,12 @@ static uint32_t link_page_of(const pageblocks_rules *rules, core_str_t thing) {
 
 static bool link_page_open(pageblocks *look, uint32_t page) {
     const pageblocks_asks *asks = &look->own.asks;
-    if (page >= asks->rules->address_count || page >= PAGEADDRESS_ROWS_MAX || asks->leads == NULL) return false;
+    if (page >= asks->rules->address_count || page >= PAGEADDRESS_ROWS_MAX || asks->ops == NULL || asks->ops->leads == NULL) return false;
     uint32_t word = page / LINK_WORD_BITS;
     uint64_t bit = UINT64_C(1) << (page % LINK_WORD_BITS);
     if ((look->pages_asked[word] & bit) == 0) {
         look->pages_asked[word] |= bit;
-        if (asks->leads(asks->context, &look->own.ask, &asks->rules->addresses[page])) look->pages_open[word] |= bit;
+        if (asks->ops->leads(asks->context, &look->own.ask, &asks->rules->addresses[page])) look->pages_open[word] |= bit;
     }
     return (look->pages_open[word] & bit) != 0;
 }

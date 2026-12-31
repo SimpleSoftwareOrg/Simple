@@ -46,13 +46,13 @@ static void t_idle(ctest_t *test) {
     nodelink_kit_reset();
     CHECK(test, nodelink_kit_start());
     port = nodelink_driver(&kit.link);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 0u);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 0u);
     CHECK(test, nodelink_kit_turn());
-    CHECK_EQ_U64(test, port.idle_ms(port.self), NODELINK_BEAT_MS);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), NODELINK_BEAT_MS);
     link_pass(700);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 1300u);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 1300u);
     link_pass(1300);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 0u);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 0u);
     CHECK(test, nodelink_kit_turn());
     kit.turns = 0;
     kit.waits = 0;
@@ -150,8 +150,11 @@ static void t_init(ctest_t *test) {
     CHECK(test, !starts_with(&bad));
     bad.clock.ops = &no_time;
     CHECK(test, !starts_with(&bad));
+    nodelink_wire_ops no_wait = {good.wire.ops->send, good.wire.ops->take, NULL};
     bad = good;
-    bad.wire.wait = NULL;
+    bad.wire.ops = NULL;
+    CHECK(test, !starts_with(&bad));
+    bad.wire.ops = &no_wait;
     CHECK(test, !starts_with(&bad));
     CHECK(test, nodelink_driver(&kit.link).inlet == NULL);
 }

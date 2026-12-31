@@ -13,7 +13,7 @@ static bool pageline_ports_sound(const pageline_config *config) {
 }
 
 static bool pageline_asks_sound(const pageline_asks *asks) {
-    return asks->person != NULL && asks->mark != NULL && asks->state != NULL;
+    return asks->ops != NULL && asks->ops->person != NULL && asks->ops->mark != NULL && asks->ops->state != NULL;
 }
 
 static bool pageline_signin_sound(const pageline_signin *signin) {
@@ -71,17 +71,21 @@ static bool pageline_any_active(const pageline *driver) {
     return false;
 }
 
+static bool pageline_slot_urgent(const pageline_slot *slot) {
+    if (slot->phase == PAGELINE_FREE) return false;
+    if (slot->out_sent < slot->out_len && !slot->send_blocked) return true;
+    if (slot->ctrl_sent < slot->ctrl_len && !slot->ctrl_blocked) return true;
+    return slot->read_more && (slot->phase == PAGELINE_WAIT_GREETING || slot->phase == PAGELINE_OPEN) && !slot->record.over_queued;
+}
+
 static bool pageline_any_urgent(const pageline *driver) {
     for (uint32_t index = 0; index < PAGELINE_LINES; index++) {
-        const pageline_slot *slot = &driver->slots[index];
-        if (slot->phase == PAGELINE_FREE) continue;
-        if (slot->out_sent < slot->out_len && !slot->send_blocked) return true;
-        if (slot->ctrl_sent < slot->ctrl_len && !slot->ctrl_blocked) return true;
+        if (pageline_slot_urgent(&driver->slots[index])) return true;
     }
     return pageline_scan_pending(driver);
 }
 
-static uint32_t pageline_idle(const void *self) {
+uint32_t pageline_idle(const void *self) {
     const pageline *driver = self;
     if (driver == NULL || !driver->listening) return UINT32_MAX;
     return pageline_any_urgent(driver) ? 0 : PAGELINE_IDLE_MS;
@@ -123,7 +127,7 @@ static void pageline_finish_stop(pageline *driver) {
     driver->listening = false;
 }
 
-static void pageline_turn(void *self, const drv_turn *turn) {
+void pageline_turn(void *self, const drv_turn *turn) {
     pageline *driver = self;
     pageline_moment moment = {0, 0, false, {0}};
     if (driver == NULL || turn == NULL || !driver->listening) return;
@@ -138,7 +142,9 @@ static void pageline_turn(void *self, const drv_turn *turn) {
     pageline_finish_stop(driver);
 }
 
+static const drv_ops pageline_ops = {.take = pageline_take, .idle_ms = pageline_idle,
+                                     .turn = pageline_turn, .busy = pageline_never_busy};
+
 drv pageline_driver(pageline *driver) {
-    return (drv){.self = driver, .take = pageline_take, .idle_ms = pageline_idle, .turn = pageline_turn,
-                 .busy = pageline_never_busy, .inlet = NULL};
+    return (drv){.self = driver, .ops = &pageline_ops, .inlet = NULL};
 }

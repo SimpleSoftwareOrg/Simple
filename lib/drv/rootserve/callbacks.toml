@@ -1,6 +1,7 @@
 [module."//lib/drv/rootserve:rootserve"]
 callbacks = [
     "mserve_fate.look",
+    "pageserve_asks_ops.person",
     "ports_clock_ops_t.now_ms",
     "ports_kfs_ops_t.free_bytes",
     "ports_kfs_ops_t.read_all",
@@ -12,6 +13,9 @@ callbacks = [
     "root_driver_spec.port",
     "root_driver_spec.start",
     "root_kept.wanted",
+    "root_line.mark",
+    "root_line.signs",
+    "root_line.state",
     "root_setting.make",
     "root_world.open",
     "root_world.stopping",

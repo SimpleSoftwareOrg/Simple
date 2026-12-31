@@ -74,6 +74,8 @@ static https_outcome exchanged(void *context, const https_exchange *exchange, ht
     return failed(script, reply);
 }
 
+static const https_transport_ops fz_transport_ops = {.exchange = exchanged};
+
 https_transport fz_transport(void) {
-    return (https_transport){.context = &fz_next, .exchange = exchanged};
+    return (https_transport){.context = &fz_next, .ops = &fz_transport_ops};
 }

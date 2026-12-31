@@ -94,17 +94,18 @@ export function makeNotes() {
 }
 
 // Refreshes: eight at once, then one every three seconds. A tap that opens another page never waits for them, only for the server.
+// What the line asks for leaves half of the room to the person.
 export function makeRate(longMs, after, stopT, run) {
   const busy = [1000, 2000, 5000, 10000], most = 8, eachMs = 3000;
   let timer = 0, until = 0, renewAt = 0, tries = 0, status = 0, goal = null, room = most, roomAt = 0;
   const left = () => Math.max(0, until - Date.now());
   const refill = (now) => { room = Math.min(most, room + Math.max(0, now - roomAt) / eachMs); roomAt = now; };
-  const wait = (renew, opens) => {
-    const now = Date.now(), gap = renew && renewAt ? Math.max(0, renewAt + 2000 - now) : 0;
+  const wait = (renew, opens, auto) => {
+    const now = Date.now(), need = auto ? most / 2 : 1, gap = renew && renewAt ? Math.max(0, renewAt + 2000 - now) : 0;
     refill(now);
-    return Math.max(left(), gap, opens || room >= 1 ? 0 : Math.ceil((1 - room) * eachMs));
+    return Math.max(left(), gap, opens || room >= need ? 0 : Math.ceil((need - room) * eachMs));
   };
-  const due = () => (goal ? wait(goal.revalidate, !goal.revalidate) : left());
+  const due = () => (goal ? wait(goal.revalidate, !goal.revalidate, goal.auto) : left());
   const arm = () => { stopT(timer); const d = due(); timer = goal && d > 0 ? after(fire, d) : 0; };
   const fire = () => { timer = 0; if (due() > 0) return arm(); if (!goal || !run()) return; const g = goal; goal = null; run(g); };
   const drop = () => { stopT(timer); timer = 0; goal = null; };

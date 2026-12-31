@@ -168,6 +168,16 @@ c_library(
 )
 c_test(name = "root_args_test", srcs = ["tests/root_args_test.c"], deps = _DEPS)
 c_test(name = "root_hooks_args_test", srcs = ["tests/root_hooks_args_test.c"], deps = _DEPS)
+c_test(name = "root_line_args_test", srcs = ["tests/root_line_args_test.c"], deps = _DEPS)
+c_test(
+    name = "root_line_test",
+    srcs = ["tests/root_line_test.c"],
+    deps = _DEPS + [
+        "//lib/fmt/keyset:keyset",
+        "//lib/fmt/wsframe:wsframe",
+        "//lib/sim/hostsim:hostsim",
+    ],
+)
 c_test(
     name = "root_hooks_test",
     srcs = ["tests/root_hooks_test.c"],

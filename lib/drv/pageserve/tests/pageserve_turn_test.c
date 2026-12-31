@@ -178,7 +178,7 @@ static void pageserve_the_loop_does_not_wait_while_a_page_is_made(ctest_t *test)
     CHECK(test, pageserve_kit_look("/") != NULL);
     pageserve_kit_turns(1);
     CHECK_EQ_U64(test, pageserve_kit_idle(), 0);
-    CHECK(test, !port.busy(port.self));
+    CHECK(test, !port.ops->busy(port.self));
     pageserve_kit_turns(2);
     CHECK_EQ_U64(test, pageserve_kit_idle(), 10);
 }

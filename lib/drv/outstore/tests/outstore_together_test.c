@@ -55,6 +55,10 @@ static void open_and_put_a_two(void *context) {
     (void)outstore_put(outstore_kit_store(1), (core_str_t){a_bytes, sizeof a_bytes}, &owner, &digest);
 }
 
+static const outstore_kit_hook_ops settle_two_ops = {settle_two};
+static const outstore_kit_hook_ops put_d_two_ops = {put_d_two};
+static const outstore_kit_hook_ops open_and_put_a_two_ops = {open_and_put_a_two};
+
 static bool has_step_row(void) {
     const outindex_digest key = step_key();
     outindex_result found;
@@ -68,7 +72,7 @@ static void t_two_programs_settle_at_once(ctest_t *test) {
     CHECK(test, seed_with_step());
     CHECK(test, outstore_kit_init_store(0, 100u, 100u));
     CHECK(test, outstore_kit_init_store(1, 100u, 100u));
-    outstore_kit_hook_lock(0, 1u, settle_two, NULL);
+    outstore_kit_hook_lock(0, 1u, &settle_two_ops, NULL);
     CHECK_EQ_I64(test, outstore_settle(outstore_kit_store(0), &round, &report), OUTSTORE_OK);
     CHECK(test, outstore_kit_hooked());
     CHECK(test, outstore_kit_state_eq("bc", "a") && has_step_row());
@@ -87,7 +91,7 @@ static void t_one_drops_what_two_has_moved(ctest_t *test) {
     outstore_kit_reset();
     CHECK(test, seed_with_step());
     CHECK(test, outstore_kit_init_store(0, 80u, 30u) && outstore_kit_init_store(1, 80u, 100u));
-    outstore_kit_hook_lock(0, 1u, settle_two, NULL);
+    outstore_kit_hook_lock(0, 1u, &settle_two_ops, NULL);
     CHECK_EQ_I64(test, outstore_settle(outstore_kit_store(0), &round, &report), OUTSTORE_OK);
     CHECK(test, outstore_kit_hooked() && moved_with_step() && report.dropped == 1u);
     CHECK_EQ_I64(test, outstore_settle(outstore_kit_store(0), &round, &report), OUTSTORE_OK);
@@ -102,7 +106,7 @@ static void t_two_put_the_same(ctest_t *test) {
     outstore_kit_reset();
     memset(d_bytes, 'd', sizeof d_bytes);
     const uint64_t before = outstore_kit_steps(OUTBOOK_MEMORY);
-    outstore_kit_hook_lock(0, 1u, put_d_two, NULL);
+    outstore_kit_hook_lock(0, 1u, &put_d_two_ops, NULL);
     CHECK_EQ_I64(test, outstore_put(outstore_kit_store(0), (core_str_t){d_bytes, sizeof d_bytes}, &owner, &digest), OUTSTORE_OK);
     CHECK(test, outstore_kit_hooked());
     CHECK_EQ_U64(test, outstore_kit_steps(OUTBOOK_MEMORY) - before, 4u);
@@ -117,7 +121,7 @@ static void t_a_good_one_is_not_removed(ctest_t *test) {
     CHECK(test, outstore_kit_seed_abc());
     memset(bad, 'x', sizeof bad);
     CHECK(test, outstore_kit_write_raw(OUTBOOK_MEMORY, &a_digest, (core_str_t){bad, sizeof bad}));
-    outstore_kit_hook_lock(0, 1u, open_and_put_a_two, NULL);
+    outstore_kit_hook_lock(0, 1u, &open_and_put_a_two_ops, NULL);
     CHECK_EQ_I64(test, outstore_open(outstore_kit_store(0), &a_digest, &descriptor), OUTSTORE_OK);
     CHECK(test, outstore_kit_hooked());
     CHECK(test, outstore_kit_has(OUTBOOK_MEMORY, &a_digest));

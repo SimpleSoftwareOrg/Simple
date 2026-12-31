@@ -67,11 +67,8 @@ static uint32_t watch_of(const sock *driver, const drv_turn *turn) {
     return watch;
 }
 
-void sock_wait(sock *driver, const drv_turn *turn, uint32_t timeout) {
+bool sock_wait(sock *driver, const drv_turn *turn, uint32_t timeout) {
     uint32_t index = slot_writing(driver, turn);
-    if (index < SOCK_NONE) {
-        (void)plis_wait_conn(driver->config.listener, index, PLIS_WRITABLE, timeout);
-        return;
-    }
-    (void)plis_wait_some(driver->config.listener, watch_of(driver, turn), timeout);
+    if (index < SOCK_NONE) return plis_wait_conn(driver->config.listener, index, PLIS_WRITABLE, timeout) != PLIS_ARG;
+    return plis_wait_some(driver->config.listener, watch_of(driver, turn), timeout) != PLIS_ARG;
 }

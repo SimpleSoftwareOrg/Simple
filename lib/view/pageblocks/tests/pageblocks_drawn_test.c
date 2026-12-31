@@ -230,10 +230,10 @@ static void pbd_setup(bool use_drawn, uint32_t block_count) {
 static bool pbd_run_mode(bool open_first) {
     core_buf_t lines;
     pageblocks_ask ask = {.asking = &pbd_one.asking, .address = core_str_from_cstr("/"), .now_utc = PBD_NOW, .wide = 900};
-    pageblocks_asks asks = {.context = &pbd_one, .rules = &pbd_one.rules, .now = pbd_now, .plan = pbd_plan, .read = pbd_read};
+    static const pageblocks_asks_ops ops = {.now = pbd_now, .plan = pbd_plan, .read = pbd_read};
+    pageblocks_asks asks = {.context = &pbd_one, .ops = &ops, .rules = &pbd_one.rules};
     memset(pbd_lines, 0, sizeof pbd_lines);
-    if (!core_buf_init(&lines, pbd_lines, sizeof pbd_lines)) return false;
-    if (open_first && !pageblocks_open(&pbd_look, pbd_arena, sizeof pbd_arena)) return false;
+    if (!core_buf_init(&lines, pbd_lines, sizeof pbd_lines) || (open_first && !pageblocks_open(&pbd_look, pbd_arena, sizeof pbd_arena))) return false;
     if (!pageblocks_begin(&pbd_look, &ask, &asks)) return false;
     pageblocks_turn turn = PAGEBLOCKS_MORE;
     for (uint32_t step = 0; turn == PAGEBLOCKS_MORE && step < BLOCKS_STEPS_MAX; step++) {

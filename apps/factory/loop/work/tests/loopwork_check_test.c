@@ -50,7 +50,7 @@ static bool loopwork_check_has(loopstage_files *files, const char *name, const c
     static char text[LOOPSTAGE_TEXT];
     const ports_kfs_t port = simfs_port(&files->files);
     size_t length = 0;
-    if (port.ops->read_all(port.ctx, core_str_from_cstr(name), text, sizeof text, &length) != PORTS_KFS_OK) return false;
+    if (port.ops->read_all(port.ctx, core_str_from_cstr(name), (ports_room_t){text, sizeof text}, &length) != PORTS_KFS_OK) return false;
     return looptext_has((core_str_t){text, length}, words);
 }
 
@@ -244,11 +244,11 @@ static void no_check_starts_while_the_loop_is_stopped_or_memory_is_short(ctest_t
     CHECK(test, loopwork_check_begin());
     loopwork_check_stage.never_ends = true;
     loopwork_check_rounds(1);
-    CHECK(test, home.ops->replace(home.ctx, core_str_from_cstr("STOP"), "later", strlen("later"), 0600) == PORTS_KFS_OK);
+    CHECK(test, home.ops->replace(home.ctx, core_str_from_cstr("STOP"), (ports_bytes_t){"later", strlen("later")}, 0600) == PORTS_KFS_OK);
     loopwork_check_stage.never_ends = false;
     loopwork_check_rounds(LOOPWORK_CHECK_ROUNDS);
     CHECK_EQ_U64(test, loopwork_check_stage.counts.checks, 0);
-    CHECK(test, home.ops->replace(home.ctx, core_str_from_cstr("STOP"), "starts: later", strlen("starts: later"), 0600) == PORTS_KFS_OK);
+    CHECK(test, home.ops->replace(home.ctx, core_str_from_cstr("STOP"), (ports_bytes_t){"starts: later", strlen("starts: later")}, 0600) == PORTS_KFS_OK);
     loopwork_check_rounds(LOOPWORK_CHECK_ROUNDS);
     CHECK_EQ_U64(test, loopwork_check_stage.counts.checks, 0);
     CHECK(test, home.ops->remove(home.ctx, core_str_from_cstr("STOP")) == PORTS_KFS_OK);
@@ -266,7 +266,7 @@ static void a_stop_of_the_runs_ends_the_check_too(ctest_t *test) {
     CHECK(test, loopwork_check_begin());
     loopwork_check_rounds(LOOPWORK_CHECK_ROUNDS);
     CHECK_EQ_U64(test, loopwork_check_stage.counts.checks, 1);
-    CHECK(test, home.ops->replace(home.ctx, core_str_from_cstr("STOP"), "runs", strlen("runs"), 0600) == PORTS_KFS_OK);
+    CHECK(test, home.ops->replace(home.ctx, core_str_from_cstr("STOP"), (ports_bytes_t){"runs", strlen("runs")}, 0600) == PORTS_KFS_OK);
     loopwork_check_rounds(2);
     CHECK_EQ_STR(test, loopwork_check_stage.check_box, "");
     CHECK_EQ_U64(test, loopwork_check_stage.counts.checks, 1);

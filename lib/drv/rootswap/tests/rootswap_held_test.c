@@ -36,13 +36,30 @@ static bool busy_once(const void *self) {
     return true;
 }
 
+static const drv_ops *saved_driver_ops;
+
+static bool drain_take(void *self, const evhost_delivery *delivery) {
+    return saved_driver_ops->take(self, delivery);
+}
+
+static uint32_t drain_idle(const void *self) {
+    return saved_driver_ops->idle_ms(self);
+}
+
+static void drain_turn(void *self, const drv_turn *turn) {
+    saved_driver_ops->turn(self, turn);
+}
+
+static const drv_ops busy_once_ops = {.take = drain_take, .idle_ms = drain_idle,
+                                      .turn = drain_turn, .busy = busy_once};
+
 static bool corrupt_tail(void) {
     static unsigned char copy[LOG_ROOM];
     const ports_kfs_t data = simfs_port(&fx_data_fs);
     size_t length = 0;
-    if (data.ops->read_all(data.ctx, core_str_from_cstr("events.raw"), copy, sizeof copy, &length) != PORTS_KFS_OK || length == 0) return false;
+    if (data.ops->read_all(data.ctx, core_str_from_cstr("events.raw"), (ports_room_t){copy, sizeof copy}, &length) != PORTS_KFS_OK || length == 0) return false;
     copy[length - 1u] ^= 1u;
-    return data.ops->replace(data.ctx, core_str_from_cstr("events.raw"), copy, length, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return data.ops->replace(data.ctx, core_str_from_cstr("events.raw"), (ports_bytes_t){copy, length}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 static void maybe_arm_tail(void) {
@@ -169,7 +186,8 @@ static bool serves_for_drain(void) {
     rootswap_one.port.wants_back = watch_wants_back;
     rootswap_one.port.begins = watch_begins;
     draining_loop = &rootswap_one.running.memory->loop;
-    draining_loop->drivers[0].busy = busy_once;
+    saved_driver_ops = draining_loop->drivers[0].ops;
+    draining_loop->drivers[0].ops = &busy_once_ops;
     busy_pending = true;
     push_in_drain = true;
     return true;

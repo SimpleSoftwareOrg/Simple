@@ -31,13 +31,13 @@ static const attemptfile_key key7 = {7, 1, 1};
 
 static ports_kfs_err_t put(const char *name, const void *bytes, size_t count) {
     ports_kfs_t disk = posix_fs_port(&box.plain);
-    return disk.ops->replace(disk.ctx, core_str_from_cstr(name), bytes, count, MODE);
+    return disk.ops->replace(disk.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes, count}, MODE);
 }
 
 static bool there(const char *name) {
     size_t count = 0;
     ports_kfs_t disk = posix_fs_port(&box.plain);
-    return disk.ops->read_all(disk.ctx, core_str_from_cstr(name), NULL, 0, &count) != PORTS_KFS_E_NOT_FOUND;
+    return disk.ops->read_all(disk.ctx, core_str_from_cstr(name), (ports_room_t){NULL, 0}, &count) != PORTS_KFS_E_NOT_FOUND;
 }
 
 static void put_started(const attemptfile_key *key) {

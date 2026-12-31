@@ -439,8 +439,7 @@ uint64_t postshadow_kit_fs_fsyncs(void) {
 uint32_t postshadow_kit_fs_crc(size_t *out_bytes) {
     ports_kfs_t files = simfs_port(&kit_fs);
     *out_bytes = 0;
-    if (files.ops->read_all(files.ctx, core_str_from_cstr(kit_log_name),
-                            kit_read_buf, sizeof kit_read_buf, out_bytes) != PORTS_KFS_OK) {
+    if (files.ops->read_all(files.ctx, core_str_from_cstr(kit_log_name), (ports_room_t){kit_read_buf, sizeof kit_read_buf}, out_bytes) != PORTS_KFS_OK) {
         return 0;
     }
     return rawfile_crc32c(kit_read_buf, *out_bytes);
