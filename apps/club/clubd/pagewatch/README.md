@@ -107,7 +107,12 @@ Note on rights and legacy home:
 - `clubd_pagewatch_state(watch, ask)`: `const` O(1) idle check with no scan or
   allocation. Ignores layout query parameters, returns `CHANGED` for `?try=`,
   `GONE` for unknown/closed/invalid-date pages or revoked rights, and `CHANGED`
-  whenever any check cannot be sure.
+  whenever any check cannot be sure. When `ask->by_minute` is `false`, passing
+  minutes do not trigger `CHANGED` even when `clubd_pagewatch_now` has moved
+  forward; events, configuration, rights, the system and key-store marks, and
+  the 07:00 club day still do. When `ask->by_minute` is `true`, minute
+  boundaries also trigger `CHANGED` on pages carrying
+  `CLUBD_PAGEWATCH_TIME_MINUTE`.
 
 ## Known limits
 
