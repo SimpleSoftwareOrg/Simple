@@ -332,7 +332,8 @@ static bool follow_accept(void *context, const rawfile_record *record) {
 
 static void check_fault_triggered(ctest_t *test, const follow_case *given, uint64_t before) {
     const clubd_pagewatch_world world = follow_world(0);
-    const evfollow_visit visit = {.call = follow_accept};
+    static const evfollow_visit_ops accept = {.call = follow_accept};
+    const evfollow_visit visit = {.ops = &accept};
     uint64_t end = evfollow_at(&follow_reader).offset;
     CHECK(test, follow_push_ticks(1u));
     CHECK(test, disk_damage(given->fault, end));

@@ -65,11 +65,15 @@ typedef enum pageline_state {
     PAGELINE_PAGE_GONE
 } pageline_state;
 
-typedef struct pageline_asks {
-    void *context;
+typedef struct pageline_asks_ops {
     pageline_person (*person)(void *context, core_str_t email);
     uint64_t (*mark)(void *context);
     pageline_state (*state)(void *context, pageline_person person, core_str_t address, uint64_t since_mark);
+} pageline_asks_ops;
+
+typedef struct pageline_asks {
+    void *context;
+    const pageline_asks_ops *ops;
 } pageline_asks;
 
 typedef struct pageline_signin {
@@ -198,6 +202,7 @@ __attribute__((warn_unused_result)) bool pageline_init(pageline *driver, const p
 __attribute__((warn_unused_result)) bool pageline_listen(pageline *driver, uint16_t *port);
 __attribute__((warn_unused_result)) drv pageline_driver(pageline *driver);
 void pageline_turn(void *self, const drv_turn *turn);
+__attribute__((warn_unused_result)) uint32_t pageline_idle(const void *self);
 __attribute__((warn_unused_result)) drv_open pageline_still_open(const pageline *driver);
 void pageline_take_over(pageline *driver, drv_open left);
 void pageline_stop(pageline *driver);

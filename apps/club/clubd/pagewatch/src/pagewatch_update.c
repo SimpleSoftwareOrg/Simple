@@ -315,9 +315,11 @@ static bool pagewatch_follow_skip(void *context, const rawfile_record *record) {
     return true;
 }
 
+static const evfollow_visit_ops pagewatch_skips = {.call = pagewatch_follow_skip};
+
 static bool pagewatch_drain_follow(clubd_pagewatch *watch, evfollow *follower) {
     uint64_t skipped = 0;
-    const evfollow_visit visit = {.call = pagewatch_follow_skip, .context = &skipped};
+    const evfollow_visit visit = {.ops = &pagewatch_skips, .context = &skipped};
     if (!pagewatch_follow_open_ready(follower)) return pagewatch_fail_follow(watch);
     if (!pagewatch_follow_result_ok(evfollow_read(follower, NULL, visit, NULL))) return pagewatch_fail_follow(watch);
     watch->follow_place = evfollow_at(follower);
@@ -422,9 +424,11 @@ static bool pagewatch_align_after_scan(clubd_pagewatch *watch, const root_page_p
     return matched;
 }
 
+static const evfollow_visit_ops pagewatch_visits = {.call = pagewatch_follow_visit};
+
 static bool pagewatch_catch_up(clubd_pagewatch *watch, const clubd_pagewatch_world *world) {
     pagewatch_scan_ctx ctx = {.watch = watch, .healthy = true};
-    const evfollow_visit visit = {.call = pagewatch_follow_visit, .context = &ctx};
+    const evfollow_visit visit = {.ops = &pagewatch_visits, .context = &ctx};
     evfollow_rc read_rc;
     if (!pagewatch_follow_aligned(watch, world->follower)) return pagewatch_fail_follow(watch);
     if (!pagewatch_has_new_events(watch, world->ports)) return true;

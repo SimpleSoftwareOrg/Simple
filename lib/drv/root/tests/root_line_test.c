@@ -199,9 +199,11 @@ static const unsigned char STAND_ASSET_BYTES[] = "x";
 static const pageserve_file STAND_FILES[] = {
     {.name = "app.js", .type = "text/javascript", .bytes = STAND_ASSET_BYTES, .len = sizeof STAND_ASSET_BYTES - 1u}};
 static const root_line stand_line = {.mark = stand_mark, .state = stand_state};
+static const pageserve_asks_ops stand_asks_ops = {.person = stand_person, .begin = stand_begin, .step = stand_step, .drop = stand_drop,
+                                                 .page_name = stand_page_name};
 static const root_club_page stand_page = {
     .line = &stand_line,
-    .asks = {.person = stand_person, .begin = stand_begin, .step = stand_step, .drop = stand_drop, .page_name = stand_page_name},
+    .asks = {.ops = &stand_asks_ops},
     .owned = stand_owned,
     .shell = {.bytes = STAND_SHELL_BYTES, .len = sizeof STAND_SHELL_BYTES - 1u},
     .files = STAND_FILES,

@@ -160,11 +160,13 @@ static const unsigned char SW_SHELL_BYTES[] = "<html>000000000000</html>";
 static const unsigned char SW_ASSET_BYTES[] = "x";
 static const pageserve_file SW_PAGE_FILES[] = {
     {.name = "app.js", .type = "text/javascript", .bytes = SW_ASSET_BYTES, .len = sizeof SW_ASSET_BYTES - 1u}};
+static const pageserve_asks_ops asks_a = {.person = person_a, .begin = page_begin_ok, .step = page_step_done, .drop = page_drop_none, .page_name = page_name_home};
 static const root_line line_a = {.mark = mark_a, .state = state_a};
+static const pageserve_asks_ops asks_b = {.person = person_b, .begin = page_begin_ok, .step = page_step_done, .drop = page_drop_none, .page_name = page_name_home};
 static const root_line line_b = {.mark = mark_b, .state = state_b};
 static const root_club_page page_a = {
     .line = &line_a,
-    .asks = {.context = &sw_seen_a, .person = person_a, .begin = page_begin_ok, .step = page_step_done, .drop = page_drop_none, .page_name = page_name_home},
+    .asks = {.context = &sw_seen_a, .ops = &asks_a},
     .owned = owned_yes,
     .shell = {.bytes = SW_SHELL_BYTES, .len = sizeof SW_SHELL_BYTES - 1u},
     .files = SW_PAGE_FILES,
@@ -173,7 +175,7 @@ static const root_club_page page_a = {
     .viewers = true};
 static const root_club_page page_b = {
     .line = &line_b,
-    .asks = {.context = &sw_seen_b, .person = person_b, .begin = page_begin_ok, .step = page_step_done, .drop = page_drop_none, .page_name = page_name_home},
+    .asks = {.context = &sw_seen_b, .ops = &asks_b},
     .owned = owned_yes,
     .shell = {.bytes = SW_SHELL_BYTES, .len = sizeof SW_SHELL_BYTES - 1u},
     .files = SW_PAGE_FILES,
@@ -181,7 +183,7 @@ static const root_club_page page_b = {
     .files_mark = "000000000000",
     .viewers = true};
 static const root_club_page page_b_without_line = {
-    .asks = {.context = &sw_seen_b, .person = person_b, .begin = page_begin_ok, .step = page_step_done, .drop = page_drop_none, .page_name = page_name_home},
+    .asks = {.context = &sw_seen_b, .ops = &asks_b},
     .owned = owned_yes,
     .shell = {.bytes = SW_SHELL_BYTES, .len = sizeof SW_SHELL_BYTES - 1u},
     .files = SW_PAGE_FILES,
@@ -481,7 +483,7 @@ static uintptr_t word_of(const void *record, size_t offset) {
 bool sw_line_has_old_app(const void *area, size_t len) {
     const uintptr_t old_words[] = {pown_address(&line_a), pown_address(&page_a),
                                    pown_address(&sw_seats[0].page), word_of(&line_a, offsetof(root_line, mark)),
-                                   word_of(&line_a, offsetof(root_line, state)), word_of(&page_a, offsetof(root_club_page, asks.person))};
+                                   word_of(&line_a, offsetof(root_line, state)), word_of(&asks_a, offsetof(pageserve_asks_ops, person)), pown_address(&asks_a)};
     for (size_t index = 0; index < sizeof old_words / sizeof old_words[0]; index++) {
         if (scan_has_word(area, len, old_words[index])) return true;
     }

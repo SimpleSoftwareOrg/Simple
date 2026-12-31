@@ -115,9 +115,10 @@ static bool line_spoil_the_end(void) {
     const ports_kfs_t files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA);
     const core_str_t name = core_str_from_cstr("events.raw");
     size_t len = 0;
-    if (files.ops->read_at(files.ctx, name, 0, line_file, sizeof line_file, &len) != PORTS_KFS_OK || len <= LINE_TAIL || len == sizeof line_file) return false;
+    if (files.ops->read_all(files.ctx, name, (ports_room_t){.buf = line_file, .cap = sizeof line_file}, &len) != PORTS_KFS_OK) return false;
+    if (len <= LINE_TAIL || len > sizeof line_file) return false;
     line_file[len - LINE_TAIL] ^= 0x5A;
-    return files.ops->replace(files.ctx, name, line_file, len, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, name, (ports_bytes_t){line_file, len}, 0600) == PORTS_KFS_OK;
 }
 
 static bool line_bar_has_no_mark(void) {

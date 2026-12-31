@@ -13,7 +13,7 @@ static bool pageline_ports_sound(const pageline_config *config) {
 }
 
 static bool pageline_asks_sound(const pageline_asks *asks) {
-    return asks->person != NULL && asks->mark != NULL && asks->state != NULL;
+    return asks->ops != NULL && asks->ops->person != NULL && asks->ops->mark != NULL && asks->ops->state != NULL;
 }
 
 static bool pageline_signin_sound(const pageline_signin *signin) {
@@ -85,7 +85,7 @@ static bool pageline_any_urgent(const pageline *driver) {
     return pageline_scan_pending(driver);
 }
 
-static uint32_t pageline_idle(const void *self) {
+uint32_t pageline_idle(const void *self) {
     const pageline *driver = self;
     if (driver == NULL || !driver->listening) return UINT32_MAX;
     return pageline_any_urgent(driver) ? 0 : PAGELINE_IDLE_MS;

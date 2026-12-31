@@ -95,7 +95,7 @@ static void t_the_log_that_a_page_gets_can_only_be_read(ctest_t *test) {
     const ports_kfs_t files = sw_seen_a.log.files;
     const core_str_t name = sw_seen_a.log.name;
     CHECK(test, sw_seen_a.has_line && sw_seen_a.log.end > 0);
-    CHECK_EQ_I64(test, files.ops->read_at(files.ctx, name, 0, &byte, sizeof byte, &len), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, files.ops->read_at(files.ctx, name, (ports_kfs_window_t){.buf = &byte, .cap = sizeof byte}, &len), PORTS_KFS_OK);
     CHECK_EQ_U64(test, len, sizeof byte);
     CHECK(test, files.ops->append_sync == NULL && files.ops->replace == NULL && files.ops->truncate == NULL && files.ops->remove == NULL);
 }

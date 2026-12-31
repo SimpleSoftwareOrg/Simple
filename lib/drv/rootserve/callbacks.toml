@@ -1,7 +1,7 @@
 [module."//lib/drv/rootserve:rootserve"]
 callbacks = [
     "mserve_fate.look",
-    "pageserve_asks.person",
+    "pageserve_asks_ops.person",
     "ports_clock_ops_t.now_ms",
     "ports_kfs_ops_t.free_bytes",
     "ports_kfs_ops_t.read_all",

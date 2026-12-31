@@ -74,8 +74,8 @@ static void t_take_over_reopens_fresh_slot(ctest_t *test) {
     pageline_take_over(&takeover_driver, open);
     CHECK(test, takeover_driver.listening && takeover_driver.slots[0].phase == PAGELINE_WAIT_HEAD);
     port = pageline_driver(&takeover_driver);
-    port.turn(port.self, &turn);
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
     CHECK_EQ_U64(test, pageline_kit_status(client), 101);
 }
 
@@ -106,7 +106,7 @@ static void t_take_over_rebinds_open_slot_and_partial_frame(ctest_t *test) {
     CHECK(test, takeover_driver.next_order >= takeover_driver.slots[0].record.order);
     CHECK(test, feed_rest_text(client, HELD_TWO, 10));
     port = pageline_driver(&takeover_driver);
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
     CHECK_EQ_U64(test, takeover_driver.slots[0].record.page_count, 2);
 }
 
@@ -126,7 +126,7 @@ static void t_take_over_closes_unparked_answered_slot_with_1001(ctest_t *test) {
     CHECK(test, takeover_driver.slots[0].phase == PAGELINE_CLOSING);
     CHECK_EQ_U64(test, takeover_driver.slots[0].close_code, WSFRAME_CLOSE_GOING_AWAY);
     port = pageline_driver(&takeover_driver);
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
     CHECK_EQ_U64(test, pageline_kit_last_close(client), WSFRAME_CLOSE_GOING_AWAY);
     CHECK(test, client->closed);
 }

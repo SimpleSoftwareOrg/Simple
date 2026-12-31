@@ -132,15 +132,24 @@ static void line_turn(void *self, const drv_turn *turn) {
     pageline_turn(driver, turn);
 }
 
+static bool line_take(void *self, const evhost_delivery *delivery) {
+    (void)self;
+    (void)delivery;
+    return true;
+}
+
+static bool line_never_busy(const void *self) {
+    (void)self;
+    return false;
+}
+
+static const drv_ops line_driver_ops = {.take = line_take, .idle_ms = pageline_idle, .turn = line_turn, .busy = line_never_busy,
+                                        .rests = root_line_rests, .calm = root_line_calm};
+
 static drv line_port(const root_crew *crew) {
     root_pageline *lines = &crew->memory->pageline;
-    drv port;
     if (lines->server.config.host == NULL) return root_idle_driver();
-    port = pageline_driver(&lines->server);
-    port.turn = line_turn;
-    port.calm = root_line_calm;
-    port.rests = root_line_rests;
-    return port;
+    return (drv){.self = &lines->server, .ops = &line_driver_ops};
 }
 
 static bool line_seatable(const root_driver_spec *drivers, uint8_t count) {
@@ -186,9 +195,9 @@ static pageline_person line_person(void *context, core_str_t email) {
     root_memory *memory = context;
     const root_club_page *page = memory->pages.page;
     pageserve_person found;
-    if (page == NULL || page->asks.person == NULL) return (pageline_person){.standing = PAGELINE_NOBODY};
+    if (page == NULL || page->asks.ops == NULL || page->asks.ops->person == NULL) return (pageline_person){.standing = PAGELINE_NOBODY};
     memory->pageline.in_call = true;
-    found = page->asks.person(page->asks.context, email);
+    found = page->asks.ops->person(page->asks.context, email);
     memory->pageline.in_call = false;
     return line_person_of(found);
 }
@@ -216,6 +225,8 @@ static pageline_state line_state(void *context, pageline_person person, core_str
     return state;
 }
 
+static const pageline_asks_ops line_asks_ops = {.person = line_person, .mark = line_mark, .state = line_state};
+
 bool root_line_init(const root_crew *crew) {
     root_memory *memory = crew->memory;
     root_pageline *lines = &memory->pageline;
@@ -228,7 +239,7 @@ bool root_line_init(const root_crew *crew) {
                                .mono = crew->world->mono,
                                .wall = crew->world->wall,
                                .signin = {.site = root_pages_site(memory), .context = memory, .keys = root_keys_of},
-                               .asks = {.context = memory, .person = line_person, .mark = line_mark, .state = line_state},
+                               .asks = {.context = memory, .ops = &line_asks_ops},
                                .max_lines = LINE_MAX_LINES};
     return pageline_init(&lines->server, &config);
 }

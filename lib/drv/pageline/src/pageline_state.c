@@ -9,15 +9,15 @@
 enum { PAGELINE_PROTOCOL_VERSION = 1, PAGELINE_MARK_ROOM = PAGELINE_MARK_BYTES + 1 };
 
 pageline_person pageline_ask_person(const pageline_asks *asks, core_str_t email) {
-    return asks->person(asks->context, email);
+    return asks->ops->person(asks->context, email);
 }
 
 static uint64_t pageline_ask_mark(const pageline_asks *asks) {
-    return asks->mark(asks->context);
+    return asks->ops->mark(asks->context);
 }
 
 static pageline_state pageline_ask_state(const pageline_asks *asks, const pageline_record *record, const pageline_page *page) {
-    return asks->state(asks->context, record->person, (core_str_t){page->address, page->address_len}, page->since_mark);
+    return asks->ops->state(asks->context, record->person, (core_str_t){page->address, page->address_len}, page->since_mark);
 }
 
 static void pageline_put_mark(json_writer_t *writer, uint64_t mark) {

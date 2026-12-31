@@ -169,6 +169,8 @@ static pageline_state kit_state_of(void *context, pageline_person person, core_s
     return PAGELINE_PAGE_SAME;
 }
 
+static const pageline_asks_ops kit_asks_ops = {.person = kit_person, .mark = kit_mark, .state = kit_state_of};
+
 static evhost_config kit_host_config(void) {
     evhost_config config = {.application = &application, .files = simfs_port(&disk), .guard = &guard,
                             .wall = simclock_wall_port(&ticks), .random = simrng_port(&rng), .check_states = true};
@@ -210,7 +212,7 @@ static pageline_config kit_driver_config(uint32_t max_lines) {
     config.signin.site.token.audience = hostsim_setting("page_audience");
     config.signin.context = &pageline_kit_keys;
     config.signin.keys = kit_signin;
-    config.asks = (pageline_asks){.context = &pageline_kit_state, .person = kit_person, .mark = kit_mark, .state = kit_state_of};
+    config.asks = (pageline_asks){.context = &pageline_kit_state, .ops = &kit_asks_ops};
     return config;
 }
 
