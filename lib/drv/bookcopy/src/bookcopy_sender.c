@@ -8,7 +8,7 @@
 bool bookcopy_sender_init(bookcopy_sender *sender, const bookcopy_config *config, const bookcopy_told *told) {
     if (sender == NULL) return false;
     memset(sender, 0, sizeof *sender);
-    if (!bookcopy_config_sound(config) || told == NULL || told->copied == NULL) return false;
+    if (!bookcopy_config_sound(config) || told == NULL || told->ops == NULL || told->ops->copied == NULL) return false;
     sender->config = *config;
     sender->told = *told;
     sender->ready = true;
@@ -45,7 +45,7 @@ static void send_one_part(bookcopy_sender *sender, uint16_t machine, uint64_t be
     part->body.part.whole = sender->book.bytes;
     part->body.part.begin = begin;
     if (listframe_write(sender->frames.goes, &length, part) == LISTFRAME_OK) {
-        (void)sender->config.line.send(sender->config.line.context, machine, sender->frames.goes, length);
+        (void)sender->config.line.ops->send(sender->config.line.context, machine, sender->frames.goes, length);
     }
 }
 
@@ -81,7 +81,7 @@ static void offer_peers(bookcopy_sender *sender, uint64_t now_ms) {
         if (state->there != BOOKCOPY_WAITS) continue;
         if (state->offered && now_ms - state->offered_ms < BOOKCOPY_OFFER_MS) continue;
         if (bookcopy_wire_write(sender->frames.goes, BOOKCOPY_OFFER, &sender->book) == BOOKCOPY_WIRE_BYTES) {
-            (void)sender->config.line.send(sender->config.line.context, sender->config.machines[peer], sender->frames.goes,
+            (void)sender->config.line.ops->send(sender->config.line.context, sender->config.machines[peer], sender->frames.goes,
                                            BOOKCOPY_WIRE_BYTES);
         }
         state->offered = true;
@@ -96,7 +96,7 @@ static void tell_copied(bookcopy_sender *sender) {
         memcpy(event.digest, sender->book.digest, BOOKCOPY_DIGEST_BYTES);
         event.number = sender->book.number;
         event.machine = sender->config.machines[peer];
-        if (sender->told.copied(sender->told.context, &event)) sender->peers[peer].there = BOOKCOPY_TOLD;
+        if (sender->told.ops->copied(sender->told.context, &event)) sender->peers[peer].there = BOOKCOPY_TOLD;
     }
 }
 
@@ -104,7 +104,7 @@ void bookcopy_sender_turn(bookcopy_sender *sender, uint64_t now_ms) {
     if (sender == NULL || !sender->active) return;
     for (uint32_t taken = 0; taken < BOOKCOPY_TAKES; taken++) {
         uint16_t machine = 0;
-        uint32_t length = sender->config.line.take(sender->config.line.context, &machine, sender->frames.came);
+        uint32_t length = sender->config.line.ops->take(sender->config.line.context, &machine, sender->frames.came);
         if (length == 0u) break;
         handle_sender_frame(sender, machine, length);
     }

@@ -86,15 +86,18 @@ static void queue_frame(uint16_t from, const unsigned char *frame, uint32_t leng
     line.queued++;
 }
 
+static const bookcopy_line_ops fake_line_ops = {.send = fake_send, .take = fake_take};
+static const bookcopy_told_ops fake_told_ops = {.copied = fake_copied};
+
 static bool start_sender(void) {
     bookcopy_config config = {
         .files = simfs_port(&disk),
         .name = core_str_from_cstr("keybook"),
-        .line = {&line, fake_send, fake_take},
+        .line = {&line, &fake_line_ops},
         .machines = {2},
         .machine_count = 1u,
     };
-    bookcopy_told told = {&line, fake_copied};
+    bookcopy_told told = {&line, &fake_told_ops};
     memset(&line, 0, sizeof line);
     if (!simfs_init(&disk, (simfs_storage){storage, sizeof storage}, 8, MEDIUM_BYTES + 4096u)) return false;
     return bookcopy_sender_init(&sender, &config, &told);
@@ -130,7 +133,7 @@ static void t_only_the_right_file_is_offered(ctest_t *test) {
 
 static void check_bad_machines_and_name(ctest_t *test, const bookcopy_config *base) {
     static char long_name[BOOKCOPY_NAME_MOST + 2u];
-    bookcopy_told told = {&line, fake_copied};
+    bookcopy_told told = {&line, &fake_told_ops};
     bookcopy_config config = *base;
     memset(long_name, 'a', sizeof long_name);
     config.machine_count = 0;
@@ -151,19 +154,24 @@ static void check_bad_machines_and_name(ctest_t *test, const bookcopy_config *ba
 }
 
 static void t_a_setup_with_a_hole_is_refused(ctest_t *test) {
-    bookcopy_told told = {&line, fake_copied};
+    bookcopy_told told = {&line, &fake_told_ops};
+    bookcopy_line_ops no_send = {NULL, fake_take};
+    bookcopy_line_ops no_take = {fake_send, NULL};
+    bookcopy_told_ops no_copied = {NULL};
     bookcopy_config base;
     bookcopy_config config;
     CHECK(test, start_sender());
     base = sender.config;
     config = base;
-    config.line.send = NULL;
+    config.line.ops = NULL;
     CHECK(test, !bookcopy_sender_init(&sender, &config, &told));
-    config = base;
-    config.line.take = NULL;
+    config.line.ops = &no_send;
+    CHECK(test, !bookcopy_sender_init(&sender, &config, &told));
+    config.line.ops = &no_take;
     CHECK(test, !bookcopy_sender_init(&sender, &config, &told));
     config = base;
     CHECK(test, !bookcopy_sender_init(&sender, &config, &(bookcopy_told){&line, NULL}));
+    CHECK(test, !bookcopy_sender_init(&sender, &config, &(bookcopy_told){&line, &no_copied}));
     check_bad_machines_and_name(test, &base);
 }
 

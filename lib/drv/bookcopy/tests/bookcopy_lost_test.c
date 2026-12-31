@@ -93,11 +93,13 @@ static void make_books(ctest_t *test, uint64_t later_number) {
     books[LATER].number = later_number;
 }
 
+static const bookcopy_line_ops lost_line_ops = {.send = lost_send, .take = lost_take};
+
 static void start_with_held(ctest_t *test, uint64_t later_number) {
     bookcopy_config config = {
         .files = simfs_port(&disk),
         .name = core_str_from_cstr("keybook"),
-        .line = {NULL, lost_send, lost_take},
+        .line = {NULL, &lost_line_ops},
         .machines = {LOST_MACHINE, OTHER_MACHINE},
         .machine_count = 2u,
     };

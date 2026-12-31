@@ -34,7 +34,7 @@ static void send_ask(bookcopy_receiver *receiver, uint64_t now_ms) {
     memcpy(ask->body.ask.digest, receiver->coming.digest, BOOKCOPY_DIGEST_BYTES);
     ask->body.ask.begin = (uint64_t)first * LISTFRAME_PIECE_BYTES;
     if (listframe_write(receiver->frames.goes, &length, ask) == LISTFRAME_OK) {
-        (void)receiver->config.line.send(receiver->config.line.context, receiver->source, receiver->frames.goes, length);
+        (void)receiver->config.line.ops->send(receiver->config.line.context, receiver->source, receiver->frames.goes, length);
     }
     receiver->asked_to = first + BOOKCOPY_WINDOW;
     receiver->asked_ms = now_ms;
@@ -42,7 +42,7 @@ static void send_ask(bookcopy_receiver *receiver, uint64_t now_ms) {
 
 static void send_have(bookcopy_receiver *receiver, uint16_t machine, const bookcopy_book *book) {
     if (bookcopy_wire_write(receiver->frames.goes, BOOKCOPY_HAVE, book) == BOOKCOPY_WIRE_BYTES) {
-        (void)receiver->config.line.send(receiver->config.line.context, machine, receiver->frames.goes,
+        (void)receiver->config.line.ops->send(receiver->config.line.context, machine, receiver->frames.goes,
                                          BOOKCOPY_WIRE_BYTES);
     }
 }
@@ -131,7 +131,7 @@ void bookcopy_receiver_turn(bookcopy_receiver *receiver, uint64_t now_ms) {
     if (receiver == NULL || !receiver->ready) return;
     for (uint32_t taken = 0; taken < BOOKCOPY_TAKES; taken++) {
         uint16_t machine = 0;
-        uint32_t length = receiver->config.line.take(receiver->config.line.context, &machine, receiver->frames.came);
+        uint32_t length = receiver->config.line.ops->take(receiver->config.line.context, &machine, receiver->frames.came);
         if (length == 0u) break;
         handle_receiver_frame(receiver, machine, length, now_ms);
     }

@@ -47,7 +47,7 @@ static bool machines_unique(const bookcopy_config *config) {
 
 bool bookcopy_config_sound(const bookcopy_config *config) {
     if (config == NULL || !files_sound(&config->files)) return false;
-    if (config->line.send == NULL || config->line.take == NULL) return false;
+    if (config->line.ops == NULL || config->line.ops->send == NULL || config->line.ops->take == NULL) return false;
     if (config->name.ptr == NULL || config->name.len == 0u || config->name.len > BOOKCOPY_NAME_MOST) return false;
     if (config->machine_count == 0u || config->machine_count > BOOKCOPY_MACHINES) return false;
     return machines_unique(config);
