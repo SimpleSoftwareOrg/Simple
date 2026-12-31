@@ -11,7 +11,7 @@ eventcopy age HOME [--most SECONDS]                          0: the last good co
 eventcopy check HOME [--prove PROGRAM]                       reads every blob again and opens the copy
 ```
 
-It needs Python 3 and nothing else. `join` starts the two commands of its settings and gives each the output of the other as its input. A
+It is a single C17 binary (`//tools/eventcopy:eventcopy`) with no runtime dependencies beyond standard system libraries. `join` starts the two commands of its settings and gives each the output of the other as its input. A
 command may begin with `ssh`, so the files, the copy and the run may lie on three machines, and no machine needs a way to the next one:
 
 ```
@@ -68,4 +68,4 @@ Exit code of `join` and `take`: 0 good copy, 1 none, 2 wrong call or settings, 3
 
 Not here: encryption, a copy outside the house, deleting blobs, sending an alarm. `age` is for whoever sends one.
 
-Tests, with real folders and no network: `python3 -I -B tools/eventcopy/tests/test_eventcopy.py`.
+Tests: `//tools/eventcopy:eventcopy_test`.

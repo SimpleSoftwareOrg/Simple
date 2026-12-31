@@ -6,7 +6,7 @@ tools/checks/known.tsv	lines_shut looser=4:removed,trial words=6
 tools/checks/corners.tsv	lines_shut words=3
 tools/checks/stage.tsv	sealed
 tools/checks/gone.tsv	sealed
-tools/checks/known.py	sealed
+tools/checks/known.sh	sealed
 tools/nopython/check-test.sh	sealed
 tools/nopython/check.sh	sealed
 tools/nopython/left.tsv	lines_open numbers=3

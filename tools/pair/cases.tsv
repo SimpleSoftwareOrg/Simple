@@ -1,0 +1,42 @@
+write	cash add	tools/call	{"name":"cash","arguments":{"action":"add","direction":"in","amount":500,"date":"2026-11-20","kind":"opening","counterparty":"Float","note":"made up"}}
+write	feedback request	tools/call	{"name":"feedback","arguments":{"action":"request","title":"made up","body":"made up"}}
+read	tools/list	tools/list	{}
+read	calendar upcoming	tools/call	{"name":"calendar","arguments":{"action":"upcoming"}}
+read	calendar find	tools/call	{"name":"calendar","arguments":{"action":"find","from_date":"2027-01-01","to_date":"2027-01-31"}}
+read	people list	tools/call	{"name":"people","arguments":{"action":"list"}}
+read	sync status	tools/call	{"name":"sync","arguments":{"action":"status"}}
+read	money get	tools/call	{"name":"money","arguments":{"action":"get","date":"2027-01-15"}}
+read	money list	tools/call	{"name":"money","arguments":{"action":"list","from_date":"2027-01-01","to_date":"2027-01-31"}}
+read	money list_costs	tools/call	{"name":"money","arguments":{"action":"list_costs","from_date":"2027-01-01","to_date":"2027-01-31"}}
+read	pos list_products	tools/call	{"name":"pos","arguments":{"action":"list_products"}}
+read	reservations list	tools/call	{"name":"reservations","arguments":{"action":"list","date":"2027-01-15"}}
+read	shifts list	tools/call	{"name":"shifts","arguments":{"action":"list","from_date":"2027-01-01","to_date":"2027-01-31"}}
+read	cash list	tools/call	{"name":"cash","arguments":{"action":"list","from_date":"2027-01-01","to_date":"2027-01-31"}}
+read	cash summary	tools/call	{"name":"cash","arguments":{"action":"summary","from_date":"2027-01-01","to_date":"2027-01-31"}}
+read	cash balance	tools/call	{"name":"cash","arguments":{"action":"balance"}}
+read	notifications list	tools/call	{"name":"notifications","arguments":{"action":"list"}}
+read	bank card_income	tools/call	{"name":"bank","arguments":{"action":"card_income","date":"2027-01-15"}}
+read	bank list_requests	tools/call	{"name":"bank","arguments":{"action":"list_requests"}}
+read	invoices list	tools/call	{"name":"invoices","arguments":{"action":"list"}}
+read	monthend status	tools/call	{"name":"monthend","arguments":{"action":"status","month":"2026-11"}}
+read	monthend pnl	tools/call	{"name":"monthend","arguments":{"action":"pnl","month":"2026-11"}}
+read	sales status	tools/call	{"name":"sales","arguments":{"action":"status"}}
+read	sales receipts	tools/call	{"name":"sales","arguments":{"action":"receipts","date":"2027-01-15"}}
+read	sales products	tools/call	{"name":"sales","arguments":{"action":"products","date":"2027-01-15"}}
+read	sales products	tools/call	{"name":"sales","arguments":{"action":"products","from_date":"2027-01-01","to_date":"2027-01-31"}}
+read	sales categories	tools/call	{"name":"sales","arguments":{"action":"categories","from_date":"2027-01-01","to_date":"2027-01-31"}}
+read	sales nights	tools/call	{"name":"sales","arguments":{"action":"nights","from_date":"2027-01-01","to_date":"2027-01-31"}}
+read	sales attendance	tools/call	{"name":"sales","arguments":{"action":"attendance","date":"2027-01-15"}}
+read	knowhow list	tools/call	{"name":"knowhow","arguments":{"action":"list"}}
+read	knowhow search	tools/call	{"name":"knowhow","arguments":{"action":"search","text":"bar"}}
+read	recipes list	tools/call	{"name":"recipes","arguments":{"action":"list"}}
+read	recipes drain	tools/call	{"name":"recipes","arguments":{"action":"drain","date":"2027-01-15"}}
+read	supply order	tools/call	{"name":"supply","arguments":{"action":"order","from_date":"2027-01-01","to_date":"2027-01-31"}}
+read	supply articles	tools/call	{"name":"supply","arguments":{"action":"articles"}}
+read	cases list	tools/call	{"name":"cases","arguments":{"action":"list"}}
+read	feedback list	tools/call	{"name":"feedback","arguments":{"action":"list"}}
+read	posting waiting_all	tools/call	{"name":"posting","arguments":{"action":"waiting_all"}}
+read	posting alerts	tools/call	{"name":"posting","arguments":{"action":"alerts"}}
+read	posting setup_show	tools/call	{"name":"posting","arguments":{"action":"setup_show"}}
+read	inbox waiting	tools/call	{"name":"inbox","arguments":{"action":"waiting"}}
+read	labour report	tools/call	{"name":"labour","arguments":{"action":"report","month":"2026-11"}}
