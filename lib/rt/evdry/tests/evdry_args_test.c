@@ -33,11 +33,12 @@ static bool stub_forget(void *context) {
     return !ctx->forget_fail;
 }
 
+static const evdry_twin_ops stub_twin_ops = {.begin = stub_begin, .forget = stub_forget};
+
 static void fill_stub_config(stub_twin_ctx *ctx) {
     args_config = (evdry_config){
         .system = &evdry_demo_kiosk,
-        .twin = {.true_base = args_true, .view_bytes = sizeof args_true, .begin = stub_begin,
-                 .forget = stub_forget, .context = ctx},
+        .twin = {.true_base = args_true, .view_bytes = sizeof args_true, .ops = &stub_twin_ops, .context = ctx},
         .table_mem = args_room.table,
         .table_bytes = sizeof args_room.table,
         .true_tables = {.kinds = args_room.true_kinds, .kind_cap = EVDRY_KIT_KINDS_CAP, .refs = args_room.true_refs,

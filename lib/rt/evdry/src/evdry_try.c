@@ -66,7 +66,7 @@ static evdry_rc map_step_rc(evstep_rc step) {
 }
 
 static evdry_rc forget_trial(evdry *dry, evdry_rc step_result) {
-    if (!dry->twin.forget(dry->twin.context)) {
+    if (!dry->twin.ops->forget(dry->twin.context)) {
         dry->spoiled = true;
         return EVDRY_TWIN;
     }
@@ -86,7 +86,7 @@ evdry_rc evdry_try(evdry *dry, const evstep_input *input, evstep_area *area, evs
     if (!try_args_ok(dry, input, area, result)) return EVDRY_ARG;
     if (dry->spoiled) return EVDRY_SPOILED;
     if (input->system != dry->system_index) return EVDRY_SYSTEM;
-    trial_base = dry->twin.begin(dry->twin.context);
+    trial_base = dry->twin.ops->begin(dry->twin.context);
     if (trial_base == NULL) return EVDRY_TWIN;
     if (!evdry_aligned(trial_base)) return forget_trial(dry, EVDRY_TWIN);
     if (trial_base != dry->trial_base) evdry_rebase_trial(dry, trial_base);

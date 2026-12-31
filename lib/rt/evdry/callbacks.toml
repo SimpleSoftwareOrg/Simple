@@ -1,0 +1,5 @@
+[module."//lib/rt/evdry:evdry"]
+callbacks = [
+    "evdry_twin_ops.begin",
+    "evdry_twin_ops.forget",
+]
