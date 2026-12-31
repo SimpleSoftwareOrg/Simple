@@ -5,12 +5,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "apps/club/app/club_host_sizes.h"
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/system/clubd_page_system.h"
 #include "apps/club/face/keycard/keycard.h"
 #include "lib/base/core/str.h"
 #include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/rt/evdecl/evdecl.h"
+#include "lib/rt/evfollow/evfollow.h"
 #include "lib/rt/evhost/evhost.h"
 #include "lib/view/pageaddress/pageaddress.h"
 #include "lib/view/screenblock/screenblock.h"
@@ -27,7 +29,9 @@ enum {
     CLUBD_PAGEWATCH_PARAM_ROUTES_MAX = 32,
     CLUBD_PAGEWATCH_PAGE_WORDS = 2,
     CLUBD_PAGEWATCH_BITS_PER_WORD = 64,
-    CLUBD_PAGEWATCH_ROOM_MAX = 65536
+    CLUBD_PAGEWATCH_ROOM_MAX = 65536,
+    CLUBD_PAGEWATCH_FOLLOW_ALIGN = 8,
+    CLUBD_PAGEWATCH_FOLLOW_BUFFER_BYTES = CLUB_GROUP_BYTES + EVFOLLOW_COMMIT_BYTES
 };
 
 enum {
@@ -74,6 +78,7 @@ typedef struct clubd_pagewatch_counts {
 
 typedef struct clubd_pagewatch_world {
     evhost *host;
+    evfollow *follower;
     clubd_plan_desk *plan;
     const root_page_ports *ports;
     const keycard_ask *keys;
@@ -111,6 +116,7 @@ typedef struct clubd_pagewatch {
     uint64_t press_bits;
     uint64_t book_changes;
     uint64_t plan_changes;
+    evfollow_place follow_place;
     int64_t last_minute;
     int32_t last_club_day;
     uint16_t system_count;
@@ -154,8 +160,13 @@ typedef struct clubd_pagewatch {
     bool keys_page_present;
     bool rights_cached;
     bool has_unindexed_routes;
-    uint8_t reserved[3];
+    bool have_follow;
+    bool follow_unsure;
+    uint8_t reserved[1];
 } clubd_pagewatch;
+
+_Static_assert(CLUBD_PAGEWATCH_FOLLOW_BUFFER_BYTES >= EVFOLLOW_MIN_BUFFER_BYTES,
+               "follower buffer holds at least the minimum evfollow window");
 
 _Static_assert(CLUBD_PAGEWATCH_PAGE_WORDS * CLUBD_PAGEWATCH_BITS_PER_WORD == CLUBD_PAGEWATCH_PAGES_MAX,
                "page bitset covers every page slot");

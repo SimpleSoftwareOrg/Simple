@@ -73,6 +73,8 @@ static const all_page all_pages[ALL_PAGES] = {
 };
 
 static clubd_pagewatch all_watch;
+static evfollow all_follower;
+static _Alignas(CLUBD_PAGEWATCH_FOLLOW_ALIGN) unsigned char all_follow_buf[CLUBD_PAGEWATCH_FOLLOW_BUFFER_BYTES];
 static keycard_ask all_keys;
 static uint32_t all_article;
 static int64_t all_now;
@@ -261,13 +263,10 @@ static bool all_seed(void) {
 }
 
 static clubd_pagewatch_world all_world(void) {
-    return (clubd_pagewatch_world){.host = &clubd_kit_sim.memory.host,
-                                   .plan = clubd_plan_held(),
-                                   .ports = &clubd_kit_sim.memory.pages.ports,
-                                   .keys = &all_keys,
-                                   .now_utc = all_now,
-                                   .off_bits = ALL_OFF_SYSTEM_ON,
-                                   .has_keys = true};
+    return (clubd_pagewatch_world){.host = &clubd_kit_sim.memory.host, .follower = &all_follower,
+                                   .plan = clubd_plan_held(), .ports = &clubd_kit_sim.memory.pages.ports,
+                                   .keys = &all_keys, .now_utc = all_now,
+                                   .off_bits = ALL_OFF_SYSTEM_ON, .has_keys = true};
 }
 
 static bool all_club(void) {
@@ -293,6 +292,10 @@ static bool all_club(void) {
     keys_kit_local = NULL;
     keys_kit_local_context = NULL;
     if (!ready || !all_seed()) return false;
+    const evfollow_args args = {.files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA),
+                                .name = core_str_from_cstr("events.raw"),
+                                .buffer = all_follow_buf, .buffer_bytes = sizeof all_follow_buf};
+    if (evfollow_open(&all_follower, &args) != EVFOLLOW_OK) return false;
     all_now = hostsim_wall_ms(&clubd_kit_sim) / 1000;
     world = all_world();
     return clubd_pagewatch_init(&all_watch, &world);

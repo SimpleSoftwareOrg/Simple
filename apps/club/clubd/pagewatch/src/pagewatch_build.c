@@ -11,9 +11,6 @@
 #include "lib/base/core/narrow.h"
 #include "lib/rt/evplan/evplan.h"
 
-static const char PAGEWATCH_WAIT_HOURS[] = "wait_hours_count";
-static const char PAGEWATCH_WAIT_MINUTES[] = "wait_minutes_count";
-static const char PAGEWATCH_SILENT_MINUTES[] = "silent_minutes_count";
 static const char PAGEWATCH_PEOPLE_STATE[] = "venue.people";
 static const char PAGEWATCH_OWNERS_STATE[] = "people.owners";
 static const char PAGEWATCH_BOOK_STATE[] = "screenbook.book";
@@ -43,12 +40,6 @@ static void pagewatch_mark_selector_page(clubd_pagewatch *watch, uint16_t select
     uint32_t bit = page_index % CLUBD_PAGEWATCH_BITS_PER_WORD;
     if (selector >= watch->selector_count || page_index >= CLUBD_PAGEWATCH_PAGES_MAX) return;
     watch->selector_pages[selector][word] |= UINT64_C(1) << bit;
-}
-
-static bool pagewatch_text_has_clock(core_str_t text) {
-    if (core_str_find(text, core_str_from_cstr(PAGEWATCH_WAIT_HOURS)) != CORE_NPOS) return true;
-    if (core_str_find(text, core_str_from_cstr(PAGEWATCH_WAIT_MINUTES)) != CORE_NPOS) return true;
-    return core_str_find(text, core_str_from_cstr(PAGEWATCH_SILENT_MINUTES)) != CORE_NPOS;
 }
 
 static bool pagewatch_selector_exists(const clubd_pagewatch *watch, uint32_t first, uint16_t count, uint16_t flat) {
@@ -151,7 +142,6 @@ typedef struct pagewatch_page_ctx {
 
 __attribute__((noinline)) static void pagewatch_scan_block_text(const pagewatch_page_ctx *ctx, const screenfile_ask *ask) {
     screenfile_glance glance;
-    if (pagewatch_text_has_clock(ask->text)) ctx->watch->pages[ctx->page_index].flags |= CLUBD_PAGEWATCH_TIME_MINUTE;
     if (!screenfile_glance_at(ctx->desk, ask, &glance)) {
         ctx->watch->pages[ctx->page_index].flags |= CLUBD_PAGEWATCH_UNSURE;
         return;
@@ -201,6 +191,7 @@ static void pagewatch_fill_page_flags(clubd_pagewatch *watch, const clubd_pagewa
     const pageaddress_row *row = &world->plan->pages->rows[index];
     may_asking viewer = {.person = NULL, .caller = MAY_CALLER_VIEWER, .door = MAY_DOOR_PAGE, .now_s = world->now_utc};
     watch->pages[index].need = about->need;
+    watch->pages[index].flags |= CLUBD_PAGEWATCH_TIME_MINUTE;
     watch->pages[index].closed = about->closed;
     watch->pages[index].viewer_open = clubd_plan_leads_in(world->plan, &viewer, row);
     if ((watch->pages[index].flags & CLUBD_PAGEWATCH_OUTSIDE_SYSTEM) != 0) watch->system_page_present = true;

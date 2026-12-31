@@ -249,17 +249,78 @@ static bool pagewatch_world_ready(const clubd_pagewatch_world *world) {
     return world != NULL && world->host != NULL && world->plan != NULL && evhost_is_open(world->host);
 }
 
-static bool pagewatch_rebuild(clubd_pagewatch *watch, const clubd_pagewatch_world *world, uint64_t stamp) {
+static bool pagewatch_same_place(evfollow_place first, evfollow_place second) {
+    return first.offset == second.offset && first.group == second.group && first.crc == second.crc;
+}
+
+static bool pagewatch_follow_open_ready(const evfollow *follower) {
+    return follower != NULL && evfollow_is_open(follower);
+}
+
+static bool pagewatch_follow_result_ok(evfollow_rc result) {
+    return result == EVFOLLOW_NONE;
+}
+
+static bool pagewatch_has_new_events(const clubd_pagewatch *watch, const evhost *host) {
+    for (uint16_t system = 0; system < watch->system_count; system++) {
+        if (evhost_next_seq(host, system) > watch->seen_seq[system]) return true;
+    }
+    return false;
+}
+
+static bool pagewatch_follow_aligned(const clubd_pagewatch *watch, const evfollow *follower) {
+    return watch->have_follow && pagewatch_follow_open_ready(follower) &&
+           pagewatch_same_place(evfollow_at(follower), watch->follow_place);
+}
+
+static bool pagewatch_follow_needs_drain(const clubd_pagewatch *watch, const clubd_pagewatch_world *world) {
+    if (watch->follow_unsure || !pagewatch_follow_aligned(watch, world->follower)) return true;
+    return pagewatch_has_new_events(watch, world->host);
+}
+
+static bool pagewatch_fail_follow(clubd_pagewatch *watch) {
+    watch->unsure = true;
+    watch->follow_unsure = true;
+    watch->have_follow = false;
+    watch->needs_rebuild = true;
+    clubd_pagewatch_mark_gap(watch);
+    return false;
+}
+
+static bool pagewatch_follow_skip(void *context, const rawfile_record *record) {
+    uint64_t *count = context;
+    if (record == NULL) return false;
+    if (count != NULL) *count += 1u;
+    return true;
+}
+
+static bool pagewatch_drain_follow(clubd_pagewatch *watch, evfollow *follower) {
+    uint64_t skipped = 0;
+    const evfollow_visit visit = {.call = pagewatch_follow_skip, .context = &skipped};
+    if (!pagewatch_follow_open_ready(follower)) return pagewatch_fail_follow(watch);
+    if (!pagewatch_follow_result_ok(evfollow_read(follower, NULL, visit, NULL))) return pagewatch_fail_follow(watch);
+    watch->follow_place = evfollow_at(follower);
+    watch->have_follow = true;
+    watch->follow_unsure = false;
+    return true;
+}
+
+static void pagewatch_reset_marks(clubd_pagewatch *watch) {
     watch->have_time = false;
     watch->have_system_mark = false;
     watch->have_store_mark = false;
     watch->system_mark_unsure = false;
     watch->store_mark_unsure = false;
+}
+
+static bool pagewatch_rebuild(clubd_pagewatch *watch, const clubd_pagewatch_world *world, uint64_t stamp, bool need_drain) {
+    pagewatch_reset_marks(watch);
     if (!pagewatch_build_tables(watch, world)) {
         watch->built = false;
         watch->unsure = true;
         return false;
     }
+    if (need_drain && !pagewatch_drain_follow(watch, world->follower)) return false;
     watch->unsure = false;
     watch->gapped = false;
     pagewatch_reset_stamps(watch, stamp);
@@ -270,18 +331,14 @@ bool clubd_pagewatch_init(clubd_pagewatch *watch, const clubd_pagewatch_world *w
     uint64_t epoch;
     if (watch == NULL) return false;
     memset(watch, 0, sizeof *watch);
-    if (!pagewatch_world_ready(world)) {
+    if (!pagewatch_world_ready(world) || evhost_starts(world->host) >= PAGEWATCH_VERSION_MASK) {
         watch->unsure = true;
         return false;
     }
     epoch = pagewatch_epoch_of(world->host);
-    if (evhost_starts(world->host) >= PAGEWATCH_VERSION_MASK) {
-        watch->unsure = true;
-        return false;
-    }
     watch->start_epoch = epoch;
     watch->version = (epoch << PAGEWATCH_VERSION_SHIFT) | 1u;
-    return pagewatch_rebuild(watch, world, watch->version);
+    return pagewatch_rebuild(watch, world, watch->version, world->follower != NULL);
 }
 
 typedef struct pagewatch_scan_ctx {
@@ -291,12 +348,10 @@ typedef struct pagewatch_scan_ctx {
 
 static bool pagewatch_fail_scan(pagewatch_scan_ctx *ctx) {
     ctx->healthy = false;
-    ctx->watch->unsure = true;
-    clubd_pagewatch_mark_gap(ctx->watch);
-    return false;
+    return pagewatch_fail_follow(ctx->watch);
 }
 
-static bool pagewatch_scan_visit(void *context, const rawfile_record *record) {
+static bool pagewatch_follow_visit(void *context, const rawfile_record *record) {
     pagewatch_scan_ctx *ctx = context;
     uint16_t system;
     if (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED) return true;
@@ -334,13 +389,6 @@ static bool pagewatch_needs_rebuild(const clubd_pagewatch *watch, const clubd_pa
     return !pagewatch_host_matches_build(watch, world->host) || !pagewatch_plan_matches_build(watch, world);
 }
 
-static bool pagewatch_has_new_events(const clubd_pagewatch *watch, const evhost *host) {
-    for (uint16_t system = 0; system < watch->system_count; system++) {
-        if (evhost_next_seq(host, system) > watch->seen_seq[system]) return true;
-    }
-    return false;
-}
-
 static bool pagewatch_align_after_scan(clubd_pagewatch *watch, const evhost *host) {
     bool matched = true;
     for (uint16_t system = 0; system < watch->system_count; system++) {
@@ -355,18 +403,16 @@ static bool pagewatch_align_after_scan(clubd_pagewatch *watch, const evhost *hos
 
 static bool pagewatch_catch_up(clubd_pagewatch *watch, const clubd_pagewatch_world *world) {
     pagewatch_scan_ctx ctx = {.watch = watch, .healthy = true};
-    evhost_rc scanned;
-    bool aligned;
+    const evfollow_visit visit = {.call = pagewatch_follow_visit, .context = &ctx};
+    evfollow_rc read_rc;
+    if (!pagewatch_follow_aligned(watch, world->follower)) return pagewatch_fail_follow(watch);
     if (!pagewatch_has_new_events(watch, world->host)) return true;
-    scanned = evhost_scan(world->host, pagewatch_scan_visit, &ctx);
-    if (scanned != EVHOST_OK) {
-        watch->unsure = true;
-        clubd_pagewatch_mark_gap(watch);
-        return false;
-    }
-    if (watch->needs_rebuild) return pagewatch_rebuild(watch, world, pagewatch_next_version(watch));
-    aligned = pagewatch_align_after_scan(watch, world->host);
-    return aligned && ctx.healthy;
+    read_rc = evfollow_read(world->follower, NULL, visit, NULL);
+    if (!pagewatch_follow_result_ok(read_rc)) return pagewatch_fail_follow(watch);
+    watch->follow_place = evfollow_at(world->follower);
+    watch->follow_unsure = false;
+    if (watch->needs_rebuild) return pagewatch_rebuild(watch, world, pagewatch_next_version(watch), false);
+    return pagewatch_align_after_scan(watch, world->host) && ctx.healthy;
 }
 
 static bool pagewatch_sync_epoch(clubd_pagewatch *watch, const clubd_pagewatch_world *world) {
@@ -377,7 +423,7 @@ static bool pagewatch_sync_epoch(clubd_pagewatch *watch, const clubd_pagewatch_w
     }
     watch->start_epoch = epoch;
     watch->version = (epoch << PAGEWATCH_VERSION_SHIFT) | 1u;
-    return pagewatch_rebuild(watch, world, watch->version);
+    return pagewatch_rebuild(watch, world, watch->version, true);
 }
 
 bool clubd_pagewatch_sync(clubd_pagewatch *watch, const clubd_pagewatch_world *world) {
@@ -388,7 +434,9 @@ bool clubd_pagewatch_sync(clubd_pagewatch *watch, const clubd_pagewatch_world *w
     if (pagewatch_epoch_of(world->host) != watch->start_epoch && evhost_starts(world->host) != 0) {
         return pagewatch_sync_epoch(watch, world);
     }
-    if (pagewatch_needs_rebuild(watch, world)) return pagewatch_rebuild(watch, world, pagewatch_next_version(watch));
+    if (pagewatch_needs_rebuild(watch, world)) {
+        return pagewatch_rebuild(watch, world, pagewatch_next_version(watch), pagewatch_follow_needs_drain(watch, world));
+    }
     if (world->press_bits != watch->press_bits) clubd_pagewatch_note_config(watch, world->off_bits, world->press_bits);
     if (!pagewatch_catch_up(watch, world)) return false;
     pagewatch_refresh_rights(watch, world->ports);

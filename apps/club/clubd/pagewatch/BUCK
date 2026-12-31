@@ -27,12 +27,14 @@ c_library(
         "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     exported_deps = [
+        "//apps/club/app:sizes",
         "//apps/club/clubd/plan:plan",
         "//apps/club/clubd/system:system",
         "//apps/club/face/keycard:keycard",
         "//lib/base/core:core",
         "//lib/drv/rootsetup:rootsetup",
         "//lib/mod/screenbook/catalog:book",
+        "//lib/rt/evfollow:evfollow",
         "//lib/rt/evhost:evhost",
         "//lib/view/pageaddress:pageaddress",
         "//lib/view/screenblock:screenblock",
@@ -89,5 +91,42 @@ c_test(
         "//apps/club/clubd/plan:plan",
         "//lib/base/core:core",
         "//lib/rt/evplan:evplan",
+    ],
+)
+
+c_test(
+    name = "pagewatch_follow_test",
+    srcs = ["tests/pagewatch_follow_test.c"],
+    deps = [
+        ":pagewatch",
+        "//apps/club/app:app",
+        "//apps/club/clubd:page",
+        "//apps/club/clubd:till_kit",
+        "//apps/club/clubd/plan:plan",
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evfollow:evfollow",
+        "//lib/rt/evplan:evplan",
+        "//lib/rt/rawfile:rawfile",
+        "//systems/money/money/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "pagewatch_time_test",
+    srcs = ["tests/pagewatch_time_test.c"],
+    deps = [
+        ":pagewatch",
+        "//apps/club/app:app",
+        "//apps/club/clubd:page",
+        "//apps/club/clubd:month_kit",
+        "//apps/club/clubd:posts_kit",
+        "//apps/club/clubd:store_kit",
+        "//apps/club/clubd:till_kit",
+        "//apps/club/clubd/plan:plan",
+        "//apps/club/screens:screens",
+        "//lib/base/core:core",
+        "//lib/rt/evfollow:evfollow",
     ],
 )

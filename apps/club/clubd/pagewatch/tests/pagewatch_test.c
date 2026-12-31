@@ -30,6 +30,8 @@ enum {
 static const char TEST_MORE[] = "PAGE_BLOCKS=on\nPAGE_OFF=system-on\n";
 
 static clubd_pagewatch test_watch;
+static evfollow test_follower;
+static _Alignas(CLUBD_PAGEWATCH_FOLLOW_ALIGN) unsigned char test_follow_buf[CLUBD_PAGEWATCH_FOLLOW_BUFFER_BYTES];
 static int64_t test_now;
 static uint32_t test_seq;
 static char test_args[TEST_ARGS_BYTES];
@@ -49,7 +51,7 @@ static ev_selector test_swap_selectors[EV_MAX_SELECTORS]; static const ev_system
 static ev_application test_swap_application;
 
 static clubd_pagewatch_world test_world(int64_t now_utc, uint64_t off_bits, uint64_t press_bits) {
-    return (clubd_pagewatch_world){.host = &clubd_kit_sim.memory.host, .plan = clubd_plan_held(),
+    return (clubd_pagewatch_world){.host = &clubd_kit_sim.memory.host, .follower = &test_follower, .plan = clubd_plan_held(),
                                    .ports = &clubd_kit_sim.memory.pages.ports, .keys = &test_keys,
                                    .now_utc = now_utc, .off_bits = off_bits, .press_bits = press_bits, .has_keys = test_have_keys};
 }
@@ -59,17 +61,17 @@ static clubd_pagewatch_ask test_ask(uint32_t person, const char *address, uint64
                                  .address = core_str_from_cstr(address), .since = since, .now_utc = now_utc, .person = person};
 }
 
+static bool test_open_follow(void) {
+    const evfollow_args args = {.files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), .name = core_str_from_cstr("events.raw"),
+                                .buffer = test_follow_buf, .buffer_bytes = sizeof test_follow_buf};
+    return evfollow_open(&test_follower, &args) == EVFOLLOW_OK;
+}
 static bool test_club(void) {
-    test_seq = 0;
-    test_have_keys = true;
-    test_override_owners = false;
-    test_override_times = false;
-    test_keys = (keycard_ask){.linked = true, .state = KEYCARD_OPEN, .late_limit_s = 60};
-    test_keys.entries[0] = "telegram-bot-token-test";
-    test_keys.held[0] = KEYCARD_HELD_THERE;
-    if (!till_kit_club(TEST_MORE)) return false;
+    test_seq = 0; test_have_keys = true; test_override_owners = false; test_override_times = false;
+    test_keys = (keycard_ask){.linked = true, .state = KEYCARD_OPEN, .late_limit_s = 60, .entries = {"telegram-bot-token-test"}, .held = {KEYCARD_HELD_THERE}};
+    if (!till_kit_club(TEST_MORE) || !test_open_follow()) return false;
     test_now = TEST_DAY_BEFORE_S - TEST_FULL_MINUTE_S * 2;
-    clubd_pagewatch_world world = test_world(test_now, TEST_OFF_SYSTEM_ON, 0);
+    const clubd_pagewatch_world world = test_world(test_now, TEST_OFF_SYSTEM_ON, 0);
     return clubd_pagewatch_init(&test_watch, &world);
 }
 
@@ -105,11 +107,10 @@ static void check_page_time_flag(ctest_t *test, const char *address, bool wants_
 }
 
 static void t_tables_derived_and_room_fits(ctest_t *test) {
-    static const char *const minute_pages[] = {"/", "/system"};
-    static const char *const day_pages[] = {"/nights", "/night/2027-01-13", "/shifts", "/bar", "/bar/group/10",
-                                            "/bar/101", "/knowhow", "/knowhow/1", "/posts",
-                                            "/posts/00000000000000000000000000000001", "/menu", "/money",
-                                            "/money/2027-01", "/night/2027-01-13/money", "/night/2027-01-13/sold"};
+    static const char *const minute_pages[] = {"/", "/system", "/nights", "/night/2027-01-13", "/shifts", "/bar", "/bar/group/10",
+                                               "/bar/101", "/knowhow", "/knowhow/1", "/posts",
+                                               "/posts/00000000000000000000000000000001", "/menu", "/money",
+                                               "/money/2027-01", "/night/2027-01-13/money", "/night/2027-01-13/sold"};
     clubd_pagewatch_counts counts;
     CHECK(test, test_club());
     counts = clubd_pagewatch_get_counts(&test_watch);
@@ -124,7 +125,6 @@ static void t_tables_derived_and_room_fits(ctest_t *test) {
         CHECK_EQ_U64(test, clubd_pagewatch_page_flags(&test_watch, page) & CLUBD_PAGEWATCH_UNSURE, 0);
     }
     for (size_t index = 0; index < sizeof minute_pages / sizeof minute_pages[0]; index++) check_page_time_flag(test, minute_pages[index], true);
-    for (size_t index = 0; index < sizeof day_pages / sizeof day_pages[0]; index++) check_page_time_flag(test, day_pages[index], false);
 }
 
 static void t_idle_and_layout_ignored(ctest_t *test) {
@@ -344,7 +344,7 @@ static void t_time_of_day_minute_and_club_day(ctest_t *test) {
     ask.address = core_str_from_cstr("/system");
     CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
     ask.address = core_str_from_cstr("/bar");
-    CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_SAME);
+    CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
     ask.address = core_str_from_cstr("/");
     ask.now_utc = test_now - TEST_FULL_MINUTE_S;
     CHECK_EQ_U64(test, clubd_pagewatch_state(&test_watch, &ask), CLUBD_PAGEWATCH_CHANGED);
@@ -470,6 +470,7 @@ static void t_exchange_and_restart(ctest_t *test) {
     since = clubd_pagewatch_now(&test_watch);
     check_verdict(test, &(test_expect){TEST_OWNER_PERSON, "/bar", CLUBD_PAGEWATCH_SAME}, since);
     CHECK(test, keys_kit_restart());
+    CHECK(test, test_open_follow());
     world = test_world(test_now, TEST_OFF_SYSTEM_ON, 0);
     check_verdict(test, &(test_expect){TEST_OWNER_PERSON, "/bar", CLUBD_PAGEWATCH_CHANGED}, since);
     CHECK(test, clubd_pagewatch_sync(&test_watch, &world));
