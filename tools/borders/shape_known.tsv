@@ -1,0 +1,71 @@
+# What tools/evshape.sh cannot read from the headers, with tabs: KIND, NAME and what it means.
+# code    a uint8_t of the boundary: the enum whose values it holds (its name, or one of its values when it has none), or - for a plain number
+# handed  a type that an application only holds and hands back: no header of the boundary may declare it, and why
+# state   the last argument of a root_state_named that is no sizeof(TYPE), and who reads that state
+# reader  a source of the program that calls evhost_state itself, and who reads that state
+# instead the header that the shape includes in place of NAME, because a driver package may not use that one
+code	credfile_entry.kind	credfile_kind
+code	credfile_entry.key_len	-
+code	drv_inlet.last_rc	evhost_rc
+code	drv_watch.interest	DRV_WATCH_READ
+code	drv_watch.ready	DRV_WATCH_READ
+code	evlink.import_state	-
+code	exports_source_ops.make	-
+code	pageserve_ask.line	-
+code	pageserve_person.standing	pageserve_standing
+code	pageserve_press.has_who	-
+code	ports_kfs_dirent_t.name_len	-
+code	root_binding.driver	root_driver
+code	root_club_page.need_of	ROOT_PAGE_NEED_NONE
+code	root_config.driver_count	-
+code	root_driver_spec.driver_id	root_driver
+code	root_driver_spec.slot	-
+code	root_page_link.need	ROOT_PAGE_NEED_NONE
+code	root_page_times.days_unread	-
+code	root_setting_fn	root_setting_verdict
+code	declare_endpoint.verbs	HTTPROUTE_POST
+code	declare_endpoint.serve	ENDPOINTS_SERVE_MCP
+code	declare_server.has_directory	-
+code	declare_server.service_tool_count	-
+code	declare_server.desk_tool_count	-
+code	declare_server.inbox_tool_count	-
+code	declare_server.audited_refusal_tool_count	-
+code	declare_tool.annotations	DECLARE_READ_ONLY
+code	endpoints_action.accepted	-
+code	endpoints_family.accepted	-
+code	endpoints_tool.annotations	DECLARE_READ_ONLY
+code	endpoints_tool.accepted	-
+code	endpoints_server.has_directory	-
+code	endpoints_server.accepted	-
+code	endpoints_rows.endpoint_count	-
+code	endpoints_endpoint.path_bytes	-
+code	endpoints_endpoint.verbs	HTTPROUTE_POST
+code	endpoints_endpoint.serve	ENDPOINTS_SERVE_MCP
+code	endpoints_endpoint.accepted	-
+code	signin_pace.start_fresh	-
+code	signin_pace.ok_fresh	-
+code	signin_pace.failure_fresh	-
+code	signin_pace.failures	-
+code	signin_pace.asked	-
+code	signin_pace.reason	SIGNIN_SCHEDULE
+code	signin_pace.n_keys	-
+code	signin_pace.n_skipped	-
+code	signin_pace.hold_slots	-
+code	signin_store.age_known	-
+code	keyset_key_t.kid_len	-
+code	timelife.kind	TIMELIFE_START
+code	timelife.ended	timerow_end
+code	timesums_name.text_bytes	-
+code	timesums_name.kind	timerow_kind
+code	signin_pace.last_outcome	-
+handed	root_memory	root_page_facts names it; no header of the boundary says what is in it
+handed	root_crew	a driver table names it, and an application that brings drivers is refused
+handed	root_wiring	a driver table names it, and an application that brings drivers is refused
+handed	root_wish	a driver table names it, and an application that brings drivers is refused
+state	kept->state_bytes	only the function of the application that comes with it reads this state
+state	watch->plan->state_bytes	only the functions of the application that come with it read this state
+state	uint32_t bytes	the function itself
+reader	lib/drv/rootsetup/src/rootsetup_console.c	root_state_named itself
+reader	lib/drv/rootserve/src/rootserve_settings.c	the state goes to the function of the application that comes with the setting
+reader	lib/drv/rootpages/src/rootpages_ports.c	the state goes to the page of the application, which compares the bytes with its own type
+instead	lib/view/declare/declare.h	lib/mod/endpoints/catalog/endpoints_complete.h

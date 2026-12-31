@@ -5,7 +5,7 @@ module reads only what is in its own subsystem.
 
 ## The form of the folder
 
-These are the places for a package. `tools/evborders.py` checks the form.
+These are the places for a package. `tools/evborders.sh` checks the form.
 
 | Folder | What lies there |
 |---|---|

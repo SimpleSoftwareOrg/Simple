@@ -2,7 +2,7 @@
 
 The one place where Money's invoice lines are written: a BU1 helper library (ruling BU1, `plan/wave5/rulings.md`): no glue file, no
 `ev_module`, no state, and only modules of the `invoices` subsystem and tests depend on it. Its users are `view_list` (T646d) and
-`view_files` (T646e); `tools/evborders.py` gives it the place kind `helper` and checks that. Both call it, so a line, a check or a warning has one text and one code. Contract: the coordinator's
+`view_files` (T646e); `tools/evborders.sh` gives it the place kind `helper` and checks that. Both call it, so a line, a check or a warning has one text and one code. Contract: the coordinator's
 ruling on T646e, "one rule in one place".
 
 ## Contract
