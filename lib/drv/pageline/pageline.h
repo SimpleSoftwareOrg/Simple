@@ -27,6 +27,7 @@ enum {
     PAGELINE_OUT_ROOM = PAGELINE_OUT_MAX + WSFRAME_TEXT_HEAD_MAX,
     PAGELINE_CONTROL_ROOM = WSFRAME_CONTROL_FRAME_MAX,
     PAGELINE_RECV_CHUNK = 4096,
+    PAGELINE_READ_CHUNKS = 4,
     PAGELINE_RATE_MESSAGES = 120,
     PAGELINE_RATE_WINDOW_MS = 60000,
     PAGELINE_HEAD_MS = 10000,
@@ -152,6 +153,7 @@ typedef struct pageline_slot {
     bool close_pending;
     bool send_blocked;
     bool ctrl_blocked;
+    bool read_more;
     uint8_t out_buf[PAGELINE_OUT_ROOM];
     uint8_t ctrl_buf[PAGELINE_CONTROL_ROOM];
     uint8_t in_buf[PAGELINE_IN_MAX];

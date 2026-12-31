@@ -220,14 +220,37 @@ static void pageline_handle_text(pageline *driver, uint32_t index, const wsframe
     pageline_handle_message(driver, index, &message);
 }
 
-static void pageline_handle_event(pageline *driver, uint32_t index, const wsframe_event *event) {
+static void pageline_handle_pong(pageline *driver, uint32_t index) {
     pageline_slot *slot = &driver->slots[index];
+    uint64_t now_ms = pageline_now(driver);
+    if (!pageline_rate_take(slot, now_ms)) {
+        pageline_queue_close(driver, index, WSFRAME_CLOSE_POLICY);
+        return;
+    }
+    slot->last_heard_ms = now_ms;
+}
+
+static bool pageline_charge_fragments(pageline *driver, uint32_t index, uint32_t added) {
+    pageline_slot *slot = &driver->slots[index];
+    uint64_t now_ms;
+    if (added == 0) return true;
+    now_ms = pageline_now(driver);
+    for (uint32_t step = 0; step < added; step++) {
+        if (!pageline_rate_take(slot, now_ms)) {
+            pageline_queue_close(driver, index, WSFRAME_CLOSE_POLICY);
+            return false;
+        }
+    }
+    return true;
+}
+
+static void pageline_handle_event(pageline *driver, uint32_t index, const wsframe_event *event) {
     if (event->kind == WSFRAME_EVENT_TEXT) {
         pageline_handle_text(driver, index, event);
     } else if (event->kind == WSFRAME_EVENT_PING) {
         pageline_handle_ping(driver, index, event);
     } else if (event->kind == WSFRAME_EVENT_PONG) {
-        slot->last_heard_ms = pageline_now(driver);
+        pageline_handle_pong(driver, index);
     } else if (event->kind == WSFRAME_EVENT_CLOSE) {
         uint16_t code = event->has_close_code ? event->close_code : WSFRAME_CLOSE_NORMAL;
         pageline_queue_close(driver, index, code);
@@ -261,7 +284,9 @@ static bool pageline_feed_ws(pageline *driver, uint32_t index, wsframe_bytes chu
     pageline_slot *slot = &driver->slots[index];
     while (chunk.len > 0 && pageline_can_read_ws(slot)) {
         wsframe_event event;
+        uint32_t before = slot->reader.fragments;
         wsframe_read_rc result = wsframe_read(&slot->reader, &chunk, &event);
+        if (!pageline_charge_fragments(driver, index, slot->reader.fragments - before)) return false;
         if (result == WSFRAME_READ_NEED_MORE) break;
         if (result != WSFRAME_READ_EVENT) {
             pageline_read_error(driver, index, result, event.close_code);
@@ -275,6 +300,10 @@ static bool pageline_feed_ws(pageline *driver, uint32_t index, wsframe_bytes chu
     slot->raw_off = core_at_most_u16(slot->raw_off + (slot->raw_len - chunk.len), UINT16_MAX);
     slot->raw_len = core_at_most_u16(chunk.len, UINT16_MAX);
     return true;
+}
+
+static bool pageline_wants_read(const pageline_slot *slot) {
+    return !pageline_send_pending(slot) && slot->raw_len == 0 && pageline_can_read_ws(slot);
 }
 
 static bool pageline_read_ws_chunk(pageline *driver, uint32_t index) {
@@ -291,9 +320,13 @@ static bool pageline_read_ws_chunk(pageline *driver, uint32_t index) {
 void pageline_consume_input(pageline *driver, uint32_t index) {
     pageline_slot *slot = &driver->slots[index];
     bool keep = true;
+    uint32_t chunks = 0;
+    slot->read_more = false;
     if (slot->raw_len > 0) keep = pageline_feed_ws(driver, index, (wsframe_bytes){slot->in_buf + slot->raw_off, slot->raw_len}, true);
-    while (keep && !pageline_send_pending(slot) && slot->raw_len == 0 && pageline_can_read_ws(slot)) {
+    while (keep && pageline_wants_read(slot) && chunks < PAGELINE_READ_CHUNKS) {
         keep = pageline_read_ws_chunk(driver, index);
+        if (keep) chunks++;
     }
+    if (keep && pageline_wants_read(slot) && chunks == PAGELINE_READ_CHUNKS) slot->read_more = true;
     if (!keep && slot->phase == PAGELINE_CLOSING) pageline_pump_send(driver, index);
 }

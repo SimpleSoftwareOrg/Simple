@@ -71,12 +71,16 @@ static bool pageline_any_active(const pageline *driver) {
     return false;
 }
 
+static bool pageline_slot_urgent(const pageline_slot *slot) {
+    if (slot->phase == PAGELINE_FREE) return false;
+    if (slot->out_sent < slot->out_len && !slot->send_blocked) return true;
+    if (slot->ctrl_sent < slot->ctrl_len && !slot->ctrl_blocked) return true;
+    return slot->read_more && (slot->phase == PAGELINE_WAIT_GREETING || slot->phase == PAGELINE_OPEN) && !slot->record.over_queued;
+}
+
 static bool pageline_any_urgent(const pageline *driver) {
     for (uint32_t index = 0; index < PAGELINE_LINES; index++) {
-        const pageline_slot *slot = &driver->slots[index];
-        if (slot->phase == PAGELINE_FREE) continue;
-        if (slot->out_sent < slot->out_len && !slot->send_blocked) return true;
-        if (slot->ctrl_sent < slot->ctrl_len && !slot->ctrl_blocked) return true;
+        if (pageline_slot_urgent(&driver->slots[index])) return true;
     }
     return pageline_scan_pending(driver);
 }
