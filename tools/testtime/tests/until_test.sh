@@ -40,4 +40,32 @@ third() {
 TESTTIME_UNTIL_TRIES=5 TESTTIME_UNTIL_STEP=0 testtime_until third "two words" || fail "third did not hold"
 [ "$(cat "$work/count")" = 3 ] || fail "third ran $(cat "$work/count") times, not 3"
 
-echo "until_test: 3 of 3 cases ok"
+# testtime_hang exits once its parent exits.
+bash -c '. "$1"; TESTTIME_HANG_TRIES=200 TESTTIME_UNTIL_STEP=0.02 testtime_hang & echo $! > "$2/child.pid"; exit 0' \
+  _ "$here/until.sh" "$work"
+TESTTIME_UNTIL_TRIES=50 TESTTIME_UNTIL_STEP=0.02 testtime_until test -s "$work/child.pid" || fail "hang child pid missing"
+hang_child="$(cat "$work/child.pid")"
+TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.02 testtime_until testtime_pid_gone "$hang_child" \
+  || { kill -KILL "$hang_child" 2> /dev/null || true; fail "testtime_hang outlived its parent"; }
+
+# testtime_hang stays alive while its parent is alive, then stops after TESTTIME_HANG_TRIES.
+TESTTIME_HANG_TRIES=4 TESTTIME_UNTIL_STEP=0 testtime_hang "$$" || fail "bounded testtime_hang failed"
+
+# testtime_pid_gone treats an unwaited zombie child as gone.
+bash -c 'exit 0' &
+zombie=$!
+TESTTIME_UNTIL_TRIES=50 TESTTIME_UNTIL_STEP=0.02 testtime_until testtime_pid_gone "$zombie" || fail "zombie was not seen as gone"
+wait "$zombie" 2> /dev/null || true
+
+# testtime_pid_gone sees a running process as alive, then gone after TERM.
+TESTTIME_HANG_TRIES=400 TESTTIME_UNTIL_STEP=0.05 testtime_hang "$$" &
+live=$!
+if testtime_pid_gone "$live"; then
+  kill -KILL "$live" 2> /dev/null || true
+  fail "live process was seen as gone"
+fi
+kill -TERM "$live" 2> /dev/null || true
+TESTTIME_UNTIL_TRIES=50 TESTTIME_UNTIL_STEP=0.02 testtime_until testtime_pid_gone "$live" || fail "terminated process was not seen as gone"
+wait "$live" 2> /dev/null || true
+
+echo "until_test: 7 of 7 cases ok"
