@@ -11,6 +11,7 @@ unset "${!GIT_@}"
 here="$(cd "${BASH_SOURCE[0]%/*}" && pwd)"
 one="${REALGIT_ONE_SECONDS:-240}" all="${REALGIT_ALL_SECONDS:-600}" build="${REALGIT_BUILD:-$here/build.sh}"
 changed="${REALGIT_CHANGED:-$here/changed.sh}" side="${REALGIT_JOBS:-4}" base="${1:-}" limit_bin="${REALGIT_LIMIT:-}"
+clock_file="${REALGIT_CLOCK_FILE:-}"
 step=(tools/realgit .github/workflows/ci.yml .github/ci/image.sh .github/ci/in-image.sh .github/ci/setup.sh .github/ci/local.buckconfig
   .github/ci/worker-image gate .gitmodules .buckconfig .buckroot)
 reds=0 number=0
@@ -21,6 +22,12 @@ stop() {
 }
 
 milliseconds() {
+  if [ -n "$clock_file" ]; then
+    local val
+    read -r val < "$clock_file"
+    echo "$val"
+    return
+  fi
   local now="$EPOCHREALTIME"
   echo $((10#${now/./} / 1000))
 }
@@ -146,10 +153,10 @@ if [ -z "$limit_bin" ] && [ -z "${place[//tools/realgit:limit]+x}" ]; then
   targets+=("//tools/realgit:limit")
 fi
 if [ "${#targets[@]}" -gt 0 ]; then
-  begun=$SECONDS
+  begun="$(milliseconds)"
   bash "$build" "${targets[@]}" > "$work/listing" || { echo "realgit: red: the build ended with $?"; reds=$((reds + 1)); }
   while read -r target program; do [ -z "$target" ] || place["${target#simple}"]="$program"; done < "$work/listing"
-  echo "realgit: ${#targets[@]} programs, built in $((SECONDS - begun)) s"
+  echo "realgit: ${#targets[@]} programs, built in $((($(milliseconds) - begun) / 1000)) s"
 fi
 if [ -z "$limit_bin" ]; then
   limit_bin="${place[//tools/realgit:limit]:-}"

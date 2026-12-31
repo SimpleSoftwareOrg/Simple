@@ -250,19 +250,17 @@ test_a_red_test_shows_only_the_last_100_lines() {
 }
 
 test_a_test_that_hangs_ends() {
-  local fake_limit="$TEST_WORK/fake_limit.sh"
-  printf '#!/bin/sh\necho "$1" > %q/limit_arg\nexit 124\n' "$marks" > "$fake_limit"
-  chmod 755 "$fake_limit"
-  put "one/tests/real_git.sh"
-  put "two/tests/real_git.sh"
-  assert_run 1 "realgit: red one/tests/real_git.sh: did not end within 3 s" "realgit: red two/tests/real_git.sh: did not end within 3 s" -- \
-    --env REALGIT_ONE_SECONDS=3 --env "REALGIT_LIMIT=$fake_limit"
-  [ "$(cat "$marks/limit_arg")" = "3" ] || fail "expected limit 3, got $(cat "$marks/limit_arg")"
   local hold="$marks/hold_zero"
   mkfifo "$hold"
-  local zrc=0
-  "$LIMIT_BIN" 0 sh -c "exec cat < '$hold'" > /dev/null 2>&1 || zrc=$?
-  [ "$zrc" = 124 ] || fail "limit 0 returned $zrc != 124"
+  put "one/tests/real_git.sh" "exec cat < '$hold'"$'\n'
+  put "two/tests/real_git.sh" "exec cat < '$hold'"$'\n'
+  assert_run 1 "realgit: red one/tests/real_git.sh: did not end within 0 s" "realgit: red two/tests/real_git.sh: did not end within 0 s" -- \
+    --env REALGIT_ONE_SECONDS=0 --env REALGIT_ALL_SECONDS=1
+  new_place
+  put "one/tests/real_git.sh" "$(write_sleepers "exec cat < '$marks/hold'")"
+  assert_run 1 "realgit: red one/tests/real_git.sh: did not end within 1 s" -- \
+    --env REALGIT_ONE_SECONDS=1 --env REALGIT_ALL_SECONDS=5
+  assert_pids_dead 3
 }
 
 test_what_a_green_test_leaves_behind_ends() {
@@ -329,11 +327,12 @@ test_a_test_gets_the_paths_of_its_programs() {
 test_the_time_of_the_build_does_not_count() {
   local target
   target="$(make_program //tools/x:x)"
-  printf 'echo "simple//tools/x:x %s"\nexit 0\n' "$target" > "$build"
+  echo 1000000 > "$marks/clock"
+  printf 'echo 2000000 > %q/clock\necho "simple//tools/x:x %s"\nexit 0\n' "$marks" "$target" > "$build"
   put "one/tests/real_git.sh" $'# needs: //tools/x:x\ntrue\n'
-  run_all --env REALGIT_ALL_SECONDS=1
+  run_all --env REALGIT_ALL_SECONDS=1 --env "REALGIT_CLOCK_FILE=$marks/clock"
   [ "$run_rc" = 0 ] || fail "exit $run_rc != 0: $run_said"
-  [[ "$(sed -n '1p' "$TEST_WORK/said")" =~ ^realgit:\ 1\ programs,\ built\ in\ [0-9]+\ s$ ]] || fail "bad build line: $run_said"
+  [ "$(sed -n '1p' "$TEST_WORK/said")" = "realgit: 1 programs, built in 1000 s" ] || fail "bad build line: $run_said"
   [ "$(sed -n '2p' "$TEST_WORK/said")" = "realgit: green one/tests/real_git.sh" ] || fail "bad line: $run_said"
 }
 
