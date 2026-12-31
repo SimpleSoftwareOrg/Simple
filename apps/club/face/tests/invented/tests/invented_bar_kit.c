@@ -107,9 +107,10 @@ bool invented_bar_load_all(invented_bar_world *world, invented_words words) {
            invented_knowhow_fill(words, &stores);
 }
 
+static const ev_out_ops invented_bar_out_ops = {.reserve = invented_bar_reserve, .commit = invented_bar_commit, .scratch = invented_bar_scratch};
+
 static bool invented_bar_run(invented_bar_reply *reply, const invented_bar_call_ctx *ctx) {
-    ev_out out = {
-        .reserve = invented_bar_reserve, .commit = invented_bar_commit, .scratch = invented_bar_scratch, .host = reply};
+    ev_out out = {.ops = &invented_bar_out_ops, .host = reply};
     memset(reply, 0, sizeof *reply);
     reply->scratch = ctx->scratch;
     reply->scratch_bytes = ctx->scratch_bytes;

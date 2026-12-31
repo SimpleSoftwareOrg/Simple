@@ -68,15 +68,17 @@ static void *few_scratch(ev_out *out, uint32_t *bytes) {
     return ev_scratch(few->out, bytes);
 }
 
+static const ev_out_ops few_out_ops = {.reserve = few_reserve, .commit = few_commit, .scratch = few_scratch};
+
 static void slow_tick(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     few_rows few = {.out = out, .rows = 0};
-    ev_out narrow = {.reserve = few_reserve, .commit = few_commit, .scratch = few_scratch, .host = &few};
+    ev_out narrow = {.ops = &few_out_ops, .host = &few};
     declare_module.handlers[0].handle(view, head, payload, &narrow);
 }
 
 static void slow_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     few_rows few = {.out = out, .rows = 0};
-    ev_out narrow = {.reserve = few_reserve, .commit = few_commit, .scratch = few_scratch, .host = &few};
+    ev_out narrow = {.ops = &few_out_ops, .host = &few};
     declare_module.handlers[1].handle(view, head, payload, &narrow);
 }
 
