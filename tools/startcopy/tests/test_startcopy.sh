@@ -267,7 +267,7 @@ test_a_signal_ends_all_of_it_and_is_written_down() {
     [[ "$(cat "$room/out")" == "FAIL at="*" ended by SIGTERM" ]] && ok || bad "not by signal: $(cat "$room/out")"
     [ "$(cat "$room/record")" = "$(cat "$room/out")" ] && ok || bad "the record is not the line"
     [ ! -e "$room/trials/startcopy.trial" ] && ok || bad "the trial is left"
-    wait_for "the program ends" test ! -e "/proc/$program_pid/stat"
+    wait_for "the program ends" testtime_pid_gone "$program_pid"
 }
 
 test_wrong_settings_are_refused() {
@@ -484,14 +484,11 @@ a_want_that_is_not_a_posix_expression_is_refused() {
 }
 
 a_signal_before_the_group_is_made_still_ends_the_box() {
-    local real_setsid
-    real_setsid="$(command -v setsid)"
     cat > "$bin/setsid" <<EOF
 #!/usr/bin/env bash
 folder="\${@: -1}"
 echo \$\$ > "\$folder/../slowpid"
-tail --pid=$$ -f /dev/null
-exec "$real_setsid" "\$@"
+exec tail --pid=$$ -f /dev/null
 EOF
     chmod +x "$bin/setsid"
     write_settings '^events '
@@ -504,7 +501,7 @@ EOF
     [ ! -e "$room/trials/startcopy.trial" ] && ok || bad "the trial is left"
     local slowpid
     slowpid="$(cat "$room/trials/slowpid")"
-    wait_for "the slow setsid ends" test ! -e "/proc/$slowpid/stat"
+    wait_for "the slow setsid ends" testtime_pid_gone "$slowpid"
 }
 
 # ---- run them in order ----
