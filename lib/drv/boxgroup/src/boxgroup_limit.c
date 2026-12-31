@@ -33,11 +33,25 @@ bool boxgroup_put(boxgroup *group, core_str_t folder, const char *file, core_str
     return written >= 0 && (uint64_t)written == text.len;
 }
 
+typedef struct boxgroup_ctrl {
+    const char *name;
+    uint32_t bit;
+} boxgroup_ctrl;
+
 void boxgroup_hand_down(boxgroup *group) {
-    static const char *const controllers[] = {"+memory", "+cpu", "+io", "+pids"};
+    static const boxgroup_ctrl controllers[] = {
+        {"+memory", BOXGROUP_CTRL_MEMORY},
+        {"+cpu", BOXGROUP_CTRL_CPU},
+        {"+io", BOXGROUP_CTRL_IO},
+        {"+pids", BOXGROUP_CTRL_PIDS},
+    };
+    uint32_t missed = 0;
     for (size_t place = 0; place < sizeof controllers / sizeof controllers[0]; place++) {
-        (void)boxgroup_put(group, group->config.parent, "cgroup.subtree_control", core_str_from_cstr(controllers[place]));
+        if (!boxgroup_put(group, group->config.parent, "cgroup.subtree_control", core_str_from_cstr(controllers[place].name))) {
+            missed |= controllers[place].bit;
+        }
     }
+    group->not_handed_down = missed;
 }
 
 uint32_t boxgroup_asked(const boxgroup_limits *limits) {
