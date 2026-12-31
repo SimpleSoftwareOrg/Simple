@@ -121,7 +121,7 @@ static void t_a_program_without_rows_opens_no_export_directory(ctest_t *test) {
 
 static void t_rows_without_a_source_do_not_start(ctest_t *test) {
     prepare();
-    fx_config.exports.make = NULL;
+    fx_config.exports.ops = NULL;
     CHECK_EQ_I64(test, fx_serve(TURNS), ROOT_EXIT_FAILED);
     CHECK(test, fx_said_error("demo: cannot start: the export driver did not initialise"));
 }
