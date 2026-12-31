@@ -62,7 +62,7 @@ cat "$work/sheb" >> "$work/py"; sort -u "$work/py" -o "$work/py"
 awk -v symf="$work/syms" 'BEGIN { while ((getline p < symf) > 0) issym[p] = 1; close(symf) }
   { file = $0; if (file in issym) { print "lines\t" file "\t1\t1"; next }
     lines = 0; while ((ret = (getline row < file)) > 0) lines++; if (ret < 0) exit 2; close(file); print "lines\t" file "\t" lines "\t1" }' "$work/py" > "$work/now.tsv" || die "cannot read Python file"
-export NP_PAT='(\|[[:space:]]*(python[0-9.]*|pypy[0-9.]*)[[:space:]]*$)|((^|[^a-z0-9_-])((python[0-9.]*|pypy[0-9.]*)([[:space:]]+(-[^>[:space:]]|-[[:space:]]|-$|"|'\''|\$|\\([[:space:]]*$)|[^[:space:]]*/|[^[:space:]]*\.py[a-z23]?([^a-z0-9_]|$))|[[:space:]]*<|["'\''][[:space:]]*,)|([u]vx|[p]ytest|(pip[0-9.]*|pipx|uv)([[:space:]]+--?[a-z0-9][^[:space:]]*)*[[:space:]]+(add|download|export|freeze|install|lock|pip|python|run|sync|tool|venv|wheel))([^a-z0-9_]|$)))'
+export NP_PAT='(\|[[:space:]]*(python[0-9.]*|pypy[0-9.]*)[[:space:]]*$)|((^|[^a-z0-9_-]|:-)((python[0-9.]*|pypy[0-9.]*)([[:space:]]+(-[^>[:space:]]|-[[:space:]]|-$|"|'\''|\$|\\([[:space:]]*$)|[^[:space:]]*/|[^[:space:]]*\.py[a-z23]?([^a-z0-9_]|$))|[[:space:]]*<|["'\''][[:space:]]*,|[}])|([u]vx|[p]ytest|(pip[0-9.]*|pipx|uv)([[:space:]]+--?[a-z0-9][^[:space:]]*)*[[:space:]]+(add|download|export|freeze|install|lock|pip|python|run|sync|tool|venv|wheel))([^a-z0-9_]|$)))'
 : > "$work/hits"; : > "$work/err"; rc=0
 xargs -r -d '\n' sh -c 'git --literal-pathspecs -c core.quotepath=false grep -nIiE "$NP_PAT" -- "$@"; code=$?; [ "$code" -le 1 ] || exit "$code"' _ < "$work/scan" > "$work/hits" 2>"$work/err" || rc=$?
 [ "$rc" -eq 0 ] && [ ! -s "$work/err" ] || die "git grep failed: $(cat "$work/err")"

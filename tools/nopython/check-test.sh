@@ -181,6 +181,8 @@ expect_rc "rename .py" 1 "^moved\\.py:1: no-python: new lines entry .*${mv_pat}.
 call_cases=(
   "py3-c|$py3 -c \"ok\""
   "py-script|$py helper.py"
+  "py3-default|\"\${PROGRAM:-$py3}\" -I tool"
+  "py3-assign|program=\${PROGRAM:-/usr/bin/$py3}"
   "py3-heredoc|$py3<<'EOF'"
   "py3-herestr|$py3<<<\"print(1)\""
   "py3-pipe-eol|echo ok | $py3"
