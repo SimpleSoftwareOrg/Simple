@@ -221,7 +221,8 @@ static bool start_factory(void) {
     memset(&seen, 0, sizeof seen);
     if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given)) return false;
     files = hostsim_files(&sim_host, ROOT_PLACE_DATA);
-    if (files.ops->replace(files.ctx, core_str_from_cstr(projects_file), PROJECTS, sizeof PROJECTS - 1u, FILE_MODE) != PORTS_KFS_OK) return false;
+    if (files.ops->replace(files.ctx, core_str_from_cstr(projects_file),
+            (ports_bytes_t){PROJECTS, sizeof PROJECTS - 1u}, FILE_MODE) != PORTS_KFS_OK) return false;
     hostsim_unix_init_clock(&twin, &sim_host.clock);
     factory_stream_use(hostsim_unix_table(), &twin);
     return use_procs() && hostsim_serve_keys(&sim_host) == 1 && hostsim_start(&sim_host) == HOSTSIM_RUNNING && ran(RUN_MS);
@@ -496,5 +497,4 @@ CTEST_SUITE("factory_project_two",
             {"a_run_of_project_two_touches_only_project_two", t_a_run_of_project_two_touches_only_project_two},
             {"a_run_without_a_project_touches_only_project_one", t_a_run_without_a_project_touches_only_project_one},
             {"a_run_that_names_project_one_touches_only_project_one", t_a_run_that_names_project_one_touches_only_project_one},
-            {"a_restart_in_the_middle_of_a_step_stays_with_project_two",
-             t_a_restart_in_the_middle_of_a_step_stays_with_project_two})
+            {"a_restart_in_the_middle_of_a_step_stays_with_project_two", t_a_restart_in_the_middle_of_a_step_stays_with_project_two})

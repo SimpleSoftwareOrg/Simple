@@ -281,7 +281,7 @@ uint64_t fleetkit_boot_of_box(uint16_t host, uint64_t seq) {
     char bytes[ATTEMPTFILE_STARTED_BYTES];
     size_t len = 0;
     if (!attemptfile_name_write(name, &key, ATTEMPTFILE_STARTED)) return 0;
-    if (disk.ops->read_all(disk.ctx, core_str_from_cstr(name), bytes, sizeof bytes, &len) != PORTS_KFS_OK) return 0;
+    if (disk.ops->read_all(disk.ctx, core_str_from_cstr(name), (ports_room_t){bytes, sizeof bytes}, &len) != PORTS_KFS_OK) return 0;
     return attemptfile_started_read((core_str_t){bytes, len}, &started) ? started.boot : 0;
 }
 
@@ -290,7 +290,7 @@ static uint32_t files_on(uint16_t host) {
     ports_kfs_dirent_t listing[FILES_LISTED];
     uint32_t count = 0;
     bool more = false;
-    if (disk.ops->list(disk.ctx, core_str_from_cstr(""), listing, FILES_LISTED, &count, &more) != PORTS_KFS_OK) return 0;
+    if (disk.ops->list(disk.ctx, core_str_from_cstr(""), (ports_kfs_page_t){listing, FILES_LISTED, &count, &more}) != PORTS_KFS_OK) return 0;
     return count;
 }
 

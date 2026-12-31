@@ -83,7 +83,7 @@ static bool setup_media(bool shut) {
     stray_lines = 0;
     if (!simfs_init(&media_fs, (simfs_storage){storage, sizeof storage}, FS_FILES, FS_BYTES)) return false;
     files = simfs_port(&media_fs);
-    if (files.ops->replace(files.ctx, core_str_from_cstr(STRAY_NAME), body, sizeof body, FILE_MODE) != PORTS_KFS_OK) return false;
+    if (files.ops->replace(files.ctx, core_str_from_cstr(STRAY_NAME), (ports_bytes_t){body, sizeof body}, FILE_MODE) != PORTS_KFS_OK) return false;
     config = (media_store_config){.files = files, .cap_bytes = FS_BYTES, .part_bytes = 64};
     made = plis_sys_libc;
     made.socket = opened;

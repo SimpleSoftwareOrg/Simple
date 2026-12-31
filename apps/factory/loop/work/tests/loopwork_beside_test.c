@@ -43,7 +43,7 @@ static uint32_t loopwork_beside_count(loopstage_files *files, const char *name, 
     size_t length = 0;
     uint32_t count = 0;
     core_str_t rest;
-    if (port.ops->read_all(port.ctx, core_str_from_cstr(name), text, sizeof text, &length) != PORTS_KFS_OK) return 0;
+    if (port.ops->read_all(port.ctx, core_str_from_cstr(name), (ports_room_t){text, sizeof text}, &length) != PORTS_KFS_OK) return 0;
     rest = (core_str_t){text, length};
     while (core_str_split_once(rest, core_str_from_cstr(words), NULL, &rest)) count++;
     return count;

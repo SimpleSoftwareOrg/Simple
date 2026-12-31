@@ -11,7 +11,7 @@ enum { USAGE_REPORT_MODE = 0600 };
 static usage_report_rc read_owners(usage_report *report) {
     static const core_str_t name = {"owners.tsv", 10};
     size_t length = 0;
-    ports_kfs_err_t read = report->state.ops->read_all(report->state.ctx, name, report->text, report->text_bytes, &length);
+    ports_kfs_err_t read = report->state.ops->read_all(report->state.ctx, name, (ports_room_t){report->text, report->text_bytes}, &length);
     usage_owners_rc result;
     if (read == PORTS_KFS_E_NOT_FOUND) length = 0;
     if (read != PORTS_KFS_OK && read != PORTS_KFS_E_NOT_FOUND) return USAGE_REPORT_TABLE;
@@ -41,7 +41,7 @@ static usage_report_rc replace_table(usage_report *report) {
     core_buf_t table;
     if (!core_buf_init(&table, report->text, report->text_bytes)) return USAGE_REPORT_USAGE;
     if (!usage_report_write(report, &table)) return USAGE_REPORT_FULL;
-    if (report->state.ops->replace(report->state.ctx, name, core_buf_cstr(&table), core_buf_len(&table), USAGE_REPORT_MODE) !=
+    if (report->state.ops->replace(report->state.ctx, name, (ports_bytes_t){core_buf_cstr(&table), core_buf_len(&table)}, USAGE_REPORT_MODE) !=
         PORTS_KFS_OK) {
         return USAGE_REPORT_OUTPUT;
     }

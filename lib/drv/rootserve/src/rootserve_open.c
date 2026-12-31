@@ -12,7 +12,7 @@ static const char MARK_NAME[] = "events.raw.poisoned";
 static bool is_marked(const root_crew *crew) {
     const ports_kfs_t data = crew->memory->data;
     size_t size = 0;
-    const ports_kfs_err_t result = data.ops->read_all(data.ctx, core_str_from_cstr(MARK_NAME), NULL, 0, &size);
+    const ports_kfs_err_t result = data.ops->read_all(data.ctx, core_str_from_cstr(MARK_NAME), (ports_room_t){NULL, 0}, &size);
     return result == PORTS_KFS_OK || result == PORTS_KFS_E_TOO_BIG;
 }
 
@@ -63,7 +63,7 @@ static bool cut_offset(const root_crew *crew, uint64_t *offset) {
     uint64_t record_at = crew->memory->report.saved_at;
     *offset = 0;
     if (record_at > UINT64_MAX - CUT_OFFSET_AT) return false;
-    if (data.ops->read_at(data.ctx, core_str_from_cstr(CUT_NAME), record_at + CUT_OFFSET_AT, bytes, sizeof bytes, &read) !=
+    if (data.ops->read_at(data.ctx, core_str_from_cstr(CUT_NAME), (ports_kfs_window_t){record_at + CUT_OFFSET_AT, bytes, sizeof bytes}, &read) !=
             PORTS_KFS_OK || read != sizeof bytes) {
         return false;
     }

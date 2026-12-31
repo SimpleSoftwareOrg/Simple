@@ -169,7 +169,7 @@ static uint64_t begin_thread(ports_thread_t *thread, lines *ends) {
     const ports_osal_t *system = osal_port();
     int64_t number = 0;
     if (pipe(ends->told) != 0 || pipe(ends->held) != 0) return 0;
-    if (system->ops->thread_start(system->ctx, thread, stack, sizeof stack, stay, ends) != PORTS_OS_OK) return 0;
+    if (system->ops->thread_start(system->ctx, thread, (ports_stack_t){stack, sizeof stack}, (ports_thread_run_t){stay, ends}) != PORTS_OS_OK) return 0;
     if (read(ends->told[0], &number, sizeof number) != (ssize_t)sizeof number || number == getpid()) return 0;
     return number > 1 ? (uint64_t)number : 0u;
 }

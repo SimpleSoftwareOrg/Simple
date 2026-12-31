@@ -248,7 +248,7 @@ static void t_desk_root_media_cleared_on_restart_and_before_claim(ctest_t *test)
     ports_kfs_t media;
     CHECK(test, rcnt_setup_live());
     media = simfs_port(&rcnt_kit.media_fs);
-    CHECK_EQ_I64(test, media.ops->replace(media.ctx, core_str_from_cstr("image_1"), "stale", 5u, 0640u),
+    CHECK_EQ_I64(test, media.ops->replace(media.ctx, core_str_from_cstr("image_1"), (ports_bytes_t){"stale", 5u}, 0640u),
                  PORTS_KFS_OK);
     CHECK_EQ_U64(test, desk_kit_count_media(&rcnt_kit), 1u);
     memset(&rcnt_kit.app, 0, sizeof rcnt_kit.app);
@@ -257,12 +257,12 @@ static void t_desk_root_media_cleared_on_restart_and_before_claim(ctest_t *test)
     rcnt_kit.qmp_recv_seen = 0u;
     CHECK(test, desk_kit_start(&rcnt_kit));
     CHECK_EQ_U64(test, desk_kit_count_media(&rcnt_kit), 0u);
-    CHECK_EQ_I64(test, media.ops->replace(media.ctx, core_str_from_cstr("image_2"), "left", 4u, 0640u),
+    CHECK_EQ_I64(test, media.ops->replace(media.ctx, core_str_from_cstr("image_2"), (ports_bytes_t){"left", 4u}, 0640u),
                  PORTS_KFS_OK);
     desk_kit_stop(&rcnt_kit);
     CHECK_EQ_U64(test, desk_kit_count_media(&rcnt_kit), 0u);
     CHECK(test, desk_kit_start(&rcnt_kit));
-    CHECK_EQ_I64(test, media.ops->replace(media.ctx, core_str_from_cstr("image_3"), "next", 4u, 0640u),
+    CHECK_EQ_I64(test, media.ops->replace(media.ctx, core_str_from_cstr("image_3"), (ports_bytes_t){"next", 4u}, 0640u),
                  PORTS_KFS_OK);
     desk_kit_bring_qmp_up(&rcnt_kit);
     CHECK(test, desk_kit_run_turns(&rcnt_kit, 8u, 1000u));

@@ -308,7 +308,7 @@ static bool one_file(void) {
     uint32_t count = 0;
     bool more = false;
     core_str_t after = {.ptr = FILE_NAME, .len = 0};
-    if (files.ops->list(files.ctx, after, entries, 2, &count, &more) != PORTS_KFS_OK) return false;
+    if (files.ops->list(files.ctx, after, (ports_kfs_page_t){entries, 2, &count, &more}) != PORTS_KFS_OK) return false;
     return count == 1 && !more;
 }
 

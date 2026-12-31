@@ -94,8 +94,7 @@ static bool cp_write_creds(void) {
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr,
                            (int)reader.len, reader.ptr, cp_desk_client_id, cp_owner, cp_creds_extra);
     if (written <= 0 || (size_t)written >= sizeof cp_text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), cp_text, (size_t)written,
-                              0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){cp_text, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
 
 static const hostsim_serve_ops cp_serve_ops = {.serve = cp_serve};

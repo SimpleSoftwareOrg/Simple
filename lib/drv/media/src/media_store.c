@@ -32,7 +32,7 @@ media_outcome media_written(ports_kfs_err_t written) {
 
 media_outcome media_replace(media_store *store, core_str_t name, const unsigned char *bytes, size_t len) {
     ports_kfs_t files = store->config.files;
-    ports_kfs_err_t written = files.ops->replace(files.ctx, name, bytes, len, MEDIA_FILE_MODE);
+    ports_kfs_err_t written = files.ops->replace(files.ctx, name, (ports_bytes_t){bytes, len}, MEDIA_FILE_MODE);
     if (written != PORTS_KFS_OK) store->uncounted = true;
     return media_written(written);
 }
@@ -64,7 +64,7 @@ static media_match same_bytes(media_store *store, core_str_t name, const unsigne
     for (size_t offset = 0; offset < len;) {
         size_t got = 0;
         size_t want = len - offset < MEDIA_CHUNK_BYTES ? len - offset : MEDIA_CHUNK_BYTES;
-        if (files.ops->read_at(files.ctx, name, offset, store->chunk, want, &got) != PORTS_KFS_OK) return MEDIA_MATCH_FAILED;
+        if (files.ops->read_at(files.ctx, name, (ports_kfs_window_t){offset, store->chunk, want}, &got) != PORTS_KFS_OK) return MEDIA_MATCH_FAILED;
         if (got != want || memcmp(store->chunk, bytes + offset, want) != 0) return MEDIA_MATCH_DIFFERENT;
         offset += want;
     }
@@ -142,7 +142,7 @@ bool media_part_read(const media_store *store, const unsigned char *hash, media_
     *bytes = 0;
     if (!read_arguments_ok(store, hash, window)) return false;
     files = store->config.files;
-    if (files.ops->read_all(files.ctx, media_final_name(&name, hash), window->bytes, sizeof window->bytes, &got) != PORTS_KFS_OK) {
+    if (files.ops->read_all(files.ctx, media_final_name(&name, hash), (ports_room_t){window->bytes, sizeof window->bytes}, &got) != PORTS_KFS_OK) {
         return false;
     }
     if (got > sizeof window->bytes || !media_hash(window->bytes, got, digest)) return false;

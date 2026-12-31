@@ -103,7 +103,7 @@ static bool guestmon_sweep_shots(guestmon *driver) {
     memcpy(after, guestmon_sweep_from, sizeof guestmon_sweep_from);
     while (more) {
         uint32_t count = 0u;
-        if (shots.ops->list(shots.ctx, from, driver->listing, GUESTMON_LISTING_CAP, &count, &more) != PORTS_KFS_OK)
+        if (shots.ops->list(shots.ctx, from, (ports_kfs_page_t){driver->listing, GUESTMON_LISTING_CAP, &count, &more}) != PORTS_KFS_OK)
             return false;
         if (count == 0u || count > GUESTMON_LISTING_CAP)
             return count == 0u && !more;

@@ -188,7 +188,7 @@ bool bookcopy_kit_cut_both(bookcopy_kit *kit, uint32_t receiver_index, bool cut)
 
 bool bookcopy_kit_write_book(bookcopy_kit *kit, uint32_t host, const unsigned char *bytes, uint32_t size) {
     ports_kfs_t files = simfs_port(&kit->disks[host]);
-    return files.ops->replace(files.ctx, core_str_from_cstr(bookcopy_kit_name), bytes, size, BOOKCOPY_KIT_FILE_MODE) ==
+    return files.ops->replace(files.ctx, core_str_from_cstr(bookcopy_kit_name), (ports_bytes_t){bytes, size}, BOOKCOPY_KIT_FILE_MODE) ==
            PORTS_KFS_OK;
 }
 
@@ -254,7 +254,7 @@ bool bookcopy_kit_revive(bookcopy_kit *kit, uint32_t receiver_index) {
 
 ports_kfs_err_t bookcopy_kit_read(bookcopy_kit *kit, uint32_t host, const char *name, size_t *count) {
     ports_kfs_t files = simfs_port(&kit->disks[host]);
-    return files.ops->read_all(files.ctx, core_str_from_cstr(name), kit->check_buf, sizeof kit->check_buf, count);
+    return files.ops->read_all(files.ctx, core_str_from_cstr(name), (ports_room_t){kit->check_buf, sizeof kit->check_buf}, count);
 }
 
 void bookcopy_kit_watch_digest(bookcopy_kit *kit, const uint8_t digest[BOOKCOPY_DIGEST_BYTES]) {

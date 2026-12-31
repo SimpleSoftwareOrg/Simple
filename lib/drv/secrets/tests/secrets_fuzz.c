@@ -256,7 +256,7 @@ static void load_and_check(core_str_t file) {
     ports_kfs_t dir = simfs_port(&fuzz_disk);
     secrets_rc result;
     secrets_fuzz_require(core_buf_init(&why, why_memory, sizeof why_memory));
-    secrets_fuzz_require(dir.ops->replace(dir.ctx, core_str_from_cstr(file_name), file.ptr, file.len, 0600) == PORTS_KFS_OK);
+    secrets_fuzz_require(dir.ops->replace(dir.ctx, core_str_from_cstr(file_name), (ports_bytes_t){file.ptr, file.len}, 0600) == PORTS_KFS_OK);
     result = secrets_load(&fuzz_store, dir, core_str_from_cstr(file_name), &why);
     secrets_model_clear();
     loaded_file = (core_str_t){NULL, 0};

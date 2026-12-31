@@ -39,7 +39,7 @@ bool rawfile_side_has_room(const rawfile_walk_state *walk, uint64_t length, uint
     core_str_t side = side_name(walk->args->name, name);
     uint64_t limit = side_limit(walk->file->group_max);
     size_t bytes = 0;
-    ports_kfs_err_t err = files->ops->read_all(files->ctx, side, NULL, 0, &bytes);
+    ports_kfs_err_t err = files->ops->read_all(files->ctx, side, (ports_room_t){NULL, 0}, &bytes);
     if (err != PORTS_KFS_OK && err != PORTS_KFS_E_TOO_BIG && err != PORTS_KFS_E_NOT_FOUND) return false;
     if (err == PORTS_KFS_E_NOT_FOUND) bytes = 0;
     *size = bytes;

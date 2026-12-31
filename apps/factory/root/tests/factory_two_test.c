@@ -129,7 +129,7 @@ static bool set_two(void) {
     (void)core_buf_init(&lines, settings_room, sizeof settings_room);
     core_buf_put_str(&lines, core_str_from_cstr(sim_host.credentials));
     core_buf_put_str(&lines, core_str_from_cstr(SETTING_TWO));
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), settings_room, core_buf_len(&lines), 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){settings_room, core_buf_len(&lines)}, 0600) == PORTS_KFS_OK;
 }
 
 static bool ran(uint32_t span_ms) {

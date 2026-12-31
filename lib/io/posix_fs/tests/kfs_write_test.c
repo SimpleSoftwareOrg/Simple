@@ -13,7 +13,7 @@ static kit_rig_t g_rig;
 static unsigned char g_big[1500];
 
 static ports_kfs_err_t rep(const char *name, const void *p, size_t n, uint16_t mode) {
-    return g_rig.port.ops->replace(g_rig.port.ctx, (core_str_t){name, strlen(name)}, p, n, mode);
+    return g_rig.port.ops->replace(g_rig.port.ctx, (core_str_t){name, strlen(name)}, (ports_bytes_t){p, n}, mode);
 }
 
 static ports_kfs_err_t app(const char *name, const void *p, size_t n) {

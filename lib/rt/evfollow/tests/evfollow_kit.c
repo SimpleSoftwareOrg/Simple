@@ -201,19 +201,19 @@ bool evfollow_kit_truncate(uint64_t size) {
 uint64_t evfollow_kit_size(void) {
     ports_kfs_t port = evfollow_kit_port();
     size_t found = 0;
-    ports_kfs_err_t result = port.ops->read_all(port.ctx, evfollow_kit_name(), NULL, 0, &found);
+    ports_kfs_err_t result = port.ops->read_all(port.ctx, evfollow_kit_name(), (ports_room_t){NULL, 0}, &found);
     return result == PORTS_KFS_OK || result == PORTS_KFS_E_TOO_BIG ? found : UINT64_MAX;
 }
 
 bool evfollow_kit_read_raw(uint64_t offset, unsigned char *into, uint32_t count) {
     ports_kfs_t port = evfollow_kit_port();
     size_t got = 0;
-    return port.ops->read_at(port.ctx, evfollow_kit_name(), offset, into, count, &got) == PORTS_KFS_OK && got == count;
+    return port.ops->read_at(port.ctx, evfollow_kit_name(), (ports_kfs_window_t){offset, into, count}, &got) == PORTS_KFS_OK && got == count;
 }
 
 bool evfollow_kit_replace_raw(const unsigned char *bytes, uint32_t count) {
     ports_kfs_t port = evfollow_kit_port();
-    return port.ops->replace(port.ctx, evfollow_kit_name(), bytes, count, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, evfollow_kit_name(), (ports_bytes_t){bytes, count}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 static void store32(unsigned char *where, uint32_t value) {

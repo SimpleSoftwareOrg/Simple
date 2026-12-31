@@ -22,7 +22,7 @@ bookcopy_rc bookcopy_sender_offer(bookcopy_sender *sender, const bookcopy_book *
     if (sender->book.number > 0u && book->number < sender->book.number) return BOOKCOPY_OLD_NUMBER;
     sender->active = false;
     files = sender->config.files;
-    if (files.ops->read_all(files.ctx, sender->config.name, sender->bytes, sizeof sender->bytes, &count) != PORTS_KFS_OK) {
+    if (files.ops->read_all(files.ctx, sender->config.name, (ports_room_t){sender->bytes, sizeof sender->bytes}, &count) != PORTS_KFS_OK) {
         return BOOKCOPY_NOT_READ;
     }
     if (count != book->bytes || !bookcopy_digest_matches(sender->bytes, book->bytes, book->digest)) {

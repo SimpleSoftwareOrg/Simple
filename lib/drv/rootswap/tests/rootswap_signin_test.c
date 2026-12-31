@@ -46,7 +46,7 @@ static bool is_stored(uint32_t row) {
     memset(answers[row], (int)row + 1, ANSWER_BYTES);
     if (!sha256_of(answers[row], ANSWER_BYTES, digest)) return false;
     core_hex_write(name, digest, sizeof digest);
-    return files.ops->replace(files.ctx, (core_str_t){name, sizeof name}, answers[row], ANSWER_BYTES, FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, (core_str_t){name, sizeof name}, (ports_bytes_t){answers[row], ANSWER_BYTES}, FILE_MODE) == PORTS_KFS_OK;
 }
 
 static bool keeps_answers(void) {

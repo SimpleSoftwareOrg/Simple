@@ -37,7 +37,7 @@ bool evhandback_valid_name(core_str_t name) {
 
 static evhandback_verdict probe_size(const evhandback_config *config, size_t *size) {
     ports_kfs_t files = config->source_files;
-    ports_kfs_err_t result = files.ops->read_all(files.ctx, config->source_name, NULL, 0, size);
+    ports_kfs_err_t result = files.ops->read_all(files.ctx, config->source_name, (ports_room_t){NULL, 0}, size);
     if (result == PORTS_KFS_OK || result == PORTS_KFS_E_TOO_BIG) return EVHANDBACK_CAN_GO_BACK;
     return EVHANDBACK_IO;
 }
@@ -47,7 +47,7 @@ static evhandback_verdict copy_chunk(const evhandback_config *config, size_t off
     ports_kfs_t work = config->work_files;
     size_t wanted = remaining > config->buffer_bytes ? config->buffer_bytes : remaining;
     size_t got = 0;
-    if (source.ops->read_at(source.ctx, config->source_name, offset, config->buffer, wanted, &got) != PORTS_KFS_OK) {
+    if (source.ops->read_at(source.ctx, config->source_name, (ports_kfs_window_t){offset, config->buffer, wanted}, &got) != PORTS_KFS_OK) {
         return EVHANDBACK_IO;
     }
     if (got == 0 || got > wanted) return EVHANDBACK_IO;
@@ -75,7 +75,7 @@ evhandback_verdict evhandback_copy_file(const evhandback_config *config, evhandb
         report->file_result = RAWFILE_IO;
         return EVHANDBACK_IO;
     }
-    if (work.ops->replace(work.ctx, config->work_name, NULL, 0, RAWFILE_FILE_MODE) != PORTS_KFS_OK) {
+    if (work.ops->replace(work.ctx, config->work_name, (ports_bytes_t){NULL, 0}, RAWFILE_FILE_MODE) != PORTS_KFS_OK) {
         report->file_result = RAWFILE_IO;
         return EVHANDBACK_IO;
     }

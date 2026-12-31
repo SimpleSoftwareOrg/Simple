@@ -41,7 +41,7 @@ static ports_foreign_err simforeign_read_once(void *context, core_str_t name, po
     if (folder->planted != PORTS_FOREIGN_OK) {
         return folder->planted;
     }
-    ports_foreign_err status = simforeign_of(folder->files.ops->read_all(folder->files.ctx, name, room->bytes, room->cap, &len));
+    ports_foreign_err status = simforeign_of(folder->files.ops->read_all(folder->files.ctx, name, (ports_room_t){room->bytes, room->cap}, &len));
     if (status == PORTS_FOREIGN_OK) {
         room->len = len;
     }

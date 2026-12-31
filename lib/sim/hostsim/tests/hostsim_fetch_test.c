@@ -36,7 +36,7 @@ static uint32_t blob_files(void) {
     static ports_kfs_dirent_t listed[LISTED_MOST];
     uint32_t count = 0;
     bool more = false;
-    if (files.ops->list(files.ctx, (core_str_t){"", 0}, listed, LISTED_MOST, &count, &more) != PORTS_KFS_OK) return 0;
+    if (files.ops->list(files.ctx, (core_str_t){"", 0}, (ports_kfs_page_t){listed, LISTED_MOST, &count, &more}) != PORTS_KFS_OK) return 0;
     return more ? UINT32_MAX : count;
 }
 

@@ -77,10 +77,10 @@ static bool club_tbot_credentials(const char *key) {
     core_str_t name = core_str_from_cstr("credentials");
     size_t used = 0;
     size_t more = strlen(key);
-    if (files.ops->read_all(files.ctx, name, text, sizeof text, &used) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, name, (ports_room_t){text, sizeof text}, &used) != PORTS_KFS_OK) return false;
     if (used + more >= sizeof text) return false;
     memcpy(text + used, key, more);
-    return files.ops->replace(files.ctx, name, text, used + more, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, name, (ports_bytes_t){text, used + more}, 0600) == PORTS_KFS_OK;
 }
 
 static void club_tbot_start(ctest_t *test) {

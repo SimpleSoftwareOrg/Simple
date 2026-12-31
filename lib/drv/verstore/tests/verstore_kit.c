@@ -101,7 +101,7 @@ bool verbench_starts(verbench *bench, size_t which) {
 
 bool verbench_write(verbench *bench, const char *name, core_str_t bytes) {
     const ports_kfs_t files = simfs_port(&bench->disk);
-    return files.ops->replace(files.ctx, core_str_from_cstr(name), bytes.ptr, bytes.len, FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes.ptr, bytes.len}, FILE_MODE) == PORTS_KFS_OK;
 }
 
 bool verbench_spoil(verbench *bench, size_t which) {
@@ -110,7 +110,7 @@ bool verbench_spoil(verbench *bench, size_t which) {
     char text[VERSTORE_ROW_BYTES];
     memcpy(content, bench->programs[which], sizeof content);
     content[sizes[which] - 1u] = '!';
-    return files.ops->replace(files.ctx, verbench_name(bench, which, text), content, sizes[which], FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, verbench_name(bench, which, text), (ports_bytes_t){content, sizes[which]}, FILE_MODE) == PORTS_KFS_OK;
 }
 
 bool verbench_erase(verbench *bench, size_t which) {

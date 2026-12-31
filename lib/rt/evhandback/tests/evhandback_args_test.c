@@ -110,14 +110,14 @@ static void t_corrupt_and_poisoned_files_never_pass(ctest_t *test) {
     static const unsigned char junk[] = {1, 2, 3, 4};
     setup_args(test);
     files = simfs_port(&evhandback_kit_fs);
-    CHECK_EQ_I64(test, files.ops->replace(files.ctx, evhandback_kit_source_name(), junk, sizeof junk, 0600),
+    CHECK_EQ_I64(test, files.ops->replace(files.ctx, evhandback_kit_source_name(), (ports_bytes_t){junk, sizeof junk}, 0600),
                  PORTS_KFS_OK);
     CHECK_EQ_I64(test, evhandback_check(&g_config, &evhandback_kit_answers, &evhandback_kit_report), EVHANDBACK_IO);
     CHECK_EQ_I64(test, evhandback_kit_report.file_result, RAWFILE_CORRUPT);
     CHECK_EQ_U64(test, evhandback_kit_old.open_calls, 0);
 
     setup_args(test);
-    CHECK_EQ_I64(test, files.ops->replace(files.ctx, core_str_from_cstr("source.poisoned"), "0\n", 2, 0600),
+    CHECK_EQ_I64(test, files.ops->replace(files.ctx, core_str_from_cstr("source.poisoned"), (ports_bytes_t){"0\n", 2}, 0600),
                  PORTS_KFS_OK);
     CHECK_EQ_I64(test, evhandback_check(&g_config, &evhandback_kit_answers, &evhandback_kit_report), EVHANDBACK_IO);
     CHECK_EQ_I64(test, evhandback_kit_report.file_result, RAWFILE_POISONED);
@@ -130,7 +130,7 @@ static void t_buffer_smaller_than_file_copies_in_chunks(ctest_t *test) {
     setup_args(test);
     CHECK(test, evhandback_kit_seed_source(900));
     files = simfs_port(&evhandback_kit_fs);
-    CHECK_EQ_I64(test, files.ops->read_all(files.ctx, evhandback_kit_source_name(), NULL, 0, &size),
+    CHECK_EQ_I64(test, files.ops->read_all(files.ctx, evhandback_kit_source_name(), (ports_room_t){NULL, 0}, &size),
                  PORTS_KFS_E_TOO_BIG);
     CHECK(test, size > EVHANDBACK_MIN_BUFFER_BYTES);
     CHECK_EQ_I64(test, evhandback_check(&g_config, &evhandback_kit_answers, &evhandback_kit_report),

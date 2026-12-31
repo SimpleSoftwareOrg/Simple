@@ -183,7 +183,7 @@ bool keys_kit_credentials(const char *owner, const char *lines) {
     core_buf_put_str(&text, core_str_from_cstr(outside_lines));
     core_buf_put_str(&text, core_str_from_cstr(lines));
     if (core_buf_overflow(&text)) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), kit_text, core_buf_len(&text), 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){kit_text, core_buf_len(&text)}, 0600) == PORTS_KFS_OK;
 }
 
 static bool kit_begin(void) {
@@ -193,7 +193,7 @@ static bool kit_begin(void) {
 
 bool keys_kit_put(const char *name, const char *text) {
     ports_kfs_t files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_KEYS);
-    return files.ops->replace(files.ctx, core_str_from_cstr(name), text, strlen(text), 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(name), (ports_bytes_t){text, strlen(text)}, 0600) == PORTS_KFS_OK;
 }
 
 bool keys_kit_drop(const char *name) {
@@ -400,7 +400,7 @@ static uint32_t kit_file_found(ports_kfs_t files, core_str_t name, const char *t
     size_t len = 0;
     uint64_t offset = 0;
     uint32_t found = 0;
-    while (files.ops->read_at(files.ctx, name, offset, kit_chunk, sizeof kit_chunk, &len) == PORTS_KFS_OK && len > 0) {
+    while (files.ops->read_at(files.ctx, name, (ports_kfs_window_t){offset, kit_chunk, sizeof kit_chunk}, &len) == PORTS_KFS_OK && len > 0) {
         if (kit_has((core_str_t){kit_chunk, len}, text)) found++;
         if (len < sizeof kit_chunk) break;
         offset += len - lap;
@@ -414,7 +414,7 @@ static uint32_t kit_place_found(ports_kfs_t files, const char *text) {
     uint32_t count = 0;
     uint32_t found = 0;
     bool more = true;
-    while (more && files.ops->list(files.ctx, after, names, KEYS_KIT_NAMES, &count, &more) == PORTS_KFS_OK && count > 0) {
+    while (more && files.ops->list(files.ctx, after, (ports_kfs_page_t){names, KEYS_KIT_NAMES, &count, &more}) == PORTS_KFS_OK && count > 0) {
         for (uint32_t index = 0; index < count; index++) {
             found += kit_file_found(files, core_str_from_cstr(names[index].name), text);
         }

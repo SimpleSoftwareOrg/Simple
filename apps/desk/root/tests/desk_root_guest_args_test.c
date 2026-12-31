@@ -136,8 +136,7 @@ static bool desk_guest_args_test_prepare(const char *settings_text) {
     guest_args_kit.world.ops = &desk_guest_args_test_world_ops;
     desk_guest_args_test_set_stat(&guest_args_kit, DESK_CTL_STAT_REGULAR, DESK_KIT_LOCK_UID, 0600u);
     files = simfs_port(&guest_args_kit.settings_fs);
-    return files.ops->replace(files.ctx, core_str_from_cstr("desk.cfg"), settings_text,
-                              strlen(settings_text), 0600u) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("desk.cfg"), (ports_bytes_t){settings_text, strlen(settings_text)}, 0600u) == PORTS_KFS_OK;
 }
 
 static bool desk_guest_args_test_prepare_with(const char *more) {

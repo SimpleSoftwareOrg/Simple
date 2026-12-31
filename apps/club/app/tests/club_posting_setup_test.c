@@ -150,8 +150,7 @@ static bool club_psetup_write_creds(void) {
                            (int)reader.len, reader.ptr, club_psetup_owner,
                            club_psetup_creds_extra);
     if (written <= 0 || (size_t)written >= sizeof club_psetup_text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"),
-                              club_psetup_text, (size_t)written, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){club_psetup_text, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
 
 static const hostsim_serve_ops club_psetup_serve_ops = {.serve = club_psetup_serve};

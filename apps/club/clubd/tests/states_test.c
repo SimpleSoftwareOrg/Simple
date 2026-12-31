@@ -321,10 +321,10 @@ static void t_a_torn_end_is_a_failure_and_kept(ctest_t *test) {
     CHECK(test, serve_and_stop());
     files = data_files();
     CHECK(test, files.ops->append_sync(files.ctx, name, torn, sizeof torn) == PORTS_KFS_OK);
-    CHECK(test, files.ops->read_all(files.ctx, name, file_bytes, FILE_ROOM, &before) == PORTS_KFS_OK);
+    CHECK(test, files.ops->read_all(files.ctx, name, (ports_room_t){file_bytes, FILE_ROOM}, &before) == PORTS_KFS_OK);
     CHECK_EQ_I64(test, run_states(), CLUBD_STATUS_FAILED);
     CHECK(test, said_only("clubd states: the event file has a torn end, bytes: 5"));
-    CHECK(test, files.ops->read_all(files.ctx, name, file_bytes, FILE_ROOM, &after) == PORTS_KFS_OK);
+    CHECK(test, files.ops->read_all(files.ctx, name, (ports_room_t){file_bytes, FILE_ROOM}, &after) == PORTS_KFS_OK);
     CHECK_EQ_U64(test, after, before);
 }
 
@@ -334,10 +334,10 @@ static void t_a_failed_replay_is_a_failure(ctest_t *test) {
     size_t size = 0;
     CHECK(test, serve_and_stop());
     files = data_files();
-    CHECK(test, files.ops->read_all(files.ctx, name, file_bytes, FILE_ROOM, &size) == PORTS_KFS_OK);
+    CHECK(test, files.ops->read_all(files.ctx, name, (ports_room_t){file_bytes, FILE_ROOM}, &size) == PORTS_KFS_OK);
     CHECK(test, size > 0);
     file_bytes[size / 2u] ^= 1u;
-    CHECK(test, files.ops->replace(files.ctx, name, file_bytes, size, 0600) == PORTS_KFS_OK);
+    CHECK(test, files.ops->replace(files.ctx, name, (ports_bytes_t){file_bytes, size}, 0600) == PORTS_KFS_OK);
     CHECK_EQ_I64(test, run_states(), CLUBD_STATUS_FAILED);
     CHECK(test, said_only("clubd states: cannot read the event file: replay result "));
 }

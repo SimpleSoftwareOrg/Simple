@@ -19,7 +19,7 @@ static const char *secrets_book_parse(secrets_keys *keys) {
     if (dir->ops == NULL) {
         return secrets_book_unreadable;
     }
-    result = dir->ops->read_all(dir->ctx, keys->config.file, keys->file, sizeof keys->file, &len);
+    result = dir->ops->read_all(dir->ctx, keys->config.file, (ports_room_t){keys->file, sizeof keys->file}, &len);
     if (result == PORTS_KFS_E_NOT_FOUND) {
         return secrets_book_start(keys);
     }

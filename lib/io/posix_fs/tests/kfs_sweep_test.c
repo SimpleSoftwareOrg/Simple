@@ -24,11 +24,11 @@ static void seed_old_chunk3(kit_rig_t *r) { seed_old(r); r->kf.chunk = 3; }
 /* ---- replace ------------------------------------------------------------------------------------------- */
 
 static ports_kfs_err_t act_replace(kit_rig_t *r) {
-    return r->port.ops->replace(r->port.ctx, NM("k"), "NEWDATA", 7, 0640u);
+    return r->port.ops->replace(r->port.ctx, NM("k"), (ports_bytes_t){"NEWDATA", 7}, 0640u);
 }
 
 static ports_kfs_err_t act_replace_empty(kit_rig_t *r) {
-    return r->port.ops->replace(r->port.ctx, NM("k"), NULL, 0, 0644u);
+    return r->port.ops->replace(r->port.ctx, NM("k"), (ports_bytes_t){NULL, 0}, 0644u);
 }
 
 static void ex_replace(const sw_op_t *op, size_t k, int err, sw_expect_t *x) {
@@ -209,7 +209,7 @@ static void t_free_bytes(ctest_t *t) { sw_run(t, &k_free); }
 static ports_kfs_err_t act_read(kit_rig_t *r) {
     memset(g_buf, 0xEE, sizeof g_buf);
     g_n = 99u;
-    return r->port.ops->read_all(r->port.ctx, NM("k"), g_buf, sizeof g_buf, &g_n);
+    return r->port.ops->read_all(r->port.ctx, NM("k"), (ports_room_t){g_buf, sizeof g_buf}, &g_n);
 }
 
 static void seed_hello(kit_rig_t *r) { (void)kf_put(&r->kf, "k", "hello", 5); }
@@ -255,7 +255,7 @@ static void seed_list(kit_rig_t *r) {
 static ports_kfs_err_t act_list(kit_rig_t *r) {
     g_cnt = 99u;
     g_more = true;
-    return r->port.ops->list(r->port.ctx, NM(""), g_ent, 8u, &g_cnt, &g_more);
+    return r->port.ops->list(r->port.ctx, NM(""), (ports_kfs_page_t){g_ent, 8u, &g_cnt, &g_more});
 }
 
 static void ex_list(const sw_op_t *op, size_t k, int err, sw_expect_t *x) {

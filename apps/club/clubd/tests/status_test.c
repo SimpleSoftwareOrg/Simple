@@ -88,13 +88,13 @@ static uint32_t listed(ports_kfs_dirent_t *names, uint32_t capacity) {
     ports_kfs_t files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA);
     uint32_t count = 0;
     bool more = false;
-    if (files.ops->list(files.ctx, core_str_from_cstr(""), names, capacity, &count, &more) != PORTS_KFS_OK || more) return 0;
+    if (files.ops->list(files.ctx, core_str_from_cstr(""), (ports_kfs_page_t){names, capacity, &count, &more}) != PORTS_KFS_OK || more) return 0;
     return count;
 }
 
 static bool read_events(unsigned char *bytes, size_t *size) {
     ports_kfs_t files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA);
-    return files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), bytes, FILE_ROOM, size) == PORTS_KFS_OK;
+    return files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), (ports_room_t){bytes, FILE_ROOM}, size) == PORTS_KFS_OK;
 }
 
 static void t_never_writes_the_data_directory(ctest_t *test) {

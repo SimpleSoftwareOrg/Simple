@@ -20,10 +20,10 @@ static world_life *life_of(world *place, uint64_t seq) {
 static bool write_name(world *place, const char *name, size_t bytes) {
     const ports_kfs_t disk = simfs_port(&place->machine.disk);
     const core_str_t file = core_str_from_cstr(name);
-    if (disk.ops->replace(disk.ctx, file, place->bytes, bytes, FILE_MODE) == PORTS_KFS_OK) return true;
+    if (disk.ops->replace(disk.ctx, file, (ports_bytes_t){place->bytes, bytes}, FILE_MODE) == PORTS_KFS_OK) return true;
     if (!place->keeps_disk) return false;
     place->node_killed = true;
-    return simfs_revive(&place->machine.disk) && disk.ops->replace(disk.ctx, file, place->bytes, bytes, FILE_MODE) == PORTS_KFS_OK;
+    return simfs_revive(&place->machine.disk) && disk.ops->replace(disk.ctx, file, (ports_bytes_t){place->bytes, bytes}, FILE_MODE) == PORTS_KFS_OK;
 }
 
 static bool write_kind(world *place, uint64_t seq, attemptfile_kind kind, size_t bytes) {

@@ -256,7 +256,7 @@ static bool life_credentials(uint32_t has) {
                        life_line(has, CLUB_LIFE_HAS_FACEBOOK, club_life_facebook_keys),
                        life_line(has, CLUB_LIFE_HAS_HANDS, club_life_hands_keys), life_line(has, CLUB_LIFE_HAS_KEY, life_key));
     if (written <= 0 || (size_t)written >= sizeof life_text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), life_text, (size_t)written, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){life_text, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
 
 static int64_t life_wall_start_s = HOSTSIM_WALL_START;

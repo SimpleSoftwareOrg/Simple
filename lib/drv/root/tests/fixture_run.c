@@ -195,7 +195,7 @@ void root_fx_reset(void) {
 bool fx_write_credentials(const char *text) {
     ports_kfs_t files = simfs_port(&fx_secret_fs);
     core_str_t name = core_str_from_cstr("credentials");
-    return files.ops->replace(files.ctx, name, text, strlen(text), 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, name, (ports_bytes_t){text, strlen(text)}, 0600) == PORTS_KFS_OK;
 }
 
 void fx_set_application(const ev_application *application) {
@@ -228,7 +228,7 @@ bool fx_data_has(const char *name) {
     ports_kfs_t files = simfs_port(&fx_data_fs);
     unsigned char byte = 0;
     size_t got = 0;
-    return files.ops->read_at(files.ctx, core_str_from_cstr(name), 0, &byte, 1, &got) == PORTS_KFS_OK;
+    return files.ops->read_at(files.ctx, core_str_from_cstr(name), (ports_kfs_window_t){0, &byte, 1}, &got) == PORTS_KFS_OK;
 }
 
 uint64_t fx_data_size(const char *name) {
@@ -236,7 +236,7 @@ uint64_t fx_data_size(const char *name) {
     ports_kfs_t files = simfs_port(&fx_data_fs);
     uint32_t count = 0;
     bool more = false;
-    if (files.ops->list(files.ctx, (core_str_t){NULL, 0}, entries, DATA_FILES, &count, &more) != PORTS_KFS_OK) return 0;
+    if (files.ops->list(files.ctx, (core_str_t){NULL, 0}, (ports_kfs_page_t){entries, DATA_FILES, &count, &more}) != PORTS_KFS_OK) return 0;
     for (uint32_t index = 0; index < count; index++) {
         if (strcmp(entries[index].name, name) == 0) return entries[index].size;
     }
@@ -250,7 +250,7 @@ bool fx_data_append(const char *name, const void *bytes, size_t len) {
 
 bool fx_data_put(const char *name, const char *text) {
     ports_kfs_t files = simfs_port(&fx_data_fs);
-    return files.ops->replace(files.ctx, core_str_from_cstr(name), text, strlen(text), 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(name), (ports_bytes_t){text, strlen(text)}, 0600) == PORTS_KFS_OK;
 }
 
 void fx_data_fault(simfs_fault_kind_t kind, uint64_t arg) {

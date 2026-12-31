@@ -319,7 +319,7 @@ static uint32_t straywork_test_files_with(const char *word, uint32_t *files) {
     uint32_t found = 0;
     bool more = false;
     *files = 0;
-    (void)folder.ops->list(folder.ctx, (core_str_t){NULL, 0}, entry, 8, files, &more);
+    (void)folder.ops->list(folder.ctx, (core_str_t){NULL, 0}, (ports_kfs_page_t){entry, 8, files, &more});
     for (uint32_t index = 0; index < *files; index++) {
         memcpy(name, entry[index].name, entry[index].name_len);
         name[entry[index].name_len] = '\0';

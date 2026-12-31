@@ -279,7 +279,7 @@ evhost_delivery clock_kit_refusal(uint16_t system, uint64_t cause, uint16_t orig
 static uint64_t file_size(void) {
     ports_kfs_t files = simfs_port(&clock_kit_fs);
     size_t size = 0;
-    ports_kfs_err_t result = files.ops->read_all(files.ctx, file_name(), NULL, 0, &size);
+    ports_kfs_err_t result = files.ops->read_all(files.ctx, file_name(), (ports_room_t){NULL, 0}, &size);
     if (result != PORTS_KFS_OK && result != PORTS_KFS_E_TOO_BIG) return 0;
     return size;
 }

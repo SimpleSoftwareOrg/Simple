@@ -247,8 +247,8 @@ bool check_plant_cut(const check_plant *plant, uint32_t bytes) {
     bool good;
     if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){plant->folder, FOLDER_MODE}) != PORTS_KFS_OK) return false;
     port = posix_fs_port(&files);
-    good = port.ops->read_all(port.ctx, name, cut_file, sizeof cut_file, &used) == PORTS_KFS_OK && used > bytes &&
-           port.ops->replace(port.ctx, name, cut_file, used - bytes, FILE_MODE) == PORTS_KFS_OK;
+    good = port.ops->read_all(port.ctx, name, (ports_room_t){cut_file, sizeof cut_file}, &used) == PORTS_KFS_OK && used > bytes &&
+           port.ops->replace(port.ctx, name, (ports_bytes_t){cut_file, used - bytes}, FILE_MODE) == PORTS_KFS_OK;
     posix_fs_close(&files);
     return good;
 }
@@ -332,7 +332,7 @@ bool check_plant_blob(const check_plant *plant, const char *name, const char *te
     bool good;
     if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){plant->blobs, FOLDER_MODE}) != PORTS_KFS_OK) return false;
     port = posix_fs_port(&files);
-    good = port.ops->replace(port.ctx, core_str_from_cstr(name), text, strlen(text), FILE_MODE) == PORTS_KFS_OK;
+    good = port.ops->replace(port.ctx, core_str_from_cstr(name), (ports_bytes_t){text, strlen(text)}, FILE_MODE) == PORTS_KFS_OK;
     posix_fs_close(&files);
     return good;
 }

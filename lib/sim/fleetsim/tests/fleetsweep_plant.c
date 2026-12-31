@@ -89,7 +89,7 @@ static void sync_started(fleetsweep_world *world, fleetsweep_try *row) {
     char name[ATTEMPTFILE_NAME_BYTES];
     row->owed_at_ms = 0;
     if (!row->lives || !name_started(name, row->seq) || !attemptfile_started_write(bytes, &record)) return;
-    (void)disk.ops->replace(disk.ctx, core_str_from_cstr(name), bytes, sizeof bytes, FILE_MODE);
+    (void)disk.ops->replace(disk.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes, sizeof bytes}, FILE_MODE);
 }
 
 static void start_early(fleetsweep_world *world, const fleetsim_note *note) {

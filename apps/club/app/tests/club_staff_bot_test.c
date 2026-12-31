@@ -69,12 +69,12 @@ static bool club_staff_credentials(const char *key, const char *hosts) {
     size_t used = 0;
     size_t first = strlen(key);
     size_t more = strlen(hosts);
-    if (files.ops->read_all(files.ctx, name, text, sizeof text, &used) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, name, (ports_room_t){text, sizeof text}, &used) != PORTS_KFS_OK) return false;
     if (used + first + more >= sizeof text) return false;
     memcpy(text + used, key, first);
     used += first;
     memcpy(text + used, hosts, more);
-    return files.ops->replace(files.ctx, name, text, used + more, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, name, (ports_bytes_t){text, used + more}, 0600) == PORTS_KFS_OK;
 }
 
 static const hostsim_serve_ops club_staff_serve_ops = {.serve = club_staff_serve};

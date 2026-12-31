@@ -176,8 +176,7 @@ void desk_kit_reset(desk_root_kit *kit, int64_t wall_utc_sec) {
 
 bool desk_kit_write_creds(desk_root_kit *kit, const char *text) {
     ports_kfs_t creds = simfs_port(&kit->creds_fs);
-    return creds.ops->replace(creds.ctx, core_str_from_cstr("desk.creds"),
-                              text, strlen(text), 0400u) == PORTS_KFS_OK;
+    return creds.ops->replace(creds.ctx, core_str_from_cstr("desk.creds"), (ports_bytes_t){text, strlen(text)}, 0400u) == PORTS_KFS_OK;
 }
 
 bool desk_kit_start(desk_root_kit *kit) {
@@ -436,7 +435,7 @@ uint32_t desk_kit_count_blobs(desk_root_kit *kit) {
     ports_kfs_t blobs = simfs_port(&kit->blob_fs);
     uint32_t count = 0u;
     bool more = false;
-    if (blobs.ops->list(blobs.ctx, core_str_from_cstr(""), desk_kit_blob_entries, 64u, &count, &more) != PORTS_KFS_OK) {
+    if (blobs.ops->list(blobs.ctx, core_str_from_cstr(""), (ports_kfs_page_t){desk_kit_blob_entries, 64u, &count, &more}) != PORTS_KFS_OK) {
         return 0u;
     }
     return count;
@@ -446,7 +445,7 @@ uint32_t desk_kit_count_media(desk_root_kit *kit) {
     ports_kfs_t media = simfs_port(&kit->media_fs);
     uint32_t count = 0u;
     bool more = false;
-    if (media.ops->list(media.ctx, core_str_from_cstr(""), desk_kit_blob_entries, 64u, &count, &more) != PORTS_KFS_OK) {
+    if (media.ops->list(media.ctx, core_str_from_cstr(""), (ports_kfs_page_t){desk_kit_blob_entries, 64u, &count, &more}) != PORTS_KFS_OK) {
         return 0u;
     }
     return count;

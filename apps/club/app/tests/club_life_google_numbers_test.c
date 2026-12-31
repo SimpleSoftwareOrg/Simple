@@ -70,10 +70,10 @@ static bool numbers_add_lines(void) {
     ports_kfs_t files = simfs_port(&club_sim_host.secret_fs);
     core_str_t name = core_str_from_cstr("credentials");
     size_t length = 0;
-    if (files.ops->read_all(files.ctx, name, numbers_file, sizeof numbers_file, &length) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, name, (ports_room_t){numbers_file, sizeof numbers_file}, &length) != PORTS_KFS_OK) return false;
     if (length + sizeof numbers_lines > sizeof numbers_file) return false;
     memcpy(numbers_file + length, numbers_lines, sizeof numbers_lines - 1u);
-    return files.ops->replace(files.ctx, name, numbers_file, length + sizeof numbers_lines - 1u, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, name, (ports_bytes_t){numbers_file, length + sizeof numbers_lines - 1u}, 0600) == PORTS_KFS_OK;
 }
 
 static void numbers_prepare(ctest_t *test) {

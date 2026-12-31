@@ -66,7 +66,7 @@ static bool blobcopy_resume(blobcopy *copy, blobcopy_transfer *transfer) {
     char name[BLOBCOPY_NAME_ROOM];
     const core_str_t part = blobcopy_name(name, transfer->digest);
     size_t size = 0;
-    const ports_kfs_err_t said = parts.ops->read_all(parts.ctx, part, NULL, 0u, &size);
+    const ports_kfs_err_t said = parts.ops->read_all(parts.ctx, part, (ports_room_t){NULL, 0u}, &size);
     if (said == PORTS_KFS_E_NOT_FOUND || (said == PORTS_KFS_OK && size == 0u)) return true;
     if (said != PORTS_KFS_E_TOO_BIG) return false;
     transfer->have = (size - 1u) / LISTFRAME_PIECE_BYTES * LISTFRAME_PIECE_BYTES;
@@ -190,7 +190,7 @@ static void blobcopy_keep(blobcopy *copy, blobcopy_transfer *transfer, const uns
     const ports_kfs_t parts = copy->config.parts;
     char name[BLOBCOPY_NAME_ROOM];
     const core_str_t key = blobcopy_name(name, transfer->digest);
-    if (folder.ops->replace(folder.ctx, key, bytes, size, transfer->mode) != PORTS_KFS_OK) {
+    if (folder.ops->replace(folder.ctx, key, (ports_bytes_t){bytes, size}, transfer->mode) != PORTS_KFS_OK) {
         blobcopy_stop(copy, transfer, BLOBCOPY_SAYS_DISK);
         return;
     }
@@ -204,7 +204,7 @@ static bool read_whole_parts(blobcopy *copy, blobcopy_transfer *transfer, size_t
     char name[BLOBCOPY_NAME_ROOM];
     const core_str_t part = blobcopy_name(name, transfer->digest);
     if (!blobcopy_flush(copy, transfer)) return false;
-    if (parts.ops->read_all(parts.ctx, part, copy->config.room, copy->config.room_bytes, size) != PORTS_KFS_OK) return false;
+    if (parts.ops->read_all(parts.ctx, part, (ports_room_t){copy->config.room, copy->config.room_bytes}, size) != PORTS_KFS_OK) return false;
     return *size == transfer->whole;
 }
 

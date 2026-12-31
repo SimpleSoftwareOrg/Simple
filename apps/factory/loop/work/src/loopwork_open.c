@@ -58,7 +58,7 @@ bool loopwork_read_journal(loopwork *work, bool repair) {
     loopbook_empty(&work->book);
     for (;;) {
         const ports_kfs_err_t error =
-            home->ops->read_at(home->ctx, core_str_from_cstr("journal.jsonl"), place, work->line, sizeof work->line, &length);
+            home->ops->read_at(home->ctx, core_str_from_cstr("journal.jsonl"), (ports_kfs_window_t){place, work->line, sizeof work->line}, &length);
         if (error == PORTS_KFS_E_NOT_FOUND) return true;
         if (error != PORTS_KFS_OK) return loopwork_fail(work, "the journal cannot be read", (core_str_t){NULL, 0});
         if (!loopwork_take_lines(work, (core_str_t){work->line, length}, &used)) return false;

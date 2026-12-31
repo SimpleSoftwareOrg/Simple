@@ -108,8 +108,8 @@ static void t_real_threads_ping_pong_and_timed_wait(ctest_t *t) {
     const ports_osal_t *os = osal_port();
     ports_thread_t th0, th1;
     REQUIRE(t, shared_ready(os));
-    REQUIRE(t, os->ops->thread_start(os->ctx, &th0, g_stack[0], STACK_BYTES, side, (void *)(intptr_t)0) == PORTS_OS_OK);
-    ports_os_err_t rc1 = os->ops->thread_start(os->ctx, &th1, g_stack[1], STACK_BYTES, side, (void *)(intptr_t)1);
+    REQUIRE(t, os->ops->thread_start(os->ctx, &th0, (ports_stack_t){g_stack[0], STACK_BYTES}, (ports_thread_run_t){side, (void *)(intptr_t)0}) == PORTS_OS_OK);
+    ports_os_err_t rc1 = os->ops->thread_start(os->ctx, &th1, (ports_stack_t){g_stack[1], STACK_BYTES}, (ports_thread_run_t){side, (void *)(intptr_t)1});
     CHECK_EQ_I64(t, rc1, PORTS_OS_OK);
     if (rc1 != PORTS_OS_OK) {
         abort_first_thread(os, &th0);
@@ -124,11 +124,12 @@ static void quick(void *arg) { (*(int *)arg)++; }
 static void check_thread_refusals(ctest_t *t, const ports_osal_t *os, ports_thread_t *th, int *ran) {
     ports_thread_t zero;
     memset(&zero, 0, sizeof zero);
-    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, NULL, g_stack[0], STACK_BYTES, quick, (void *)ran), PORTS_OS_E_ARG);
-    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, th, g_stack[0], STACK_BYTES, NULL, NULL), PORTS_OS_E_ARG);
-    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, th, NULL, STACK_BYTES, quick, (void *)ran), PORTS_OS_E_STACK);
-    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, th, g_stack[0], 1024, quick, (void *)ran), PORTS_OS_E_STACK);
-    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, th, g_stack[0], OSAL_STACK_MIN, quick, (void *)ran), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, NULL, (ports_stack_t){g_stack[0], STACK_BYTES}, (ports_thread_run_t){quick, (void *)ran}), PORTS_OS_E_ARG);
+    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, th, (ports_stack_t){g_stack[0], STACK_BYTES}, (ports_thread_run_t){NULL, NULL}), PORTS_OS_E_ARG);
+    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, th, (ports_stack_t){NULL, STACK_BYTES}, (ports_thread_run_t){quick, (void *)ran}), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, th, (ports_stack_t){g_stack[0], 1024}, (ports_thread_run_t){quick, (void *)ran}), PORTS_OS_E_STACK);
+    CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, th, (ports_stack_t){g_stack[0], OSAL_STACK_MIN},
+            (ports_thread_run_t){quick, (void *)ran}), PORTS_OS_E_STACK);
     CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, &zero), PORTS_OS_E_ARG);
     CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, NULL), PORTS_OS_E_ARG);
     CHECK_EQ_I64(t, *ran, 0);
@@ -141,11 +142,12 @@ static void t_real_thread_runs_fn_and_handle_rules(ctest_t *t) {
     ran = 0;
     REQUIRE(t, port_ready(os));
     check_thread_refusals(t, os, &th, &ran);
-    REQUIRE(t, os->ops->thread_start(os->ctx, &th, g_stack[0] + 5, STACK_BYTES - 16u, quick, (void *)&ran) == PORTS_OS_OK);
+    REQUIRE(t, os->ops->thread_start(os->ctx, &th, (ports_stack_t){g_stack[0] + 5, STACK_BYTES - 16u},
+            (ports_thread_run_t){quick, (void *)&ran}) == PORTS_OS_OK);
     CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, &th), PORTS_OS_OK);
     CHECK_EQ_I64(t, ran, 1);
     CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, &th), PORTS_OS_E_ARG);
-    REQUIRE(t, os->ops->thread_start(os->ctx, &th, g_stack[1], STACK_BYTES, quick, (void *)&ran) == PORTS_OS_OK);
+    REQUIRE(t, os->ops->thread_start(os->ctx, &th, (ports_stack_t){g_stack[1], STACK_BYTES}, (ports_thread_run_t){quick, (void *)&ran}) == PORTS_OS_OK);
     CHECK_EQ_I64(t, os->ops->thread_join(os->ctx, &th), PORTS_OS_OK);
     CHECK_EQ_I64(t, ran, 2);
 }

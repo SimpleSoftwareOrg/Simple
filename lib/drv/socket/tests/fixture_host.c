@@ -324,7 +324,7 @@ void kit_set_free_bytes(uint64_t bytes) {
         testfit_sure(simfs_fault(&kit_event_fs, &(simfs_fault_t){SIMFS_FAULT_NONE, 0}));
         return;
     }
-    (void)files.ops->read_all(files.ctx, name, NULL, 0, &size);
+    (void)files.ops->read_all(files.ctx, name, (ports_room_t){NULL, 0}, &size);
     testfit_sure(simfs_fault(&kit_event_fs, &(simfs_fault_t){SIMFS_FAULT_NO_SPACE, size + bytes}));
 }
 

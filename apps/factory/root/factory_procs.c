@@ -84,14 +84,14 @@ static bool factory_key_make(char *key, ports_kfs_t data, ports_random_t source)
     if (source.ops == NULL || source.ops->fill(source.ctx, bytes, sizeof bytes) != PORTS_RANDOM_OK) return false;
     for (size_t index = 0; index < sizeof bytes; index++) key[index] = FACTORY_KEY_LETTERS[bytes[index] % FACTORY_KEY_ALPHABET];
     key[FACTORY_KEY_BYTES] = 0;
-    return data.ops->replace(data.ctx, name, key, FACTORY_KEY_BYTES, FACTORY_KEY_MODE) == PORTS_KFS_OK;
+    return data.ops->replace(data.ctx, name, (ports_bytes_t){key, FACTORY_KEY_BYTES}, FACTORY_KEY_MODE) == PORTS_KFS_OK;
 }
 
 bool factory_procs_key(char *key, ports_kfs_t data, ports_random_t source) {
     size_t got = 0;
     ports_kfs_err_t said;
     if (key == NULL || data.ops == NULL) return false;
-    said = data.ops->read_all(data.ctx, core_str_from_cstr(FACTORY_KEY_FILE), key, FACTORY_KEY_BYTES + 1u, &got);
+    said = data.ops->read_all(data.ctx, core_str_from_cstr(FACTORY_KEY_FILE), (ports_room_t){key, FACTORY_KEY_BYTES + 1u}, &got);
     if (said == PORTS_KFS_E_NOT_FOUND) return factory_key_make(key, data, source);
     if (said != PORTS_KFS_OK || !factory_key_sound(key, got)) return false;
     key[FACTORY_KEY_BYTES] = 0;

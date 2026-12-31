@@ -24,7 +24,7 @@ static unsigned char strange_bytes[16] = {'s', 't', 'r', 'a', 'n', 'g', 'e', '-'
 
 static bool write_file(const char *name, const void *bytes, size_t count) {
     ports_kfs_t files = simfs_port(&kit.disks[1]);
-    return files.ops->replace(files.ctx, core_str_from_cstr(name), bytes, count, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes, count}, 0600) == PORTS_KFS_OK;
 }
 
 static bool write_record(const bookcopy_book *now, const bookcopy_book *before, bool corrupt) {

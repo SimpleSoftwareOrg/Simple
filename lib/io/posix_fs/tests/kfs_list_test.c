@@ -26,7 +26,7 @@ static void seed_names(bool reverse) {
 static ports_kfs_err_t ls(core_str_t after, uint32_t cap) {
     g_cnt = 99u;
     g_more = true;
-    return g_rig.port.ops->list(g_rig.port.ctx, after, g_ent, cap, &g_cnt, &g_more);
+    return g_rig.port.ops->list(g_rig.port.ctx, after, (ports_kfs_page_t){g_ent, cap, &g_cnt, &g_more});
 }
 
 static void expect_names(ctest_t *t, size_t from, uint32_t n) {
@@ -216,7 +216,7 @@ static void t_list_sequence_is_one_scan_then_one_stat_per_entry(ctest_t *t) {
 
 static void t_list_sees_changes_made_between_calls(ctest_t *t) {
     kit_rig_open(t, &g_rig);
-    CHECK_EQ_I64(t, g_rig.port.ops->replace(g_rig.port.ctx, NM("k"), "12345", 5, 0600u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, g_rig.port.ops->replace(g_rig.port.ctx, NM("k"), (ports_bytes_t){"12345", 5}, 0600u), PORTS_KFS_OK);
     CHECK_EQ_I64(t, ls(NM(""), 4), PORTS_KFS_OK);
     CHECK_EQ_U64(t, g_cnt, 1);
     CHECK_EQ_U64(t, g_ent[0].size, 5);

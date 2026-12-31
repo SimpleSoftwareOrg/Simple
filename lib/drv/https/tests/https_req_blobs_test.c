@@ -117,7 +117,7 @@ static bool hrb_refused_blob(void) {
 static bool hrb_event_file_holds(core_str_t needle) {
     ports_kfs_t files = simfs_port(&https_fx_event_fs);
     size_t got = 0;
-    if (files.ops->read_all(files.ctx, https_fx_text("events"), hrb_events, sizeof hrb_events, &got) != PORTS_KFS_OK) {
+    if (files.ops->read_all(files.ctx, https_fx_text("events"), (ports_room_t){hrb_events, sizeof hrb_events}, &got) != PORTS_KFS_OK) {
         return true;
     }
     return fx_holds_run(hrb_events, got, needle);
@@ -139,7 +139,7 @@ static bool hrb_corrupt_blob(const uint8_t *hash, const unsigned char *data, siz
     }
     memcpy(changed, data, len);
     changed[0] = (unsigned char)(changed[0] ^ 1u);
-    return files.ops->replace(files.ctx, (core_str_t){name, sizeof name}, changed, len, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, (core_str_t){name, sizeof name}, (ports_bytes_t){changed, len}, 0600) == PORTS_KFS_OK;
 }
 
 static core_str_t hrb_body_put(fx_template *built, core_str_t prefix, core_str_t suffix, uint32_t *place) {

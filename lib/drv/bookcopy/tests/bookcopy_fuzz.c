@@ -118,7 +118,7 @@ static void op_part(const uint8_t *code, bool corrupt) {
 static void check_disk(void) {
     size_t count = 0;
     ports_kfs_t files = simfs_port(&disk);
-    ports_kfs_err_t said = files.ops->read_all(files.ctx, core_str_from_cstr("keybook"), check_buf, sizeof check_buf, &count);
+    ports_kfs_err_t said = files.ops->read_all(files.ctx, core_str_from_cstr("keybook"), (ports_room_t){check_buf, sizeof check_buf}, &count);
     uint64_t found_number = 0;
     if (said == PORTS_KFS_OK) {
         for (uint32_t index = 0; index < FUZZ_BOOKS; index++) {
@@ -130,7 +130,7 @@ static void check_disk(void) {
     } else {
         require(said == PORTS_KFS_E_NOT_FOUND);
     }
-    require(files.ops->read_all(files.ctx, core_str_from_cstr("keybook.next"), check_buf, sizeof check_buf, &count) ==
+    require(files.ops->read_all(files.ctx, core_str_from_cstr("keybook.next"), (ports_room_t){check_buf, sizeof check_buf}, &count) ==
             PORTS_KFS_E_NOT_FOUND);
     require(found_number == receiver.held.number);
     require(found_number >= newest);

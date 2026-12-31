@@ -56,7 +56,7 @@ static bool drop_first_file(ports_kfs_t port, bool *more) {
     uint32_t count = 0;
     bool others = false;
     *more = false;
-    if (port.ops->list(port.ctx, core_str_from_cstr(""), &entry, 1, &count, &others) != PORTS_KFS_OK) return false;
+    if (port.ops->list(port.ctx, core_str_from_cstr(""), (ports_kfs_page_t){&entry, 1, &count, &others}) != PORTS_KFS_OK) return false;
     if (count == 0) return true;
     *more = true;
     return port.ops->remove(port.ctx, (core_str_t){entry.name, entry.name_len}) == PORTS_KFS_OK;

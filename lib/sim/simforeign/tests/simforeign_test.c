@@ -19,7 +19,7 @@ static void t_a_file_a_missing_one_and_a_large_one(ctest_t *test) {
     CHECK(test, simfs_init(&simforeign_files, (simfs_storage){simforeign_mem, sizeof simforeign_mem}, 4u, 4096u));
     simforeign folder = {.files = simfs_port(&simforeign_files)};
     CHECK_EQ_I64(test, simforeign_read(&folder, &room), PORTS_FOREIGN_E_NOT_FOUND);
-    CHECK_EQ_I64(test, folder.files.ops->replace(folder.files.ctx, core_str_from_cstr("one"), "abc", 3u, 0600u), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, folder.files.ops->replace(folder.files.ctx, core_str_from_cstr("one"), (ports_bytes_t){"abc", 3u}, 0600u), PORTS_KFS_OK);
     CHECK_EQ_I64(test, simforeign_read(&folder, &room), PORTS_FOREIGN_OK);
     CHECK_EQ_MEM(test, room.bytes, room.len, "abc", 3u);
     room.cap = 2u;

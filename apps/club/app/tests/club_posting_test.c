@@ -160,7 +160,7 @@ static bool club_posting_test_write_creds(void) {
                            (int)reader.len, reader.ptr, club_posting_test_owner,
                            club_posting_test_creds_extra);
     if (written <= 0 || (size_t)written >= sizeof club_posting_test_text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), club_posting_test_text, (size_t)written, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){club_posting_test_text, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
 
 static const hostsim_serve_ops club_posting_test_serve_ops = {.serve = club_posting_test_serve};

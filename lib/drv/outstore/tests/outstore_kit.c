@@ -207,7 +207,7 @@ static int64_t kit_open_file(void *context, outbook_place place, const char *nam
     if (all_dead) return -(int64_t)EIO;
     const ports_kfs_t base = simfs_port(&disks[place]);
     size_t count = 0u;
-    const ports_kfs_err_t err = base.ops->read_at(base.ctx, core_str_from_cstr(name), 0u, NULL, 0u, &count);
+    const ports_kfs_err_t err = base.ops->read_at(base.ctx, core_str_from_cstr(name), (ports_kfs_window_t){0u, NULL, 0u}, &count);
     if (err == PORTS_KFS_E_NOT_FOUND) return -(int64_t)ENOENT;
     if (err != PORTS_KFS_OK) return -(int64_t)EIO;
     return 100 + (int64_t)place;
@@ -362,7 +362,7 @@ void outstore_kit_hex(char text[OUTSTORE_NAME_BYTES], const outindex_digest *dig
 bool outstore_kit_has_name(uint32_t folder, const char *name) {
     const ports_kfs_t base = simfs_port(&disks[folder]);
     size_t count = 0u;
-    return base.ops->read_at(base.ctx, core_str_from_cstr(name), 0u, NULL, 0u, &count) == PORTS_KFS_OK;
+    return base.ops->read_at(base.ctx, core_str_from_cstr(name), (ports_kfs_window_t){0u, NULL, 0u}, &count) == PORTS_KFS_OK;
 }
 
 bool outstore_kit_has(outbook_place place, const outindex_digest *digest) {
@@ -373,7 +373,7 @@ bool outstore_kit_has(outbook_place place, const outindex_digest *digest) {
 
 bool outstore_kit_write_name(uint32_t folder, const char *name, core_str_t bytes) {
     const ports_kfs_t base = simfs_port(&disks[folder]);
-    return base.ops->replace(base.ctx, core_str_from_cstr(name), bytes.ptr, bytes.len, FILE_MODE) == PORTS_KFS_OK;
+    return base.ops->replace(base.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes.ptr, bytes.len}, FILE_MODE) == PORTS_KFS_OK;
 }
 
 bool outstore_kit_write_raw(outbook_place place, const outindex_digest *digest, core_str_t bytes) {
@@ -392,7 +392,7 @@ bool outstore_kit_remove_raw(outbook_place place, const outindex_digest *digest)
 size_t outstore_kit_read_name(uint32_t folder, const char *name, uint8_t *buffer, size_t cap) {
     const ports_kfs_t base = simfs_port(&disks[folder]);
     size_t len = 0u;
-    return base.ops->read_all(base.ctx, core_str_from_cstr(name), buffer, cap, &len) == PORTS_KFS_OK ? len : 0u;
+    return base.ops->read_all(base.ctx, core_str_from_cstr(name), (ports_room_t){buffer, cap}, &len) == PORTS_KFS_OK ? len : 0u;
 }
 
 size_t outstore_kit_read_raw(outbook_place place, const outindex_digest *digest, uint8_t *buffer, size_t cap) {

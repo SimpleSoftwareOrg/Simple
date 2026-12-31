@@ -150,13 +150,13 @@ static bool vault_credentials_write(const char *lines) {
 
 bool vault_put(const char *name, const char *text) {
     ports_kfs_t files = hostsim_files(&fix_sim, HOSTSIM_PLACE_KEYS);
-    return files.ops->replace(files.ctx, core_str_from_cstr(name), text, strlen(text), 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(name), (ports_bytes_t){text, strlen(text)}, 0600) == PORTS_KFS_OK;
 }
 
 bool vault_has(const char *name) {
     ports_kfs_t files = hostsim_files(&fix_sim, HOSTSIM_PLACE_KEYS);
     size_t len = 0;
-    return files.ops->read_at(files.ctx, core_str_from_cstr(name), 0, NULL, 0, &len) == PORTS_KFS_OK;
+    return files.ops->read_at(files.ctx, core_str_from_cstr(name), (ports_kfs_window_t){0, NULL, 0}, &len) == PORTS_KFS_OK;
 }
 
 bool vault_drop(const char *name) {

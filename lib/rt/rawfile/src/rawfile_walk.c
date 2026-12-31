@@ -22,7 +22,7 @@ static rawfile_rc hold_window(rawfile_walk_state *walk, uint32_t want) {
     memmove(args->buffer, rawfile_walk_bytes(walk), kept);
     walk->window_at = walk->start;
     walk->window_bytes = kept;
-    err = args->files.ops->read_at(args->files.ctx, args->name, held_end, args->buffer + kept, want - kept, &got);
+    err = args->files.ops->read_at(args->files.ctx, args->name, (ports_kfs_window_t){held_end, args->buffer + kept, want - kept}, &got);
     if (err != PORTS_KFS_OK) return rawfile_rc_of(err);
     if (got != (size_t)(want - kept)) return RAWFILE_IO;
     walk->window_bytes = want;

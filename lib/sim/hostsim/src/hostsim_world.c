@@ -130,7 +130,7 @@ bool hostsim_credentials_init(hostsim *sim) {
     const char *text = sim->config.credentials;
     if (text == NULL && !default_credentials(sim)) return false;
     if (text == NULL) text = sim->credentials;
-    return files.ops->replace(files.ctx, name, text, strlen(text), CREDENTIALS_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, name, (ports_bytes_t){text, strlen(text)}, CREDENTIALS_MODE) == PORTS_KFS_OK;
 }
 
 uint32_t hostsim_said(const hostsim *sim, const char *text) {

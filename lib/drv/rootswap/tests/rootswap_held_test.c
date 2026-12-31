@@ -40,9 +40,9 @@ static bool corrupt_tail(void) {
     static unsigned char copy[LOG_ROOM];
     const ports_kfs_t data = simfs_port(&fx_data_fs);
     size_t length = 0;
-    if (data.ops->read_all(data.ctx, core_str_from_cstr("events.raw"), copy, sizeof copy, &length) != PORTS_KFS_OK || length == 0) return false;
+    if (data.ops->read_all(data.ctx, core_str_from_cstr("events.raw"), (ports_room_t){copy, sizeof copy}, &length) != PORTS_KFS_OK || length == 0) return false;
     copy[length - 1u] ^= 1u;
-    return data.ops->replace(data.ctx, core_str_from_cstr("events.raw"), copy, length, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return data.ops->replace(data.ctx, core_str_from_cstr("events.raw"), (ports_bytes_t){copy, length}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 static void maybe_arm_tail(void) {

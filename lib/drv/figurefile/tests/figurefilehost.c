@@ -180,7 +180,8 @@ static bool board_open(void) {
 static uint64_t board_file(unsigned char *into) {
     ports_kfs_t files = simfs_port(&event_files);
     size_t got = 0;
-    if (files.ops->read_all(files.ctx, (core_str_t){.ptr = "events", .len = 6}, into, FIGUREFILEHOST_FILE_BYTES, &got) != PORTS_KFS_OK) return 0;
+    if (files.ops->read_all(files.ctx, (core_str_t){.ptr = "events", .len = 6},
+            (ports_room_t){into, FIGUREFILEHOST_FILE_BYTES}, &got) != PORTS_KFS_OK) return 0;
     return got;
 }
 

@@ -130,7 +130,7 @@ static bool asked_to_keep(core_str_t secret) {
 
 static bool plant_blob(core_str_t secret) {
     ports_kfs_t files = hostsim_files(&newkit_runner()->sim, HOSTSIM_PLACE_BLOBS);
-    return files.ops->replace(files.ctx, core_str_from_cstr("leak"), secret.ptr, secret.len, FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("leak"), (ports_bytes_t){secret.ptr, secret.len}, FILE_MODE) == PORTS_KFS_OK;
 }
 
 static bool plant_line(core_str_t secret) {

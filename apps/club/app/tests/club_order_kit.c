@@ -82,7 +82,7 @@ static bool club_order_credentials(void) {
     if (!club_order_setting(&used, "ACCESS_AUDIENCE=", "audience")) return false;
     if (!club_order_setting(&used, "ACCESS_READER_CLIENT_ID=", "reader_client_id")) return false;
     if (!club_order_append(&used, core_str_from_cstr(club_order_creds))) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), club_order_text, used, 0600) ==
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){club_order_text, used}, 0600) ==
            PORTS_KFS_OK;
 }
 

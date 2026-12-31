@@ -121,7 +121,7 @@ static bool collects_only(uint32_t which) {
 static bool disk_has(uint32_t which) {
     size_t count = 0;
     ports_kfs_t files = simfs_port(&disk);
-    if (files.ops->read_all(files.ctx, core_str_from_cstr("keybook"), on_disk, sizeof on_disk, &count) != PORTS_KFS_OK) {
+    if (files.ops->read_all(files.ctx, core_str_from_cstr("keybook"), (ports_room_t){on_disk, sizeof on_disk}, &count) != PORTS_KFS_OK) {
         return false;
     }
     return count == SMALL_BYTES && memcmp(on_disk, contents[which], SMALL_BYTES) == 0;

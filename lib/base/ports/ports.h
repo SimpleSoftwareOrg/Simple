@@ -146,11 +146,11 @@ typedef struct ports_kfs_dirent_t {
     uint64_t size;
 } ports_kfs_dirent_t;
 
-/* read_all(name, buf, cap, &n): the whole content of `name` into buf. OK: *n = size (<= cap) and
+/* read_all(name, {buf, cap}, &n): the whole content of `name` into buf. OK: *n = size (<= cap) and
  *   buf[0..n) holds it. TOO_BIG: *n = the file's size, buf untouched. Therefore cap == 0 with buf == NULL is a
  *   valid size probe (OK only for an empty file). NOT_FOUND: outputs untouched. Other errors: outputs
  *   partial (buf may hold a prefix). Reads a consistent snapshot: never a mix of two replace() versions.
- * read_at(name, offset, buf, cap, &n): up to `cap` bytes of `name` starting at byte `offset`, so a caller can read
+ * read_at(name, {offset, buf, cap}, &n): up to `cap` bytes of `name` starting at byte `offset`, so a caller can read
  *   a window of a file larger than its buffer. OK: *n = min(cap, size - offset) bytes, or 0 when offset >= size;
  *   buf[0..n) holds the bytes at [offset, offset + n) of the content and buf[n..cap) is untouched. A short
  *   result (n < cap) therefore means the end of the file was reached, and it is not an error. `offset` has no
@@ -169,7 +169,7 @@ typedef struct ports_kfs_dirent_t {
  *   end. On an error before the truncation took effect the content is unchanged; after a failed fsync (E_IO)
  *   or a crash the length is either the old one or `size`, and the first min(old, size) bytes are intact in
  *   every case (never other bytes, never a length in between).
- * replace(name, p, n, mode): atomically makes the content of `name` exactly p[0..n) (create if missing).
+ * replace(name, {p, n}, mode): atomically makes the content of `name` exactly p[0..n) (create if missing).
  *   Sequence promised: write a temp file, fsync it, rename over `name`, fsync the directory. On OK the new
  *   content is durable. On any error the old content (or absence) is unchanged and no partial content is
  *   visible, now or after a crash; leftover adapter temp files are not listed and are reclaimed later.
@@ -180,7 +180,7 @@ typedef struct ports_kfs_dirent_t {
  *   the same run: on error the adapter truncates back to the previous size, best effort. If it cannot (E_IO)
  *   or after a crash, a torn tail may remain; readers of append files frame their records so a torn tail is
  *   detectable. n == 0 is an OK no-op that still creates the file. On OK the data is durable.
- * list(after, out, cap, &n, &more): up to `cap` entries (cap >= 1) in ascending bytewise name order whose
+ * list(after, {out, cap, &n, &more}): up to `cap` entries (cap >= 1) in ascending bytewise name order whose
  *   name is strictly greater than `after` (an empty `after` starts at the beginning). Adapter temp files are
  *   skipped. OK: *n = entries stored (0..cap), out[0..n) filled, *more = true iff at least one more entry
  *   exists beyond them. To page: pass the last returned name as `after`. A listing is a snapshot of one
@@ -190,14 +190,36 @@ typedef struct ports_kfs_dirent_t {
  * free_bytes(&out): bytes available to this process on the filesystem holding the directory (what a write
  *   could use, not the raw free count). Advisory: another writer or the OS may take it. Blocking: every
  *   function here may block on disk; none has a deadline. */
+typedef struct ports_room_t {
+    void *buf;
+    size_t cap;
+} ports_room_t;
+
+typedef struct ports_bytes_t {
+    const void *p;
+    size_t n;
+} ports_bytes_t;
+
+typedef struct ports_kfs_window_t {
+    uint64_t offset;
+    void *buf;
+    size_t cap;
+} ports_kfs_window_t;
+
+typedef struct ports_kfs_page_t {
+    ports_kfs_dirent_t *out;
+    uint32_t cap;
+    uint32_t *n;
+    bool *more;
+} ports_kfs_page_t;
+
 typedef struct ports_kfs_ops_t {
-    ports_kfs_err_t (*read_all)(void *ctx, core_str_t name, void *buf, size_t cap, size_t *n);
-    ports_kfs_err_t (*read_at)(void *ctx, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *n);
+    ports_kfs_err_t (*read_all)(void *ctx, core_str_t name, ports_room_t room, size_t *n);
+    ports_kfs_err_t (*read_at)(void *ctx, core_str_t name, ports_kfs_window_t window, size_t *n);
     ports_kfs_err_t (*truncate)(void *ctx, core_str_t name, uint64_t size);
-    ports_kfs_err_t (*replace)(void *ctx, core_str_t name, const void *p, size_t n, uint16_t mode);
+    ports_kfs_err_t (*replace)(void *ctx, core_str_t name, ports_bytes_t content, uint16_t mode);
     ports_kfs_err_t (*append_sync)(void *ctx, core_str_t name, const void *p, size_t n);
-    ports_kfs_err_t (*list)(void *ctx, core_str_t after, ports_kfs_dirent_t *out, uint32_t cap, uint32_t *n,
-                            bool *more);
+    ports_kfs_err_t (*list)(void *ctx, core_str_t after, ports_kfs_page_t page);
     ports_kfs_err_t (*remove)(void *ctx, core_str_t name);
     ports_kfs_err_t (*free_bytes)(void *ctx, uint64_t *out);
 } ports_kfs_ops_t;
@@ -319,7 +341,7 @@ typedef struct ports_os_prio_ask_t {
 typedef void (*ports_thread_fn_t)(void *arg);
 
 /* Threads.
- * thread_start(t, stack, stack_size, fn, arg): creates a thread running fn(arg) on the CALLER-PROVIDED
+ * thread_start(t, {stack, stack_size}, {fn, arg}): creates a thread running fn(arg) on the CALLER-PROVIDED
  *   stack stack[0..stack_size). The stack memory and `arg` must stay valid until thread_join returns. The
  *   adapter may round the stack inward for alignment and guard needs; a too-small stack is E_STACK. OK: *t is
  *   a joinable thread handle and the thread may already be running. Error: *t untouched, no thread exists.
@@ -355,9 +377,18 @@ typedef void (*ports_thread_fn_t)(void *arg);
  *   Callers log the result and continue; it is never fatal. Call once at startup, before threads start.
  * Thread-safety: the table functions are thread-safe in the sense that different objects may be used from
  *   different threads at once; one mutex or cond object may be used by many threads as described. */
+typedef struct ports_stack_t {
+    void *base;
+    size_t size;
+} ports_stack_t;
+
+typedef struct ports_thread_run_t {
+    ports_thread_fn_t fn;
+    void *arg;
+} ports_thread_run_t;
+
 typedef struct ports_osal_ops_t {
-    ports_os_err_t (*thread_start)(void *ctx, ports_thread_t *t, void *stack, size_t stack_size,
-                                   ports_thread_fn_t fn, void *arg);
+    ports_os_err_t (*thread_start)(void *ctx, ports_thread_t *t, ports_stack_t stack, ports_thread_run_t run);
     ports_os_err_t (*thread_join)(void *ctx, ports_thread_t *t);
     ports_os_err_t (*thread_prio_apply)(void *ctx, const ports_os_prio_ask_t *ask);
     ports_os_err_t (*thread_nice)(void *ctx, int32_t *nice);

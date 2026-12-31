@@ -35,7 +35,7 @@ bool kit_reset_why(size_t capacity) {
 
 bool secrets_kit_write(const char *bytes, size_t len) {
     ports_kfs_t dir = kit_dir();
-    return kit_disk_ready && dir.ops->replace(dir.ctx, core_str_from_cstr(kit_file_name), bytes, len, 0600) == PORTS_KFS_OK;
+    return kit_disk_ready && dir.ops->replace(dir.ctx, core_str_from_cstr(kit_file_name), (ports_bytes_t){bytes, len}, 0600) == PORTS_KFS_OK;
 }
 
 secrets_rc kit_load_named(core_str_t name) {

@@ -279,7 +279,7 @@ bool procd_kit_log_holds(const void *needle, size_t len) {
     ports_kfs_t files = simfs_port(&procd_kit.event_fs);
     size_t size = 0;
     core_str_t name = core_str_from_cstr(kit_file_name);
-    if (files.ops->read_all(files.ctx, name, kit_file_copy, sizeof kit_file_copy, &size) != PORTS_KFS_OK) return true;
+    if (files.ops->read_all(files.ctx, name, (ports_room_t){kit_file_copy, sizeof kit_file_copy}, &size) != PORTS_KFS_OK) return true;
     return kit_contains(kit_file_copy, size, needle, len);
 }
 

@@ -18,7 +18,7 @@ static core_str_t book(void) {
 static uint64_t size_now(void) {
     ports_kfs_t port = stepdisk_port(&g_disk);
     size_t bytes = 0;
-    ports_kfs_err_t result = port.ops->read_all(port.ctx, book(), NULL, 0, &bytes);
+    ports_kfs_err_t result = port.ops->read_all(port.ctx, book(), (ports_room_t){NULL, 0}, &bytes);
     return result == PORTS_KFS_OK || result == PORTS_KFS_E_TOO_BIG ? bytes : UINT64_MAX;
 }
 
@@ -30,7 +30,7 @@ static ports_kfs_err_t append(const char *text) {
 static ports_kfs_err_t read_book(size_t *bytes) {
     ports_kfs_t port = stepdisk_port(&g_disk);
     char into[16] = {0};
-    return port.ops->read_at(port.ctx, book(), 0, into, sizeof into, bytes);
+    return port.ops->read_at(port.ctx, book(), (ports_kfs_window_t){0, into, sizeof into}, bytes);
 }
 
 static void cut_to_two(void) {

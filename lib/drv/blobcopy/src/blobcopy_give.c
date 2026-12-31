@@ -61,7 +61,8 @@ static bool build_found(blobcopy *copy, const blobcopy_asked *entry, size_t size
     if (size == 0u) return true;
     if (!find_file(copy, entry->digest, &folder, &got)) return false;
     got = 0u;
-    if (copy->folders[folder].ops->read_at(copy->folders[folder].ctx, key, begin, copy->piece, LISTFRAME_PIECE_BYTES, &got) != PORTS_KFS_OK) {
+    if (copy->folders[folder].ops->read_at(copy->folders[folder].ctx, key,
+            (ports_kfs_window_t){begin, copy->piece, LISTFRAME_PIECE_BYTES}, &got) != PORTS_KFS_OK) {
         return false;
     }
     if (got == 0u || got > LISTFRAME_PIECE_BYTES || !core_narrow_u32(got, &answer->count)) return false;

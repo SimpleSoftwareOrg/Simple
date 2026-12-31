@@ -24,7 +24,7 @@ static bool origin_placed(const rawfile *file, const rawfile_record *record) {
 
 static rawfile_rc read_origin(const rawfile *file, uint64_t offset, unsigned char *window, uint32_t origin_bytes) {
     size_t got = 0;
-    ports_kfs_err_t err = file->files.ops->read_at(file->files.ctx, file->name, offset, window, origin_bytes, &got);
+    ports_kfs_err_t err = file->files.ops->read_at(file->files.ctx, file->name, (ports_kfs_window_t){offset, window, origin_bytes}, &got);
     if (err != PORTS_KFS_OK || got != origin_bytes) return RAWFILE_IO;
     return RAWFILE_OK;
 }

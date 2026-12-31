@@ -44,7 +44,7 @@ static void run_rounds(worker_t *w, unsigned rounds) {
     ports_kfs_t k = posix_fs_port(&w->fs);
     for (unsigned r = 0; r < rounds; r++) {
         size_t len = content(w, r);
-        ports_kfs_err_t st = k.ops->replace(k.ctx, (core_str_t){w->key, strlen(w->key)}, w->body, len, 0600u);
+        ports_kfs_err_t st = k.ops->replace(k.ctx, (core_str_t){w->key, strlen(w->key)}, (ports_bytes_t){w->body, len}, 0600u);
         w->failures += st == PORTS_KFS_OK ? 0u : 1u;
         w->last_len = len;
     }
@@ -94,7 +94,7 @@ static void t_two_threads_two_objects_one_directory(ctest_t *t) {
     size_t fds = kit_fd_count();
     open_two(t);
     for (size_t i = 0; i < 2; i++) {
-        CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, &th[i], g_stack[i], STACK_BYTES, worker_main, &g_w[i]),
+        CHECK_EQ_I64(t, os->ops->thread_start(os->ctx, &th[i], (ports_stack_t){g_stack[i], STACK_BYTES}, (ports_thread_run_t){worker_main, &g_w[i]}),
                      PORTS_OS_OK);
     }
     for (size_t i = 0; i < 2; i++) {
@@ -118,7 +118,7 @@ static void t_real_leftover_per_key_temp_is_truncated(ctest_t *t) {
     CHECK(t, kit_dir_put(g_dir, ".k.tmp", "junk from a crash, much longer than the new content", 51));
     CHECK(t, kit_dir_put(g_dir, ".j.tmp", "another key's leftover", 22));
     CHECK(t, !kit_dir_read(g_dir, "k", (kit_buf_t){g_got, sizeof g_got}, &n));
-    CHECK_EQ_I64(t, k.ops->replace(k.ctx, NM("k"), "new", 3, 0600u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, k.ops->replace(k.ctx, NM("k"), (ports_bytes_t){"new", 3}, 0600u), PORTS_KFS_OK);
     CHECK(t, kit_dir_read(g_dir, "k", (kit_buf_t){g_got, sizeof g_got}, &n) && n == 3u && memcmp(g_got, "new", 3) == 0);
     CHECK(t, !kit_dir_read(g_dir, ".k.tmp", (kit_buf_t){g_got, sizeof g_got}, &n));
     CHECK(t, kit_dir_read(g_dir, ".j.tmp", (kit_buf_t){g_got, sizeof g_got}, &n) && n == 22u);
@@ -137,8 +137,8 @@ static void t_real_old_fixed_leftover_is_left_alone_and_unlisted(ctest_t *t) {
     begin(t, &fs);
     k = posix_fs_port(&fs);
     CHECK(t, kit_dir_put(g_dir, ".posix_fs.tmp", "old leftover", 12));
-    CHECK_EQ_I64(t, k.ops->replace(k.ctx, NM("k"), "new", 3, 0600u), PORTS_KFS_OK);
-    CHECK_EQ_I64(t, k.ops->list(k.ctx, NM(""), ent, 4, &cnt, &more), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, k.ops->replace(k.ctx, NM("k"), (ports_bytes_t){"new", 3}, 0600u), PORTS_KFS_OK);
+    CHECK_EQ_I64(t, k.ops->list(k.ctx, NM(""), (ports_kfs_page_t){ent, 4, &cnt, &more}), PORTS_KFS_OK);
     CHECK(t, cnt == 1u && !more && strcmp(ent[0].name, "k") == 0); /* control: the real key is listed */
     CHECK(t, kit_dir_read(g_dir, ".posix_fs.tmp", (kit_buf_t){g_got, sizeof g_got}, &n) && n == 12u);
     CHECK(t, memcmp(g_got, "old leftover", 12) == 0);

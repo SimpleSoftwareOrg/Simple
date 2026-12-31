@@ -30,7 +30,7 @@ static bool store(fleetsim_node *node, const attemptfile_key *key, attemptfile_k
     const fleetsim_writer before = fleetsim_writes(node->fleet, node->host, FLEETSIM_BOX);
     char name[ATTEMPTFILE_NAME_BYTES];
     const bool good = attemptfile_name_write(name, key, kind) &&
-                      disk.ops->replace(disk.ctx, core_str_from_cstr(name), node->fleet->record, len, FILE_MODE) == PORTS_KFS_OK;
+                      disk.ops->replace(disk.ctx, core_str_from_cstr(name), (ports_bytes_t){node->fleet->record, len}, FILE_MODE) == PORTS_KFS_OK;
     node->turn_at_ms = node->fleet->world_ms;
     fleetsim_now_writes(node->fleet, node->host, before);
     return good;

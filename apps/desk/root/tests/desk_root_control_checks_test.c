@@ -60,7 +60,7 @@ static void desk_cct_init_paths(void) {
 }
 static bool desk_cct_put_file(simfs_t *sim, const char *name, const void *bytes, size_t len) {
     ports_kfs_t port = simfs_port(sim);
-    return port.ops->replace(port.ctx, core_str_from_cstr(name), bytes, len, 0600u) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes, len}, 0600u) == PORTS_KFS_OK;
 }
 static void desk_cct_set_stat(const char *path, uint32_t uid, uint32_t mode) {
     for (uint32_t index = 0u; index < DESK_KIT_STAT_MAX; index++) {
@@ -401,12 +401,10 @@ static bool desk_cct_rebuild_replace(void) {
     size_t got = 0u;
     memset(desk_cct_kit.scan_buf, 0, sizeof desk_cct_kit.scan_buf);
     if (files.ops->read_all(files.ctx, core_str_from_cstr("events.rebuilt"),
-                            desk_cct_kit.scan_buf, sizeof desk_cct_kit.scan_buf,
-                            &got) != PORTS_KFS_OK) {
+            (ports_room_t){desk_cct_kit.scan_buf, sizeof desk_cct_kit.scan_buf}, &got) != PORTS_KFS_OK) {
         return false;
     }
-    if (files.ops->replace(files.ctx, core_str_from_cstr("events.raw"),
-                           desk_cct_kit.scan_buf, got, 0600u) != PORTS_KFS_OK) return false;
+    if (files.ops->replace(files.ctx, core_str_from_cstr("events.raw"), (ports_bytes_t){desk_cct_kit.scan_buf, got}, 0600u) != PORTS_KFS_OK) return false;
     return files.ops->remove(files.ctx, core_str_from_cstr("events.rebuilt")) == PORTS_KFS_OK;
 }
 static void t_desk_control_checks_old_log_restart_pushes_only_control_records(ctest_t *test) {

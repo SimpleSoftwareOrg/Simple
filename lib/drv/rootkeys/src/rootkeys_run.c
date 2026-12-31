@@ -38,7 +38,7 @@ static bool root_keys_place_open(const root_crew *crew) {
 
 static ports_kfs_err_t root_keys_look(const root_keys *keys, core_str_t name) {
     size_t len = 0;
-    return keys->files.ops->read_at(keys->files.ctx, name, 0, NULL, 0, &len);
+    return keys->files.ops->read_at(keys->files.ctx, name, (ports_kfs_window_t){0, NULL, 0}, &len);
 }
 
 static const char *root_keys_book_read(const root_crew *crew) {

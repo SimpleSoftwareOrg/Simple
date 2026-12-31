@@ -288,7 +288,7 @@ bool keyserve_kit_lose_book(void) {
 
 bool keyserve_kit_damage_book(void) {
     ports_kfs_t dir = simfs_port(&keyserve_kit_key_disk);
-    return dir.ops->replace(dir.ctx, core_str_from_cstr(BOOK_NAME), PAGE, sizeof PAGE, KEY_FILE_MODE) == PORTS_KFS_OK;
+    return dir.ops->replace(dir.ctx, core_str_from_cstr(BOOK_NAME), (ports_bytes_t){PAGE, sizeof PAGE}, KEY_FILE_MODE) == PORTS_KFS_OK;
 }
 
 size_t keyserve_kit_disk_runs(core_str_t value) {

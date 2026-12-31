@@ -45,7 +45,7 @@ static bool starts(const char *setting, const char *bytes, size_t len) {
     ports_kfs_t files;
     if (!made_with(setting)) return false;
     files = hostsim_files(&sim_host, ROOT_PLACE_DATA);
-    if (bytes != NULL && files.ops->replace(files.ctx, core_str_from_cstr(projects_file), bytes, len, FILE_MODE) != PORTS_KFS_OK) {
+    if (bytes != NULL && files.ops->replace(files.ctx, core_str_from_cstr(projects_file), (ports_bytes_t){bytes, len}, FILE_MODE) != PORTS_KFS_OK) {
         return false;
     }
     hostsim_unix_init_clock(&twin, &sim_host.clock);

@@ -17,13 +17,6 @@ typedef struct io_slice {
     size_t len;
 } io_slice;
 
-typedef struct list_out {
-    ports_kfs_dirent_t *entries;
-    uint32_t cap;
-    uint32_t *count;
-    bool *more;
-} list_out;
-
 static fs_t *lookup(void *p) {
     fs_t *f = p;
     return (f != NULL && f->magic == SIMFS_MAGIC) ? f : NULL;
@@ -153,36 +146,36 @@ static uint64_t *countdown_of(fs_t *state, simfs_fault_kind_t kind) {
     return kind == SIMFS_FAULT_DIE ? &state->die_left : NULL;
 }
 
-static ports_kfs_err_t kfs_read_all(void *ctx, core_str_t name, void *buf, size_t cap, size_t *n) {
+static ports_kfs_err_t kfs_read_all(void *ctx, core_str_t name, ports_room_t room, size_t *n) {
     loc_t loc;
     const simtab_ent_t *entry;
     ports_kfs_err_t err;
-    if (simfs_watch_stop(ctx, (simfs_watch_call){SIMFS_WATCH_READ_ALL, name.len, buf == NULL})) return PORTS_KFS_E_IO;
+    if (simfs_watch_stop(ctx, (simfs_watch_call){SIMFS_WATCH_READ_ALL, name.len, room.buf == NULL})) return PORTS_KFS_E_IO;
     if (n == NULL) return PORTS_KFS_E_ARG;
-    err = read_locate(ctx, name, (io_slice){buf, cap}, &loc);
+    err = read_locate(ctx, name, (io_slice){room.buf, room.cap}, &loc);
     if (err != PORTS_KFS_OK) return err;
     entry = &loc.f->tab.ents[loc.i];
     *n = entry->size;
-    if (entry->size > cap) return PORTS_KFS_E_TOO_BIG;
-    if (buf == NULL) return PORTS_KFS_OK;
+    if (entry->size > room.cap) return PORTS_KFS_E_TOO_BIG;
+    if (room.buf == NULL) return PORTS_KFS_OK;
     loc.f->bytes_read += entry->size;
-    memcpy(buf, loc.f->tab.data + simtab_off(&loc.f->tab, loc.i), entry->size);
+    memcpy(room.buf, loc.f->tab.data + simtab_off(&loc.f->tab, loc.i), entry->size);
     return PORTS_KFS_OK;
 }
 
-static ports_kfs_err_t kfs_replace(void *ctx, core_str_t name, const void *p, size_t n, uint16_t mode) {
+static ports_kfs_err_t kfs_replace(void *ctx, core_str_t name, ports_bytes_t content, uint16_t mode) {
     loc_t loc;
     bool apply;
     ports_kfs_err_t err;
     simfs_watch_hit hit = simfs_watch_ask(ctx, (simfs_watch_call){SIMFS_WATCH_REPLACE, name.len, false});
     if (hit == SIMFS_WATCH_FAIL) return simfs_watch_replace_err(ctx);
-    err = locate(ctx, name, (io_slice){p, n}, &loc);
+    err = locate(ctx, name, (io_slice){content.p, content.n}, &loc);
     if (err != PORTS_KFS_OK) return err;
-    if (no_room(loc.f, !loc.found, n)) return PORTS_KFS_E_NO_SPACE;
+    if (no_room(loc.f, !loc.found, content.n)) return PORTS_KFS_E_NO_SPACE;
     err = run(loc.f, k_replace, &apply);
     if (apply) {
         if (!loc.found) simtab_insert(&loc.f->tab, loc.i, name);
-        simtab_set_data(&loc.f->tab, loc.i, (simtab_edit_t){0, p, n});
+        simtab_set_data(&loc.f->tab, loc.i, (simtab_edit_t){0, content.p, content.n});
         loc.f->tab.ents[loc.i].mode = mode & SIMFS_MODE_MASK;
     }
     return err == PORTS_KFS_OK && hit == SIMFS_WATCH_AFTER ? simfs_watch_replace_err(ctx) : err;
@@ -217,8 +210,8 @@ static ports_kfs_err_t kfs_append(void *ctx, core_str_t name, const void *p, siz
     return err;
 }
 
-static bool list_args_bad(const fs_t *state, core_str_t after, const list_out *out) {
-    return state == NULL || out->entries == NULL || out->count == NULL || out->more == NULL || out->cap == 0 ||
+static bool list_args_bad(const fs_t *state, core_str_t after, const ports_kfs_page_t *page) {
+    return state == NULL || page->out == NULL || page->n == NULL || page->more == NULL || page->cap == 0 ||
            simtab_str_bad(after);
 }
 
@@ -229,23 +222,21 @@ static void fill_dirent(ports_kfs_dirent_t *entry, const simtab_ent_t *row) {
     entry->size = row->size;
 }
 
-static ports_kfs_err_t kfs_list(void *ctx, core_str_t after, ports_kfs_dirent_t *out, uint32_t cap, uint32_t *n,
-                                bool *more) {
+static ports_kfs_err_t kfs_list(void *ctx, core_str_t after, ports_kfs_page_t page) {
     const fs_t *state = lookup(ctx);
-    const list_out result = {out, cap, n, more};
     uint32_t index;
     uint32_t written = 0;
     ports_kfs_err_t err;
-    if (simfs_watch_list(ctx, n, more, &err)) return err;
-    if (list_args_bad(state, after, &result)) return PORTS_KFS_E_ARG;
+    if (simfs_watch_list(ctx, page.n, page.more, &err)) return err;
+    if (list_args_bad(state, after, &page)) return PORTS_KFS_E_ARG;
     index = simtab_first_ge(&state->tab, after);
     if (simtab_is_at(&state->tab, index, after)) index++;
-    for (; index < state->tab.count && written < cap; index++) {
-        fill_dirent(&out[written], &state->tab.ents[index]);
+    for (; index < state->tab.count && written < page.cap; index++) {
+        fill_dirent(&page.out[written], &state->tab.ents[index]);
         written++;
     }
-    *n = written;
-    *more = index < state->tab.count;
+    *page.n = written;
+    *page.more = index < state->tab.count;
     return PORTS_KFS_OK;
 }
 
@@ -273,21 +264,21 @@ static ports_kfs_err_t kfs_free(void *ctx, uint64_t *out) {
     return PORTS_KFS_OK;
 }
 
-static ports_kfs_err_t kfs_read_at(void *ctx, core_str_t name, uint64_t offset, void *buf, size_t cap, size_t *n) {
+static ports_kfs_err_t kfs_read_at(void *ctx, core_str_t name, ports_kfs_window_t window, size_t *n) {
     loc_t loc;
     const simtab_ent_t *entry;
     size_t got = 0;
     ports_kfs_err_t err;
     if (simfs_watch_stop(ctx, (simfs_watch_call){SIMFS_WATCH_READ_AT, name.len, false})) return PORTS_KFS_E_IO;
     if (n == NULL) return PORTS_KFS_E_ARG;
-    err = read_locate(ctx, name, (io_slice){buf, cap}, &loc);
+    err = read_locate(ctx, name, (io_slice){window.buf, window.cap}, &loc);
     if (err != PORTS_KFS_OK) return err;
     entry = &loc.f->tab.ents[loc.i];
-    if (offset < entry->size) {
-        size_t left = entry->size - (size_t)offset;
-        got = left < cap ? left : cap;
+    if (window.offset < entry->size) {
+        size_t left = entry->size - (size_t)window.offset;
+        got = left < window.cap ? left : window.cap;
     }
-    if (got > 0) memcpy(buf, loc.f->tab.data + simtab_off(&loc.f->tab, loc.i) + (size_t)offset, got);
+    if (got > 0) memcpy(window.buf, loc.f->tab.data + simtab_off(&loc.f->tab, loc.i) + (size_t)window.offset, got);
     loc.f->bytes_read += got;
     *n = got;
     return PORTS_KFS_OK;
@@ -336,7 +327,7 @@ ports_kfs_t simfs_port(simfs_t *fs) {
 
 ports_kfs_err_t simfs_read_all(simfs_t *fs, core_str_t name, const simfs_read *read) {
     if (read == NULL) return PORTS_KFS_E_ARG;
-    return kfs_read_all(fs, name, read->buffer, read->capacity, read->bytes);
+    return kfs_read_all(fs, name, (ports_room_t){read->buffer, read->capacity}, read->bytes);
 }
 
 ports_kfs_err_t simfs_append_sync(simfs_t *fs, core_str_t name, const void *bytes, size_t count) {

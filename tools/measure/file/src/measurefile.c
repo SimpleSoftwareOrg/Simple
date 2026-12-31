@@ -33,7 +33,7 @@ static bool no_visit(void *context, const rawfile_record *record) {
 static bool is_new_name(const measurefile *file) {
     size_t size = 0;
     ports_kfs_t folder = file->settings.folder;
-    return folder.ops->read_all(folder.ctx, core_str_from_cstr(file->name), NULL, 0, &size) == PORTS_KFS_E_NOT_FOUND;
+    return folder.ops->read_all(folder.ctx, core_str_from_cstr(file->name), (ports_room_t){NULL, 0}, &size) == PORTS_KFS_E_NOT_FOUND;
 }
 
 static bool begin_file(measurefile *file) {

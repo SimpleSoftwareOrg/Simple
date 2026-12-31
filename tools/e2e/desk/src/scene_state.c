@@ -39,7 +39,7 @@ void desk_scene_set_stat(desk_scene *scene, const char *path, desk_ctl_stat_rc r
 
 bool desk_scene_put_file(simfs_t *sim, const char *name, core_str_t bytes, uint16_t mode) {
     ports_kfs_t port = simfs_port(sim);
-    return port.ops->replace(port.ctx, core_str_from_cstr(name), bytes.ptr, bytes.len, mode) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes.ptr, bytes.len}, mode) == PORTS_KFS_OK;
 }
 
 static simfs_t *desk_scene_place_fs(desk_scene *scene, uint8_t place) {

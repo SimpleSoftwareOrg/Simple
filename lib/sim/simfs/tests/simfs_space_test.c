@@ -62,7 +62,7 @@ static core_str_t S(const char *c) {
 }
 
 static kerr_t put(const char *nm, const char *d) {
-    return g_k.ops->replace(g_k.ctx, S(nm), d, strlen(d), 0644);
+    return g_k.ops->replace(g_k.ctx, S(nm), (ports_bytes_t){d, strlen(d)}, 0644);
 }
 
 static kerr_t app(const char *nm, const char *d) {
@@ -74,7 +74,7 @@ static kerr_t del(const char *nm) {
 }
 
 static kerr_t get(const char *nm, char *buf, size_t cap, size_t *n) {
-    return g_k.ops->read_all(g_k.ctx, S(nm), buf, cap, n);
+    return g_k.ops->read_all(g_k.ctx, S(nm), (ports_room_t){buf, cap}, n);
 }
 
 static uint64_t freeb(void) {
@@ -114,7 +114,7 @@ static void snap(char *out, size_t cap) {
     bool more = true;
     size_t o = 0;
     out[0] = 0;
-    while (more && guard++ < 100 && g_k.ops->list(g_k.ctx, after, e, 3, &n, &more) == E_OK) {
+    while (more && guard++ < 100 && g_k.ops->list(g_k.ctx, after, (ports_kfs_page_t){e, 3, &n, &more}) == E_OK) {
         for (i = 0; i < n; i++) {
             size_t m = 0;
             if (get(e[i].name, c, sizeof c - 1, &m) != E_OK || m != e[i].size) {
@@ -182,19 +182,19 @@ static void t_replace_budget(ctest_t *t) {
     char big[101];
     memset(big, 'k', sizeof big);
     CHECK(t, rig(4, 100));
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), big, 101, 0644), E_NOSP);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), (ports_bytes_t){big, 101}, 0644), E_NOSP);
     gone(t, "a");
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), big, 60, 0644), E_OK);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), big, 41, 0644), E_NOSP);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), (ports_bytes_t){big, 60}, 0644), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), (ports_bytes_t){big, 41}, 0644), E_NOSP);
     CHECK_EQ_U64(t, freeb(), 40);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), big, 40, 0644), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), (ports_bytes_t){big, 40}, 0644), E_OK);
     CHECK_EQ_U64(t, freeb(), 60);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("b"), big, 60, 0644), E_OK);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("b"), big, 61, 0644), E_NOSP);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("b"), big, 60, 0644), E_NOSP);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("b"), big, 0, 0644), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("b"), (ports_bytes_t){big, 60}, 0644), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("b"), (ports_bytes_t){big, 61}, 0644), E_NOSP);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("b"), (ports_bytes_t){big, 60}, 0644), E_NOSP);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("b"), (ports_bytes_t){big, 0}, 0644), E_OK);
     CHECK_EQ_U64(t, freeb(), 60);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("c"), big, 60, 0644), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("c"), (ports_bytes_t){big, 60}, 0644), E_OK);
     CHECK_EQ_U64(t, freeb(), 0);
 }
 
@@ -228,7 +228,7 @@ static void t_file_slots(ctest_t *t) {
     CHECK_EQ_I64(t, put("d", "1"), E_NOSP);
     CHECK_EQ_I64(t, app("d", "1"), E_NOSP);
     CHECK_EQ_I64(t, g_k.ops->append_sync(g_k.ctx, S("d"), NULL, 0), E_NOSP);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("d"), NULL, 0, 0644), E_NOSP);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("d"), (ports_bytes_t){NULL, 0}, 0644), E_NOSP);
     gone(t, "d");
     CHECK_EQ_I64(t, put("a", "22"), E_OK);
     CHECK_EQ_I64(t, app("b", "22"), E_OK);
@@ -242,7 +242,7 @@ static void t_file_slots(ctest_t *t) {
 static void t_zero_capacity(ctest_t *t) {
     CHECK(t, rig(2, 0));
     CHECK_EQ_U64(t, freeb(), 0);
-    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), NULL, 0, 0644), E_OK);
+    CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S("a"), (ports_bytes_t){NULL, 0}, 0644), E_OK);
     CHECK_EQ_I64(t, g_k.ops->append_sync(g_k.ctx, S("b"), NULL, 0), E_OK);
     CHECK_EQ_I64(t, put("a", "x"), E_NOSP);
     CHECK_EQ_I64(t, app("b", "x"), E_NOSP);
@@ -257,14 +257,14 @@ static void t_fill_to_capacity(ctest_t *t) {
     CHECK(t, rig(NF, CAP));
     for (i = 0; i < CAP; i++) pat[i] = (unsigned char)(i * 31u + 7u);
     for (i = 0; i < 4; i++) {
-        CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S(nm[i]), pat + off, sizes[i], 0644), E_OK);
+        CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S(nm[i]), (ports_bytes_t){pat + off, sizes[i]}, 0644), E_OK);
         off += sizes[i];
     }
     CHECK_EQ_U64(t, off, CAP);
     CHECK_EQ_U64(t, freeb(), 0);
     off = 0;
     for (i = 0; i < 4; i++) {
-        CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S(nm[i]), out, sizeof out, &n), E_OK);
+        CHECK_EQ_I64(t, g_k.ops->read_all(g_k.ctx, S(nm[i]), (ports_room_t){out, sizeof out}, &n), E_OK);
         CHECK_EQ_U64(t, n, sizes[i]);
         CHECK_EQ_MEM(t, out, n, pat + off, sizes[i]);
         off += sizes[i];
@@ -279,7 +279,7 @@ static void t_churn_reuses_space(ctest_t *t) {
     CHECK(t, rig(4, 128));
     for (i = 0; i < 200; i++) {
         snprintf(nm, sizeof nm, "f%u", i % 4u);
-        CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S(nm), g_pat, 8 + (i % 9u), 0644), E_OK);
+        CHECK_EQ_I64(t, g_k.ops->replace(g_k.ctx, S(nm), (ports_bytes_t){g_pat, 8 + (i % 9u)}, 0644), E_OK);
         if (i % 3u == 0) CHECK_EQ_I64(t, del(nm), E_OK);
         if (i % 5u == 0) CHECK_EQ_I64(t, app(nm, "12345"), E_OK);
     }

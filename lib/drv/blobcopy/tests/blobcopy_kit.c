@@ -244,7 +244,7 @@ bool blobcopy_kit_file(uint32_t side_id, uint32_t folder, blobcopy_kit_spec spec
     blobcopy_kit_fill(kit_scratch, spec.size, spec.seed);
     if (!sha256_of(kit_scratch, spec.size, digest)) return false;
     blobcopy_kit_hex(name, digest);
-    return disk.ops->replace(disk.ctx, core_str_from_cstr(name), kit_scratch, spec.size, mode) == PORTS_KFS_OK;
+    return disk.ops->replace(disk.ctx, core_str_from_cstr(name), (ports_bytes_t){kit_scratch, spec.size}, mode) == PORTS_KFS_OK;
 }
 
 bool blobcopy_kit_has(uint32_t side_id, uint32_t folder, const unsigned char digest[LISTFRAME_DIGEST_BYTES]) {
@@ -253,7 +253,7 @@ bool blobcopy_kit_has(uint32_t side_id, uint32_t folder, const unsigned char dig
     size_t size = 0;
     ports_kfs_err_t said;
     blobcopy_kit_hex(name, digest);
-    said = disk.ops->read_all(disk.ctx, core_str_from_cstr(name), NULL, 0u, &size);
+    said = disk.ops->read_all(disk.ctx, core_str_from_cstr(name), (ports_room_t){NULL, 0u}, &size);
     return said == PORTS_KFS_OK || said == PORTS_KFS_E_TOO_BIG;
 }
 
@@ -263,7 +263,7 @@ bool blobcopy_kit_equal(uint32_t side_id, uint32_t folder, blobcopy_kit_spec spe
     size_t got = 0;
     blobcopy_kit_hex(name, digest);
     if (spec.size > BLOBCOPY_KIT_MAX_FILE) return false;
-    if (disk.ops->read_all(disk.ctx, core_str_from_cstr(name), kit_scratch, spec.size, &got) != PORTS_KFS_OK) return false;
+    if (disk.ops->read_all(disk.ctx, core_str_from_cstr(name), (ports_room_t){kit_scratch, spec.size}, &got) != PORTS_KFS_OK) return false;
     if (got != spec.size) return false;
     for (size_t index = 0; index < spec.size; index++) {
         if (kit_scratch[index] != ((index * SEED_MUL + spec.seed) & BYTE_MASK)) return false;
@@ -282,7 +282,7 @@ bool blobcopy_kit_empty_disk(uint32_t side_id, uint32_t disk_id) {
     ports_kfs_dirent_t entries[1];
     uint32_t count = 0;
     bool more = false;
-    return disk.ops->list(disk.ctx, core_str_from_cstr(""), entries, 1u, &count, &more) == PORTS_KFS_OK && count == 0u;
+    return disk.ops->list(disk.ctx, core_str_from_cstr(""), (ports_kfs_page_t){entries, 1u, &count, &more}) == PORTS_KFS_OK && count == 0u;
 }
 
 static blobcopy_kit_record *add_record(uint32_t list, uint16_t system, uint16_t kind, uint32_t length) {

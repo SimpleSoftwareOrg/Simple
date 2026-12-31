@@ -51,7 +51,7 @@ bool outstore_has_file(const outstore *store, outbook_place place, core_str_t na
     const size_t wanted = size == 0u ? 0u : 1u;
     uint8_t probe[2];
     size_t count = 0u;
-    const ports_kfs_err_t err = folder.ops->read_at(folder.ctx, name, offset, probe, sizeof probe, &count);
+    const ports_kfs_err_t err = folder.ops->read_at(folder.ctx, name, (ports_kfs_window_t){offset, probe, sizeof probe}, &count);
     return err == PORTS_KFS_OK && count == wanted;
 }
 

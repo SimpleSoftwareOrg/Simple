@@ -91,7 +91,7 @@ static bool write_file(const char *keys) {
                            "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\nACCESS_MODE=enforce\n%s",
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr, (int)reader.len, reader.ptr, keys);
     if (written <= 0 || (size_t)written >= sizeof file_text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), file_text, (size_t)written, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){file_text, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
 
 static const hostsim_serve_ops venue_start_serve_ops = {.serve = venue_start_serve};

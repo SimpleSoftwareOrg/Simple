@@ -184,8 +184,7 @@ static bool desk_guest_read_file(desk_root_world *world, const desk_root_setting
         desk_guest_say_fields(world, NULL, "settings_read_failed");
         return false;
     }
-    read_rc = files.ops->read_all(files.ctx, settings->settings_file, io_buf->settings_text,
-                                  DESK_CTL_SETTINGS_FILE_MAX, &io_buf->settings_len);
+    read_rc = files.ops->read_all(files.ctx, settings->settings_file, (ports_room_t){io_buf->settings_text, DESK_CTL_SETTINGS_FILE_MAX}, &io_buf->settings_len);
     world->ops->close_places(world->context);
     if (read_rc != PORTS_KFS_OK) {
         desk_guest_say_fields(world, NULL, "settings_read_failed");

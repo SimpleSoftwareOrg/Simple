@@ -30,12 +30,12 @@ static size_t marker_files(ctest_t *test, simfs_t *files, size_t *read_bytes) {
     uint32_t count = 0u;
     bool more = false;
     size_t found = 0u;
-    CHECK_EQ_I64(test, port.ops->list(port.ctx, core_str_from_cstr(""), listing, 32u, &count, &more), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, port.ops->list(port.ctx, core_str_from_cstr(""), (ports_kfs_page_t){listing, 32u, &count, &more}), PORTS_KFS_OK);
     CHECK(test, count > 0u && !more);
     for (size_t index = 0u; index < count; index++) {
         size_t len = 0u;
         core_str_t name = {listing[index].name, listing[index].name_len};
-        CHECK_EQ_I64(test, port.ops->read_all(port.ctx, name, file_bytes, sizeof file_bytes, &len), PORTS_KFS_OK);
+        CHECK_EQ_I64(test, port.ops->read_all(port.ctx, name, (ports_room_t){file_bytes, sizeof file_bytes}, &len), PORTS_KFS_OK);
         found += marker_in(file_bytes, len) ? 1u : 0u;
         *read_bytes += len;
     }

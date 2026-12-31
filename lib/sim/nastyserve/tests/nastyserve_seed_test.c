@@ -22,7 +22,7 @@ static size_t run(nastyserve_config *config, unsigned char *into) {
     size_t got = 0;
     if (!nastytoy_open(&plan, config) || !nastytoy_run() || hostsim_stop(&nastytoy_sim) != ROOT_EXIT_OK) return 0;
     files = hostsim_files(&nastytoy_sim, HOSTSIM_PLACE_DATA);
-    if (files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), into, FILE_BYTES, &got) != PORTS_KFS_OK) return 0;
+    if (files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), (ports_room_t){into, FILE_BYTES}, &got) != PORTS_KFS_OK) return 0;
     return got;
 }
 

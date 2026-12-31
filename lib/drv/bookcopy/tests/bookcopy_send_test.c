@@ -105,7 +105,7 @@ static bool start_sender(void) {
 
 static bool write_file(const unsigned char *bytes, uint32_t size) {
     ports_kfs_t files = simfs_port(&disk);
-    return files.ops->replace(files.ctx, core_str_from_cstr("keybook"), bytes, size, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("keybook"), (ports_bytes_t){bytes, size}, 0600) == PORTS_KFS_OK;
 }
 
 static void t_only_the_right_file_is_offered(ctest_t *test) {

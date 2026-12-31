@@ -166,7 +166,8 @@ static bool page_kit_states(page_kit_record *record) {
 static bool page_kit_log(page_kit_record *record) {
     ports_kfs_t files = hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA);
     size_t len = 0;
-    if (files.ops->read_at(files.ctx, core_str_from_cstr("events.raw"), 0, page_kit_file, sizeof page_kit_file, &len) != PORTS_KFS_OK) return false;
+    if (files.ops->read_at(files.ctx, core_str_from_cstr("events.raw"),
+            (ports_kfs_window_t){0, page_kit_file, sizeof page_kit_file}, &len) != PORTS_KFS_OK) return false;
     record->log_bytes = len;
     return len > 0 && len < sizeof page_kit_file && sha256_of(page_kit_file, len, record->log);
 }

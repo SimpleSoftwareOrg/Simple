@@ -102,8 +102,7 @@ static bool desk_root_read_status_file(desk_root_world *world, const desk_root_s
     if (!world->ops->open_place(world->context, DESK_ROOT_PLACE_STATUS, settings->status_dir, &status_files)) {
         return false;
     }
-    read_rc = status_files.ops->read_all(status_files.ctx, settings->status_file,
-                                         io_buf->raw, sizeof io_buf->raw, out_len);
+    read_rc = status_files.ops->read_all(status_files.ctx, settings->status_file, (ports_room_t){io_buf->raw, sizeof io_buf->raw}, out_len);
     world->ops->close_places(world->context);
     return read_rc == PORTS_KFS_OK;
 }

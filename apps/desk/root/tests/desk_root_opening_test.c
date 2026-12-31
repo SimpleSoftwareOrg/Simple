@@ -15,7 +15,7 @@ static bool start_page_has(const char *part) {
     ports_kfs_t port = simfs_port(&pages_kit.guest_fs);
     size_t len = 0u;
     memset(start_page, 0, sizeof start_page);
-    return port.ops->read_all(port.ctx, core_str_from_cstr("start.html"), start_page, sizeof start_page, &len) == PORTS_KFS_OK &&
+    return port.ops->read_all(port.ctx, core_str_from_cstr("start.html"), (ports_room_t){start_page, sizeof start_page}, &len) == PORTS_KFS_OK &&
            desk_kit_has_bytes(start_page, len, part);
 }
 
