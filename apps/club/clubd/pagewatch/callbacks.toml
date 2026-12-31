@@ -1,0 +1,5 @@
+[module."//apps/club/clubd/pagewatch:pagewatch_follow_test"]
+callbacks = [
+    "ports_kfs_ops_t.read_all",
+    "ports_kfs_ops_t.read_at",
+]

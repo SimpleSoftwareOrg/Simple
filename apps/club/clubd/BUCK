@@ -374,6 +374,7 @@ c_library(
     srcs = ["tests/till_kit.c"],
     headers = ["tests/till_kit.h"],
     exported_deps = [":page_kit"],
+    visibility = ["//apps/club/clubd/pagewatch/..."],
 )
 
 c_library(
@@ -382,6 +383,7 @@ c_library(
     headers = ["tests/month_kit.h"],
     deps = [":page_kit", "//lib/sim/testfit:testfit"],
     exported_deps = ["//lib/view/screenframe:screenframe"],
+    visibility = ["//apps/club/clubd/pagewatch/..."],
 )
 
 c_library(
@@ -390,6 +392,7 @@ c_library(
     headers = ["tests/posts_kit.h"],
     deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":page_kit"],
+    visibility = ["//apps/club/clubd/pagewatch/..."],
 )
 
 c_test(
@@ -1139,6 +1142,7 @@ c_library(
     srcs = ["tests/store_kit.c"],
     headers = ["tests/store_kit.h"],
     exported_deps = [":posts_kit", "//lib/drv/keystore:keystore_made"],
+    visibility = ["//apps/club/clubd/pagewatch/..."],
 )
 
 c_test(name = "page_keys_test", srcs = ["tests/page_keys_test.c"], deps = [":store_kit", "//lib/fmt/sha256:sha256"])
