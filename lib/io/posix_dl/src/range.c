@@ -1,15 +1,15 @@
 #define _GNU_SOURCE
+#include "lib/io/posix_dl/src/range.h"
+
 #include <dlfcn.h>
 #include <link.h>
 #include <unistd.h>
 
-#include "lib/io/posix_dl/posix_dl.h"
-
 enum { PDL_PART_GAP = 63 };
 
-static bool read_at(const pdl_file *file, uint64_t offset, void *into, size_t size) {
+static bool read_at(int32_t copy, uint64_t offset, void *into, size_t size) {
     if (offset > PDL_FILE_MAX) return false;
-    return pread(file->copy, into, size, (off_t)offset) == (ssize_t)size;
+    return pread(copy, into, size, (off_t)offset) == (ssize_t)size;
 }
 
 static void widen(pdl_span *span, uintptr_t start, uintptr_t end) {
@@ -18,27 +18,45 @@ static void widen(pdl_span *span, uintptr_t start, uintptr_t end) {
 }
 
 static bool begins_to_read(const pdl_file *file, struct link_map **own, ElfW(Ehdr) *head) {
-    if (file == NULL || file->handle == NULL || dlinfo(file->handle, RTLD_DI_LINKMAP, own) != 0) return false;
-    return read_at(file, 0, head, sizeof *head);
+    if (file == NULL || file->handle == NULL || dlinfo(file->handle, RTLD_DI_LINKMAP, own) != 0 || *own == NULL) return false;
+    return read_at(file->copy, 0, head, sizeof *head);
 }
 
-static bool parts_of_kind(const pdl_file *file, const ElfW(Ehdr) *head, uint32_t kind, pdl_span *span) {
+static bool parts_of_kind(int32_t copy, const ElfW(Ehdr) *head, uint32_t kind, pdl_span *span) {
     *span = (pdl_span){.start = UINTPTR_MAX};
     for (uint32_t index = 0; index < head->e_phnum; index++) {
         ElfW(Phdr) part;
-        if (!read_at(file, head->e_phoff + index * sizeof part, &part, sizeof part)) return false;
+        if (!read_at(copy, head->e_phoff + (uint64_t)index * sizeof part, &part, sizeof part)) return false;
         if (part.p_type == kind) widen(span, part.p_vaddr, part.p_vaddr + part.p_memsz);
     }
     return true;
 }
 
-bool pdl_range(const pdl_file *file, pdl_span *span) {
-    pdl_span found;
-    struct link_map *own = NULL;
+static pdl_span align_span(pdl_span span) {
+    return (pdl_span){span.start / PDL_PAGE * PDL_PAGE, (span.end + PDL_PAGE - 1u) / PDL_PAGE * PDL_PAGE};
+}
+
+bool pdl_copy_load_span(int32_t copy, bool round_pages, pdl_span *span) {
     ElfW(Ehdr) head;
-    if (!begins_to_read(file, &own, &head) || !parts_of_kind(file, &head, PT_LOAD, &found) || found.start >= found.end) return false;
+    pdl_span found;
+    if (!read_at(copy, 0, &head, sizeof head)) return false;
+    if (!parts_of_kind(copy, &head, PT_LOAD, &found) || found.start >= found.end) return false;
+    *span = round_pages ? align_span(found) : found;
+    return true;
+}
+
+bool pdl_handle_range(void *handle, int32_t copy, bool round_pages, pdl_span *span) {
+    struct link_map *own = NULL;
+    pdl_span found;
+    if (handle == NULL || dlinfo(handle, RTLD_DI_LINKMAP, &own) != 0 || own == NULL) return false;
+    if (!pdl_copy_load_span(copy, round_pages, &found)) return false;
     *span = (pdl_span){own->l_addr + found.start, own->l_addr + found.end};
     return true;
+}
+
+bool pdl_range(const pdl_file *file, pdl_span *span) {
+    if (file == NULL) return false;
+    return pdl_handle_range(file->handle, file->copy, false, span);
 }
 
 static bool is_of_the_application(const ElfW(Shdr) *section, pdl_span unwinding) {
@@ -64,10 +82,10 @@ bool pdl_parts_of(const pdl_file *file, pdl_parts *parts) {
     struct link_map *own = NULL;
     ElfW(Ehdr) head;
     parts->count = 0;
-    if (!begins_to_read(file, &own, &head) || !parts_of_kind(file, &head, PT_GNU_EH_FRAME, &unwinding)) return false;
+    if (!begins_to_read(file, &own, &head) || !parts_of_kind(file->copy, &head, PT_GNU_EH_FRAME, &unwinding)) return false;
     for (uint32_t index = 0; index < head.e_shnum; index++) {
         ElfW(Shdr) section;
-        if (!read_at(file, head.e_shoff + index * sizeof section, &section, sizeof section)) return false;
+        if (!read_at(file->copy, head.e_shoff + (uint64_t)index * sizeof section, &section, sizeof section)) return false;
         if (!is_of_the_application(&section, unwinding)) continue;
         if (!add_part(parts, (pdl_span){own->l_addr + section.sh_addr, own->l_addr + section.sh_addr + section.sh_size})) return false;
     }

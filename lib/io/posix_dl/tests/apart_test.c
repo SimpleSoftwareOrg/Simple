@@ -183,36 +183,35 @@ static uint32_t count_maps_token(const char *token) {
     return count;
 }
 
+enum { MARK_TURN = 10 };
+
+typedef struct maps_mark {
+    uint32_t lines;
+    uint32_t guards;
+    uint32_t memfd;
+} maps_mark;
+
+static maps_mark read_maps_mark(void) {
+    return (maps_mark){.lines = maps_lines(), .guards = count_maps_token(" ---p "), .memfd = count_maps_token("/memfd:")};
+}
+
 static void t_forty_exchanges_keep_maps_list_small(ctest_t *test) {
     static pdl_file files[2];
     uint32_t lines_1 = 0;
-    uint32_t lines_10 = 0;
-    uint32_t lines_40 = 0;
-    uint32_t guards_10 = 0;
-    uint32_t guards_40 = 0;
-    uint32_t memfd_10 = 0;
-    uint32_t memfd_40 = 0;
+    maps_mark at_ten = {0};
+    maps_mark at_end = {0};
     CHECK_EQ_U64(test, opened(&files[0], dl_kit_add()), PDL_OK);
     for (uint32_t turn = 1u; turn <= EXCHANGES; turn++) {
         uint32_t next = turn % 2u;
-        uint32_t prev = 1u - next;
         CHECK_EQ_U64(test, opened(&files[next], next == 0 ? dl_kit_add() : dl_kit_times()), PDL_OK);
-        CHECK_EQ_U64(test, pdl_close(&files[prev]), PDL_OK);
+        CHECK_EQ_U64(test, pdl_close(&files[1u - next]), PDL_OK);
         if (turn == 1u) lines_1 = maps_lines();
-        if (turn == 10u) {
-            lines_10 = maps_lines();
-            guards_10 = count_maps_token(" ---p ");
-            memfd_10 = count_maps_token("/memfd:");
-        }
-        if (turn == EXCHANGES) {
-            lines_40 = maps_lines();
-            guards_40 = count_maps_token(" ---p ");
-            memfd_40 = count_maps_token("/memfd:");
-        }
+        if (turn == MARK_TURN) at_ten = read_maps_mark();
     }
+    at_end = read_maps_mark();
     CHECK_EQ_U64(test, pdl_close(&files[EXCHANGES % 2u]), PDL_OK);
-    CHECK(test, lines_40 > 0 && guards_40 <= guards_10 + 2u && memfd_40 == memfd_10);
-    CHECK(test, is_sanitized ? lines_40 <= lines_10 + EXCHANGES : lines_40 <= lines_1 + 16u);
+    CHECK(test, at_end.lines > 0 && at_end.guards <= at_ten.guards + 2u && at_end.memfd == at_ten.memfd);
+    CHECK(test, is_sanitized ? at_end.lines <= at_ten.lines + EXCHANGES : at_end.lines <= lines_1 + 16u);
 }
 
 static void run_rlimit_child(int32_t read_fd, int32_t write_fd) {

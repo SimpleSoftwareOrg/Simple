@@ -266,14 +266,17 @@ static void t_a_file_in_use_near_the_maps_limit_says_in_use(ctest_t *test) {
     CHECK_EQ_I64(test, munmap(room, bytes), 0);
 }
 
-static bool write_min_over_new_pointer(void *place) {
-    pdl_parts parts;
+__attribute__((noinline)) static bool write_min_over_new_pointer(void *place) {
+    enum { OVERWRITTEN_BYTES = 4 };
+    pdl_parts old_parts;
+    pdl_parts new_parts;
     unsigned char bytes[sizeof(uintptr_t)];
-    if (!pdl_parts_of(&next_kit.files[1].file, &parts)) return false;
-    memcpy(bytes, &parts.spans[0].start, sizeof bytes);
-    bytes[0] = 'm';
-    bytes[1] = 'i';
-    bytes[2] = 'n';
+    uintptr_t old_addr;
+    if (!pdl_parts_of(&next_kit.files[0].file, &old_parts)) return false;
+    if (!pdl_parts_of(&next_kit.files[1].file, &new_parts)) return false;
+    old_addr = old_parts.spans[0].start + INSIDE;
+    memcpy(bytes, &new_parts.spans[0].start, sizeof bytes);
+    memcpy(bytes, &old_addr, OVERWRITTEN_BYTES);
     memcpy(place, bytes, sizeof bytes);
     return true;
 }
