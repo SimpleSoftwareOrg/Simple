@@ -4,8 +4,6 @@
 
 #include "systems/money/money/costs_enter/src/costs_enter_part.h"
 
-enum { COSTS_ENTER_FACTS_IN_SEEN = 2 };
-
 static bool flag(costs_enter_call *call, const char *name) {
     args_field field = {.name = name, .wrong = "confirm, take_back and estimated are true or false."};
     bool value = false;
@@ -36,6 +34,10 @@ static void plan_entry(costs_enter_call *call) {
 void costs_enter_plan_tool(const costs_ask_in *input, costs_ask_plan *plan) {
     costs_enter_call call = {.work = {.input = input, .plan = plan, .text = input->reader->text}};
     *plan = (costs_ask_plan){.outcome = MONEY_OUTCOME_BAD_ARGUMENTS};
+    if (input->tool == MONEY_TOOL_SET_NIGHT_COSTS) {
+        costs_enter_plan_night(input, plan);
+        return;
+    }
     if (input->tool != MONEY_TOOL_SET_COST || !known(&call)) return;
     start(&call);
     call.line = costs_ask_line(&call.work, "line");

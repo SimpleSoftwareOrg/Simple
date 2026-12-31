@@ -110,6 +110,24 @@ c_test(
 )
 
 c_test(
+    name = "ask_money_night_costs_test",
+    srcs = ["tests/ask_money_night_costs_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "ask_money_night_more_test",
+    srcs = ["tests/ask_money_night_more_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "ask_money_night_edge_test",
+    srcs = ["tests/ask_money_night_edge_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
     name = "ask_money_crowded_test",
     srcs = ["tests/ask_money_crowded_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],

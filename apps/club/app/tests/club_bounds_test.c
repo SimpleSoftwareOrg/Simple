@@ -10,7 +10,7 @@
 
 enum { UNCHANGED_KINDS = 940, SEND_BYTES = 229376 };
 
-static const uint64_t unchanged_sum = 16120690688221565088u;
+static const uint64_t unchanged_sum = 13275697964389078352u;
 
 static club_bench bench;
 static evwire_report report;

@@ -13,7 +13,7 @@ void costs_enter_amount(core_buf_t *text, int64_t cents) {
     costs_words_cents(text, cents);
 }
 
-static const char *why_words(uint8_t why) {
+const char *costs_enter_why_words(uint8_t why) {
     static const char *const words[] = {
         [COSTS_ENTRY_NOT_NUMBERED] = "the book of the costs is full for this.",
         [COSTS_ENTRY_NO_LINE] = "there is no such cost line.",
@@ -32,7 +32,7 @@ static const char *why_words(uint8_t why) {
 }
 
 void costs_enter_refused(costs_enter_call *call, uint8_t why) {
-    costs_ask_refuse(&call->work, why_words(why));
+    costs_ask_refuse(&call->work, costs_enter_why_words(why));
     costs_words_text(call->work.text, " Nothing changed.");
 }
 
@@ -96,6 +96,7 @@ static void write_entry(costs_enter_call *call) {
     plan->count = 1;
     plan->tail = call->reason;
     plan->entry = call->said;
+    plan->entries[0] = call->said;
     costs_words_text(call->work.text, "\nDone: it is ");
     costs_enter_entry_name(call->work.text, call->said.fact);
     costs_words_text(call->work.text, ".");
