@@ -53,7 +53,6 @@ INSTEAD = {"lib/view/declare/declare.h": "lib/mod/endpoints/catalog/endpoints_co
 CODES = {"credfile_entry.kind": "credfile_kind", "credfile_entry.key_len": None, "drv_inlet.last_rc": "evhost_rc", "drv_watch.interest": "DRV_WATCH_READ",
          "drv_watch.ready": "DRV_WATCH_READ", "evlink.import_state": None, "exports_source.make": None, "pageserve_ask.line": None,
          "pageserve_person.standing": "pageserve_standing", "pageserve_press.has_who": None, "ports_kfs_dirent_t.name_len": None,
-         "pageline_person.standing": "pageline_standing",
          "root_binding.driver": "root_driver", "root_club_page.need_of": "ROOT_PAGE_NEED_NONE", "root_config.driver_count": None,
          "root_driver_spec.driver_id": "root_driver", "root_driver_spec.slot": None, "root_page_link.need": "ROOT_PAGE_NEED_NONE",
          "root_page_times.days_unread": None,
