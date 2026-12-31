@@ -35,6 +35,7 @@ static const char *const standard_blocks[] = {
     "month_lines 49 owner self_titled quiet",
     "month_nights 50 owner self_titled quiet beside",
     "till_check 51 owner quiet card",
+    "night_result 52 owner self_titled",
     "posts_waiting 81 owner card",
     "posts_planned 82 owner quiet card",
     "post 83 owner self_titled",
