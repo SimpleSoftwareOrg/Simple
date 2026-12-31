@@ -123,7 +123,7 @@ one away: the page below stays when it fits beside the new one. `build->below` s
 | values | 1,000 |
 | settings of all parts, as the renderer keeps them | 65,536 bytes of the 81,920 of JUI |
 | everything else the renderer counts | `screenframe_room_enough`, `screenframe_room_at_once` |
-| drawn parts | 380, **each row with all its parts**: a row of 11 parts leaves room for 30 rows |
+| drawn parts | 500 of the 512 the renderer lays out at once, **each row with all its parts**: a row of 15 parts leaves room for 30 rows. Our count is above the renderer's: a full night has 447 here and 378 there |
 
 The bytes of the one message are what fills first: about 100 for every value and about 250 for every part, so twelve blocks with a list each come down
 to a few rows, and one document of 77 parts takes more than a third of a page.
@@ -214,5 +214,5 @@ What a button inside a block sends is judged by `screendoc`. At most one button 
 | `blockpage_card_test` | cards: whole, quiet, a line, denied, no line beside a card, the stamp, a block that folds as a card |
 | `blockpage_lead_test` | leading blocks: two sources, one/many/cut/page two, failed/partial-denied, calm, quiet empty, denied, folded, stamp, two blocks, byte equality without `leads` |
 | `blockpage_pair_test` | thirds at 1,200 and not at 1,199, halves and mixed halves, an empty column, no line in two columns, 200 % text, a narrow column, the stamp |
-| `blockpage_body_test` | a finished body, what it may not name, 380 parts and 1,000 values |
+| `blockpage_body_test` | a finished body, what it may not name, 480 parts and 1,000 values |
 | `blockpage_fuzz` | parts, data and address of a body from any bytes |

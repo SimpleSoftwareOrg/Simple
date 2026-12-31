@@ -35,6 +35,7 @@ enum {
     SCREENFRAME_ROOM_VALUES = 1000,
     SCREENFRAME_ROOM_BYTES = 24576,
     SCREENFRAME_ROOM_COMPONENTS = 480,
+    SCREENFRAME_ROOM_DRAWN = 500,
     SCREENFRAME_ROOM_TEXT = 8192,
     SCREENFRAME_ROOM_KEY = 255,
     SCREENFRAME_AROUND_KEPT = 10240,
@@ -57,6 +58,7 @@ enum {
 };
 
 _Static_assert(SCREENFRAME_ROOM_KEPT >= SCREENDOC_KEPT_MAX + SCREENFRAME_AROUND_KEPT, "a page holds one document and its frame");
+_Static_assert(SCREENFRAME_ROOM_DRAWN < SCREENFRAME_ALL_COMPONENTS, "the renderer lays out 512 parts at once");
 _Static_assert(SCREENFRAME_ALL_KEPT >= SCREENFRAME_ROOM_KEPT, "all kept settings hold at least one page");
 
 typedef struct screenframe_range {

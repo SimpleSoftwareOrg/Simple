@@ -422,11 +422,14 @@ static void t_large_documents_fold_from_the_end(ctest_t *test) {
 static void t_drawn_parts_are_counted_with_their_rows(ctest_t *test) {
     static const char parts[] =
         "{\"id\":\"root\",\"component\":\"Column\",\"children\":{\"path\":\"/nights/rows\",\"componentId\":\"night\"}},"
-        "{\"id\":\"night\",\"component\":\"Column\",\"children\":[\"name\",\"one\",\"two\",\"three\",\"four\",\"five\",\"six\",\"seven\",\"eight\",\"nine\"]},"
+        "{\"id\":\"night\",\"component\":\"Column\",\"children\":[\"name\",\"one\",\"two\",\"three\",\"four\",\"five\",\"six\",\"seven\",\"eight\",\"nine\","
+        "\"more1\",\"more2\",\"more3\",\"more4\"]},"
         "{\"id\":\"name\",\"component\":\"Text\",\"juiVerbatim\":true,\"text\":{\"@path\":\"title\"}},"
         "{\"id\":\"one\",\"component\":\"Divider\"},{\"id\":\"two\",\"component\":\"Divider\"},{\"id\":\"three\",\"component\":\"Divider\"},"
         "{\"id\":\"four\",\"component\":\"Divider\"},{\"id\":\"five\",\"component\":\"Divider\"},{\"id\":\"six\",\"component\":\"Divider\"},"
-        "{\"id\":\"seven\",\"component\":\"Divider\"},{\"id\":\"eight\",\"component\":\"Divider\"},{\"id\":\"nine\",\"component\":\"Divider\"}";
+        "{\"id\":\"seven\",\"component\":\"Divider\"},{\"id\":\"eight\",\"component\":\"Divider\"},{\"id\":\"nine\",\"component\":\"Divider\"},"
+        "{\"id\":\"more1\",\"component\":\"Divider\"},{\"id\":\"more2\",\"component\":\"Divider\"},{\"id\":\"more3\",\"component\":\"Divider\"},"
+        "{\"id\":\"more4\",\"component\":\"Divider\"}";
     blockpage_kit *kit = blockpage_kit_begin(1);
     kit->documents[0] = screendoc_kit_small("\"nights\":{\"read\":\"diary.upcoming\"}", parts);
     kit->unit = "{\"id\":\"n#\",\"title\":\"Night #\"}";
