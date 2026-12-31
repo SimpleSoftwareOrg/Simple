@@ -75,18 +75,12 @@ static void pageserve_over_a_silent_connection_goes_on_with_the_next(ctest_t *te
     CHECK_EQ_U64(test, pageserve_kit_status(waits), 200);
 }
 
-static uint64_t pages_now(void) {
-    const ports_clock_t *clock = &pageserve_kit_driver.config.mono;
-    return clock->ops->now_ms(clock->ctx);
-}
-
-static void let_go_after(uint64_t wait_ms) {
-    drv port = pageserve_driver(&pageserve_kit_driver);
+static void advance_shut(uint64_t wait_ms) {
     pageserve_kit_wait(wait_ms);
-    port.let_go(port.self, pages_now());
+    turn_shut();
 }
 
-static void pageserve_over_half_a_request_is_waited_for_until_it_is_let_go(ctest_t *test) {
+static void pageserve_over_half_a_request_closes_at_deadline_while_shut(ctest_t *test) {
     const pageserve *driver = &pageserve_kit_driver;
     drv port = pageserve_driver(&pageserve_kit_driver);
     CHECK(test, pageserve_kit_start() && one_waits_silent());
@@ -98,7 +92,7 @@ static void pageserve_over_half_a_request_is_waited_for_until_it_is_let_go(ctest
     CHECK_EQ_U64(test, pageserve_still_open(driver).fresh, 0);
     turn_shut();
     CHECK(test, !fresh->closed);
-    let_go_after(OLD_MS);
+    advance_shut(OLD_MS);
     CHECK(test, fresh->closed && may_change());
 }
 
@@ -184,14 +178,14 @@ static bool half_press_ready(void) {
     return fresh != NULL && pages_settle() && pageserve_kit_driver.slots[0].phase == PAGESERVE_PRESS_BODY;
 }
 
-static void pageserve_over_half_a_press_body_is_waited_for_until_let_go(ctest_t *test) {
+static void pageserve_over_half_a_press_body_closes_at_deadline_while_shut(ctest_t *test) {
     const pageserve *driver = &pageserve_kit_driver;
     drv port = pageserve_driver(&pageserve_kit_driver);
     CHECK(test, half_press_ready());
     CHECK(test, !port.calm(driver) && !port.rests(driver));
     turn_shut();
     CHECK(test, !fresh->closed && pageserve_still_open(driver).fresh == 0);
-    let_go_after(OLD_MS);
+    advance_shut(OLD_MS);
     CHECK(test, fresh->closed && may_change() && over_press_begins == 0);
 }
 
@@ -212,7 +206,7 @@ static void pageserve_over_a_slow_answer_holds_the_exchange(ctest_t *test) {
     CHECK(test, !port.calm(driver) && !port.rests(driver) && pageserve_still_open(driver).fresh == 0);
     turn_shut();
     CHECK(test, !fresh->closed && pageserve_still_open(driver).answered == 0);
-    let_go_after(OLD_MS);
+    advance_shut(OLD_MS);
     CHECK(test, fresh->closed && may_change());
 }
 
@@ -282,7 +276,7 @@ static void pageserve_over_a_young_half_request_finishes(ctest_t *test) {
     size_t full_len = 0;
     CHECK(test, young_half_ready(&half_len, &full_len));
     turn_shut();
-    let_go_after(YOUNG_MS);
+    advance_shut(YOUNG_MS);
     CHECK(test, !fresh->closed);
     CHECK(test, pageserve_kit_feed(fresh, over_raw + half_len, full_len - half_len) && pages_settle());
     CHECK_EQ_U64(test, pageserve_kit_status(fresh), 200);
@@ -293,14 +287,14 @@ static void pageserve_over_an_old_half_request_is_closed(ctest_t *test) {
     size_t full_len = 0;
     CHECK(test, young_half_ready(&half_len, &full_len));
     turn_shut();
-    let_go_after(OLD_MS);
+    advance_shut(OLD_MS);
     CHECK(test, fresh->closed && may_change());
 }
 
 static void pageserve_over_a_young_blocked_answer_finishes(ctest_t *test) {
     CHECK(test, slow_answer_ready());
     turn_shut();
-    let_go_after(YOUNG_MS);
+    advance_shut(YOUNG_MS);
     CHECK(test, !fresh->closed);
     fresh->window = PAGESERVE_KIT_TAKEN;
     CHECK(test, pages_settle() && pageserve_kit_status(fresh) == 200 && may_change());
@@ -309,14 +303,14 @@ static void pageserve_over_a_young_blocked_answer_finishes(ctest_t *test) {
 static void pageserve_over_an_old_blocked_answer_is_closed(ctest_t *test) {
     CHECK(test, slow_answer_ready());
     turn_shut();
-    let_go_after(OLD_MS);
+    advance_shut(OLD_MS);
     CHECK(test, fresh->closed && may_change());
 }
 
 CTEST_SUITE("pageserve_over", {"a_silent_connection_goes_on_with_the_next", pageserve_over_a_silent_connection_goes_on_with_the_next},
-            {"half_a_request_is_waited_for_until_it_is_let_go", pageserve_over_half_a_request_is_waited_for_until_it_is_let_go},
+            {"half_a_request_closes_at_deadline_while_shut", pageserve_over_half_a_request_closes_at_deadline_while_shut},
             {"an_answered_connection_ends_in_order", pageserve_over_an_answered_connection_ends_in_order},
-            {"half_a_press_body_is_waited_for_until_let_go", pageserve_over_half_a_press_body_is_waited_for_until_let_go},
+            {"half_a_press_body_closes_at_deadline_while_shut", pageserve_over_half_a_press_body_closes_at_deadline_while_shut},
             {"a_slow_answer_holds_the_exchange", pageserve_over_a_slow_answer_holds_the_exchange},
             {"a_press_in_work_finishes_first", pageserve_over_a_press_in_work_finishes_first},
             {"mixed_open_connections_never_mix_answers", pageserve_over_mixed_open_connections_never_mix_answers},

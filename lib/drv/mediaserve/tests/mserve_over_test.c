@@ -80,30 +80,23 @@ static bool holds_open(const mserve *driver) {
     return !port.calm(driver) && !port.rests(driver) && mserve_still_open(driver).fresh == 0;
 }
 
-static uint64_t media_now(void) {
-    const ports_clock_t *clock = &porter_driver.config.mono;
-    return clock->ops->now_ms(clock->ctx);
-}
-
-static void let_go_after(uint64_t wait_ms) {
-    drv port = mserve_driver(&porter_driver);
+static void advance_shut(uint64_t wait_ms) {
     porter_wait(wait_ms);
-    port.let_go(port.self, media_now());
+    turn_shut();
 }
 
-static bool let_go_closes(bool check_answered, bool settle) {
-    drv port = mserve_driver(&porter_driver);
+static bool deadline_closes(bool check_answered, bool settle) {
     turn_shut();
     if (check_answered && mserve_still_open(&porter_driver).answered != 0) return false;
-    if (fresh->closed || port.let_go == NULL) return false;
-    let_go_after(OLD_MS);
+    if (fresh->closed) return false;
+    advance_shut(OLD_MS);
     if (settle) settle_shut(TURNS);
     return fresh->closed && may_change();
 }
 
 static void mserve_over_half_a_request_is_waited_for(ctest_t *test) {
     CHECK(test, half_request_ready() && holds_open(&porter_driver));
-    CHECK(test, let_go_closes(false, false));
+    CHECK(test, deadline_closes(false, false));
 }
 
 static void mserve_over_an_open_upload_is_waited_for(ctest_t *test) {
@@ -174,7 +167,7 @@ static bool half_upload_ready(void) {
 
 static void mserve_over_half_an_upload_body_is_waited_for(ctest_t *test) {
     CHECK(test, half_upload_ready() && holds_open(&porter_driver));
-    CHECK(test, let_go_closes(false, false) && porter_book.opens == 0);
+    CHECK(test, deadline_closes(false, false) && porter_book.opens == 0);
 }
 
 static bool slow_answer_ready(const char *target, const char *extra) {
@@ -187,7 +180,7 @@ static bool slow_answer_ready(const char *target, const char *extra) {
 
 static void mserve_over_a_slow_answer_holds_the_exchange(ctest_t *test) {
     CHECK(test, slow_answer_ready("/media/2", "Range: bytes=0-100\r\n") && holds_open(&porter_driver));
-    CHECK(test, let_go_closes(true, true));
+    CHECK(test, deadline_closes(true, true));
 }
 
 static bool upload_storing(porter_client **done) {
@@ -318,7 +311,7 @@ static void mserve_over_a_young_half_request_finishes(ctest_t *test) {
     size_t half_len = 0;
     CHECK(test, young_half_ready(&half_len));
     turn_shut();
-    let_go_after(YOUNG_MS);
+    advance_shut(YOUNG_MS);
     CHECK(test, !fresh->closed);
     memcpy(fresh->given, media_raw, media_raw_len);
     fresh->given_len = media_raw_len;
@@ -329,14 +322,14 @@ static void mserve_over_an_old_half_request_is_closed(ctest_t *test) {
     size_t half_len = 0;
     CHECK(test, young_half_ready(&half_len));
     turn_shut();
-    let_go_after(OLD_MS);
+    advance_shut(OLD_MS);
     CHECK(test, fresh->closed && may_change());
 }
 
 static void mserve_over_a_young_blocked_answer_finishes(ctest_t *test) {
     CHECK(test, slow_answer_ready("/media/2", "Range: bytes=0-100\r\n"));
     turn_shut();
-    let_go_after(YOUNG_MS);
+    advance_shut(YOUNG_MS);
     CHECK(test, !fresh->closed);
     fresh->window = PORTER_OUT_BYTES;
     CHECK(test, porter_settle(TURNS) && porter_status(fresh) == MEDIA_STATUS_PART);
@@ -345,7 +338,7 @@ static void mserve_over_a_young_blocked_answer_finishes(ctest_t *test) {
 static void mserve_over_an_old_blocked_answer_is_closed(ctest_t *test) {
     CHECK(test, slow_answer_ready("/media/2", "Range: bytes=0-100\r\n"));
     turn_shut();
-    let_go_after(OLD_MS);
+    advance_shut(OLD_MS);
     settle_shut(TURNS);
     CHECK(test, fresh->closed && may_change());
 }

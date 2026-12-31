@@ -68,22 +68,15 @@ static bool holds_open(const hookserve *driver) {
     return !port.calm(driver) && !port.rests(driver) && hookserve_still_open(driver).fresh == 0;
 }
 
-static uint64_t hooks_now(void) {
-    const ports_clock_t *clock = &fixture_driver.config.mono;
-    return clock->ops->now_ms(clock->ctx);
-}
-
-static void let_go_after(uint64_t wait_ms) {
-    drv port = hookserve_driver(&fixture_driver);
+static void advance_shut(uint64_t wait_ms) {
     simclock_advance(&fixture_clock, wait_ms);
-    port.let_go(port.self, hooks_now());
+    turn_shut();
 }
 
-static bool let_go_closes(void) {
-    drv port = hookserve_driver(&fixture_driver);
+static bool deadline_closes(void) {
     turn_shut();
-    if (fresh->closed || port.let_go == NULL) return false;
-    let_go_after(OLD_MS);
+    if (fresh->closed) return false;
+    advance_shut(OLD_MS);
     return fresh->closed && may_change();
 }
 
@@ -92,7 +85,7 @@ static void hookserve_over_half_a_request_is_waited_for(ctest_t *test) {
     memcpy(fresh->given, HALF, sizeof HALF);
     fresh->given_len = sizeof HALF;
     CHECK(test, hookserve_test_settle(TURNS) && holds_open(&fixture_driver));
-    CHECK(test, let_go_closes());
+    CHECK(test, deadline_closes());
 }
 
 static const uint8_t HOOK_BODY[] = "{\"object\":\"page\",\"entry\":[]}";
@@ -119,7 +112,7 @@ static bool half_body_ready(void) {
 
 static void hookserve_over_half_a_body_is_waited_for(ctest_t *test) {
     CHECK(test, half_body_ready() && holds_open(&fixture_driver));
-    CHECK(test, let_go_closes() && fixture_book.hooks == 0);
+    CHECK(test, deadline_closes() && fixture_book.hooks == 0);
 }
 
 static bool slow_answer_ready(void) {
@@ -134,7 +127,7 @@ static bool slow_answer_ready(void) {
 
 static void hookserve_over_a_slow_answer_holds_the_exchange(ctest_t *test) {
     CHECK(test, slow_answer_ready() && holds_open(&fixture_driver) && fixture_book.hooks == 1);
-    CHECK(test, let_go_closes() && fixture_book.hooks == 1);
+    CHECK(test, deadline_closes() && fixture_book.hooks == 1);
 }
 
 static bool two_fresh_taken_over(fixture_client_t **other) {
@@ -179,7 +172,7 @@ static void hookserve_over_a_young_half_request_finishes(ctest_t *test) {
     size_t half_len = 0;
     CHECK(test, young_half_ready(&half_len));
     turn_shut();
-    let_go_after(YOUNG_MS);
+    advance_shut(YOUNG_MS);
     CHECK(test, !fresh->closed);
     memcpy(fresh->given, hook_raw, hook_raw_len);
     fresh->given_len = hook_raw_len;
@@ -190,14 +183,14 @@ static void hookserve_over_an_old_half_request_is_closed(ctest_t *test) {
     size_t half_len = 0;
     CHECK(test, young_half_ready(&half_len));
     turn_shut();
-    let_go_after(OLD_MS);
+    advance_shut(OLD_MS);
     CHECK(test, fresh->closed && may_change());
 }
 
 static void hookserve_over_a_young_blocked_answer_finishes(ctest_t *test) {
     CHECK(test, slow_answer_ready());
     turn_shut();
-    let_go_after(YOUNG_MS);
+    advance_shut(YOUNG_MS);
     CHECK(test, !fresh->closed);
     fresh->window = FIXTURE_OUT_BYTES;
     CHECK(test, hookserve_test_settle(TURNS) && hookserve_test_status(fresh) == 200 && may_change());
@@ -206,7 +199,7 @@ static void hookserve_over_a_young_blocked_answer_finishes(ctest_t *test) {
 static void hookserve_over_an_old_blocked_answer_is_closed(ctest_t *test) {
     CHECK(test, slow_answer_ready());
     turn_shut();
-    let_go_after(OLD_MS);
+    advance_shut(OLD_MS);
     CHECK(test, fresh->closed && may_change());
 }
 
