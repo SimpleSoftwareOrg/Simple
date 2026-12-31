@@ -7,7 +7,7 @@
 #include "apps/club/clubd/tests/page_kit.h"
 #include "ctest/ctest.h"
 
-enum { REST_CALLS = 30, REST_LONG_CALLS = 100, REST_LOOKS = 10, REST_LOOKERS = 4 };
+enum { REST_CALLS = 30, REST_SMALL_CALLS = 70, REST_LOOKS = 10, REST_LOOKERS = 4 };
 enum { REST_GAP_MS = 5200, REST_STUCK = 12, REST_SLOW_MS = 40, REST_EVERY_MS = 60000 };
 
 static root_config rest_root;
@@ -86,11 +86,10 @@ static void rest_run(ctest_t *test, uint32_t looks, uint16_t status, page_kit_re
     CHECK(test, page_kit_stop(record));
 }
 
-static void rest_run_long(ctest_t *test, uint32_t looks, page_kit_record *record) {
-    const rest_kind kind = {.looks = looks, .status = 200};
+static void rest_run_at(ctest_t *test, const char *target, uint32_t looks, page_kit_record *record) {
+    const uint32_t calls = target == rest_small ? REST_SMALL_CALLS : REST_CALLS;
     CHECK(test, rest_started(NULL, ""));
-    rest_calls(test, page_kit_first, REST_CALLS, kind);
-    rest_calls(test, rest_small, REST_LONG_CALLS - REST_CALLS, kind);
+    rest_calls(test, target, calls, (rest_kind){.looks = looks, .status = 200});
     CHECK(test, page_kit_stop(record));
 }
 
@@ -99,12 +98,20 @@ static void rest_check_same(ctest_t *test, const page_kit_record *with, const pa
     CHECK_EQ_MEM(test, with, sizeof *with, without, sizeof *without);
 }
 
-static void t_a_thousand_looks_leave_no_trace_and_hold_up_no_call(ctest_t *test) {
+static void rest_check_looks(ctest_t *test, const char *target) {
     static page_kit_record without;
     static page_kit_record with;
-    rest_run_long(test, 0, &without);
-    rest_run_long(test, REST_LOOKS, &with);
+    rest_run_at(test, target, 0, &without);
+    rest_run_at(test, target, REST_LOOKS, &with);
     rest_check_same(test, &with, &without);
+}
+
+static void t_three_hundred_looks_leave_no_trace_and_hold_up_no_call(ctest_t *test) {
+    rest_check_looks(test, page_kit_first);
+}
+
+static void t_seven_hundred_looks_at_a_small_page_leave_no_trace(ctest_t *test) {
+    rest_check_looks(test, rest_small);
 }
 
 static void t_a_failing_page_leaves_no_trace_and_holds_up_no_call(ctest_t *test) {
@@ -157,7 +164,8 @@ static void t_a_post_goes_out_with_stuck_browsers_and_a_stuck_page(ctest_t *test
 }
 
 CTEST_SUITE("clubd_page_rest",
-            {"a_thousand_looks_leave_no_trace_and_hold_up_no_call", t_a_thousand_looks_leave_no_trace_and_hold_up_no_call},
+            {"three_hundred_looks_leave_no_trace_and_hold_up_no_call", t_three_hundred_looks_leave_no_trace_and_hold_up_no_call},
+            {"seven_hundred_looks_at_a_small_page_leave_no_trace", t_seven_hundred_looks_at_a_small_page_leave_no_trace},
             {"a_failing_page_leaves_no_trace_and_holds_up_no_call", t_a_failing_page_leaves_no_trace_and_holds_up_no_call},
             {"a_stuck_page_is_given_up_and_the_calls_go_on", t_a_stuck_page_is_given_up_and_the_calls_go_on},
             {"a_post_goes_out_with_stuck_browsers_and_a_stuck_page",

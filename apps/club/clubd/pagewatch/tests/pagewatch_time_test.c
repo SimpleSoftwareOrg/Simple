@@ -328,12 +328,20 @@ static void time_check_hours(ctest_t *test, int64_t from, int64_t until) {
     time_check_all_diffed(test);
 }
 
-static void t_the_first_thirteen_hours_never_say_same_after_change(ctest_t *test) {
-    time_check_hours(test, 0, TIME_SPAN_S / 2);
+static void t_the_first_quarter_never_says_same_after_change(ctest_t *test) {
+    time_check_hours(test, 0, TIME_SPAN_S / 4);
 }
 
-static void t_the_next_thirteen_hours_never_say_same_after_change(ctest_t *test) {
-    time_check_hours(test, TIME_SPAN_S / 2, TIME_SPAN_S);
+static void t_the_second_quarter_never_says_same_after_change(ctest_t *test) {
+    time_check_hours(test, TIME_SPAN_S / 4, TIME_SPAN_S / 2);
+}
+
+static void t_the_third_quarter_never_says_same_after_change(ctest_t *test) {
+    time_check_hours(test, TIME_SPAN_S / 2, TIME_SPAN_S / 4 * 3);
+}
+
+static void t_the_last_quarter_never_says_same_after_change(ctest_t *test) {
+    time_check_hours(test, TIME_SPAN_S / 4 * 3, TIME_SPAN_S);
 }
 
 typedef struct time_event_kind {
@@ -491,6 +499,8 @@ static void t_twenty_six_hours_by_minute_false(ctest_t *test) {
 }
 
 CTEST_SUITE("clubd_pagewatch_time",
-            {"the_first_thirteen_hours_never_say_same_after_change", t_the_first_thirteen_hours_never_say_same_after_change},
-            {"the_next_thirteen_hours_never_say_same_after_change", t_the_next_thirteen_hours_never_say_same_after_change},
+            {"the_first_quarter_never_says_same_after_change", t_the_first_quarter_never_says_same_after_change},
+            {"the_second_quarter_never_says_same_after_change", t_the_second_quarter_never_says_same_after_change},
+            {"the_third_quarter_never_says_same_after_change", t_the_third_quarter_never_says_same_after_change},
+            {"the_last_quarter_never_says_same_after_change", t_the_last_quarter_never_says_same_after_change},
             {"twenty_six_hours_by_minute_false", t_twenty_six_hours_by_minute_false})
