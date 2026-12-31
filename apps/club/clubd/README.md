@@ -51,20 +51,35 @@ server runs on. `status`, `states` and `fill` read no secret and stay as they we
 connection, picture lost. It keeps nothing in the browser but the notes of presses and types no colour: the ground is read from the renderer's own picture,
 the rest are the browser's own colour names. The version of the renderer stands only in `club.html`.
 
-`page/later.js` (`club_later`, taking the place of `emoji.js`, max 18,432 bytes) is loaded only after the first picture and at most three times when it fails
+`page/later.js` (`club_later`, taking the place of `emoji.js`, max 20,992 bytes) is loaded only after the first picture and at most three times when it fails
 to load. It holds the emoji colour probe (one at a time, making no claim until it comes; signs that need colour are shown as on a device without them), the watch of taps
 (`tapWatch`), the client of the worker `page/pages.js` (start, GET page requests only, request-time + 3 s watchdog with 2 s `ping`, state restore after a restart),
 kept-page age and confirmation checking on the page's thread, and menu prefetching (`ahead=1`, separate 10/60 s server bucket, paused on 429 and other failures until the next real page, stopped for the session only on 400; after a press or saved form empties the store, at most the first three menu pages are fetched ahead within a minute and the rest on the next real page).
 Pages with a form are never kept or fetched ahead, and `/press`, forms, and `/receipt` go straight from `club.js`. Until `later.js` arrives, if it never comes or breaks, or where no worker can start or it has died three times,
-`club.js` asks the server itself, keeps no page, and fetches nothing ahead. `page/pages.js` is a worker script only (no exports). `club.js` talks to
+`club.js` asks the server itself, keeps no page, and fetches nothing ahead. `page/pages.js` is a worker script only (no exports) and imports `page/line.js` (`club_line`, loaded by the worker only, no `modulepreload`) to hold the optional `/live` WebSocket once a `/look` head carries a valid decimal u64 `"live"` mark; without one no socket opens and requests stay as before. `club.js` talks to
 `later.js` through five functions:
 
 - `open(host)`: starts `later.js` after the first picture and returns the four functions below.
 - `kept(at)`: asks the worker for a kept page at `at` and returns it with its age banner text, or `null`.
 - `ask(args, stop)`: sends a page GET request through the worker with watchdog and abort, or returns `null` so `club.js` fetches directly.
-- `state(kind, data)`: passes flags (`flags`), opened pages (`opened`), delayed kept-page renewals (`renew`), changed-button handling (`changed`), completed looks (`taken`), cache/queue drops (`clear`, with status/Retry-After), and menu clearing (`menu`).
+- `state(kind, data)`: passes flags (`flags`), opened pages (`opened`), delayed kept-page renewals (`renew`), changed-button handling (`changed`), completed looks (`taken`), a renewal that is not drawn (`behind`), cache/queue drops (`clear`, with status/Retry-After), and menu clearing (`menu`).
 - `judge(x)`: checks a waiting press against a fresh page answer (foreground when that page is on top and sought, background in `pages.js` otherwise, paused behind no `ahead=1` prefetch).
 - `felt(step, ...given)`: runs one step of `tapWatch`; the first error ends measuring for this page (`tests/club_js_emoji_test.mjs`, `tests/club_js_pages_test.mjs`, in node).
+
+**The open line on the phone** (`page/line.js` and `page/pages.js`, both in the worker; `tests/club_js_line_test.mjs`, `tests/club_js_live_test.mjs`). The page's own thread hears one small
+event (`live`) and says nothing about the line to anybody: a line that does not open leaves the page as it is without one.
+
+- The line holds the page on the screen first, with the mark of what is drawn, and then the kept pages. News of 250 ms go in one pass: first the page on the screen (a look like any other, at
+  most one in two seconds, and only from the first half of the room of `makeRate`, so that a page that changes all the time leaves the other half to the person), then the kept ones with `ahead=1`, one at a time, at most ten in a minute, which is what the server allows. A look ahead that is
+  refused with `Retry-After` holds back only looks ahead, never a tap. Nothing is fetched while the page is hidden, a finger is down or a press or look is at work.
+- News is settled by an answer whose mark is not older. An answer without a mark settles it only when it is a whole page that was asked for after the news came.
+- A renewal with the same parts (`stay`) moves only the values. One that builds the page anew (`new`) for the address on the screen goes into the open surface: the worker compares the two pages and
+  sends the values, then only the components that differ (`updateComponents`), then what is gone, so JUI keeps place, focus, caret and open parts by the names of the components. Not while a try is open.
+- The words typed in a form stand at `/<block>/form`. The block of a form is therefore written name by name, in both kinds of answer, and never at `form`, whatever the server sends.
+- JUI keeps components that no longer belong to the page until its surface goes. They become empty texts, count in the `weight` that the page tells the server, and are at most 64. A page with more of
+  them, over the room of the renderer, or with other settings of the surface (another catalog) is made as a new surface, as every page is without the worker. From a renewal by the line that is not drawn once the
+  reader has touched the page: it counts as stale, and the next look for it (a press, coming back) shows the new one. A page that is no longer allowed is always replaced.
+- A page that was true on the line until the line closed ages from that moment. A renewal that fails for want of an answer is tried again in silence for 30 seconds.
 
 **How long a tap took** (`tapWatch` in `page/later.js`, `tests/club_js_felt_test.mjs`). When the server numbers its answers (`Request-Number`) and JUI
 measures (`felt: true`), the script notes for each tap that asks for a page or presses: its kind, the times to its one or two requests and their answers,
