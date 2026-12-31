@@ -217,13 +217,13 @@ bool pageserve_kit_restart(void) {
 void pageserve_kit_turn_away(uint32_t away_ms) {
     drv port = pageserve_driver(&pageserve_kit_driver);
     drv_turn turn = {.starts = evhost_starts(&pageserve_kit_host), .accept = false, .low_space = pageserve_kit_low_space, .away_ms = away_ms};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 void pageserve_kit_turn_outside(uint32_t outside_ms) {
     drv port = pageserve_driver(&pageserve_kit_driver);
     drv_turn turn = {.starts = evhost_starts(&pageserve_kit_host), .low_space = pageserve_kit_low_space, .away_ms = outside_ms, .outside_ms = outside_ms};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 void pageserve_kit_turns(uint32_t rounds) {
@@ -236,5 +236,5 @@ void pageserve_kit_wait(uint64_t millis) {
 
 uint32_t pageserve_kit_idle(void) {
     drv port = pageserve_driver(&pageserve_kit_driver);
-    return port.idle_ms(port.self);
+    return port.ops->idle_ms(port.self);
 }

@@ -46,13 +46,13 @@ static void t_idle(ctest_t *test) {
     nodelink_kit_reset();
     CHECK(test, nodelink_kit_start());
     port = nodelink_driver(&kit.link);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 0u);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 0u);
     CHECK(test, nodelink_kit_turn());
-    CHECK_EQ_U64(test, port.idle_ms(port.self), NODELINK_BEAT_MS);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), NODELINK_BEAT_MS);
     link_pass(700);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 1300u);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 1300u);
     link_pass(1300);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 0u);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 0u);
     CHECK(test, nodelink_kit_turn());
     kit.turns = 0;
     kit.waits = 0;

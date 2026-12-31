@@ -196,16 +196,16 @@ static void t_the_driver_wants_a_turn_when_the_oldest_stream_is_due(ctest_t *tes
     drv port;
     CHECK(test, start());
     port = fx_port();
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
     CHECK(test, fx_part(INK, STREAM, 0, PART));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), BLOBS_STREAM_IDLE_MS);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), BLOBS_STREAM_IDLE_MS);
     fx_turn_after(HALF_IDLE_MS, false);
     CHECK(test, fx_part(INK, OTHER_STREAM, 0, PART));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), BLOBS_STREAM_IDLE_MS - HALF_IDLE_MS);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), BLOBS_STREAM_IDLE_MS - HALF_IDLE_MS);
     fx_turn_after(1, true);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), BLOBS_STREAM_IDLE_MS - HALF_IDLE_MS - 1u);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), BLOBS_STREAM_IDLE_MS - HALF_IDLE_MS - 1u);
     fx_turn_after(UINT32_MAX, true);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
     fx_turn(false);
     CHECK_EQ_U64(test, fx_queued(INK), 2);
 }

@@ -26,7 +26,7 @@ static bool crashed_with(uint64_t run_id, uint8_t choice) {
 
 static uint32_t idle_now(void) {
     drv port = procd_driver(&procd_kit.driver);
-    return port.idle_ms(port.self);
+    return port.ops->idle_ms(port.self);
 }
 
 static uint32_t scans_logged(void) {

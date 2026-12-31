@@ -164,7 +164,7 @@ bool consolelock_kit_deliver_raw(const void *payload, uint32_t len, bool again) 
     cl_delivery_seq++;
     delivery.head = (ev_head){.len = len, .kind = CL_KIT_OUT_PROBE, .seq = cl_delivery_seq};
     delivery.payload = payload;
-    return port.take(port.self, &delivery);
+    return port.ops->take(port.self, &delivery);
 }
 
 void consolelock_kit_create_file(const char *name, const unsigned char *bytes, size_t len) {

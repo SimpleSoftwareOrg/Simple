@@ -62,9 +62,9 @@ static void t_a_valid_config_is_accepted(ctest_t *test) {
     procd_config config = base_config();
     CHECK(test, procd_init(&driver, &config));
     drv port = procd_driver(&driver);
-    CHECK(test, port.report == NULL);
+    CHECK(test, port.ops->report == NULL);
     CHECK_EQ_U64(test, port.watch_max, 0u);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
     CHECK_EQ_U64(test, procd_active(&driver), 0u);
     CHECK_EQ_U64(test, driver.config.kill_grace_ms, 5000u);
     CHECK_EQ_U64(test, driver.config.drain_grace_ms, 1000u);
@@ -75,7 +75,7 @@ static void t_a_valid_config_is_accepted(ctest_t *test) {
     config.watches = true;
     CHECK(test, procd_init(&driver, &config));
     port = procd_driver(&driver);
-    CHECK(test, port.report != NULL);
+    CHECK(test, port.ops->report != NULL);
     CHECK_EQ_U64(test, port.watch_max, 24u);
     CHECK(test, !procd_init(&driver, NULL));
     CHECK(test, !procd_init(NULL, &config));

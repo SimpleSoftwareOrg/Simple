@@ -55,13 +55,13 @@ static void t_a_fifth_run_is_refused_at_the_limit(ctest_t *test) {
 static void t_the_driver_idles_without_runs(ctest_t *test) {
     CHECK(test, procd_kit_ready());
     drv port = procd_driver(&procd_kit.driver);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
     CHECK(test, procd_kit_started(40u, KIT_HANG, KIT_WALL_MS));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 50u);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 50u);
     CHECK(test, procd_kit_kill(40u, 0u));
     CHECK_EQ_I64(test, procd_kit_turns(KIT_CYCLE_TURNS), DRVLOOP_OK);
     CHECK(test, procd_kit_find(KIT_IN_KILLED, 40u) != NULL);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
 }
 
 static void t_a_kill_for_an_unknown_run_changes_nothing(ctest_t *test) {
@@ -79,15 +79,15 @@ static void t_the_report_lists_the_pipes_and_the_pidfd(ctest_t *test) {
     CHECK(test, procd_kit_started(50u, KIT_HANG, KIT_WALL_MS));
     procd_kit.driver.config.watches = true;
     drv port = procd_driver(&procd_kit.driver);
-    CHECK(test, port.report != NULL);
-    if (port.report == NULL) return;
-    CHECK_EQ_U64(test, port.report(port.self, watches, PROCD_WATCHES), 3u);
+    CHECK(test, port.ops->report != NULL);
+    if (port.ops->report == NULL) return;
+    CHECK_EQ_U64(test, port.ops->report(port.self, watches, PROCD_WATCHES), 3u);
     CHECK_EQ_U64(test, watches[0].interest, DRV_WATCH_READ);
     CHECK(test, watches[0].descriptor >= SIMPROC_FIRST_FD);
-    CHECK_EQ_U64(test, port.report(port.self, watches, 2u), 2u);
+    CHECK_EQ_U64(test, port.ops->report(port.self, watches, 2u), 2u);
     CHECK(test, procd_kit_kill(50u, 0u));
     CHECK_EQ_I64(test, procd_kit_turns(KIT_CYCLE_TURNS), DRVLOOP_OK);
-    CHECK_EQ_U64(test, port.report(port.self, watches, PROCD_WATCHES), 0u);
+    CHECK_EQ_U64(test, port.ops->report(port.self, watches, PROCD_WATCHES), 0u);
 }
 
 static void t_a_cwd_longer_than_the_catalog_allows_is_refused(ctest_t *test) {

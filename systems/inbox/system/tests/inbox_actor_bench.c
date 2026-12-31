@@ -159,7 +159,7 @@ static bool actor_pump_req_one(void) {
     delivery = (evhost_delivery){.head = slot->head, .system = slot->system,
                                  .again = slot->again, .payload = slot->bytes};
     delivery.head.seq = actor_delivery_seq;
-    return port.take(port.self, &delivery);
+    return port.ops->take(port.self, &delivery);
 }
 static bool actor_outlet_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
     uint16_t kind = delivery->head.kind;
@@ -226,12 +226,12 @@ static bool actor_open_drivers_and_host(void) {
 static bool actor_pump_driver(drv *http_port, drv *blob_port) {
     drv_turn turn = {.starts = evhost_starts(&actor_host), .accept = true};
     if (actor_pump_req_one()) return true;
-    if (blob_port->busy(blob_port->self)) {
-        blob_port->turn(blob_port->self, &turn);
+    if (blob_port->ops->busy(blob_port->self)) {
+        blob_port->ops->turn(blob_port->self, &turn);
         return true;
     }
-    if (!actor_bench_twin()->pause_send && http_port->busy(http_port->self)) {
-        http_port->turn(http_port->self, &turn);
+    if (!actor_bench_twin()->pause_send && http_port->ops->busy(http_port->self)) {
+        http_port->ops->turn(http_port->self, &turn);
         return true;
     }
     return false;

@@ -197,7 +197,9 @@ static bool nodelink_busy(const void *self) {
     return false;
 }
 
+static const drv_ops nodelink_ops = {.take = nodelink_take, .idle_ms = nodelink_idle_ms,
+                                     .turn = nodelink_turn, .busy = nodelink_busy};
+
 drv nodelink_driver(nodelink *link) {
-    return (drv){.self = link, .take = nodelink_take, .idle_ms = nodelink_idle_ms, .turn = nodelink_turn,
-                 .busy = nodelink_busy, .inlet = nodelink_ready(link) ? &link->inlet : NULL};
+    return (drv){.self = link, .ops = &nodelink_ops, .inlet = nodelink_ready(link) ? &link->inlet : NULL};
 }

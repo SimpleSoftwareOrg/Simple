@@ -155,7 +155,7 @@ static void token_turns(uint32_t rounds) {
         pageserve_kit_turns(rounds);
         return;
     }
-    for (uint32_t round = 0; round < rounds; round++) port.turn(port.self, &turn);
+    for (uint32_t round = 0; round < rounds; round++) port.ops->turn(port.self, &turn);
 }
 
 static bool token_press_begin(void *context, const pageserve_press *press) {

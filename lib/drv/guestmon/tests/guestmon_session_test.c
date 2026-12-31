@@ -223,7 +223,7 @@ static void t_guestmon_backoff_schedule_pinned_and_resets_on_up(ctest_t *test) {
         uint32_t before = guestmon_kit.peer.connect_calls;
         guestmon_kit_turn();
         CHECK_EQ_U64(test, guestmon_kit.peer.connect_calls, before + 1u);
-        CHECK_EQ_U64(test, guestmon_driver(&guestmon_kit.monitor).idle_ms(&guestmon_kit.monitor), want[step]);
+        CHECK_EQ_U64(test, guestmon_driver(&guestmon_kit.monitor).ops->idle_ms(&guestmon_kit.monitor), want[step]);
         guestmon_kit_advance(want[step] - 1u);
         guestmon_kit_turn();
         CHECK_EQ_U64(test, guestmon_kit.peer.connect_calls, before + 1u);

@@ -26,7 +26,7 @@ static pageserve_kit_client *ask_for_no_page(void) {
 static void turn_shut(void) {
     drv port = pageserve_driver(&pageserve_kit_driver);
     drv_turn turn = {.starts = evhost_starts(&pageserve_kit_host), .shut = true};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 static bool one_waits_silent(void) {
@@ -46,7 +46,7 @@ static bool two_ask_while_shut(void) {
 
 static bool may_change(void) {
     drv port = pageserve_driver(&pageserve_kit_driver);
-    return port.rests(port.self) && port.calm(port.self);
+    return port.ops->rests(port.self) && port.ops->calm(port.self);
 }
 
 static bool the_next_takes(drv_open left) {
@@ -84,11 +84,11 @@ static void pageserve_over_half_a_request_closes_at_deadline_while_shut(ctest_t 
     const pageserve *driver = &pageserve_kit_driver;
     drv port = pageserve_driver(&pageserve_kit_driver);
     CHECK(test, pageserve_kit_start() && one_waits_silent());
-    CHECK(test, port.calm(driver));
+    CHECK(test, port.ops->calm(driver));
     memcpy(fresh->given, HALF, sizeof HALF);
     fresh->given_len = sizeof HALF;
     CHECK(test, pages_settle());
-    CHECK(test, !port.calm(driver) && !port.rests(driver));
+    CHECK(test, !port.ops->calm(driver) && !port.ops->rests(driver));
     CHECK_EQ_U64(test, pageserve_still_open(driver).fresh, 0);
     turn_shut();
     CHECK(test, !fresh->closed);
@@ -182,7 +182,7 @@ static void pageserve_over_half_a_press_body_closes_at_deadline_while_shut(ctest
     const pageserve *driver = &pageserve_kit_driver;
     drv port = pageserve_driver(&pageserve_kit_driver);
     CHECK(test, half_press_ready());
-    CHECK(test, !port.calm(driver) && !port.rests(driver));
+    CHECK(test, !port.ops->calm(driver) && !port.ops->rests(driver));
     turn_shut();
     CHECK(test, !fresh->closed && pageserve_still_open(driver).fresh == 0);
     advance_shut(OLD_MS);
@@ -203,7 +203,7 @@ static void pageserve_over_a_slow_answer_holds_the_exchange(ctest_t *test) {
     const pageserve *driver = &pageserve_kit_driver;
     drv port = pageserve_driver(&pageserve_kit_driver);
     CHECK(test, slow_answer_ready());
-    CHECK(test, !port.calm(driver) && !port.rests(driver) && pageserve_still_open(driver).fresh == 0);
+    CHECK(test, !port.ops->calm(driver) && !port.ops->rests(driver) && pageserve_still_open(driver).fresh == 0);
     turn_shut();
     CHECK(test, !fresh->closed && pageserve_still_open(driver).answered == 0);
     advance_shut(OLD_MS);
@@ -229,7 +229,7 @@ static bool press_answered(void) {
 static void pageserve_over_a_press_in_work_finishes_first(ctest_t *test) {
     drv port = pageserve_driver(&pageserve_kit_driver);
     CHECK(test, press_in_work_ready());
-    CHECK(test, port.calm(port.self) && !port.rests(port.self));
+    CHECK(test, port.ops->calm(port.self) && !port.ops->rests(port.self));
     turn_shut();
     CHECK(test, press_answered());
 }

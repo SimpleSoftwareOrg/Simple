@@ -147,9 +147,11 @@ bool guestmon_init(guestmon *driver, const guestmon_config *config) {
     return true;
 }
 
+static const drv_ops guestmon_ops = {.take = guestmon_take, .idle_ms = guestmon_idle_ms,
+                                     .turn = guestmon_turn, .busy = guestmon_busy};
+
 drv guestmon_driver(guestmon *driver) {
-    return (drv){.self = driver, .take = guestmon_take, .idle_ms = guestmon_idle_ms,
-                 .turn = guestmon_turn, .busy = guestmon_busy, .inlet = NULL};
+    return (drv){.self = driver, .ops = &guestmon_ops, .inlet = NULL};
 }
 
 guestmon_state guestmon_session_state(const guestmon *driver) {

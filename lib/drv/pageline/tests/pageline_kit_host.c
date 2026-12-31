@@ -257,11 +257,11 @@ bool pageline_kit_restart(void) {
 }
 
 static void kit_run(const drv *port, const drv_turn *turn) {
-    port->turn(port->self, turn);
+    port->ops->turn(port->self, turn);
 }
 
 static uint32_t kit_idle_of(const drv *port) {
-    return port->idle_ms(port->self);
+    return port->ops->idle_ms(port->self);
 }
 
 void pageline_kit_turn(uint32_t away_ms) {

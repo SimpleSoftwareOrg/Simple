@@ -164,8 +164,11 @@ static void board_reset(void) {
     inlet = (drv_inlet){.host = &board_host, .bytes = held, .capacity = sizeof held};
 }
 
+static const drv_ops scribe_ops = {.take = scribe_take, .idle_ms = scribe_idle,
+                                   .turn = scribe_turn, .busy = scribe_busy};
+
 static bool board_loop_ready(bool with_figures) {
-    drv drivers[2] = {{.self = &inlet, .take = scribe_take, .idle_ms = scribe_idle, .turn = scribe_turn, .busy = scribe_busy},
+    drv drivers[2] = {{.self = &inlet, .ops = &scribe_ops},
                       figurefile_driver(&figurefilekit_files)};
     drvloop_config loop = {.host = &board_host, .mono = simclock_port(&board_clock), .drivers = drivers};
     loop.driver_count = with_figures ? 2 : 1;

@@ -195,7 +195,7 @@ No blob is removed (ruling R); a later removal must first prove that no stored r
 
 ## Port and functions
 
-`blobs_driver(store)` gives `drv {take, idle_ms, turn, busy}`: `take` handles parts and closes and returns false
+`blobs_driver(store)` gives `drv {self, ops}` with `const drv_ops *ops` (`{take, idle_ms, turn, busy, rests}`): `take` handles parts and closes and returns false
 only for a store that did not start or a NULL delivery; `turn` records `low_space`, ends the streams its `away_ms`
 makes idle for 120 s, retries the held answer and pushes waiting ones in order; `idle_ms` is 0 while an answer waits
 and the disk is not low, else the milliseconds until the oldest open stream is due (`UINT32_MAX` with none open);

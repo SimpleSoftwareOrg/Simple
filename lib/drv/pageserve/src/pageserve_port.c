@@ -149,7 +149,10 @@ static void pageserve_turn(void *self, const drv_turn *turn) {
     pageserve_look_work(driver);
 }
 
+static const drv_ops pageserve_ops = {.take = pageserve_take, .idle_ms = pageserve_idle,
+                                      .turn = pageserve_turn, .busy = pageserve_never_busy,
+                                      .rests = pageserve_rests, .calm = pageserve_calm};
+
 drv pageserve_driver(pageserve *driver) {
-    return (drv){.self = driver, .take = pageserve_take, .idle_ms = pageserve_idle, .turn = pageserve_turn,
-                 .busy = pageserve_never_busy, .inlet = NULL, .rests = pageserve_rests, .calm = pageserve_calm};
+    return (drv){.self = driver, .ops = &pageserve_ops, .inlet = NULL};
 }

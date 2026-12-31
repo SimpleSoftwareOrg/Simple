@@ -166,7 +166,7 @@ bool framecheck_kit_deliver_raw(uint16_t kind, const void *payload, uint32_t len
     kit_delivery_seq++;
     delivery.head = (ev_head){.len = len, .kind = kind, .seq = kit_delivery_seq};
     delivery.payload = payload;
-    return port.take(port.self, &delivery);
+    return port.ops->take(port.self, &delivery);
 }
 
 static bool framecheck_kit_narrow_u32(size_t value, uint32_t *out) {

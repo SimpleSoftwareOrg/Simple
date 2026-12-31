@@ -21,9 +21,9 @@ static uint32_t call_report(drvloop *loop, uint8_t index, watch_collect *collect
     const drv *driver = &loop->drivers[index];
     uint32_t room_count = driver->watch_max;
     uint32_t reported = 0;
-    if (driver->report != NULL) {
+    if (driver->ops->report != NULL) {
         drv_watch *room = room_count == 0 ? NULL : &loop->watches[collect->reserved];
-        reported = driver->report(driver->self, room, room_count);
+        reported = driver->ops->report(driver->self, room, room_count);
         if (reported > room_count) {
             reported = room_count;
             collect->overflow = true;
@@ -111,7 +111,7 @@ static void turn_one(drvloop *loop, uint8_t index, uint32_t wait_ms) {
     turn.outside_ms = outside_since(loop, index);
     turn.watch_count = loop->watch_count[index];
     turn.watches = turn.watch_count == 0 ? NULL : &loop->watches[loop->watch_offset[index]];
-    driver->turn(driver->self, &turn);
+    driver->ops->turn(driver->self, &turn);
     ended = drvloop_now(loop);
     loop->turn_ended_ms[index] = ended > 0 ? (uint64_t)ended : 0;
     if (index + 1u == loop->config.outside) loop->outside_ms += time_spent(began, ended, wait_ms);

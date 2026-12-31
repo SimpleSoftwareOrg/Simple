@@ -118,7 +118,7 @@ static void t_a_request_delivered_again_is_never_sent(ctest_t *test) {
     CHECK(test, https_fx_run());
     CHECK_EQ_U64(test, fx_wire.exchanges, 0);
     CHECK_EQ_U64(test, fx_books[FIRST].answered, 1);
-    CHECK(test, !https_fx_port().busy(&fx_driver));
+    CHECK(test, !https_fx_port().ops->busy(&fx_driver));
 }
 
 static void t_a_full_queue_answers_busy_at_once_with_nothing_sent(ctest_t *test) {
@@ -129,8 +129,8 @@ static void t_a_full_queue_answers_busy_at_once_with_nothing_sent(ctest_t *test)
         fx_call call = fx_get("alpha.example", 100 + index);
         CHECK(test, fx_take(FIRST_REQUEST, &call, false));
     }
-    CHECK(test, port.busy(port.self));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 0);
+    CHECK(test, port.ops->busy(port.self));
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 0);
     CHECK(test, https_fx_run());
     CHECK(test, fx_answer_is(FIRST, HTTPS_BUSY, 0));
     CHECK_EQ_U64(test, https_fx_answer(FIRST)->go_seq, 100 + HTTPS_QUEUE);
@@ -141,8 +141,8 @@ static void t_a_full_queue_answers_busy_at_once_with_nothing_sent(ctest_t *test)
         CHECK_EQ_U64(test, https_fx_answer(FIRST)->go_seq, 100 + index);
     }
     CHECK_EQ_U64(test, fx_wire.exchanges, HTTPS_QUEUE);
-    CHECK(test, !port.busy(port.self));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    CHECK(test, !port.ops->busy(port.self));
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
 }
 
 static void t_a_held_answer_goes_first_and_holds_every_exchange(ctest_t *test) {
@@ -155,7 +155,7 @@ static void t_a_held_answer_goes_first_and_holds_every_exchange(ctest_t *test) {
     for (uint32_t index = 0; index < FX_INBOX_INPUTS + 2u; index++) https_fx_turn();
     CHECK_EQ_U64(test, fx_wire.exchanges, FX_INBOX_INPUTS + 1u);
     CHECK(test, drv_inlet_holding(&fx_driver.inlet));
-    CHECK(test, https_fx_port().busy(&fx_driver));
+    CHECK(test, https_fx_port().ops->busy(&fx_driver));
     CHECK(test, https_fx_run());
     CHECK_EQ_U64(test, fx_books[FIRST].answered, FX_INBOX_INPUTS);
     https_fx_turn();

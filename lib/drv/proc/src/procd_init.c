@@ -91,10 +91,14 @@ bool procd_init(procd *driver, const procd_config *config) {
     return true;
 }
 
+static const drv_ops procd_ops = {.take = procd_take, .idle_ms = procd_idle_ms,
+                                  .turn = procd_turn, .busy = procd_busy};
+static const drv_ops procd_watch_ops = {.take = procd_take, .idle_ms = procd_idle_ms,
+                                        .turn = procd_turn, .busy = procd_busy, .report = procd_report};
+
 drv procd_driver(procd *driver) {
     bool watching = driver != NULL && driver->config.watches;
-    return (drv){.self = driver, .take = procd_take, .idle_ms = procd_idle_ms, .turn = procd_turn,
-                 .busy = procd_busy, .inlet = NULL, .report = watching ? procd_report : NULL,
+    return (drv){.self = driver, .ops = watching ? &procd_watch_ops : &procd_ops, .inlet = NULL,
                  .watch_max = watching ? PROCD_WATCHES : 0u};
 }
 

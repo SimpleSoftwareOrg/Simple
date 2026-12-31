@@ -116,7 +116,9 @@ static bool figurefile_driver_busy(const void *self) {
     return false;
 }
 
+static const drv_ops figurefile_ops = {.take = figurefile_driver_take, .idle_ms = figurefile_driver_idle,
+                                       .turn = figurefile_driver_turn, .busy = figurefile_driver_busy};
+
 drv figurefile_driver(figurefile *files) {
-    return (drv){.self = files, .take = figurefile_driver_take, .idle_ms = figurefile_driver_idle, .turn = figurefile_driver_turn,
-                 .busy = figurefile_driver_busy};
+    return (drv){.self = files, .ops = &figurefile_ops};
 }

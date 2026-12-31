@@ -138,7 +138,9 @@ static void pageline_turn(void *self, const drv_turn *turn) {
     pageline_finish_stop(driver);
 }
 
+static const drv_ops pageline_ops = {.take = pageline_take, .idle_ms = pageline_idle,
+                                     .turn = pageline_turn, .busy = pageline_never_busy};
+
 drv pageline_driver(pageline *driver) {
-    return (drv){.self = driver, .take = pageline_take, .idle_ms = pageline_idle, .turn = pageline_turn,
-                 .busy = pageline_never_busy, .inlet = NULL};
+    return (drv){.self = driver, .ops = &pageline_ops, .inlet = NULL};
 }

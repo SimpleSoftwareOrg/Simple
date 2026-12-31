@@ -27,11 +27,26 @@ void root_console_init(root_console *console, const root_world *world) {
     console->world = world;
 }
 
+static uint32_t console_idle(const void *self) {
+    (void)self;
+    return UINT32_MAX;
+}
+
+static void console_turn(void *self, const drv_turn *turn) {
+    (void)self;
+    (void)turn;
+}
+
+static bool console_busy(const void *self) {
+    (void)self;
+    return false;
+}
+
+static const drv_ops console_ops = {.take = console_take, .idle_ms = console_idle,
+                                    .turn = console_turn, .busy = console_busy};
+
 drv root_console_driver(root_console *console) {
-    drv driver = root_idle_driver();
-    driver.self = console;
-    driver.take = console_take;
-    return driver;
+    return (drv){.self = console, .ops = &console_ops};
 }
 
 const void *root_state_named(root_memory *memory, const char *name, uint32_t bytes) {

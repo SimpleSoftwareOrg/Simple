@@ -153,8 +153,10 @@ static void keyserve_turn(void *self, const drv_turn *turn) {
     if (!driver->shut) keyserve_accept(driver);
 }
 
+static const drv_ops keyserve_ops = {.take = keyserve_take, .idle_ms = keyserve_idle,
+                                     .turn = keyserve_turn, .busy = keyserve_never_busy,
+                                     .rests = keyserve_rests, .calm = keyserve_calm};
+
 drv keyserve_driver(keyserve *driver) {
-    return (drv){.self = driver, .take = keyserve_take, .idle_ms = keyserve_idle, .turn = keyserve_turn,
-                 .busy = keyserve_never_busy, .inlet = driver == NULL ? NULL : &driver->inlet,
-                 .rests = keyserve_rests, .calm = keyserve_calm};
+    return (drv){.self = driver, .ops = &keyserve_ops, .inlet = driver == NULL ? NULL : &driver->inlet};
 }

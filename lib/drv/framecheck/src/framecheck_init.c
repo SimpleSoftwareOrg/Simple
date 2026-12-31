@@ -59,7 +59,9 @@ bool framecheck_busy(const void *self) {
     return false;
 }
 
+static const drv_ops framecheck_ops = {.take = framecheck_take, .idle_ms = framecheck_idle_ms,
+                                       .turn = framecheck_turn, .busy = framecheck_busy};
+
 drv framecheck_driver(framecheck *driver) {
-    return (drv){.self = driver, .take = framecheck_take, .idle_ms = framecheck_idle_ms,
-                 .turn = framecheck_turn, .busy = framecheck_busy, .inlet = NULL};
+    return (drv){.self = driver, .ops = &framecheck_ops, .inlet = NULL};
 }

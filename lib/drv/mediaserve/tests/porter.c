@@ -212,7 +212,7 @@ bool porter_restart(void) {
 
 void porter_turn_as(const drv_turn *turn) {
     drv port = mserve_driver(&porter_driver);
-    port.turn(port.self, turn);
+    port.ops->turn(port.self, turn);
 }
 
 void porter_turn(void) {
