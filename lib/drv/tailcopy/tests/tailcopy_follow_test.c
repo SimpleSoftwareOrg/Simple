@@ -85,6 +85,8 @@ static void cut_on_gen2(uint32_t from, uint32_t into, const listframe *frame) {
     }
 }
 
+static const tailcopy_kit_send_ops cut_on_gen2_ops = {cut_on_gen2};
+
 static void t_a_replaced_file_is_copied_anew(ctest_t *test) {
     tailcopy_reading reading = {0};
     setup_pair(2u);
@@ -94,7 +96,7 @@ static void t_a_replaced_file_is_copied_anew(ctest_t *test) {
     CHECK_EQ_I64(test, tailcopy_follow(&world.copies[0], 0u, cstr("r")), TAILCOPY_OK);
     tailcopy_kit_pass(&world, 2500u);
     CHECK(test, tailcopy_kit_equal(&world.disks[1], TEST_COPIES, cstr("sessions/1/r~1"), (tailcopy_kit_blob){buf_one, 5000u}));
-    world.on_send = cut_on_gen2;
+    world.on_send = &cut_on_gen2_ops;
     CHECK(test, tailcopy_kit_replace(&world.disks[0], TEST_SET, cstr("r"), (tailcopy_kit_blob){buf_two, 6000u}));
     tailcopy_kit_pass(&world, 1500u);
     CHECK_EQ_I64(test, tailcopy_whole(&world.copies[1], cstr("sessions/1/r"), &reading), TAILCOPY_OK);
@@ -164,6 +166,8 @@ static void watch_link(uint32_t from, uint32_t into, const listframe *frame) {
     watch_piece(frame->body.tail.begin, frame->count);
 }
 
+static const tailcopy_kit_send_ops watch_link_ops = {watch_link};
+
 static void cut_and_heal(ctest_t *test, bool connects) {
     setup_pair(2u);
     link_arrived = 0;
@@ -171,7 +175,7 @@ static void cut_and_heal(ctest_t *test, bool connects) {
     link_tries = 0;
     link_twice = false;
     link_was_cut = false;
-    world.on_send = watch_link;
+    world.on_send = &watch_link_ops;
     CHECK(test, tailcopy_kit_put(&world.disks[0], TEST_SET, cstr("link"), (tailcopy_kit_blob){buf_one, 20000u}));
     CHECK_EQ_I64(test, tailcopy_follow(&world.copies[0], 0u, cstr("link")), TAILCOPY_OK);
     tailcopy_kit_pass(&world, 2500u);
