@@ -613,7 +613,10 @@ def ci_verdicts(path):
         row = {"target": target, "mode": "linux_fuzz", "seed": seed, "kind": kind, "verdict": clean(word, 200)}
         if tries:
             row["tries"] = tries
-        if word != "pass":
+        pass_before = re.match(r"^passed before \(run ([1-9][0-9]*)\)$", word)
+        if pass_before:
+            row["passed_before"] = int(pass_before.group(1))
+        elif word != "pass":
             encoded = "".join(chr(byte) if (48 <= byte <= 57 or 65 <= byte <= 90 or 97 <= byte <= 122) else f"_{byte:02x}" for byte in target.encode("utf-8"))
             folder = encoded + ("-long" if kind == "long" else "") + "-seed-" + seed
             row["report"] = clean(head_of(os.path.join(kept, folder, "report.txt")))

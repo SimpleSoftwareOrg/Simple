@@ -339,24 +339,24 @@ GROUP, MAIN = PLANNED | BUILT | {"supersede"}, PLANNED | {"promote", "club-app-m
 TESTED, NONE = {"plan": {"tested": "true", "test": "true", "fuzz": "all"}}, {"plan": {"tested": "false", "test": "false", "fuzz": "none"}}
 ALONE_, AWAY = {"promote": {"found": "false"}}, {"deploy": {"unreachable": "true"}}
 for name, want, have in (
-        ("a merge group", GROUP | LEGS | {"club-app"}, ran("merge_group")),
+        ("a merge group", GROUP | LEGS | {"club-app", "fuzz-passed"}, ran("merge_group")),
         ("a merge group that reaches no test", GROUP | {"club-app"}, ran("merge_group", outputs=NONE)),
-        ("a merge group with a red test", GROUP | LEGS | {"club-app", "stop-test"}, ran("merge_group", {"test": "failure"})),
-        ("a merge group whose twin is red", (GROUP | LEGS | {"stop-release-twin"}) - {"reproducible"}, ran("merge_group", {"release-twin": "failure"})),
-        ("a merge group whose release is red", (GROUP | LEGS | {"stop-release"}) - {"reproducible"}, ran("merge_group", {"release": "failure"}, {"release": {}})),
-        ("a merge group whose two builds differ", GROUP | LEGS | {"stop-reproducible"}, ran("merge_group", {"reproducible": "failure"})),
-        ("a merge group that could not sign", GROUP | LEGS | {"club-app", "club-app-missing"}, ran("merge_group", {"club-app": "failure"})),
-        ("a merge group whose signing was cancelled", GROUP | LEGS | {"club-app", "club-app-missing"}, ran("merge_group", {"club-app": "cancelled"})),
+        ("a merge group with a red test", GROUP | LEGS | {"club-app", "stop-test"}, ran("merge_group", {"test": "failure", "ci-green": "failure"})),
+        ("a merge group whose twin is red", (GROUP | LEGS | {"stop-release-twin"}) - {"reproducible"}, ran("merge_group", {"release-twin": "failure", "ci-green": "failure"})),
+        ("a merge group whose release is red", (GROUP | LEGS | {"stop-release"}) - {"reproducible"}, ran("merge_group", {"release": "failure", "ci-green": "failure"}, {"release": {}})),
+        ("a merge group whose two builds differ", GROUP | LEGS | {"stop-reproducible"}, ran("merge_group", {"reproducible": "failure", "ci-green": "failure"})),
+        ("a merge group that could not sign", GROUP | LEGS | {"club-app", "club-app-missing", "fuzz-passed"}, ran("merge_group", {"club-app": "failure"})),
+        ("a merge group whose signing was cancelled", GROUP | LEGS | {"club-app", "club-app-missing", "fuzz-passed"}, ran("merge_group", {"club-app": "cancelled"})),
         ("a push that the queue tested", MAIN | {"deploy"}, ran("push", outputs=TESTED)),
-        ("a push that the queue did not test", MAIN | LEGS | {"timings", "deploy"}, ran("push")),
-        ("a push that builds clubd itself", MAIN | LEGS | BUILT | {"timings", "deploy-fallback"}, ran("push", outputs=ALONE_)),
-        ("a push that builds clubd itself, two builds differ", MAIN | LEGS | BUILT | {"timings"}, ran("push", {"reproducible": "failure"}, ALONE_)),
+        ("a push that the queue did not test", MAIN | LEGS | {"timings", "deploy", "fuzz-passed"}, ran("push")),
+        ("a push that builds clubd itself", MAIN | LEGS | BUILT | {"timings", "deploy-fallback", "fuzz-passed"}, ran("push", outputs=ALONE_)),
+        ("a push that builds clubd itself, two builds differ", MAIN | LEGS | BUILT | {"timings", "fuzz-passed"}, ran("push", {"reproducible": "failure"}, ALONE_)),
         ("a push whose VM is not reached", MAIN | {"deploy", "deploy-again"}, ran("push", outputs={**TESTED, **AWAY})),
         ("a ready pull request", {"plan", "ci-green"}, ran("pull_request", outputs=NONE)),
         ("a draft", PLANNED | LEGS, ran("pull_request", **{"github.event.pull_request.draft": True})),
         ("a labelled pull request", PLANNED | LEGS, ran("pull_request", **{"github.event.pull_request.labels.*.name": ["tests:run"]})),
         ("the nightly", PLANNED | LEGS | BUILT | {"timings", "main-red"}, ran("schedule")),
-        ("a full run", PLANNED | LEGS | BUILT | {"timings", "main-red"}, ran("workflow_dispatch", **{"inputs.full": "true"})),
+        ("a full run", PLANNED | LEGS | BUILT | {"timings", "main-red", "fuzz-passed"}, ran("workflow_dispatch", **{"inputs.full": "true"})),
         ("a run by hand", PLANNED | LEGS | BUILT, ran("workflow_dispatch"))):
     same(f"{name}: the jobs that run", "", " ".join(f"{'+' if job in have[0] else '-'}{job}" for job in sorted(want ^ have[0])))
     same(f"{name}: jobs left out only because one far above them was", [], have[1])
@@ -462,7 +462,7 @@ same("the signing never begins: clubd alone", ALONE, promoted())
 application()
 answer("foreign-clubd", "")
 same("clubd with a foreign signature, the two others good", (1, []), promoted()[:2])
-# group.sh by itself: `ci green` has to be there and have succeeded, and only the two names it leaves out are left out.
+# group.sh by itself: `ci green` has to be there and have succeeded, and only the three names it leaves out are left out.
 def group(jobs):
     stand()
     answer("repos/o/r/actions/runs/22/jobs", {"jobs": [{"name": name, "conclusion": end} for name, end in jobs]})
@@ -472,12 +472,12 @@ GREEN, NOBODY = ("ci green", "success"), (1, "")
 same("group.sh: a group that passed", (0, f"22 {b}"), group([GREEN, ("reproducible", "success")]))
 for what, listed in (("no job at all", []), ("no ci green", [("reproducible", "success")]), ("a ci green of another name", [("ci green 1", "success")]),
                    *((f"a ci green that ended as {end}", [("ci green", end), ("reproducible", "success")]) for end in ("skipped", "failure", "cancelled", "neutral", None)),
-                   *((f"{name} that ended as {end}", [GREEN, (name, end)]) for name in ("club-app-main", "club-app 1", "club-app-missing 1", "my club-app", "club-ap", "Club-app")
+                   *((f"{name} that ended as {end}", [GREEN, (name, end)]) for name in ("club-app-main", "club-app 1", "club-app-missing 1", "my club-app", "club-ap", "Club-app", "fuzz passed 1", "my fuzz passed", "Fuzz passed")
                      for end in ("failure", "cancelled", None))):
     same(f"group.sh: {what}", NOBODY, group(listed))
-# What the signing jobs do says nothing about the commit; any other job that is not over, or red, does.
+# What the signing jobs and fuzz passed do says nothing about the commit; any other job that is not over, or red, does.
 for switch in ("", "on"):
-    for job in ("club-app", "club-app-missing"):
+    for job in ("club-app", "club-app-missing", "fuzz passed"):
         for end in (None, "failure", "cancelled", "timed_out", "skipped"):
             stand("success" if end == "skipped" else end)
             for number in (20, 21, 22):

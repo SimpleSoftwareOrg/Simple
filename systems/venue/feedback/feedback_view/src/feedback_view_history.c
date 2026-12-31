@@ -65,6 +65,6 @@ void feedback_view_put_history(rows *builder, const feedback_view_subject *subje
     rows_literal(builder, "):\n");
     shown = requests_changes(subject->book, request, changes, &page);
     feedback_view_put_creation(builder, subject, entry);
-    feedback_view_put_skipped(builder, skip);
+    feedback_view_put_skipped(builder, page.total > shown ? page.total - shown : 0);
     for (size_t place = 0; place < shown; place++) feedback_view_put_change(builder, subject, entry->kind, changes[place]);
 }
