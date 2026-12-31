@@ -126,26 +126,13 @@ static bool row_start(const root_crew *crew) {
     return uistream_init(&stream, &config);
 }
 
-static const drv_ops *row_saved_ops;
-
-static bool row_take(void *self, const evhost_delivery *delivery) {
-    return row_saved_ops->take(self, delivery);
-}
-
-static void row_turn(void *self, const drv_turn *turn) {
-    row_saved_ops->turn(self, turn);
-}
-
-static bool row_busy(const void *self) {
-    return row_saved_ops->busy(self);
-}
-
-static const drv_ops row_ops = {.take = row_take, .idle_ms = stream_idle, .turn = row_turn, .busy = row_busy};
+static drv_ops row_ops;
 
 static drv row_port(const root_crew *crew) {
     drv port = uistream_driver(&stream);
     (void)crew;
-    row_saved_ops = port.ops;
+    row_ops = *port.ops;
+    row_ops.idle_ms = stream_idle;
     port.ops = &row_ops;
     return port;
 }

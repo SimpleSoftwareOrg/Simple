@@ -186,6 +186,7 @@ static void script_wait(void *context, drv_watch *watches, uint32_t count, uint3
     }
     if (!marked) fx_advance(timeout_ms);
 }
+static const drvloop_wait_ops script_wait_ops = {.wait = script_wait};
 
 static void script_ready(wait_script *script, int32_t descriptor, uint64_t after_ms, uint8_t ready) {
     if (script->event_count >= WAIT_EVENTS) return;
@@ -208,7 +209,7 @@ static bool open_watched_declared(uint32_t first_declared, uint32_t second_decla
     for (uint8_t index = 0; index < WAIT_DRIVERS; index++) ports[index] = probe_port(&wait_fakes[index]);
     config.drivers = ports;
     config.driver_count = WAIT_DRIVERS;
-    config.wait = (drvloop_wait_port){.context = &wait_script_state, .wait = script_wait};
+    config.wait = (drvloop_wait_port){.context = &wait_script_state, .ops = &script_wait_ops};
     if (!drvloop_init(&fx_loop, &config)) return false;
     return fx_reopen();
 }
@@ -224,7 +225,7 @@ static bool open_fixture_with_wait(void) {
     memset(report_log, 0, sizeof report_log);
     report_log_count = 0;
     config = fx_loop_config();
-    config.wait = (drvloop_wait_port){.context = &wait_script_state, .wait = script_wait};
+    config.wait = (drvloop_wait_port){.context = &wait_script_state, .ops = &script_wait_ops};
     if (!drvloop_init(&fx_loop, &config)) return false;
     return fx_reopen();
 }
@@ -400,7 +401,7 @@ static bool init_declared_wait(uint32_t first_max, uint32_t second_max) {
     for (uint8_t index = 0; index < WAIT_DRIVERS; index++) ports[index] = probe_port(&wait_fakes[index]);
     config.drivers = ports;
     config.driver_count = WAIT_DRIVERS;
-    config.wait = (drvloop_wait_port){.context = &wait_script_state, .wait = script_wait};
+    config.wait = (drvloop_wait_port){.context = &wait_script_state, .ops = &script_wait_ops};
     return drvloop_init(&fx_loop, &config);
 }
 
@@ -418,7 +419,7 @@ static void t_a_driver_without_report_cannot_declare_watches(ctest_t *test) {
     for (uint8_t index = 0; index < WAIT_DRIVERS; index++) ports[index] = fake_port(&fake_drivers[index]);
     config.drivers = ports;
     config.driver_count = WAIT_DRIVERS;
-    config.wait = (drvloop_wait_port){.context = &wait_script_state, .wait = script_wait};
+    config.wait = (drvloop_wait_port){.context = &wait_script_state, .ops = &script_wait_ops};
     ports[0].watch_max = 1;
     CHECK(test, !drvloop_init(&fx_loop, &config));
     ports[0].watch_max = 0;
@@ -437,7 +438,7 @@ static bool init_wait_config(bool reporting, bool port_context, bool port_functi
     config.drivers = ports;
     config.driver_count = WAIT_DRIVERS;
     config.wait.context = port_context ? &wait_script_state : NULL;
-    config.wait.wait = port_function ? script_wait : NULL;
+    config.wait.ops = port_function ? &script_wait_ops : NULL;
     return drvloop_init(&fx_loop, &config);
 }
 
@@ -496,5 +497,4 @@ CTEST_SUITE("drvloop_wait",
             {"a_reporting_driver_needs_a_wait_port", t_a_reporting_driver_needs_a_wait_port},
             {"a_wait_port_without_its_function_is_refused", t_a_wait_port_without_its_function_is_refused},
             {"no_reporting_driver_calls_no_wait_port", t_no_reporting_driver_calls_no_wait_port},
-            {"a_reporting_driver_with_no_entries_calls_no_wait_port",
-             t_a_reporting_driver_with_no_entries_calls_no_wait_port})
+            {"a_reporting_driver_with_no_entries_calls_no_wait_port", t_a_reporting_driver_with_no_entries_calls_no_wait_port})

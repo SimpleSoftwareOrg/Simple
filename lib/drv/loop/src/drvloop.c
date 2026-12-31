@@ -45,8 +45,8 @@ static bool bindings_valid(const drvloop_config *config) {
 }
 
 static bool wait_port_valid(const drvloop_config *config) {
-    if (config->wait.wait == NULL) return config->wait.context == NULL;
-    return true;
+    if (config->wait.ops == NULL) return config->wait.context == NULL;
+    return config->wait.ops->wait != NULL;
 }
 
 static bool reports_valid(const drvloop_config *config) {
@@ -54,7 +54,7 @@ static bool reports_valid(const drvloop_config *config) {
     for (uint8_t index = 0; index < config->driver_count; index++) {
         const drv *driver = &config->drivers[index];
         if (driver->ops->report == NULL && driver->watch_max != 0) return false;
-        if (driver->ops->report != NULL && config->wait.wait == NULL) return false;
+        if (driver->ops->report != NULL && config->wait.ops == NULL) return false;
         if (driver->watch_max > DRVLOOP_WATCHES - declared) return false;
         declared += driver->watch_max;
     }

@@ -65,7 +65,7 @@ static uint32_t wait_for_watches(drvloop *loop) {
     if (count == 0) return overflow ? 0 : drvloop_wait_ms(loop);
     clear_ready(loop, count);
     timeout = overflow ? 0 : drvloop_wait_ms(loop);
-    loop->config.wait.wait(loop->config.wait.context, loop->watches, count, timeout);
+    loop->config.wait.ops->wait(loop->config.wait.context, loop->watches, count, timeout);
     return 0;
 }
 

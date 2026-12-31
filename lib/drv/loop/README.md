@@ -129,7 +129,7 @@ collected entries and, if at least one was reported, calls the wait port once:
 | Field | Meaning |
 |---|---|
 | `drvloop_config.wait.context` | the port's context, passed back unchanged |
-| `drvloop_config.wait.wait` | `void (*)(void *context, drv_watch *watches, uint32_t count, uint32_t timeout_ms)`: waits once over the entries for at most `timeout_ms` and sets each ready mask from `DRV_WATCH_READ`, `DRV_WATCH_WRITE` and `DRV_WATCH_HANGUP` |
+| `drvloop_config.wait.ops->wait` | `void (*)(void *context, drv_watch *watches, uint32_t count, uint32_t timeout_ms)`: waits once over the entries for at most `timeout_ms` and sets each ready mask from `DRV_WATCH_READ`, `DRV_WATCH_WRITE` and `DRV_WATCH_HANGUP` |
 
 The wait port is optional as a whole (`{NULL, NULL}`): `drvloop_init` refuses a driver with `report` when the
 config has no wait port and refuses a wait port with a context but no function. The loop never calls `poll`

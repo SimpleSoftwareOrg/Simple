@@ -5,8 +5,5 @@ callbacks = [
 
 [module."//lib/sim/appjudge:appjudge_kit"]
 callbacks = [
-    "drv_ops.busy",
-    "drv_ops.take",
-    "drv_ops.turn",
     "judgetoy_back:visit",
 ]
