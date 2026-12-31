@@ -6,6 +6,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/money/bank/cardpay/cardpay.h"
 #include "systems/money/bank/catalog/bank_catalog.h"
+#include "systems/money/bank/view_card/view_card_sheet.h"
 #include "systems/money/bank/wallet/wallet.h"
 #include "systems/money/shared/money_bank/money_bank.h"
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
@@ -43,6 +44,7 @@ enum {
 
 typedef struct view_card_scratch {
     cardpay_match match;
+    view_card_groups groups;
     const money_bank_night *viva_nights[VIEW_CARD_RANGE_NIGHTS];
     const money_sales_shared_night *fiscal_nights[VIEW_CARD_RANGE_NIGHTS];
     const wallet_payee *payees[WALLET_PAYEES_CAP];
@@ -50,7 +52,7 @@ typedef struct view_card_scratch {
     const bank_wallet_txn *txns[VIEW_CARD_TXNS_SHOWN];
 } view_card_scratch;
 
-_Static_assert(sizeof(view_card_scratch) == 23072, "the view scratch is 23,072 bytes");
+_Static_assert(sizeof(view_card_scratch) == 80432, "the view scratch is 80,432 bytes");
 
 extern const ev_module view_card_module;
 

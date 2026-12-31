@@ -70,6 +70,8 @@ any other value, or no variable, is the way described above. It is on since 29 D
 - A ready pull request checks nothing itself: `plan` and `ci green` alone, in well under a minute, and it may enter the queue, which runs the `checks` jobs and the tests
   on the merged tree and is the one gate. So a green `ci green` on a ready pull request says only that the queue may take it. A draft runs the `checks` jobs and the tests that its
   changes reach. For a ready one, set the label `tests:run` and re-run the whole run (`gh run rerun <id>`) or push; a re-run without the label runs the `checks` jobs only.
+  Open a change that is tested on your machine as ready, not as a draft: the queue tests it anyway. Of the 55 changes merged last on 30 December 2026, at 20:45, the 17 opened ready took 41 minutes
+  to the merge in the median, the 38 opened as drafts 97, and 21 of those needed one run only. A draft is for what cannot be tested on your machine.
   A draft that is made ready needs no new run. The line "This run ..." in the log and the summary of `ci green` says which of these it was.
 - The four `checks` jobs are left out by one condition on the event (their `if` in ci.yml), and `way.sh` gets its value: no draft, no label `tests:run`, not a re-run, a branch of
   this repository, to `main`. `needs.sh` forgives their skip on such a pull request (`way=queue`) and nowhere else, never in a merge group. A pull request from a fork
@@ -114,8 +116,8 @@ read the whole tree (`tools/wave5-check.sh`, `width-test.sh`) have no condition.
 
 **Runners.** At most 90 Linux jobs at once (`.github/runner-budget.json`): each job takes one value of a concurrency group, and a job
 waiting for its group holds no runner. The test and fuzz jobs share 63 places (`rb-legs-0` to `-62`). With the switch on, the merge queue and pushes to `main`
-have 41 of them (0 to 40); a selecting group takes at most 23 and one of everything 18, so two
-large groups fit nearly side by side. Every other run uses the 22 others and has at most 17 jobs, a full one 16. A pull request whose own places are held also takes free ones of the queue, as long as 20 of these
+have 41 of them (0 to 40); a selecting group takes at most 20 and one of everything 28. When too few of its own are free,
+a group also takes free ones of the 22 others, as long as 8 of these stay free: on 31 December 2026 a group of 24 jobs beside another one of 24 waited 4 to 6 minutes with three of them, which made it 19.6 instead of 14 minutes, while the 22 were not its to take. Every other run uses the 22 others and has at most 17 jobs, a full one 16. A pull request whose own places are held also takes free ones of the queue, as long as 20 of these
 stay free. On 30 December 2026, 04:15 to 11:30 UTC, 22 places were always full and 47 jobs of drafts waited, while the queue used 17 of its 41 in the mean. The jobs of that time
 replayed: the longest wait of a draft goes from 24.5 to 5.8 minutes in the median and from 27.8 to 10.7 in the mean, that of a run of the queue from 1.4 to 2.7 in the mean. With the switch off it is 27 and 36. A run asks GitHub
 which places are held (`.github/ci/places.sh`, in `plan` for the tests and in `fuzz-plan` for the smokes) and takes free ones first, then those with the fewest jobs. It looks from its run number
@@ -134,6 +136,9 @@ three small groups need not check one after the other: with one place each, one 
 (`production-0` and `production-1`, by turns; only pushes to `main` can hold them, `production-0` also a redeploy by hand). In
 each pool `fuzz-plan` takes `plan`'s group, `reproducible` and `fuzz-passed` take `release-twin`'s, and `supersede`, the stop jobs, `timings` and `promote` take `ci green`'s: all are seconds long.
 
+**A job that hangs.** On 31 December 2026 a test job of a draft hung without a log until its limit ended it (55 minutes with the clean-up), the only one of 2,968 test and fuzz jobs of 14 hours. In the queue everything
+behind it would have waited. With the switch on, where these jobs take 5 to 20 minutes, the limit of a test or fuzz job in a merge group is therefore 30 minutes; elsewhere it is 45.
+
 **Shards by time.** A selection is cut by the time a job shall take, `SECONDS/MOST` in `width.sh`: 240 seconds, and at most 14 test and 7 fuzz
 jobs on a pull request. `plan.sh` takes the fewest shards with which each job is estimated to end in that time; when `MOST` do not do, it adds
 the least time with which they do. The estimate of a test job is 100 s + build / 4.6 + test runs / 2.4, in the seconds of action time that
@@ -148,8 +153,8 @@ ended after 8 to 11 minutes, their estimate kept san at 7 jobs of 12 to 19, and 
 the corrected share and at most 13 instead of 16 jobs, the longest test job takes 9.5 minutes instead of 11.5. Putting packages with shared builds together brought 4 % in a calculation that knew the
 whole graph, so `plan.sh` does not try. A fuzz job is estimated by `fuzz-cut.sh`: 100 s + a quarter of its runs + three quarters of the slowest.
 One fuzz smoke cannot be cut: `posting_view_fuzz` (358 s) lets its job take 7 to 8 minutes where it makes all its tries. A run of everything keeps fixed shards, but in the
-queue its fuzz jobs ("Shared tries") and since 30 December 2026 its test jobs are cut by time too, at most 8 and 16: 12 of each until the fuzz smokes needed half the time
-(10,700 s instead of 21,800). Calculated, the longest test job then takes 12.6 minutes instead of 14.1 and the longest fuzz job 11. With 3 and 7 fixed shards `apps/club/app` was
+queue its fuzz jobs ("Shared tries") and since 30 December 2026 its test jobs are cut by time too, at most 8 and 20: 12 of each until the fuzz smokes needed half the time
+(10,700 s instead of 21,800), then 8 and 16 with 12.2 to 13.5 minutes for the longest test job. With 20 it takes 10.4 to 10.8 minutes, calculated with three tables of 30 and 31 December; 24 would save half a minute more. The smokes that passed before do not run again and leave their places early. With 3 and 7 fixed shards `apps/club/app` was
 whole in one job, which took 22 minutes in the median of nine groups where the others took 12 to 20. The first such run had 185 minutes of test jobs as before (184), its longest 20 minutes instead of 31.
 Of the 7,400 seconds of its twelve test phases the tests explain 4,300: each test program is audited for what it loads (`dl_check`, `needed_check`), which for a test of
 `apps/club/app` takes 6 seconds, and that ran beside the tests, then two at a time. `test.sh` now builds the audits first, with all processors.
@@ -269,7 +274,7 @@ A run is skipped as `passed before (run N)` only when its key is in that file; e
 The job `fuzz-passed` fetches a fresh old list and writes the next one from shard reports after `ci green` and `fuzz` succeed,
 with no code under test and no write token (14 days; `merge_group`, or `push`/`inputs.full` on `main`); a pull request cannot reach it.
 A missing, broken, expired or untrusted list is passed over; without a usable one, with an empty or mismatched image id, or after a change to `fuzz.sh`, everything runs; the nightly never reads or writes it.
-Only full-try passes enter, used entries refresh, entries unused for 14 days drop, `fuzz-seconds.tsv` keeps skipped targets' seconds (mix mismatch replaces), and `fuzz-cut.sh`/`fuzz-split.sh` still plan as if every program ran.
+A pass with fewer or shared tries enters too, and only a run with the same seed and as many tries finds it; used entries refresh, entries unused for 14 days drop, `fuzz-seconds.tsv` keeps skipped targets' seconds (mix mismatch replaces), and `fuzz-cut.sh`/`fuzz-split.sh` still plan as if every program ran.
 
 In a test, take the number of rows from the table (`POSTING_KEYS_ROWS`) and do not write it by hand: a new row then also moves the test.
 
