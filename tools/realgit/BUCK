@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_binary")
+
+c_binary(
+    name = "limit",
+    srcs = ["limit.c"],
+    deps = [
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_proc:posix_proc",
+    ],
+)

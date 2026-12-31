@@ -6,6 +6,7 @@
 # Read by `checks`: its own tools with their tests and tables, and the tools whose tests tool-tests.sh runs.
 .github/ci/checks-steps-test.sh
 .github/ci/checks-steps.tsv
+.github/ci/debt-tests.sh
 .github/ci/main-red-test.sh
 .github/ci/tool-tests-not-run.txt
 .github/ci/tool-tests-test.sh
@@ -23,7 +24,7 @@ tools/evlimits.py
 tools/evlock.py
 tools/evscopes.toml
 tools/evshape.py
-tools/graphask/**/*.py
+tools/graphask/tests/test_*.sh
 tools/lake/**/*.py
 tools/screenblocks.py
 tools/tagtypedefs.py

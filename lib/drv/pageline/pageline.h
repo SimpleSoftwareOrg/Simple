@@ -56,8 +56,7 @@ typedef enum pageline_standing {
 
 typedef struct pageline_person {
     uint32_t number;
-    uint8_t standing;
-    uint8_t reserved[3];
+    pageline_standing standing;
 } pageline_person;
 
 typedef enum pageline_state {

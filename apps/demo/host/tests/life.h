@@ -24,6 +24,9 @@ __attribute__((warn_unused_result)) bool life_serves(void);
 __attribute__((warn_unused_result)) uint16_t life_free_port(void);
 __attribute__((warn_unused_result)) int32_t life_connect(uint16_t wanted);
 __attribute__((warn_unused_result)) bool life_said(const char *text);
+__attribute__((warn_unused_result)) bool life_said_times(const char *text, uint32_t times);
+__attribute__((warn_unused_result)) bool life_watch(void);
+__attribute__((warn_unused_result)) bool life_next_change(void);
 __attribute__((warn_unused_result)) const char *life_words(void);
 __attribute__((warn_unused_result)) int32_t life_send(const char *body);
 __attribute__((warn_unused_result)) int32_t life_send_half(const char *body);
@@ -37,6 +40,6 @@ __attribute__((warn_unused_result)) uint16_t life_port(void);
 __attribute__((warn_unused_result)) int32_t life_hold_port(void);
 void life_rests(uint32_t milliseconds);
 void life_kill(void);
-void life_pause(uint32_t micros);
+void life_ends_with(int32_t test);
 
 #endif

@@ -132,6 +132,10 @@ static uint32_t kit_person_number(const pageline_kit_world *world, core_str_t em
     return 1u;
 }
 
+enum { PAGELINE_KIT_STANDINGS = PAGELINE_PAUSED + 1 };
+
+static const pageline_standing kit_standings[PAGELINE_KIT_STANDINGS] = {PAGELINE_NOBODY, PAGELINE_KNOWN, PAGELINE_LEFT, PAGELINE_PAUSED};
+
 static pageline_person kit_person(void *context, core_str_t email) {
     pageline_kit_world *world = context;
     uint32_t number = kit_person_number(world, email);
@@ -141,7 +145,7 @@ static pageline_person kit_person(void *context, core_str_t email) {
     world->last_email_len = core_at_most_u16(email.len, sizeof world->last_email);
     if (world->last_email_len > 0) memcpy(world->last_email, email.ptr, world->last_email_len);
     if (number < PAGELINE_KIT_PERSONS && world->per_person_standing[number] != 0) standing = world->per_person_standing[number] - 1u;
-    return (pageline_person){.number = number, .standing = core_at_most_u8(standing, UINT8_MAX)};
+    return (pageline_person){.number = number, .standing = standing < PAGELINE_KIT_STANDINGS ? kit_standings[standing] : PAGELINE_NOBODY};
 }
 
 static uint64_t kit_mark(void *context) {
