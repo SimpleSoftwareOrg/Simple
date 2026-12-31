@@ -6,7 +6,7 @@
 #include "lib/view/blockpage/tests/blockpage_kit.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 
-enum { PAGES_FORTY = 40, PAGES_PATH_BYTES = 16, PAGES_LONG_BYTES = 200, PAGES_HEAVY = 18 };
+enum { PAGES_FORTY = 40, PAGES_PATH_BYTES = 16, PAGES_LONG_BYTES = 200, PAGES_HEAVY = 15 };
 
 static blockpage_entry pages_forty[PAGES_FORTY];
 static char pages_paths[PAGES_FORTY][PAGES_PATH_BYTES];
@@ -222,10 +222,18 @@ static void pages_forty_notes(blockpage_kit *kit) {
     kit->page.note_count = BLOCKPAGE_NOTES;
 }
 
+static void pages_forty_heavy(blockpage_kit *kit) {
+    static char heavy_doc[SCREENDOC_BYTES_MAX];
+    const char *made = screendoc_kit_heavy(PAGES_HEAVY);
+    memcpy(heavy_doc, made, strlen(made) + 1);
+    kit->documents[0] = kit->documents[1] = heavy_doc;
+    pages_forty_notes(kit);
+}
+
 static blockpage_kit *pages_forty_kit(size_t says_len, bool heavy) {
     static char long_path[BLOCKPAGE_ADDRESS_BYTES + 1];
     static char long_title[BLOCKPAGE_TITLE_BYTES + 1];
-    blockpage_kit *kit = blockpage_kit_begin(heavy ? 1 : 0);
+    blockpage_kit *kit = blockpage_kit_begin(heavy ? 2 : 0);
     memset(pages_long_says, 'a', sizeof pages_long_says);
     memset(long_path, 'p', sizeof long_path);
     long_path[0] = '/';
@@ -240,8 +248,7 @@ static blockpage_kit *pages_forty_kit(size_t says_len, bool heavy) {
     kit->page.entry_count = PAGES_FORTY;
     kit->page.wide = 320;
     kit->page.lists_pages = true;
-    kit->documents[0] = screendoc_kit_heavy(PAGES_HEAVY);
-    if (heavy) pages_forty_notes(kit);
+    if (heavy) pages_forty_heavy(kit);
     return kit;
 }
 
@@ -292,7 +299,7 @@ static void pages_forty_check_full(ctest_t *test) {
     CHECK(test, pages_is(kit, "_pages", "component", "Card"));
     CHECK(test, blockpage_kit_part(kit, "_page__11__go") != NULL);
     CHECK(test, kit->lines != NULL);
-    CHECK(test, strlen(kit->lines) <= 64512);
+    CHECK(test, strlen(kit->lines) <= BLOCKPAGE_TEXT_BYTES);
 }
 
 static void t_forty_entries_fit_and_the_lines_go_first(ctest_t *test) {

@@ -332,20 +332,20 @@ static void t_only_a_title_of_the_frame_is_a_heading_from_the_data(ctest_t *test
 
 static void t_one_message_has_its_limit(ctest_t *test) {
     CHECK(test, room_read(room_with("1")));
-    room_got.message = 126976;
+    room_got.message = SCREENFRAME_ROOM_MESSAGE;
     CHECK(test, screenframe_room_enough(&room_got) && screenframe_room_at_once(&room_got));
-    room_got.message = 126977;
+    room_got.message = SCREENFRAME_ROOM_MESSAGE + 1;
     CHECK(test, screenframe_room_enough(&room_got) && !screenframe_room_at_once(&room_got));
 }
 
 static void t_two_pages_share_the_room_of_the_renderer(ctest_t *test) {
-    const screenframe_room page = {.components = 200, .values = 900, .bytes = 20000, .weight = {.kept = 22000}};
-    const screenframe_held full = {.components = 312, .values = 1147, .bytes = 12768, .kept = 39440};
+    const screenframe_room page = {.components = 200, .values = 900, .bytes = 20000, .weight = {.kept = SCREENFRAME_ROOM_KEPT}};
+    const screenframe_held full = {.components = 312, .values = 1147, .bytes = 12768, .kept = SCREENFRAME_ALL_KEPT - SCREENFRAME_ROOM_KEPT};
     screenframe_held over[4] = {full, full, full, full};
     over[0].components = 313;
     over[1].values = 1148;
     over[2].bytes = 12769;
-    over[3].kept = 39441;
+    over[3].kept = SCREENFRAME_ALL_KEPT - SCREENFRAME_ROOM_KEPT + 1;
     CHECK(test, screenframe_room_beside(&page, &full));
     for (size_t index = 0; index < 4; index++) CHECK(test, !screenframe_room_beside(&page, &over[index]));
     CHECK(test, !screenframe_room_beside(&page, &(screenframe_held){.values = UINT64_MAX}));
