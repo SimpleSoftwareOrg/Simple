@@ -11,6 +11,27 @@ const pressScriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/press.
 const pressScriptSource = fs.readFileSync(pressScriptPath, "utf8");
 const notesScriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/notes.js");
 const notesScriptSource = fs.readFileSync(notesScriptPath, "utf8");
+const laterScriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/later.js");
+const laterScriptSource = fs.readFileSync(laterScriptPath, "utf8");
+const pagesScriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/pages.js");
+const pagesScriptSource = fs.readFileSync(pagesScriptPath, "utf8");
+
+export function loadLaterIn(ctx, source = laterScriptSource) {
+  const body = source
+    .replace('typeof import.meta?.url === "string" ? new URL("./pages.js", import.meta.url) : null', "globalThis.pagesUrl ?? null")
+    .replace("export function open(", "function open(");
+  return vm.runInContext(`(() => {\n${body}\nreturn { open };\n})()`, ctx);
+}
+
+export function startPagesWorker(selfObj, env = {}, source = pagesScriptSource) {
+  class WorkerGlobalScope {}
+  Object.setPrototypeOf(selfObj, WorkerGlobalScope.prototype);
+  const ctx = vm.createContext({
+    WorkerGlobalScope, self: selfObj, Date, setTimeout, clearTimeout, AbortController, URLSearchParams, TextEncoder, ...env,
+  });
+  vm.runInContext(source, ctx);
+  return ctx;
+}
 
 function makeElement(tagName) {
   const classes = new Set();
@@ -45,8 +66,8 @@ function makeLookBody(pagePath, surface, stamp, mark, extra = {}) {
     how: "new",
     surface,
     stamp,
-    weight: [30, 4864, 35, 0],
-    drop: [],
+    weight: extra.weight ?? [30, 4864, 35, 0],
+    drop: extra.drop ?? [],
   });
   const line = JSON.stringify({
     version: "1.0",
@@ -152,19 +173,20 @@ export function makeHarness(source = scriptSource, given = {}) {
       if (target === "/press") presses.push(JSON.parse(init.body));
       return fetchHandler(target, init);
     },
-    loadEmoji: async () => { throw new Error("no such file"); },
     loadTry: async () => { throw new Error("no such file"); },
     loadForm: async () => { throw new Error("no such file"); },
+    loadLater: async () => { throw new Error("no such file"); },
     ...given,
     startJui: async (canvas, options) => {
       onMessage = options.onMessage;
+      let failCount = 0;
       return {
         protocol: {
           postMessage(message) {
             if (message.type !== "stream") return;
             const lines = blobs.get(message.url).split("\n").filter(Boolean);
-            for (const line of lines) events.push({ kind: "line", line });
-            const fed = () => onMessage(null, { type: "streamed", tag: message.tag, failures: 0 });
+            for (const line of lines) { events.push({ kind: "line", line }); if (given.onFeed?.(line)) failCount++; }
+            const fed = () => onMessage(null, { type: "streamed", tag: message.tag, failures: failCount });
             if (held) held.push(fed);
             else queueMicrotask(fed);
           },
@@ -186,10 +208,11 @@ export function makeHarness(source = scriptSource, given = {}) {
     'import { makePressLine } from "./press.js";',
     pressModule,
   ).replace(
-    'const { startJui } = await import(`${base}js/main.js`);',
-    "const { startJui } = globalThis;",
-  ).replace('import("./emoji.js")', "loadEmoji()").replace('import("./try.js")', "loadTry()").replace('import("./form.js")', "loadForm()");
+    'const base = uiBase(), { startJui } = await import(`${base}js/main.js`);',
+    "const base = uiBase(), { startJui } = globalThis;",
+  ).replace('import("./try.js")', "loadTry()").replace('import("./form.js")', "loadForm()").replace('import("./later.js")', "loadLaterMod()");
   const ctx = vm.createContext(context);
+  context.loadLaterMod = given.withLater ? async () => loadLaterIn(ctx, given.laterSource) : context.loadLater;
   vm.runInContext(patched, ctx);
 
   async function flush(turns = 12) {
@@ -206,6 +229,7 @@ export function makeHarness(source = scriptSource, given = {}) {
     presses,
     looks,
     flush,
+    ctx,
     sendAction,
     send(message) { onMessage(null, message); },
     setFetch(handler) { fetchHandler = handler; },

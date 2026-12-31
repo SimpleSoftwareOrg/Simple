@@ -2,14 +2,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-import { deferred, lookResponse, makeHarness, okResponse } from "./club_js_press_test.mjs";
+import { deferred, loadLaterIn, lookResponse, makeHarness, okResponse } from "./club_js_press_test.mjs";
 import "./club_js_form_test.mjs";
 import "./club_js_felt_test.mjs";
 import "./club_js_try_test.mjs";
 
-const source = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/emoji.js"), "utf8");
-const FROM_TEST = "const { performance, OffscreenCanvas, requestIdleCallback, setTimeout, addEventListener } = globalThis.emojiDevice;\n";
-let loaded = 0;
+const source = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/later.js"), "utf8");
 
 function makeCanvas(device) {
   return class FakeCanvas {
@@ -29,15 +27,9 @@ function makeCanvas(device) {
   };
 }
 
-async function load(device) {
-  globalThis.emojiDevice = {
-    performance: { now: () => device.now },
-    OffscreenCanvas: makeCanvas(device),
-    requestIdleCallback: device.idle ? (callback) => queueMicrotask(callback) : undefined,
-    setTimeout: (callback) => queueMicrotask(callback),
-    addEventListener() {},
-  };
-  return import(`data:text/javascript,${encodeURIComponent(`${FROM_TEST}${source}\n//${++loaded}`)}`);
+function load(page, device) {
+  page.ctx.requestIdleCallback = device.idle ? (callback) => queueMicrotask(callback) : undefined;
+  return loadLaterIn(page.ctx, source);
 }
 
 function makeDevice(extra = {}) {
@@ -54,13 +46,15 @@ function answerOf(device, target) {
   return lookResponse("/posts", "p1", "1111111111111111", "12:00");
 }
 
-async function open(device, loadEmoji) {
+async function open(device, loadLater) {
   const page = makeHarness(undefined, {
     OffscreenCanvas: makeCanvas(device),
+    performance: { now: () => device.now },
+    setTimeout: (callback) => queueMicrotask(callback),
     fetch: async (target) => answerOf(device, String(target)),
-    loadEmoji: () => {
+    loadLater: () => {
       device.files++;
-      return loadEmoji();
+      return loadLater(page);
     },
   });
   await page.flush();
@@ -84,7 +78,7 @@ async function open(device, loadEmoji) {
 
 async function theClaimComesAfterTheFirstPicture(idle) {
   const device = makeDevice({ idle });
-  const page = await open(device, () => load(device));
+  const page = await open(device, (p) => load(p, device));
   assert.equal(await page.again(), false);
   assert.equal(device.files, 0);
   await page.draw();
@@ -109,16 +103,16 @@ async function theFileComesLate() {
   assert.equal(await page.again(), false);
   assert.equal(device.looks.length, before + 3);
   page.calm();
-  gate.resolve(await load(device));
+  gate.resolve(load(page, device));
   await page.flush();
   assert.equal(device.signsAsked, 1);
   assert.equal(await page.again(), true);
   page.calm();
 }
 
-async function theFileNeverComes(loadEmoji, asked) {
+async function theFileNeverComes(loadLater, asked) {
   const device = makeDevice();
-  const page = await open(device, loadEmoji);
+  const page = await open(device, loadLater);
   await page.draw();
   for (let round = 0; round < 6; round++) {
     assert.equal(await page.again(), false);
@@ -131,7 +125,7 @@ async function theFileNeverComes(loadEmoji, asked) {
 
 async function theFileComesAtTheSecondTry() {
   const device = makeDevice();
-  const page = await open(device, () => (device.files === 1 ? Promise.reject(new Error("lost")) : load(device)));
+  const page = await open(device, (p) => (device.files === 1 ? Promise.reject(new Error("lost")) : load(p, device)));
   await page.draw();
   assert.equal(await page.again(), false);
   assert.equal(await page.again(), true);
@@ -140,8 +134,8 @@ async function theFileComesAtTheSecondTry() {
 
 async function withoutTheSignsNothingIsClaimed(extra) {
   const device = makeDevice(extra);
-  const emoji = await load(device);
-  const page = await open(device, async () => emoji);
+  let mod;
+  const page = await open(device, async (p) => (mod ??= load(p, device)));
   await page.draw();
   assert.equal(await page.again(), false);
   assert.equal(device.signsAsked, 1);
@@ -155,7 +149,7 @@ async function withoutTheSignsNothingIsClaimed(extra) {
 
 async function aDeviceWithoutColoursClaimsNothing(extra) {
   const device = makeDevice(extra);
-  const page = await open(device, () => load(device));
+  const page = await open(device, (p) => load(p, device));
   await page.draw();
   for (let round = 0; round < 3; round++) assert.equal(await page.again(), false);
   assert.equal(device.files, 1);
@@ -164,7 +158,7 @@ async function aDeviceWithoutColoursClaimsNothing(extra) {
 
 async function aRefusedClaimIsDropped() {
   const device = makeDevice({ refuses: true });
-  const page = await open(device, () => load(device));
+  const page = await open(device, (p) => load(p, device));
   await page.draw();
   const before = device.looks.length;
   assert.equal(await page.again(), false);

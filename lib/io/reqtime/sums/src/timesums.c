@@ -136,7 +136,7 @@ void timesums_add(timesums *sums, const timerow *row) {
     timesums_day *day;
     timesums_hour *hour;
     uint32_t place;
-    if (row->began_us <= 0) return;
+    if (row->began_us <= 0 || row->kind == TIMEROW_AHEAD) return;
     day = day_for(sums, row->began_us / DAY_US);
     if (day == NULL) return;
     timesums_answered(sums, day->day, row);

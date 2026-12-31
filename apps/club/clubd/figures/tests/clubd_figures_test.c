@@ -69,6 +69,7 @@ static void t_what_people_asked_for_is_counted_and_nothing_else(ctest_t *test) {
     add(NOW - 30, TIMEROW_FILE, "", 8000000);
     add(NOW - 20, TIMEROW_MEASUREMENT, "", 7000000);
     add(NOW - 10, TIMEROW_TURN, "", 6000000);
+    add(NOW - 5, TIMEROW_AHEAD, "nights", 9000000);
     clubd_figures_take(&held, &ask);
     CHECK_EQ_I64(test, held.facts.count, 2);
     CHECK_EQ_I64(test, held.facts.most_us, 200000);
@@ -90,6 +91,8 @@ static void t_what_open_pages_ask_by_themselves_stands_apart(ctest_t *test) {
     row.status = 503;
     timesums_add(&sums, &row);
     timerow_name(&row, core_str_from_cstr("system"));
+    timesums_add(&sums, &row);
+    row.kind = TIMEROW_AHEAD;
     timesums_add(&sums, &row);
     clubd_figures_take(&held, &ask);
     CHECK(test, held.facts.count == 1 && held.facts.failed == 0 && held.facts.left == 0);

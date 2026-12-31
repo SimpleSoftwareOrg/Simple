@@ -4,8 +4,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "apps/club/clubd/club_emoji.h"
+#include "apps/club/clubd/club_later.h"
 #include "apps/club/clubd/club_notes.h"
+#include "apps/club/clubd/club_pages.h"
 #include "apps/club/clubd/club_press.h"
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
@@ -292,7 +293,8 @@ pageserve_read clubd_page_slowest(void *context) {
 const pageserve_file clubd_page_files[CLUBD_PAGE_FILES] = {
     {.name = "club.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_script, .len = CLUBD_CLUB_SCRIPT_BYTES},
     {.name = "club.css", .type = "text/css; charset=utf-8", .bytes = clubd_club_style, .len = CLUBD_CLUB_STYLE_BYTES},
-    {.name = "emoji.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_emoji, .len = CLUBD_CLUB_EMOJI_BYTES},
+    {.name = "later.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_later, .len = CLUBD_CLUB_LATER_BYTES},
     {.name = "press.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_press, .len = CLUBD_CLUB_PRESS_BYTES},
     {.name = "notes.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_notes, .len = CLUBD_CLUB_NOTES_BYTES},
+    {.name = "pages.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_pages, .len = CLUBD_CLUB_PAGES_BYTES},
 };

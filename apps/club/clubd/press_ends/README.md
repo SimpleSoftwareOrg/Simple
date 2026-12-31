@@ -8,7 +8,7 @@ number in the press book by number and person and writes the members that `press
   when the person may open it now, `address` and `title` of the thing.
 
 `me` stands there when the look has `was` or a press is on for this person; otherwise the answer is byte for byte as without this package.
-When the ends do not fit into the answer (`press_ends_fit`), the answer goes out without them. A number that is missing from an answer is not answered.
+When the ends do not fit into the answer (`press_ends_fit`), the answer goes out with `me` alone, and without anything when that does not fit either. A number that is missing from an answer is not answered.
 
 The mark is the first 8 bytes of SHA-256 of a label, `PAGE_AUDIENCE` and the number of the person. It only tells two people on one phone
 apart. It is no secret and grants nothing: whoever knows the audience can work out the number of the person from it, so nothing may ever
