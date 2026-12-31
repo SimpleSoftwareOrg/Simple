@@ -44,7 +44,7 @@ fail() { printf 'FAIL %s: %s\n' "${CURRENT_TEST:-?}" "$*" >&2; return 1; }
 assert_eq() {
   local what=$1 got=$2 want=$3
   if [ "$got" != "$want" ]; then
-    printf 'FAIL %s: %s\n got: <%s>\n want: <%s>\n' "$CURRENT_TEST" "$what" "$got" "$want" >&2
+    printf 'FAIL %s: %s\n got: <%s>\n want: <%s>\n stderr: <%s>\n' "$CURRENT_TEST" "$what" "$got" "$want" "$ERR" >&2
     return 1
   fi
 }
@@ -81,7 +81,11 @@ new_room() {
   export NIGHTFIND_STAT="$ROOM/stat"
   export NIGHTFIND_UPTIME="$ROOM/uptime"
   export NIGHTFIND_NOW=1700000000
-  printf '0\n' > "$ROOM/uptime"
+  make_program "$ROOM/clock_is" <<'PROG'
+printf '%s\n' "$1" > "$TEST_ROOM/uptime.$$"
+mv -- "$TEST_ROOM/uptime.$$" "$TEST_ROOM/uptime" # a reader sees the old time or the new one, never half of it
+PROG
+  "$ROOM/clock_is" 0
   {
     printf 'cpu  0 0 0 0 0 0 0 0 0 0\n'
     for number in 0 1 2 3 4 5 6 7; do printf 'cpu%s 0 0 0 0 0 0 0 0 0 0\n' "$number"; done
@@ -95,7 +99,8 @@ new_room() {
 
 memory() {
   local gigabytes=$1
-  printf 'MemTotal: 1 kB\nMemAvailable:   %s kB\n' "$((gigabytes * 1000000))" > "$ROOM/meminfo"
+  printf 'MemTotal: 1 kB\nMemAvailable:   %s kB\n' "$((gigabytes * 1000000))" > "$ROOM/meminfo.new"
+  mv -- "$ROOM/meminfo.new" "$ROOM/meminfo"
 }
 
 write_settings() {
@@ -139,6 +144,16 @@ wait_for_file() {
     count=$((count + 1))
   done
   fail "file $path did not appear"
+}
+
+wait_for_line() { # the first whole line or word of a file that a program begins to write
+  local path=$1 count=0
+  while [ "$count" -lt 200 ]; do
+    if [ -s "$path" ]; then return 0; fi
+    sleep 0.05
+    count=$((count + 1))
+  done
+  fail "file $path stayed empty"
 }
 
 process_gone() {
@@ -208,12 +223,12 @@ begin() {
   write_settings "$rules"
   "$TOOL" run "$ROOM/settings" "$seconds" > "$ROOM/bg.out" 2> "$ROOM/bg.err" &
   BG_PID=$!
-  wait_for_file "$ROOM/pids"
+  wait_for_line "$ROOM/pids"
   CHILD_PID=$(awk '{ print $1; exit }' "$ROOM/pids")
 }
 
 advance_clock() {
-  printf '%s\n' "$1" > "$ROOM/uptime"
+  "$ROOM/clock_is" "$1"
 }
 
 run_blocked() {
@@ -307,7 +322,7 @@ PROG
   program hangs <<'PROG'
 printf 'found rule on Box x at step 1: y\n'
 mkfifo pipe
-printf '3\n' > "$TEST_ROOM/uptime"
+"$TEST_ROOM/clock_is" 3
 sleep 50
 PROG
   RULES=$'grace 1\nmost 2\n'
@@ -322,7 +337,7 @@ test_a_run_that_hangs_makes_room_for_the_next() {
   program hangs <<'PROG'
 printf x >> "$TEST_ROOM/begun"
 now=$(cat "$TEST_ROOM/uptime")
-printf '%s\n' "$((now + 5))" > "$TEST_ROOM/uptime"
+"$TEST_ROOM/clock_is" "$((now + 5))"
 sleep 100000
 PROG
   RULES=$'grace 1\nworkers 1\n'
@@ -343,7 +358,7 @@ PROG
 test_a_line_cut_by_the_end_is_no_find() {
   program cut <<'PROG'
 printf 'found rule on Text x\nfound rule on Bu'
-printf '3\n' > "$TEST_ROOM/uptime"
+"$TEST_ROOM/clock_is" 3
 sleep 50
 PROG
   RULES=$'grace 1\nmost 1\n'
@@ -355,7 +370,7 @@ PROG
 
 test_no_file_grows_without_end() {
   program writes <<'PROG'
-printf '2\n' > "$TEST_ROOM/uptime"
+"$TEST_ROOM/clock_is" 2
 exec awk 'BEGIN { text=""; for (number=0; number<99999; number++) text=text "z"; while (1) print text }'
 PROG
   run_tool run 1
@@ -375,7 +390,7 @@ PROG
 test_the_lowest_priority() {
   program nice <<'PROG'
 awk '{ print $19 }' /proc/self/stat > "$TEST_ROOM/nice"
-printf '2\n' > "$TEST_ROOM/uptime"
+"$TEST_ROOM/clock_is" 2
 PROG
   run_tool run 1
   assert_eq "nice" "$(cat "$ROOM/nice")" "19"
@@ -406,7 +421,7 @@ test_seeds_are_new_each_time() {
   program seeds__bin <<'PROG'
 printf '%s\n' "$1" >> "$TEST_ROOM/seeds"
 runs=$(wc -l < "$TEST_ROOM/seeds")
-if [ "$runs" -ge 3 ]; then printf '9\n' > "$TEST_ROOM/uptime"; fi
+if [ "$runs" -ge 3 ]; then "$TEST_ROOM/clock_is" 9; fi
 PROG
   run_tool run 6
   mapfile -t seeds < "$ROOM/seeds"
@@ -442,7 +457,7 @@ PROG
   printf '%s\n' "$key" > "$STATE/known"
   mv -- "$entry" "$ROOM/seen"
   program bad <<'PROG'
-printf '2\n' > "$TEST_ROOM/uptime"
+"$TEST_ROOM/clock_is" 2
 exit 1
 PROG
   RULES=""
@@ -513,15 +528,15 @@ PROG
 
 test_a_program_killed_from_outside_is_no_find() {
   program killed <<'PROG'
-printf '2\n' > "$TEST_ROOM/uptime"
+"$TEST_ROOM/clock_is" 2
 kill -KILL $$
 PROG
   program shell <<'PROG'
-printf '2\n' > "$TEST_ROOM/uptime"
+"$TEST_ROOM/clock_is" 2
 exit 137
 PROG
   program interrupted <<'PROG'
-printf '2\n' > "$TEST_ROOM/uptime"
+"$TEST_ROOM/clock_is" 2
 exit 72
 PROG
   RULES=$'workers 3\n'
@@ -566,7 +581,7 @@ trap '' TERM
 sleep 50 &
 printf '%s %s\n' "$$" "$!" >> "$TEST_ROOM/pids"
 now=$(cat "$TEST_ROOM/uptime")
-printf '%s\n' "$((now + 3))" > "$TEST_ROOM/uptime"
+"$TEST_ROOM/clock_is" "$((now + 3))"
 wait
 PROG
   RULES=$'grace 1\n'
@@ -581,7 +596,7 @@ test_a_program_that_starts_a_child_and_goes_leaves_nothing() {
   program goes <<'PROG'
 ( sleep 50 ) &
 printf '%s\n' "$!" >> "$TEST_ROOM/pids"
-printf '2\n' > "$TEST_ROOM/uptime"
+"$TEST_ROOM/clock_is" 2
 exit 0
 PROG
   run_tool run 1
@@ -724,7 +739,7 @@ test_a_grandchild_with_its_own_session_does_not_hold_the_lock() {
 ( setsid sleep 50 ) &
 printf '%s\n' "$!" >> "$TEST_ROOM/grandchildren"
 now=$(cat "$TEST_ROOM/uptime")
-printf '%s\n' "$((now + 2))" > "$TEST_ROOM/uptime"
+"$TEST_ROOM/clock_is" "$((now + 2))"
 exit 0
 PROG
   RULES="work session_child $BIN/session_child"$'\n'
