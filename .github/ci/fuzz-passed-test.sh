@@ -380,9 +380,22 @@ is "red beside passed-before exits 1" 1 "$code"
 is "passed_t marked passed before" 1 "$(grep -c '^simple//made/up:pass_t	1	passed before (run 555)	ordinary	15000$' "$fe/out.verdicts" || true)"
 is "passed_t not in phase-2 build" 0 "$(grep -cx 'simple//made/up:pass_t' "$fe/build.calls" || true)"
 is "changed target still ran" 1 "$(grep -cx 'simple//made/up:chg_t' "$fe/build.calls" || true)"
-is "cut pass does not enter out.passed" 0 "$(grep -c 'simple//made/up:cut_t' "$fe/out.passed" || true)"
+is "a pass with fewer tries enters out.passed" 1 "$(grep -c '^new	[0-9a-f]\{64\}	simple//made/up:cut_t	600$' "$fe/out.passed" || true)"
 is "used entry recorded in out.passed" 1 "$(grep -c "^used	$pass_key	simple//made/up:pass_t	555$" "$fe/out.passed" || true)"
 is "log counts passed before apart" 1 "$(grep -c '1 passed before, 1 failed' "$fe/log" || true)"
+
+# a run with fewer or shared tries is found again, and only by the same seed with as many tries
+"$here/fuzz-passed.sh" join "$fe/none.tsv" "$fe/shares.tsv" 600 "$now" "$fe/out.passed" > /dev/null
+shares() { # shares SPEC: how many runs of cut_t with SPEC are left out, and how many are made
+  local shares_code=0
+  : > "$fe/build.calls"
+  (cd "$fe" && FUZZ_RUNS=15000 FUZZ_PASSED="$fe/shares.tsv" GITHUB_RUN_ID=601 "$here/fuzz.sh" "$fe/shares" "simple//made/up:cut_t=$1") > "$fe/shares.log" 2>&1 || shares_code=$?
+  echo "$shares_code $(grep -c 'passed before (run 600)' "$fe/shares.verdicts") $(grep -c '	pass	' "$fe/shares.verdicts")"
+}
+is "the same share is left out" "0 1 0" "$(shares 1@5000)"
+is "another seed of the share runs" "0 1 1" "$(shares 1,2@5000)"
+is "the same seed with other tries runs" "0 0 1" "$(shares 1@7500)"
+is "the same seed with all tries runs" "0 0 1" "$(shares 1)"
 
 # FUZZ_IMAGE_ID="" means not pinned image: do not read image.id from disk; target runs
 : > "$fe/build.calls"
