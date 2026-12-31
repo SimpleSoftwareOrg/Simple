@@ -71,7 +71,7 @@ Compares `graphask` with what Buck2 printed for the same commit. It never calls 
 
 ```
 CONFIG="--config-file .github/ci/local.buckconfig"
-COMPARE="python3 -I -B tools/graphask/graphask-compare . --graphask PROGRAM --seed 7"
+COMPARE="tools/graphask/graphask-compare . --graphask PROGRAM --seed 7"
 buck2 uquery $CONFIG --json --output-attribute '^(buck.type|deps|exported_deps)$' 'simple//...' > graph.json
 buck2 uquery $CONFIG --json "kind('^cxx_test$', simple//...)" > tests.json
 buck2 uquery $CONFIG --json 'rdeps(simple//..., %s, 1000, target_deps())' $($COMPARE --draw) > users.json
@@ -142,4 +142,4 @@ Not measured: a quiet machine, and the program as Buck2 links it.
 ## Tests
 
 - C tests (Buck2): `graphask_ask_test`, `graphask_folder_test`, `graphask_cli_test`, `graphask_fuzz`.
-- Python tests of `graphask-compare`, by hand: `python3 -I -B tools/graphask/tests/test_graphask_compare.py -v`. No workflow runs them yet. `tests/fixtures` holds what Buck2 printed for a small tree with all five kinds. Without `GRAPHASK_BIN` a stand-in with fixed answers takes the place of `graphask`; with it the real program answers.
+- Shell tests of `graphask-compare`, by hand: `tools/graphask/tests/test_graphask_compare.sh`. No workflow runs them yet. `tests/fixtures` holds what Buck2 printed for a small tree with all five kinds. Without `GRAPHASK_BIN` a stand-in with fixed answers takes the place of `graphask`; with it the real program answers.
