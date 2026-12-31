@@ -2,14 +2,7 @@
 
 Which programs does a change alter, and which systems inside them? It compares two commits and decides nothing.
 
-```
-python3 -I -B tools/whatships/whatships.py [--memory] [--work FOLDER] BASE HEAD
-```
-
-`whatships.py` lays both commits after each other into one folder, builds the programs of `tools/appbuild/apps.txt` and their
-libraries in release, and writes a list of digests for each commit. The program `whatships-compare` reads both lists and prints.
-The second build is short, because what Buck2 made for the first one stays. Without `--program`, `whatships-compare` is built in the
-same work folder from `HEAD`. Pass `--program` when `HEAD` does not contain `tools/whatships`. The repository is only read.
+`whatships.py` (removed on 31 December 2026, last in 63113b7d2) wrote the lists read by `whatships-compare`.
 
 ## The output
 
@@ -51,5 +44,4 @@ changed folder, and that is class D too.
 
 ## Tests
 
-`whatships_read_test`, `whatships_change_test`, `whatships_facts_test`, `whatships_fuzz`; `tests/test_whatships.py` by hand, with an
-invented repository and a stand-in for Buck2.
+`whatships_read_test`, `whatships_change_test`, `whatships_facts_test`, `whatships_fuzz`. (`tests/test_whatships.py`: removed on 31 December 2026, last in 63113b7d2.)
