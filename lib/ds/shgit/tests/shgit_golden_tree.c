@@ -1,3 +1,4 @@
+/* Kept by hand (generator removed on 31 December 2026, last in 63113b7d2). */
 #include "lib/ds/shgit/tests/shgit_golden.h"
 
 const shgit_golden_file shgit_golden_files[] = {

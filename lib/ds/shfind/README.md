@@ -74,8 +74,7 @@ With `-o` and a pattern that must look at the rest of the line for every match (
 ## Tests
 
 - `shfind_golden_test`: 257 command lines with the output of GNU grep 3.12 and ripgrep 15.0.0, whole and in pieces of one byte.
-  `shfind_golden.py` writes them; ripgrep 14.1.1 gives the same file, but it does not know
-  `*.env` as `sh`; we follow 15.0.0, and `shfind_rule_test` asks for it.
+  The golden tables are now kept by hand (`shfind_golden.py`: removed on 31 December 2026, last in 63113b7d2).
 - `shfind_rule_test`: exit codes, counts, a word at every place of a block, which plain text a pattern needs, changes of a workspace, types, globs.
 - `shfind_refusal_test`: what is not ours, and strange things that are.
 - `shfind_turn_test`: pieces, two callers with one memory, full texts, long lines that are looked at once.

@@ -16,7 +16,7 @@
   before that only means a second reading. A file that is no longer in the list loses its mark and keeps its rows.
 - Damaged marks, or an `answers.tsv` shorter than the marks say, are told; the marks are removed and all files are read again.
   Delete `marks` by hand to get the same, for example after `refusals.tsv` was lost or a new version reads more of a line.
-- Only one run at a time may use a state folder. The program takes no lock, `tools/lake/usage/command` does.
+- Only one run at a time may use a state folder. The program takes no lock (`tools/lake/usage/command` was removed on 31 December 2026, last in 63113b7d2).
 
 `usage_kinds.c` is the table of the kinds of files: word and rank in the list, bytes that a line must hold before any JSON is
 read, reader, and whether a grown file goes on at its mark or is always read whole. A later kind adds a row.

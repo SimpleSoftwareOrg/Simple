@@ -115,7 +115,7 @@ Paths ending with `/`, `/.`, or `/..`, or equal to `.` or `..`, are refused.
 ## What it does not do
 
 - Does not implement `design`, `empty`, or `drawing`.
-- Does not start `designcheck`, `designstub`, `designtests`, `rulerows`, `rulelist`, `tools/guard`, or `tools/mockup/run.sh`.
+- Does not start `designcheck`, `designstub`, `designtests`, `rulerows`, `tools/guard`, or `tools/mockup/run.sh`.
 - Does not read a source tree (`TREE` argument is omitted). So the word `checked` of `result.design` is believed: a rule
   that names a test which does not exist, or which failed, is no finding here.
 - Does not run a box, store reports, or use the network.

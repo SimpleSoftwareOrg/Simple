@@ -4,16 +4,16 @@
 # - tools/tests, the tests of evlock, evborders, evlimits, debtcheck, tagtypedefs and wave5-check, when something they read differs from
 #   BASE: a file directly in tools/ or under tools/tests/, lib/mod/http/catalog/, the gate pin, .gitmodules, or this script. (tools/wave5-check.sh judges
 #   the repository itself on every change.)
-# - every tests/test_*.py that git knows below tools/crew, tools/graphask, tools/lake and tools/buildhand: all when something below these four
+# - every tests/test_*.py that git knows below tools/graphask and tools/lake: all when something below these two
 #   folders or one of this script's files differs; else each one whose own line "# reads: WORD..." (first 40 lines, words as git takes them
 #   behind "--") names a file that differs. Those in tool-tests-not-run.txt cannot run here and are printed with the reason, each time.
 # Each file runs in a process of its own, all at once. A file that fails, or in which no test ran or all were skipped, fails the step with
-# its whole output; a folder of the four without any test fails it too. When a file of this script differs, its own test
+# its whole output; a folder of the two without any test fails it too. When a file of this script differs, its own test
 # tool-tests-test.sh runs first. Needs git, python3 and the gate (setup.sh).
 set -euo pipefail
 base="$1"
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-list=.github/ci/tool-tests-not-run.txt folders=(tools/crew tools/graphask tools/lake tools/buildhand)
+list=.github/ci/tool-tests-not-run.txt folders=(tools/graphask tools/lake)
 start=$SECONDS failed=0
 [ "$base" = all ] || changed="$(git diff --ignore-submodules=none --name-only --no-renames "$base" HEAD)"
 work="$(mktemp -d)"

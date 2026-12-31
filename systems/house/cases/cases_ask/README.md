@@ -115,7 +115,7 @@ person and night into one record after 64, and the separate refusal ring are F53
   erased profile, so its old texts are not written again. What people typed in entries, actions and descriptions stays and may still mention an erased
   person: the refusal and the reply say so.
   The reply says that the record stays in the event log and its backups: both keep the erased texts, the reason and every
-  audit record, and `tools/lake/cases/case_trail.py` still lists them. Nothing erases by itself: only a person's call to this
+  audit record (`tools/lake/cases/case_trail.py` was removed on 31 December 2026, last in 63113b7d2). Nothing erases by itself: only a person's call to this
   tool writes `cases.erased` (`only_a_call_can_erase` in `house_system_test`).
 
 The text pools are shared by many rows; a text that does not fit is refused with a clear text, audited as invalid, and
