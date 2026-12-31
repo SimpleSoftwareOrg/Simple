@@ -6,7 +6,7 @@ c_library(
     headers = ["testfit.h"],
     deps = [
         "//lib/base/core:core",
-        "gate//rt:conv",
+        "//lib/base/core:core",
         "gate//rt:require",
     ],
     visibility = ["PUBLIC"],

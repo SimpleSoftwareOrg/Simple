@@ -4,7 +4,6 @@
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
-#include "rt/conv.h"
 #include "systems/factory_crew/work/limits/src/limits_glue.h"
 
 static limits_account *place_of(limits_book *book, uint64_t number) {
@@ -37,9 +36,9 @@ void limits_book_on_changed(limits_book *book, const ev_head *head, const crew_a
     limits_account *account = place_of(book, event->account);
     (void)head;
     if (account == NULL) return;
-    if (event->what == CREW_CHANGED_GOAL) account->goal_milli = conv_low_u16(event->value);
+    if (event->what == CREW_CHANGED_GOAL) account->goal_milli = core_low_u16(event->value);
     if (event->what == CREW_CHANGED_WORD) {
-        account->word = conv_low_u8(event->value);
+        account->word = core_low_u8(event->value);
         account->word_until_us = event->until_us;
     }
     if (event->what == CREW_CHANGED_CLOSED) {

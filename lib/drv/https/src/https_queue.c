@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "lib/drv/https/src/https_internal.h"
-#include "rt/conv.h"
+#include "lib/base/core/narrow.h"
 
 static bool ports_valid(const https_config *config) {
     if (config->mono.ops == NULL || config->mono.ops->now_ms == NULL) return false;
@@ -165,7 +165,7 @@ static void enqueue(https *driver, uint8_t row, uint8_t mode, const evhost_deliv
     slot->reserved[HTTPS_ROW_FIELD] = row;
     slot->reserved[HTTPS_BLOB_FLAG_FIELD] = slot_flags(mode);
     slot->len = delivery->head.len;
-    slot->used = conv_low_u32(driver->config.mono.ops->now_ms(driver->config.mono.ctx));
+    slot->used = core_low_u32(driver->config.mono.ops->now_ms(driver->config.mono.ctx));
     memcpy(slot->bytes, delivery->payload, delivery->head.len);
     driver->count++;
 }

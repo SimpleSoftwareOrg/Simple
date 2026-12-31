@@ -15,7 +15,7 @@ c_library(
         "src/hands_text.c",
     ],
     headers = ["hands.h", "src/hands_part.h"],
-    deps = ["//lib/rt/evcontract:evcontract", "gate//rt:conv"],
+    deps = ["//lib/rt/evcontract:evcontract", "//lib/base/core:core"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/fmt/buildask:buildask",

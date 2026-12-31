@@ -2,7 +2,6 @@
 
 #include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
-#include "rt/conv.h"
 #include "systems/money/money/sales/src/sales_night.h"
 
 enum { SECONDS_PER_HOUR = 3600, LAST_HOUR = MONEY_SALES_SHARED_HOURS - 1 };
@@ -63,7 +62,7 @@ static uint32_t hour_of(const money_sales_shared_kept *kept) {
 static void tally_hour(money_sales_hour *hour, const money_sales_shared_kept *kept, int64_t direction) {
     bool refund = kept->kind == MONEY_RECEIPT_REFUND;
     int64_t income = (int64_t)kept->cash_cents + kept->card_cents + kept->other_cents - kept->tip_cents;
-    uint32_t delta = conv_low_u32((uint64_t)((refund ? -direction : direction) * income));
+    uint32_t delta = core_low_u32((uint64_t)((refund ? -direction : direction) * income));
     if (!refund && direction > 0 && hour->receipts < UINT16_MAX) hour->receipts++;
     if (!refund && direction < 0 && hour->receipts > 0) hour->receipts--;
     hour->cents = (int32_t)((uint32_t)hour->cents + delta);

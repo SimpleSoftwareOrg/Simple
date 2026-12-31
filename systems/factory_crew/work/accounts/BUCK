@@ -18,7 +18,6 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
-        "gate//rt:conv",
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",

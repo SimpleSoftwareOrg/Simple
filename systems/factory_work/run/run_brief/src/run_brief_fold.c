@@ -3,7 +3,6 @@
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
-#include "rt/conv.h"
 #include "systems/factory_work/run/run_brief/src/run_brief_glue.h"
 
 static run_brief_slot *working(run_brief_table *briefs, uint64_t run_id) {
@@ -111,6 +110,6 @@ void run_brief_table_on_blob(run_brief_table *briefs, const ev_head *head, const
     if (index >= RUN_BRIEF_SLOTS || event->outcome != IO_STORED_OK || event->source != IO_SOURCE_PARTS) return;
     slot = &briefs->slots[index];
     memcpy(slot->hash, event->hash, RUN_BRIEF_HASH_BYTES);
-    slot->bytes = conv_low_u32(event->bytes);
+    slot->bytes = core_low_u32(event->bytes);
     slot->step = run_brief_next(slot);
 }

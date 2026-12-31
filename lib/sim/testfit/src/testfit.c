@@ -4,7 +4,6 @@
 #include <string.h>
 
 #include "lib/base/core/narrow.h"
-#include "rt/conv.h"
 #include "rt/require.h"
 
 void testfit_sure(bool held) { rigor_require(held); }
@@ -66,15 +65,15 @@ int32_t testfit_signed_i32(int64_t value) {
 }
 
 uint8_t testfit_low_u8(int64_t value) {
-    return conv_low_u8((uint64_t)value);
+    return core_low_u8((uint64_t)value);
 }
 
 uint16_t testfit_low_u16(int64_t value) {
-    return conv_low_u16((uint64_t)value);
+    return core_low_u16((uint64_t)value);
 }
 
 uint32_t testfit_low_u32(int64_t value) {
-    return conv_low_u32((uint64_t)value);
+    return core_low_u32((uint64_t)value);
 }
 
 int32_t testfit_low_i32(int64_t value) {
