@@ -977,7 +977,7 @@ jobs:
       - name: The released pair answers like clubd and runs like it (tools/pair); on main only a warning
         if: steps.build.outputs.app != ''
         run: |
-          timeout -k 10 180 sudo python3 -B tools/pair/pair.py "$RUNNER_TEMP/clubd/clubd" "$RUNNER_TEMP/club-app/club_host" "$RUNNER_TEMP/club-app/club.so" \
+          timeout -k 10 180 sudo bash tools/pair/pair.sh "$RUNNER_TEMP/clubd/clubd" "$RUNNER_TEMP/club-app/club_host" "$RUNNER_TEMP/club-app/club.so" \
             tools/e2e/seeds/full_venue.raw "$RUNNER_TEMP/club-pair/file_test" | tee -a "$GITHUB_STEP_SUMMARY" || {
             why="club.so with club_host does not do what clubd does: see the lines DIFFERENT in this step"
             [ "$GITHUB_EVENT_NAME" = push ] || { echo "::error::$why"; exit 1; }

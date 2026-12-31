@@ -90,8 +90,6 @@ lines	tools/machinewatch/machinewatch	411
 lines	tools/machinewatch/tests/test_machinewatch.py	289
 lines	tools/nightfind/nightfind	326
 lines	tools/nightfind/tests/test_nightfind.py	227
-lines	tools/pair/cases.py	31
-lines	tools/pair/pair.py	271
 lines	tools/quietpush/quietpush	254
 lines	tools/quietpush/tests/test_quietpush.py	225
 lines	tools/screenblocks.py	324
