@@ -279,7 +279,20 @@ static void t_a_book_that_cannot_be_kept_says_so(ctest_t *test) {
     CHECK(test, !secrets_keys_keep(NULL));
 }
 
+static void t_a_spent_book_that_cannot_remove_is_wiped_and_unusable(ctest_t *test) {
+    CHECK(test, start_with(true));
+    CHECK_EQ_I64(test, secrets_book_kit_set(2, "123456789"), SECRETS_KEY_OK);
+    kit_store()->keys.book.changes = UINT64_MAX;
+    CHECK(test, simfs_fault(book_kit_disk(), &(simfs_fault_t){SIMFS_FAULT_DIE, 1}));
+    CHECK_EQ_I64(test, secrets_book_kit_set(7, new_value), SECRETS_KEY_E_UNSURE);
+    CHECK_EQ_I64(test, kit_store()->keys.state, SECRETS_BOOK_UNUSABLE);
+    CHECK(test, alpha_is_silent());
+    CHECK(test, !kit_store_holds(old_value) && !kit_store_holds("123456789"));
+}
+
 CTEST_SUITE("secrets_book_disk",
+            {"a_spent_book_that_cannot_remove_is_wiped_and_unusable",
+             t_a_spent_book_that_cannot_remove_is_wiped_and_unusable},
             {"a_shut_table_gives_no_value_and_takes_no_change", t_a_shut_table_gives_no_value_and_takes_no_change},
             {"a_table_that_cannot_be_shut_says_so", t_a_table_that_cannot_be_shut_says_so},
             {"a_book_that_cannot_be_kept_says_so", t_a_book_that_cannot_be_kept_says_so},
