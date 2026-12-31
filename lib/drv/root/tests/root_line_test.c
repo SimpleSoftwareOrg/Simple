@@ -283,21 +283,27 @@ static bool feed_text(line_test_client *client, const char *text) {
     return line_feed(client, frame_scratch, head + 4u + len);
 }
 
-static line_test_client *connect_raw(const char *token_name, const char *origin) {
+static void put_header(core_buf_t *text, const char *name, const char *value) {
+    if (value == NULL) return;
+    core_buf_put_str(text, core_str_from_cstr(name));
+    core_buf_put_str(text, core_str_from_cstr(value));
+    core_buf_put_str(text, core_str_from_cstr("\r\n"));
+}
+
+static line_test_client *connect_raw(const char *token_name, const char *origin, const char *fetch_site) {
     core_buf_t text;
+    core_str_t token;
     line_test_client *client;
     if (net_state.count >= LINE_TEST_CLIENTS || !core_buf_init(&text, ask_text, sizeof ask_text)) return NULL;
     core_buf_put_str(&text, core_str_from_cstr("GET /live HTTP/1.1\r\nHost: pages.example.org\r\nUpgrade: websocket\r\n"
                                                "Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"
-                                               "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-Fetch-Site: same-origin\r\n"));
-    if (origin != NULL) {
-        core_buf_put_str(&text, core_str_from_cstr("Origin: "));
-        core_buf_put_str(&text, core_str_from_cstr(origin));
-        core_buf_put_str(&text, core_str_from_cstr("\r\n"));
-    }
+                                               "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"));
+    put_header(&text, "Sec-Fetch-Site: ", fetch_site);
+    put_header(&text, "Origin: ", origin);
     if (token_name != NULL) {
+        token = hostsim_token(token_name);
         core_buf_put_str(&text, core_str_from_cstr("Cf-Access-Jwt-Assertion: "));
-        core_buf_put_str(&text, hostsim_token(token_name));
+        core_buf_put_str(&text, token);
         core_buf_put_str(&text, core_str_from_cstr("\r\n"));
     }
     core_buf_put_str(&text, core_str_from_cstr("\r\n"));
@@ -413,7 +419,7 @@ static void t_greet_changed_gone_and_stop_1001(ctest_t *test) {
     CHECK(test, prepare(true, true));
     CHECK(test, start_serving(&job));
     CHECK(test, fx_said("serving line on http://127.0.0.1:18092/live"));
-    client = connect_raw("page01", PAGE_ORIGIN);
+    client = connect_raw("page01", PAGE_ORIGIN, NULL);
     CHECK(test, client != NULL);
     CHECK(test, feed_text(client, HELLO_NIGHTS));
     CHECK(test, run_step(&job, 4));
@@ -439,8 +445,8 @@ static void t_two_persons_get_separate_answers(ctest_t *test) {
     line_test_client *second;
     CHECK(test, prepare(true, true));
     CHECK(test, start_serving(&job));
-    first = connect_raw("page01", PAGE_ORIGIN);
-    second = connect_raw("page02", PAGE_ORIGIN);
+    first = connect_raw("page01", PAGE_ORIGIN, NULL);
+    second = connect_raw("page02", PAGE_ORIGIN, NULL);
     CHECK(test, first != NULL);
     CHECK(test, second != NULL);
     CHECK(test, feed_text(first, HELLO_NIGHTS));
@@ -456,35 +462,30 @@ static void t_two_persons_get_separate_answers(ctest_t *test) {
 }
 
 static void check_refused_lines(ctest_t *test, const line_test_client *missing, const line_test_client *wrong_aud) {
-    CHECK(test, has_bytes(missing, "401 Unauthorized"));
-    CHECK(test, has_bytes(wrong_aud, "401 Unauthorized"));
+    CHECK(test, has_bytes(missing, "401 Unauthorized") && has_bytes(wrong_aud, "401 Unauthorized"));
 }
-
 static void check_forbidden_lines(ctest_t *test, const line_test_client *wrong_origin, const line_test_client *unknown) {
-    CHECK(test, has_bytes(wrong_origin, "403 Forbidden"));
-    CHECK(test, has_bytes(unknown, "403 Forbidden"));
+    CHECK(test, has_bytes(wrong_origin, "403 Forbidden") && has_bytes(unknown, "403 Forbidden"));
 }
-
+static void check_site_refusals(ctest_t *test, root_job *job) {
+    line_test_client *no_origin = connect_raw("page01", NULL, NULL);
+    line_test_client *cross_site = connect_raw("page01", PAGE_ORIGIN, "cross-site");
+    CHECK(test, no_origin != NULL && cross_site != NULL && run_step(job, 4));
+    CHECK(test, has_bytes(no_origin, "403 Forbidden") && has_bytes(cross_site, "403 Forbidden"));
+}
 static void t_wrong_signin_is_refused(ctest_t *test) {
     root_job job;
     root_crew crew;
-    line_test_client *missing;
-    line_test_client *wrong_aud;
-    line_test_client *wrong_origin;
-    line_test_client *unknown;
-    CHECK(test, prepare(true, true));
-    CHECK(test, start_serving(&job));
-    missing = connect_raw(NULL, PAGE_ORIGIN);
-    wrong_aud = connect_raw("caller01", PAGE_ORIGIN);
-    wrong_origin = connect_raw("page01", "https://other.example.org");
-    unknown = connect_raw("page03", PAGE_ORIGIN);
-    CHECK(test, missing != NULL);
-    CHECK(test, wrong_aud != NULL);
-    CHECK(test, wrong_origin != NULL);
-    CHECK(test, unknown != NULL);
-    CHECK(test, run_step(&job, 6));
+    line_test_client *missing, *wrong_aud, *wrong_origin, *unknown;
+    CHECK(test, prepare(true, true) && start_serving(&job));
+    missing = connect_raw(NULL, PAGE_ORIGIN, NULL);
+    wrong_aud = connect_raw("caller01", PAGE_ORIGIN, NULL);
+    wrong_origin = connect_raw("page01", "https://other.example.org", NULL);
+    unknown = connect_raw("page03", PAGE_ORIGIN, NULL);
+    CHECK(test, missing != NULL && wrong_aud != NULL && wrong_origin != NULL && unknown != NULL && run_step(&job, 6));
     check_refused_lines(test, missing, wrong_aud);
     check_forbidden_lines(test, wrong_origin, unknown);
+    check_site_refusals(test, &job);
     crew = root_crew_of(&job);
     CHECK_EQ_I64(test, root_exit(&crew, ROOT_EXIT_OK), ROOT_EXIT_OK);
 }

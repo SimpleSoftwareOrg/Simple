@@ -305,7 +305,7 @@ pageline_kit_ask pageline_kit_upgrade(const char *token_name) {
                               .target = "/live",
                               .host = "pages.example.org",
                               .origin = pageline_kit_origin,
-                              .fetch_site = "same-origin",
+                              .fetch_site = NULL,
                               .token = token_name == NULL ? NULL : pageline_kit_token(token_name),
                               .upgrade = "websocket",
                               .connection = "Upgrade",

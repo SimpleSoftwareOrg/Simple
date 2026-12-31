@@ -392,14 +392,22 @@ size_t sw_line_frame(const char *text) {
     return head + 4u + len;
 }
 
-static bool sw_line_open_one(uint32_t index) {
+static void put_opt_header(core_buf_t *text, const char *name, const char *value) {
+    if (value == NULL) return;
+    core_buf_put_str(text, core_str_from_cstr(name));
+    core_buf_put_str(text, core_str_from_cstr(value));
+    core_buf_put_str(text, core_str_from_cstr("\r\n"));
+}
+
+static bool sw_line_open_one(uint32_t index, const char *fetch_site) {
     core_buf_t text;
     size_t flen;
     if (!core_buf_init(&text, ask_text, sizeof ask_text)) return false;
     core_buf_put_str(&text, core_str_from_cstr("GET /live HTTP/1.1\r\nHost: pages.example.org\r\nUpgrade: websocket\r\n"
                                                "Connection: Upgrade\r\nSec-WebSocket-Version: 13\r\n"
-                                               "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-Fetch-Site: same-origin\r\n"
-                                               "Origin: https://pages.example.org\r\nCf-Access-Jwt-Assertion: "));
+                                               "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"));
+    put_opt_header(&text, "Sec-Fetch-Site: ", fetch_site);
+    core_buf_put_str(&text, core_str_from_cstr("Origin: https://pages.example.org\r\nCf-Access-Jwt-Assertion: "));
     core_buf_put_str(&text, hostsim_token(TOKENS[index / SW_PER_PERSON]));
     core_buf_put_str(&text, core_str_from_cstr("\r\n\r\n"));
     flen = sw_line_frame(HELLO_NIGHTS);
@@ -411,7 +419,7 @@ static bool sw_line_open_one(uint32_t index) {
 
 bool sw_line_open_all(void) {
     for (uint32_t index = 0; index < SW_CLIENTS; index++) {
-        if (!sw_line_open_one(index)) return false;
+        if (!sw_line_open_one(index, NULL)) return false;
     }
     put_keys_into_running();
     for (uint32_t turn = 0; turn < 32; turn++) {
