@@ -1,0 +1,39 @@
+{
+  "name": "free_entrances",
+  "title": "Free entrances",
+  "says": "Enter free entrances counted by hand for a night.",
+  "need": ["owner"],
+  "icon": "edit",
+  "card": true,
+  "settings": [],
+  "sources": [
+    {
+      "name": "night",
+      "read": "calendar.night",
+      "arguments": {"night": {"param": "night"}},
+      "rows": 1,
+      "words": {
+        "name": "This night",
+        "area": "the calendar",
+        "calm": "No event on this night."
+      }
+    }
+  ],
+  "document": [
+    {"id": "root", "component": "Column", "children": ["form", "nights"]},
+    {"id": "form", "component": "Form", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "layout": "vertical",
+     "children": ["people", "reason"]},
+    {"id": "people", "component": "FormItem", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "People", "required": true,
+     "error": {"@path": "/form/faults/people"}, "child": "people_in"},
+    {"id": "people_in", "component": "TextField", "label": "People", "variant": "number", "value": {"@path": "/form/people"}},
+    {"id": "reason", "component": "FormItem", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "Reason",
+     "error": {"@path": "/form/faults/reason"}, "child": "reason_in"},
+    {"id": "reason_in", "component": "TextField", "label": "Reason", "value": {"@path": "/form/reason"}},
+    {"id": "nights", "component": "Column", "children": {"path": "/night/rows", "componentId": "night"}},
+    {"id": "night", "component": "Column", "children": ["save"]},
+    {"id": "save", "component": "Button", "variant": "primary", "child": "save_words",
+     "action": {"event": {"name": "sales.set_free", "context": {
+       "date": {"@path": "night_day"}, "people": {"@path": "/form/people"}, "reason": {"@path": "/form/reason"}}}}},
+    {"id": "save_words", "component": "Text", "text": "Save the free entrances"}
+  ]
+}

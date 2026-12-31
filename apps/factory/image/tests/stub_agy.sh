@@ -29,7 +29,6 @@ refresh="$(jq -r .token.refresh_token <<< "$kept")"
 fresh="ya29.renewed-in-the-copy-only"
 later="1//0renewed-in-the-copy-only-too"
 bearer="eyJyZW5ld2Vk.eyJyZW5ld2Vk.cmVuZXdlZA"
-sleep 0.0$((RANDOM % 4))
 jq -n --arg fresh "$fresh" '{token: {access_token: $fresh}}' > "$own"
 echo "Sign in at https://accounts.invalid/o/oauth2/auth?code=made-up" >&2
 jq -cn --arg text "$access $refresh $fresh $later $bearer" '{event: "step_update", step_update: {step_index: 1, state: "DONE", step_type: "tool",

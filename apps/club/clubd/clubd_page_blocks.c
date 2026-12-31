@@ -25,6 +25,8 @@ enum { BLOCKS_MICROS = 1000, BLOCKS_MARK_SHIFT = 32 };
 
 static const char BLOCKS_AREA[] = "/?area=";
 _Static_assert(CALENDAR_VIEW_NAME_BYTES <= POSTING_SHEETS_TITLE_BYTES, "a night's name has room in the title");
+_Static_assert((int)PAGESERVE_TEXT_BYTES >= (int)PAGEBLOCKS_LINES_BYTES, "HTTP answer buffer holds a full page response");
+_Static_assert((int)PAGESERVE_TEXT_BYTES > (int)BLOCKPAGE_TEXT_BYTES + (int)PRESS_ENDS_BYTES, "HTTP answer buffer holds a full page and press ends");
 
 static clubd_blocks_seat *blocks_seat_of(clubd_blocks_desk *desk) {
     return &desk->seats[desk->seated];
@@ -116,6 +118,10 @@ static clubd_try blocks_tried(const clubd_blocks_desk *desk, const may_person *p
     return tried;
 }
 
+static keycard_ask blocks_keys_of(const clubd_blocks_desk *desk) {
+    return clubd_page_keys_of(desk->facts.ports, desk->facts.links, desk->facts.link_count);
+}
+
 static bool blocks_documents(clubd_blocks_desk *desk, const may_person *person, core_str_t address) {
     clubd_blocks_seat *seat = blocks_seat_of(desk);
     if (!clubd_plan_fresh_in(desk->plan, blocks_book(desk))) return false;
@@ -123,7 +129,7 @@ static bool blocks_documents(clubd_blocks_desk *desk, const may_person *person, 
     clubd_plan_look_in(desk->plan, &tried);
     if (seat->looked && seat->changes == clubd_plan_changes(desk->plan)) return true;
     if (seat->plans > PAGEBLOCKS_ANEW + 1) return false;
-    seat->homes = clubd_plan_homes_at_in(desk->plan, address, &tried, &desk->shelf);
+    seat->sources = clubd_plan_sources_at_in(desk->plan, address, &tried, &desk->shelf);
     seat->changes = clubd_plan_changes(desk->plan);
     seat->looked = true;
     return true;
@@ -135,13 +141,16 @@ static bool blocks_now(void *context, const pageblocks_ask *ask, pageblocks_mome
     *moment = (pageblocks_moment){.now_ms = blocks_clock(desk), .now_s = ask->now_utc};
     if (!seat->viewer && !clubd_page_rights(desk->facts.ports, seat->person, &moment->person)) return false;
     if (!blocks_documents(desk, &moment->person, ask->address)) return false;
-    moment->store = clubd_page_store(desk->facts.ports, seat->homes) + seat->changes;
+    const uint32_t watch = !seat->viewer && (moment->person.flags & MAY_IS_OWNER) != 0 ? seat->sources.outside : 0;
+    uint64_t extra = (watch & CLUBD_PLAN_OUTSIDE_SYSTEM) != 0 ? clubd_page_system_mark(&desk->system, desk->facts.ports, ask->now_utc) : 0;
+    if ((watch & CLUBD_PLAN_OUTSIDE_KEYS) != 0) { const keycard_ask keys = blocks_keys_of(desk); extra += clubd_page_store_mark(&keys); }
+    moment->store = clubd_page_store(desk->facts.ports, seat->sources.homes) + seat->changes + extra;
     return true;
 }
 
 static const void *blocks_state(void *context, const char *name, size_t bytes) {
     const clubd_blocks_desk *desk = context;
-    return clubd_page_counted(desk->facts.ports, desk->seats[desk->seated].homes, name, bytes);
+    return clubd_page_counted(desk->facts.ports, desk->seats[desk->seated].sources.homes, name, bytes);
 }
 
 static bool blocks_works_tonight(clubd_blocks_desk *desk, const pageblocks_ask *ask) {
@@ -178,10 +187,6 @@ static core_str_t blocks_thing_title(clubd_blocks_desk *desk, const pageaddress 
     if (blocks_name_is(address, "product")) return face_bar_title(&from, &asker, false);
     if (clubd_plan_shows_posts(desk->plan, ask->address)) return face_posts_title(&from, &asker, desk->title);
     return (core_str_t){0};
-}
-
-static keycard_ask blocks_keys_of(const clubd_blocks_desk *desk) {
-    return clubd_page_keys_of(desk->facts.ports, desk->facts.links, desk->facts.link_count);
 }
 
 static bool blocks_keys(const clubd_blocks_desk *desk, const pageblocks_ask *ask, keycard_ask *keys) {
@@ -271,7 +276,7 @@ static pageblocks_state blocks_read_open(clubd_blocks_desk *desk, const pagebloc
     const keycard_ask keys = blocks_keys_of(desk);
     day.keys = &keys;
     clubd_page_system_told(&desk->system, desk->facts.ports, &day);
-    const uint32_t homes = blocks_seat_of(desk)->homes;
+    const uint32_t homes = blocks_seat_of(desk)->sources.homes;
     const clubd_page_kept_read kept = {.from = &from, .ask = &day, .homes = homes, .events = clubd_page_store(desk->facts.ports, homes)};
     bool whole = source->only.len == 0 && clubd_page_kept_collect(&desk->kept, &kept, &read);
     blocks_timed(desk, source->look->read, since);

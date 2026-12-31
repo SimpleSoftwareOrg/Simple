@@ -1,11 +1,11 @@
 #include <stdint.h>
 #include <string.h>
-#include <time.h>
 
 #include "ctest/ctest.h"
 #include "systems/factory_work/run/hide/hide.h"
+#include "systems/factory_work/run/hide/src/hide_internal.h"
 
-enum { ROOM = 1024, STARS_AT = 4, ROW_BYTES = 262144 };
+enum { ROOM = 1024, STARS_AT = 4, ROW_BYTES = 262144, READS_PER_BYTE = 5 };
 
 typedef struct hide_case {
     const char *line;
@@ -89,15 +89,23 @@ static void t_ordinary_lines_stay_as_they_are(ctest_t *test) {
 static char slashes[ROW_BYTES];
 static char marked[ROW_BYTES + 1];
 
-static void t_a_long_row_of_slashes_is_marked_at_once(ctest_t *test) {
+static size_t mark_slashes(ctest_t *test, size_t length) {
     core_buf_t text;
-    clock_t begun;
-    memset(slashes, '/', sizeof slashes);
+    size_t reads = 0;
     CHECK(test, core_buf_init(&text, marked, sizeof marked));
-    begun = clock();
-    hide_put_line(&text, (core_str_t){.ptr = slashes, .len = sizeof slashes});
-    CHECK(test, clock() - begun < 2 * CLOCKS_PER_SEC);
-    CHECK_EQ_U64(test, core_buf_len(&text), sizeof slashes);
+    hide_put_line_counted(&text, (core_str_t){.ptr = slashes, .len = length}, &reads);
+    CHECK_EQ_U64(test, core_buf_len(&text), length);
+    return reads;
+}
+
+static void t_a_long_row_of_slashes_is_marked_at_once(ctest_t *test) {
+    size_t half_reads;
+    size_t full_reads;
+    memset(slashes, '/', sizeof slashes);
+    half_reads = mark_slashes(test, sizeof slashes / 2u);
+    full_reads = mark_slashes(test, sizeof slashes);
+    CHECK(test, full_reads <= (size_t)READS_PER_BYTE * sizeof slashes);
+    CHECK(test, full_reads <= 2u * half_reads + READS_PER_BYTE);
 }
 
 static void t_a_place_outside_the_line_hides_nothing(ctest_t *test) {

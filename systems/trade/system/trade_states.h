@@ -5,6 +5,7 @@
 #include "lib/mod/declare/declare.h"
 #include "systems/trade/mix/mix_attend/mix_attend.h"
 #include "systems/trade/mix/mix_backfill/mix_backfill.h"
+#include "systems/trade/mix/mix_free/mix_free.h"
 #include "systems/trade/mix/mix_sales/mix_sales.h"
 #include "systems/trade/mix/mix_scheme/mix_scheme.h"
 #include "systems/trade/mix/mix_sold/mix_sold.h"
@@ -35,6 +36,7 @@ typedef struct trade_states {
     supply_nights_state supply_nights;
     mix_attend_state mix_attend;
     mix_scheme_state mix_scheme;
+    mix_free_state mix_free;
 } trade_states;
 
 extern trade_states trade_memory;

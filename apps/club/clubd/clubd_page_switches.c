@@ -5,8 +5,8 @@
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "lib/view/pageswitch/pageswitch.h"
 
-static const char *const switch_press_names[CLUBD_PRESS_COUNT] = {"knowhow", "posting", "notifications", "money", "screens"};
-static const char *const switch_press_pages[CLUBD_PRESS_COUNT] = {"knowhow", "posts", NULL, NULL, NULL};
+static const char *const switch_press_names[CLUBD_PRESS_COUNT] = {"knowhow", "posting", "notifications", "money", "screens", "sales"};
+static const char *const switch_press_pages[CLUBD_PRESS_COUNT] = {"knowhow", "posts", NULL, NULL, NULL, NULL};
 
 static bool switch_said(bool understood, const pageswitch_result *result, uint64_t *bits, char *bad) {
     *bits = result->bits;

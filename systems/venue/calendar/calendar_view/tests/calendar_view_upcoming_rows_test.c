@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
 
 #include "ctest/ctest.h"
 #include "lib/fmt/jw/jw.h"
@@ -75,7 +74,7 @@ static void t_the_text_of_a_full_book_is_unchanged(ctest_t *test) {
     CHECK_EQ_U64(test, hash_of(calendar_view_vb_text()), full_text_hash);
 }
 
-enum { PLACE_BYTES = 65488, JSON_BYTES = 65536, CLEAN_BYTES = 512, ROUNDS = 50, NANOS = 1000000000 };
+enum { PLACE_BYTES = 65488, JSON_BYTES = 65536, CLEAN_BYTES = 512, ROUNDS = 50 };
 
 static unsigned char upcoming_place[PLACE_BYTES];
 static uint32_t upcoming_bytes;
@@ -455,19 +454,11 @@ static void t_a_question_that_is_not_whole_finds_no_row(ctest_t *test) {
     CHECK(test, !calendar_view_upcoming_before(&read, second, &before));
 }
 
-static int64_t upcoming_nanos(void) {
-    struct timespec now;
-    (void)timespec_get(&now, TIME_UTC);
-    return (int64_t)now.tv_sec * NANOS + now.tv_nsec;
-}
-
 static void t_a_full_book_is_collected_and_measured(ctest_t *test) {
     CHECK(test, full_book());
-    int64_t before = upcoming_nanos();
     bool collected = true;
     for (int round = 0; round < ROUNDS; round++) collected = collected && upcoming_collect(ASKED);
-    fprintf(stderr, "MEASURE calendar.upcoming: %lld us each, %u bytes\n",
-            (long long)((upcoming_nanos() - before) / ROUNDS / 1000), upcoming_bytes);
+    fprintf(stderr, "MEASURE calendar.upcoming: %u bytes\n", upcoming_bytes);
     CHECK(test, collected);
     CHECK(test, upcoming_written()[0] == '[');
     CHECK_EQ_U64(test, upcoming_left_out(), BOOKED - ASKED);

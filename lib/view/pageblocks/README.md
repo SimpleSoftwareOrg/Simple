@@ -20,7 +20,7 @@ no club: the caller gives the table of blocks, the one table of rights, the addr
 | one for each block | writes the block into the page |
 | close | sends, or says from which block on it must be written shorter; then those blocks are written again |
 
-A step reads at most one answer of 65,536 bytes and keeps at most 40 rows, 1,000 values and 16,384 bytes of it. All sources together keep 98,304 bytes, in
+A step reads at most one answer of 99,328 bytes (`PAGEBLOCKS_ANSWER_BYTES`, which also holds the drawn page before line 1 is added; `lines` holds `PAGEBLOCKS_LINES_BYTES`, 114,688 bytes) and keeps at most 40 rows, 1,000 values and 16,384 bytes of it. All sources together keep 98,304 bytes, in
 equal places given out before the first read, so a long list never takes the room of another one.
 
 ## Between two steps
@@ -72,7 +72,7 @@ no other list.
 - A joined block is denied as a whole when one of its reads, or one class of any of its columns, is closed.
 - A column of a closed class is not in the data. Only when rows are shown, the block says which class is left out. What the rows would have held
   changes nothing.
-  Therefore `read` gets `classes_left_out` and hands it on to `rows_collect` with its table: a closed column takes nothing of the 65,536 bytes. An answer
+  Therefore `read` gets `classes_left_out` and hands it on to `rows_collect` with its table: a closed column takes nothing of the 99,328 bytes. An answer
   that holds one all the same is not whole.
 - A value out of a closed column is not handed on to another read: that source is denied too.
 - A folded block shows its line only when none of its sources is denied. One of them denied: its title and *Open*. All denied: its title and who can give

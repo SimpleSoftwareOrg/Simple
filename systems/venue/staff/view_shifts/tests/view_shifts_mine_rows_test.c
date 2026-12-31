@@ -1,7 +1,6 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
 
 #include "ctest/ctest.h"
 #include "lib/fmt/jw/jw.h"
@@ -119,7 +118,7 @@ static void t_the_text_of_a_full_book_is_unchanged(ctest_t *test) {
     CHECK_EQ_U64(test, hash_of(vb_text(&is_error)), full_text_hash);
 }
 
-enum { ROWS_ASKED = 10, PLACE_BYTES = 65488, JSON_BYTES = 65536, CLEAN_BYTES = 512, ROUNDS = 50, NANOS = 1000000000 };
+enum { ROWS_ASKED = 10, PLACE_BYTES = 65488, JSON_BYTES = 65536, CLEAN_BYTES = 512, ROUNDS = 50 };
 
 static unsigned char mine_place[PLACE_BYTES];
 static uint32_t mine_bytes;
@@ -301,19 +300,11 @@ static void t_a_person_sees_only_their_own_rows(ctest_t *test) {
     CHECK_EQ_STR(test, mine_written(), "[]");
 }
 
-static int64_t mine_nanos(void) {
-    struct timespec now;
-    (void)timespec_get(&now, TIME_UTC);
-    return (int64_t)now.tv_sec * NANOS + now.tv_nsec;
-}
-
 static void t_a_full_book_is_collected_and_measured(ctest_t *test) {
     CHECK(test, full_book());
-    int64_t before = mine_nanos();
     bool collected = true;
     for (int round = 0; round < ROUNDS; round++) collected = collected && mine_collect(VB_SAM);
-    fprintf(stderr, "MEASURE shifts.mine: %lld us each, %u bytes\n", (long long)((mine_nanos() - before) / ROUNDS / 1000),
-            mine_bytes);
+    fprintf(stderr, "MEASURE shifts.mine: %u bytes\n", mine_bytes);
     CHECK(test, collected);
     CHECK(test, mine_written()[0] == '[' && mine_holds("A night with a rather long name"));
 }

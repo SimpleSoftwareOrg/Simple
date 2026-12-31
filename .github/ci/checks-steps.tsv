@@ -22,6 +22,7 @@ checks	untested	.github/ci/results-test.sh
 checks	untested	.github/ci/timings-test.sh
 checks	untested	.github/ci/width-test.sh
 checks	untested	sh tools/librarysheet/tests/librarysheet_test.sh
+checks	untested	timeout 120 tools/testtime/tests/until_test.sh
 checks	reads	timeout 300 apps/factory/launch/tests/launch_test.sh
 checks	untested	timeout 300 apps/factory/clone_rows/tests/sparse_test.sh
 checks	untested	timeout 300 apps/factory/clone_rows/tests/follow_git_test.sh

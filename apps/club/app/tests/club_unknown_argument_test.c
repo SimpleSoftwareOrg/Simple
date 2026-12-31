@@ -6,7 +6,7 @@
 #include "ctest/ctest.h"
 #include "systems/front/system/front_table.h"
 
-enum { FIELDS_BYTES = 256, NAMES_BYTES = 8192, SAY_THE_ARGUMENTS = 149 };
+enum { FIELDS_BYTES = 256, NAMES_BYTES = 8192, SAY_THE_ARGUMENTS = 150 };
 
 static char fields[FIELDS_BYTES];
 static char answered[NAMES_BYTES];

@@ -1,12 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+# shellcheck source=tools/testtime/until.sh
+. "$here/../../../../tools/testtime/until.sh"
 work="$(mktemp -d "${TMPDIR:-/tmp}/keep-test.XXXXXX")"
 version="$work/version" dir="$work/dir" keeper=""
 
+stop_keeper() {
+  [ -n "$keeper" ] || return 0
+  kill -TERM "$keeper" 2> /dev/null || true
+  if ! TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.05 testtime_until testtime_pid_gone "$keeper"; then
+    echo "keep_test: keeper $keeper did not stop after TERM" >&2
+    kill -KILL "$keeper" 2> /dev/null || true
+    TESTTIME_UNTIL_TRIES=40 TESTTIME_UNTIL_STEP=0.05 testtime_until testtime_pid_gone "$keeper" \
+      || echo "keep_test: keeper $keeper still alive after KILL" >&2
+  fi
+  wait "$keeper" 2> /dev/null || true
+}
+
 cleanup() {
-  [ -z "$keeper" ] || kill -TERM "$keeper" 2> /dev/null || true
-  sleep 0.2
+  stop_keeper
   rm -rf -- "$work"
 }
 trap cleanup EXIT
@@ -18,12 +31,7 @@ fail() {
 }
 
 await() {
-  local left=100
-  until "$@" > /dev/null 2>&1; do
-    left=$((left - 1))
-    [ "$left" -gt 0 ] || fail "waited too long for: $*"
-    sleep 0.1
-  done
+  TESTTIME_UNTIL_TRIES=100 TESTTIME_UNTIL_STEP=0.1 testtime_until "$@" || fail "waited too long for: $*"
 }
 
 stand_in() {
@@ -35,11 +43,11 @@ stand_in() {
 set_up() {
   mkdir -p "$version" "$dir" "$work/bin" "$work/way"
   cp "$here/../keep" "$version/keep"
-  export WORK="$work" PATH="$work/bin:$PATH"
+  export WORK="$work" PATH="$work/bin:$PATH" TESTTIME_UNTIL="$here/../../../../tools/testtime/until.sh"
   printf 'FACTORY_ENGINE=agy\nFACTORY_AGY_OUT_DIR=%s\nFACTORY_RUNS_AT_ONCE=4\n' "$work/way" > "$work/settings"
   cp "$work/settings" "$work/settings.agy"
   printf 'FACTORY_OPENCODE_OUT_DIR=%s\nFACTORY_RUNS_AT_ONCE=2\nFACTORY_MODEL_KEY_FILE=%s\n' "$work/way" "$work/model-key" > "$work/settings.opencode"
-  stand_in "$work/bin/docker" <<< '[ ! -e "$WORK/docker-hangs" ] || exec sleep 9; [ ! -e "$WORK/no-docker" ]'
+  stand_in "$work/bin/docker" <<< ': > "$WORK/docker.called"; if [ -e "$WORK/docker-hangs" ]; then . "$TESTTIME_UNTIL"; testtime_hang; fi; [ ! -e "$WORK/no-docker" ]'
   stand_in "$work/bin/curl" << 'SCRIPT'
 [[ "$*" =~ /way/([1-4])/box/out.sock ]] || exit 7
 [ -e "$WORK/out.${BASH_REMATCH[1]}" ] || exit 7
@@ -58,21 +66,26 @@ echo "$*" >> "$WORK/out.words"
 [ ! -e "$WORK/out-ends" ] || { sleep 0.3; exit 2; }
 mkdir -p "$2/private"
 echo "$$" > "$2/private/out.cfg"
-exec sleep 60
+. "$TESTTIME_UNTIL"
+testtime_hang
 SCRIPT
   stand_in "$version/launch" << 'SCRIPT'
 [ ! -e /proc/self/fd/3 ] || touch "$WORK/pipe-leaks"
+. "$TESTTIME_UNTIL"
 echo "$$" > "$WORK/launch.pid"
 echo launch >> "$WORK/order"
 printf '%s\n' "$@" > "$WORK/launch.words"
 trap 'exit 0' TERM
-while [ ! -e "$WORK/launch-ends" ]; do sleep 0.05; done
-exit "$(cat "$WORK/launch-ends")"
+launch_done() { [ -e "$WORK/launch-ends" ] || testtime_parent_gone "$1"; }
+testtime_ppid || exit 0
+parent="$TESTTIME_PPID"
+TESTTIME_UNTIL_TRIES=1200 TESTTIME_UNTIL_STEP=0.05 testtime_until launch_done "$parent" || true
+[ ! -e "$WORK/launch-ends" ] || exit "$(cat "$WORK/launch-ends")"
 SCRIPT
 }
 
 begin() {
-  rm -f "$work/order" "$work/pipe" "$work/said" "$work/answers" "$work/launch-ends" "$work"/out.[1-4] "$work/out.words" "$work/launch.pid" "$dir/port"
+  rm -f "$work/order" "$work/pipe" "$work/said" "$work/answers" "$work/docker.called" "$work/launch-ends" "$work/launch-ends.tmp" "$work"/out.[1-4] "$work/out.words" "$work/launch.pid" "$dir/port"
   : > "$work/pipe"
   "$version/keep" --haproxy "$work/tree" --dir "$dir" --settings "$work/settings" --no-window 3>> "$work/pipe" 2> "${1:-$work/said}" &
   keeper=$!
@@ -125,7 +138,8 @@ test_crash() {
   for code in 0 7; do
     begin
     await test -e "$work/launch.pid"
-    echo "$code" > "$work/launch-ends"
+    echo "$code" > "$work/launch-ends.tmp"
+    mv "$work/launch-ends.tmp" "$work/launch-ends"
     ended
     [ "$(cat "$work/code")" = "$((code == 0 ? 1 : code))" ] || fail "launch ended with $code by itself, keep with $(cat "$work/code")"
     [ ! -s "$work/pipe" ] || fail "a factory that never answered was called ready"
@@ -159,7 +173,7 @@ test_docker() {
 test_halt_in_between() {
   touch "$work/no-docker"
   begin
-  sleep 0.5
+  await test -e "$work/docker.called"
   : > "$dir/HALT"
   rm "$work/no-docker"
   ended
@@ -214,7 +228,7 @@ test_new_folder() {
 test_hanging_call() {
   touch "$work/docker-hangs"
   begin
-  sleep 0.5
+  await test -e "$work/docker.called"
   SECONDS=0
   kill -TERM "$keeper"
   ended

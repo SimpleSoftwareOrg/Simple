@@ -59,7 +59,7 @@ state front signin.limiter 213f5e128f519974
 state front signin.pace 62c55c92657421b2
 state front outcall.calls 06204e8413c4e221
 state front outcall.blobs 4b78063b9c224da3
-state front press.settings eb09fe5c46094aab
+state front press.settings c789be1b8708c3f7
 state front press.book 36cf0e1880d836cc
 state front notify.list 3e88bcc88036ac67
 state front notify.watch 155fb7024ecfd37b
@@ -69,6 +69,7 @@ state trade mix.sold 256fb9c4796b15a7
 state trade mix.backfill 9d908ecfb6b256de
 state trade mix.entries 17b0761f87b081d5
 state trade mix.schemes e8ee305587ffbd13
+state trade mix.free f0d15b916d23ced9
 state trade recipes.book e988d838addfb7ae
 state trade recipes.sold 509b885cecc39896
 state trade recipes.drained 3dcc8885048649eb

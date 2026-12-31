@@ -40,6 +40,7 @@ static uint32_t waves_most(const sessionplay_profiles *profiles, uint32_t level)
 }
 
 static bool play(sessionplay_work *work, const sessionplay_input *input, uint32_t job_count) {
+    placesim_rc status;
     work->sessions = (placesim_sessions){work->accounts, input->profiles->count, work->sorted_meta};
     work->plan = (placesim_plan){.machines = work->machines,
                                  .jobs = work->sorted_jobs,
@@ -48,7 +49,9 @@ static bool play(sessionplay_work *work, const sessionplay_input *input, uint32_
                                  .rule = {placerule_before, placerule_least_loaded},
                                  .prognosis = {work->sorted_jobs, expect_truth, ignore_end},
                                  .sessions = &work->sessions};
-    return placesim_run(&work->sim, &work->plan, &work->result) == PLACESIM_OK;
+    status = placesim_run(&work->sim, &work->plan, &work->result);
+    work->sim_steps += work->sim.steps;
+    return status == PLACESIM_OK;
 }
 
 static bool play_alone(sessionplay_work *work, const level_spec *spec) {
@@ -154,6 +157,7 @@ static bool row_fits_bar(const sessionplay_row *row) {
 
 sessionplay_rc sessionplay_run(sessionplay_work *work, const sessionplay_input *input, sessionplay_summary *summary) {
     memset(summary, 0, sizeof *summary);
+    work->sim_steps = 0;
     if (!input_valid(input)) return SESSIONPLAY_E_LIMIT;
     summary->machine_count = input->machines->count;
     summary->account_count = input->profiles->count;

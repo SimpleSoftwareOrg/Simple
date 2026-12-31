@@ -8,9 +8,9 @@
 #include "lib/mod/declare/catalog/declare_catalog.h"
 #include "lib/mod/declare/declare.h"
 
-enum { UNCHANGED_KINDS = 939, SEND_BYTES = 229376 };
+enum { UNCHANGED_KINDS = 940, SEND_BYTES = 229376 };
 
-static const uint64_t unchanged_sum = 13275697964389078352u;
+static const uint64_t unchanged_sum = 5614090668883806864u;
 
 static club_bench bench;
 static evwire_report report;

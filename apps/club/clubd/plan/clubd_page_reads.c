@@ -31,6 +31,7 @@ static const reads_home reads_homes[] = {
     {"recipes.book", CLUB_TRADE},           {"house.roles", CLUB_HOUSE},   {"knowhow.book", CLUB_HOUSE},
     {"supply.book", CLUB_TRADE},            {"supply.nights", CLUB_TRADE}, {"recipes.sold", CLUB_TRADE},
     {"mix.book", CLUB_TRADE},               {"mix.entries", CLUB_TRADE},   {"mix.schemes", CLUB_TRADE},
+    {"mix.free", CLUB_TRADE},
     {"knowhow.text", CLUB_HOUSE},           {"knowhow.receipts", CLUB_HOUSE},
     {"editorial.posts", CLUB_POSTING},
     {"editorial.publications", CLUB_POSTING},
@@ -46,6 +47,7 @@ static const reads_home reads_homes[] = {
     {"editorial.setup_owners", CLUB_POSTING},
     {"editorial.posting_access", CLUB_POSTING},
     {"screenbook.book", CLUB_SCREENS},
+    {"channels.keys", CLUB_POSTING},        {"channels.sync", CLUB_POSTING}, {"editorial.notices", CLUB_POSTING},
     {"notify.watch", CLUB_FRONT},           {"outside.status", CLUB_OUTSIDE},
 };
 

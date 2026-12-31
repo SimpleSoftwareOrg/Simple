@@ -100,4 +100,5 @@ void mix_attend_sheet_scan(const mix_attend_door_read *read) {
         if (counted(row)) take_row(read, row);
         if (mix_sales_only_paid(row)) read->scratch->sums.paid_only++;
     }
+    read->scratch->sums.visitors.hand_free_milli = (int64_t)mix_free_people_on(read->free_book, read->night) * MIX_ATTEND_MILLI_PER_UNIT;
 }
