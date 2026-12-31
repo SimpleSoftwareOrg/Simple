@@ -23,11 +23,21 @@ export function loadLaterIn(ctx, source = laterScriptSource) {
   return vm.runInContext(`(() => {\n${body}\nreturn { open };\n})()`, ctx);
 }
 
+export const TEST_NOW = 1798000000000;
+
+export async function withTestTime(clock, run) {
+  const given = { Date: { now: clock.now } };
+  for (const name of ["setTimeout", "clearTimeout"]) if (clock[name]) given[name] = clock[name];
+  const saved = Object.fromEntries(Object.keys(given).map((name) => [name, globalThis[name]]));
+  Object.assign(globalThis, given);
+  try { return await run(); } finally { Object.assign(globalThis, saved); }
+}
+
 export function startPagesWorker(selfObj, env = {}, source = pagesScriptSource) {
   class WorkerGlobalScope {}
   Object.setPrototypeOf(selfObj, WorkerGlobalScope.prototype);
   const ctx = vm.createContext({
-    WorkerGlobalScope, self: selfObj, Date, setTimeout, clearTimeout, AbortController, URLSearchParams, TextEncoder, ...env,
+    WorkerGlobalScope, self: selfObj, Date: { now: () => TEST_NOW }, setTimeout: () => 0, clearTimeout() {}, AbortController, URLSearchParams, TextEncoder, ...env,
   });
   vm.runInContext(source, ctx);
   return ctx;
@@ -134,6 +144,7 @@ export function makeHarness(source = scriptSource, given = {}) {
     innerWidth: 412,
     innerHeight: 800,
     performance: { now: () => 0 },
+    Date: { now: () => TEST_NOW },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
     getComputedStyle: () => ({ fontSize: "16px" }),
     addEventListener(name, handler) { windowListeners.set(name, handler); },
@@ -1005,18 +1016,23 @@ async function testThrowsAndHungLookOrFeedNeverStallLine(source) {
     },
     onDone() {}, lineMs: 1000, longMs: 20, busyWords: "busy", noNote: "no", noButton: "no", unsent: "unsent",
   });
-  line.add({ tap: "t", thing: "1", seen: "1", number: "n1" }, null, { at: "/posts", surface: "p1" }, { t: Date.now(), m: "aa", p: "/posts", n: "", s: "1" });
-  await new Promise((resolve) => setImmediate(resolve));
-  line.add({ tap: "t", thing: "2", seen: "1", number: "n2" }, null, { at: "/posts", surface: "p1" }, { t: Date.now(), m: "aa", p: "/posts", n: "", s: "1" });
-  line.resume();
-  await new Promise((resolve) => setImmediate(resolve));
+  await withTestTime({ now: () => TEST_NOW }, async () => {
+    line.add({ tap: "t", thing: "1", seen: "1", number: "n1" }, null, { at: "/posts", surface: "p1" }, { t: TEST_NOW, m: "aa", p: "/posts", n: "", s: "1" });
+    await new Promise((resolve) => setImmediate(resolve));
+    line.add({ tap: "t", thing: "2", seen: "1", number: "n2" }, null, { at: "/posts", surface: "p1" }, { t: TEST_NOW, m: "aa", p: "/posts", n: "", s: "1" });
+    line.resume();
+    await new Promise((resolve) => setImmediate(resolve));
+  });
   assert.deepEqual(sent, ["n1", "n2"]);
 
   for (const mode of ["throw", "hang"]) {
-    const savedNow = Date.now;
     let fakeNow = 1000;
-    Date.now = () => fakeNow;
-    try {
+    const waits = new Set();
+    const time = {
+      now: () => fakeNow, clearTimeout: (wait) => waits.delete(wait),
+      setTimeout: (callback, delay) => { const wait = { callback, due: fakeNow + delay }; waits.add(wait); return wait; },
+    };
+    await withTestTime(time, async () => {
       const gates = [deferred(), deferred(), deferred()];
       let index = 0;
       const seen = [];
@@ -1036,11 +1052,12 @@ async function testThrowsAndHungLookOrFeedNeverStallLine(source) {
       await new Promise((resolve) => setImmediate(resolve));
       fakeNow += 2000;
       gates[1].resolve({ status: 200, text: '{"outcome":"done"}', after: 0 });
-      await new Promise((resolve) => setTimeout(resolve, mode === "hang" ? 50 : 10));
+      await new Promise((resolve) => setImmediate(resolve));
+      fakeNow += 50;
+      for (const wait of [...waits]) if (wait.due <= fakeNow && waits.delete(wait)) wait.callback();
+      await new Promise((resolve) => setImmediate(resolve));
       assert.deepEqual(seen, ["n1", "n2", "n3"], mode);
-    } finally {
-      Date.now = savedNow;
-    }
+    });
   }
 
   const feedHarness = makeHarness(source, { localStorage: makeCountedStorage() });
@@ -1327,7 +1344,7 @@ async function testSpareWinsOverStaleStorageAndOnDoneSparesQ(source) {
   h2.sendAction(makeQuickTap(2, "7", "knowhow.read"));
   await h2.flush(2);
   const k3 = "was.0123456789abcdef0000000000000003";
-  s2.setItem(k3, JSON.stringify({ t: Date.now(), m: "aaaaaaaaaaaaaaaa", p: "/posts", n: "Article", s: "7", q: { tap: "knowhow.read", thing: "7", seen: "1" } }));
+  s2.setItem(k3, JSON.stringify({ t: TEST_NOW, m: "aaaaaaaaaaaaaaaa", p: "/posts", n: "Article", s: "7", q: { tap: "knowhow.read", thing: "7", seen: "1" } }));
   h2.storage({ key: k3 });
   g1.resolve(okResponse(200, '{"outcome":"done"}'));
   await h2.flush(2);
