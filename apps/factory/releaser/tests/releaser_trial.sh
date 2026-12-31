@@ -6,7 +6,7 @@ set -euo pipefail
 }
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 # shellcheck source=tools/testtime/until.sh
-. "$here/../../../../tools/testtime/until.sh"
+. "${TESTTIME_UNTIL:-$here/../../../../tools/testtime/until.sh}"
 releaser="$here/../factory-releaser"
 work="$(mktemp -d "${TMPDIR:-/tmp}/releaser-trial.XXXXXX")"
 home="$work/home" dir="$work/dir" keeper="" least_places=16
@@ -100,7 +100,7 @@ die_at() {
 set_up() {
   mkdir -p "$home/app" "$home/parts" "$dir/blobs"
   export WORK="$work" RELEASER_PAUSE_S=0.1 RELEASER_ASK_S=0 RELEASER_WATCH_S=20
-  export TESTTIME_UNTIL="$here/../../../../tools/testtime/until.sh"
+  export TESTTIME_UNTIL="${TESTTIME_UNTIL:-$here/../../../../tools/testtime/until.sh}"
   cp "$1" "$work/real-starter"
   export -f docker cp sync mv die_at
   program "$home/starter" <<< 'case "$2" in take | back) die_at before ;; esac; if [ "$2" = back ] && [ -e "$WORK/fail-back" ]; then rm "$WORK/fail-back"; exit 1; fi; if [ "$2" = take ] && [ -e "$WORK/lose-take" ]; then "$WORK/real-starter" "$@" > /dev/null; exit 1; fi; "$WORK/real-starter" "$@"; code=$?; case "$2" in take | back) die_at after ;; esac; exit $code'

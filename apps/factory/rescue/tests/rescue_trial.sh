@@ -6,7 +6,7 @@ set -euo pipefail
 }
 here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 # shellcheck source=tools/testtime/until.sh
-. "$here/../../../../tools/testtime/until.sh"
+. "${TESTTIME_UNTIL:-$here/../../../../tools/testtime/until.sh}"
 rescue="$here/../factory-rescue"
 work="$(mktemp -d "${TMPDIR:-/tmp}/rescue-trial.XXXXXX")"
 home="$work/home"
@@ -64,7 +64,7 @@ SCRIPT
 
 set_up() {
   export WORK="$work" RESCUE_WAIT_S=6 RESCUE_SOON_S=2 RESCUE_LOOK_S=2 RESCUE_END_S=10 PATH="$work/bin:$PATH"
-  export TESTTIME_UNTIL="$here/../../../../tools/testtime/until.sh" TESTTIME_PARENT_PID="$$"
+  export TESTTIME_UNTIL="${TESTTIME_UNTIL:-$here/../../../../tools/testtime/until.sh}" TESTTIME_PARENT_PID="$$"
   mkdir -p "$home/app" "$work/bin"
   cp "$1" "$home/starter"
   printf '#!/bin/sh\necho "$*" >> "$WORK/units"\n[ -e "$WORK/unit-works" ] || exit 1\n[ ! -e "$WORK/unit-lies" ] || exit 0\n[ "$2" != reset-failed ] || exit 1\n[ "$2" != start ] || setsid -f "$WORK/home/begin" < /dev/null > /dev/null 2>&1\n' > "$work/bin/systemctl"

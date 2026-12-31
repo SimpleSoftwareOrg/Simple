@@ -3,7 +3,7 @@ set -euo pipefail
 # launch_test.sh [PART]: one part, or all of them; the launch_*_test.c run those of `parts`, the `real_parts` need the machine's jq (mirrors: git too)
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=tools/testtime/until.sh
-. "$here/../../../../tools/testtime/until.sh"
+. "${TESTTIME_UNTIL:-$here/../../../../tools/testtime/until.sh}"
 parts=(window second_launch token stop title dying hung_fetch stop_at_start stop_at_refresh agy full_way_out scan_1_agy scan_2_agy
   scan_1_opencode scan_2_opencode plain_0_agy plain_0_opencode plain_1_agy plain_1_opencode plain_2_agy plain_2_opencode old_scan no_key made_up_files
   login_folder_mode login_file_mode login_empty no_login no_login_folder no_way_out other_way_out silent_way_out no_place old_place named_place no_key_file opencode_no_folder opencode_no_place opencode_real_key opencode_silent opencode_full_place no_second_place
