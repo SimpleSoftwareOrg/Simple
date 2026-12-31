@@ -38,12 +38,14 @@ static void collect_line(void *context, clubd_line *line) {
     if (line->error && !line->lost) said_errors++;
 }
 
+static const clubd_status_sink_ops collect_sink_ops = {collect_line};
+
 static int32_t run_status(void) {
     evreplay_report report;
     memset(said, 0, sizeof said);
     said_count = 0;
     said_errors = 0;
-    return clubd_status_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, collect_line}, &report);
+    return clubd_status_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), (clubd_status_sink){NULL, &collect_sink_ops}, &report);
 }
 
 static bool serve_and_stop(outside_status_status *live) {

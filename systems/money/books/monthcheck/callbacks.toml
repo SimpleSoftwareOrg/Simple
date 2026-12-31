@@ -1,4 +1,5 @@
 [module."//systems/money/books/monthcheck:world"]
 callbacks = [
+    "ev_fold.fold",
     "ev_handler.handle",
 ]

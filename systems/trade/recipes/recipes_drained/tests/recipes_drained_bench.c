@@ -93,7 +93,8 @@ static void fold(uint16_t kind, const void *payload, uint32_t bytes, int64_t tim
     const ev_selector *selector = &recipes_drained_module.selectors[0];
     ev_head head = head_at(kind, bytes, time_s);
     for (uint16_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) selector->folds[index].fold(&staged_drained, &head, payload);
+        const ev_fold *row = &selector->folds[index];
+        if (row->kind == kind) row->fold(&staged_drained, &head, payload);
     }
 }
 

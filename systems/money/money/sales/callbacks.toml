@@ -1,0 +1,4 @@
+[module."//systems/money/money/sales:bench"]
+callbacks = [
+    "ev_fold.fold",
+]

@@ -100,8 +100,9 @@ static bool fold_into(const fold_target *target, uint16_t kind, const void *payl
     memset(bytes, 0, sizeof bytes);
     memcpy(bytes, payload, size);
     for (uint32_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind != kind) continue;
-        selector->folds[index].fold(target->state, &head, bytes);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind != kind) continue;
+        fold->fold(target->state, &head, bytes);
         return true;
     }
     return false;

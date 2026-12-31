@@ -63,10 +63,12 @@ static void collect_line(void *context, clubd_line *line) {
     if (line->error && !line->lost) said.errors++;
 }
 
+static const clubd_status_sink_ops collect_sink_ops = {collect_line};
+
 static clubd_status_sink fresh_sink(void) {
     memset(&said, 0, sizeof said);
     line_limit = LINES_MAX;
-    return (clubd_status_sink){NULL, collect_line};
+    return (clubd_status_sink){NULL, &collect_sink_ops};
 }
 
 static ports_kfs_t data_files(void) {

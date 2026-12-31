@@ -50,8 +50,9 @@ static void invented_bar_fold_role(house_roles_book *roles, uint16_t kind, const
     const ev_selector *selector = &house_roles_module.selectors[0];
     ev_head head = {.len = bytes, .kind = kind, .seq = 1u, .time_us = (int64_t)INVENTED_NOW_S * INVENTED_BAR_MICROS};
     for (uint16_t index = 0u; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind) {
-            selector->folds[index].fold(roles, &head, payload);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind == kind) {
+            fold->fold(roles, &head, payload);
             return;
         }
     }
@@ -113,7 +114,8 @@ static bool invented_bar_run(invented_bar_reply *reply, const invented_bar_call_
     reply->scratch = ctx->scratch;
     reply->scratch_bytes = ctx->scratch_bytes;
     memset(ctx->scratch, 0, ctx->scratch_bytes);
-    ctx->module->handlers[0].handle(ctx->view, ctx->head, ctx->payload, &out);
+    const ev_handler *handler = &ctx->module->handlers[0];
+    handler->handle(ctx->view, ctx->head, ctx->payload, &out);
     if (reply->commits != 1u || reply->kind != ctx->expected_kind || reply->raw_bytes < CALL_REPLY_BYTES) {
         return false;
     }

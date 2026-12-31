@@ -149,10 +149,12 @@ static void page_kit_state_line(void *context, clubd_line *line) {
     if (!line->error) core_buf_put_char(context, '\n');
 }
 
+static const clubd_status_sink_ops page_kit_sink_ops = {page_kit_state_line};
+
 static bool page_kit_states(page_kit_record *record) {
     evreplay_report report;
     core_buf_t lines;
-    clubd_status_sink sink = {&lines, page_kit_state_line};
+    clubd_status_sink sink = {&lines, &page_kit_sink_ops};
     core_str_t text;
     if (!core_buf_init(&lines, page_kit_states_text, sizeof page_kit_states_text)) return false;
     if (clubd_states_print(hostsim_files(&clubd_kit_sim, HOSTSIM_PLACE_DATA), sink, &report) != 0) return false;
