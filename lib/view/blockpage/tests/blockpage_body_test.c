@@ -158,11 +158,11 @@ static void t_a_page_has_a_thousand_values_and_not_one_more(ctest_t *test) {
     CHECK(test, body_of_values(most + 1) == BODY_LEFT_OUT);
 }
 
-static void t_a_page_draws_380_parts_and_not_one_more(ctest_t *test) {
+static void t_a_page_has_480_parts_and_not_one_more(ctest_t *test) {
     CHECK(test, body_of_parts(1) == BODY_STANDS);
-    uint32_t most = 381 - (uint32_t)blockpage_kit_build()->room.components;
+    uint32_t most = 481 - (uint32_t)blockpage_kit_build()->room.components;
     CHECK(test, body_of_parts(most) == BODY_STANDS);
-    CHECK_EQ_U64(test, blockpage_kit_build()->room.components, 380);
+    CHECK_EQ_U64(test, blockpage_kit_build()->room.components, 480);
     CHECK(test, body_of_parts(most + 1) == BODY_LEFT_OUT);
 }
 
@@ -192,6 +192,6 @@ CTEST_SUITE("blockpage_body", {"a_finished_body_stands_without_a_menu", t_a_fini
             {"a_body_with_a_text_too_long_leaves_the_page", t_a_body_with_a_text_too_long_leaves_the_page},
             {"a_body_too_heavy_leaves_the_page", t_a_body_too_heavy_leaves_the_page},
             {"a_page_has_a_thousand_values_and_not_one_more", t_a_page_has_a_thousand_values_and_not_one_more},
-            {"a_page_draws_380_parts_and_not_one_more", t_a_page_draws_380_parts_and_not_one_more},
+            {"a_page_has_480_parts_and_not_one_more", t_a_page_has_480_parts_and_not_one_more},
             {"a_body_that_is_not_sound_leaves_the_page", t_a_body_that_is_not_sound_leaves_the_page},
             {"a_page_has_blocks_or_a_body_never_both", t_a_page_has_blocks_or_a_body_never_both})

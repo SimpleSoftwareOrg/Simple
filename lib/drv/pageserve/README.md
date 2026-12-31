@@ -29,7 +29,7 @@ The names stand in any order, each at most once; `at`, `wide` and `line` are nee
 - `emoji`: `1` when the page claims its device draws emoji in colour. The page says it only after its first picture and after the file for emoji has arrived, so the first look of a page never carries it. If the file did not arrive, the page tries again after a later look, at most three times and at least 60 seconds apart. It is a claim, never a right: missing, repeated (even twice `1`) or any other value counts as no and does not refuse the look. A value still holds at most 16 visible ASCII bytes. It may decide only how something is shown and whether a question may be put on a page, never what somebody may do.
 - `charts`: only `1`: the page has an engine that draws charts and knows a value that is not known. Without it charts come as text: a page kept from before, or one that could not load the part for charts. It decides only how something is shown.
 - `holds`: up to two entries `surface.stamp.components.values.bytes.settings`, parted by `,`; at most 512 components, 2,047 values, 32,768 bytes and
-  61,440 bytes of settings each, the most that `screenframe` lets the pages of a phone hold. The last number may be missing.
+  81,920 bytes of settings each, the most that `screenframe` lets the pages of a phone hold. The last number may be missing.
 - `trouble`: what the drawing engine reported since the last look, digits 1 to 8 parted by `,`, each once: 1 signs, 2 unsent, 3 left, 4 other, 5 refused, 6 lost, 7 broken, 8 package.
 - `was`: the numbers of presses whose end the page asks for, 1 to 8 parted by `.`, each exactly 32 lowercase hex signs, none twice; anything else, and an empty value, is a wrong look. It is handed to the application as it is (`ask.was`). A look that carries it is the page asking, not a visit: it stands in no count of people or pages of an hour or a night (what it reports in `trouble` is still counted), and it counts in the rate of looks like any other.
 - `a2uiRendererCapabilities`: accepted with up to 4,096 visible bytes and passed over, because the engine adds it to every address.
@@ -78,7 +78,7 @@ opened by name. `asks.person` is never called for it; the callbacks get the stan
   wait for slow sources at once; then the ninth begins when the first of them ends. After `drop` nobody waits for
   the answers of that place any more: what no other place asks for is thrown away.
 - One turn of the loop accepts up to eight connections, reads heads, makes **one** step of one look and sends what the clients take.
-- `begin` gets the ask; its strings stay until the answer is written. `step` appends to the same text until it says DONE, at most 65,536 bytes in all. FAILED, an empty text or one that does not fit gives 503.
+- `begin` gets the ask; its strings stay until the answer is written. `step` appends to the same text until it says DONE, at most 114,688 bytes in all. FAILED, an empty text or one that does not fit gives 503.
 - `drop` is called when the client went away, the five seconds of a look were over, the text did not fit or the server started anew while the look was being worked on. It is never called after DONE or FAILED, nor after a `begin` that said no.
 - The driver is never busy, so a look does not stop other drivers from taking work. With little disk space looks go on, because they write nothing.
 

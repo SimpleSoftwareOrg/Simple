@@ -1,8 +1,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <stdio.h>
-#include <time.h>
 
 #include "ctest/ctest.h"
 #include "lib/ds/itemorder/itemorder.h"
@@ -11,18 +9,10 @@
 
 enum { SEED = 1174, ROUNDS = 200, ROWS = 64, LEVELS = 6, SMALL = 3, LARGE = 1000, CALLS = 100 };
 
-static const double CALL_SHARE_US = 1e4;
-
 static itemorder_row g_rows[ITEMORDER_KIT_ROWS_MOST];
 static uint64_t g_first[ROWS];
 static uint64_t g_second[ROWS];
 static itemorder_row g_by_number[ROWS + 1];
-
-static double seconds_now(void) {
-    struct timespec moment;
-    if (timespec_get(&moment, TIME_UTC) != TIME_UTC) return 0;
-    return (double)moment.tv_sec + (double)moment.tv_nsec / 1e9;
-}
 
 static uint32_t draw(simrng_t *random, uint32_t below) {
     return (uint32_t)simrng_below(random, below);
@@ -92,15 +82,10 @@ static bool is_best(const itemorder_row *found) {
 static void t_four_thousand_rows_are_searched(ctest_t *test) {
     const itemorder_row *found = NULL;
     simrng_t random;
-    double start;
-    double spent;
     simrng_seed(&random, SEED);
     fill_rows(&random, ITEMORDER_KIT_ROWS_MOST, LARGE);
     for (uint32_t index = 1; index < ITEMORDER_KIT_ROWS_MOST; index += 2) g_rows[index].waits_for_person = true;
-    start = seconds_now();
     for (uint32_t call = 0; call < CALLS; call++) found = itemorder_next(g_rows, ITEMORDER_KIT_ROWS_MOST, NULL);
-    spent = seconds_now() - start;
-    fprintf(stderr, "one search of %u rows: %.1f us\n", (unsigned)ITEMORDER_KIT_ROWS_MOST, spent * CALL_SHARE_US);
     CHECK(test, found != NULL);
     if (found != NULL) CHECK(test, is_best(found));
 }

@@ -8,8 +8,9 @@
 #include <unistd.h>
 
 #include "apps/factory/starter/starter.h"
+#include "tools/testtime/until.h"
 
-enum { PATH_ROOM = 256, NOTHING_RUN = 127, SCRIPT_MODE = 0700, SAID = 4000 };
+enum { PATH_ROOM = 256, ENV_ROOM = 288, NOTHING_RUN = 127, SCRIPT_MODE = 0700, SAID = 4000 };
 
 extern char *mkdtemp(char *template_name);
 extern char **environ;
@@ -51,11 +52,13 @@ static void remove_folder(const char *folder) {
 static void become_trial(const char *folder, const trialkit_trial *trial, const trialkit_part *part, const char *self) {
     static char path[PATH_ROOM];
     static char place[PATH_ROOM];
+    static char helper[ENV_ROOM];
     (void)snprintf(place, sizeof place, "TMPDIR=%s", folder);
+    (void)snprintf(helper, sizeof helper, "TESTTIME_UNTIL=%s/until.sh", folder);
     (void)snprintf(path, sizeof path, "%s/said", folder);
     if (freopen(path, "wb", stdout) == NULL || dup2(STDOUT_FILENO, STDERR_FILENO) < 0) _exit(NOTHING_RUN);
     (void)snprintf(path, sizeof path, "%s/%s", folder, trial->trial.name);
-    (void)execl("/usr/bin/env", "env", place, "bash", path, self, part->words[0], part->words[1], part->words[2], (char *)NULL);
+    (void)execl("/usr/bin/env", "env", place, helper, "bash", path, self, part->words[0], part->words[1], part->words[2], (char *)NULL);
     _exit(NOTHING_RUN);
 }
 
@@ -84,9 +87,11 @@ static const char *read_end(const char *folder) {
 }
 
 static bool put_scripts(const char *folder, const trialkit_trial *trial) {
+    const trialkit_script helper = {"until.sh", testtime_until_script, &testtime_until_script_len};
     char tests[PATH_ROOM];
     (void)snprintf(tests, sizeof tests, "%s/tests", folder);
-    return mkdir(tests, SCRIPT_MODE) == 0 && put_script(folder, &trial->program) && put_script(folder, &trial->trial);
+    return mkdir(tests, SCRIPT_MODE) == 0 && put_script(folder, &helper) && put_script(folder, &trial->program)
+        && put_script(folder, &trial->trial);
 }
 
 static void tell_failure(const char *folder, const trialkit_trial *trial, const trialkit_part *part, const char *said) {
