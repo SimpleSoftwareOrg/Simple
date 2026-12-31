@@ -7,7 +7,8 @@ and writes one line. A timer does it once a week, without hands.
 startcopy SETTINGS
 ```
 
-It needs Python 3, `unshare` and `setpriv` of util-linux, `ip`, and a kernel that lets a user make namespaces.
+It needs bash 5, coreutils, awk, `unshare`, `setpriv`, `mount` and `pivot_root` of util-linux, `ip` of iproute2, a kernel that lets
+a user make namespaces, and the `boxgate` program that stands beside it (or in `STARTCOPY_BOXGATE`).
 
 ## What a trial does
 
@@ -25,7 +26,7 @@ The copy is only read.
 The box has a network with nothing but itself, its own processes, `/usr` for reading, the folder of the trial as `/work`, and four devices. No home, no
 `/run`, no `/etc`, so no login, no key, no socket of another program. Its environment is `PATH`, `HOME` and `LANG`.
 The program has no right to mount or to change the box, and the calls for keys that the kernel keeps for the user are refused. Before it starts, the first
-process in the box looks at the network, the folders and its rights. When something else is there, nothing starts.
+process in the box looks at its open files, the network, the folders and its rights. When something else is there, nothing starts.
 
 The program can write down that it could not reach something. It does so in the trial's folder, which goes.
 
@@ -41,7 +42,7 @@ Words on a line as in a shell; `#` begins a comment.
 | `write FILE LINE` | adds a line to a file below `/work`; `{secret}` in it is a random word, new in each trial and the same in all lines |
 | `start COMMAND...` | the program, with paths in the box; the state is `/work/state` |
 | `ask COMMAND...` | the question, also in the box |
-| `want PATTERN` | a line of the right answer, in quotes when it has spaces; the record says how many there were |
+| `want PATTERN` | a line of the right answer, in quotes when it has spaces; the record says how many there were. It is a POSIX extended regular expression, the kind `grep -E` takes, not a Python one: a `\d`, a `(?:` group, a lazy `*?` and the like are refused at reading, not matched |
 | `prove COMMAND...` | the program of `eventcopy --prove`, outside of the box |
 | `seconds N` | the longest wait for the answer |
 | `record FILE` | gets the line of every trial |
@@ -70,4 +71,5 @@ This tool never moves anything: a person decides, and only when the first machin
 4. Start it as on the first machine, and ask it what `ask` asks.
 5. Point the copy at the new machine before the old one is switched on again.
 
-Tests: `python3 -I -B tools/startcopy/tests/test_startcopy.py`.
+Tests: `bash tools/startcopy/tests/test_startcopy.sh BOXGATE KEYS`, with the two programs built by Buck2. `checks-git` runs them with a real box
+(`tests/real_git.sh`). `--no-box` leaves out the cases that need one.
