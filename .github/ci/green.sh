@@ -15,6 +15,10 @@ if compgen -G "$reports/*.report" > /dev/null; then
   cat "$reports"/*.report | awk -F'\t' '$1 == "quarantine-passed" { print "  quarantined, passed (remove the line): " $2 " " $3 }' | sort | uniq -c
   cat "$reports"/*.report | awk -F'\t' '$1 == "fail" { print "  failed: " $2 " " $3 " " $4 " " $5 }' | sort | uniq -c | head -n 50
 fi
+if compgen -G "$reports/fuzz-*.reused" > /dev/null; then
+  reused="$(awk '{ sum += $1 } END { print sum + 0 }' "$reports"/fuzz-*.reused)"
+  [ "$reused" = 0 ] || printf 'fuzz: %d passed before\n' "$reused"
+fi
 jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$needs"
 if ! jq -e 'all(.[]; .result == "success")' <<< "$needs" > /dev/null; then
   # A red job ends its merge group (ci.yml, stop-*), so most others then read `cancelled`: the red ones are named first, and apart from them.

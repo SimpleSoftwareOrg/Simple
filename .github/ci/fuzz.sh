@@ -25,8 +25,20 @@ mkdir -p "$out.d"
 : > "$out.verdicts"
 : > "$out.again"
 : > "$out.long.seconds"
+: > "$out.passed"
+passed_sh="$(dirname "${BASH_SOURCE[0]}")/fuzz-passed.sh"
+key_mode="" have_list=""
+if [ -z "${FUZZ_NAMES_ONLY:-}" ] && [ -n "${FUZZ_PASSED:-}" ]; then
+  key_mode=1
+  if "$passed_sh" ok "$FUZZ_PASSED" 2> /dev/null; then have_list=1; fi
+fi
+fuzz_sh="${BASH_SOURCE[0]}"
+image_id=""
+if [ -n "${FUZZ_IMAGE_ID+set}" ]; then image_id="$FUZZ_IMAGE_ID"
+elif [ -f .github/ci/worker-image/image.id ]; then image_id="$(tr -d '[:space:]' < .github/ci/worker-image/image.id 2> /dev/null || true)"; fi
+seccomp=".github/ci/fuzz-seccomp.json"
 code=0
-declare -A key_target=() key_kind=() seeds=() first=() tries=() seen_target=() target_wanted=() seen_built=() seen_more=()
+declare -A key_target=() key_kind=() seeds=() first=() tries=() seen_target=() target_wanted=() seen_built=() seen_more=() run_key=() skipped=()
 keys=() all_targets=() built=() more=() own=1
 add_more() {
   local label
@@ -140,6 +152,12 @@ verdict() { # verdict TARGET KIND SEED TRIES DIR: notes what the run left in DIR
     word="fail rc=0 (no new input kept)"
   fi
   printf '%s\t%s\t%s\t%s\t%s\n' "$target" "$seed" "$word" "$kind" "$asked" >> "$out.verdicts"
+  if [ "$word" = pass ] && [ -n "$key_mode" ]; then
+    local full_tries="$FUZZ_RUNS"
+    [ "$kind" != long ] || full_tries="$long_runs"
+    [ "$asked" != "$full_tries" ] || [ -z "${run_key["$target|$kind|$seed"]:-}" ] ||
+      printf 'new\t%s\t%s\t%s\n' "${run_key["$target|$kind|$seed"]}" "$target" "${GITHUB_RUN_ID:-0}" >> "$out.passed"
+  fi
   [ "$word" != pass ] || return 0
   keep="$(kept "$target" "$kind" "$seed")"
   mkdir -p "$keep"
@@ -189,25 +207,70 @@ for target, has in json.load(open(sys.argv[1])).items():
     open(place, "w").write("".join(word + "\0" for word in words))
 ' "$out.attributes" "$out.d/given"
 }
-gate/tools/buck2 kill > /dev/null 2>&1 || true
-"$(dirname "${BASH_SOURCE[0]}")/downloads.sh" build "${flags[@]}" --show-full-output "${built[@]}" "${more[@]}" > "$out.listing" || code=1
-gate/tools/buck2 log show 2> /dev/null | grep '"SpanEnd".*"ActionExecution"' > "$out.actions" || true
-[ "${#more[@]}" = 0 ] || arguments || code=1
-gate/tools/buck2 kill > /dev/null 2>&1 || true
 declare -A report=()
-while read -r target path; do report[$target]="$path"; done < "$out.listing"
-for key in "${keys[@]}"; do
-  target="${key_target[$key]}"
-  kind="${key_kind[$key]}"
-  [ -z "${first[$key]}" ] || [ ! -f "${report[$target]:-}" ] || verdict "$target" "$kind" 1 "$(made "$key")" "$(dirname "${report[$target]}")"
-done
-if [ "${#more[@]}" -gt 0 ]; then
+symbolizer=""
+passed_re='^passed before \(run [1-9][0-9]*\)$'
+gate/tools/buck2 kill > /dev/null 2>&1 || true
+if [ -n "$key_mode" ]; then
+  prep=()
+  for target in "${all_targets[@]}"; do prep+=("${target}[needed]" "${target}__bin" "${target}[script]"); done
+  "$(dirname "${BASH_SOURCE[0]}")/downloads.sh" build "${flags[@]}" --show-full-output "${prep[@]}" > "$out.prep" || code=1
+  arguments || code=1
+  while read -r target path; do report[$target]="$path"; done < "$out.prep"
   symbolizer="$(find buck-out/v2/art/toolchains -path '*/__llvm__/tree/bin/llvm-symbolizer' 2> /dev/null | head -n 1)"
   for key in "${keys[@]}"; do
     target="${key_target[$key]}"
     kind="${key_kind[$key]}"
     asked="$(made "$key")"
+    given="$out.d/given/$(kept_name "$target")"
+    for seed in ${first[$key]} ${seeds[$key]}; do
+      key_hex=""
+      if [ -f "${report["${target}[needed]"]:-}" ]; then
+        key_hex="$("$passed_sh" key "${report["${target}__bin"]:-}" "${report["$target[script]"]:-}" "$given" "$given.unnamed" \
+          "$symbolizer" "$image_id" "$kind" "$seed" "$asked" "$seccomp" "$fuzz_sh" 2> /dev/null || true)"
+      fi
+      run_key["$key|$seed"]="$key_hex"
+      if [ -n "$have_list" ] && [ -n "$key_hex" ]; then
+        passed_run="$("$passed_sh" lookup "$FUZZ_PASSED" "$key_hex" 2> /dev/null || true)"
+        if [ -n "$passed_run" ]; then
+          skipped["$key|$seed"]="$passed_run"
+          printf '%s\t%s\tpassed before (run %s)\t%s\t%s\n' "$target" "$seed" "$passed_run" "$kind" "$asked" >> "$out.verdicts"
+          printf 'used\t%s\t%s\t%s\n' "$key_hex" "$target" "$passed_run" >> "$out.passed"
+        fi
+      fi
+    done
+  done
+  run_built=()
+  for target in "${built[@]}"; do
+    [ -z "${first["$target|ordinary"]:-}" ] || [ -n "${skipped["$target|ordinary|1"]:-}" ] || run_built+=("$target")
+  done
+  if [ "${#run_built[@]}" -gt 0 ]; then
+    "$(dirname "${BASH_SOURCE[0]}")/downloads.sh" build "${flags[@]}" --show-full-output "${run_built[@]}" > "$out.listing" || code=1
+    gate/tools/buck2 log show 2> /dev/null | grep '"SpanEnd".*"ActionExecution"' > "$out.actions" || true
+    while read -r target path; do report[$target]="$path"; done < "$out.listing"
+  else
+    : > "$out.listing"; : > "$out.actions"
+  fi
+else
+  "$(dirname "${BASH_SOURCE[0]}")/downloads.sh" build "${flags[@]}" --show-full-output "${built[@]}" "${more[@]}" > "$out.listing" || code=1
+  gate/tools/buck2 log show 2> /dev/null | grep '"SpanEnd".*"ActionExecution"' > "$out.actions" || true
+  [ "${#more[@]}" = 0 ] || arguments || code=1
+  while read -r target path; do report[$target]="$path"; done < "$out.listing"
+fi
+gate/tools/buck2 kill > /dev/null 2>&1 || true
+for key in "${keys[@]}"; do
+  target="${key_target[$key]}"
+  kind="${key_kind[$key]}"
+  [ -z "${first[$key]}" ] || [ -n "${skipped["$key|1"]:-}" ] || [ ! -f "${report[$target]:-}" ] || verdict "$target" "$kind" 1 "$(made "$key")" "$(dirname "${report[$target]}")"
+done
+if [ "${#more[@]}" -gt 0 ] || [ -n "$key_mode" ]; then
+  [ -n "$symbolizer" ] || symbolizer="$(find buck-out/v2/art/toolchains -path '*/__llvm__/tree/bin/llvm-symbolizer' 2> /dev/null | head -n 1)"
+  for key in "${keys[@]}"; do
+    target="${key_target[$key]}"
+    kind="${key_kind[$key]}"
+    asked="$(made "$key")"
     for seed in ${seeds[$key]}; do
+      [ -z "${skipped["$key|$seed"]:-}" ] || continue
       work="$(kept "$target" "$kind" "$seed").work"
       rm -rf "$work" "$work.seconds"
       [ -f "${report["${target}[script]"]:-}" ] && [ -f "${report["${target}__bin"]:-}" ] && [ -n "$symbolizer" ] || continue
@@ -221,6 +284,7 @@ if [ "${#more[@]}" -gt 0 ]; then
     kind="${key_kind[$key]}"
     asked="$(made "$key")"
     for seed in ${seeds[$key]}; do
+      [ -z "${skipped["$key|$seed"]:-}" ] || continue
       work="$(kept "$target" "$kind" "$seed").work"
       verdict "$target" "$kind" "$seed" "$asked" "$work"
       if [ "$kind" = long ] && [ -s "$work.seconds" ]; then
@@ -239,8 +303,11 @@ for key in "${keys[@]}"; do
   done
 done
 ran="$(wc -l < "$out.verdicts")"
-failed="$(awk -F'\t' '$3 != "pass" { n++ } END { print n + 0 }' "$out.verdicts")"
-echo "fuzz: ${#all_targets[@]} targets, $wanted runs ($want_ord ordinary, $want_long long), $ran verdicts, $failed failed (-runs=$FUZZ_RUNS, long=$long_runs)"
+passed_before="$(awk -F'\t' '$3 ~ /^passed before \(run [1-9][0-9]*\)$/ { n++ } END { print n + 0 }' "$out.verdicts")"
+failed="$(awk -F'\t' '$3 != "pass" && $3 !~ /^passed before \(run [1-9][0-9]*\)$/ { n++ } END { print n + 0 }' "$out.verdicts")"
+reused_note=""
+[ "$passed_before" -eq 0 ] || reused_note="$passed_before passed before, "
+echo "fuzz: ${#all_targets[@]} targets, $wanted runs ($want_ord ordinary, $want_long long), $ran verdicts, ${reused_note}$failed failed (-runs=$FUZZ_RUNS, long=$long_runs)"
 [ "${#tries[@]}" = 0 ] && [ "$want_long" = 0 ] || echo "fuzz: tries: $(for key in "${keys[@]}"; do printf '%s %s\n' "${key_kind[$key]}" "$(made "$key")"; done | sort -k1,1r -k2,2rn | uniq -c | awk '{ printf "%s%d %s with %d", (NR > 1 ? ", " : ""), $1, $2, $3 }'); $(wc -l < "$out.again") of the ordinary runs made all tries after all, since the fewer found nothing new"
 if [ -n "${FUZZ_NAMES_ONLY:-}" ]; then
   for target in "${all_targets[@]}"; do
@@ -259,7 +326,7 @@ for key in "${keys[@]}"; do
   asked="$(made "$key")"
   for seed in ${first[$key]} ${seeds[$key]}; do
     word="$(awk -F'\t' -v target="$target" -v kind="$kind" -v seed="$seed" '$1 == target && $4 == kind && $2 == seed { print $3; exit }' "$out.verdicts")"
-    [ "$word" != pass ] || continue
+    [ "$word" != pass ] && [[ ! "$word" =~ $passed_re ]] || continue
     text="$(kept "$target" "$kind" "$seed")/report.txt"
     echo "fuzz: $target: $kind seed $seed tries $asked: ${word:-no verdict}"
     if [ -f "$text" ]; then show "$text"; else echo "  no report: not built, or its run left none"; fi
