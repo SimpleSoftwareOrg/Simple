@@ -16,6 +16,7 @@
 #include "apps/club/face/face_collect_keys.h"
 #include "apps/club/face/face_collect_knowhow.h"
 #include "lib/mod/call/catalog/call_catalog.h"
+#include "systems/front/system/front_needs.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 enum { BLOCKS_MICROS = 1000, BLOCKS_MARK_SHIFT = 32 };
@@ -153,7 +154,9 @@ static face_day_ask blocks_asker(const clubd_blocks_desk *desk, const pageblocks
     if (person == NULL) return (face_day_ask){0};
     return (face_day_ask){.person = person->person, .owner = (person->flags & MAY_IS_OWNER) != 0, .viewer = ask->asking->caller == MAY_CALLER_VIEWER,
                           .lead = clubd_page_leads_money(desk->plan, ask->asking, ask->address), .costs = clubd_page_costs(desk->plan, desk->facts.ports),
-                          .costs_page = core_str_eq(clubd_plan_name(desk->plan, ask->address), core_str_from_cstr("money_night"))};
+                          .costs_page = core_str_eq(clubd_plan_name(desk->plan, ask->address), core_str_from_cstr("money_night")),
+                          .card_check = ask->asking->caller != MAY_CALLER_VIEWER &&
+                                        may_decide(&front_needs, ask->asking, core_str_from_cstr("bank.card_income")).allowed};
 }
 
 static bool blocks_reads_posts(clubd_blocks_desk *desk, const pageblocks_ask *ask) {

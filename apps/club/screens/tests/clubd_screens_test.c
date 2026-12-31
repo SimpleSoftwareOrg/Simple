@@ -210,7 +210,8 @@ static void t_a_changed_page_fits_and_keeps_where_it_stands(ctest_t *test) {
         {"night", "\"need\":[\"basic\"]", "\"need\":[\"basic\"],\"menu\":{\"place\":9,\"icon\":\"home\"}", "menu"},
         {"shifts", "\"days\":\"31\"", "\"days\":31", "settings"},
         {"nights", "{\"block\":\"month\"},{\"block\":\"earlier_nights\"}", "", "blocks: names no block, so the page would be empty."},
-        {"tonight", "{\"block\":\"tonight\"},{\"block\":\"keys_now\"},{\"block\":\"waits\"},{\"block\":\"next_shift\"}", "", "blocks: names no block"},
+        {"tonight", "{\"block\":\"tonight\"},{\"block\":\"keys_now\"},{\"block\":\"till_check\"},"
+         "{\"block\":\"waits\"},{\"block\":\"next_shift\"}", "", "blocks: names no block"},
         {"nights", "\"block\":\"month\"", "\"block\":\"no_such\"", "blocks: no_such is not there. A page names blocks of the program or kept ones."},
         {"tonight", "\"need\":[\"basic\"]", "\"need\":[\"owner\"]", "need: the first page stays open to everybody: [\"basic\"]."},
         {"tonight", "\"need\":[\"basic\"]", "\"need\":[\"stock 1\"]", "need: the first page stays open to everybody: [\"basic\"]."},

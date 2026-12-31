@@ -8,6 +8,9 @@ static const may_need front_needs_bank[] = {
     {.action = "bank.card_income", .kind = MAY_AREA, .rule = MAY_ANY,
      .term = {{.area = PEOPLE_AREA_NIGHT, .level = MAY_SEE},
               {.area = PEOPLE_AREA_BANK, .level = MAY_SEE}}},
+    {.action = "bank.card_check", .kind = MAY_AREA, .rule = MAY_ANY,
+     .term = {{.area = PEOPLE_AREA_NIGHT, .level = MAY_SEE},
+              {.area = PEOPLE_AREA_BANK, .level = MAY_SEE}}},
     {.action = "bank.wallet", .kind = MAY_AREA, .rule = MAY_ALL,
      .term = {{.area = PEOPLE_AREA_BANK, .level = MAY_SEE}}},
     {.action = "bank.request_payment", .kind = MAY_AREA, .rule = MAY_ALL, .writes = 1,
@@ -22,6 +25,7 @@ static const may_need front_needs_bank[] = {
 
 static const front_why front_whys_bank[] = {
     {.action = "bank.card_income", .why = "Card money of a night, needed at the night and at the books."},
+    {.action = "bank.card_check", .why = "Card payments missing in the till for one night."},
     {.action = "bank.wallet", .why = "Shows balances and account numbers."},
     {.action = "bank.request_payment", .why = "Asks for money to be sent."},
     {.action = "bank.list_requests", .why = "Shows account numbers and amounts to pay."},

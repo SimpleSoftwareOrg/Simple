@@ -50,6 +50,7 @@ c_library(
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+        "//systems/money/bank/view_card:view_card",
         "//systems/money/money/view_costs:view_costs",
         "//systems/money/money/view_month:view_month",
         "//systems/money/money/view_money:view_money",
@@ -85,6 +86,7 @@ c_library(
         "//apps/club/face/goods:goods",
         "//apps/club/face/keycard:keycard",
         "//apps/club/face/system:system",
+        "//systems/money/bank/view_card:view_card",
         "//systems/money/money/view_costs:view_costs",
         "//systems/money/money/view_month:view_month",
         "//systems/trade/mix/mix_attend:mix_attend",
@@ -129,6 +131,7 @@ c_library(
     deps = [
         ":looks",
         "//apps/club/face/keycard:keycard",
+        "//systems/money/bank/view_card:view_card",
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//systems/money/money/view_costs:view_costs",
@@ -320,3 +323,22 @@ c_library(
 )
 
 c_test(name = "face_money_blocks_test", srcs = ["tests/face_money_blocks_test.c"], deps = [":collect_day", ":day_kit", ":looks", ":money_stage", ":say_kit"])
+
+c_test(
+    name = "face_card_check_test",
+    srcs = ["tests/face_card_check_test.c"],
+    deps = [
+        ":collect_day",
+        ":day_kit",
+        ":looks",
+        ":money_stage",
+        ":say_kit",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+        "//lib/sim/testfit:testfit",
+        "//lib/view/screenframe:screenframe",
+        "//systems/front/system:needs",
+        "//systems/venue/people/catalog:areas",
+    ],
+)

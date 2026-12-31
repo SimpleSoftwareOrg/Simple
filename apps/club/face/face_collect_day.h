@@ -12,6 +12,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/view/face/face.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
+#include "systems/money/bank/view_card/view_card_sheet.h"
 #include "systems/money/money/costs_month/costs_month.h"
 #include "systems/money/money/view_costs/view_costs_sheet.h"
 #include "systems/money/pos/view_categories/view_categories.h"
@@ -30,12 +31,17 @@ typedef struct face_day_scratch {
     view_products_scratch products;
     knowhow_keep_scratch knowhow;
     posting_view_scratch posts;
-    mix_views_bar_scratch bar_sold;
-    mix_attend_door_scratch door_sold;
-    view_costs_scratch costs;
-    costs_month_scratch month_scratch;
-    costs_month month;
-    face_goods_scratch goods;
+    union {
+        struct {
+            mix_views_bar_scratch bar_sold;
+            mix_attend_door_scratch door_sold;
+            view_costs_scratch costs;
+            costs_month_scratch month_scratch;
+            costs_month month;
+            face_goods_scratch goods;
+        };
+        view_card_sheet_work card_check;
+    };
 } face_day_scratch;
 
 typedef struct face_day_from {
@@ -60,7 +66,7 @@ typedef struct face_day_ask {
     bool lead;
     bool costs;
     bool costs_page;
-    uint8_t reserved[1];
+    bool card_check;
 } face_day_ask;
 
 typedef struct face_day_answer {

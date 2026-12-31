@@ -8,6 +8,7 @@
   "blocks": [
     {"block": "tonight"},
     {"block": "keys_now"},
+    {"block": "till_check"},
     {"block": "waits"},
     {"block": "next_shift"}
   ]
