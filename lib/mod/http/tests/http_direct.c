@@ -7,7 +7,6 @@
 #include "lib/sim/testfit/testfit.h"
 
 static _Alignas(16) unsigned char direct_scratch[sizeof(http_route_scratch) + 64];
-static _Alignas(8) unsigned char direct_payload[HTTP_RECEIVED_BYTES];
 
 static unsigned char *direct_reserve(ev_out *out, uint16_t kind, uint32_t len) {
     http_direct_book *book = out->host;
@@ -43,15 +42,13 @@ void http_direct_run(const http_direct_scene *scene, uint32_t handler, const voi
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_of, .host = book};
     uint32_t fixed = handler == HTTP_DIRECT_RECEIVED ? HTTP_RECEIVED_BYTES : HTTP_REFUSED_BYTES;
     ev_head head = {.len = fixed + scene->tail_bytes, .kind = 0, .seq = 1, .time_us = scene->time_us};
-    memset(direct_payload, 0, sizeof direct_payload);
-    memcpy(direct_payload, event, fixed);
     if (handler == HTTP_DIRECT_RECEIVED) {
         http_received received;
-        memcpy(&received, direct_payload, sizeof received);
+        memcpy(&received, event, sizeof received);
         http_on_received(&view, &head, &received, &out);
     } else {
         http_refused refused;
-        memcpy(&refused, direct_payload, sizeof refused);
+        memcpy(&refused, event, sizeof refused);
         http_on_refused(&view, &head, &refused, &out);
     }
 }
