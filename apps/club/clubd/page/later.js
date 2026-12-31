@@ -1,6 +1,7 @@
 const AGAIN_MS = 60000;
-const IDLE_MS = 200, LONG_MS = 10000, WATCH_SLACK_MS = 3000, PING_MS = 2000;
-const LINE_MAX = 50, MAX_RESTARTS = 2, TAPS_KEPT = 8, TAPS_SENT = 4;
+const IDLE_MS = 200, LONG_MS = 10000, READ_MS = 20000, WATCH_SLACK_MS = 3000, PING_MS = 2000;
+const RENEW_MS = 300, FRESH_MS = 5000, MAX_RESTARTS = 2, TAPS_KEPT = 8, TAPS_SENT = 4;
+const CHANGED = "The page has changed. Tap again.";
 const TAP_MS = 3600000, FRAMES = 60, STALE_MS = 300000;
 const TAP_END = { drawn: 1, failed: 2, left: 3, hidden: 4 };
 const ageText = (t, s = "") => (t ? `From ${Math.floor(Math.max(0, Date.now() - t) / 60000)} minutes ago.${s}` : "");
@@ -112,15 +113,6 @@ const sameVal = (a, b) => String(a ?? "") === String(b ?? "");
 const unesc = (k) => k.replace(/~1/g, "/").replace(/~0/g, "~");
 const ownKey = (o, k) => Object.hasOwn(o, k);
 const readPtr = (o, p) => p.slice(1).split("/").reduce((c, k) => (c && typeof c === "object" && ownKey(c, (k = unesc(k))) ? c[k] : undefined), o);
-const putPtr = (r, p, v) => {
-  if (!p || p === "/") return v;
-  const ks = p.slice(1).split("/").map(unesc);
-  if (ks.some((k) => ["__proto__", "constructor", "prototype"].includes(k))) return r;
-  const out = r && typeof r === "object" ? r : {}; let o = out;
-  for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]] && typeof o[ks[i]] === "object" ? o[ks[i]] : (o[ks[i]] = {});
-  o[ks.at(-1)] = v; return out;
-};
-
 function hasInModel(n, ks, cs, w) {
   if (!n || typeof n !== "object") return false;
   if (Array.isArray(n)) return n.some((x) => hasInModel(x, ks, cs, w));
@@ -128,10 +120,9 @@ function hasInModel(n, ks, cs, w) {
     return cs.every((k) => ownKey(n, k) && n[k] === true);
   return Object.values(n).some((c) => hasInModel(c, ks, cs, w));
 }
-
 function matchPress(c, w, ms) {
-  const ctx = c.action.event.context;
-  if (!ctx || typeof ctx !== "object") return false;
+  const ctx = c?.action?.event?.context;
+  if (c?.action?.event?.name !== "_press" || !ctx || typeof ctx !== "object") return false;
   const ks = [], rel = [], abs = [];
   for (const f of ["tap", "thing", "seen"]) {
     const p = ctx[f]?.["@path"];
@@ -149,56 +140,57 @@ function matchPress(c, w, ms) {
   return abs.every((p) => ms.some((m) => readPtr(m, p) === true)) && ((!ks.length && !rel.length) || ms.some((m) => hasInModel(m, ks, rel, w)));
 }
 
-function hasPress(page, sent, source) {
-  if (!source) return false;
-  const cs = new Map(), add = (xs) => { for (const x of xs ?? []) if (x?.id) cs.set(x.id, x); };
-  let mod = null;
-  for (const l of page?.lines ?? []) {
-    try {
-      const m = JSON.parse(l), c = m.createSurface, u = m.updateComponents, d = m.updateDataModel;
-      add(c?.components); add(u?.components);
-      if (c && ownKey(c, "dataModel")) mod = c.dataModel;
-      if (d && ownKey(d, "value")) mod = putPtr(mod, d.path, d.value);
-    } catch {}
-  }
-  const comp = cs.get(source);
-  return Boolean(comp?.action?.event?.name === "_press" && matchPress(comp, sent, mod ? [mod] : []));
-}
-
 const pagesUrl = typeof import.meta?.url === "string" ? new URL("./pages.js", import.meta.url) : null;
 
 export function open(host) {
-  const pending = new Map(), waiting = [];
+  const pending = new Map();
   const ws = { aheadOk: true, blocked: new Set(), opened: new Map() };
-  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, goTag = null;
-  const sn = host.snap;
+  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, goTag = null, renewTimer = 0, lookWait = null;
+  const sn = host.snap, rt = host.rate;
   let taps = tapWatch(sn().numbered);
   const top = () => host.pages().at(-1);
   const held = () => host.pages().map(({ at, surface, stamp, weight }) => ({ at, surface, stamp, weight }));
   const stateMsg = () => ({ ...ws, blocked: [...ws.blocked], opened: [...ws.opened] });
   const dropGo = (h = "left") => goTag && (host.answer(goTag, h), (goTag = null));
+  const stopRenew = () => { clearTimeout(renewTimer); renewTimer = 0; };
+  const settleLook = (r) => { const w = lookWait; lookWait = null; w?.res(r); };
   const isOld = (p) => !!(p?.old || (p?.fetchedAt && Date.now() - p.fetchedAt > STALE_MS));
 
   function felt(step, ...given) { try { return taps?.[step](...given); } catch { taps = null; return null; } }
-  const free = (t, tag) => host.release(t, tag, false, host.press.hasOn(t.surface));
-  const dropWait = (x, h, how) => { host.forget(x.sent.number); felt("ended", x.tag, how); free(h, x.tag); };
-  function clearWaiting(how = "left", kind) {
-    const list = waiting.splice(0); if (!list.length) return;
-    list.forEach((x) => dropWait(x, top() ?? x.here, how));
-    if (kind) host.noted(kind, host.words[1]);
+  const wipe = (stop) => { ws.me = null; ws.opened.clear(); ws.blocked.clear(); pendingMenu = null; stopRenew(); if (stop) ws.stopped = true; };
+  const fits = (r, x) => Boolean(x.here.me && r?.me === x.here.me && !r.notAllowed && !r.ended && r.how !== "over" && matchPress(r.comp, x.sent, r.mod ? [r.mod] : []));
+  function scheduleRenew(p) {
+    stopRenew();
+    const at = p?.at, m = sn().activeMark;
+    if (!at || sn().stopped || (p.mark !== undefined && m !== undefined && p.mark === m && Date.now() - (p.fetchedAt || 0) < FRESH_MS)) return;
+    renewTimer = setTimeout(() => { renewTimer = 0; const s = sn(); if (!s.stopped && !s.hidden && !s.userLook && top()?.at === at) host.renew(at); }, RENEW_MS);
   }
-  const wipe = (stop) => { ws.me = null; ws.opened.clear(); ws.blocked.clear(); pendingMenu = null; if (stop) ws.stopped = true; };
-  function flushWaiting(p) {
-    const list = waiting.splice(0); if (!list.length) return;
-    const h = { at: p.at, me: p.me, surface: p.surface, title: p.title }; let bad = false;
-    for (const x of list) {
-      if (x.here.me && p.me === x.here.me && x.here.at === p.at && hasPress(p, x.sent, x.source)) host.press.add(x.sent, x.tag, h, x.note);
-      else { bad = true; dropWait(x, x.here.at === p.at ? h : (top() ?? x.here), "failed"); }
+  async function judge(x) {
+    stopRenew();
+    const at = x.here.at, s = sn();
+    if (s.stopped) return 401;
+    let r;
+    if (top()?.at === at && s.goalAt === at) {
+      if (!s.userLook && !top().stale && top().fetchedAt >= x.waitSince) r = top();
+      else {
+        if (!s.userLook) { if (rt.left() > 0) return { st: 429, ms: rt.left() }; host.renew(at); if (!sn().userLook) return { st: 0 }; }
+        const w = await new Promise((res) => { lookWait = { at, res }; });
+        if (!w.page) return w.status === 429 ? { st: 429, ms: rt.left() || LONG_MS } : w;
+        r = w.page;
+      }
+      const ex = await wCall("extractPress", { lines: r.lines, source: x.source }, null, LONG_MS);
+      return ex ? { ok: fits({ ...ex, me: r.me, ended: r.ended, how: r.how }, x), fg: 1 } : 0;
     }
-    if (bad) host.noted("refused", host.words[1]);
+    if (rt.left() > 0) return { st: 429, ms: rt.left() };
+    r = await wCall("judge", { at, layout: host.layout(), source: x.source }, null, READ_MS);
+    if (!r) return 0;
+    if (sn().stopped || r.status === 401) return 401;
+    if (r.status === 429) { rt.note(r.after); return { st: 429, ms: rt.left() || LONG_MS }; }
+    if (r.status === 403 || r.status === 404) return { ok: false };
+    return r.status === 200 ? { ok: fits(r, x) } : { st: r.status || 0 };
   }
   function onWorkerEvent(m) {
-    if (m.event === "unauthorized") { wipe(true); host.event("unauthorized"); clearWaiting("failed"); }
+    if (m.event === "unauthorized") { wipe(true); host.event("unauthorized"); settleLook({ status: 401 }); host.press.dropChecks(); }
     else if (m.event === "person") host.event("person", m.me);
     else if (m.event === "blocked") ws.blocked.add(m.at);
     else if (m.event === "unblocked") ws.blocked.delete(m.at);
@@ -261,8 +253,8 @@ export function open(host) {
     clearTimeout(kt);
     if (goTag === tag) goTag = null;
     if (!cached) return null;
-    const { page, fetchedAt, stale } = cached;
-    return { page: { ...page, how: "other", stale: true, fetchedAt, old: stale }, age: stale };
+    const { page, fetchedAt, stale, mark } = cached;
+    return { page: { ...page, how: "other", stale: true, fetchedAt, old: stale, mark }, age: stale };
   }
   const ask = (a, s) => (!dead && spawnWorker() ? wCall("request", a.parse ? { ...a, held: held() } : a, false, a.timeoutMs, s) : null);
 
@@ -271,28 +263,30 @@ export function open(host) {
       Object.assign(ws, data); wSend("setState", data);
       if (data.forceMark) wSend("schedulePrefetch", { at: top()?.at ?? "", layout: host.layout(), mark: data.activeMark, force: true });
     } else if (kind === "opened") { ws.opened.set(data, Date.now()); wSend("noteOpened", { at: data }); }
-    else if (kind === "queue") {
-      const s = sn();
-      if (s.stopped || !data.source || waiting.length >= LINE_MAX) {
-        s.stopped || host.noted("refused", host.words[data.source ? 0 : 1]); felt("ended", data.tag, "failed"); free(data.here, data.tag);
-      } else { const { number, ...q } = data.sent; data.note.q = q; host.keep(number, data.note); waiting.push(data); if (!s.userLook) { dropGo(); host.renew(data.here.at); } }
-      return true;
-    } else if (kind === "age") return isOld(data) ? ageText(data.fetchedAt, " Updating.") : "";
+    else if (kind === "renew") scheduleRenew(data);
+    else if (kind === "changed") { const [h, fg] = Array.isArray(data) ? data : [data]; if (!fg && h?.at && top()?.at === h.at && !sn().userLook) host.renew(h.at); host.noted("refused", CHANGED); }
+    else if (kind === "age") return isOld(data) ? ageText(data.fetchedAt, " Updating.") : "";
     else if (kind === "remap") {
       const c = top(), { ls, h, s } = data;
       return c?.at === h.at && c.surface !== s ? ls.map((l) => l.replace(`"surfaceId":"${s}"`, `"surfaceId":"${c.surface}"`)) : ls;
     } else if (kind === "tint") tint(FRAMES);
     else if (kind === "taken") {
-      const p = data.page; ws.opened.set(p.at, Date.now()); flushWaiting(p);
+      const p = data.page; ws.opened.set(p.at, Date.now());
+      if (lookWait) settleLook(lookWait.at === p.at ? { page: p } : { retryNow: true });
       if (p.stamp && p.me && !p.ended) offerMenu({ at: p.at, layout: data.layout, mark: data.mark, sent: true, ...(data.menu ? { addresses: data.menu } : { lines: p.lines }) });
       probeEmoji();
     } else if (kind === "clear") {
-      if (data === "stop") { wipe(1); dead = 1; waiting.splice(0).forEach((x) => host.forget(x.sent.number)); dropWorker(); }
-      else if (data === "over") { dropGo("failed"); clearWaiting("failed"); wipe(1); wSend("clear"); wSend("setState", { stopped: true }); }
-      else if (data === "own") wSend("dropStore");
-      else if (data === "nav") { dropGo(); clearWaiting("left", "left"); wSend("nav"); }
-      else if (data === "failed") { dropGo("failed"); clearWaiting("failed", "left"); const p = top(); return sn().shown && isOld(p) ? ageText(p?.fetchedAt) : ""; }
-      else clearWaiting(data || "left");
+      const [how, info] = Array.isArray(data) ? data : [data];
+      if (how === "stop") { wipe(1); dead = 1; settleLook({ status: 401 }); host.press.dropChecks(); dropWorker(); }
+      else if (how === "over") { dropGo("failed"); settleLook({ status: 401 }); host.press.dropChecks(); wipe(1); wSend("clear"); wSend("setState", { stopped: true }); }
+      else if (how === "own") wSend("dropStore");
+      else if (how === "nav") { stopRenew(); dropGo(); settleLook({ retryNow: true }); wSend("nav"); }
+      else if (how === "failed") {
+        if (info?.status !== 429 || !sn().shown || sn().goalAt === top()?.at) dropGo("failed");
+        const st = info?.status || 0;
+        settleLook(st === 403 || st === 404 ? { ok: false } : st === 401 ? 401 : { status: st, st, after: info?.after || 0 });
+        const p = top(); return sn().shown && isOld(p) ? ageText(p?.fetchedAt) : "";
+      }
     } else if (kind === "menu" && !data) pendingMenu = null;
   }
 
@@ -302,5 +296,5 @@ export function open(host) {
     userLook: s0.userLook, stopped: s0.stopped, me: s0.me, layout: host.layout(), activeAt: cur?.at ?? "", activeMark: s0.activeMark });
   if (cur?.at) ws.opened.set(cur.at, Date.now()); if (!ws.stopped) spawnWorker();
   if (!ws.userLook && cur?.stamp && cur.me && !cur.ended) pendingMenu = { lines: cur.lines, at: cur.at, layout: ws.layout, mark: ws.activeMark, sent: false };
-  probeEmoji(); return { kept, ask, state, felt };
+  probeEmoji(); return { kept, ask, state, felt, judge };
 }

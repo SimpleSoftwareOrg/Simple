@@ -92,3 +92,16 @@ export function makeNotes() {
   }
   return { parsed, stored, read, keep, forget, oldest, mine, pending, wanted, renew };
 }
+
+export function makeRate(longMs, after, stopT, run) {
+  let tm = 0, until = 0, goal = null;
+  const left = () => Math.max(0, until - Date.now());
+  const stop = () => { stopT(tm); tm = until = 0; goal = null; };
+  const fire = () => { tm = 0; if (!goal || !run()) return; const g = goal; until = 0; goal = null; run(g); };
+  return {
+    left, stop, drop: () => { goal = null; },
+    hold: (g, top) => { goal = { ...g, ...(top?.at === g.at ? { revalidate: true } : {}) }; },
+    note: (s) => { until = Math.max(until, Date.now() + (s > 0 ? Math.min(Math.max(s * 1000, 1000), 60000) : longMs)); stopT(tm); tm = after(fire, left()); },
+    ready: () => { if (!tm && goal && !left()) fire(); },
+  };
+}

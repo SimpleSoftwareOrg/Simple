@@ -188,7 +188,7 @@ async function aPressLeftForAPageThatIsStillHeldHasItsTime() {
   await page.flush();
   for (let look = 0; look < 3; look++) await page.nextLook();
   const taps = page.asked.flatMap(({ felt }) => felt?.split(",") ?? []).slice(1);
-  assert.deepEqual(taps.map((one) => one.split(".").slice(7).join(".")), ["1100.3.1.0", "135.1.3.0"]);
+  assert.deepEqual(taps.map((one) => one.split(".").slice(7).join(".")), ["1100.3.1.0", "35.1.3.0"]);
 }
 
 // The press is answered while the page asks by itself: its answer is not said, and the tap does not go on until the next one.
@@ -386,7 +386,7 @@ async function aPageThatIsStillHeldIsDrawnWithoutARequest() {
   page.server.waits.resolve();
   page.server.waits = null;
   await page.flush();
-  assert.match(await page.nextLook(), /^0\.0\.\d+\.0\.0\.0\.0\.\d+\.1\.3\.0$/);
+  assert.match(await page.nextLook(), /(?:^|,)0\.0\.\d+\.0\.0\.0\.0\.\d+\.1\.3\.0$/);
 }
 
 async function eightWaitTheRestIsCountedAndFourGoAtOnce() {

@@ -150,7 +150,7 @@ function makePagesCore(onEvent) {
   const kept = new Map(), blocked = new Set(), formPages = new Set(), openedAt = new Map(), inFlight = new Map(), prefetched = new Set();
   const flags = { hidden: false, down: false, pressing: false, saveData: false, userLook: false, stopped: false };
   let keptBytes = 0, currentMe = null, generation = 0, aheadOk = true, aheadPaused = false;
-  let prefetching = false, prefetchStop = null, prefetchAt = "", prefetchTimer = 0, releaseGap = null;
+  let prefetching = false, prefetchStop = null, prefetchAt = "", prefetchTimer = 0, releaseGap = null, bgActive = 0;
   let layoutQuery = "", menuList = [], activeMark, recentOnly = false, queue = [], activeAt = "", ownUntil = 0, ownLimit = false;
 
   function cancelPrefetch(putBack) {
@@ -248,7 +248,7 @@ function makePagesCore(onEvent) {
       page = { ...page, keep, dropFirst };
     }
     const oldMark = activeMark !== undefined && entry.mark !== activeMark;
-    return { at: entry.at, page, fetchedAt: entry.fetchedAt, ageMs, stale: ageMs > STALE_MS || oldMark };
+    return { at: entry.at, page, fetchedAt: entry.fetchedAt, ageMs, stale: ageMs > STALE_MS || oldMark, oldMark, mark: entry.mark };
   }
 
   function keepStay(at, layout, page, text, reqMark) {
@@ -288,12 +288,12 @@ function makePagesCore(onEvent) {
   }
 
   function handleForegroundLook(target, status, text, args, gen, reqMark, reqMe, head) {
-    const at = args.at ?? queryOf(target)?.get("at") ?? "";
+    const at = args.at ?? queryOf(target)?.get("at") ?? "", bg = Boolean(args.bg);
     if (status === 403 || status === 404) { if (reqMe === currentMe) blockAddress(at); return null; }
     if (status < 200 || status >= 300) return null;
     const notAllowed = isNotAllowed(text), live = gen === generation;
     const settle = (h) => (notAllowed ? hasMe(h) && blockAddress(at) : (h?.ended || h?.how === "over") && dropPageAll(at));
-    if (live && currentMe === null && hasMe(head)) currentMe = head.me;
+    if (live && !bg && currentMe === null && hasMe(head)) currentMe = head.me;
     if (!args.parse) { settle(head); if (live && !notAllowed && !head?.ended && head?.how !== "over" && hasMe(head)) noteOpened(at); return null; }
     let page;
     try { page = readPage(text); } catch { return null; }
@@ -302,15 +302,14 @@ function makePagesCore(onEvent) {
     const layout = args.layout ?? queryLayout(target);
     let stayKept = null;
     if (live && ok) {
-      aheadPaused = false;
-      if (blocked.delete(at)) onEvent({ event: "unblocked", at });
-      noteOpened(at);
+      if (!bg) { aheadPaused = false; if (blocked.delete(at)) onEvent({ event: "unblocked", at }); noteOpened(at); }
       if (hasForm(page.lines)) { formPages.add(at); dropPageAll(at); }
       else if (!flags.stopped && page.stamp) {
-        if (page.how === "stay") { if (!formPages.has(at)) stayKept = keepStay(at, layout, page, text, reqMark); }
+        if (page.how === "stay") { if (!bg && !formPages.has(at)) stayKept = keepStay(at, layout, page, text, reqMark); }
         else { formPages.delete(at); if (page.how === "new") storePage(at, layout, page, byteLength(text), generation, reqMark); }
       }
     }
+    if (bg) return { page, notAllowed };
     const held = normalizeHeld(args), usedIds = held.length ? held.map((h) => h.surface) : (Array.isArray(args.used) ? args.used : []);
     const prevSurface = held.at(-1)?.surface ?? args.prevSurface;
     let outPage = page;
@@ -325,13 +324,37 @@ function makePagesCore(onEvent) {
     return { page: outPage, menu, notAllowed };
   }
 
+  const putPtr = (r, p, v) => {
+    if (!p || p === "/") return v;
+    const ks = p.slice(1).split("/").map((k) => k.replace(/~1/g, "/").replace(/~0/g, "~"));
+    if (ks.some((k) => ["__proto__", "constructor", "prototype"].includes(k))) return r;
+    const out = r && typeof r === "object" ? r : {}; let o = out;
+    for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]] && typeof o[ks[i]] === "object" ? o[ks[i]] : (o[ks[i]] = {});
+    o[ks.at(-1)] = v; return out;
+  };
+  function extractPress(lines, src) {
+    const cs = new Map(); let mod = null;
+    for (const l of lines ?? []) {
+      const m = tryJson(l), c = m?.createSurface, u = m?.updateComponents, d = m?.updateDataModel;
+      for (const x of [...(c?.components ?? []), ...(u?.components ?? [])]) if (x?.id) cs.set(x.id, x);
+      if (c && Object.hasOwn(c, "dataModel")) mod = c.dataModel;
+      if (d && Object.hasOwn(d, "value")) mod = putPtr(mod, d.path, d.value);
+    }
+    return { comp: src ? cs.get(src) ?? null : null, mod };
+  }
+  async function judgeAt(a, id) {
+    const r = await doRequest({ id, target: `/look?at=${a.at}&${a.layout}`, parse: true, at: a.at, layout: a.layout, bg: true, timeoutMs: READ_MS });
+    return r.status !== 200 ? { status: r.status, after: r.after } : { status: 200, notAllowed: r.notAllowed, me: r.page?.me, ended: r.page?.ended, how: r.page?.how, ...extractPress(r.page?.lines, a.source) };
+  }
+
   const stopForUnauthorized = () => { clearAll(); flags.stopped = true; onEvent({ event: "unauthorized" }); };
 
   async function doRequest(args) {
-    const { id, target, felt, timeoutMs, ahead } = args;
+    const { id, target, felt, timeoutMs, ahead, bg } = args;
     if (typeof target !== "string" || !target.startsWith("/look?at=")) return EMPTY;
     const stop = args.stop ?? new AbortController(), gen = generation, reqMark = activeMark, reqMe = currentMe;
     if (id !== undefined) inFlight.set(id, stop);
+    if (bg) { bgActive++; cancelPrefetch(true); }
     const wait = setTimeout(() => stop.abort(), timeoutMs ?? READ_MS);
     try {
       const answer = await fetch(target, {
@@ -343,6 +366,7 @@ function makePagesCore(onEvent) {
       const text = await answer.text(), raw = Number(answer.headers?.get?.("request-number"));
       const requestNumber = raw > 0 && Number.isSafeInteger(raw) ? raw : 0, after = Number(answer.headers?.get?.("retry-after")) || 0;
       if (answer.status === 401) { stopForUnauthorized(); return { status: 401, text, after, requestNumber }; }
+      if (answer.status === 429 && bg) aheadPaused = true;
       if (stop.signal.aborted) return EMPTY;
       const head = parsedHead(text);
       if (answer.status >= 200 && answer.status < 300 ? wrongPerson(head) : hasMe(head) && wrongPerson(head)) { aheadPaused = true; return EMPTY; }
@@ -353,10 +377,11 @@ function makePagesCore(onEvent) {
     } finally {
       clearTimeout(wait);
       if (id !== undefined) inFlight.delete(id);
+      if (bg) { bgActive--; if (!bgActive && queue.length) pumpPrefetch(); }
     }
   }
 
-  const canPrefetch = () => aheadOk && !aheadPaused && layoutQuery.length > 0 && activeMark !== undefined && FLAGS.every((k) => !flags[k]);
+  const canPrefetch = () => aheadOk && !aheadPaused && !bgActive && layoutQuery.length > 0 && activeMark !== undefined && FLAGS.every((k) => !flags[k]);
   const isRecent = (at) => {
     const seen = openedAt.get(at);
     if (seen === undefined) return false;
@@ -432,6 +457,8 @@ function makePagesCore(onEvent) {
 
   const handlers = {
     request: (a, id) => doRequest({ ...a, id }),
+    judge: (a, id) => judgeAt(a, id),
+    extractPress: (a) => extractPress(a.lines, a.source),
     abort: (a) => { const s = inFlight.get(a.id); if (s) { inFlight.delete(a.id); s.abort(); } },
     noteOpened: (a) => noteOpened(a.at),
     clear: () => (clearAll(), true),

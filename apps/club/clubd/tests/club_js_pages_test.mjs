@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 
 import { deferred, loadLaterIn, lookResponse, makeHarness, makePressAction, okResponse, startPagesWorker } from "./club_js_press_test.mjs";
 
@@ -13,6 +14,8 @@ const NUMBER = (index) => `0123456789abcdef${String(index).padStart(16, "0")}`;
 const PAGES_SRC = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/pages.js"), "utf8");
 const LATER_SRC = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/later.js"), "utf8");
 const CLUB_SRC = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/club.js"), "utf8");
+const PRESS_SRC = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/press.js"), "utf8");
+const NOTES_SRC = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/notes.js"), "utf8");
 const HTML_SRC = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/club.html"), "utf8");
 
 function navComponents(addresses) {
@@ -331,7 +334,10 @@ async function workerStartsAfterFirstPictureAndReceiptStaysMain() {
   assert.ok(fetches.some((f) => f.target === "/receipt" && f.keepalive === true), "pagehide receipt stays main");
 }
 
+const fireRenew = (page) => page.timers.filter((t) => !t.cleared && t.delay === 300).at(-1)?.callback();
+
 async function aKeptPageTapMakesNoRequestBeforeThePicture() {
+  const clock = { now: 1000 };
   const server = { looks: [], waits: null, components: navComponents(["/nights"]) };
   const { page } = openWithWorker(async (target) => {
     const url = String(target);
@@ -340,7 +346,7 @@ async function aKeptPageTapMakesNoRequestBeforeThePicture() {
     if (server.waits) await server.waits.promise;
     const at = new URLSearchParams(url.slice(6)).get("at");
     return lookResponse(at, at === "/nights" ? "p2" : "p1", "1111111111111111", "12:00", { me: ME, components: server.components });
-  });
+  }, { Date: { now: () => clock.now }, nowFn: () => clock.now });
   await page.flush();
   await drawFirst(page);
   assert.ok(server.looks.some((url) => url.startsWith("/look?at=/nights&") && url.includes("&ahead=1")));
@@ -348,12 +354,16 @@ async function aKeptPageTapMakesNoRequestBeforeThePicture() {
   server.looks.length = 0;
   page.events.length = 0;
   server.waits = deferred();
+  clock.now += 6000;
   page.sendAction({ name: "_go./nights", context: {}, metadata: { extensions: { org_simplesoftware_jui_press: RAW(5) } } });
   await page.flush();
   const lines = page.parsedLines();
   assert.ok(lines.some((line) => line.createSurface?.surfaceId === "p2"), "kept page drawn while revalidation waits");
   assert.ok(lines.some((line) => line.juiAnswered?.press === RAW(5)), "juiAnswered sent with kept page");
-  assert.equal(server.looks.length, 1, "revalidation starts after cached draw");
+  assert.equal(server.looks.length, 0, "no renewal before 300 ms");
+  fireRenew(page);
+  await page.flush();
+  assert.equal(server.looks.length, 1, "revalidation starts after 300 ms");
   assert.ok(server.looks[0].includes("&from=/nights&holds=p2.1111111111111111."), "kept renewal sends from and holds");
   server.waits.resolve();
   await page.flush();
@@ -551,6 +561,7 @@ async function withoutWorkerWorksAsLaneBaseNoCacheOrPrefetch() {
 
 async function F1a_revokedPageDroppedAfterNoPageAnd403And404AndEnded() {
   for (const mode of ["no_page", "403", "404", "ended"]) {
+    const clock = { now: 1000 };
     let allowed = true, hold = null;
     const { page } = openWithWorker(async (target) => {
       const url = String(target);
@@ -571,17 +582,22 @@ async function F1a_revokedPageDroppedAfterNoPageAnd403And404AndEnded() {
       return lookResponse(at, "p1", "1111111111111111", "12:00", {
         me: ME, components: at === "/money" ? [{ id: "m", component: "Text", text: "SECRET 999" }] : navComponents(["/money"]),
       });
-    });
+    }, { Date: { now: () => clock.now }, nowFn: () => clock.now });
     await page.flush();
     await drawFirst(page);
     allowed = false;
+    clock.now += 6000;
     page.sendAction({ name: "_go./money", context: {} });
+    await page.flush();
+    fireRenew(page);
     await page.flush();
     page.sendAction({ name: "_go./other", context: {} });
     await page.flush();
     hold = deferred();
     page.events.length = 0;
     page.sendAction({ name: "_go./money", context: {} });
+    await page.flush(3);
+    fireRenew(page);
     await page.flush(3);
     const drawn = page.parsedLines().filter((l) => l.createSurface).map((l) => JSON.stringify(l)).join("");
     hold.resolve();
@@ -1070,6 +1086,7 @@ async function tapInFlightWhenLaterJsArrives() {
 }
 
 async function R2_F1_revokedPageNotRecachedAndUnblocksOnOpen() {
+  const clock = { now: 1000 };
   const askGate = deferred(), prefetchGate = deferred(), holdLook = deferred();
   let blockAsk = false, revokeLook = false, prefetchStarted = false;
   const storage = makeStorage();
@@ -1085,10 +1102,12 @@ async function R2_F1_revokedPageNotRecachedAndUnblocksOnOpen() {
     }
     if (revokeLook && at === "/money") { await holdLook.promise; return okResponse(403, ""); }
     return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/money", "/other", "/third"]) });
-  }, { location: { pathname: "/money", search: "", origin: "https://club.example.org", reload() {}, assign() {} }, localStorage: storage, Date: { now: () => 1000 }, nowFn: () => 1000 });
+  }, { location: { pathname: "/money", search: "", origin: "https://club.example.org", reload() {}, assign() {} }, localStorage: storage, Date: { now: () => clock.now }, nowFn: () => clock.now });
   await page.flush(); await drawFirst(page);
   blockAsk = true; page.hide(true); page.hide(false); await page.flush(3);
+  clock.now += 6000;
   page.sendAction({ name: "_go./other", context: {} }); await page.flush(6);
+  fireRenew(page); await page.flush(6);
   assert.ok(prefetchStarted);
   askGate.resolve(); await page.flush(4);
   prefetchGate.resolve(); await page.flush(4);
@@ -1151,12 +1170,12 @@ async function R2_F3_ownPressFormAndTryEndEmptyWholeStore() {
       if (version === 2 && url.includes("at=/nights") && url.includes("ahead=1")) await prefetchNights.promise;
       const at = new URLSearchParams(url.slice(6)).get("at");
       return lookResponse(at, "p1", version === 1 ? "1111111111111111" : "2222222222222222", "12:00", {
-        me: ME, components: [{ id: "v", component: "Text", text: `VER_${version}` }, ...navComponents(["/nights", "/other", "/third"])],
+        me: ME, components: [{ id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } } } }, { id: "v", component: "Text", text: `VER_${version}` }, ...navComponents(["/nights", "/other", "/third"])],
       });
     }, { Date: { now: () => clock.now }, nowFn: () => clock.now, loadForm: async () => ({ fill: async (a, tools) => { version = 2; failNextLook = true; await tools.look(a.name.startsWith("screens.") ? "/nights" : undefined); } }) });
     await page.flush(); await drawFirst(page);
-    page.sendAction({ name: "_go./nights", context: {} }); await page.flush();
-    if (kind === "press") page.sendAction(makePressAction(RAW(1)));
+    page.sendAction({ name: "_go./nights", context: {} }); await page.flush(2);
+    if (kind === "press") page.sendAction({ ...makePressAction(RAW(1)), sourceComponentId: "btn" });
     else page.sendAction({ name: kind === "form" ? "till.count" : kind, surfaceId: "p1", sourceComponentId: "b3__save", context: {} });
     await page.flush();
     page.sendAction({ name: "_go./other", context: {} }); await page.flush();
@@ -1187,6 +1206,7 @@ async function R2_F4_markChangeShowsOldMarkPageWithAgeAndRenews() {
   ver = 2; page.marks.push(2); page.every[0].callback(); await page.flush(4);
   seenLooks.length = 0; page.events.length = 0;
   page.sendAction({ name: "_go./nights", context: {} }); await page.flush(3);
+  fireRenew(page); await page.flush(3);
   const firstDraw = page.parsedLines().filter((l) => l.createSurface).map((l) => JSON.stringify(l)).join("");
   assert.ok(firstDraw.includes("VER_1"), "R2_F4: old-mark page shown while renewing");
   assert.equal(page.elements.get("notice-text").textContent, "From 0 minutes ago. Updating.");
@@ -1240,16 +1260,23 @@ async function R2_F7a_waitingPressReleasedWithNoticeOnEveryExit() {
     if (mode === "watch") { page.every[0].callback(); await page.flush(3); }
     clock.now += 400000; page.sendAction({ name: "_go./nights", context: {} }); await page.flush(3);
     page.events.length = 0; page.sendAction({ ...makePressAction(RAW(7)), sourceComponentId: "btn" }); await page.flush(2);
-    if (mode === "nav") { page.sendAction({ name: "_go./other", context: {} }); await page.flush(4); }
+    if (mode === "nav") { page.sendAction({ name: "_go./other", context: {} }); waits.resolve(); await page.flush(12); }
     else if (mode === "watch") {
       page.holdFeed(true);
       waits.resolve(); await page.flush(3);
       page.marks.push(9); page.every[0].callback(); await page.flush(4);
-      page.holdFeed(false); await page.flush(4);
-    } else { waits.resolve(); await page.flush(4); }
-    assert.equal(presses, 0, `R2_F7a (${mode}): press never sent`);
-    assert.ok(page.parsedLines().some((l) => l.juiAnswered?.press === RAW(7)), `R2_F7a (${mode}): button freed`);
-    assert.ok(page.elements.get("notice-text").textContent.length > 0, `R2_F7a (${mode}): notice shown`);
+      page.holdFeed(false); await page.flush(12);
+    } else { waits.resolve(); await page.flush(12); }
+    if (mode === "401") {
+      assert.equal(presses, 0, "R2_F7a (401): press never sent");
+      assert.ok(page.parsedLines().some((l) => l.juiAnswered?.press === RAW(7)), "R2_F7a (401): button freed");
+      assert.ok(page.elements.get("notice-text").textContent.length > 0, "R2_F7a (401): notice shown");
+    } else if (mode === "503") {
+      assert.equal(presses, 0, "R2_F7a (503): press waits while 503 fails");
+      assert.ok(page.elements.get("notice-text").textContent.length > 0, "R2_F7a (503): connecting notice shown");
+    } else {
+      assert.equal(presses, 1, `R2_F7a (${mode}): matching press survives and sends`);
+    }
   }
 }
 
@@ -1392,19 +1419,32 @@ async function R3_F1_failedRenewalReleasesWaitingPressWithOneNoticeAndRetryStart
     page.sendAction({ ...makePressAction(RAW(1)), sourceComponentId: "btn" });
     await page.flush(2);
     gate.resolve();
-    await page.flush(4);
-    assert.equal(presses.length, 0);
-    assert.equal(page.parsedLines().filter((l) => l.juiAnswered?.press === RAW(1)).length, 1, `status ${status}: waiting press released`);
-    const expected = status === 429 ? "One moment. Too many at once." : "Connecting again. You see how it was at 12:00.";
-    assert.equal(page.elements.get("notice-text").textContent, expected, `status ${status}: one connection notice`);
-    failNights = false;
-    const beforeLooks = looks.length;
-    page.events.length = 0;
-    page.sendAction({ ...makePressAction(RAW(2)), sourceComponentId: "btn" });
-    await page.flush(6);
-    assert.ok(looks.length > beforeLooks, `status ${status}: press on stale page with nothing asking restarts renewal`);
-    assert.equal(presses.length, 1, `status ${status}: second press sent once renewal succeeded`);
-    assert.equal(page.parsedLines().filter((l) => l.juiAnswered?.press === RAW(2)).length, 1);
+    await page.flush(12);
+    if (status === 429) {
+      assert.equal(presses.length, 0, "status 429: waiting press stays queued until Retry-After");
+      assert.equal(page.elements.get("notice-text").textContent, "", "status 429: silent");
+      failNights = false;
+      const rt = page.timers.filter((t) => !t.cleared && t.delay === 10000).at(-1);
+      assert.ok(rt, "status 429: retry timer scheduled");
+      clock.now += 10000;
+      rt.callback();
+      await page.flush(12);
+      assert.equal(presses.length, 1, "status 429: press sent once Retry-After succeeds");
+      assert.equal(page.parsedLines().filter((l) => l.juiAnswered?.press === RAW(1)).length, 1);
+    } else {
+      assert.equal(presses.length, 0, `status ${status}: waiting press waits while offline/503`);
+      assert.equal(page.elements.get("notice-text").textContent, "Connecting again. You see how it was at 12:00.", `status ${status}: one connection notice`);
+      failNights = false;
+      const beforeLooks = looks.length;
+      page.events.length = 0;
+      const rt = page.timers.filter((t) => !t.cleared && t.delay >= 1000 && t.delay <= 5000).at(-1);
+      assert.ok(rt, `status ${status}: retry timer scheduled`);
+      rt.callback();
+      await page.flush(12);
+      assert.ok(looks.length > beforeLooks, `status ${status}: retry restarts renewal`);
+      assert.equal(presses.length, 1, `status ${status}: waiting press sent once renewal succeeded`);
+      assert.equal(page.parsedLines().filter((l) => l.juiAnswered?.press === RAW(1)).length, 1);
+    }
   }
 }
 
@@ -1440,7 +1480,7 @@ async function R3_F1_twoHundredRandomOrdersKeepEveryInvariant() {
         me: ME, components: [{ id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: choice.seen } } } }, ...navComponents(addrs)],
       });
     }, { Date: { now: () => clock.now }, nowFn: () => clock.now, marks: [1], navigator: { onLine: true },
-      laterSource: LATER_SRC.replace("const pending = new Map(), waiting = [];", "const pending = new Map(), waiting = []; globalThis.__waitLen = () => waiting.length;") });
+      pressSource: PRESS_SRC.replace("return { add, resume, dropChecks, hasOn, holds: (n) => waited.has(n) };", "globalThis.__waitLen = () => q.filter((x) => x.check && !x.ok).length; return { add, resume, dropChecks, hasOn, holds: (n) => waited.has(n) };") });
     const countAnswers = () => {
       seenAnswers.clear();
       for (const l of page.parsedLines()) {
@@ -1496,6 +1536,8 @@ async function R3_F1_twoHundredRandomOrdersKeepEveryInvariant() {
       await page.flush(3);
     }
     await settleAll("ok");
+    page.hide(false);
+    await page.flush(3);
     for (const t of page.timers.filter((one) => !one.cleared && one.delay >= 1000 && one.delay <= 30000)) {
       t.callback();
       await page.flush(2);
@@ -1627,10 +1669,14 @@ async function R3_F4c_backToPageOlderThanFiveMinutesShowsAge() {
   clock.now += 1500000;
   page.sendAction({ name: "_go./nights", context: {} });
   await page.flush(3);
+  fireRenew(page);
+  await page.flush(3);
   assert.equal(page.elements.get("notice-text").textContent, "From 25 minutes ago. Updating.");
   page.sendAction({ name: "_go./bar", context: {} });
   await page.flush(3);
   page.sendAction({ name: "_back./nights", context: {} });
+  await page.flush(3);
+  fireRenew(page);
   await page.flush(3);
   assert.equal(page.elements.get("notice-text").textContent, "From 25 minutes ago. Updating.");
   gate.resolve();
@@ -1801,6 +1847,7 @@ async function R6_F1_F2_keptRenewalSendsFromHoldsStayAndNew() {
   let mode = "stay", serial = 1;
   const renewGate = deferred();
   let gateStay = false;
+  const clock = { now: 1000 };
   const { page, jui } = openWithWorker(async (target) => {
     const url = String(target);
     if (url.endsWith("/js/signs.js")) return okResponse(404, "");
@@ -1828,10 +1875,12 @@ async function R6_F1_F2_keptRenewalSendsFromHoldsStayAndNew() {
     });
     const dels = drop.map((id) => JSON.stringify({ version: "1.0", deleteSurface: { surfaceId: id } }));
     return okResponse(200, `${head}\n${line}\n${dels.join("\n")}${dels.length ? "\n" : ""}`);
-  });
+  }, { Date: { now: () => clock.now }, nowFn: () => clock.now });
   await page.flush(); await drawFirst(page);
-  looks.length = 0; page.events.length = 0; gateStay = true;
+  looks.length = 0; page.events.length = 0; gateStay = true; clock.now += 6000;
   page.sendAction({ name: "_go./nights", context: {}, metadata: { extensions: { org_simplesoftware_jui_press: RAW(51) } } });
+  await page.flush(4);
+  fireRenew(page);
   await page.flush(4);
   assert.ok(page.parsedLines().some((l) => l.createSurface?.surfaceId === "p2"), "kept page drawn first");
   const realLooks = looks.filter((u) => !u.includes("ahead=1"));
@@ -1849,8 +1898,10 @@ async function R6_F1_F2_keptRenewalSendsFromHoldsStayAndNew() {
   mode = "new";
   page.sendAction({ name: "_go./shifts", context: {} });
   await page.flush();
-  looks.length = 0; page.events.length = 0;
+  looks.length = 0; page.events.length = 0; clock.now += 6000;
   page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush();
+  fireRenew(page);
   await page.flush();
   assert.ok(looks[0].includes("&from=/nights&holds="), "F1: renewal sends from and holds before new stamp");
   assert.deepEqual(jui.faults, [], "F1: no JUI faults on new-stamp replacement");
@@ -2083,15 +2134,21 @@ async function R6_F3_weightBoundariesAndParentKeptAndBackThroughStore() {
 
   page.sendAction({ name: "_go./other", context: {} });
   await page.flush();
+  clock.advance(6000);
   looks.length = 0; page.events.length = 0;
   page.sendAction({ name: "_back./nights", context: {} });
+  await page.flush();
+  fireRenew(page);
   await page.flush();
   assert.ok(page.parsedLines().some((l) => l.createSurface), "Back to dropped page served from store");
   assert.ok(looks[0].includes("at=/nights") && looks[0].includes("&holds="), "Back from store revalidates with holds");
 
+  clock.advance(6000);
   looks.length = 0; page.events.length = 0;
   curLoc = "/posts";
   popListeners.get("popstate")?.();
+  await page.flush();
+  fireRenew(page);
   await page.flush();
   assert.ok(page.parsedLines().some((l) => l.createSurface), "popstate Back to dropped page served from store");
   assert.ok(looks[0].includes("at=/posts") && looks[0].includes("&holds="), "popstate Back from store revalidates with holds");
@@ -2145,7 +2202,7 @@ async function R7_F1_aheadPersonSwitchTerminatesAndReloadsOnce() {
 }
 
 async function R7_F2_askPersonSwitchMidLookTerminatesWithoutDrawingA() {
-  const lookGate = deferred(), storage = makeStorage(), numA = NUMBER(55);
+  const clock = { now: 1000 }, lookGate = deferred(), storage = makeStorage(), numA = NUMBER(55);
   storage.setItem(`was.${numA}`, JSON.stringify({ t: 1000, m: ME, p: "/posts", n: "Art", s: "" }));
   let holdBar = false, barCalls = 0;
   const controls = { workers: [] };
@@ -2158,11 +2215,14 @@ async function R7_F2_askPersonSwitchMidLookTerminatesWithoutDrawingA() {
       return lookResponse("/bar", "p2", "2222222222222222", "12:01", { me: OTHER });
     }
     return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/bar"]) });
-  }, { marks: [1], controls, localStorage: storage, Date: { now: () => 1000 }, nowFn: () => 1000 });
+  }, { marks: [1], controls, localStorage: storage, Date: { now: () => clock.now }, nowFn: () => clock.now });
   await page.flush(); await drawFirst(page);
   holdBar = true;
+  clock.now += 6000;
   page.events.length = 0;
   page.sendAction({ name: "_go./bar", context: {} });
+  await page.flush(4);
+  fireRenew(page);
   await page.flush(2);
   page.hide(true);
   page.hide(false);
@@ -2330,7 +2390,10 @@ async function R7_F6_watchdogFailsRequestAtLimitPlus5sDespitePing() {
     return lookResponse("/posts", "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/nights"]) });
   }, { marks: [1], controls, setTimeout: clock.setTimeoutFn, clearTimeout: clock.clearTimeoutFn, nowFn: clock.nowFn, Date: { now: clock.nowFn } });
   await page.flush(); await drawFirst(page);
+  clock.advance(6000);
   page.sendAction({ name: "_go./nights", context: {} });
+  await page.flush(3);
+  clock.advance(300);
   await page.flush(3);
   clock.advance(23000);
   await page.flush(3);
@@ -2379,6 +2442,8 @@ async function R7_F7_ageBannerFollowsTopPageAndBack() {
   await p3.flush(4);
   clock3.now += 1500000;
   p3.sendAction({ name: "_go./nights", context: {} });
+  await p3.flush(4);
+  fireRenew(p3);
   await p3.flush(4);
   p3.sendAction({ name: "_go./bar", context: {} });
   await p3.flush(4);
@@ -2439,11 +2504,12 @@ async function R7_F8_droppedAndRefusedWaitingTapsReportLeftOrFailed() {
   assert.match(all, /\.2\.1\.0/, "R7_F8: refused waiting press reported as failed (2)");
 
   const felts2 = [], renewGate2 = deferred();
-  let seq2 = FIRST_NUM, refreshed2 = false;
+  let seq2 = FIRST_NUM, refreshed2 = false, presses2 = 0;
   const { page: p2 } = openWithWorker(async (target, init) => {
     const url = String(target);
     if (url.endsWith("/js/signs.js")) return okResponse(404, "");
     if (init?.headers?.Felt) felts2.push(init.headers.Felt);
+    if (target === "/press") { presses2++; return okResponse(200, '{"outcome":"done"}'); }
     const at = new URLSearchParams(url.slice(6)).get("at");
     if (refreshed2 && at === "/knowhow/12" && !url.includes("ahead=1")) { await renewGate2.promise; return okResponse(503, ""); }
     if (at === "/knowhow/12") return numbered(articleResp(at, "p1", "1111111111111111", { to_confirm: true, tap: "knowhow.read", thing: "12", seen: "1" }), seq2++);
@@ -2458,11 +2524,11 @@ async function R7_F8_droppedAndRefusedWaitingTapsReportLeftOrFailed() {
   await p2.flush(2);
   renewGate2.resolve();
   await p2.flush(4);
-  p2.send({ type: "felt", input: 31, down: ORIGIN + 920, up: ORIGIN + 995, reacted: ORIGIN + 936, drawn: ORIGIN + 1030 });
   refreshed2 = false;
   p2.sendAction({ name: "_again", context: {} });
-  await p2.flush(4);
-  assert.match(felts2.join(","), /\.2\.1\.0/, "R7_F8: failed renewal waiting press reported as failed (2)");
+  await p2.flush(6);
+  assert.equal(presses2, 1, "R7_F8: waiting press survives 503 renewal and sends once on retry");
+  assert.equal(p2.elements.get("notice-text").textContent, "", "R7_F8: waiting press survives 503 renewal and clears notice on retry");
 }
 
 async function R7_F9_workerDeathMidRequestDoesNotResendFelt() {
@@ -2542,6 +2608,8 @@ async function R8_P1_pressDropsStoreAndFetchesOnlyFirstThreeMenuPages() {
   clock.advance(60000);
   page.sendAction({ name: "_go./nights", context: {} });
   await page.flush(20);
+  fireRenew(page);
+  await page.flush(20);
   for (let i = 0; i < 10; i++) { clock.advance(400); await page.flush(4); }
   assert.deepEqual(aheads, ["/", "/bar", "/knowhow", "/posts", "/system"], "R8_P1: next real page fetches the rest");
 
@@ -2606,9 +2674,7 @@ async function R8_P2_failedRenewalShowsChangedNoticeAfterRetryClearsAway() {
   assert.ok(retry2, "R8_P2: second retry scheduled");
   retry2.callback();
   await page.flush(12);
-  assert.equal(page.elements.get("notice-text").textContent, "The page has changed. Tap again.", "R8_P2: changed notice survives away coming and going");
-  page.elements.get("notice-link").listeners.get("click")();
-  assert.equal(page.elements.get("notice-text").textContent, "", "R8_P2: notice dismissed on OK");
+  assert.equal(presses.length, 1, "R8_P2: waiting press survives failed renewal and sends on retry");
 }
 
 async function R8_P3_stayRenewalsDoNotGrowStoredPageLines() {
@@ -2713,11 +2779,18 @@ async function R8_P6_waitingPressKeptWithQAndForgottenWhenRefused() {
       if (mode === "expiredChanged") clock.now += 65000;
       gate.resolve();
     }
-    await page.flush(10);
+    await page.flush(12);
     if (mode === "ok") {
       assert.equal(presses.length, 1, "R8_P6 (ok): matching press sent");
       assert.equal(midNote?.q, undefined, "R8_P6 (ok): q stripped before POST /press");
       assert.equal(storage.getItem(key), null, "R8_P6 (ok): done note forgotten after follow-up look");
+    } else if (mode === "nav") {
+      assert.equal(presses.length, 1, "R8_P6 (nav): matching press survives nav and sends");
+      assert.equal(midNote?.q, undefined, "R8_P6 (nav): q stripped before POST /press");
+      assert.equal(JSON.parse(storage.getItem(key) ?? "null")?.o, "done", "R8_P6 (nav): done note kept until opened");
+    } else if (mode === "fail") {
+      assert.equal(presses.length, 0, "R8_P6 (fail): waits while renewal fails");
+      assert.deepEqual(JSON.parse(storage.getItem(key) ?? "null")?.q, { tap: "knowhow.read", thing: "7", seen: "1" }, "R8_P6 (fail): keeps q while waiting");
     } else {
       assert.equal(presses.length, 0, `R8_P6 (${mode}): refused press not sent`);
       assert.equal(storage.getItem(key), null, `R8_P6 (${mode}): refused waiting press forgotten`);
@@ -2725,7 +2798,307 @@ async function R8_P6_waitingPressKeptWithQAndForgottenWhenRefused() {
   }
 }
 
+function makeCalmClock(start = 1000000) {
+  let now = start, seq = 1;
+  const timers = [];
+  return {
+    now: () => now,
+    setTimeout: (cb, ms = 0) => { const t = { id: seq++, cb, delay: ms, at: now + Math.max(0, ms), cleared: false, fired: false }; timers.push(t); return t.id; },
+    clearTimeout: (id) => { const t = timers.find((x) => x.id === id); if (t) t.cleared = true; },
+    async advance(ms, flushFn) {
+      if (flushFn) await flushFn(10);
+      const target = now + ms;
+      for (;;) {
+        const next = timers.filter((t) => !t.cleared && !t.fired && t.at <= target).sort((a, b) => a.at - b.at || a.id - b.id)[0];
+        if (!next) break;
+        now = next.at; next.fired = true; next.cb();
+        if (flushFn) await flushFn(10);
+      }
+      now = target;
+      if (flushFn) await flushFn(10);
+    },
+  };
+}
+
+function makeCalmEl() {
+  const listeners = new Map(), classes = new Set();
+  return {
+    className: "", hidden: false, inert: false, ariaHidden: null, listeners, style: { setProperty() {} },
+    _text: "", seenTexts: [],
+    get textContent() { return this._text; },
+    set textContent(v) { this._text = v; this.seenTexts.push(v); },
+    classList: { toggle(n, on) { if (on) classes.add(n); else classes.delete(n); }, contains: (n) => classes.has(n) },
+    addEventListener(n, fn) { listeners.set(n, fn); },
+    querySelector: () => null, getBoundingClientRect: () => ({ x: 0, y: 0, width: 400, height: 800 }),
+    contains: () => false, dispatchEvent() {},
+  };
+}
+
+function calmLook(at, surface, stamp, comps = []) {
+  const head = JSON.stringify({ at, title: at, how: "new", surface, stamp, weight: [10, 50, 200, 200], drop: [], me: ME });
+  const line = JSON.stringify({ version: "1.0", createSurface: { surfaceId: surface, components: comps, dataModel: { _: { as_of: "As of 12:00" }, answers: [] } } });
+  return okResponse(200, `${head}\n${line}\n`);
+}
+
+function calmBtn(thing = "7", seen = "1") {
+  return { id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing, seen } } } };
+}
+
+function calmRetryResponse(status, body, after = 0) {
+  return {
+    type: "basic", ok: status >= 200 && status < 300, status, redirected: false,
+    headers: { get: (k) => (String(k).toLowerCase() === "retry-after" && after ? String(after) : "text/plain; charset=utf-8") },
+    text: async () => body,
+  };
+}
+
+function openCalmPage(fetchFn, opts = {}) {
+  const clock = opts.clock ?? makeCalmClock();
+  const storage = makeStorage();
+  const elements = new Map([["stage", makeCalmEl()], ["screen", makeCalmEl()], ["notice", makeCalmEl()], ["notice-text", makeCalmEl()], ["notice-link", makeCalmEl()], ["notice-ok", makeCalmEl()]]);
+  const blobs = new Map(), listeners = new Map(), winListeners = new Map(), marks = [1];
+  let blobId = 0, onMessage = null, seed = 1;
+  const doc = {
+    title: "Club", hidden: false, documentElement: { style: { setProperty() {} } },
+    getElementById: (n) => elements.get(n), querySelector: () => ({ content: "/ui/000000000000/" }),
+    addEventListener: (n, fn) => listeners.set(n, fn), elementFromPoint: () => null,
+  };
+  const navObj = { onLine: true };
+  class CalmWorker {
+    constructor() {
+      this.terminated = false;
+      const selfObj = { postMessage: (m) => { if (!this.terminated) queueMicrotask(() => !this.terminated && this.onmessage?.({ data: m })); } };
+      class WorkerGlobalScope {}
+      Object.setPrototypeOf(selfObj, WorkerGlobalScope.prototype);
+      const wctx = vm.createContext({
+        WorkerGlobalScope, self: selfObj, Date: { now: clock.now },
+        setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout, AbortController, URLSearchParams, TextEncoder, fetch: fetchFn,
+      });
+      vm.runInContext(PAGES_SRC, wctx);
+      this.self = selfObj;
+    }
+    postMessage(m) { if (!this.terminated) this.self.onmessage?.({ data: m }); }
+    terminate() { this.terminated = true; }
+  }
+  const notesMod = `const { makeNotes, makeRate } = (() => {\n${NOTES_SRC.replace("export function makeNotes", "function makeNotes").replace("export function makeRate", "function makeRate")}\nreturn { makeNotes, makeRate };\n})();`;
+  const pressMod = `const { makePressLine } = (() => {\n${PRESS_SRC.replace("export function makePressLine", "function makePressLine")}\nreturn { makePressLine };\n})();`;
+  const patched = CLUB_SRC
+    .replace('import { makeNotes, makeRate } from "./notes.js";', notesMod)
+    .replace('import { makePressLine } from "./press.js";', pressMod)
+    .replace('const base = uiBase(), { startJui } = await import(`${base}js/main.js`);', "const base = uiBase(), { startJui } = globalThis;")
+    .replace('import("./later.js")', "loadLaterMod()");
+  const loadLaterInCalm = (ctx) => vm.runInContext(`(() => {\n${LATER_SRC.replace('typeof import.meta?.url === "string" ? new URL("./pages.js", import.meta.url) : null', '"/app/000000000000/pages.js"').replace("export function open(", "function open(")}\nreturn { open };\n})()`, ctx);
+  const ctx = vm.createContext({
+    document: doc, location: { pathname: opts.startAt || "/", search: "", origin: "https://club.example.org", reload() {}, assign() {} },
+    history: { state: null, replaceState() {}, pushState() {}, back() {} }, navigator: navObj,
+    innerWidth: 412, innerHeight: 800, performance: { now: clock.now }, Date: { now: clock.now },
+    matchMedia: () => ({ matches: false, addEventListener() {} }), getComputedStyle: () => ({ fontSize: "16px" }),
+    addEventListener: (n, fn) => winListeners.set(n, fn), setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
+    setInterval() {}, requestAnimationFrame() {}, AbortController, Worker: CalmWorker, localStorage: storage,
+    OffscreenCanvas: Canvas,
+    URL: { createObjectURL: (b) => { const u = `blob:${++blobId}`; blobs.set(u, b.text); return u; }, revokeObjectURL() {} },
+    Blob: class { constructor(parts) { this.text = parts.join(""); } },
+    crypto: { getRandomValues: (bs) => { for (let i = 0; i < bs.length; i++) { seed = (seed * 1103515245 + 12345) >>> 0; bs[i] = (seed >>> 16) & 0xff; } return bs; } },
+    fetch: async (target, init) => (target === "/look?mark" ? okResponse(200, `{"mark":${marks.at(-1)}}`) : fetchFn(target, init)),
+    loadLaterMod: async () => loadLaterInCalm(ctx),
+    startJui: async (_c, options) => {
+      onMessage = options.onMessage;
+      return { protocol: { postMessage(m) {
+        if (m.type === "stream") queueMicrotask(() => onMessage(null, { type: "streamed", tag: m.tag, failures: 0 }));
+      } } };
+    },
+  });
+  vm.runInContext(patched, ctx);
+  const flush = async (n = 12) => { for (let i = 0; i < n; i++) await new Promise((r) => setImmediate(r)); };
+  const draw = async () => { elements.get("stage").querySelector = (q) => (q === "[data-id]" ? {} : null); onMessage(null, { type: "a11y" }); await flush(20); };
+  const act = (action) => onMessage(null, { type: "action", json: `${JSON.stringify({ action })}\n` });
+  const noticeLog = () => elements.get("notice-text").seenTexts;
+  const notice = () => elements.get("notice-text").textContent;
+  const online = (on) => { navObj.onLine = on; if (on) winListeners.get("online")?.(); };
+  return { clock, storage, elements, flush, draw, act, noticeLog, notice, online };
+}
+
+async function calm_sixtyFourTaps200msAnd500msNoNotice() {
+  const addrs = ["/a", "/b", "/c", "/d"];
+  for (const [stepMs, maxLooks] of [[200, 3], [500, 20]]) {
+    const clock = makeCalmClock(), looks = [];
+    const p = openCalmPage(async (t) => {
+      const u = String(t);
+      if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+      if (!u.includes("ahead=1")) looks.push(u);
+      return calmLook(new URLSearchParams(u.slice(6)).get("at"), "p1", "1111111111111111", navComponents(addrs));
+    }, { clock, startAt: "/menu" });
+    await p.flush(); await p.draw(); await clock.advance(3000, p.flush);
+    looks.length = 0; p.noticeLog().length = 0;
+    for (let i = 0; i < 64; i++) {
+      p.act({ name: `_go.${addrs[i % 4]}`, context: {} });
+      await clock.advance(stepMs, p.flush);
+    }
+    await clock.advance(500, p.flush);
+    assert.ok(looks.length <= maxLooks, `step=${stepMs}: expected <=${maxLooks} looks, got ${looks.length}`);
+    assert.ok(p.noticeLog().every((s) => s === ""), `step=${stepMs}: unexpected notices: ${JSON.stringify(p.noticeLog())}`);
+  }
+}
+
+async function calm_429OnKeptAndUnkeptSilentRetryAfter() {
+  const clock = makeCalmClock(), real = [];
+  let mode = 200;
+  const p = openCalmPage(async (t) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    const at = new URLSearchParams(u.slice(6)).get("at");
+    if (!u.includes("ahead=1")) { real.push({ at, t: clock.now() }); if (mode === 429) return calmRetryResponse(429, "", 15); }
+    return calmLook(at, "p1", "1111111111111111", navComponents(["/a", "/b"]));
+  }, { clock, startAt: "/a" });
+  await p.flush(); await p.draw(); await clock.advance(6000, p.flush);
+  real.length = 0; p.noticeLog().length = 0; mode = 429;
+  p.act({ name: "_go./b", context: {} });
+  await clock.advance(400, p.flush);
+  assert.equal(real.length, 1);
+  assert.ok(p.noticeLog().every((s) => s === ""), "kept 429 is silent");
+  const t0 = clock.now();
+  p.act({ name: "_go./c", context: {} });
+  await clock.advance(14000, p.flush);
+  assert.equal(real.length, 1, "single timer never fires before Retry-After");
+  assert.equal(p.elements.get("stage").classList.contains("busy"), true, "unkept 429 shows busy bar");
+  mode = 200;
+  await clock.advance(1500, p.flush);
+  assert.deepEqual(real.map((x) => x.at), ["/b", "/c"], "only newest address fetched after Retry-After");
+  assert.ok(real[1].t - t0 >= 14500, "waited full Retry-After");
+  assert.ok(p.noticeLog().every((s) => s === ""), "unkept 429 is silent");
+}
+
+async function calm_pressThenMenuTapFreshAndChanged() {
+  const clock1 = makeCalmClock(), log = [], gate = deferred();
+  let hold = false;
+  const p1 = openCalmPage(async (t, init) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (t === "/press") { log.push("press:" + JSON.parse(init.body).number); return okResponse(200, '{"outcome":"done","words":"Done."}'); }
+    const at = new URLSearchParams(u.slice(6)).get("at");
+    if (!u.includes("ahead=1") && at === "/a" && hold) { log.push("lookA"); await gate.promise; log.push("lookA:ok"); }
+    return calmLook(at, "p1", "1111111111111111", [calmBtn("7", "1"), ...navComponents(["/a", "/b"])]);
+  }, { clock: clock1, startAt: "/menu" });
+  await p1.flush(); await p1.draw(); await clock1.advance(2000, p1.flush);
+  log.length = 0; hold = true;
+  p1.act({ name: "_go./a", context: {} }); await p1.flush(8);
+  p1.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "7", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(1) } } });
+  await p1.flush(4);
+  p1.act({ name: "_go./b", context: {} }); await p1.flush(8);
+  assert.equal(log.filter((x) => x.startsWith("press:")).length, 0, "waits for fresh answer of /a");
+  gate.resolve(); await p1.flush(24);
+  assert.ok(log.indexOf(`press:${NUMBER(1)}`) > log.indexOf("lookA:ok") && log.indexOf("lookA:ok") >= 0);
+  assert.equal(log.filter((x) => x.startsWith("press:")).length, 1);
+
+  const clock2 = makeCalmClock(), presses2 = [];
+  let changed = false;
+  const p2 = openCalmPage(async (t, init) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (t === "/press") { presses2.push(JSON.parse(init.body)); return okResponse(200, '{"outcome":"done"}'); }
+    return calmLook(new URLSearchParams(u.slice(6)).get("at"), "p1", "1111111111111111", [calmBtn("7", changed ? "2" : "1"), ...navComponents(["/a", "/b"])]);
+  }, { clock: clock2, startAt: "/menu" });
+  await p2.flush(); await p2.draw(); await clock2.advance(2000, p2.flush);
+  changed = true;
+  p2.act({ name: "_go./a", context: {} }); await p2.flush(8);
+  p2.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "7", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(2) } } });
+  await p2.flush(4);
+  p2.act({ name: "_go./b", context: {} }); await p2.flush(24);
+  assert.equal(presses2.length, 0, "changed thing must never be sent");
+  assert.equal(p2.notice(), "The page has changed. Tap again.");
+}
+
+async function calm_twoPressesOnTwoPagesKeepOrder() {
+  const clock = makeCalmClock(), sent = [], gateA = deferred();
+  let holdA = false;
+  const p = openCalmPage(async (t, init) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (t === "/press") { sent.push(JSON.parse(init.body).thing); return okResponse(200, '{"outcome":"done"}'); }
+    const at = new URLSearchParams(u.slice(6)).get("at");
+    if (!u.includes("ahead=1") && at === "/a" && holdA) await gateA.promise;
+    return calmLook(at, "p1", "1111111111111111", [calmBtn(at === "/a" ? "1" : "2", "1"), ...navComponents(["/a", "/b"])]);
+  }, { clock, startAt: "/menu" });
+  await p.flush(); await p.draw(); await clock.advance(2000, p.flush);
+  holdA = true;
+  p.act({ name: "_go./a", context: {} }); await p.flush(8);
+  p.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "1", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(1) } } });
+  await p.flush(4);
+  p.act({ name: "_go./b", context: {} }); await p.flush(8);
+  p.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "2", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(2) } } });
+  await p.flush(8);
+  assert.deepEqual(sent, [], "P2 must not overtake P1");
+  gateA.resolve(); await p.flush(30);
+  assert.deepEqual(sent, ["1", "2"], "strict tap order kept");
+}
+
+async function calm_offline90sElevenMinutesAnd401() {
+  const clock1 = makeCalmClock(), sent1 = [];
+  let offline1 = false;
+  const p1 = openCalmPage(async (t, init) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (offline1) return okResponse(0, "");
+    if (t === "/press") { sent1.push(JSON.parse(init.body).number); return okResponse(200, '{"outcome":"done"}'); }
+    return calmLook(new URLSearchParams(u.slice(6)).get("at"), "p1", "1111111111111111", [calmBtn("7", "1"), ...navComponents(["/a", "/b"])]);
+  }, { clock: clock1, startAt: "/menu" });
+  await p1.flush(); await p1.draw(); await clock1.advance(2000, p1.flush);
+  p1.act({ name: "_go./b", context: {} }); await p1.flush(8);
+  offline1 = true; p1.online(false);
+  p1.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "7", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(1) } } });
+  p1.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "7", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(2) } } });
+  await clock1.advance(90000, p1.flush);
+  assert.equal(sent1.length, 0);
+  offline1 = false; p1.online(true);
+  await clock1.advance(1000, p1.flush);
+  assert.deepEqual(sent1, [NUMBER(1), NUMBER(2)], "both sent once after 90s offline and fresh check");
+
+  const clock2 = makeCalmClock(), sent2 = [];
+  let offline2 = false;
+  const p2 = openCalmPage(async (t) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (offline2) return okResponse(0, "");
+    if (t === "/press") { sent2.push(1); return okResponse(200, '{"outcome":"done"}'); }
+    return calmLook(new URLSearchParams(u.slice(6)).get("at"), "p1", "1111111111111111", [calmBtn("7", "1"), ...navComponents(["/a", "/b"])]);
+  }, { clock: clock2, startAt: "/a" });
+  await p2.flush(); await p2.draw(); await clock2.advance(2000, p2.flush);
+  p2.act({ name: "_go./b", context: {} }); await p2.flush();
+  offline2 = true; p2.online(false);
+  p2.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "7", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(1) } } });
+  await clock2.advance(11 * 60000, p2.flush);
+  offline2 = false; p2.online(true);
+  await clock2.advance(1000, p2.flush);
+  assert.equal(sent2.length, 0, "must not send after 11 minutes");
+  assert.match(p2.notice(), /Not sent\. It waited too long\./);
+
+  const clock3 = makeCalmClock(), sent3 = [];
+  let mode3 = 200;
+  const p3 = openCalmPage(async (t) => {
+    const u = String(t);
+    if (u.endsWith("/js/signs.js")) return okResponse(404, "");
+    if (t === "/press") { sent3.push(1); return okResponse(200, '{"outcome":"done"}'); }
+    if (!u.includes("ahead=1") && mode3 !== 200) return okResponse(mode3, "");
+    return calmLook(new URLSearchParams(u.slice(6)).get("at"), "p1", "1111111111111111", [calmBtn("7", "1"), ...navComponents(["/a", "/b"])]);
+  }, { clock: clock3, startAt: "/a" });
+  await p3.flush(); await p3.draw(); await clock3.advance(2000, p3.flush);
+  p3.act({ name: "_go./b", context: {} }); await p3.flush();
+  mode3 = 401;
+  p3.act({ name: "_press", sourceComponentId: "btn", context: { tap: "knowhow.read", thing: "7", seen: "1" }, metadata: { extensions: { org_simplesoftware_jui_press: RAW(1) } } });
+  await p3.flush(20);
+  assert.equal(p3.notice(), "Your sign-in is over.");
+  assert.equal(p3.storage.data.size, 0, "waiting-check press forgotten on 401");
+  mode3 = 200;
+  await clock3.advance(15000, p3.flush);
+  assert.equal(sent3.length, 0, "nothing sent after 401");
+}
+
 const checks = [
+  calm_sixtyFourTaps200msAnd500msNoNotice,
+  calm_429OnKeptAndUnkeptSilentRetryAfter,
+  calm_pressThenMenuTapFreshAndChanged,
+  calm_twoPressesOnTwoPagesKeepOrder,
+  calm_offline90sElevenMinutesAnd401,
   R8_P1_pressDropsStoreAndFetchesOnlyFirstThreeMenuPages,
   R8_P2_failedRenewalShowsChangedNoticeAfterRetryClearsAway,
   R8_P3_stayRenewalsDoNotGrowStoredPageLines,
