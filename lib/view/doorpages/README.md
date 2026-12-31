@@ -48,4 +48,4 @@ Every request but the `GET` is a `POST` with JSON. Every answer has a JSON objec
 
 `doorpages_files_test.c` checks the seven table rows, forbids outside addresses and unsafe DOM sinks in the embedded files, checks that text colours in `door.css` (other than the unchanged `#go` button) reach a contrast ratio of at least 4.5 in both schemes, and compares `doorpages_headers`.
 
-`test_doorpages.py`: removed on 31 December 2026, last in 63113b7d2.
+No check draws these pages in a browser any more: `test_doorpages.py`, started by hand, did (removed on 31 December 2026, last in 63113b7d2). Whoever changes a door page looks at it in a browser.
