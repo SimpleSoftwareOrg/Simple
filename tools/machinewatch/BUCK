@@ -1,0 +1,116 @@
+load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
+
+c_library(
+    name = "timerutil",
+    srcs = ["src/timerutil.c"],
+    headers = ["timerutil.h"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "timerkit",
+    srcs = ["src/timerkit.c"],
+    headers = ["timerkit.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "childrun",
+    srcs = ["src/childrun.c"],
+    headers = ["childrun.h"],
+    deps = [
+        ":timerkit",
+    ],
+    exported_deps = [
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_proc:posix_proc",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "mw_lib",
+    srcs = [
+        "src/mw_exec.c",
+        "src/mw_gather.c",
+        "src/mw_look.c",
+        "src/mw_proc.c",
+        "src/mw_settings.c",
+        "src/mw_table.c",
+    ],
+    headers = [
+        "machinewatch.h",
+        "src/mw_internal.h",
+    ],
+    deps = [
+        ":timerkit",
+        ":timerutil",
+        "//lib/fmt/jutf8:jutf8",
+        "//lib/io/posix_clock:posix_clock",
+        "//lib/io/posix_flock:posix_flock",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    exported_deps = [
+        ":childrun",
+        "//lib/base/core:core",
+        "//lib/fmt/alarmline:alarmline",
+        "//lib/fmt/eutime:eutime",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_binary(
+    name = "machinewatch",
+    srcs = ["src/mw_main.c"],
+    deps = [
+        ":mw_lib",
+        ":timerutil",
+        "//lib/io/posix_clock:posix_clock",
+    ],
+)
+
+c_library(
+    name = "mw_test_kit",
+    srcs = ["tests/mw_test_kit.c"],
+    headers = ["tests/mw_test_kit.h"],
+    exported_deps = [
+        ":mw_lib",
+        ":timerkit",
+        ":timerutil",
+    ],
+)
+
+c_test(
+    name = "machinewatch_test",
+    srcs = ["tests/machinewatch_test.c"],
+    deps = [
+        ":mw_test_kit",
+    ],
+)
+
+c_test(
+    name = "machinewatch_more_test",
+    srcs = ["tests/machinewatch_more_test.c"],
+    deps = [
+        ":mw_test_kit",
+        "//lib/io/posix_flock:posix_flock",
+    ],
+)
+
+c_test(
+    name = "machinewatch_edges_test",
+    srcs = ["tests/machinewatch_edges_test.c"],
+    deps = [
+        ":mw_test_kit",
+        "//tools/machinewatch:childrun",
+    ],
+)
