@@ -358,9 +358,10 @@ a_settings_line_that_is_wrong() {
 
 a_program_that_ignores_TERM() {
     stand_in 1
-    write_program 'trap "" TERM'
+    write_program "trap '' TERM; echo \$\$ > '$room/stubborn'"
     local output; run_tool '^events '; output="$tool_output"
     if [ "$tool_rc" -ne 1 ] || [[ "$output" != *"no end"* ]]; then bad "rc=$tool_rc: $output"; else ok; fi
+    kill -KILL "$(cat "$room/stubborn")" # a real box takes it along, the stand-in does not
     [ ! -e "$room/trials/startcopy.trial" ] && ok || bad "the trial is left"
 }
 
