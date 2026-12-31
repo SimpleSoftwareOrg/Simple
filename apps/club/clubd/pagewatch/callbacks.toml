@@ -2,5 +2,4 @@
 callbacks = [
     "root_page_ports.events",
     "root_page_ports.log",
-    "root_page_ports.times",
 ]

@@ -273,10 +273,18 @@ bool root_line_serves(const root_memory *memory) {
     return memory->pageline.server.config.host != NULL && memory->pages.listening;
 }
 
+static void line_say_port(const root_crew *crew, uint16_t port) {
+    core_buf_t text;
+    if (!core_buf_init(&text, crew->memory->line, sizeof crew->memory->line)) return;
+    root_line_put(&text, "serving line on http://127.0.0.1:");
+    core_buf_put_u64(&text, port);
+    root_line_put(&text, "/live");
+    root_line_say(crew, &text, false);
+}
+
 void root_line_listen(const root_crew *crew) {
     root_pageline *lines = &crew->memory->pageline;
     uint16_t port = crew->memory->args.line_port;
-    core_buf_t text;
     if (lines->server.config.host == NULL) return;
     if (!root_line_serves(crew->memory)) {
         line_leave_out(crew, LINE_NO_PAGES);
@@ -291,11 +299,7 @@ void root_line_listen(const root_crew *crew) {
         root_warn(crew, LINE_NO_PORT);
         return;
     }
-    if (!core_buf_init(&text, crew->memory->line, sizeof crew->memory->line)) return;
-    root_line_put(&text, "serving line on http://127.0.0.1:");
-    core_buf_put_u64(&text, port);
-    root_line_put(&text, "/live");
-    root_line_say(crew, &text, false);
+    line_say_port(crew, port);
 }
 
 void root_line_park(const root_memory *memory, root_line_parked *parked) {
