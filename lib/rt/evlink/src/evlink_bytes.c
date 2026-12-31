@@ -10,7 +10,7 @@ uint64_t evlink_round8(uint64_t value) {
 }
 
 bool evlink_aligned(const void *pointer) {
-    return pointer != NULL && (uintptr_t)pointer % EVLINK_ALIGN == 0;
+    return pointer != NULL && __builtin_is_aligned(pointer, EVLINK_ALIGN);
 }
 
 evlink_reader evlink_reader_of(const unsigned char *bytes, uint32_t size) {

@@ -26,18 +26,23 @@ static bool align_valid(size_t align) {
     return (align & (align - 1)) == 0;
 }
 
+static size_t pad_before(const unsigned char *place, size_t align, size_t room) {
+    size_t pad = 0;
+    if (room >= align) return (size_t)(__builtin_align_up(place, align) - place);
+    while (pad < room && !__builtin_is_aligned(place + pad, align)) pad++;
+    return pad;
+}
+
 void *core_arena_alloc(core_arena_t *a, size_t size, size_t align) {
     size_t remaining;
     size_t pad;
-    uintptr_t addr;
     unsigned char *block;
 
     if (a == NULL || a->cap == 0 || a->base == NULL || size == 0 || !align_valid(align)) {
         return NULL;
     }
     remaining = a->cap - a->used;
-    addr = (uintptr_t)(a->base + a->used);
-    pad = (size_t)((align - (addr & (align - 1))) & (align - 1));
+    pad = pad_before(a->base + a->used, align, remaining);
     if (size > remaining || pad > remaining - size) {
         return NULL;
     }

@@ -15,16 +15,23 @@ enum { HOST_MAX = 255 };
 
 _Static_assert(sizeof(tls_obj_t) <= sizeof(tls_stream_t), "the object must fit in tls_stream_t");
 
+static tls_obj_t *room_of(tls_stream_t *s)
+{
+    void *room = s->opaque.bytes;
+    return room;
+}
+
 static tls_obj_t *obj_of(tls_stream_t *s)
 {
-    tls_obj_t *o = (tls_obj_t *) s;
-    return s != NULL && o->magic == TLS_OBJ_MAGIC ? o : NULL;
+    tls_obj_t *o = s == NULL ? NULL : room_of(s);
+    return o != NULL && o->magic == TLS_OBJ_MAGIC ? o : NULL;
 }
 
 static const tls_obj_t *cobj_of(const tls_stream_t *s)
 {
-    const tls_obj_t *o = (const tls_obj_t *) s;
-    return s != NULL && o->magic == TLS_OBJ_MAGIC ? o : NULL;
+    const void *room = s == NULL ? NULL : s->opaque.bytes;
+    const tls_obj_t *o = room;
+    return o != NULL && o->magic == TLS_OBJ_MAGIC ? o : NULL;
 }
 
 /* ---- certificate time: the injected wall clock, installed as mbedTLS's time function ---- */
@@ -304,11 +311,12 @@ static bool config_ok(const tls_stream_config_t *c)
 
 bool tls_stream_init(tls_stream_t *s, const tls_stream_config_t *cfg)
 {
-    tls_obj_t *o = (tls_obj_t *) s;
+    tls_obj_t *o;
     if (s == NULL) {
         return false;
     }
     memset(s, 0, sizeof *s);
+    o = room_of(s);
     if (cfg == NULL || !config_ok(cfg)) {
         return false;
     }
