@@ -45,6 +45,7 @@ static void table_check(ctest_t *test, const screendoc_press *press, const front
         CHECK(test, place < (uint32_t)press->take_count + press->may_count);
         CHECK_EQ_U64(test, place < press->take_count, field->required);
         CHECK_EQ_U64(test, press->money >> place & 1u, field->kind == PRESSFIELDS_MONEY);
+        CHECK_EQ_U64(test, press->days >> place & 1u, field->kind == PRESSFIELDS_DAY);
         needed += field->required ? 1u : 0u;
         offered++;
     }

@@ -4,7 +4,7 @@
 #include "lib/view/blockpage/blockpage.h"
 #include "lib/view/pageblocks/bound/src/pageblocks_bound_internal.h"
 
-enum { BIND_WORD_BITS = 64 };
+enum { BIND_WORD_BITS = 64, BIND_PRESS_BITS = 32 };
 
 typedef struct bind_work {
     pageblocks_bound *bound;
@@ -129,6 +129,60 @@ static bool bind_only_leads(const screendoc_part *part) {
     return json_get_str(json_obj_get(event, core_str_from_cstr("name")), &name) && core_str_eq(name, core_str_from_cstr("_go"));
 }
 
+typedef struct bind_form {
+    const rows_table *table;
+    const screendoc_press *press;
+    uint32_t shape;
+} bind_form;
+
+static const screendoc_press *bind_press_named(const screendoc_rules *rules, core_str_t name) {
+    for (uint32_t index = 0; index < rules->press_count; index++) {
+        if (core_str_eq(name, core_str_from_cstr(rules->presses[index].name))) return &rules->presses[index];
+    }
+    return NULL;
+}
+
+static bool bind_field_place(const screendoc_press *press, core_str_t name, uint32_t *field) {
+    uint32_t count = (uint32_t)press->take_count + press->may_count;
+    for (uint32_t index = 0; index < count; index++) {
+        if (!core_str_eq(name, core_str_from_cstr(press->takes[index]))) continue;
+        *field = index;
+        return true;
+    }
+    return false;
+}
+
+static bool bind_row_field(const bind_form *form, uint32_t field, core_str_t path) {
+    const rows_field *column = rows_table_column(form->table, form->shape, path);
+    if (field >= BIND_PRESS_BITS || column == NULL || column->rank != ROWS_RANK_ALWAYS) return false;
+    return (form->press->days >> field & 1u) != 0 && column->kind == ROWS_COLUMN_DAY;
+}
+
+static bool bind_form_entry(const bind_form *form, core_str_t key, const json_value_t *given) {
+    uint32_t field = 0;
+    core_str_t path = {0};
+    if (!bind_field_place(form->press, key, &field)) return false;
+    if (json_type(given) != JSON_OBJECT) return true;
+    if (json_len(given) != 1 || !json_get_str(json_obj_get(given, core_str_from_cstr("@path")), &path)) return false;
+    if (core_str_starts_with(path, core_str_from_cstr("/form/"))) return true;
+    return bind_row_field(form, field, path);
+}
+
+static bool bind_asked_form(const bind_work *work, uint32_t place, const screendoc_part *part) {
+    const json_value_t *event = json_obj_get(json_obj_get(part->value, core_str_from_cstr("action")), core_str_from_cstr("event"));
+    const json_value_t *context = json_obj_get(event, core_str_from_cstr("context"));
+    core_str_t name = {0};
+    if (!json_get_str(json_obj_get(event, core_str_from_cstr("name")), &name)) return false;
+    const screendoc_press *press = bind_press_named(&work->documents, name);
+    if (press == NULL || !press->fields || press->at_once != NULL) return false;
+    if (context != NULL && json_type(context) != JSON_OBJECT) return false;
+    const bind_form form = {.table = pageblocks_table(work->bound, place), .press = press, .shape = part->shape};
+    for (size_t index = 0; index < json_len(context); index++) {
+        if (!bind_form_entry(&form, json_key_at(context, index), json_at(context, index))) return false;
+    }
+    return true;
+}
+
 static bool bind_buttons(bind_work *work, uint32_t place) {
     for (uint32_t index = 0; index < work->doc->part_count; index++) {
         const screendoc_part *part = &work->doc->parts[index];
@@ -138,7 +192,7 @@ static bool bind_buttons(bind_work *work, uint32_t place) {
         if (!core_str_eq(component, core_str_from_cstr("Button"))) continue;
         if (bind_sends_ids(work, place, part->shape)) {
             work->bound->sources[place].pressed = true;
-        } else if (!bind_only_leads(part)) {
+        } else if (!bind_only_leads(part) && !bind_asked_form(work, place, part)) {
             return false;
         }
     }
@@ -317,7 +371,8 @@ static bool bind_shown(bind_work *work, uint32_t place) {
     if (!bind_words(work, place)) return bind_say(work, place, "'words' need name, area and calm, and for more than one row also one and many.");
     if (!bind_columns(work, place)) return bind_say(work, place, "a column it shows cannot stand on a page.");
     if (!bind_lists(work, place)) return bind_say(work, place, "a list is drawn of which no column is shown.");
-    return bind_buttons(work, place) || bind_say(work, place, "its rows have no id, so a button in them may only lead somewhere.");
+    return bind_buttons(work, place) || bind_say(work, place, "its rows have no id, so a button in them may only lead somewhere, "
+                                                              "or ask with a form and always-filled columns of matching kind.");
 }
 
 static bool bind_all(bind_work *work) {

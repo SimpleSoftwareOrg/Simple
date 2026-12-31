@@ -3,7 +3,7 @@
 
 static const char *const fields_takes[] = {"date", "bar", "note", "guests"};
 static const screendoc_press fields_presses[] = {
-    {.name = "till.count", .takes = fields_takes, .word = "Save the count", .take_count = 2, .may_count = 2, .money = 2, .fields = true},
+    {.name = "till.count", .takes = fields_takes, .word = "Save the count", .take_count = 2, .may_count = 2, .money = 2, .days = 1, .fields = true},
 };
 
 static const char fields_parts[] =
@@ -99,6 +99,9 @@ static void t_a_table_of_an_action_is_sound(ctest_t *test) {
     CHECK(test, !screendoc_rules_sound(&rules));
     press = fields_presses[0];
     press.names_screen = true;
+    CHECK(test, !screendoc_rules_sound(&rules));
+    press = fields_presses[0];
+    press.days = press.money;
     CHECK(test, !screendoc_rules_sound(&rules));
     press = fields_presses[0];
     press.may_count = 0;

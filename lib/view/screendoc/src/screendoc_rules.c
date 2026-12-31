@@ -83,7 +83,7 @@ static bool rules_shown(const screendoc_press *press) {
 
 static bool rules_fields(const screendoc_press *press) {
     if (press->names_screen || press->shown != NULL || press->says != NULL || press->word == NULL) return false;
-    return (uint32_t)press->take_count + press->may_count <= RULES_FIELDS_MAX;
+    return (press->money & press->days) == 0 && (uint32_t)press->take_count + press->may_count <= RULES_FIELDS_MAX;
 }
 
 static bool rules_takes(const screendoc_press *press) {
