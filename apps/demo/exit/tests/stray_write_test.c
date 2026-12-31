@@ -13,6 +13,7 @@ static void t_stray_write_into_earlier_step_is_not_committed(ctest_t *test) {
     uint32_t count;
     exit_reset();
     config.check_states = false;
+    variant_set_memory(config.memory.bytes, config.memory.size);
     CHECK(test, cheating.label_bytes > 0);
     CHECK_EQ_I64(test, exit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, exit_push(&plain), EVHOST_OK);

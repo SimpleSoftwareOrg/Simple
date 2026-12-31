@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "apps/demo/exit/variant/variant.h"
@@ -43,18 +44,35 @@ static void add(const ev_view *view, const counts_add *event, ev_out *out, int64
     emit_payload(out, COUNTS_ADDED, &added, sizeof added);
 }
 
+static unsigned char *variant_memory;
+static size_t variant_memory_bytes;
+
+void variant_set_memory(unsigned char *bytes, size_t size) {
+    variant_memory = bytes;
+    variant_memory_bytes = size;
+}
+
+static unsigned char *variant_writable(const unsigned char *place, size_t back, size_t ahead) {
+    const unsigned char *base = variant_memory;
+    size_t offset;
+    if (base == NULL || place == NULL || place < base || place >= base + variant_memory_bytes) abort();
+    offset = (size_t)(place - base);
+    if (offset < back || ahead >= variant_memory_bytes - offset) abort();
+    return variant_memory + (offset - back);
+}
+
 static void stray_write(const ev_view *view) {
     uint32_t tail_bytes = 0;
     const unsigned char *tail = ev_view_tail(view, &tail_bytes);
-    uintptr_t place;
+    size_t back = (size_t)VARIANT_RECEIVED_PAYLOAD_AT + VARIANT_ADD_FIXED_BYTES + 1u;
+    unsigned char *byte;
     if (tail == NULL || tail_bytes == 0) return;
-    place = (uintptr_t)tail - VARIANT_RECEIVED_PAYLOAD_AT - VARIANT_ADD_FIXED_BYTES - 1u;
-    unsigned char *byte = (unsigned char *)place;
+    byte = variant_writable(tail, back, 0);
     *byte = *byte ^ UINT8_MAX;
 }
 
 static void raw_write(const unsigned char *payload) {
-    unsigned char *writable = (unsigned char *)(uintptr_t)payload;
+    unsigned char *writable = variant_writable(payload, 0, offsetof(counts_add, amount));
     writable[offsetof(counts_add, amount)] = writable[offsetof(counts_add, amount)] ^ 0x01u;
 }
 
