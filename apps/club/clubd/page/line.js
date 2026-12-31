@@ -1,101 +1,374 @@
-const WAIT=[250,1000,3000,5000,15000],MAX="18446744073709551615",MRK=/^(?:0|[1-9][0-9]{0,19})$/;
-const has=Object.hasOwn,str=(v)=>typeof v==="string",num=(v)=>Number.isSafeInteger(v)&&v>0,noop=()=>{};
-const obj=(v)=>!!v&&typeof v==="object"&&!Array.isArray(v),arr=(v)=>Array.isArray(v)&&v.every((x)=>str(x)&&!!x);
-const mrk=(v)=>str(v)&&MRK.test(v)&&(v.length<20||v<=MAX),enc=new TextEncoder();
+const RETRY_WAITS_MS = [250, 1000, 3000, 5000, 15000];
+const MAX_MARK = "18446744073709551615";
+const MAX_MARK_DIGITS = 20;
+const MARK_PATTERN = /^(?:0|[1-9][0-9]{0,19})$/;
+const MAX_ADDRESS_BYTES = 128;
+const MAX_HELD_PAGES = 12;
+const WINDOW_MS = 60000;
+const JITTER_RATIO = 0.2;
+const STABLE_MS = 30000;
+const GREET_TIMEOUT_MS = 5000;
+const QUIET_TIMEOUT_MS = 45000;
+const WOKE_RENEW_MS = 40000;
+const DOUBT_ASK_MS = 20000;
+const ASK_TIMEOUT_MS = 2000;
+const HELD_GAP_MS = 250;
+const MAX_SENT_PER_MINUTE = 59;
+const MAX_HELD_PER_MINUTE = 50;
+const PROTOCOL_VERSION = 1;
+const FIRST_UPDATE_SEQUENCE = 2;
+const CLOSE_NORMAL = 1000;
+const CLOSE_GOING_AWAY = 1001;
+const CLOSE_POLICY = 1008;
+const CLOSE_TRY_AGAIN = 1013;
+const CLOSE_BAD_ORDER = 4002;
+const CLOSE_BAD_MESSAGE = 4007;
+const GOING_AWAY_RETRY_MS = 250;
+const TRY_AGAIN_RETRY_MS = 15000;
+const CONTROL_CHAR_PATTERN = /[\x00-\x1f\x7f]/;
+const BAD_HOST_PATTERN = /[\s/?#@]/;
+
+const hasOwn = Object.hasOwn;
+const isString = (value) => typeof value === "string";
+const isPositiveInt = (value) => Number.isSafeInteger(value) && value > 0;
+const doNothing = () => {};
+const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const isStringArray = (value) => Array.isArray(value) && value.every((item) => isString(item) && Boolean(item));
+const isLineMark = (value) => isString(value) && MARK_PATTERN.test(value) && (value.length < MAX_MARK_DIGITS || value <= MAX_MARK);
+const encoder = new TextEncoder();
 // A page may close with 1000 or 3000 to 4999 only; any other code throws and leaves the line open.
-const okAt=(a)=>str(a)&&a[0]==="/"&&enc.encode(a).length<=128&&!/[\x00-\x1f\x7f]/.test(a);
-const mapOf=(l)=>new Map(l.map((e)=>[e.at,e.mark]));
-const pack=(l)=>[...new Map(l.filter((e)=>obj(e)&&okAt(e.at)&&mrk(e.mark)).map((e)=>[e.at,e.mark]))].slice(0,12).map(([at,mark])=>({at,mark}));
-const urlOf=(l)=>!obj(l)||!str(l.host)||!l.host||/[\s/?#@]/.test(l.host)?"":
- l.protocol==="https:"?`wss://${l.host}/live`:l.protocol==="http:"?`ws://${l.host}/live`:"";
-export function makeLine({open,now,after,random=()=>0,location,onChanged=noop,onGone=noop,onOver=noop,onState=noop,onTold=noop}){
- const url=urlOf(location),sent=[],timers={};
- let mode="idle",sock=null,gen=0,step=0,next=0,seen=null,good=null,opened=null,heldAt=null,mark="0",want=[],server=new Map();
- const isOpen=()=>mode==="open",isDone=()=>mode==="stop"||mode==="block";
- const off=(k)=>{timers[k]?.();delete timers[k];};
- const arm=(k,ms,fn)=>{off(k);const c=after(ms>0?ms:0,()=>{if(timers[k]===c){delete timers[k];fn();}});timers[k]=c;};
- const waitRoom=(cap,t)=>{while(sent.length&&t-sent[0]>60000)sent.shift();return sent.length<cap?0:60001-(t-sent[sent.length-cap]);};
- const spread=(b)=>{const r=Number(random());return b+Math.round(b*0.2*(Number.isFinite(r)?Math.min(Math.max(r,0),1):0));};
- const reset=()=>{if(good!==null&&now()-good>=30000)step=0;};
- const back=()=>{const w=WAIT[step];if(step<4)step++;return w;};
- const same=()=>want.length===server.size&&want.every((e)=>server.get(e.at)===e.mark);
- const shut=(code,to)=>{
-  const old=sock,was=isOpen();sock=null;gen++;seen=good=opened=heldAt=null;next=0;mode=to;
-  for(const k in timers)off(k);
-  if(old){old.onopen=old.onmessage=old.onclose=old.onerror=null;try{old.close(code);}catch{}}
-  return was;
- };
- const retry=(ms)=>{if(!isDone()){mode="wait";arm("wait",ms,connect);}};
- const fail=(code,base)=>{reset();const w=spread(base??back()),was=shut(code,"wait");arm("wait",w,connect);if(was)onState(false);};
- const renew=()=>{if(!isDone()){reset();const was=shut(1000,"idle");if(was)onState(false);connect();}};
- const block=(why)=>{if(!isDone()){const was=shut(1000,"block");if(was)onState(false);onOver(why);}};
- const send=(data,cap)=>{
-  const t=now();if(!sock||waitRoom(cap,t))return false;
-  try{sock.send(JSON.stringify(data));}catch{fail(1000);return null;}
-  sent.push(t);return true;
- };
- const ask=()=>{if(isOpen()&&!timers.ask&&send({ask:true},59)===true)arm("ask",2000,renew);};
- const flush=()=>{
-  if(!isOpen()||same())return off("held");
-  const t=now(),w=Math.max(heldAt===null?0:250-(t-heldAt),waitRoom(50,t)); // Leave 9 slots under 59/min.
-  if(w>0)return timers.held||arm("held",w,flush);
-  if(send({held:want},50)===true){heldAt=t;server=mapOf(want);onTold();}
- };
- const read=(raw)=>{
-  if((mode!=="greet"&&!isOpen())||!str(raw))return fail(4007);
-  let m;try{m=JSON.parse(raw);}catch{return fail(4007);}
-  if(!obj(m)||!has(m,"n")||!num(m.n))return fail(4007);
-  if(m.n!==next)return fail(4002);
-  if(has(m,"over"))return str(m.over)?block(m.over):fail(4007); // May arrive before hello.
-  const t=now();
-  if(mode==="greet"){
-   const h=m.hello;
-   if(!obj(h)||h.v!==1||!mrk(h.mark)||(has(h,"every")&&!num(h.every)))return fail(4007);
-   off("greet");mode="open";good=seen=t;next=2;arm("quiet",45000,renew);onState(true);onTold();return flush();
+const isAddress = (address) =>
+  isString(address) &&
+  address[0] === "/" &&
+  encoder.encode(address).length <= MAX_ADDRESS_BYTES &&
+  !CONTROL_CHAR_PATTERN.test(address);
+const mapHeld = (list) => new Map(list.map((entry) => [entry.at, entry.mark]));
+const packHeld = (list) => [...new Map(list.filter((entry) => isObject(entry) && isAddress(entry.at) && isLineMark(entry.mark))
+  .map((entry) => [entry.at, entry.mark]))].slice(0, MAX_HELD_PAGES).map(([at, mark]) => ({ at, mark }));
+
+function liveUrl(location) {
+  if (!isObject(location) || !isString(location.host) || !location.host || BAD_HOST_PATTERN.test(location.host)) return "";
+  if (location.protocol === "https:") return `wss://${location.host}/live`;
+  if (location.protocol === "http:") return `ws://${location.host}/live`;
+  return "";
+}
+
+function isValidUpdate(message, hasChanged, hasGone, hasAlive) {
+  if (hasChanged && (!isStringArray(message.changed) || !isLineMark(message.mark))) return false;
+  if (hasGone && !isStringArray(message.gone)) return false;
+  if (hasAlive && (message.alive !== true || (hasOwn(message, "mark") && !isLineMark(message.mark)))) return false;
+  return true;
+}
+
+export function makeLine({
+  open,
+  now,
+  after,
+  random = () => 0,
+  location,
+  onChanged = doNothing,
+  onGone = doNothing,
+  onOver = doNothing,
+  onState = doNothing,
+  onTold = doNothing,
+}) {
+  const address = liveUrl(location);
+  const sentTimes = [];
+  const timers = {};
+  let mode = "idle";
+  let socket = null;
+  let socketNumber = 0;
+  let backoffStep = 0;
+  let nextSequence = 0;
+  let lastSeenAt = null;
+  let greetedAt = null;
+  let dialedAt = null;
+  let lastHeldAt = null;
+  let lastMark = "0";
+  let wantedHeld = [];
+  let serverHeld = new Map();
+
+  const isOpen = () => mode === "open";
+  const isDone = () => mode === "stop" || mode === "block";
+
+  function clearTimer(key) {
+    timers[key]?.();
+    delete timers[key];
   }
-  if(has(m,"hello"))return fail(4007);
-  const ch=has(m,"changed"),gn=has(m,"gone"),al=has(m,"alive");
-  if((ch&&(!arr(m.changed)||!mrk(m.mark)))||(gn&&!arr(m.gone))||(al&&(m.alive!==true||(has(m,"mark")&&!mrk(m.mark)))))return fail(4007);
-  next=m.n+1;seen=t;off("ask");arm("quiet",45000,renew);
-  if(al)send({alive:m.n},59);
-  const gone=gn?[...new Set(m.gone)]:[];
-  if(gone.length&&isOpen()){gone.forEach((a)=>server.delete(a));onGone(gone);}
-  if(ch&&isOpen()){ // Leave server marks alone so unrefetched holds do not loop.
-   const held=mapOf(want),hits=[...new Set(m.changed)].filter((a)=>held.has(a)&&!gone.includes(a));
-   if(hits.length)onChanged(hits,m.mark);
+
+  function setTimer(key, ms, action) {
+    clearTimer(key);
+    const cancel = after(ms > 0 ? ms : 0, () => {
+      if (timers[key] === cancel) {
+        delete timers[key];
+        action();
+      }
+    });
+    timers[key] = cancel;
   }
- };
- function connect(){
-  if(isDone()||!url||sock)return;
-  off("wait");const w=waitRoom(59,now());if(w>0)return retry(w);
-  let s;try{s=open(url);}catch{return retry(spread(back()));}
-  if(!s)return retry(spread(back()));
-  const id=++gen,cur=()=>mode!=="stop"&&id===gen&&sock===s;
-  sock=s;opened=now();mode="dial";next=1;arm("greet",5000,()=>cur()&&fail(1000));
-  s.onopen=()=>{
-   if(!cur()||mode!=="dial")return;
-   mode="greet";const held=want,ok=send({v:1,hello:{mark,held}},59);
-   if(ok===true)server=mapOf(held);
-   else if(ok===false){const left=waitRoom(59,now());shut(1000,"wait");arm("wait",left||spread(back()),connect);}
+
+  function sendWaitMs(limit, time) {
+    while (sentTimes.length && time - sentTimes[0] > WINDOW_MS) {
+      sentTimes.shift();
+    }
+    if (sentTimes.length < limit) return 0;
+    return WINDOW_MS + 1 - (time - sentTimes[sentTimes.length - limit]);
+  }
+
+  function addJitter(baseMs) {
+    const sample = Number(random());
+    const bounded = Number.isFinite(sample) ? Math.min(Math.max(sample, 0), 1) : 0;
+    return baseMs + Math.round(baseMs * JITTER_RATIO * bounded);
+  }
+
+  function resetBackoffIfStable() {
+    if (greetedAt !== null && now() - greetedAt >= STABLE_MS) backoffStep = 0;
+  }
+
+  function nextRetryDelay() {
+    const delay = RETRY_WAITS_MS[backoffStep];
+    if (backoffStep < RETRY_WAITS_MS.length - 1) backoffStep++;
+    return delay;
+  }
+
+  function heldMatchesServer() {
+    return wantedHeld.length === serverHeld.size && wantedHeld.every((entry) => serverHeld.get(entry.at) === entry.mark);
+  }
+
+  function detachSocket(oldSocket, code) {
+    if (!oldSocket) return;
+    oldSocket.onopen = null;
+    oldSocket.onmessage = null;
+    oldSocket.onclose = null;
+    oldSocket.onerror = null;
+    try {
+      oldSocket.close(code);
+    } catch {}
+  }
+
+  function closeSocket(code, nextMode) {
+    const oldSocket = socket;
+    const wasOpen = isOpen();
+    socket = null;
+    socketNumber++;
+    lastSeenAt = null;
+    greetedAt = null;
+    dialedAt = null;
+    lastHeldAt = null;
+    nextSequence = 0;
+    mode = nextMode;
+    for (const key in timers) {
+      clearTimer(key);
+    }
+    detachSocket(oldSocket, code);
+    return wasOpen;
+  }
+
+  function waitToConnect(ms) {
+    if (isDone()) return;
+    mode = "wait";
+    setTimer("wait", ms, connect);
+  }
+
+  function failSocket(code, baseMs) {
+    resetBackoffIfStable();
+    const waitMs = addJitter(baseMs ?? nextRetryDelay());
+    const wasOpen = closeSocket(code, "wait");
+    setTimer("wait", waitMs, connect);
+    if (wasOpen) onState(false);
+  }
+
+  function renewSocket() {
+    if (isDone()) return;
+    resetBackoffIfStable();
+    const wasOpen = closeSocket(CLOSE_NORMAL, "idle");
+    if (wasOpen) onState(false);
+    connect();
+  }
+
+  function blockLine(reason) {
+    if (isDone()) return;
+    const wasOpen = closeSocket(CLOSE_NORMAL, "block");
+    if (wasOpen) onState(false);
+    onOver(reason);
+  }
+
+  function sendJson(data, limit) {
+    const time = now();
+    if (!socket || sendWaitMs(limit, time)) return false;
+    try {
+      socket.send(JSON.stringify(data));
+    } catch {
+      failSocket(CLOSE_NORMAL);
+      return null;
+    }
+    sentTimes.push(time);
+    return true;
+  }
+
+  function askAlive() {
+    if (isOpen() && !timers.ask && sendJson({ ask: true }, MAX_SENT_PER_MINUTE) === true) {
+      setTimer("ask", ASK_TIMEOUT_MS, renewSocket);
+    }
+  }
+
+  function sendHeld() {
+    if (!isOpen() || heldMatchesServer()) {
+      clearTimer("held");
+      return;
+    }
+    const time = now();
+    const heldWaitMs = lastHeldAt === null ? 0 : HELD_GAP_MS - (time - lastHeldAt);
+    const waitMs = Math.max(heldWaitMs, sendWaitMs(MAX_HELD_PER_MINUTE, time)); // Leave 9 slots under 59/min.
+    if (waitMs > 0) {
+      if (!timers.held) setTimer("held", waitMs, sendHeld);
+      return;
+    }
+    if (sendJson({ held: wantedHeld }, MAX_HELD_PER_MINUTE) === true) {
+      lastHeldAt = time;
+      serverHeld = mapHeld(wantedHeld);
+      onTold();
+    }
+  }
+
+  function readHello(message, time) {
+    const hello = message.hello;
+    if (!isObject(hello) || hello.v !== PROTOCOL_VERSION || !isLineMark(hello.mark) || (hasOwn(hello, "every") && !isPositiveInt(hello.every))) {
+      return failSocket(CLOSE_BAD_MESSAGE);
+    }
+    clearTimer("greet");
+    mode = "open";
+    greetedAt = time;
+    lastSeenAt = time;
+    nextSequence = FIRST_UPDATE_SEQUENCE;
+    setTimer("quiet", QUIET_TIMEOUT_MS, renewSocket);
+    onState(true);
+    onTold();
+    return sendHeld();
+  }
+
+  function readUpdate(message, time) {
+    if (hasOwn(message, "hello")) return failSocket(CLOSE_BAD_MESSAGE);
+    const hasChanged = hasOwn(message, "changed");
+    const hasGone = hasOwn(message, "gone");
+    const hasAlive = hasOwn(message, "alive");
+    if (!isValidUpdate(message, hasChanged, hasGone, hasAlive)) return failSocket(CLOSE_BAD_MESSAGE);
+    nextSequence = message.n + 1;
+    lastSeenAt = time;
+    clearTimer("ask");
+    setTimer("quiet", QUIET_TIMEOUT_MS, renewSocket);
+    if (hasAlive) sendJson({ alive: message.n }, MAX_SENT_PER_MINUTE);
+    const gone = hasGone ? [...new Set(message.gone)] : [];
+    if (gone.length && isOpen()) {
+      gone.forEach((goneAt) => serverHeld.delete(goneAt));
+      onGone(gone);
+    }
+    if (hasChanged && isOpen()) { // Leave server marks alone so unrefetched holds do not loop.
+      const held = mapHeld(wantedHeld);
+      const hits = [...new Set(message.changed)].filter((changedAt) => held.has(changedAt) && !gone.includes(changedAt));
+      if (hits.length) onChanged(hits, message.mark);
+    }
+  }
+
+  function readMessage(raw) {
+    if ((mode !== "greet" && !isOpen()) || !isString(raw)) return failSocket(CLOSE_BAD_MESSAGE);
+    let message;
+    try {
+      message = JSON.parse(raw);
+    } catch {
+      return failSocket(CLOSE_BAD_MESSAGE);
+    }
+    if (!isObject(message) || !hasOwn(message, "n") || !isPositiveInt(message.n)) return failSocket(CLOSE_BAD_MESSAGE);
+    if (message.n !== nextSequence) return failSocket(CLOSE_BAD_ORDER);
+    if (hasOwn(message, "over")) return isString(message.over) ? blockLine(message.over) : failSocket(CLOSE_BAD_MESSAGE); // May arrive before hello.
+    const time = now();
+    if (mode === "greet") return readHello(message, time);
+    return readUpdate(message, time);
+  }
+
+  function attachSocket(nextSocket, isCurrent) {
+    nextSocket.onopen = () => {
+      if (!isCurrent() || mode !== "dial") return;
+      mode = "greet";
+      const held = wantedHeld;
+      const didSend = sendJson({ v: PROTOCOL_VERSION, hello: { mark: lastMark, held } }, MAX_SENT_PER_MINUTE);
+      if (didSend === true) serverHeld = mapHeld(held);
+      else if (didSend === false) {
+        const left = sendWaitMs(MAX_SENT_PER_MINUTE, now());
+        closeSocket(CLOSE_NORMAL, "wait");
+        setTimer("wait", left || addJitter(nextRetryDelay()), connect);
+      }
+    };
+    nextSocket.onmessage = (event) => isCurrent() && readMessage(event?.data);
+    nextSocket.onclose = (event) => {
+      if (!isCurrent()) return;
+      const closeCode = event?.code;
+      if (closeCode === CLOSE_POLICY) return blockLine("");
+      const retryMs = closeCode === CLOSE_GOING_AWAY ? GOING_AWAY_RETRY_MS : closeCode === CLOSE_TRY_AGAIN ? TRY_AGAIN_RETRY_MS : undefined;
+      failSocket(CLOSE_NORMAL, retryMs);
+    };
+    nextSocket.onerror = doNothing;
+  }
+
+  function connect() {
+    if (isDone() || !address || socket) return;
+    clearTimer("wait");
+    const waitMs = sendWaitMs(MAX_SENT_PER_MINUTE, now());
+    if (waitMs > 0) return waitToConnect(waitMs);
+    let nextSocket;
+    try {
+      nextSocket = open(address);
+    } catch {
+      return waitToConnect(addJitter(nextRetryDelay()));
+    }
+    if (!nextSocket) return waitToConnect(addJitter(nextRetryDelay()));
+    const ticket = ++socketNumber;
+    const isCurrent = () => mode !== "stop" && ticket === socketNumber && socket === nextSocket;
+    socket = nextSocket;
+    dialedAt = now();
+    mode = "dial";
+    nextSequence = 1;
+    setTimer("greet", GREET_TIMEOUT_MS, () => isCurrent() && failSocket(CLOSE_NORMAL));
+    attachSocket(nextSocket, isCurrent);
+  }
+
+  function setMark(nextMark) {
+    if (isLineMark(nextMark)) lastMark = nextMark;
+  }
+
+  return {
+    start(nextMark) {
+      setMark(nextMark);
+      if (!isDone() && mode === "idle") connect();
+    },
+    stop() {
+      if (mode !== "stop" && closeSocket(CLOSE_NORMAL, "stop")) onState(false);
+    },
+    again(nextMark) {
+      setMark(nextMark);
+      if (mode === "block") {
+        mode = "idle";
+        backoffStep = 0;
+        connect();
+      }
+    },
+    woke() {
+      if (isDone()) return;
+      if (mode === "wait") return connect();
+      if (mode === "dial" || mode === "greet") return dialedAt !== null && now() - dialedAt >= GREET_TIMEOUT_MS && renewSocket();
+      if (isOpen()) return lastSeenAt !== null && now() - lastSeenAt > WOKE_RENEW_MS ? renewSocket() : askAlive();
+    },
+    doubt() {
+      if (isOpen() && lastSeenAt !== null && now() - lastSeenAt > DOUBT_ASK_MS) askAlive();
+    },
+    hold(list, nextMark) {
+      setMark(nextMark);
+      if (mode !== "stop" && Array.isArray(list)) {
+        wantedHeld = packHeld(list);
+        sendHeld();
+      }
+    },
+    state: isOpen,
+    told: (at, mark) => isOpen() && serverHeld.get(at) === mark,
   };
-  s.onmessage=(e)=>cur()&&read(e?.data);
-  s.onclose=(e)=>{if(!cur())return;const c=e?.code;if(c===1008)return block("");fail(1000,c===1001?250:c===1013?15000:undefined);};
-  s.onerror=noop;
- }
- const set=(m)=>{if(mrk(m))mark=m;};
- return{
-  start(m){set(m);if(!isDone()&&mode==="idle")connect();},
-  stop(){if(mode!=="stop"&&shut(1000,"stop"))onState(false);},
-  again(m){set(m);if(mode==="block"){mode="idle";step=0;connect();}},
-  woke(){
-   if(isDone())return;
-   if(mode==="wait")return connect();
-   if(mode==="dial"||mode==="greet")return opened!==null&&now()-opened>=5000&&renew();
-   if(isOpen())return seen!==null&&now()-seen>40000?renew():ask();
-  },
-  doubt(){if(isOpen()&&seen!==null&&now()-seen>20000)ask();},
-  hold(list,m){set(m);if(mode!=="stop"&&Array.isArray(list)){want=pack(list);flush();}},
-  state:isOpen,
-  told:(a,m)=>isOpen()&&server.get(a)===m,
- };
 }

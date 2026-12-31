@@ -1125,8 +1125,8 @@ async function verifyPlantedFaultsCatchEveryLaw() {
       law: "two_open_lines",
       run: async () => {
         const mutated = await loadMutated([
-          ["if(isDone()||!url||sock)return;", "if(isDone()||!url)return;"],
-          ["try{old.close(code);}catch{}", ""],
+          ["if (isDone() || !address || socket) return;", "if (isDone() || !address) return;"],
+          ["try {\n      oldSocket.close(code);\n    } catch {}", ""],
         ]);
         return runSimulation(mutated, 80);
       },
@@ -1135,12 +1135,15 @@ async function verifyPlantedFaultsCatchEveryLaw() {
       law: "rate_over_60",
       run: async () => {
         const mutated = await loadMutated([
-          ["waitRoom(50,t)", "waitRoom(999,t)"],
-          ["send({held:want},50)", "send({held:want},999)"],
-          ["send({ask:true},59)", "send({ask:true},999)"],
-          ["send({alive:m.n},59)", "send({alive:m.n},999)"],
-          ["waitRoom(59,now())", "waitRoom(999,now())"],
-          ["send({v:1,hello:{mark,held}},59)", "send({v:1,hello:{mark,held}},999)"],
+          ["sendWaitMs(MAX_HELD_PER_MINUTE, time)", "sendWaitMs(999, time)"],
+          ["sendJson({ held: wantedHeld }, MAX_HELD_PER_MINUTE)", "sendJson({ held: wantedHeld }, 999)"],
+          ["sendJson({ ask: true }, MAX_SENT_PER_MINUTE)", "sendJson({ ask: true }, 999)"],
+          ["sendJson({ alive: message.n }, MAX_SENT_PER_MINUTE)", "sendJson({ alive: message.n }, 999)"],
+          ["sendWaitMs(MAX_SENT_PER_MINUTE, now())", "sendWaitMs(999, now())"],
+          [
+            "sendJson({ v: PROTOCOL_VERSION, hello: { mark: lastMark, held } }, MAX_SENT_PER_MINUTE)",
+            "sendJson({ v: PROTOCOL_VERSION, hello: { mark: lastMark, held } }, 999)",
+          ],
         ]);
         return runSimulation(mutated, 80, { chaosSteps: 160 });
       },
@@ -1149,7 +1152,7 @@ async function verifyPlantedFaultsCatchEveryLaw() {
       law: "missed_change",
       run: async () => {
         const mutated = await loadMutated([
-          ["if(hits.length)onChanged(hits,m.mark);", ""],
+          ["if (hits.length) onChanged(hits, message.mark);", ""],
         ]);
         return runSimulation(mutated, 20);
       },
@@ -1158,7 +1161,7 @@ async function verifyPlantedFaultsCatchEveryLaw() {
       law: "timer_after_stop",
       run: async () => {
         const mutated = await loadMutated([
-          ["for(const k in timers)off(k);", "for(const k in timers)if(k!==\"wait\")off(k);"],
+          ["for (const key in timers) {\n      clearTimer(key);\n    }", "for (const key in timers) {\n      if (key !== \"wait\") clearTimer(key);\n    }"],
         ]);
         return checkStopLeavesNoTimers(mutated, 20);
       },
@@ -1167,7 +1170,7 @@ async function verifyPlantedFaultsCatchEveryLaw() {
       law: "thrown",
       run: async () => {
         const mutated = await loadMutated([
-          ["try{m=JSON.parse(raw);}catch{return fail(4007);}", "m=JSON.parse(raw);"],
+          ["try {\n      message = JSON.parse(raw);\n    } catch {\n      return failSocket(CLOSE_BAD_MESSAGE);\n    }", "message = JSON.parse(raw);"],
         ]);
         return runSimulation(mutated, 80);
       },
