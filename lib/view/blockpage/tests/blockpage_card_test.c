@@ -5,7 +5,7 @@
 #include "lib/view/blockpage/tests/blockpage_kit.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 
-enum { CARD_DOCUMENT_BYTES = 16384, CARD_FILLERS = 18, CARD_MORE_MOST = 24, CARD_LETTERS = 72, CARD_STEP = 64, CARD_PART_BYTES = 2048 };
+enum { CARD_DOCUMENT_BYTES = 16384, CARD_FILLERS = 23, CARD_MORE_MOST = 8, CARD_LETTERS = 112, CARD_FEWER = 88, CARD_STEP = 64, CARD_PART_BYTES = 2048 };
 
 static char card_document[CARD_DOCUMENT_BYTES];
 static char card_longer[CARD_DOCUMENT_BYTES];
@@ -101,10 +101,10 @@ static void t_the_stamp_of_cards_does_not_follow_the_rows(ctest_t *test) {
     CHECK_EQ_STR(test, card_stamp(0), stamp);
 }
 
-static void card_filled(char *into, uint32_t more) {
+static void card_filled(char *into, uint32_t letters, uint32_t more) {
     static char parts[CARD_DOCUMENT_BYTES];
-    const char *words = screendoc_kit_repeated("w", CARD_LETTERS);
-    const char *longer = screendoc_kit_repeated("w", CARD_LETTERS + more);
+    const char *words = screendoc_kit_repeated("w", letters);
+    const char *longer = screendoc_kit_repeated("w", letters + more);
     size_t used = (size_t)snprintf(parts, sizeof parts, "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"");
     for (uint32_t index = 0; index < CARD_FILLERS; index++) used += (size_t)snprintf(parts + used, CARD_PART_BYTES, ",\"t%u\"", index);
     used += (size_t)snprintf(parts + used, sizeof parts - used,
@@ -129,11 +129,11 @@ static bool card_folds(uint32_t cards, uint32_t *folds) {
 
 static void t_a_block_that_just_fits_folds_as_a_card_and_the_page_stands(ctest_t *test) {
     bool found = false;
-    card_filled(card_document, 0);
+    card_filled(card_document, CARD_LETTERS, 0);
     for (uint32_t more = 0; more <= CARD_MORE_MOST && !found; more++) {
         uint32_t plain = 0;
         uint32_t cards = 0;
-        card_filled(card_longer, more * CARD_STEP);
+        card_filled(card_longer, CARD_FEWER, more * CARD_STEP);
         CHECK(test, card_folds(0, &plain));
         CHECK(test, card_folds((1U << BLOCKPAGE_BLOCKS) - 1, &cards));
         found = plain == 0 && cards > 0;
