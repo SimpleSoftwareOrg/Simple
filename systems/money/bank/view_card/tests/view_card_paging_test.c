@@ -69,24 +69,27 @@ static uint32_t next_offset(const char *text) {
     return offset;
 }
 
+static uint32_t read_long_night_page(ctest_t *test, bank_answered_card *answered, size_t *payments, size_t *suggestions) {
+    bool is_error = true;
+    const char *text = card_text(answered, &is_error);
+    CHECK(test, card_text_length() <= BUDGET && strstr(text, "Only the first 1024 payments of each side were matched.\n") != NULL);
+    CHECK(test, strstr(text, " (for this page only)") != NULL);
+    *payments += count_prefixed(text, " terminal 7001 payment ");
+    *suggestions += count_prefixed(text, " payment of ");
+    return next_offset(text);
+}
+
 static void t_a_long_night_pages_within_the_text_budget(ctest_t *test) {
     bank_answered_card answered = card_night("2026-11-20");
     uint32_t pages = 0;
     size_t payments = 0;
     size_t suggestions = 0;
-    bool is_error = true;
     CHECK(test, card_open());
     for (uint32_t position = 0; position < MANY; position++) {
         CHECK(test, card_sale(10u + position, card_local("2026-11-20", 13, 0) + position * 60, 101 + (int32_t)position));
     }
     do {
-        const char *text = card_text(&answered, &is_error);
-        CHECK(test, card_text_length() <= BUDGET);
-        CHECK(test, strstr(text, "Only the first 1024 payments of each side were matched.\n") != NULL);
-        CHECK(test, strstr(text, " (for this page only)") != NULL);
-        payments += count_prefixed(text, " terminal 7001 payment ");
-        suggestions += count_prefixed(text, " payment of ");
-        answered.offset = next_offset(text);
+        answered.offset = read_long_night_page(test, &answered, &payments, &suggestions);
         pages++;
     } while (answered.offset != 0 && pages < PAGE_GUARD);
     CHECK(test, pages > 1 && pages < PAGE_GUARD);

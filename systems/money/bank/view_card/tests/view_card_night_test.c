@@ -161,13 +161,17 @@ static void t_nine_grouped_times_show_eight_and_ellipsis(ctest_t *test) {
     CHECK(test, strstr(text, "- 9 payments of 5.00 EUR, at 19:12, 19:17, 19:22, 19:27, 19:32, 19:37, 19:42, 19:47, ...\n") != NULL);
 }
 
+static bool seed_sort_groups(int64_t base) {
+    if (!card_open() || !card_sale(1, base, 1000)) return false;
+    if (!card_sale(2, base + 60, 500) || !card_sale(3, base + 120, 500)) return false;
+    if (!card_sale(4, base + 180, -500) || !card_sale(5, base + 240, 400)) return false;
+    return card_sale(6, base + 300, 400) && card_sale(7, base + 360, 400);
+}
+
 static void t_suggestion_groups_sort_by_sum_then_amount(ctest_t *test) {
     bank_answered_card answered = card_night("2026-11-28");
-    int64_t base = card_local("2026-11-28", 20, 0);
     bool is_error = true;
-    CHECK(test, card_open() && card_sale(1, base, 1000) && card_sale(2, base + 60, 500) && card_sale(3, base + 120, 500));
-    CHECK(test, card_sale(4, base + 180, -500) && card_sale(5, base + 240, 400) && card_sale(6, base + 300, 400));
-    CHECK(test, card_sale(7, base + 360, 400));
+    CHECK(test, seed_sort_groups(card_local("2026-11-28", 20, 0)));
     const char *text = card_text(&answered, &is_error);
     const char *s400 = strstr(text, "- 3 payments of 4.00 EUR,");
     const char *s1000 = strstr(text, "- 1 payment of 10.00 EUR,");
@@ -195,24 +199,30 @@ static void t_totals_only_night_says_only_totals_and_lists_no_missing(ctest_t *t
     CHECK(test, strstr(text, "older than the kept Viva payments and only totals are kept.\n") != NULL);
 }
 
+static bool seed_wednesday_batches(int64_t base) {
+    enum { BATCH = 5, DELAY_S = 10800, GROUP_A = 700, GROUP_B = 1100 };
+    for (uint32_t index = 0; index < 13u; index++) {
+        if (!card_sale(100u + index, base + 1200 + (int64_t)index * 60, GROUP_A)) return false;
+    }
+    for (uint32_t index = 0; index < 10u; index++) {
+        if (!card_sale(200u + index, base + 2400 + (int64_t)index * 60, GROUP_B)) return false;
+    }
+    for (uint32_t index = 0; index < BATCH; index++) {
+        if (!card_receipt(100u + index, base + 1200 + DELAY_S + (int64_t)index * 10, GROUP_A, 0)) return false;
+        if (!card_receipt(200u + index, base + 2400 + DELAY_S + 600 + (int64_t)index * 10, GROUP_B, 0)) return false;
+    }
+    return true;
+}
+
 static bool seed_wednesday(void) {
-    enum { NEAR = 14, BATCH = 5, DELAY_S = 10800, GROUP_A = 700, GROUP_B = 1100 };
+    enum { NEAR = 14 };
     int64_t base = card_local("2026-11-25", 19, 0);
     if (!card_open()) return false;
-    for (uint32_t i = 0; i < NEAR; i++) {
-        if (!card_sale(10u + i, base + (int64_t)i * 60, 1500 + (int32_t)i * 100)) return false;
-        if (!card_receipt(10u + i, base + (int64_t)i * 60 + 60, 1500 + (int32_t)i * 100, 0)) return false;
+    for (uint32_t index = 0; index < NEAR; index++) {
+        if (!card_sale(10u + index, base + (int64_t)index * 60, 1500 + (int32_t)index * 100)) return false;
+        if (!card_receipt(10u + index, base + (int64_t)index * 60 + 60, 1500 + (int32_t)index * 100, 0)) return false;
     }
-    for (uint32_t i = 0; i < 13u; i++) {
-        if (!card_sale(100u + i, base + 1200 + (int64_t)i * 60, GROUP_A)) return false;
-    }
-    for (uint32_t i = 0; i < 10u; i++) {
-        if (!card_sale(200u + i, base + 2400 + (int64_t)i * 60, GROUP_B)) return false;
-    }
-    for (uint32_t i = 0; i < BATCH; i++) {
-        if (!card_receipt(100u + i, base + 1200 + DELAY_S + (int64_t)i * 10, GROUP_A, 0)) return false;
-        if (!card_receipt(200u + i, base + 2400 + DELAY_S + 600 + (int64_t)i * 10, GROUP_B, 0)) return false;
-    }
+    if (!seed_wednesday_batches(base)) return false;
     return card_viva_up_to(card_local("2026-11-26", 18, 0)) && card_receipts_up_to(card_local("2026-11-26", 18, 0));
 }
 

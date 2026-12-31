@@ -9,6 +9,7 @@
 enum { CARD_SHEET_KIT_NIGHT = 20834, CARD_SHEET_KIT_JSON_BYTES = 16384 };
 
 void card_sheet_kit_reset(void);
+void card_sheet_kit_set_night(int32_t night);
 __attribute__((warn_unused_result)) money_bank_bank *card_sheet_kit_bank(void);
 __attribute__((warn_unused_result)) money_sales_shared_sales *card_sheet_kit_sales(void);
 __attribute__((warn_unused_result)) view_card_sheet_work *card_sheet_kit_work(void);

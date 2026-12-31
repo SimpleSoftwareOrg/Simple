@@ -46,12 +46,14 @@ static void put_night_head(rows *builder, const view_card_sheet_read *read, cons
 }
 
 static void put_night_gaps(rows *builder, const cardpay_match *match, uint32_t missing_groups, uint32_t extra_groups) {
+    bool truncated = match->truncated != 0;
     rows_unsigned(builder, VIEW_CARD_SHEET_KEY_MISSING_COUNT, match->viva_left);
     rows_cents(builder, VIEW_CARD_SHEET_KEY_MISSING_CENTS, match->viva_left_cents);
-    rows_unsigned(builder, VIEW_CARD_SHEET_KEY_MISSING_CUT, missing_groups > VIEW_CARD_SHEET_GROUPS_MAX ? 1u : 0u);
+    rows_unsigned(builder, VIEW_CARD_SHEET_KEY_MISSING_CUT, truncated || missing_groups > VIEW_CARD_SHEET_GROUPS_MAX ? 1u : 0u);
     rows_unsigned(builder, VIEW_CARD_SHEET_KEY_EXTRA_COUNT, match->fiscal_left);
     rows_cents(builder, VIEW_CARD_SHEET_KEY_EXTRA_CENTS, match->fiscal_left_cents);
-    rows_unsigned(builder, VIEW_CARD_SHEET_KEY_EXTRA_CUT, extra_groups > VIEW_CARD_SHEET_GROUPS_MAX ? 1u : 0u);
+    rows_unsigned(builder, VIEW_CARD_SHEET_KEY_EXTRA_CUT, truncated || extra_groups > VIEW_CARD_SHEET_GROUPS_MAX ? 1u : 0u);
+    rows_unsigned(builder, VIEW_CARD_SHEET_KEY_TRUNCATED, truncated ? 1u : 0u);
 }
 
 static void put_group_row(rows *builder, const view_card_group *group, uint16_t shape) {
