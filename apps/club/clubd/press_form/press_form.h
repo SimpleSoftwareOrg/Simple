@@ -8,7 +8,7 @@
 #include "apps/club/clubd/press_ask/press_ask.h"
 #include "lib/base/core/buf.h"
 #include "lib/drv/pageserve/pageserve.h"
-#include "lib/drv/rootsetup/rootsetup.h"
+#include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/mod/press/press.h"
 #include "lib/view/pressfields/pressfields.h"
 #include "systems/front/system/front_press.h"

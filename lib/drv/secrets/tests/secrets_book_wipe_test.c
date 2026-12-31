@@ -75,7 +75,7 @@ static void t_a_load_and_a_forget_wipe_the_book(ctest_t *test) {
     CHECK(test, !kit_store_holds(first));
     CHECK_EQ_I64(test, book_kit_reopen(), SECRETS_OK);
     CHECK(test, kit_store_holds(first));
-    CHECK_EQ_I64(test, kit_load_named(secrets_kit_view("missing")), SECRETS_E_FILE);
+    CHECK_EQ_I64(test, kit_load_named(secrets_kit_view("missing")), SECRETS_E_UNREAD);
     CHECK(test, kit_store_zero());
     CHECK_EQ_I64(test, book_kit_reopen(), SECRETS_OK);
     secrets_forget(kit_store());

@@ -49,6 +49,7 @@ static bool pageserve_look_query(pageserve_slot *slot, webhead_bytes target) {
 
 __attribute__((noinline)) static uint16_t pageserve_look_status(pageserve *driver, pageserve_slot *slot, webhead_bytes target, bool mark) {
     const pageserve_asks *asks = &driver->config.asks;
+    pageserve_kind kind;
     if (!mark && !pageserve_look_query(slot, target)) return PAGESERVE_BAD_REQUEST;
     if (pageserve_viewing(slot)) {
         slot->target.trouble_count = 0;
@@ -56,8 +57,9 @@ __attribute__((noinline)) static uint16_t pageserve_look_status(pageserve *drive
     }
     slot->person = asks->person(asks->context, (core_str_t){.ptr = slot->email, .len = slot->email_len});
     if (mark && slot->person.standing != PAGESERVE_KNOWN) return PAGESERVE_FORBIDDEN;
-    if (mark) return pageserve_rate_take(driver, slot->person.number, PAGESERVE_KIND_RECEIPT) ? 0 : PAGESERVE_TOO_MANY;
-    return pageserve_rate_take_look(driver, slot->person.number, slot->target.ahead) ? 0 : PAGESERVE_TOO_MANY;
+    kind = slot->target.ahead ? PAGESERVE_KIND_AHEAD : PAGESERVE_KIND_LOOK;
+    if (mark) kind = PAGESERVE_KIND_RECEIPT;
+    return pageserve_rate_take(&driver->counters, slot->person.number, kind, pageserve_now(driver)) ? 0 : PAGESERVE_TOO_MANY;
 }
 
 static uint16_t pageserve_route_status(const pageserve_slot *slot, const webhead_fields *fields, const pageserve_place *place) {

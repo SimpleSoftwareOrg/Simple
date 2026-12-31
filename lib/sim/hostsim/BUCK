@@ -204,17 +204,32 @@ c_test(
     ],
 )
 
-c_test(
-    name = "hostsim_times_test",
-    srcs = ["tests/hostsim_times_test.c"],
+c_library(
+    name = "times_life_kit",
+    srcs = ["tests/times_life_kit.c"],
+    headers = ["tests/times_life_kit.h"],
     deps = [
-        ":hostsim",
-        ":hostsim_j1_kit",
         "//lib/drv/roottimes:roottimes",
         "//lib/io/posix_clock:posix_clock",
         "//lib/io/posix_fs:posix_fs",
+    ],
+    exported_deps = [
+        ":hostsim",
+        ":hostsim_j1_kit",
         "//lib/io/reqtime/row:row",
     ],
+)
+
+c_test(
+    name = "hostsim_times_test",
+    srcs = ["tests/hostsim_times_test.c"],
+    deps = [":times_life_kit"],
+)
+
+c_test(
+    name = "hostsim_times_life_test",
+    srcs = ["tests/hostsim_times_life_test.c"],
+    deps = [":times_life_kit"],
 )
 
 c_library(

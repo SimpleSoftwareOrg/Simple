@@ -216,6 +216,8 @@ What a driver may assume about the turn:
   least once per loop turn, and the last driver is told not to wait (`wait_ms` 0) while work is left and after a
   wait set was waited. A reporting driver sees only its own slice of the last wait set in `watches` and
   `watch_count`, with the `ready` masks the port set; a driver that reported none sees NULL and 0.
+- `indoors` true (`drvloop_indoors`): nothing may leave the house, so a driver begins no call to another machine. During an exchange of the
+  application the new one runs so until its start is settled; what it wrote before may still be cut off, a call could not be.
 - `low_space` true means its pushes are refused for space (`FULL`) until a turn reports it false: hold, start no new
   work, drop nothing. It is set in the turn in which the reading fell below `P`, also when nothing was queued.
 - An inbox of one input that takes `clock.tick` is taken by the clock slot's tick at every turn that has one due; a

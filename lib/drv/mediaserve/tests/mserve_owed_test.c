@@ -114,6 +114,7 @@ static void t_an_owed_file_keeps_no_part_and_no_room(ctest_t *test) {
 }
 
 static void t_a_full_list_keeps_the_place_but_no_part_and_no_room(ctest_t *test) {
+    const drv port = mserve_driver(&porter_driver);
     uint32_t upload;
     CHECK(test, start());
     upload = loaded();
@@ -125,6 +126,7 @@ static void t_a_full_list_keeps_the_place_but_no_part_and_no_room(ctest_t *test)
     CHECK(test, owes_the_second(0));
     CHECK_EQ_U64(test, porter_driver.uploads.rows[0].stage, MBOOK_STAGE_CLEARING);
     CHECK_EQ_U64(test, promised() + mediakit_count().stagings, 0);
+    CHECK(test, port.rests(port.self));
     porter_driver.owed_count = 0;
     CHECK(test, owes_the_second(MINUTE_MS));
     CHECK(test, holds_nothing(0));

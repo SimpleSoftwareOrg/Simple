@@ -44,6 +44,7 @@ static evhost_rc push_entry(evhost *host, const evhost_input *input) {
 evhost_rc evhost_push(evhost *host, const evhost_input *input) {
     if (host == NULL || input == NULL) return EVHOST_ARG;
     if (!host->open) return EVHOST_NOT_OPEN;
+    if (host->sealed) return evhost_refuse_late(host);
     if (input->system >= evplan_system_count(&host->plan) || (input->payload == NULL && input->len > 0)) return EVHOST_ARG;
     if (!evinbox_sound(&host->inboxes[input->system])) return damaged_inbox(host);
     if (host->free_bytes < host->push_mark) return input_check(host, input);

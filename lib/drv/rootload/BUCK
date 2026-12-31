@@ -10,22 +10,40 @@ c_library(
 
 c_library(
     name = "rootload",
-    srcs = ["src/rootload.c", "src/rootload_main.c", "src/rootload_sys.c", "src/rootload_way.c"],
+    srcs = [
+        "src/rootload.c",
+        "src/rootload_answer.c",
+        "src/rootload_early.c",
+        "src/rootload_first.c",
+        "src/rootload_leave.c",
+        "src/rootload_main.c",
+        "src/rootload_next.c",
+        "src/rootload_rest.c",
+        "src/rootload_sys.c",
+        "src/rootload_tell.c",
+        "src/rootload_way.c",
+    ],
     headers = ["rootload.h", "src/rootload_internal.h"],
     deps = [
         "//lib/base/core:core",
-        "//lib/drv/root:root",
         "//lib/drv/rootsetup:rootsetup",
     ],
     exported_deps = [
         ":order",
         "//lib/drv/rootapp:rootapp",
+        "//lib/drv/rootplan:rootplan",
+        "//lib/drv/rootswap:rootswap",
         "//lib/io/posix_dl:posix_dl",
+        "//lib/io/posix_own:posix_own",
     ],
     visibility = ["PUBLIC"],
 )
 
-c_test(name = "rootorder_test", srcs = ["tests/rootorder_test.c"], deps = [":order"])
+c_test(name = "rootorder_test", srcs = ["tests/rootorder_test.c"], deps = [":order", "//lib/drv/rootanswer:examples"])
+
+c_test(name = "rootload_early_test", srcs = ["tests/rootload_early_test.c"], deps = [":rootload", "//lib/sim/simclock:simclock", "//lib/sim/simfs:simfs"])
+
+c_test(name = "rootload_rest_test", srcs = ["tests/rootload_rest_test.c"], deps = [":rootload", "//lib/sim/simclock:simclock"])
 
 c_test(name = "rootload_way_test", srcs = ["tests/rootload_way_test.c"], deps = [":rootload"])
 

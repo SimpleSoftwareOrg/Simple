@@ -89,7 +89,7 @@ static void on_file(const upload_asked *asked, ev_out *out) {
     if (asked->number == PORTER_SILENT) return;
     if (asked->number == PORTER_BROKEN) {
         emit(out, KIND_SENT, asked, sizeof(upload_sent));
-    } else if (item == NULL || (item->store == UPLOAD_STORE_EXPORTS) != (asked->route == UPLOAD_ASK_EXPORT)) {
+    } else if (porter_mind == PORTER_REFUSES_FILE || item == NULL || (item->store == UPLOAD_STORE_EXPORTS) != (asked->route == UPLOAD_ASK_EXPORT)) {
         refuse(asked, out);
     } else {
         grant(asked, item, out);

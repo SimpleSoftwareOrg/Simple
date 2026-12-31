@@ -109,15 +109,21 @@ static void say_counts(root_job *job) {
     root_line_say(&crew, &line, false);
 }
 
-int32_t root_serve(root_job *job) {
+int32_t root_serve_begin(root_job *job) {
     root_crew crew = root_crew_of(job);
     say_counts(job);
-    return root_serve_all(&crew);
+    return root_listen_all(&crew);
 }
 
 int32_t root_turn(root_job *job) {
     root_crew crew = root_crew_of(job);
     return root_turn_one(&crew);
+}
+
+int32_t root_serve(root_job *job) {
+    int32_t code = root_serve_begin(job);
+    while (code == ROOT_GOING) code = root_turn(job);
+    return code;
 }
 
 static int32_t begin(root_job *job, const root_words *words) {
@@ -129,19 +135,22 @@ static int32_t begin(root_job *job, const root_words *words) {
     return code;
 }
 
+int32_t root_begin(root_job *job, const root_words *words) {
+    memset(job->memory, 0, sizeof *job->memory);
+    if (config_sound(job->config)) return begin(job, words);
+    root_said said = {.line = core_str_from_cstr("root: the root configuration is invalid"), .error = true};
+    root_say(job->world, &said);
+    return ROOT_EXIT_FAILED;
+}
+
 int32_t root_run(const root_world *world, root_memory *memory, const root_config *config, const root_words *words) {
     root_job job = {.world = world, .memory = memory, .config = config};
     root_crew crew;
     int32_t code;
     if (memory == NULL || !world_sound(world)) return ROOT_EXIT_FAILED;
-    memset(memory, 0, sizeof *memory);
-    if (!config_sound(config)) {
-        root_said said = {.line = core_str_from_cstr("root: the root configuration is invalid"), .error = true};
-        world->say(world->context, &said);
-        return ROOT_EXIT_FAILED;
-    }
+    code = root_begin(&job, words);
+    if (!config_sound(config)) return code;
     crew = root_crew_of(&job);
-    code = begin(&job, words);
     if (code == ROOT_GOING) code = root_start(&job);
     if (code == ROOT_GOING) code = root_serve(&job);
     return root_exit(&crew, code);

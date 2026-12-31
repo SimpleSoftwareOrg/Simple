@@ -5,10 +5,10 @@ c_library(
     srcs = [
         "src/pageserve_answer.c",
         "src/pageserve_files.c",
+        "src/pageserve_over.c",
         "src/pageserve_port.c",
         "src/pageserve_press.c",
         "src/pageserve_queue.c",
-        "src/pageserve_rate.c",
         "src/pageserve_request.c",
         "src/pageserve_route.c",
         "src/pageserve_slots.c",
@@ -29,6 +29,7 @@ c_library(
         "//lib/base/ports:ports",
         "//lib/drv/loop:loop",
         "//lib/drv/pageserve/felt:felt",
+        "//lib/drv/pageserve/rate:rate",
         "//lib/drv/pageserve/target:target",
         "//lib/drv/webhead:webhead",
         "//lib/io/posix_listen:posix_listen",
@@ -67,6 +68,8 @@ _DEPS = [
     ":pageserve",
     ":pageserve_kit",
 ]
+
+c_test(name = "pageserve_over_test", srcs = ["tests/pageserve_over_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_drop_test", srcs = ["tests/pageserve_drop_test.c"], deps = _DEPS)
 
