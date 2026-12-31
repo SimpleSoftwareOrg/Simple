@@ -69,10 +69,12 @@ static bool is_at_hand(const void *context, const https_wire *wire) {
     return inner->kept != NULL && inner->kept(inner->keeper, &asked, NULL);
 }
 
+static const https_transport_ops counter_transport_ops = {.exchange = counted, .at_hand = is_at_hand};
+
 https_transport root_counter_transport(root_counter *counter, root_exchanger inner) {
     counter->inner = inner;
     counter->exchanges = 0;
-    return (https_transport){.context = counter, .exchange = counted, .at_hand = is_at_hand};
+    return (https_transport){.context = counter, .ops = &counter_transport_ops};
 }
 
 static ports_lock_err_t hold_acquire(void *context, core_str_t key, uint64_t deadline_ms) {

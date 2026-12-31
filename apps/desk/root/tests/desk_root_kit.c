@@ -123,6 +123,8 @@ static void desk_kit_init_settings(desk_root_kit *kit) {
 static const desk_root_world_ops desk_kit_world_ops = {.open_place = desk_kit_open_place, .close_places = desk_kit_close_places,
                                                        .say = desk_kit_say, .stopping = desk_kit_stopping};
 
+static const https_transport_ops desk_kit_transport_ops = {.exchange = desk_kit_https_exchange};
+
 static void desk_kit_bind_world(desk_root_kit *kit) {
     kit->world = (desk_root_world){
         .context = kit,
@@ -136,7 +138,7 @@ static void desk_kit_bind_world(desk_root_kit *kit) {
         .qmp = {.ops = &desk_kit_qmp_ops, .context = kit},
         .console_stat = {.ops = &desk_kit_stat_ops, .context = kit},
         .ctl_stat = {.ops = &desk_kit_ctl_stat_ops, .context = kit},
-        .transport = {.context = kit, .exchange = desk_kit_https_exchange},
+        .transport = {.context = kit, .ops = &desk_kit_transport_ops},
         .sink = {.context = kit, .say = desk_kit_say},
     };
 }

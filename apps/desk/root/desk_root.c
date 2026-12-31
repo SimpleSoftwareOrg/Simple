@@ -417,6 +417,8 @@ static void desk_root_bind_prod_min(desk_root_prod *prod) {
         .ctl_stat = desk_root_stat_port()};
 }
 
+static const https_transport_ops desk_root_transport_ops = {.exchange = desk_root_https_exchange};
+
 static void desk_root_bind_prod(desk_root_prod *prod, const char *lock_buf) {
     desk_root_bind_prod_min(prod);
     prod->world.lock = (ports_lock_t){.ops = &desk_root_lock_ops, .ctx = &prod->lock};
@@ -426,7 +428,7 @@ static void desk_root_bind_prod(desk_root_prod *prod, const char *lock_buf) {
     prod->world.qmp = qmp_io_port(&prod->qmp_client);
     prod->world.reader_sys = &qmp_sys_libc;
     prod->world.console_stat = consolelock_posix_stat_port();
-    prod->world.transport = (https_transport){.context = &prod->transport, .exchange = desk_root_https_exchange};
+    prod->world.transport = (https_transport){.context = &prod->transport, .ops = &desk_root_transport_ops};
     prod->world.sink = (https_sink){.context = prod, .say = desk_root_say};
 }
 

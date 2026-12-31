@@ -19,7 +19,7 @@ static https_config config_without(uint32_t part) {
     if (part == 0) config.host = NULL;
     if (part == 1) config.secrets = NULL;
     if (part == 2) config.blobs = NULL;
-    if (part == 3) config.transport.exchange = NULL;
+    if (part == 3) config.transport.ops = NULL;
     if (part == 4) config.mono.ops = NULL;
     if (part == 5) config.wall.ops = NULL;
     if (part == 6) config.kinds = NULL;
@@ -37,7 +37,7 @@ static void t_a_config_missing_a_part_is_refused(ctest_t *test) {
     }
     config = https_fx_config();
     CHECK(test, https_init(&spare, &config));
-    CHECK_EQ_U64(test, sizeof(https), 3008328);
+    CHECK_EQ_U64(test, sizeof(https), 3008320);
 }
 
 static void t_kinds_rows_are_checked(ctest_t *test) {

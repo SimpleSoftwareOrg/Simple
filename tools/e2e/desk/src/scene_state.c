@@ -325,6 +325,8 @@ static const desk_root_world_ops desk_scene_world_ops = {
     .stopping = desk_scene_stopping,
 };
 
+static const https_transport_ops desk_scene_transport_ops = {.exchange = desk_scene_exchange};
+
 static void desk_scene_bind_world(desk_scene *scene) {
     scene->world = (desk_root_world){
         .context = scene,
@@ -338,7 +340,7 @@ static void desk_scene_bind_world(desk_scene *scene) {
         .qmp = {.ops = &desk_scene_qmp_ops, .context = scene},
         .console_stat = {.ops = &desk_scene_stat_ops, .context = scene},
         .ctl_stat = {.ops = &desk_scene_ctl_stat_ops, .context = scene},
-        .transport = {.context = scene, .exchange = desk_scene_exchange},
+        .transport = {.context = scene, .ops = &desk_scene_transport_ops},
         .sink = {.context = scene, .say = desk_scene_say},
     };
 }

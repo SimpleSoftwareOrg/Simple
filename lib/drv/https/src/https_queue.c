@@ -9,7 +9,7 @@
 static bool ports_valid(const https_config *config) {
     if (config->mono.ops == NULL || config->mono.ops->now_ms == NULL) return false;
     if (config->wall.ops == NULL || config->wall.ops->now_utc == NULL) return false;
-    return config->transport.exchange != NULL;
+    return config->transport.ops != NULL && config->transport.ops->exchange != NULL;
 }
 
 static bool same_scope(uint16_t kind, uint16_t other) {
