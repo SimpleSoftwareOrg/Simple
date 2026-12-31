@@ -122,10 +122,12 @@ static bool waited(uint64_t wait_ms) {
     return hostsim_run_for(&sim_host, wait_ms) == HOSTSIM_RUNNING;
 }
 
+static const hostsim_process_ops parent_died_ops = {.ended = parent_died};
+
 static bool start_factory(const simproc_program *agent) {
     hostsim_config given = {.root = &factory_root_config,
                             .blobs = {.storage = blob_room, .storage_bytes = sizeof blob_room, .data_bytes = BLOB_DATA_BYTES},
-                            .process_ended = parent_died,
+                            .process_ended = &parent_died_ops,
                             .process_context = &procs_world};
     if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given)) return false;
     hostsim_unix_init_clock(&twin, &sim_host.clock);

@@ -99,7 +99,7 @@ static void verify(ctest_t *t) {
     unsigned i;
     CHECK(t, canaries_ok());
     for (i = 0; i < SNF; i++) {
-        kerr_t r = g_k.ops->read_all(g_k.ctx, S(k_nm[i]), g_got, sizeof g_got, &n);
+        kerr_t r = g_k.ops->read_all(g_k.ctx, S(k_nm[i]), (ports_room_t){g_got, sizeof g_got}, &n);
         if (!g_epresent[i]) {
             CHECK_EQ_I64(t, r, E_NF);
             continue;
@@ -120,7 +120,7 @@ static void fill(unsigned i, size_t from, size_t n, unsigned seed) {
 static kerr_t op_rep(ctest_t *t, unsigned i, size_t n, unsigned seed) {
     kerr_t r;
     fill(i, 0, n, seed);
-    r = g_k.ops->replace(g_k.ctx, S(k_nm[i]), g_src, n, 0644);
+    r = g_k.ops->replace(g_k.ctx, S(k_nm[i]), (ports_bytes_t){g_src, n}, 0644);
     if (r == E_OK) {
         memcpy(g_exp[i], g_src, n);
         g_elen[i] = n;

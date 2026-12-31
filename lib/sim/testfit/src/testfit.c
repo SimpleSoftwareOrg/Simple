@@ -65,15 +65,15 @@ int32_t testfit_signed_i32(int64_t value) {
 }
 
 uint8_t testfit_low_u8(int64_t value) {
-    return (uint64_t)value & UINT8_MAX;
+    return core_low_u8((uint64_t)value);
 }
 
 uint16_t testfit_low_u16(int64_t value) {
-    return (uint64_t)value & UINT16_MAX;
+    return core_low_u16((uint64_t)value);
 }
 
 uint32_t testfit_low_u32(int64_t value) {
-    return (uint64_t)value & UINT32_MAX;
+    return core_low_u32((uint64_t)value);
 }
 
 int32_t testfit_low_i32(int64_t value) {

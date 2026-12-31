@@ -14,7 +14,7 @@ enum { STEPDISK_FOLDER_MODE = 0700 };
 static void comes_now(stepdisk_plan *plan) {
     if (plan->left == 0) return;
     plan->left--;
-    if (plan->left == 0 && plan->call != NULL) plan->call();
+    if (plan->left == 0 && plan->ops != NULL && plan->ops->call != NULL) plan->ops->call();
 }
 
 static int64_t step_size(void *context, int32_t descriptor) {
@@ -56,7 +56,7 @@ static bool drop_first_file(ports_kfs_t port, bool *more) {
     uint32_t count = 0;
     bool others = false;
     *more = false;
-    if (port.ops->list(port.ctx, core_str_from_cstr(""), &entry, 1, &count, &others) != PORTS_KFS_OK) return false;
+    if (port.ops->list(port.ctx, core_str_from_cstr(""), (ports_kfs_page_t){&entry, 1, &count, &others}) != PORTS_KFS_OK) return false;
     if (count == 0) return true;
     *more = true;
     return port.ops->remove(port.ctx, (core_str_t){entry.name, entry.name_len}) == PORTS_KFS_OK;
@@ -75,16 +75,16 @@ bool stepdisk_close(stepdisk *disk) {
     return !more && rmdir(disk->folder) == 0;
 }
 
-void stepdisk_at_step(stepdisk *disk, uint32_t number, stepdisk_call call) {
-    disk->step = (stepdisk_plan){number, call};
+void stepdisk_at_step(stepdisk *disk, uint32_t number, const stepdisk_ops *ops) {
+    disk->step = (stepdisk_plan){number, ops};
 }
 
 bool stepdisk_waits(const stepdisk *disk) {
     return disk->step.left != 0;
 }
 
-void stepdisk_fail_sync(stepdisk *disk, uint32_t number, stepdisk_call call) {
-    disk->sync = (stepdisk_plan){number, call};
+void stepdisk_fail_sync(stepdisk *disk, uint32_t number, const stepdisk_ops *ops) {
+    disk->sync = (stepdisk_plan){number, ops};
 }
 
 void stepdisk_say_longer(stepdisk *disk, uint32_t bytes) {

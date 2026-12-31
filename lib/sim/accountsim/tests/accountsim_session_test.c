@@ -72,13 +72,15 @@ static void after_ten_seconds(accountsim_kit *kit, const accountsim_news *news) 
     if (news->word < ACCOUNTSIM_FAULTS) (void)accountsim_kit_go_on(kit, (accountsim_place){.at_ms = news->at_ms + 10000, .turn = news->turn});
 }
 
+static const accountsim_kit_ops session_kit_ops = {.answer = after_ten_seconds};
+
 static void t_each_fault_at_its_set_turn_comes_once(ctest_t *test) {
     static const uint64_t at_ms[] = {0, 11000, 22000, 38000, 49000, 61000, 72000};
     accountsim_kit_lay(&g_kit, 6);
     g_kit.accounts[0].windows[0].limit[0] = ROOMY;
     g_kit.script.silent_ms = 5000;
     g_kit.script.limit_ms = 70000;
-    g_kit.answer = after_ten_seconds;
+    g_kit.ops = &session_kit_ops;
     for (uint32_t turn = 0; turn < 6; turn++) {
         g_kit.turns[turn].fault = turn + 1;
         g_kit.turns[turn].think_ms = 1000;

@@ -178,10 +178,9 @@ static int64_t seeing_open(void *ctx, const char *handle, size_t len) {
     return TWIN_DIR;
 }
 
-static void seeing_close(void *ctx, int64_t descriptor) {
-    (void)ctx;
-    (void)descriptor;
-}
+static void seeing_close(void *ctx, int64_t descriptor) { (void)ctx; (void)descriptor; }
+static const procd_dirs_ops seeing_dirs = {.open_dir = seeing_open, .close_dir = seeing_close};
+static const procd_scan_ops seeing_scan = {simproc_scan};
 
 static void put_words(void) {
     static const char message[] = "Done. It is said now, twice. Nothing else changed.";
@@ -194,8 +193,8 @@ static void put_words(void) {
 }
 
 static bool use_procs(void) {
-    factory_procs_ports ports = {.sys = &seeing, .sys_ctx = &procs_world, .scan = simproc_scan,
-                                 .dirs = {.open_dir = seeing_open, .close_dir = seeing_close, .ctx = NULL}};
+    factory_procs_ports ports = {.sys = &seeing, .sys_ctx = &procs_world, .scan = &seeing_scan,
+                                 .dirs_ops = &seeing_dirs, .dirs_ctx = NULL};
     seeing = *simproc_table();
     seeing.execve = seeing_execve;
     put_words();
@@ -211,16 +210,19 @@ static bool ran(uint32_t span_ms) {
     return hostsim_run_for(&sim_host, span_ms) == HOSTSIM_RUNNING;
 }
 
+static const hostsim_process_ops parent_died_ops = {.ended = parent_died};
+
 static bool start_factory(void) {
     hostsim_config given = {.root = &factory_root_config,
                             .blobs = {.storage = blob_room, .storage_bytes = sizeof blob_room, .data_bytes = BLOB_DATA_BYTES},
-                            .process_ended = parent_died,
+                            .process_ended = &parent_died_ops,
                             .process_context = &procs_world};
     ports_kfs_t files;
     memset(&seen, 0, sizeof seen);
     if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given)) return false;
     files = hostsim_files(&sim_host, ROOT_PLACE_DATA);
-    if (files.ops->replace(files.ctx, core_str_from_cstr(projects_file), PROJECTS, sizeof PROJECTS - 1u, FILE_MODE) != PORTS_KFS_OK) return false;
+    if (files.ops->replace(files.ctx, core_str_from_cstr(projects_file),
+            (ports_bytes_t){PROJECTS, sizeof PROJECTS - 1u}, FILE_MODE) != PORTS_KFS_OK) return false;
     hostsim_unix_init_clock(&twin, &sim_host.clock);
     factory_stream_use(hostsim_unix_table(), &twin);
     return use_procs() && hostsim_serve_keys(&sim_host) == 1 && hostsim_start(&sim_host) == HOSTSIM_RUNNING && ran(RUN_MS);
@@ -467,8 +469,7 @@ static void t_a_start_right_before_a_hold_works_to_its_end(ctest_t *test) {
     clients[0] = posted(ASK_SECOND, 0);
     clients[1] = posted(HOLD, 1);
     CHECK(test, hostsim_settle(&sim_host) == HOSTSIM_RUNNING && ran(RUN_MS));
-    CHECK(test, heard(clients[0], "started for issue 12") && heard(clients[1], "project Kettle (2) is held"));
-    CHECK_EQ_U64(test, newest()->phase, RUN_PHASE_READY);
+    CHECK(test, heard(clients[0], "started for issue 12") && heard(clients[1], "project Kettle (2) is held") && newest()->phase == RUN_PHASE_READY);
 }
 
 static void t_a_retry_in_a_held_project_is_refused_after_a_restart(ctest_t *test) {
@@ -496,5 +497,4 @@ CTEST_SUITE("factory_project_two",
             {"a_run_of_project_two_touches_only_project_two", t_a_run_of_project_two_touches_only_project_two},
             {"a_run_without_a_project_touches_only_project_one", t_a_run_without_a_project_touches_only_project_one},
             {"a_run_that_names_project_one_touches_only_project_one", t_a_run_that_names_project_one_touches_only_project_one},
-            {"a_restart_in_the_middle_of_a_step_stays_with_project_two",
-             t_a_restart_in_the_middle_of_a_step_stays_with_project_two})
+            {"a_restart_in_the_middle_of_a_step_stays_with_project_two", t_a_restart_in_the_middle_of_a_step_stays_with_project_two})

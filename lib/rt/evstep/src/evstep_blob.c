@@ -19,11 +19,11 @@ const unsigned char *evstep_blob(const ev_view *view, const unsigned char *hash,
     *bytes = 0;
     if (view == NULL || view->host == NULL || hash == NULL) return NULL;
     call = view->host;
-    if (call->blobs == NULL || !named(call->payload, call->len, hash)) return NULL;
+    if (call->engine == NULL || call->engine->blobs == NULL || !named(call->payload, call->len, hash)) return NULL;
     if (call->windows >= EVSTEP_BLOB_WINDOWS) {
         evstep_refuse(call->work, EV_REFUSED_BLOB_WINDOWS, EV_NO_KIND);
         return NULL;
     }
     call->windows++;
-    return call->blobs(call->context, hash, bytes);
+    return call->engine->blobs(call->engine->blob_context, hash, bytes);
 }

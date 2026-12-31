@@ -52,7 +52,7 @@ static void record_entry(outstore *store, outbook_place place, const ports_kfs_d
 
 static ports_kfs_err_t read_page(outstore *store, outbook_place place, core_str_t after, outstore_listed *listed) {
     const ports_kfs_t folder = store->config.folders[place];
-    return folder.ops->list(folder.ctx, after, store->page, OUTSTORE_PAGE, &listed->count, &listed->more);
+    return folder.ops->list(folder.ctx, after, (ports_kfs_page_t){store->page, OUTSTORE_PAGE, &listed->count, &listed->more});
 }
 
 static outstore_rc read_page_held(outstore *store, outbook_place place, core_str_t after, outstore_listed *listed) {

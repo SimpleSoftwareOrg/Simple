@@ -61,13 +61,13 @@ static uint64_t load_le(const unsigned char *bytes, uint32_t count) {
 
 static uint64_t size_of(core_str_t name) {
     size_t size = 0;
-    ports_kfs_err_t err = files().ops->read_all(files().ctx, name, NULL, 0, &size);
+    ports_kfs_err_t err = files().ops->read_all(files().ctx, name, (ports_room_t){NULL, 0}, &size);
     return err == PORTS_KFS_OK || err == PORTS_KFS_E_TOO_BIG ? size : UINT64_MAX;
 }
 
 static bool read_into(core_str_t name, unsigned char *into, uint64_t *size) {
     size_t got = 0;
-    bool done = files().ops->read_all(files().ctx, name, into, IMAGE_BYTES, &got) == PORTS_KFS_OK;
+    bool done = files().ops->read_all(files().ctx, name, (ports_room_t){into, IMAGE_BYTES}, &got) == PORTS_KFS_OK;
     *size = got;
     return done;
 }
@@ -306,7 +306,7 @@ static void t_replay_never_reads_the_side_file(ctest_t *test) {
     CHECK(test, size_of(side_name()) != UINT64_MAX);
     CHECK_EQ_I64(test, replay_writes_nothing(&present, &quiet), EVREPLAY_SAME);
     memset(g_side, 0x5A, GARBAGE_BYTES);
-    CHECK(test, files().ops->replace(files().ctx, side_name(), g_side, GARBAGE_BYTES, 0600) == PORTS_KFS_OK);
+    CHECK(test, files().ops->replace(files().ctx, side_name(), (ports_bytes_t){g_side, GARBAGE_BYTES}, 0600) == PORTS_KFS_OK);
     CHECK_EQ_I64(test, replay_writes_nothing(&garbage, &quiet), EVREPLAY_SAME);
     CHECK(test, files().ops->remove(files().ctx, side_name()) == PORTS_KFS_OK);
     CHECK_EQ_I64(test, replay_writes_nothing(&absent, &quiet), EVREPLAY_SAME);

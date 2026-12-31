@@ -95,6 +95,7 @@ typedef struct wsframe_reader {
     uint8_t head_need;
     uint8_t control_len;
     uint8_t flags;
+    uint32_t fragments;
 } wsframe_reader;
 
 _Static_assert(sizeof(wsframe_reader) < WSFRAME_READER_STATE_MAX, "wsframe_reader must stay under 256 bytes");

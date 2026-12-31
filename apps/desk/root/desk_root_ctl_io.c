@@ -9,14 +9,14 @@ static void desk_root_copy_zstr(char *dst, size_t cap, core_str_t src) {
 }
 
 static void desk_root_say_line(desk_root_world *world, bool error, const char *text) {
-    world->say(world->context, error, core_str_from_cstr(text));
+    world->ops->say(world->context, error, core_str_from_cstr(text));
 }
 
 static void desk_root_ctl_bind_settings(desk_root_world *world, desk_ctl_state *ctl,
                                         const desk_root_settings *settings) {
     if (settings->settings_full.len == 0u) return;
-    if (world->open_place(world->context, DESK_ROOT_PLACE_SETTINGS,
-                          settings->settings_dir, &ctl->settings_files)) {
+    if (world->ops->open_place(world->context, DESK_ROOT_PLACE_SETTINGS,
+                               settings->settings_dir, &ctl->settings_files)) {
         ctl->has_settings = 1u;
         desk_root_copy_zstr(ctl->settings_full_path, sizeof ctl->settings_full_path, settings->settings_full);
         desk_root_copy_zstr(ctl->settings_dir_path, sizeof ctl->settings_dir_path, settings->settings_dir);
@@ -27,8 +27,8 @@ static void desk_root_ctl_bind_settings(desk_root_world *world, desk_ctl_state *
 static void desk_root_ctl_bind_spool(desk_root_world *world, desk_ctl_state *ctl,
                                      const desk_root_settings *settings) {
     if (settings->spool_dir.len > 0u &&
-        world->open_place(world->context, DESK_ROOT_PLACE_SPOOL,
-                          settings->spool_dir, &ctl->spool_files)) {
+        world->ops->open_place(world->context, DESK_ROOT_PLACE_SPOOL,
+                               settings->spool_dir, &ctl->spool_files)) {
         ctl->has_spool = 1u;
         desk_root_copy_zstr(ctl->spool_dir_path, sizeof ctl->spool_dir_path, settings->spool_dir);
     }
@@ -37,8 +37,8 @@ static void desk_root_ctl_bind_spool(desk_root_world *world, desk_ctl_state *ctl
 static void desk_root_ctl_bind_status_spool(desk_root_world *world, desk_app *app,
                                             desk_ctl_state *ctl, const desk_root_settings *settings) {
     if (settings->status_file.len > 0u &&
-        world->open_place(world->context, DESK_ROOT_PLACE_STATUS,
-                          settings->status_dir, &ctl->status_files)) {
+        world->ops->open_place(world->context, DESK_ROOT_PLACE_STATUS,
+                               settings->status_dir, &ctl->status_files)) {
         ctl->has_status = 1u;
         desk_root_copy_zstr(ctl->status_file_name, sizeof ctl->status_file_name, settings->status_file);
     } else if (settings->status_file.len == 0u) {
@@ -82,7 +82,7 @@ static void desk_root_emit_lines(desk_root_world *world, core_str_t text) {
     while (pos < text.len) {
         size_t start = pos;
         while (pos < text.len && text.ptr[pos] != '\n') pos++;
-        world->say(world->context, false, (core_str_t){text.ptr + start, pos - start});
+        world->ops->say(world->context, false, (core_str_t){text.ptr + start, pos - start});
         if (pos < text.len) pos++;
     }
 }
@@ -99,12 +99,11 @@ static bool desk_root_read_status_file(desk_root_world *world, const desk_root_s
                                        desk_ctl_status_io *io_buf, size_t *out_len) {
     ports_kfs_t status_files = {0};
     ports_kfs_err_t read_rc;
-    if (!world->open_place(world->context, DESK_ROOT_PLACE_STATUS, settings->status_dir, &status_files)) {
+    if (!world->ops->open_place(world->context, DESK_ROOT_PLACE_STATUS, settings->status_dir, &status_files)) {
         return false;
     }
-    read_rc = status_files.ops->read_all(status_files.ctx, settings->status_file,
-                                         io_buf->raw, sizeof io_buf->raw, out_len);
-    world->close_places(world->context);
+    read_rc = status_files.ops->read_all(status_files.ctx, settings->status_file, (ports_room_t){io_buf->raw, sizeof io_buf->raw}, out_len);
+    world->ops->close_places(world->context);
     return read_rc == PORTS_KFS_OK;
 }
 
@@ -127,10 +126,10 @@ static void desk_root_append_net_status(desk_root_world *world, const desk_root_
     if (desk_root_copy_path(settings->net_counter_full, path_buf, sizeof path_buf)) {
         net.full_path = (core_str_t){path_buf, settings->net_counter_full.len};
     }
-    if (world->open_place(world->context, DESK_ROOT_PLACE_STATUS, settings->net_counter_dir, &net_files)) {
+    if (world->ops->open_place(world->context, DESK_ROOT_PLACE_STATUS, settings->net_counter_dir, &net_files)) {
         net.files = net_files;
         desk_ctl_put_net_status(&net, out);
-        world->close_places(world->context);
+        world->ops->close_places(world->context);
         return;
     }
     desk_ctl_put_net_status(&net, out);
@@ -164,12 +163,12 @@ static int32_t desk_root_write_request(desk_root_world *world, const desk_root_s
     ports_kfs_t spool_files = {0};
     desk_ctl_request_spec spec = {.site_name = settings->clear_site, .minutes = minutes, .kind = kind};
     bool wrote;
-    if (!world->open_place(world->context, DESK_ROOT_PLACE_SPOOL, settings->spool_dir, &spool_files)) {
+    if (!world->ops->open_place(world->context, DESK_ROOT_PLACE_SPOOL, settings->spool_dir, &spool_files)) {
         desk_root_say_line(world, true, "desk_worker: failed to open spool");
         return DESK_ROOT_EXIT_FAILED;
     }
     wrote = desk_ctl_write_request(spool_files, world->wall, world->random, &spec);
-    world->close_places(world->context);
+    world->ops->close_places(world->context);
     if (!wrote) {
         desk_root_say_line(world, true, "desk_worker: failed to write request");
         return DESK_ROOT_EXIT_FAILED;

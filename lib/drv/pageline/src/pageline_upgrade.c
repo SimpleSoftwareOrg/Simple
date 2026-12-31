@@ -163,7 +163,7 @@ __attribute__((noinline)) static uint16_t pageline_check_signin(pageline *driver
                              .scratch_cap = sizeof driver->work.scratch, .result = &driver->work.result};
     webhead_asked asked = {.reading = webhead_equal(fields->method, core_str_from_cstr(PAGELINE_READING)),
                            .page_itself = false,
-                           .site_optional = false};
+                           .site_optional = true};
     webhead_person caller = {.email = slot->record.email, .email_cap = sizeof slot->record.email, .email_len = 0};
     uint16_t status;
     if (!evhost_is_open(driver->config.host) || !pageline_keys_ready(signer.keys)) return PAGELINE_HTTP_UNAVAILABLE;

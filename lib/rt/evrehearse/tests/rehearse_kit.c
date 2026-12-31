@@ -44,13 +44,15 @@ static evplan_tables room_tables(room_plan *plan) {
                            .instances = plan->instances, .instance_cap = ROOM_INSTANCES};
 }
 
+static const evdry_twin_ops room_twin_ops = {.begin = room_begin, .forget = room_forget};
+
 static bool room_open(const ev_application *application, uint16_t system) {
     room *own = &rooms[system];
     evdry_report report;
     evdry_config config = {.system = application->systems[system],
                            .application = application,
                            .system_index = system,
-                           .twin = {own->truth, sizeof own->truth, room_begin, room_forget, own},
+                           .twin = {own->truth, sizeof own->truth, &room_twin_ops, own},
                            .true_tables = room_tables(&own->plans[0]),
                            .trial_tables = room_tables(&own->plans[1]),
                            .check_states = true,
@@ -77,12 +79,14 @@ static uint64_t rehearse_clock(void *context) {
     return *now;
 }
 
+static const evrehearse_judge_ops rehearse_judge_ops = {.judge = rehearse_judge};
+
 evrehearse_config rehearse_kit_config(const ev_application *application) {
     memset(&done, 0, sizeof done);
     evreplay_kit_guard()->poisoned = false;
     return (evrehearse_config){.application = application, .systems = dries, .files = kit_port(), .file_name = evreplay_kit_name(),
                                .guard = evreplay_kit_guard(), .memory = memory, .memory_bytes = sizeof memory, .rows = done.rows,
-                               .judge = rehearse_judge, .judge_context = &done.seen, .now_ns = rehearse_clock, .clock_context = &ticks,
+                               .judge = &rehearse_judge_ops, .judge_context = &done.seen, .now_ns = rehearse_clock, .clock_context = &ticks,
                                .row_cap = REHEARSE_ROWS, .group_bytes = KIT_GROUP_BYTES};
 }
 

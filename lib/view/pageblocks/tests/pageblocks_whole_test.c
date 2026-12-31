@@ -172,7 +172,8 @@ static wt_state *wt_setup(bool use_whole, const screenframe_letters *letters) {
     state->person = (may_person){.person = 7, .flags = MAY_IS_ACTIVE};
     state->asking = (may_asking){.person = &state->person, .now_s = WT_NOW, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
     state->ask = (pageblocks_ask){.asking = &state->asking, .address = core_str_from_cstr("/"), .now_utc = WT_NOW, .wide = 900};
-    state->asks = (pageblocks_asks){.context = state, .rules = &state->rules, .now = wt_now, .plan = wt_plan, .read = wt_read};
+    static const pageblocks_asks_ops ops = {.now = wt_now, .plan = wt_plan, .read = wt_read};
+    state->asks = (pageblocks_asks){.context = state, .ops = &ops, .rules = &state->rules};
     wt_init_rules(state, letters);
     (void)core_arena_init(&arena, wt_arena, sizeof wt_arena);
     (void)pageblocks_bind(&state->bound, use_whole ? &wt_part_whole : &wt_part_plain, &wt_docs, &arena);

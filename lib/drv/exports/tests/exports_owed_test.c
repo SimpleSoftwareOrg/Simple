@@ -60,7 +60,7 @@ static void wait_and_turn(uint64_t millis) {
 
 static uint32_t idle(void) {
     drv port = exports_driver(&desk_driver);
-    return port.idle_ms(port.self);
+    return port.ops->idle_ms(port.self);
 }
 
 static void t_the_second_of_three_stays_and_goes_after_a_minute(ctest_t *test) {

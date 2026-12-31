@@ -98,7 +98,7 @@ static bool append_garbage(size_t bytes) {
 static bool side_file_exists(void) {
     ports_kfs_t files = simfs_port(&kit_fs);
     size_t size = 0;
-    return files.ops->read_all(files.ctx, core_str_from_cstr("events.cut"), NULL, 0, &size) != PORTS_KFS_E_NOT_FOUND;
+    return files.ops->read_all(files.ctx, core_str_from_cstr("events.cut"), (ports_room_t){NULL, 0}, &size) != PORTS_KFS_E_NOT_FOUND;
 }
 
 static void remember_file(ctest_t *test) {

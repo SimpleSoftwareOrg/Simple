@@ -90,10 +90,12 @@ static bool set_long_dir(void) {
     return false;
 }
 
+static const hostsim_process_ops disk_parent_died_ops = {.ended = disk_parent_died};
+
 static bool start_disk_host(const simproc_program *program, bool long_dir) {
     hostsim_config given = {
         .root = &factory_root_config,
-        .process_ended = disk_parent_died,
+        .process_ended = &disk_parent_died_ops,
         .process_context = &procs_world,
     };
     if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given)) return false;

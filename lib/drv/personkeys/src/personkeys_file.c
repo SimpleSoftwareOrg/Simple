@@ -72,7 +72,7 @@ static bool head_sound(const file_plan *plan, size_t bytes) {
 static personkeys_rc plan_load(const file_plan *plan, size_t *count) {
     size_t bytes = 0;
     size_t most = plan->fixed_bytes + plan->most * plan->row_bytes;
-    ports_kfs_err_t result = plan->dir.ops->read_all(plan->dir.ctx, plan->name, plan->file, most, &bytes);
+    ports_kfs_err_t result = plan->dir.ops->read_all(plan->dir.ctx, plan->name, (ports_room_t){plan->file, most}, &bytes);
     if (result == PORTS_KFS_E_NOT_FOUND) return PERSONKEYS_E_ABSENT;
     if (result == PORTS_KFS_E_TOO_BIG) return PERSONKEYS_E_STORE;
     if (result != PORTS_KFS_OK) return PERSONKEYS_E_FILE;
@@ -92,7 +92,7 @@ static bool plan_save(const personkeys *store, const file_plan *plan, size_t cou
     personkeys_number_put(head->count, sizeof head->count, count_u32);
     personkeys_number_put(head->last_waiting, sizeof head->last_waiting, store->last_waiting);
     return sum_of(plan->file, bytes, head->sum) &&
-           plan->dir.ops->replace(plan->dir.ctx, plan->name, plan->file, bytes, FILE_MODE) == PORTS_KFS_OK;
+           plan->dir.ops->replace(plan->dir.ctx, plan->name, (ports_bytes_t){plan->file, bytes}, FILE_MODE) == PORTS_KFS_OK;
 }
 
 static uint32_t last_in(const personkeys *store, bool old) {

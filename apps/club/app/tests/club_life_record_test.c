@@ -25,7 +25,7 @@ static bool record_write_log(const char *directory) {
     size_t bytes = 0;
     FILE *file;
     bool whole;
-    if (files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), record_log, sizeof record_log, &bytes) != PORTS_KFS_OK) {
+    if (files.ops->read_all(files.ctx, core_str_from_cstr("events.raw"), (ports_room_t){record_log, sizeof record_log}, &bytes) != PORTS_KFS_OK) {
         return false;
     }
     file = record_open(directory, "events.raw");

@@ -109,8 +109,10 @@ static bool kit_send(void *context, uint16_t node, const unsigned char *frame, u
     return true;
 }
 
+static const nodelink_wire_ops kit_wire_ops = {.send = kit_send, .take = kit_take, .wait = kit_wait};
+
 nodelink_wire nodelink_kit_wire(void) {
-    return (nodelink_wire){.context = &kit, .send = kit_send, .take = kit_take, .wait = kit_wait};
+    return (nodelink_wire){.context = &kit, .ops = &kit_wire_ops};
 }
 
 void kit_wire_reset(void) {

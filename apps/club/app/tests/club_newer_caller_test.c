@@ -66,15 +66,16 @@ static bool club_nwc_settings(void) {
                            (int)reader.len, reader.ptr, club_nwc_desk_client_id, club_nwc_inbox_client_id,
                            club_nwc_owner);
     if (written <= 0 || (size_t)written >= sizeof club_nwc_text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"),
-                              club_nwc_text, (size_t)written, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){club_nwc_text, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
+
+static const hostsim_serve_ops club_nwc_serve_ops = {.serve = club_nwc_serve};
 
 static bool club_nwc_start(void) {
     const root_config *root = club_sim_root(0);
     uint64_t mark = hostsim_push_mark(root);
     uint32_t blob_bytes = (uint32_t)mark + 16777216u;
-    hostsim_config given = {.root = root, .serve = club_nwc_serve,
+    hostsim_config given = {.root = root, .serve = &club_nwc_serve_ops,
                             .blobs = {club_nwc_blobs, sizeof club_nwc_blobs, blob_bytes}};
     if (mark == 0u || !club_disk_ready(&given) || !hostsim_init(&club_sim_host, &given)) return false;
     return club_nwc_settings() && hostsim_serve_keys(&club_sim_host) == 1u && club_sim_again();
@@ -174,8 +175,7 @@ static bool club_nwc_visit(void *context, const rawfile_record *record) {
 
 static bool club_nwc_put(uint64_t bytes) {
     ports_kfs_t files = club_sim_host.config.data;
-    return files.ops->replace(files.ctx, core_str_from_cstr(club_nwc_name), club_nwc_whole, (size_t)bytes,
-                              RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(club_nwc_name), (ports_bytes_t){club_nwc_whole, (size_t)bytes}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 static bool club_nwc_rewrite_log(uint8_t value) {
@@ -184,8 +184,8 @@ static bool club_nwc_rewrite_log(uint8_t value) {
     club_nwc_work.plan = club_sim_host.memory.host.plan;
     club_nwc_work.value = value;
     if (!club_sim_stopped()) return false;
-    if (files.ops->read_all(files.ctx, core_str_from_cstr(club_nwc_name), club_nwc_whole, sizeof club_nwc_whole,
-                            &club_nwc_bytes) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, core_str_from_cstr(club_nwc_name),
+            (ports_room_t){club_nwc_whole, sizeof club_nwc_whole}, &club_nwc_bytes) != PORTS_KFS_OK) return false;
     if (hostsim_records(&club_sim_host, club_nwc_visit, &club_nwc_work) != RAWFILE_OK) return false;
     return !club_nwc_work.broken && club_nwc_put(club_nwc_bytes);
 }

@@ -19,8 +19,8 @@ static bool keyserve_ports_sound(const keyserve_config *config) {
 }
 
 static bool keyserve_asks_sound(const keyserve_config *config) {
-    const keyserve_asks *asks = &config->asks;
-    return asks->owner != NULL && asks->known != NULL && asks->page != NULL && config->signin.keys != NULL;
+    const keyserve_asks_ops *ops = config->asks.ops;
+    return ops != NULL && ops->owner != NULL && ops->known != NULL && ops->page != NULL && config->signin.keys != NULL;
 }
 
 static bool keyserve_kind_sound(uint16_t kind) {
@@ -28,8 +28,9 @@ static bool keyserve_kind_sound(uint16_t kind) {
 }
 
 static bool keyserve_events_sound(const keyserve_events *events) {
-    if (events->system >= EV_MAX_SYSTEMS || events->changed == NULL || events->page == NULL) return false;
-    if (events->valid == NULL) return false;
+    const keyserve_events_ops *ops = events->ops;
+    if (events->system >= EV_MAX_SYSTEMS || ops == NULL || ops->changed == NULL || ops->page == NULL) return false;
+    if (ops->valid == NULL) return false;
     return keyserve_kind_sound(events->changed_kind) && keyserve_kind_sound(events->page_kind) &&
            events->changed_kind != events->page_kind;
 }
@@ -153,8 +154,10 @@ static void keyserve_turn(void *self, const drv_turn *turn) {
     if (!driver->shut) keyserve_accept(driver);
 }
 
+static const drv_ops keyserve_ops = {.take = keyserve_take, .idle_ms = keyserve_idle,
+                                     .turn = keyserve_turn, .busy = keyserve_never_busy,
+                                     .rests = keyserve_rests, .calm = keyserve_calm};
+
 drv keyserve_driver(keyserve *driver) {
-    return (drv){.self = driver, .take = keyserve_take, .idle_ms = keyserve_idle, .turn = keyserve_turn,
-                 .busy = keyserve_never_busy, .inlet = driver == NULL ? NULL : &driver->inlet,
-                 .rests = keyserve_rests, .calm = keyserve_calm};
+    return (drv){.self = driver, .ops = &keyserve_ops, .inlet = driver == NULL ? NULL : &driver->inlet};
 }

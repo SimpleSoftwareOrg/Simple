@@ -87,7 +87,7 @@ static bool say_totals(clubd_status_sink sink, const fill_totals *totals) {
 
 int32_t fill_say(const evplan *plan, clubd_status_sink sink) {
     fill_totals totals = {0};
-    if (plan == NULL || sink.line == NULL) return FILL_FAILED;
+    if (plan == NULL || sink.ops == NULL || sink.ops->line == NULL) return FILL_FAILED;
     for (size_t index = 0; fill_table_at(index) != NULL; index++) {
         if (!say_one(plan, sink, fill_table_at(index), &totals)) return FILL_FAILED;
     }
@@ -97,7 +97,7 @@ int32_t fill_say(const evplan *plan, clubd_status_sink sink) {
 
 int32_t fill_print(ports_kfs_t files, clubd_status_sink sink, evreplay_report *report) {
     const evreplay *replay;
-    if (sink.line == NULL || report == NULL || files.ops == NULL) return FILL_FAILED;
+    if (sink.ops == NULL || sink.ops->line == NULL || report == NULL || files.ops == NULL) return FILL_FAILED;
     replay = clubd_replay_run(files, report);
     if (replay == NULL) return clubd_say_failed(sink, "clubd fill: cannot read the event file: replay result ", (uint64_t)report->result);
     if (report->skipped != 0) {

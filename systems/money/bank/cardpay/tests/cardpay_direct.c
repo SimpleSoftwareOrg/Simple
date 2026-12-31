@@ -97,11 +97,13 @@ static const ev_handler *handler_of(uint16_t kind) {
     return NULL;
 }
 
+static const ev_out_ops sink_out_ops = {.reserve = sink_reserve, .commit = sink_commit};
+
 const direct_sink *cardpay_direct_run(uint16_t kind, const void *payload, uint32_t bytes, const money_bank_bank *bank) {
     static direct_sink sink;
     ev_view_read reads[1] = {{.state = bank, .bytes = sizeof(money_bank_bank)}};
     ev_view view = {.reads = reads, .read_count = bank == NULL ? 0u : 1u};
-    ev_out out = {.reserve = sink_reserve, .commit = sink_commit, .host = &sink};
+    ev_out out = {.ops = &sink_out_ops, .host = &sink};
     ev_head head = {.len = bytes, .kind = kind, .seq = 1, .time_us = (int64_t)BENCH_NOW * BENCH_MICROSECONDS};
     const ev_handler *handler = handler_of(kind);
     memset(&sink, 0, sizeof sink);

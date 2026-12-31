@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "apps/club/clubd/club_later.h"
+#include "apps/club/clubd/club_line.h"
 #include "apps/club/clubd/club_notes.h"
 #include "apps/club/clubd/club_pages.h"
 #include "apps/club/clubd/club_press.h"
@@ -21,11 +22,7 @@ _Static_assert((int)PAGESERVE_HOLD_COMPONENTS == (int)SCREENFRAME_ALL_COMPONENTS
 _Static_assert((int)PAGESERVE_HOLD_BYTES == (int)SCREENFRAME_ALL_BYTES && (int)PAGESERVE_HOLD_SETTINGS == (int)SCREENFRAME_ALL_KEPT,
                "the server takes back every weight a page may have");
 
-enum {
-    CLUB_NARROW_BELOW = 360,
-    CLUB_MICROS = 1000,
-    CLUB_UTC_OFFSET_S = 7200
-};
+enum { CLUB_NARROW_BELOW = 360, CLUB_MICROS = 1000, CLUB_UTC_OFFSET_S = 7200 };
 
 enum { CLUBD_PAGE_TONIGHT = 1, CLUBD_PAGE_AREAS = 5, CLUBD_PAGE_VIEWER_COLUMNS = 6, CLUBD_PAGE_WORDED_LINKS = 4 };
 
@@ -248,9 +245,11 @@ static bool clubd_page_names(clubd_page_desk *desk, core_str_t names, core_str_t
     return clubd_page_after(names, after);
 }
 
+static const pagelook_asks_ops clubd_page_asks_ops = {.read = clubd_page_asked};
+
 bool clubd_page_begin(void *context, const pageserve_ask *ask) {
     clubd_page_desk *desk = context;
-    const pagelook_asks asks = {.context = desk, .read = clubd_page_asked};
+    const pagelook_asks asks = {.context = desk, .ops = &clubd_page_asks_ops};
     core_str_t path = ask->address;
     core_str_t names = {0};
     core_str_t after = {0};
@@ -297,4 +296,5 @@ const pageserve_file clubd_page_files[CLUBD_PAGE_FILES] = {
     {.name = "press.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_press, .len = CLUBD_CLUB_PRESS_BYTES},
     {.name = "notes.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_notes, .len = CLUBD_CLUB_NOTES_BYTES},
     {.name = "pages.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_pages, .len = CLUBD_CLUB_PAGES_BYTES},
+    {.name = "line.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_line, .len = CLUBD_CLUB_LINE_BYTES},
 };

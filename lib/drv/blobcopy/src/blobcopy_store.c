@@ -34,7 +34,7 @@ bool blobcopy_probe(ports_kfs_t store, const unsigned char digest[LISTFRAME_DIGE
     char name[BLOBCOPY_NAME_ROOM];
     const core_str_t key = blobcopy_name(name, digest);
     size_t found = 0;
-    const ports_kfs_err_t said = store.ops->read_all(store.ctx, key, NULL, 0u, &found);
+    const ports_kfs_err_t said = store.ops->read_all(store.ctx, key, (ports_room_t){NULL, 0u}, &found);
     if (said == PORTS_KFS_E_NOT_FOUND) {
         *there = false;
         *size = 0u;
@@ -69,7 +69,7 @@ void blobcopy_sweep_parts(blobcopy *copy) {
     while (more) {
         uint32_t count = 0;
         const core_str_t from = {after, after_len};
-        if (parts.ops->list(parts.ctx, from, copy->listing, BLOBCOPY_LISTING, &count, &more) != PORTS_KFS_OK) return;
+        if (parts.ops->list(parts.ctx, from, (ports_kfs_page_t){copy->listing, BLOBCOPY_LISTING, &count, &more}) != PORTS_KFS_OK) return;
         if (count == 0u || count > BLOBCOPY_LISTING) return;
         after_len = copy->listing[count - 1u].name_len;
         if (after_len > BLOBCOPY_NAME_BYTES) return;

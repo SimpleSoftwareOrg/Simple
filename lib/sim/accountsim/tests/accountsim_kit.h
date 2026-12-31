@@ -11,6 +11,10 @@ enum { ACCOUNTSIM_KIT_NEWS = 64, ACCOUNTSIM_KIT_FIVE_HOURS_MS = 18000000, ACCOUN
 typedef struct accountsim_kit accountsim_kit;
 typedef void (*accountsim_kit_answer)(accountsim_kit *kit, const accountsim_news *news);
 
+typedef struct accountsim_kit_ops {
+    accountsim_kit_answer answer;
+} accountsim_kit_ops;
+
 struct accountsim_kit {
     accountsim sim;
     accountsim_account accounts[ACCOUNTSIM_ACCOUNTS];
@@ -18,7 +22,7 @@ struct accountsim_kit {
     accountsim_script script;
     accountsim_news news[ACCOUNTSIM_KIT_NEWS];
     uint32_t told;
-    accountsim_kit_answer answer;
+    const accountsim_kit_ops *ops;
 };
 
 __attribute__((warn_unused_result)) accountsim_window accountsim_kit_window(uint64_t limit, accountsim_begin begin);

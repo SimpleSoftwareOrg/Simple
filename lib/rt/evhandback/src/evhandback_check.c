@@ -112,7 +112,7 @@ static bool searches_for_ever(const evhandback_config *config, uint64_t searches
     size_t bytes = 0;
     ports_kfs_err_t result;
     if (searches <= EVHANDBACK_MAX_RUN_CALLS) return false;
-    result = files.ops->read_all(files.ctx, config->work_name, NULL, 0, &bytes);
+    result = files.ops->read_all(files.ctx, config->work_name, (ports_room_t){NULL, 0}, &bytes);
     if (result != PORTS_KFS_OK && result != PORTS_KFS_E_TOO_BIG) return true;
     return searches - EVHANDBACK_MAX_RUN_CALLS > evhost_search_runs(bytes);
 }

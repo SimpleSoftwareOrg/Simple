@@ -23,7 +23,8 @@ typedef enum {
     ROOT_DRIVER_HOOKS,
     ROOT_DRIVER_KEYS,
     ROOT_DRIVER_PAGES,
-    ROOT_DRIVER_STORE
+    ROOT_DRIVER_STORE,
+    ROOT_DRIVER_LINE
 } root_driver;
 
 typedef bool (*root_driver_start_fn)(const struct root_crew *crew);

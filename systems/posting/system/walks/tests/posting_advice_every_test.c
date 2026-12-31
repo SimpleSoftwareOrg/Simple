@@ -14,6 +14,8 @@ static void advice_followed_log(ctest_t *test, const advice_context *context,
                   (unsigned)context->setup, (unsigned)context->tool, detail);
 }
 
+static const advice_report_ops advice_followed_log_ops = {.report = advice_followed_log};
+
 static void t_advice_leads_cover_known_sentences(ctest_t *test) {
     static const char *const KNOWN[] = {
         "do=look at it with show, then approve it and schedule it again",
@@ -35,7 +37,7 @@ static void t_advice_unknown_lead_is_reported(ctest_t *test) {
     static advice_context context;
     memset(&context, 0, sizeof context);
     advice_stats_reset();
-    advice_set_reporter(advice_followed_log);
+    advice_set_reporter(&advice_followed_log_ops);
     advice_check_reply(test, &context, "brand new phrasing: call edit now\n");
     CHECK_EQ_U64(test, advice_stats_get()->unexpected, 1u);
     advice_set_reporter(NULL);
@@ -46,7 +48,7 @@ static void t_advice_unhandled_sentence_is_reported(ctest_t *test) {
     static advice_context context;
     memset(&context, 0, sizeof context);
     advice_stats_reset();
-    advice_set_reporter(advice_followed_log);
+    advice_set_reporter(&advice_followed_log_ops);
     advice_check_reply(test, &context, "do=mysterious step with no known verb\n");
     CHECK_EQ_U64(test, advice_stats_get()->unexpected, 1u);
     advice_set_reporter(NULL);
@@ -90,7 +92,7 @@ static void advice_run_one_slice(ctest_t *test, const advice_slice *slice) {
     const char *start = slice->start;
     char history[8];
     advice_stats_reset();
-    advice_set_reporter(advice_followed_log);
+    advice_set_reporter(&advice_followed_log_ops);
     if (slice->from == 0u) {
         advice_check_history(test, start, 0u, ADVICE_SETUP_PLAIN);
         advice_check_history(test, start, 5u, ADVICE_SETUP_PLAIN);
@@ -185,7 +187,7 @@ static void t_advice_singles_facebook_tail(ctest_t *test) {
 static void t_advice_rules_in_name_and_price(ctest_t *test) {
     static const char *const HISTORIES[] = {"", "h", "Z", "l", "hl", "Zl"};
     advice_stats_reset();
-    advice_set_reporter(advice_followed_log);
+    advice_set_reporter(&advice_followed_log_ops);
     for (size_t index = 0u; index < sizeof HISTORIES / sizeof HISTORIES[0]; index++) {
         advice_check_history(test, HISTORIES[index], 0u, ADVICE_SETUP_NAME_TERM);
         advice_check_history(test, HISTORIES[index], 5u, ADVICE_SETUP_NAME_PRICE);
@@ -215,7 +217,7 @@ static void t_advice_stale_edit_refusal_caught(ctest_t *test) {
     static advice_context context = {.history = "", .delay_s = 0u, .tool = POSTING_TOOL_SHOW,
                                      .setup = ADVICE_SETUP_PLAIN};
     advice_stats_reset();
-    advice_set_reporter(advice_followed_log);
+    advice_set_reporter(&advice_followed_log_ops);
     advice_check_reply(test, &context,
                        "do=call edit, then approve, then schedule\n");
     CHECK_EQ_U64(test, advice_stats_get()->unexpected, 1u);

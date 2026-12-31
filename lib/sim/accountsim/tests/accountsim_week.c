@@ -64,8 +64,10 @@ static void lay_script(accountsim_week *week) {
     for (uint32_t word = ACCOUNTSIM_LIMIT; word < ACCOUNTSIM_FAULTS; word++) week->script.chances[word] = 10000;
 }
 
+static const accountsim_hooks_ops week_hooks_ops = {.told = told};
+
 void accountsim_week_lay(accountsim_week *week, uint64_t seed, uint32_t accounts, uint32_t sessions) {
-    const accountsim_setup setup = {.accounts = week->accounts, .account_count = accounts, .seed = seed, .hooks = {week, told}};
+    const accountsim_setup setup = {.accounts = week->accounts, .account_count = accounts, .seed = seed, .hooks = {week, &week_hooks_ops}};
     memset(week, 0, sizeof *week);
     week->digest = 14695981039346656037u;
     week->account_count = accounts;

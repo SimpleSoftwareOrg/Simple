@@ -17,6 +17,7 @@ static uint32_t refusal_in_tally(uint32_t count) {
 }
 
 static void t_raw_write_into_handled_record_is_refused(ctest_t *test) {
+    evhost_config config = exit_config(&variant_raw_application);
     demo_load_ask cheating = exit_ask_of(0, VARIANT_CHEATING_COUNTER, 5);
     ev_step_refused refused;
     counts_add stored;
@@ -24,7 +25,8 @@ static void t_raw_write_into_handled_record_is_refused(ctest_t *test) {
     uint32_t refusal;
     uint32_t input;
     exit_reset();
-    CHECK_EQ_I64(test, exit_open_app(&variant_raw_application, NULL), EVHOST_OK);
+    variant_set_memory(config.memory.bytes, config.memory.size);
+    CHECK_EQ_I64(test, exit_open(&config, NULL), EVHOST_OK);
     CHECK_EQ_I64(test, exit_push(&cheating), EVHOST_OK);
     CHECK_EQ_I64(test, exit_run_idle(NULL), EVHOST_IDLE);
     evhost_close(&exit_host);
@@ -39,7 +41,7 @@ static void t_raw_write_into_handled_record_is_refused(ctest_t *test) {
     memcpy(&stored, exit_records[input].payload, sizeof stored);
     CHECK_EQ_I64(test, stored.amount, 5);
     CHECK_EQ_U64(test, exit_count_kind(count, DEMO_TALLY, COUNTS_ADDED), 0);
-    CHECK_EQ_I64(test, exit_open_app(&variant_raw_application, NULL), EVHOST_OK);
+    CHECK_EQ_I64(test, exit_open(&config, NULL), EVHOST_OK);
     evhost_close(&exit_host);
 }
 

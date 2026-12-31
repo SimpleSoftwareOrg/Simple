@@ -67,7 +67,7 @@ static rawfile_open_args open_args(rawfile_guard *guard, evfollow_visit visit) {
     args.group_max = EVFOLLOW_KIT_GROUP_MAX;
     args.buffer = g_writer_buffer;
     args.buffer_bytes = sizeof g_writer_buffer;
-    args.visit = visit.call;
+    args.visit = visit.ops == NULL ? NULL : visit.ops->call;
     args.context = visit.context;
     return args;
 }
@@ -93,17 +93,15 @@ bool evfollow_kit_same_lists(const evfollow_kit_list *first, const evfollow_kit_
 }
 
 bool evfollow_kit_open_reader(evfollow *reader, const evfollow_place *from) {
-    evfollow_args args;
-    args.files = evfollow_kit_port();
-    args.name = evfollow_kit_name();
-    args.buffer = g_buffer;
-    args.buffer_bytes = sizeof g_buffer;
-    args.from = from;
+    const evfollow_args args = {.files = evfollow_kit_port(), .name = evfollow_kit_name(), .buffer = g_buffer,
+                                .buffer_bytes = sizeof g_buffer, .from = from};
     return evfollow_open(reader, &args) == EVFOLLOW_OK;
 }
 
+static const evfollow_visit_ops kit_visit_ops = {.call = evfollow_kit_record};
+
 evfollow_visit evfollow_kit_visit(evfollow_kit_list *list) {
-    evfollow_visit visit = {evfollow_kit_record, list};
+    evfollow_visit visit = {&kit_visit_ops, list};
     return visit;
 }
 
@@ -199,19 +197,19 @@ bool evfollow_kit_truncate(uint64_t size) {
 uint64_t evfollow_kit_size(void) {
     ports_kfs_t port = evfollow_kit_port();
     size_t found = 0;
-    ports_kfs_err_t result = port.ops->read_all(port.ctx, evfollow_kit_name(), NULL, 0, &found);
+    ports_kfs_err_t result = port.ops->read_all(port.ctx, evfollow_kit_name(), (ports_room_t){NULL, 0}, &found);
     return result == PORTS_KFS_OK || result == PORTS_KFS_E_TOO_BIG ? found : UINT64_MAX;
 }
 
 bool evfollow_kit_read_raw(uint64_t offset, unsigned char *into, uint32_t count) {
     ports_kfs_t port = evfollow_kit_port();
     size_t got = 0;
-    return port.ops->read_at(port.ctx, evfollow_kit_name(), offset, into, count, &got) == PORTS_KFS_OK && got == count;
+    return port.ops->read_at(port.ctx, evfollow_kit_name(), (ports_kfs_window_t){offset, into, count}, &got) == PORTS_KFS_OK && got == count;
 }
 
 bool evfollow_kit_replace_raw(const unsigned char *bytes, uint32_t count) {
     ports_kfs_t port = evfollow_kit_port();
-    return port.ops->replace(port.ctx, evfollow_kit_name(), bytes, count, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, evfollow_kit_name(), (ports_bytes_t){bytes, count}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 static void store32(unsigned char *where, uint32_t value) {

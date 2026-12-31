@@ -11,6 +11,7 @@ callbacks = [
 
 [module."//lib/drv/guestmon:guestmon_kit"]
 callbacks = [
+    "drv_ops.take",
     "ports_kfs_ops_t.read_all",
     "ports_kfs_ops_t.replace",
 ]

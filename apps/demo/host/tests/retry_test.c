@@ -97,7 +97,7 @@ static bool seed_mark_fs(void) {
     size_t length = 0;
     posix_fs_close(&files);
     if (posix_fs_open(&files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){order_kit_folder, FOLDER_MODE}) != PORTS_KFS_OK) return false;
-    if (posix_fs_ops.read_all(&files, core_str_from_cstr("application"), answer, sizeof answer, &length) != PORTS_KFS_OK) return false;
+    if (posix_fs_ops.read_all(&files, core_str_from_cstr("application"), (ports_room_t){answer, sizeof answer}, &length) != PORTS_KFS_OK) return false;
     if (simfs_storage_bytes(MARK_FILES, MARK_BYTES) > sizeof mark_room || !simfs_init(&mark_fs, storage, MARK_FILES, MARK_BYTES)) return false;
     if (simfs_append_sync(&mark_fs, core_str_from_cstr("application"), answer, length) != PORTS_KFS_OK) return false;
     mark_watch = (simfs_watch){.fail_kind = SIMFS_WATCH_REPLACE, .fail_at = 1, .name_len = sizeof "application.try" - 1u, .no_space = true};

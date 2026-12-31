@@ -76,7 +76,7 @@ static void pageserve_the_slowest_page_and_read_are_named(ctest_t *test) {
 static void pageserve_refused_and_unknown_count_as_other(ctest_t *test) {
     CHECK(test, pageserve_kit_start());
     CHECK_EQ_U64(test, pageserve_kit_told_look("at=/&wide=412"), 400);
-    pageserve_tally_looks(test, "tonight", 30);
+    pageserve_tally_looks(test, "tonight", PAGESERVE_LOOKS);
     CHECK_EQ_U64(test, pageserve_kit_told_target(PHONE), 429);
     pageserve_kit_asked.person.standing = PAGESERVE_NOBODY;
     CHECK_EQ_U64(test, pageserve_kit_told_target(PHONE), 200);
@@ -84,7 +84,7 @@ static void pageserve_refused_and_unknown_count_as_other(ctest_t *test) {
     pageserve_kit_asked.person.standing = PAGESERVE_LEFT;
     CHECK_EQ_U64(test, pageserve_kit_told_target(PHONE), 200);
     pageserve_tally_next_hour(test);
-    CHECK_EQ_STR(test, pageserve_kit_lines(), "I looks 10:00: tonight 30, other 4\n"
+    CHECK_EQ_STR(test, pageserve_kit_lines(), "I looks 10:00: tonight 120, other 4\n"
                                               "I slow 10:00: page tonight 0 us, read calendar.night 0 us, failed 0, limited 1\n");
 }
 

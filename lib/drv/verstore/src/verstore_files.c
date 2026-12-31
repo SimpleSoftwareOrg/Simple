@@ -12,7 +12,7 @@ static verstore_state read_through(verstore *store, core_str_t name, mbedtls_sha
     const ports_kfs_t files = store->files;
     size_t count = sizeof store->work;
     while (count == sizeof store->work) {
-        const ports_kfs_err_t said = files.ops->read_at(files.ctx, name, *bytes, store->work, sizeof store->work, &count);
+        const ports_kfs_err_t said = files.ops->read_at(files.ctx, name, (ports_kfs_window_t){*bytes, store->work, sizeof store->work}, &count);
         if (said == PORTS_KFS_E_NOT_FOUND) return VERSTORE_MISSING;
         if (said != PORTS_KFS_OK) return VERSTORE_UNREAD;
         if (mbedtls_sha256_update(whole, (const unsigned char *)store->work, count) != 0) return VERSTORE_UNREAD;
@@ -58,7 +58,7 @@ verstore_rc verstore_put(verstore *store, const uint8_t digest[SHA256_BYTES], co
     if (!store->ready) return VERSTORE_CLOSED;
     if (!sha256_of(bytes.ptr, bytes.len, found) || memcmp(found, digest, sizeof found) != 0) return VERSTORE_NOT_WHOLE;
     if (verstore_look(store, digest) == VERSTORE_WHOLE) return VERSTORE_OK;
-    said = verstore_said(files.ops->replace(files.ctx, verstore_hex(text, digest), bytes.ptr, bytes.len, PROGRAM_MODE));
+    said = verstore_said(files.ops->replace(files.ctx, verstore_hex(text, digest), (ports_bytes_t){bytes.ptr, bytes.len}, PROGRAM_MODE));
     if (said != VERSTORE_OK) return said;
     return verstore_look(store, digest) == VERSTORE_WHOLE ? VERSTORE_OK : VERSTORE_NOT_WHOLE;
 }
@@ -105,7 +105,7 @@ verstore_rc verstore_status(verstore *store, verstore_version *rows, size_t capa
     while (more) {
         const core_str_t after = {last.name, last.name_len};
         uint32_t found = 0;
-        if (files.ops->list(files.ctx, after, store->listing, VERSTORE_LISTING, &found, &more) != PORTS_KFS_OK) return VERSTORE_FAILED;
+        if (files.ops->list(files.ctx, after, (ports_kfs_page_t){store->listing, VERSTORE_LISTING, &found, &more}) != PORTS_KFS_OK) return VERSTORE_FAILED;
         add_loose(store, &into, found);
         if (found > 0u) last = store->listing[found - 1u];
     }

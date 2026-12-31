@@ -8,11 +8,12 @@
 static const char PAGESERVE_WRITING[] = "POST";
 
 bool pageserve_presses_on(const pageserve_presses *presses) {
-    return presses->begin != NULL && presses->step != NULL && presses->drop != NULL;
+    const pageserve_presses_ops *ops = presses->ops;
+    return ops != NULL && ops->begin != NULL && ops->step != NULL && ops->drop != NULL;
 }
 
 bool pageserve_presses_sound(const pageserve_presses *presses) {
-    bool any = presses->context != NULL || presses->begin != NULL || presses->step != NULL || presses->drop != NULL;
+    bool any = presses->context != NULL || presses->ops != NULL;
     return !any || pageserve_presses_on(presses);
 }
 
@@ -39,7 +40,7 @@ static uint16_t pageserve_press_place_status(const pageserve *driver, uint32_t p
 uint16_t pageserve_press_status(pageserve *driver, pageserve_slot *slot, const webhead_fields *fields, size_t *body_len) {
     const pageserve_asks *asks = &driver->config.asks;
     uint16_t status;
-    slot->person = asks->person(asks->context, (core_str_t){.ptr = slot->email, .len = slot->email_len});
+    slot->person = asks->ops->person(asks->context, (core_str_t){.ptr = slot->email, .len = slot->email_len});
     if (slot->person.standing != PAGESERVE_KNOWN) return PAGESERVE_FORBIDDEN;
     if (!pageserve_rate_take(&driver->counters, slot->person.number, PAGESERVE_KIND_CHANGE, pageserve_now(driver))) return PAGESERVE_TOO_MANY;
     if (!webhead_equal(fields->method, core_str_from_cstr(PAGESERVE_WRITING))) return PAGESERVE_METHOD;
@@ -163,7 +164,7 @@ static bool pageserve_press_begin(pageserve *driver, uint32_t index) {
     pageserve_slot *slot = &driver->slots[index];
     const pageserve_press press = pageserve_press_whole(driver, slot);
     pageserve_tally_press(driver);
-    if (!driver->config.presses.begin(driver->config.presses.context, &press)) return false;
+    if (!driver->config.presses.ops->begin(driver->config.presses.context, &press)) return false;
     slot->phase = PAGESERVE_WORKING;
     return true;
 }
@@ -178,7 +179,7 @@ void pageserve_press_free(pageserve *driver, uint32_t index) {
 
 void pageserve_press_drop(pageserve *driver, uint32_t index) {
     const pageserve_press_handle handle = driver->press_rooms[driver->slots[index].place].handle;
-    driver->config.presses.drop(driver->config.presses.context, &handle);
+    driver->config.presses.ops->drop(driver->config.presses.context, &handle);
 }
 
 void pageserve_press_late(pageserve *driver, uint32_t index) {
@@ -215,7 +216,7 @@ static void pageserve_press_step(pageserve *driver, uint32_t index) {
     pageserve_slot *slot = &driver->slots[index];
     const pageserve_press_handle handle = driver->press_rooms[slot->place].handle;
     pageserve_press_answer answer = {.text = &slot->lines};
-    pageserve_step step = driver->config.presses.step(driver->config.presses.context, &handle, &answer);
+    pageserve_step step = driver->config.presses.ops->step(driver->config.presses.context, &handle, &answer);
     bool sound = !core_buf_overflow(&slot->lines);
     if (step == PAGESERVE_MORE || step == PAGESERVE_WAITS) {
         slot->again_ms = step == PAGESERVE_WAITS ? pageserve_later(pageserve_now(driver), PAGESERVE_AGAIN_MS) : 0;

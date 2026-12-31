@@ -208,7 +208,8 @@ static pageblocks_turn s6_run_case(ctest_t *test, size_t text_len, size_t desc_l
     s6_open_and_seed(test, text_len, desc_len, is_bg);
     ask = (pageblocks_ask){.asking = &s6_asking, .address = core_str_from_cstr("/"),
                            .now_utc = POSTING_VIEW_SHOW_KIT_NOW, .wide = 900};
-    asks = (pageblocks_asks){.rules = &s6_rules, .now = s6_now, .plan = s6_plan, .read = s6_read};
+    static const pageblocks_asks_ops s6_ops = {.now = s6_now, .plan = s6_plan, .read = s6_read};
+    asks = (pageblocks_asks){.ops = &s6_ops, .rules = &s6_rules};
     CHECK(test, core_arena_init(&arena, s6_bind_arena, sizeof s6_bind_arena));
     CHECK(test, pageblocks_bind(&s6_bound, &s6_part, &s6_docs, &arena));
     s6_block = (pageblocks_block){.bound = &s6_bound, .key = core_str_from_cstr("b1"),

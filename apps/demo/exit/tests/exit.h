@@ -69,6 +69,10 @@ typedef struct exit_delivery {
 
 typedef void (*exit_inside_fn)(const evhost_delivery *delivery);
 
+typedef struct exit_driver_hook {
+    exit_inside_fn run;
+} exit_driver_hook;
+
 typedef struct exit_driver {
     exit_delivery seen[EXIT_DELIVERIES];
     uint32_t count;
@@ -81,8 +85,8 @@ typedef struct exit_driver {
     uint32_t stand_in_count;
     uint32_t stand_in_failures;
     uint32_t silent_inside;
-    exit_inside_fn inside;
-    exit_inside_fn before;
+    const exit_driver_hook *inside;
+    bool die_before;
     bool dead;
     uint64_t stand_in_answer[EXIT_STAND_IN_SLOTS];
 } exit_driver;
@@ -146,6 +150,7 @@ void exit_scenario_build(void);
 __attribute__((warn_unused_result)) demo_load_ask exit_ask_of(uint32_t request, uint32_t counter, int32_t amount);
 
 void exit_driver_clear(void);
+void exit_reopen_before_delivery(void);
 __attribute__((warn_unused_result)) evhost_outlet exit_driver_outlet(void);
 __attribute__((warn_unused_result)) uint32_t exit_deliveries_of(uint16_t system, uint64_t seq);
 __attribute__((warn_unused_result)) bool exit_delivered_again(uint16_t system, uint64_t seq);

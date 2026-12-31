@@ -62,7 +62,7 @@ static void name_short_secrets(const credfile *index, core_buf_t *why) {
 
 static secrets_rc read_file(secrets *store, secrets_reading *reading) {
     ports_kfs_err_t result =
-        reading->dir.ops->read_all(reading->dir.ctx, reading->file, store->bytes, sizeof store->bytes, &reading->len);
+        reading->dir.ops->read_all(reading->dir.ctx, reading->file, (ports_room_t){store->bytes, sizeof store->bytes}, &reading->len);
     if (result == PORTS_KFS_OK && reading->len <= sizeof store->bytes) {
         return SECRETS_OK;
     }

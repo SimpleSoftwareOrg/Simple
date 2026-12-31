@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/sim/testfit/testfit.h"
+#include "systems/money/books/ask_close/src/ask_close_glue.h"
 #include "systems/money/books/ask_close/tests/ask_close_bench.h"
 
 static const char close_failure[] = "the month-end tools are not available.";
@@ -124,18 +125,18 @@ static void direct_reads(ev_view_read *reads) {
     reads[3] = (ev_view_read){.state = images.invoices, .bytes = sizeof(money_invoices_slice)};
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_of};
+
 void ask_close_ask_bench_direct(const ask_bench_scene *scene, const call_request *call, ask_bench_book *book) {
     ev_view_read reads[ASK_BENCH_READS];
     ev_view view = {.reads = reads, .read_count = scene->reads, .tail = scene->tail, .tail_bytes = scene->tail_bytes};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch_of};
-    unsigned char payload[CALL_REQUEST_BYTES];
+    ev_out out = {.ops = &direct_out_ops, .host = book};
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = BOOKS_CALL_ASKED, .seq = 1, .time_us = scene->time_us};
     direct_reads(reads);
-    memcpy(payload, call, sizeof payload);
     memset(book, 0, sizeof *book);
     memset(direct_scratch, 0, sizeof direct_scratch);
     direct_scratch_bytes = scene->scratch_bytes;
-    ask_close_module.handlers[0].handle(&view, &head, payload, &out);
+    ask_close_on_call_asked(&view, &head, call, &out);
 }
 
 bool ask_close_ask_bench_closed_directly(const ask_bench_book *book, const call_request *call, uint8_t outcome,

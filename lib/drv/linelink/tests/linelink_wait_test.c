@@ -70,7 +70,7 @@ static void t_a_pause_of_main_is_not_blamed_on_the_helper(ctest_t *test) {
     CHECK_EQ_U64(test, linelink_kit_log()->closed, 0);
     for (uint32_t index = 0; index < 3; index++) {
         simclock_advance(&linelink_kit.clock, LINELINK_STALL_MS);
-        port.turn(port.self, &low);
+        port.ops->turn(port.self, &low);
     }
     linelink_kit_link_only();
     CHECK(test, linelink_kit_host_only());
@@ -83,7 +83,7 @@ static void t_while_the_disk_is_low_nothing_is_read(ctest_t *test) {
     CHECK(test, begin());
     CHECK(test, linelink_kit_turn());
     (void)linelink_raw("line 1 1 0\n", 11);
-    for (uint32_t index = 0; index < 3; index++) port.turn(port.self, &low);
+    for (uint32_t index = 0; index < 3; index++) port.ops->turn(port.self, &low);
     CHECK(test, linelink_kit_host_only());
     CHECK_EQ_U64(test, linelink_kit_log()->opened, 0);
     CHECK(test, linelink_kit_turns(2, STEP_MS));

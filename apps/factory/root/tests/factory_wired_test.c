@@ -64,7 +64,7 @@ static bool starts(void) {
     given.credentials = again_files_settings(sim_host.credentials, AGAIN_OPENCODE);
     if (!hostsim_init(&sim_host, &given)) return false;
     files = hostsim_files(&sim_host, ROOT_PLACE_DATA);
-    if (files.ops->replace(files.ctx, core_str_from_cstr(projects_file), conf, core_buf_len(&conf_text), WIRED_FILE_MODE) !=
+    if (files.ops->replace(files.ctx, core_str_from_cstr(projects_file), (ports_bytes_t){conf, core_buf_len(&conf_text)}, WIRED_FILE_MODE) !=
         PORTS_KFS_OK) {
         return false;
     }

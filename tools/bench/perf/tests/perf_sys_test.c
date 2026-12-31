@@ -54,7 +54,7 @@ static void t_a_replace_is_counted_with_its_syncs(ctest_t *test) {
         return;
     }
     counts = (perf_counts){0, 0, 0};
-    CHECK_EQ_I64(test, files.ops->replace(files.ctx, name, bytes, SOME_BYTES, 0600), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, files.ops->replace(files.ctx, name, (ports_bytes_t){bytes, SOME_BYTES}, 0600), PORTS_KFS_OK);
     CHECK(test, perf_sys_read(&counts).fsyncs >= 2u);
     CHECK_EQ_U64(test, perf_sys_read(&counts).written, SOME_BYTES);
     (void)files.ops->remove(files.ctx, name);

@@ -268,10 +268,14 @@ bool life_watch(void) {
     return watch >= 0 && inotify_add_watch(watch, data_path, IN_MOVED_TO | IN_CLOSE_WRITE) >= 0;
 }
 
+static bool one_of_both_speaks(struct pollfd both[2]) {
+    return poll(both, 2, FOR_EVER) > 0;
+}
+
 bool life_next_change(void) {
     static char changes[LIFE_CHANGES];
     struct pollfd both[2] = {{.fd = watch, .events = POLLIN}, {.fd = said_end, .events = POLLIN}};
-    while (poll(both, 2, FOR_EVER) > 0) {
+    while (one_of_both_speaks(both)) {
         if (both[0].revents != 0) return read(watch, changes, sizeof changes) > 0;
         if (!take_what_it_said()) return false;
     }

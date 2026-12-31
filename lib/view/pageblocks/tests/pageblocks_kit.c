@@ -165,14 +165,16 @@ static void kit_bind(blocks_kit *kit) {
     }
 }
 
+static const pageblocks_asks_ops kit_asks_ops = {
+    .plan = kit_plan, .read = kit_answer, .opened = kit_opened, .late = kit_late, .now = kit_now, .leads = kit_leads};
+
 blocks_kit *blocks_kit_begin(void) {
     blocks_kit *kit = &kit_one;
     memset(kit, 0, sizeof *kit);
     kit->person = (may_person){.person = 7, .flags = MAY_IS_ACTIVE};
     kit->asking = (may_asking){.person = &kit->person, .now_s = KIT_NOW, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
     kit->ask = (pageblocks_ask){.asking = &kit->asking, .address = core_str_from_cstr("/"), .now_utc = KIT_NOW, .wide = 900};
-    kit->asks = (pageblocks_asks){.context = kit, .rules = &kit->rules, .plan = kit_plan, .read = kit_answer, .opened = kit_opened, .late = kit_late,
-                                  .now = kit_now, .leads = kit_leads};
+    kit->asks = (pageblocks_asks){.context = kit, .ops = &kit_asks_ops, .rules = &kit->rules};
     kit->value = (pageblocks_value){.name = core_str_from_cstr("night"), .value = core_str_from_cstr("2025-12-26")};
     kit->late_after = BLOCKS_STEPS_MAX;
     kit->opens = true;

@@ -16,12 +16,14 @@
 #include "lib/drv/loop/drvloop.h"
 #include "lib/drv/media/media.h"
 #include "lib/drv/mediaserve/mediaserve.h"
+#include "lib/drv/pageline/pageline.h"
 #include "lib/drv/pageserve/pageserve.h"
 #include "lib/io/reqtime/reqtime.h"
 #include "lib/drv/rootsetup/rootclubpage.h"
 #include "lib/drv/rootsetup/rootdriver.h"
 #include "lib/drv/rootsetup/rootkeypage.h"
 #include "lib/drv/rootsetup/rootkeystore.h"
+#include "lib/drv/rootsetup/rootline.h"
 #include "lib/drv/rootsetup/rootsetting.h"
 #include "lib/drv/rootsetup/rootwatch.h"
 #include "lib/drv/rootslots/rootslots.h"
@@ -76,9 +78,11 @@ typedef struct root_args {
     core_str_t credentials;
     uint16_t port;
     uint8_t origin_count;
-    uint8_t reserved[3];
+    uint8_t reserved;
     uint16_t media_port;
     uint16_t hooks_port;
+    uint16_t line_port;
+    uint16_t reserved_port[3];
     core_str_t media_origin;
     core_str_t origins[ROOT_ORIGINS];
 } root_args;
@@ -122,6 +126,7 @@ typedef struct root_world {
     plis_t *hooks_listener;
     plis_t *keys_listener;
     plis_t *pages_listener;
+    plis_t *line_listener;
     root_exchanger transport;
     const punix_sys_t *local;
     void *local_context;
@@ -209,6 +214,7 @@ typedef struct root_pages {
     const root_club_page *fitting;
     const root_club_page *page;
     root_page_ports ports;
+    ports_kfs_ops_t log_reads;
     pageserve server;
     root_driver_spec table[DRVLOOP_DRIVERS];
     core_str_t origin;
@@ -230,6 +236,24 @@ typedef struct root_pages {
     char note_bytes[ROOT_PAGE_NOTE_BYTES];
     char viewer_bytes[ROOT_PAGES_VIEWER_BYTES];
 } root_pages;
+
+typedef struct root_pageline {
+    const root_line *line;
+    pageline server;
+    root_driver_spec table[DRVLOOP_DRIVERS];
+    uint8_t table_count;
+    bool planned;
+    bool listening;
+    bool in_call;
+    uint8_t reserved[4];
+} root_pageline;
+
+typedef struct root_line_parked {
+    uint64_t next_order;
+    uint32_t mask;
+    uint32_t reserved;
+    pageline_slot slots[PAGELINE_LINES];
+} root_line_parked;
 
 typedef struct root_times {
     reqtime times;
@@ -273,6 +297,7 @@ typedef struct root_held {
     bool hooks;
     bool keys;
     bool pages;
+    bool line;
 } root_held;
 
 typedef struct root_memory {
@@ -289,6 +314,7 @@ typedef struct root_memory {
     root_keys keys;
     root_vault vault;
     root_pages pages;
+    root_pageline pageline;
     root_times times;
     root_watch watch;
     root_console console;

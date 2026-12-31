@@ -1,6 +1,7 @@
 # open and read of pproc_sys_t: the program is hashed once at the start, its working folder is opened for each start; no bytes of a caller go to a file.
 [module."//lib/drv/agebox:agebox"]
 callbacks = [
+    "agebox_pause_ops.pause",
     "ports_clock_ops_t.now_ms",
     "pproc_sys_t.close",
     "pproc_sys_t.open",
@@ -9,5 +10,6 @@ callbacks = [
 
 [module."//lib/drv/agebox:agebox_kit"]
 callbacks = [
+    "agebox_kit_pause_ops.on_pause",
     "ports_clock_ops_t.now_ms",
 ]

@@ -175,7 +175,7 @@ size_t outkit_read(const char *name, uint8_t *bytes, size_t capacity) {
 
 bool outkit_write(const char *name, const uint8_t *bytes, size_t count) {
     const ports_kfs_t files = simfs_port(&disk);
-    return files.ops->replace(files.ctx, core_str_from_cstr(name), bytes, count, FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes, count}, FILE_MODE) == PORTS_KFS_OK;
 }
 
 uint64_t outkit_sum(const uint8_t *bytes, size_t count) {

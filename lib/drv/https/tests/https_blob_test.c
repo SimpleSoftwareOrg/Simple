@@ -117,7 +117,7 @@ static void t_a_blob_that_cannot_be_kept_is_no_room(ctest_t *test) {
     CHECK(test, https_fx_start());
     make_large(HTTPS_BODY_MAX);
     files = simfs_port(&https_fx_blob_fs);
-    CHECK_EQ_I64(test, files.ops->replace(files.ctx, https_fx_text("filler"), filler, sizeof filler, 0600), PORTS_KFS_OK);
+    CHECK_EQ_I64(test, files.ops->replace(files.ctx, https_fx_text("filler"), (ports_bytes_t){filler, sizeof filler}, 0600), PORTS_KFS_OK);
     call = fx_get("alpha.example", 6);
     call.to_blob = 1;
     script.retry_after_s = 5;

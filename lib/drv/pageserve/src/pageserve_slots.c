@@ -33,7 +33,7 @@ void pageserve_close(pageserve *driver, uint32_t index) {
             pageserve_press_drop(driver, index);
         } else {
             pageserve_turn_to(driver, index);
-            driver->config.asks.drop(driver->config.asks.context);
+            driver->config.asks.ops->drop(driver->config.asks.context);
         }
     }
     pageserve_give_up(driver, index);

@@ -30,7 +30,7 @@ static bool store(fleetsim_node *node, const attemptfile_key *key, attemptfile_k
     const fleetsim_writer before = fleetsim_writes(node->fleet, node->host, FLEETSIM_BOX);
     char name[ATTEMPTFILE_NAME_BYTES];
     const bool good = attemptfile_name_write(name, key, kind) &&
-                      disk.ops->replace(disk.ctx, core_str_from_cstr(name), node->fleet->record, len, FILE_MODE) == PORTS_KFS_OK;
+                      disk.ops->replace(disk.ctx, core_str_from_cstr(name), (ports_bytes_t){node->fleet->record, len}, FILE_MODE) == PORTS_KFS_OK;
     node->turn_at_ms = node->fleet->world_ms;
     fleetsim_now_writes(node->fleet, node->host, before);
     return good;
@@ -67,7 +67,7 @@ static void box_ended(void *context, uint64_t box, const boxsim_end *end) {
     if (!store(node, &record.key, ATTEMPTFILE_END, ATTEMPTFILE_END_BYTES)) node->fleet->lost_ends++;
 }
 
-static bool port_start(void *context, const attemptfile_spec *spec) {
+bool fleetsim_node_box_start(void *context, const attemptfile_spec *spec) {
     fleetsim_node *node = context;
     const fleetsim_caller *caller = &node->fleet->setup.caller;
     const boxsim_limits limits = {spec->demand.memory_bytes, spec->demand.disk_bytes, spec->wall_limit_ms};
@@ -75,12 +75,12 @@ static bool port_start(void *context, const attemptfile_spec *spec) {
     return script != NULL && boxsim_start(&node->boxes, spec->key.seq, &limits, script) == BOXSIM_OK;
 }
 
-static void port_stop(void *context, const attemptfile_key *key) {
+void fleetsim_node_box_stop(void *context, const attemptfile_key *key) {
     fleetsim_node *node = context;
     testfit_sure(boxsim_stop(&node->boxes, key->seq));
 }
 
-static nodekeep_box port_state(void *context, const attemptfile_key *key) {
+nodekeep_box fleetsim_node_box_state(void *context, const attemptfile_key *key) {
     static const nodekeep_box states[] = {[BOXSIM_GONE] = NODEKEEP_BOX_GONE,
                                           [BOXSIM_STARTING] = NODEKEEP_BOX_STARTING,
                                           [BOXSIM_RUNNING] = NODEKEEP_BOX_ALIVE};
@@ -88,7 +88,7 @@ static nodekeep_box port_state(void *context, const attemptfile_key *key) {
     return states[boxsim_state_of(&node->boxes, key->seq)];
 }
 
-static uint32_t port_list(void *context, attemptfile_key *keys, uint32_t capacity) {
+uint32_t fleetsim_node_box_list(void *context, attemptfile_key *keys, uint32_t capacity) {
     const fleetsim_node *node = context;
     uint64_t names[BOXSIM_BOXES];
     const uint32_t count = boxsim_list(&node->boxes, names, capacity < BOXSIM_BOXES ? capacity : BOXSIM_BOXES);
@@ -96,8 +96,8 @@ static uint32_t port_list(void *context, attemptfile_key *keys, uint32_t capacit
     return count;
 }
 
-static bool port_forget(void *context, const attemptfile_key *key) {
-    return port_state(context, key) == NODEKEEP_BOX_GONE;
+bool fleetsim_node_box_forget(void *context, const attemptfile_key *key) {
+    return fleetsim_node_box_state(context, key) == NODEKEEP_BOX_GONE;
 }
 
 static bool line_send(void *context, const unsigned char *frame, uint32_t len) {
@@ -106,17 +106,23 @@ static bool line_send(void *context, const unsigned char *frame, uint32_t len) {
     return fleetsim_send(node->fleet, (netsim_path){node->host, FLEETSIM_HEAD}, len);
 }
 
+static const boxsim_hooks_ops node_box_ops = {.started = box_started, .ended = box_ended};
+
 bool fleetsim_node_init(fleetsim *fleet, uint16_t host) {
     fleetsim_node *node = &fleet->nodes[host];
     node->fleet = fleet;
     node->host = host;
-    return boxsim_init(&node->boxes, &fleet->machines[host].profile, &(boxsim_hooks){node, box_started, box_ended}, 0);
+    return boxsim_init(&node->boxes, &fleet->machines[host].profile, &(boxsim_hooks){node, &node_box_ops}, 0);
 }
+
+static const nodekeep_boxes_ops fleetsim_boxes_ops = {
+    fleetsim_node_box_start, fleetsim_node_box_stop, fleetsim_node_box_state, fleetsim_node_box_list,
+    fleetsim_node_box_forget};
 
 bool fleetsim_node_open(fleetsim_node *node) {
     const machinesim_profile *profile = &machine_of(node)->profile;
     const nodekeep_setup setup = {.files = simfs_port(&machine_of(node)->disk),
-                                  .boxes = {node, port_start, port_stop, port_state, port_list, port_forget},
+                                  .boxes = {node, &fleetsim_boxes_ops},
                                   .line = {node, line_send},
                                   .size = {profile->memory_bytes, profile->disk_bytes, profile->network_bytes,
                                            cut_to_32(profile->cores_milli), cut_to_32(profile->disk_ops)},

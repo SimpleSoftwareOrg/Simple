@@ -55,13 +55,14 @@ static void posting_watch_page_commit(ev_out *out) {
     (void)out;
 }
 
+static const ev_out_ops posting_watch_page_out_ops = {.commit = posting_watch_page_commit};
+
 static void posting_watch_page_bind_answer(void) {
     memset(&watch_page_answer, 0, sizeof watch_page_answer);
     watch_page_answer.call.ticket = (call_ticket){.conn = 1u, .person = 1u, .caller = 1u};
     watch_page_answer.action = POSTING_TOOL_ALERTS;
     watch_page_answer.outcome = 1u;
-    memset(&watch_page_out, 0, sizeof watch_page_out);
-    watch_page_out.commit = posting_watch_page_commit;
+    watch_page_out = (ev_out){.ops = &posting_watch_page_out_ops};
 }
 
 static void posting_watch_page_bind_facts(void) {

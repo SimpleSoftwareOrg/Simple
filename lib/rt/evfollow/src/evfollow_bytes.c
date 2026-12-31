@@ -24,7 +24,7 @@ evfollow_commit_fields evfollow_commit_of(const rawfile_record *record) {
 
 evfollow_rc evfollow_probe_size(ports_kfs_t files, core_str_t name, uint64_t *size) {
     size_t found = 0;
-    ports_kfs_err_t result = files.ops->read_all(files.ctx, name, NULL, 0, &found);
+    ports_kfs_err_t result = files.ops->read_all(files.ctx, name, (ports_room_t){NULL, 0}, &found);
     if (result == PORTS_KFS_E_NOT_FOUND) return EVFOLLOW_MISSING;
     if (result == PORTS_KFS_E_NAME) return EVFOLLOW_ARG;
     if (result != PORTS_KFS_OK && result != PORTS_KFS_E_TOO_BIG) return EVFOLLOW_IO;
@@ -34,7 +34,7 @@ evfollow_rc evfollow_probe_size(ports_kfs_t files, core_str_t name, uint64_t *si
 
 static evfollow_rc read_once(ports_kfs_t files, core_str_t name, const evfollow_read_ask *ask) {
     size_t bytes = 0;
-    ports_kfs_err_t result = files.ops->read_at(files.ctx, name, ask->offset, ask->into, ask->want, &bytes);
+    ports_kfs_err_t result = files.ops->read_at(files.ctx, name, (ports_kfs_window_t){ask->offset, ask->into, ask->want}, &bytes);
     if (result == PORTS_KFS_E_NOT_FOUND) return EVFOLLOW_MISSING;
     if (result == PORTS_KFS_E_NAME) return EVFOLLOW_ARG;
     if (result != PORTS_KFS_OK || bytes > ask->want) return EVFOLLOW_IO;

@@ -71,7 +71,7 @@ static bool driver_ready(drv *port) {
 
 static bool guardhost_deliver(const evhost_outlet *outlet, const evhost_delivery *delivery) {
     drv port = drvclock_driver(&clock_driver);
-    return port.take(outlet->context, delivery);
+    return port.ops->take(outlet->context, delivery);
 }
 
 bool guardhost_open(void) {
@@ -114,7 +114,7 @@ evhost_rc guardhost_seconds(uint32_t count) {
     const drv_turn turn = {.accept = true};
     evhost_rc result = EVHOST_IDLE;
     for (uint32_t second = 0; second < count && result == EVHOST_IDLE; second++) {
-        port.turn(port.self, &turn);
+        port.ops->turn(port.self, &turn);
         result = guardhost_drain();
         simclock_advance(&time_now, SECOND_MS);
     }

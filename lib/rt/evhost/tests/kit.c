@@ -252,6 +252,8 @@ evhost_config kit_second_config(const ev_application *application) {
 }
 
 evhost_rc kit_open(const evhost_config *config, evhost_report *report) {
+    pair_knob.memory = config == NULL ? NULL : config->memory.bytes;
+    pair_knob.memory_bytes = config == NULL ? 0 : config->memory.size;
     return evhost_open(&kit_host, config, report);
 }
 
@@ -308,7 +310,7 @@ static bool one_file(void) {
     uint32_t count = 0;
     bool more = false;
     core_str_t after = {.ptr = FILE_NAME, .len = 0};
-    if (files.ops->list(files.ctx, after, entries, 2, &count, &more) != PORTS_KFS_OK) return false;
+    if (files.ops->list(files.ctx, after, (ports_kfs_page_t){entries, 2, &count, &more}) != PORTS_KFS_OK) return false;
     return count == 1 && !more;
 }
 

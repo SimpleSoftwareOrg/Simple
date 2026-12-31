@@ -35,7 +35,7 @@ static uint32_t pageserve_restart_look_with(bool accept, bool low_space) {
     pageserve_kit_client *client = pageserve_kit_look("/");
     drv port = pageserve_driver(&pageserve_kit_driver);
     drv_turn turn = {.starts = 1, .accept = accept, .low_space = low_space, .away_ms = 0};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
     return pageserve_kit_status(client);
 }
 
@@ -52,7 +52,7 @@ static void pageserve_nothing_is_served_before_the_log_is_open(ctest_t *test) {
     pageserve_kit_client *client;
     CHECK(test, pageserve_kit_start());
     client = pageserve_kit_look("/");
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
     CHECK(test, !client->accepted);
 }
 

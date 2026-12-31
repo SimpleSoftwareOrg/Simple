@@ -1,4 +1,19 @@
+[module."//apps/club/face:bar_stage"]
+callbacks = [
+    "ev_fold.fold",
+]
+
 [module."//apps/club/face:collect_day"]
 callbacks = [
     "face_day_from.state",
+]
+
+[module."//apps/club/face:day_stage"]
+callbacks = [
+    "ev_fold.fold",
+]
+
+[module."//apps/club/face:know_stage"]
+callbacks = [
+    "ev_fold.fold",
 ]

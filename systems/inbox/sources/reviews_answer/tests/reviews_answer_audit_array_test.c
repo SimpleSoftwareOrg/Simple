@@ -14,10 +14,12 @@ static void reviews_answer_audit_array_sink(void *context, const reviews_answer_
     reviews_answer_audit_array_sink_count += 1U;
 }
 
+static const reviews_answer_sink_ops reviews_answer_audit_array_sink_ops = {.sink = reviews_answer_audit_array_sink};
+
 static void reviews_answer_audit_array_reset(void) {
     memset(&reviews_answer_audit_array_work, 0, sizeof reviews_answer_audit_array_work);
     reviews_answer_audit_array_sink_count = 0;
-    reviews_answer_audit_array_work.sink = reviews_answer_audit_array_sink;
+    reviews_answer_audit_array_work.sink = &reviews_answer_audit_array_sink_ops;
     memcpy(reviews_answer_audit_array_work.target_account, "100001", 6);
     memcpy(reviews_answer_audit_array_work.target_location, "200002", 6);
     reviews_answer_audit_array_work.target_account_bytes = 6;
@@ -46,7 +48,7 @@ static bool reviews_answer_audit_array_parse_direct_cutoff(const char *body, int
 static bool reviews_answer_audit_array_parse_envelope(const char *body) {
     reviews_answer_audit_array_reset();
     return reviews_answer_parse_envelope(&reviews_answer_audit_array_work, core_str_from_cstr(body),
-                                         reviews_answer_audit_array_sink, NULL);
+                                         &reviews_answer_audit_array_sink_ops, NULL);
 }
 
 static bool reviews_answer_audit_array_parse_envelope_cutoff(const char *body, int64_t utc, uint32_t nanos) {
@@ -54,7 +56,7 @@ static bool reviews_answer_audit_array_parse_envelope_cutoff(const char *body, i
     reviews_answer_audit_array_work.cutoff.utc = utc;
     reviews_answer_audit_array_work.cutoff.nanos = nanos;
     return reviews_answer_parse_envelope(&reviews_answer_audit_array_work, core_str_from_cstr(body),
-                                         reviews_answer_audit_array_sink, NULL);
+                                         &reviews_answer_audit_array_sink_ops, NULL);
 }
 
 static bool reviews_answer_audit_array_many(char *room, size_t cap, uint16_t count, bool wrapped) {
@@ -151,7 +153,7 @@ static void reviews_answer_audit_array_page_limit_drops_items(ctest_t *test) {
     reviews_answer_audit_array_reset();
     reviews_answer_audit_array_work.sum.accepted = 50;
     CHECK(test, reviews_answer_parse_envelope(&reviews_answer_audit_array_work, core_str_from_cstr(body),
-                                               reviews_answer_audit_array_sink, NULL));
+                                               &reviews_answer_audit_array_sink_ops, NULL));
     CHECK_EQ_U64(test, reviews_answer_audit_array_sink_count, 0);
     CHECK_EQ_U64(test, reviews_answer_audit_array_work.sum.reviews, 1);
     CHECK_EQ_U64(test, reviews_answer_audit_array_work.sum.accepted, 50);

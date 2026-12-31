@@ -25,8 +25,8 @@ static bool refused_and_zeroed(const drvclock_config *config) {
     if (drvclock_init(&subject, config)) return false;
     port = drvclock_driver(&subject);
     if (subject.config.host != NULL || subject.config.binding_count != 0) return false;
-    if (port.take(port.self, &wake) || port.idle_ms(port.self) != UINT32_MAX) return false;
-    port.turn(port.self, &(drv_turn){0});
+    if (port.ops->take(port.self, &wake) || port.ops->idle_ms(port.self) != UINT32_MAX) return false;
+    port.ops->turn(port.self, &(drv_turn){0});
     return !subject.started && drvclock_due(&subject, 0) == 0 && !drvclock_holding(&subject, 0);
 }
 
@@ -109,9 +109,9 @@ static void t_the_driver_has_every_function_and_its_inlet(ctest_t *test) {
     CHECK(test, drvclock_init(&subject, &config));
     port = drvclock_driver(&subject);
     CHECK(test, port.self == &subject);
-    CHECK(test, port.take == drvclock_driver(NULL).take);
-    CHECK(test, port.idle_ms != NULL && port.turn != NULL && port.busy != NULL);
-    CHECK(test, !port.busy(port.self));
+    CHECK(test, port.ops != NULL && port.ops == drvclock_driver(NULL).ops);
+    CHECK(test, port.ops->take != NULL && port.ops->idle_ms != NULL && port.ops->turn != NULL && port.ops->busy != NULL);
+    CHECK(test, !port.ops->busy(port.self));
 }
 
 static void t_the_inlet_is_the_drivers_own_tick_buffer(ctest_t *test) {
@@ -133,10 +133,10 @@ static void t_a_driver_of_null_refuses_every_call(ctest_t *test) {
     drv port = drvclock_driver(NULL);
     CHECK(test, port.self == NULL);
     CHECK(test, port.inlet == NULL);
-    CHECK(test, !port.take(NULL, NULL));
-    CHECK_EQ_U64(test, port.idle_ms(NULL), UINT32_MAX);
-    port.turn(NULL, NULL);
-    CHECK(test, !port.busy(NULL));
+    CHECK(test, !port.ops->take(NULL, NULL));
+    CHECK_EQ_U64(test, port.ops->idle_ms(NULL), UINT32_MAX);
+    port.ops->turn(NULL, NULL);
+    CHECK(test, !port.ops->busy(NULL));
 }
 
 static void t_the_accessors_answer_0_outside_the_bindings(ctest_t *test) {
@@ -160,11 +160,11 @@ static void t_a_delivery_to_a_driver_never_initialised_is_refused(ctest_t *test)
     evhost_delivery refusal = clock_kit_refusal(0, 5, 0);
     memset(&subject, 0, sizeof subject);
     port = drvclock_driver(&subject);
-    CHECK(test, !port.take(port.self, &refusal));
-    CHECK(test, !port.take(port.self, NULL));
-    port.turn(port.self, NULL);
+    CHECK(test, !port.ops->take(port.self, &refusal));
+    CHECK(test, !port.ops->take(port.self, NULL));
+    port.ops->turn(port.self, NULL);
     CHECK(test, !subject.started);
-    CHECK_EQ_U64(test, port.idle_ms(port.self), UINT32_MAX);
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
 }
 
 CTEST_SUITE("drvclock_init", {"a_config_without_its_ports_is_refused", t_a_config_without_its_ports_is_refused},

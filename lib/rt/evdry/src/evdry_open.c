@@ -21,11 +21,15 @@ static bool optional_buf_ok(const void *pointer, size_t bytes) {
     return pointer != NULL && evdry_aligned(pointer);
 }
 
+static bool twin_holds(const evdry_config *config) {
+    if (config->twin.true_base == NULL || !evdry_aligned(config->twin.true_base)) return false;
+    return config->twin.ops != NULL && config->twin.ops->begin != NULL && config->twin.ops->forget != NULL;
+}
+
 static bool config_args_hold(const evdry *dry, const evdry_config *config) {
     if (dry == NULL || config == NULL || config->system == NULL) return false;
     if (!evdry_place_holds(config->system, config->application, config->system_index)) return false;
-    if (config->twin.true_base == NULL || !evdry_aligned(config->twin.true_base)) return false;
-    if (config->twin.begin == NULL || config->twin.forget == NULL) return false;
+    if (!twin_holds(config)) return false;
     if (!optional_buf_ok(config->table_mem, config->table_bytes)) return false;
     return optional_buf_ok(config->scratch, config->scratch_bytes);
 }

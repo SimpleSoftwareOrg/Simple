@@ -6,6 +6,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/club_later.h"
+#include "apps/club/clubd/club_line.h"
 #include "apps/club/clubd/club_form.h"
 #include "apps/club/clubd/club_notes.h"
 #include "apps/club/clubd/club_pages.h"
@@ -13,7 +14,7 @@
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style_wide.h"
 #include "apps/club/clubd/club_try.h"
-#include "apps/club/clubd/clubd_page_keys.h"
+#include "apps/club/clubd/page_keys/clubd_page_keys.h"
 #include "apps/club/clubd/clubd_page_switches.h"
 #include "apps/club/face/face_collect_bar.h"
 #include "apps/club/face/face_collect_keys.h"
@@ -69,6 +70,8 @@ void clubd_blocks_told(void *context, const root_page_facts *facts) {
     desk->facts = (clubd_plan_facts){.ports = facts->ports, .links = facts->links, .link_count = facts->link_count, .note = facts->note};
     desk->facts.shelf = &desk->shelf;
     blocks_press_told(desk, facts);
+    desk->off_bits = facts->off;
+    clubd_page_live_told(&desk->live);
     clubd_plan_off_set_in(desk->plan, facts->off);
     desk->seated = 0;
     desk->system.taken_utc = 0;
@@ -331,16 +334,47 @@ void clubd_blocks_drop(void *context) {
     seat->turn = CLUBD_SEAT_FREE;
 }
 
+static clubd_page_live_from blocks_live_from(const clubd_blocks_desk *desk) {
+    return (clubd_page_live_from){.plan = desk->plan, .ports = desk->facts.ports, .links = desk->facts.links, .link_count = desk->facts.link_count,
+                                  .off_bits = desk->off_bits, .press_bits = desk->press_bits};
+}
+
+static uint64_t blocks_line_mark(void *context, const root_page_ports *ports) {
+    clubd_blocks_desk *desk = context;
+    const clubd_page_live_from from = blocks_live_from(desk);
+    return from.ports == ports ? clubd_page_live_mark(&desk->live, &from) : 0;
+}
+
+static pageline_state blocks_line_state(void *context, const root_line_ask *ask) {
+    clubd_blocks_desk *desk = context;
+    const clubd_page_live_from from = blocks_live_from(desk);
+    return from.ports == ask->ports ? clubd_page_live_state(&desk->live, &from, ask) : PAGELINE_PAGE_CHANGED;
+}
+
+static bool blocks_line_me(void *context, const root_page_ports *ports, uint32_t person, core_buf_t *signs) {
+    const clubd_blocks_desk *desk = context;
+    return desk->facts.ports == ports && press_ends_me(&desk->ends, person, signs);
+}
+
+const root_line clubd_blocks_line = {.mark = blocks_line_mark, .state = blocks_line_state, .signs = blocks_line_me};
+
+__attribute__((noinline)) static uint64_t blocks_live(clubd_blocks_desk *desk, core_str_t address) {
+    const root_page_ports *ports = desk->facts.ports;
+    if (ports->has_line == NULL || !ports->has_line(ports->context) || clubd_pagewatch_has_try(address)) return 0;
+    return blocks_line_mark(desk, ports);
+}
+
+static const pageblocks_asks_ops blocks_asks_ops = {.now = blocks_now, .plan = blocks_plan, .read = blocks_read, .leads = blocks_leads};
+
 static bool blocks_begin_own(clubd_blocks_desk *desk, const pageserve_ask *ask) {
-    const pageblocks_asks asks = {.context = desk, .rules = desk->plan->rules, .now = blocks_now, .plan = blocks_plan, .read = blocks_read,
-                                  .leads = blocks_leads};
+    const pageblocks_asks asks = {.context = desk, .ops = &blocks_asks_ops, .rules = desk->plan->rules};
     clubd_blocks_seat *seat = blocks_seat_of(desk);
     may_person person;
     bool viewer = ask->person.standing == PAGESERVE_VIEWER;
     may_asking asking = {.person = viewer ? NULL : &person, .now_s = ask->now_utc, .caller = viewer ? MAY_CALLER_VIEWER : CALL_CALLER_PERSON,
                          .door = MAY_DOOR_PAGE};
-    pageblocks_ask own = {.asking = &asking, .address = ask->address, .from = ask->from, .holds = ask->holds, .now_utc = ask->now_utc,
-                          .wide = ask->wide < CLUBD_BLOCKS_WIDEST ? ask->wide : CLUBD_BLOCKS_WIDEST, .charts = ask->charts};
+    pageblocks_ask own = {.asking = &asking, .address = ask->address, .from = ask->from, .holds = ask->holds, .now_utc = ask->now_utc, .charts = ask->charts,
+                          .wide = ask->wide < CLUBD_BLOCKS_WIDEST ? ask->wide : CLUBD_BLOCKS_WIDEST, .live = blocks_live(desk, ask->address)};
     if (!viewer && !clubd_page_rights(desk->facts.ports, ask->person.number, &person)) return false;
     if (clubd_blocks_none(desk, CLUBD_SEAT_BLOCKS)) screenshelf_make_room(&desk->shelf);
     seat->person = viewer ? 0 : ask->person.number;
@@ -433,4 +467,5 @@ const pageserve_file clubd_blocks_files[CLUBD_BLOCKS_FILES] = {
     {.name = "press.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_press, .len = CLUBD_CLUB_PRESS_BYTES},
     {.name = "notes.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_notes, .len = CLUBD_CLUB_NOTES_BYTES},
     {.name = "pages.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_pages, .len = CLUBD_CLUB_PAGES_BYTES},
+    {.name = "line.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_line, .len = CLUBD_CLUB_LINE_BYTES},
 };

@@ -12,7 +12,7 @@ static void run_clear(procd *driver, procd_run *run) {
 }
 
 static void cwd_close(procd *driver, procd_run *run) {
-    if (run->cwd_fd >= 0) driver->config.dirs.close_dir(driver->config.dirs.ctx, run->cwd_fd);
+    if (run->cwd_fd >= 0) driver->config.dirs.ops->close_dir(driver->config.dirs.ctx, run->cwd_fd);
     run->cwd_fd = -1;
 }
 
@@ -28,7 +28,7 @@ static void spawn(procd *driver, procd_run *run, uint64_t starts, uint64_t now) 
         refuse_run(driver, run, PROC_REFUSED_BAD_ARGS);
         return;
     }
-    run->cwd_fd = driver->config.dirs.open_dir(driver->config.dirs.ctx, run->cwd, run->cwd_len);
+    run->cwd_fd = driver->config.dirs.ops->open_dir(driver->config.dirs.ctx, run->cwd, run->cwd_len);
     if (run->cwd_fd < 0 || !pproc_int32_of(run->cwd_fd, &cwd)) {
         refuse_run(driver, run, PROC_REFUSED_BAD_CWD);
         return;

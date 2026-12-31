@@ -85,7 +85,7 @@ static uint8_t desk_ctl_net_read_packets(const desk_ctl_net_input *input, uint64
     uint64_t ignored_bytes = 0u;
     if (input == NULL || out_packets == NULL || input->files.ops == NULL ||
         input->files.ops->read_all == NULL) return DESK_CTL_NET_MISSING;
-    read_rc = input->files.ops->read_all(input->files.ctx, input->file_name, raw, sizeof raw, &got);
+    read_rc = input->files.ops->read_all(input->files.ctx, input->file_name, (ports_room_t){raw, sizeof raw}, &got);
     if (read_rc == PORTS_KFS_E_NOT_FOUND) return DESK_CTL_NET_MISSING;
     if (read_rc != PORTS_KFS_OK) return DESK_CTL_NET_BAD;
     if (!desk_ctl_parse_net_counter((core_str_t){raw, got}, out_packets, &ignored_bytes)) return DESK_CTL_NET_BAD;

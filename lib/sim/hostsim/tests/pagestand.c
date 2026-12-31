@@ -83,9 +83,11 @@ static bool pagestand_owned(void *context) {
     return seen->owned;
 }
 
+static const pageserve_asks_ops pagestand_asks_ops = {
+    .person = pagestand_person, .begin = pagestand_begin, .step = pagestand_step, .drop = pagestand_drop, .page_name = pagestand_name};
+
 root_club_page pagestand_page = {
-    .asks = {.context = &pagestand_book, .person = pagestand_person, .begin = pagestand_begin, .step = pagestand_step,
-             .drop = pagestand_drop, .page_name = pagestand_name},
+    .asks = {.context = &pagestand_book, .ops = &pagestand_asks_ops},
     .told = pagestand_told,
     .owned = pagestand_owned,
     .shell = {PAGESTAND_SHELL, sizeof PAGESTAND_SHELL - 1u},

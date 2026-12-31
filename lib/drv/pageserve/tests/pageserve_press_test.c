@@ -73,9 +73,8 @@ static void press_test_drop(void *context, const pageserve_press_handle *handle)
     state->drops++;
 }
 
-static pageserve_presses press_test_port(void) {
-    return (pageserve_presses){.context = &taker, .begin = press_test_begin, .step = press_test_step, .drop = press_test_drop};
-}
+static const pageserve_presses_ops press_test_ops = {.begin = press_test_begin, .step = press_test_step, .drop = press_test_drop};
+static pageserve_presses press_test_port(void) { return (pageserve_presses){.context = &taker, .ops = &press_test_ops}; }
 
 static void press_test_reset(void) {
     memset(&taker, 0, sizeof taker);
@@ -225,6 +224,8 @@ static void pageserve_off_is_today(ctest_t *test) {
 }
 
 static void press_test_init_partial(ctest_t *test) {
+    static const pageserve_presses_ops only_begin = {.begin = press_test_begin};
+    static const pageserve_presses_ops begin_and_step = {.begin = press_test_begin, .step = press_test_step};
     static pageserve spare;
     static pageserve_config config;
     config = pageserve_kit_config();
@@ -232,11 +233,11 @@ static void press_test_init_partial(ctest_t *test) {
     config.presses.context = &taker;
     CHECK(test, !pageserve_init(&spare, &config));
     config = pageserve_kit_config();
-    config.presses.begin = press_test_begin;
+    config.presses.ops = &only_begin;
     CHECK(test, !pageserve_init(&spare, &config));
-    config.presses.step = press_test_step;
+    config.presses.ops = &begin_and_step;
     CHECK(test, !pageserve_init(&spare, &config));
-    config.presses.drop = press_test_drop;
+    config.presses.ops = &press_test_ops;
     CHECK(test, pageserve_init(&spare, &config));
 }
 

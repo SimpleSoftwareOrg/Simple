@@ -59,7 +59,7 @@ static size_t take_rows(reqtime_follow *follow, size_t len) {
 
 static bool day_is_missing(const reqtime *times, core_str_t name) {
     size_t bytes = 0;
-    return posix_fs_ops.read_all(times->store.files, name, NULL, 0, &bytes) == PORTS_KFS_E_NOT_FOUND;
+    return posix_fs_ops.read_all(times->store.files, name, (ports_room_t){NULL, 0}, &bytes) == PORTS_KFS_E_NOT_FOUND;
 }
 
 static bool read_piece(reqtime *times, int64_t day) {
@@ -70,7 +70,8 @@ static bool read_piece(reqtime *times, int64_t day) {
     size_t len = 0;
     CORE_BUF_START(&name, room);
     if (!reqtime_day_name(day, &name)) return false;
-    if (posix_fs_ops.read_at(times->store.files, core_buf_str(&name), follow->taken[place], follow->bytes, sizeof follow->bytes, &len) != PORTS_KFS_OK) {
+    if (posix_fs_ops.read_at(times->store.files, core_buf_str(&name),
+            (ports_kfs_window_t){follow->taken[place], follow->bytes, sizeof follow->bytes}, &len) != PORTS_KFS_OK) {
         if (!day_is_missing(times, core_buf_str(&name))) follow->failing |= timesums_day_bit(day);
         return false;
     }

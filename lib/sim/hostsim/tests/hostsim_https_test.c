@@ -159,9 +159,11 @@ static https_outcome serve_plain(void *context, const https_exchange *exchange, 
     return HTTPS_ANSWERED;
 }
 
+static const hostsim_serve_ops serve_plain_ops = {.serve = serve_plain};
+
 static void t_a_request_no_rule_takes_goes_to_the_server(ctest_t *test) {
     static char answer_text[] = "{\"served\":1}";
-    hostsim_config config = {.serve = serve_plain, .serve_context = answer_text};
+    hostsim_config config = {.serve = &serve_plain_ops, .serve_context = answer_text};
     hostsim_answer answer = plain();
     https_reply reply;
     served = 0;

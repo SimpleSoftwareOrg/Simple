@@ -53,7 +53,7 @@ static uint32_t loopwork_tree_count(const char *name, const char *words) {
     uint32_t count = 0;
     core_str_t rest;
     core_str_t head;
-    if (port.ops->read_all(port.ctx, core_str_from_cstr(name), text, sizeof text, &length) != PORTS_KFS_OK) return 0;
+    if (port.ops->read_all(port.ctx, core_str_from_cstr(name), (ports_room_t){text, sizeof text}, &length) != PORTS_KFS_OK) return 0;
     rest = (core_str_t){text, length};
     while (core_str_split_once(rest, core_str_from_cstr(words), &head, &rest)) count++;
     return count;

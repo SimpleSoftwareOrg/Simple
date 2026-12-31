@@ -24,7 +24,7 @@ static bool kinds_ok(const procd_kinds *kinds) {
 static bool ports_ok(const procd_config *config) {
     if (config->mono.ops == NULL || config->mono.ops->now_ms == NULL || config->sys == NULL) return false;
     if (config->store == NULL) return false;
-    return config->dirs.open_dir != NULL && config->dirs.close_dir != NULL;
+    return config->dirs.ops != NULL && config->dirs.ops->open_dir != NULL && config->dirs.ops->close_dir != NULL;
 }
 
 static bool root_ok(const char *root) {
@@ -47,7 +47,7 @@ static bool instance_ok(const procd_config *config) {
     size_t len = 0;
     if (config->instance == NULL) return true;
     while (len <= PROCD_INSTANCE_MAX && config->instance[len] != '\0') len++;
-    if (len == 0u || len > PROCD_INSTANCE_MAX || config->scan == NULL) return false;
+    if (len == 0u || len > PROCD_INSTANCE_MAX || config->scan == NULL || config->scan->scan == NULL) return false;
     for (size_t index = 0; index < len; index++) {
         if (!key_byte_ok((unsigned char)config->instance[index])) return false;
     }
@@ -91,10 +91,14 @@ bool procd_init(procd *driver, const procd_config *config) {
     return true;
 }
 
+static const drv_ops procd_ops = {.take = procd_take, .idle_ms = procd_idle_ms,
+                                  .turn = procd_turn, .busy = procd_busy};
+static const drv_ops procd_watch_ops = {.take = procd_take, .idle_ms = procd_idle_ms,
+                                        .turn = procd_turn, .busy = procd_busy, .report = procd_report};
+
 drv procd_driver(procd *driver) {
     bool watching = driver != NULL && driver->config.watches;
-    return (drv){.self = driver, .take = procd_take, .idle_ms = procd_idle_ms, .turn = procd_turn,
-                 .busy = procd_busy, .inlet = NULL, .report = watching ? procd_report : NULL,
+    return (drv){.self = driver, .ops = watching ? &procd_watch_ops : &procd_ops, .inlet = NULL,
                  .watch_max = watching ? PROCD_WATCHES : 0u};
 }
 

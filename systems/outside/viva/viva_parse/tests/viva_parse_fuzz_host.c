@@ -157,6 +157,8 @@ static void keep_handled(const unsigned char *payload, uint32_t length) {
     handled_bytes = length;
 }
 
+static const ev_out_ops host_out_ops = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch};
+
 static void handle(const ev_handler *row, const unsigned char *payload, uint32_t length, uint32_t tail_bytes) {
     ev_view_read reads[] = {{.state = &host_state.walk, .bytes = sizeof host_state.walk},
                             {.state = &host_state.config, .bytes = sizeof host_state.config}};
@@ -164,7 +166,7 @@ static void handle(const ev_handler *row, const unsigned char *payload, uint32_t
     ev_view view = {.reads = reads, .tail = payload + fixed, .blob = host_blob, .read_count = 2,
                     .tail_bytes = tail_bytes, .system = BENCH_SYSTEM};
     static host_turn turn;
-    turn = (host_turn){.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = &turn},
+    turn = (host_turn){.out = {.ops = &host_out_ops, .host = &turn},
                        .row = row};
     ev_head head = {.len = length, .kind = row->kind, .seq = handled_seq};
     viva_parse_fuzz_require(evcat_layout(row->entry, payload, length) == EVCAT_VALID);

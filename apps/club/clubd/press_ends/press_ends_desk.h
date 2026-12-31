@@ -34,5 +34,6 @@ typedef struct press_ends_desk {
 void press_ends_begin(press_ends_desk *desk, press_ends_seat *seat, const pageserve_ask *ask);
 __attribute__((warn_unused_result)) pageserve_step press_ends_finish(const press_ends_seat *seat, pageserve_step step, core_buf_t *lines);
 __attribute__((warn_unused_result)) bool press_ends_marked(const press_ends_desk *desk, uint32_t person, const uint8_t *who);
+__attribute__((warn_unused_result)) bool press_ends_me(const press_ends_desk *desk, uint32_t person, core_buf_t *signs);
 
 #endif

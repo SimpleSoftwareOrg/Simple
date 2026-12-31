@@ -17,7 +17,7 @@ static lakeprint_rc rc_of(rawfile_rc result) {
 static lakeprint_rc read_commit(const lakeprint_state *state, uint64_t offset, rawfile_record *commit) {
     const ports_kfs_t *files = &state->args->files;
     size_t got = 0;
-    ports_kfs_err_t read = files->ops->read_at(files->ctx, state->args->name, offset, state->origin, RAWFILE_COMMIT_BYTES, &got);
+    ports_kfs_err_t read = files->ops->read_at(files->ctx, state->args->name, (ports_kfs_window_t){offset, state->origin, RAWFILE_COMMIT_BYTES}, &got);
     if (read != PORTS_KFS_OK) return LAKEPRINT_UNREADABLE;
     if (got != RAWFILE_COMMIT_BYTES) return LAKEPRINT_REPLACED;
     if (!rawfile_parse(state->origin, RAWFILE_COMMIT_BYTES, offset, commit)) return LAKEPRINT_REPLACED;

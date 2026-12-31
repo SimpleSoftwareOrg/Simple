@@ -1,0 +1,4 @@
+[module."//lib/view/pagelook:pagelook"]
+callbacks = [
+    "pagelook_asks_ops.read",
+]

@@ -43,7 +43,7 @@ static bool write_owners(void) {
                            "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\nACCESS_READER_CLIENT_ID=%.*s\nACCESS_MODE=enforce\nCLUB_OWNERS=%s\n",
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr, (int)reader.len, reader.ptr, OWNER);
     if (written <= 0 || (size_t)written >= sizeof text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), text, (size_t)written, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){text, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
 
 static bool take_tokens(void) {

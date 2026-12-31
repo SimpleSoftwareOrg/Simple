@@ -306,6 +306,8 @@ static const void *direct_state(const export_direct *given, uint8_t index, const
     return given->without == index + 1u ? NULL : state;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 void export_direct_run(const books_answered *answered, const export_direct *given, export_capture *capture) {
     const ev_view_read reads[8] = {
         {.state = direct_state(given, 0, &months_live.months), .bytes = sizeof months_live.months},
@@ -319,7 +321,7 @@ void export_direct_run(const books_answered *answered, const export_direct *give
     ev_view view = {.tail = given->tail, .tail_bytes = given->tail_bytes, .reads = reads, .read_count = 8};
     ev_head head = {.len = testfit_u32(sizeof *answered + given->tail_bytes), .kind = BOOKS_ANSWERED_EXPORT, .seq = 1,
                     .time_us = (int64_t)1796112000 * MICROSECONDS};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = capture, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = capture};
     memset(capture, 0, sizeof *capture);
     direct_without_scratch = given->without_scratch;
     view_export_on_answered(&view, &head, answered, &out);

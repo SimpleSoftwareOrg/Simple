@@ -20,9 +20,11 @@ static void capture_at_redelivery(const evhost_delivery *delivery) {
     captured = exit_host_states(&exit_host, &recovered);
 }
 
+static const exit_driver_hook capture_hook = {capture_at_redelivery};
+
 static void reopen_capturing(ctest_t *test) {
     captured = false;
-    exit_outlet.inside = capture_at_redelivery;
+    exit_outlet.inside = &capture_hook;
     CHECK_EQ_I64(test, exit_open_app(&demo_application, NULL), EVHOST_OK);
     exit_outlet.inside = NULL;
     CHECK(test, captured);

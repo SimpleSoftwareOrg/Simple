@@ -295,12 +295,15 @@ static pageserve_step seat_finish_step(const clubd_press_desk *desk, const clubd
 }
 
 pageserve_step clubd_press_desk_step(void *context, const pageserve_press_handle *handle, pageserve_press_answer *answer) {
-    const clubd_press_desk *desk = context;
-    const clubd_press_seat *seat;
+    clubd_press_desk *desk = context;
+    clubd_press_seat *seat;
+    pageserve_step step;
     if (handle->place >= PAGESERVE_PRESS_PLACES || !seat_same(&desk->seats[handle->place], handle)) return PAGESERVE_FAILED;
     seat = &desk->seats[handle->place];
     answer->handle = seat->handle;
-    return seat_finish_step(desk, seat, answer);
+    step = seat_finish_step(desk, seat, answer);
+    if (step == PAGESERVE_DONE) seat_clear(seat);
+    return step;
 }
 
 static bool seat_waits(const clubd_press_seat *seat) {

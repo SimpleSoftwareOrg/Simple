@@ -5,7 +5,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/clubd/clubd_page_blocks.h"
-#include "apps/club/clubd/clubd_page_keys.h"
+#include "apps/club/clubd/page_keys/clubd_page_keys.h"
 #include "apps/club/clubd/plan/clubd_page_plan.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/plan/clubd_page_store.h"
@@ -257,9 +257,9 @@ static bool watch_draw(const char *address, uint32_t person, char out[PAGE_KIT_R
     pageserve_step step = PAGESERVE_MORE;
     memset(out, 0, PAGE_KIT_REPLY_BYTES);
     if (!core_buf_init(&lines, out, PAGE_KIT_REPLY_BYTES - 1u)) return false;
-    asks->turn_to(asks->context, 0);
-    if (!asks->begin(asks->context, &ask)) return false;
-    for (uint32_t count = 0; count < WATCH_STEPS && step == PAGESERVE_MORE; count++) step = asks->step(asks->context, &lines);
+    asks->ops->turn_to(asks->context, 0);
+    if (!asks->ops->begin(asks->context, &ask)) return false;
+    for (uint32_t count = 0; count < WATCH_STEPS && step == PAGESERVE_MORE; count++) step = asks->ops->step(asks->context, &lines);
     return step == PAGESERVE_DONE;
 }
 

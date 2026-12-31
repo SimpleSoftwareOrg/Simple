@@ -130,7 +130,7 @@ static void viewer_a_spent_budget_takes_nothing_from_a_person(ctest_t *test) {
     CHECK(test, viewer_start());
     CHECK_EQ_U64(test, viewer_filled(VIEWER_LOOK, 40), 10);
     for (uint32_t index = 0; index < PAGESERVE_PERSONS; index++) CHECK(test, !pageserve_kit_driver.counters.persons[index].used);
-    for (uint32_t index = 0; index < 30; index++) CHECK_EQ_U64(test, viewer_told(VIEWER_LOOK, "caller01"), 200);
+    for (uint32_t index = 0; index < PAGESERVE_LOOKS; index++) CHECK_EQ_U64(test, viewer_told(VIEWER_LOOK, "caller01"), 200);
     CHECK_EQ_U64(test, viewer_told(VIEWER_LOOK, "caller01"), 429);
 }
 

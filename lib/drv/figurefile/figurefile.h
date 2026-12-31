@@ -98,7 +98,9 @@ typedef struct figurefile_place {
     core_str_t address;
 } figurefile_place;
 
-typedef void (*figurefile_take)(void *context, const figurefile_table *table);
+typedef struct figurefile_take_ops {
+    void (*take)(void *context, const figurefile_table *table);
+} figurefile_take_ops;
 
 typedef struct figurefile_config {
     const figurefile_sys *sys;
@@ -107,7 +109,7 @@ typedef struct figurefile_config {
     ports_wall_t wall;
     const figurefile_place *places;
     uint32_t count;
-    figurefile_take take;
+    const figurefile_take_ops *take;
     void *take_context;
 } figurefile_config;
 

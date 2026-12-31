@@ -189,11 +189,13 @@ static void direct_reads(const bench_scene_state *scene, ev_view_read reads[3]) 
                               .bytes = sizeof empty_people};
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 void bench_direct(const bench_scene_state *scene, const call_request *call, bench_book *book) {
     ev_view_read reads[3];
     ev_view view = {.reads = reads, .read_count = book->without_state ? 0u : 3u, .tail = scene->tail,
                     .tail_bytes = scene->tail_bytes};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = book, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = book};
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = STAFF_CALL_ASKED, .seq = 1, .time_us = 1};
     bool without_state = book->without_state;
     direct_reads(scene, reads);

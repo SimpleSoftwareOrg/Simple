@@ -76,7 +76,7 @@ static loopcli_end loopcli_stop(const loopcli *cli, const char *what, const loop
     const ports_kfs_t *home = &cli->world->home;
     const core_str_t text = loopcli_stop_text(cli, more);
     (void)what;
-    if (home->ops->replace(home->ctx, core_str_from_cstr("STOP"), text.ptr, text.len, LOOPCLI_MODE) == PORTS_KFS_OK) return LOOPCLI_DONE;
+    if (home->ops->replace(home->ctx, core_str_from_cstr("STOP"), (ports_bytes_t){text.ptr, text.len}, LOOPCLI_MODE) == PORTS_KFS_OK) return LOOPCLI_DONE;
     return loopcli_trouble(cli, "the stop cannot be written");
 }
 

@@ -32,6 +32,7 @@ typedef struct root_production {
     plis_t hooks_listener;
     plis_t keys_listener;
     plis_t pages_listener;
+    plis_t line_listener;
     root_flock lock;
     root_httpsx transport;
     root_digest program;
@@ -134,9 +135,10 @@ static bool production_listeners(root_production *self) {
     world->hooks_listener = &self->hooks_listener;
     world->keys_listener = &self->keys_listener;
     world->pages_listener = &self->pages_listener;
+    world->line_listener = &self->line_listener;
     return plis_init_real(&self->listener) && plis_init_real(&self->media_listener) &&
            plis_init_real(&self->hooks_listener) && plis_init_real(&self->keys_listener) &&
-           plis_init_real(&self->pages_listener);
+           plis_init_real(&self->pages_listener) && plis_init_real(&self->line_listener);
 }
 
 static void production_files(root_production *self) {

@@ -11,7 +11,7 @@ enum { USAGE_AGAINST_MODE = 0600 };
 static usage_against_rc read_theirs(usage_against *against) {
     static const core_str_t name = {"theirs.tsv", 10};
     size_t length = 0;
-    ports_kfs_err_t read = against->state.ops->read_all(against->state.ctx, name, against->text, against->text_bytes, &length);
+    ports_kfs_err_t read = against->state.ops->read_all(against->state.ctx, name, (ports_room_t){against->text, against->text_bytes}, &length);
     if (read == PORTS_KFS_E_NOT_FOUND) length = 0;
     if (read != PORTS_KFS_OK && read != PORTS_KFS_E_NOT_FOUND) return USAGE_AGAINST_TABLE;
     return usage_against_theirs(against, (core_str_t){against->text, length});
@@ -41,7 +41,7 @@ static usage_against_rc replace_table(usage_against *against) {
     ports_kfs_err_t written;
     if (!core_buf_init(&table, against->text, against->text_bytes)) return USAGE_AGAINST_USAGE;
     if (!usage_against_write(against, &table)) return USAGE_AGAINST_FULL;
-    written = against->state.ops->replace(against->state.ctx, name, core_buf_cstr(&table), core_buf_len(&table), USAGE_AGAINST_MODE);
+    written = against->state.ops->replace(against->state.ctx, name, (ports_bytes_t){core_buf_cstr(&table), core_buf_len(&table)}, USAGE_AGAINST_MODE);
     return written == PORTS_KFS_OK ? USAGE_AGAINST_OK : USAGE_AGAINST_OUTPUT_FAILED;
 }
 

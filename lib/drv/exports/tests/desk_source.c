@@ -45,9 +45,11 @@ static uint8_t make(const void *context, const exports_ask *ask, exports_text *t
     return desk_outcome;
 }
 
+static const exports_source_ops desk_source_ops = {.make = make};
+
 exports_source desk_source(void) {
     static const uint32_t lost_case = DESK_LOST_CASE;
-    return (exports_source){.context = &lost_case, .make = make};
+    return (exports_source){.context = &lost_case, .ops = &desk_source_ops};
 }
 
 static void digest(const unsigned char *bytes, size_t len, uint8_t *hash) {
@@ -74,7 +76,7 @@ static bool named_for_content(const ports_kfs_dirent_t *entry) {
     char name[HASH_NAME_BYTES];
     size_t got = 0;
     if (entry->name_len != HASH_NAME_BYTES) return false;
-    if (files.ops->read_all(files.ctx, key, read_back, sizeof read_back, &got) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, key, (ports_room_t){read_back, sizeof read_back}, &got) != PORTS_KFS_OK) return false;
     digest(read_back, got, hash);
     name_of(hash, name);
     return memcmp(name, entry->name, sizeof name) == 0;
@@ -94,7 +96,7 @@ desk_census desk_count(void) {
     desk_census census = {0, 0, 0};
     uint32_t count = 0;
     bool more = false;
-    if (files.ops->list(files.ctx, (core_str_t){.ptr = "", .len = 0}, page, PAGE, &count, &more) != PORTS_KFS_OK || more) {
+    if (files.ops->list(files.ctx, (core_str_t){.ptr = "", .len = 0}, (ports_kfs_page_t){page, PAGE, &count, &more}) != PORTS_KFS_OK || more) {
         census.unsound++;
     }
     for (uint32_t index = 0; index < count; index++) {

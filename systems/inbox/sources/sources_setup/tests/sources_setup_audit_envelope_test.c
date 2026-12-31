@@ -216,6 +216,12 @@ static void *sources_setup_audit_envelope_scratch(ev_out *out, uint32_t *bytes) 
     return NULL;
 }
 
+static const ev_out_ops sources_setup_audit_envelope_out_ops = {
+    .reserve = sources_setup_audit_envelope_reserve,
+    .commit = sources_setup_audit_envelope_commit,
+    .scratch = sources_setup_audit_envelope_scratch,
+};
+
 static void sources_setup_audit_t_state_unavailable_error(ctest_t *test) {
     static unsigned char payload[sizeof(call_request)];
     const ev_handler *handler = &sources_setup_module.handlers[0];
@@ -223,9 +229,7 @@ static void sources_setup_audit_t_state_unavailable_error(ctest_t *test) {
     ev_head head = {.len = sizeof request, .kind = SOURCES_CALL_ASKED,
                     .time_us = (int64_t)SOURCES_SETUP_BENCH_START_S * 1000000LL};
     ev_view view = {.system = 8U, .base = SOURCES_SCOPE * EV_SCOPE_KINDS};
-    ev_out out = {.reserve = sources_setup_audit_envelope_reserve,
-                  .commit = sources_setup_audit_envelope_commit,
-                  .scratch = sources_setup_audit_envelope_scratch};
+    ev_out out = {.ops = &sources_setup_audit_envelope_out_ops};
     memset(&sources_setup_audit_envelope_output, 0, sizeof sources_setup_audit_envelope_output);
     request.args_bytes = 0U;
     memcpy(payload, &request, sizeof request);

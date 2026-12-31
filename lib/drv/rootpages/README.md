@@ -9,6 +9,7 @@ line, and the server runs on. No line holds a value from the credentials file.
 | `rootpages.h` | the lines, the verdict, the link names, the calls |
 | `src/rootpages_lines.c` | `root_pages_judge`, `root_pages_link_next`, `root_pages_note_sound`: pure checks |
 | `src/rootpages_plan.c` | `root_pages_take` (reads the lines), `root_pages_seat` (the driver table with one more row) |
+| `src/rootpages_ports.c` | what a page may ask of the host (`root_page_ports`). The table of the event log's files (`log_reads`) holds the two calls that read and nothing else, so a page cannot write there |
 | `src/rootpages_run.c` | `root_pages_start`, `root_pages_open` (the port, after the replay), `root_pages_end` (close and wipe) |
 
 The application gives `root_config.club_page` (`lib/drv/rootsetup/rootclubpage.h`): the callbacks of `pageserve`, the shell, the files and

@@ -94,12 +94,16 @@ typedef struct reviews_answer_sum {
 
 typedef void (*reviews_answer_sink)(void *context, const reviews_answer_item *item);
 
+typedef struct reviews_answer_sink_ops {
+    reviews_answer_sink sink;
+} reviews_answer_sink_ops;
+
 typedef struct reviews_answer_work {
     reviews_answer_reader reader;
     reviews_answer_item item;
     reviews_answer_sum sum;
     reviews_answer_stamp cutoff;
-    reviews_answer_sink sink;
+    const reviews_answer_sink_ops *sink;
     void *sink_context;
     char token_enc[SOURCES_REVIEWS_TOKEN_BYTES_MAX + 1];
     char key_room[REVIEWS_ANSWER_KEY_ROOM];
@@ -140,7 +144,7 @@ __attribute__((warn_unused_result)) bool reviews_answer_parse_reviews_array(revi
 __attribute__((warn_unused_result)) bool reviews_answer_parse_error_obj(reviews_answer_work *work);
 __attribute__((warn_unused_result)) bool reviews_answer_parse_root_scalar(reviews_answer_work *work, const jpull_tok_t *key, jpull_kind_t kind);
 __attribute__((warn_unused_result)) bool reviews_answer_parse_handle_root_key(reviews_answer_work *work, const jpull_tok_t *key, core_str_t body);
-__attribute__((warn_unused_result)) bool reviews_answer_parse_envelope(reviews_answer_work *work, core_str_t body, reviews_answer_sink sink,
+__attribute__((warn_unused_result)) bool reviews_answer_parse_envelope(reviews_answer_work *work, core_str_t body, const reviews_answer_sink_ops *sink,
                                                                        void *context);
 __attribute__((warn_unused_result)) bool reviews_answer_parse_begin(reviews_answer_work *work, core_str_t body);
 __attribute__((warn_unused_result)) uint8_t reviews_answer_parse_step(reviews_answer_work *work, core_str_t body);

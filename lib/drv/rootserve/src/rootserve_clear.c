@@ -23,7 +23,7 @@ static bool can_read_credentials(const root_crew *crew) {
     if (memory->args.credentials.ptr == NULL) return true;
     if (!root_path_split(memory->path, memory->args.credentials, &name)) return false;
     if (!world->open(world->context, ROOT_PLACE_CREDENTIALS, memory->path, &files)) return false;
-    result = files.ops->read_all(files.ctx, name, memory->why, sizeof memory->why, &length);
+    result = files.ops->read_all(files.ctx, name, (ports_room_t){memory->why, sizeof memory->why}, &length);
     root_wipe(memory->why, sizeof memory->why);
     return result == PORTS_KFS_OK || result == PORTS_KFS_E_TOO_BIG;
 }

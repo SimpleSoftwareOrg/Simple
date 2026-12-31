@@ -349,13 +349,15 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return run->with_scratch ? scratch : NULL;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 bool reserve_view_bench_direct_is(const reservations_answered *answered, const char *tail, uint32_t tail_bytes,
                           view_bench_direct_run *run) {
     const ev_view_read reads[3] = {{.state = &book_state.book, .bytes = sizeof(resv_book)},
                                    {.state = &calendar_staged, .bytes = sizeof calendar_staged},
                                    {.state = &people_staged, .bytes = sizeof people_staged}};
     ev_view view = {.tail = (const unsigned char *)tail, .tail_bytes = tail_bytes, .reads = reads, .read_count = run->reads};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = run, .scratch = direct_scratch};
+    ev_out out = {.ops = &direct_out_ops, .host = run};
     ev_head head = {.len = RESERVATIONS_ANSWERED_BYTES + tail_bytes, .kind = RESERVATIONS_ANSWERED, .seq = 1, .time_us = 1};
     run->reserves = 0;
     run->commits = 0;

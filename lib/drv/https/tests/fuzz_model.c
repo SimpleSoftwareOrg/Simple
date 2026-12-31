@@ -118,9 +118,11 @@ static void answer_seen(uint8_t subsystem, const unsigned char *payload, uint32_
     fz_require(fixed.in_blob == 0 || fixed.outcome != HTTPS_ANSWERED || expected->body_held == 0);
 }
 
+static const fx_answer_ops answer_seen_ops = {.seen = answer_seen};
+
 void fz_prepare(void) {
     fx_transport_set(fz_transport());
-    fx_on_answer = answer_seen;
+    fx_on_answer = &answer_seen_ops;
     fz_require(fx_start_with(credentials_of(BINDINGS_ALL)));
     https_fx_save();
 }

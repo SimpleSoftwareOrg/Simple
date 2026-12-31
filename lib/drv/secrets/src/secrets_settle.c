@@ -24,7 +24,7 @@ static bool secrets_disk_take(secrets_keys *keys) {
     const ports_kfs_t *dir = &keys->config.dir;
     size_t len = 0;
     bool taken = false;
-    ports_kfs_err_t result = dir->ops->read_all(dir->ctx, keys->config.file, keys->file, sizeof keys->file, &len);
+    ports_kfs_err_t result = dir->ops->read_all(dir->ctx, keys->config.file, (ports_room_t){keys->file, sizeof keys->file}, &len);
     if (result == PORTS_KFS_OK && len <= sizeof keys->file) {
         taken = keybook_read(&keys->draft, keys->file, len) == KEYBOOK_OK;
     }

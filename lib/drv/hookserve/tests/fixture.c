@@ -168,8 +168,8 @@ static bool fixture_load_secrets(void) {
 
 static bool fixture_write_credentials(void) {
     ports_kfs_t files = simfs_port(&fixture_secret_fs);
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), FIXTURE_CREDENTIALS,
-                              sizeof FIXTURE_CREDENTIALS - 1u, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"),
+            (ports_bytes_t){FIXTURE_CREDENTIALS, sizeof FIXTURE_CREDENTIALS - 1u}, 0600) == PORTS_KFS_OK;
 }
 
 static bool fixture_start_blobs(void) {
@@ -234,7 +234,7 @@ bool hookserve_test_restart(void) {
 void hookserve_test_turn(void) {
     drv_turn turn = {.starts = fixture_start_value, .accept = true};
     drv port = hookserve_driver(&fixture_driver);
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 bool hookserve_test_run(void) {
@@ -261,7 +261,7 @@ void hookserve_test_wait(uint64_t millis) {
 void hookserve_test_blobs_low_space(bool low_space) {
     drv port = blobs_driver(&fixture_blobs);
     drv_turn turn = {.starts = fixture_start_value, .low_space = low_space};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 static ports_kfs_dirent_t fixture_listing[32];
@@ -276,7 +276,7 @@ uint32_t hookserve_test_blob_files(void) {
         uint32_t count = 0;
         bool more = false;
         core_str_t after = {fixture_after_text, after_len};
-        if (files.ops->list(files.ctx, after, fixture_listing, 32, &count, &more) != PORTS_KFS_OK) return 0;
+        if (files.ops->list(files.ctx, after, (ports_kfs_page_t){fixture_listing, 32, &count, &more}) != PORTS_KFS_OK) return 0;
         total += count;
         if (!more || count == 0) return total;
         after_len = fixture_listing[count - 1u].name_len;

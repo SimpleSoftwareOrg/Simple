@@ -259,12 +259,14 @@ static void setup_direct_book(void) {
     direct_book.line[1] = (costs_line){.fact = 2, .how = MONEY_COSTS_PER_NIGHT, .result = MONEY_COSTS_IS_COST, .name_bytes = 6, .name = "Lights"};
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_fn};
+
 static void run_direct(const char *args, uint32_t fail_at) {
     uint32_t len = (uint32_t)strlen(args);
     call_request call = ask_money_bench_call(NIGHT, len);
     const ev_view_read reads[3] = {{&direct_venue, sizeof direct_venue, 0}, {&direct_book, sizeof direct_book, 0}, {&direct_sales, sizeof direct_sales, 0}};
     ev_view view = {.reads = reads, .read_count = 3, .tail = (const unsigned char *)args, .tail_bytes = len};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch_fn, .host = &direct_box};
+    ev_out out = {.ops = &direct_out_ops, .host = &direct_box};
     ev_head head = {.len = CALL_REQUEST_BYTES, .kind = MONEY_CALL_ASKED, .seq = 1, .time_us = call_time_us};
     direct_box = (direct_state){.fail_at = fail_at};
     said[0] = 0;

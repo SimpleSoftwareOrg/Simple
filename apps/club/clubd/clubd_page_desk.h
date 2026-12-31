@@ -10,7 +10,7 @@
 #include "lib/view/pagelook/pagelook.h"
 #include "lib/view/words/words.h"
 
-enum { CLUBD_PAGE_NOTES = 2, CLUBD_PAGE_SOURCES = 4, CLUBD_PAGE_FILES = 6 };
+enum { CLUBD_PAGE_NOTES = 2, CLUBD_PAGE_SOURCES = 4, CLUBD_PAGE_FILES = 7 };
 
 typedef struct clubd_page_desk {
     const root_page_ports *ports;

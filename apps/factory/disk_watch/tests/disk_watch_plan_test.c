@@ -201,7 +201,7 @@ static bool plan_fake_list(void *ctx, const disk_watch_list_req_t *req) {
         }
         disk_watch_entry_t entry = {
             fake->folders[idx].name, fake->folders[idx].name_len, fake->root_dev[ridx], fake->folders[idx].ino};
-        if (!req->callback(req->cb_ctx, &entry)) {
+        if (!req->ops->handle(req->cb_ctx, &entry)) {
             break;
         }
     }
@@ -245,7 +245,7 @@ static bool plan_fake_measure(void *ctx, const disk_watch_measure_req_t *req, di
         fake->now_ms += step;
         elapsed += step;
         plan_apply_mid_events(fake, elapsed);
-        if (req->on_tick != NULL && !req->on_tick(req->tick_ctx)) {
+        if (req->tick_ops != NULL && !req->tick_ops->on_tick(req->tick_ctx)) {
             return false;
         }
     }

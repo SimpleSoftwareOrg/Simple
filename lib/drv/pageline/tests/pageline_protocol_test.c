@@ -32,6 +32,16 @@ static void t_greeting_ask_unknown_fields_and_sequence(ctest_t *test) {
     CHECK(test, !pageline_kit_next_frame(client, &offset, &frame));
 }
 
+static void t_hello_names_the_person_when_the_application_does(ctest_t *test) {
+    static const char hello[] = "{\"v\":1,\"hello\":{\"mark\":\"1\"}}";
+    CHECK(test, pageline_kit_start());
+    CHECK(test, pageline_kit_output_contains(pageline_kit_greet("page01", hello), "\"every\":20}}"));
+    pageline_kit_state.signs = "0123456789abcde";
+    CHECK(test, pageline_kit_output_contains(pageline_kit_greet("page02", hello), "\"every\":20,\"me\":\"0123456789abcde2\"}}"));
+    pageline_kit_state.signs = "0123456789abcdef";
+    CHECK(test, pageline_kit_output_contains(pageline_kit_greet("page03", hello), "\"every\":20}}"));
+}
+
 static void t_invalid_messages_close_1007_and_binary_1003(ctest_t *test) {
     static const char *const bad_inputs[] = {"", "not json", "[]", "{\"ask\":true} 1", "{\"v\":1,\"v\":1}",
                                              "{\"held\":[{\"at\":\"nights\",\"mark\":\"1\"}]}",
@@ -123,6 +133,7 @@ static void t_cut_in_middle_of_message_and_held_replace(ctest_t *test) {
 
 CTEST_SUITE("pageline_protocol",
             {"greeting_ask_unknown_fields_and_sequence", t_greeting_ask_unknown_fields_and_sequence},
+            {"hello_names_the_person_when_the_application_does", t_hello_names_the_person_when_the_application_does},
             {"invalid_messages_close_1007_and_binary_1003", t_invalid_messages_close_1007_and_binary_1003},
             {"no_answer_before_greeting", t_no_answer_before_greeting},
             {"ping_pong_and_client_close_echo", t_ping_pong_and_client_close_echo},

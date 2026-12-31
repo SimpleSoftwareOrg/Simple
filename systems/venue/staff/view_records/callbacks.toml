@@ -1,0 +1,4 @@
+[module."//systems/venue/staff/view_records:bench"]
+callbacks = [
+    "ev_fold.fold",
+]

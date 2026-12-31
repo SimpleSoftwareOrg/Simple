@@ -92,12 +92,14 @@ static void *fake_scratch(ev_out *out, uint32_t *bytes) {
     return scratch.bytes;
 }
 
+static const ev_out_ops fake_out_ops = {.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
+
 bool icash_request_direct_go(const outcall_go *outgoing, const direct_setup *setup) {
     ev_view_read reads[READS_ALL] = {{.state = &session_state.session, .bytes = sizeof session_state.session},
                                      {.state = &money_state.money, .bytes = sizeof money_state.money}};
     ev_view view = {.reads = reads, .read_count = setup->reads, .system = BENCH_SYSTEM};
     static ev_out out;
-    out = (ev_out){.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
+    out = (ev_out){.ops = &fake_out_ops};
     ev_head head = {.len = sizeof *outgoing, .kind = ICASH_OUTCALL_GO, .seq = DIRECT_GO_SEQ};
     output_count = 0;
     area_used = 0;

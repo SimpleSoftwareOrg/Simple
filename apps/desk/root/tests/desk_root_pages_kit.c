@@ -51,7 +51,7 @@ static void pages_allow(uint32_t row, const char *path) {
 
 bool pages_put(simfs_t *folder, const char *name, const char *text) {
     ports_kfs_t port = simfs_port(folder);
-    return port.ops->replace(port.ctx, core_str_from_cstr(name), text, strlen(text), 0600u) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, core_str_from_cstr(name), (ports_bytes_t){text, strlen(text)}, 0600u) == PORTS_KFS_OK;
 }
 
 static void pages_name_file(core_buf_t *out, const char *key, const char *text) {
@@ -140,7 +140,7 @@ bool pages_command(uint8_t kind) {
     bool more = false;
     char full[256];
     if (!desk_ctl_write_request(spool, pages_kit.world.wall, pages_kit.world.random, &spec) ||
-        spool.ops->list(spool.ctx, core_str_from_cstr(""), pages_spool, 4u, &count, &more) != PORTS_KFS_OK || count != 1u ||
+        spool.ops->list(spool.ctx, core_str_from_cstr(""), (ports_kfs_page_t){pages_spool, 4u, &count, &more}) != PORTS_KFS_OK || count != 1u ||
         !desk_ctl_join_path(pages_kit.settings.spool_dir, (core_str_t){pages_spool[0].name, pages_spool[0].name_len}, full)) return false;
     pages_allow(4u, full);
     return pages_turns(4u, 1000u);
@@ -205,7 +205,7 @@ uint32_t pages_markers_in_status(void) {
     ports_kfs_t port = simfs_port(&pages_kit.status_fs);
     size_t len = 0u;
     uint32_t found = 0u;
-    if (port.ops->read_all(port.ctx, core_str_from_cstr("desk.status"), pages_status, sizeof pages_status, &len) != PORTS_KFS_OK) return 99u;
+    if (port.ops->read_all(port.ctx, core_str_from_cstr("desk.status"), (ports_room_t){pages_status, sizeof pages_status}, &len) != PORTS_KFS_OK) return 99u;
     for (uint32_t idx = 0u; idx < sizeof pages_markers / sizeof pages_markers[0]; idx++) {
         found += desk_kit_has_bytes(pages_status, len, pages_markers[idx]) ? 1u : 0u;
     }

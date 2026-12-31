@@ -69,7 +69,7 @@ bool usage_lines_next(usage_lines *lines, core_str_t *line) {
 
 static bool read_state(void *context, core_str_t path, usage_piece *piece) {
     const ports_kfs_t *state = context;
-    return state->ops->read_at(state->ctx, path, piece->offset, piece->bytes, piece->capacity, &piece->length) ==
+    return state->ops->read_at(state->ctx, path, (ports_kfs_window_t){piece->offset, piece->bytes, piece->capacity}, &piece->length) ==
            PORTS_KFS_OK;
 }
 
@@ -79,7 +79,7 @@ usage_files usage_files_of(ports_kfs_t *state) {
 
 bool usage_file_size(const ports_kfs_t *state, core_str_t name, uint64_t *size) {
     size_t bytes = 0;
-    ports_kfs_err_t result = state->ops->read_all(state->ctx, name, NULL, 0, &bytes);
+    ports_kfs_err_t result = state->ops->read_all(state->ctx, name, (ports_room_t){NULL, 0}, &bytes);
     *size = result == PORTS_KFS_E_TOO_BIG ? bytes : 0;
     return result == PORTS_KFS_OK || result == PORTS_KFS_E_TOO_BIG || result == PORTS_KFS_E_NOT_FOUND;
 }

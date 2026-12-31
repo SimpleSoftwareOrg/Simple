@@ -83,7 +83,7 @@ static void desk_pbc_test_init_paths(void) {
 
 static bool desk_pbc_test_put_file(simfs_t *sim, const char *name, const void *bytes, size_t len) {
     ports_kfs_t port = simfs_port(sim);
-    return port.ops->replace(port.ctx, core_str_from_cstr(name), bytes, len, 0600u) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, core_str_from_cstr(name), (ports_bytes_t){bytes, len}, 0600u) == PORTS_KFS_OK;
 }
 
 static void desk_pbc_test_set_stat(const char *path, uint32_t uid, uint32_t mode) {
@@ -218,8 +218,7 @@ static bool desk_pbc_test_read_status(void) {
     memset(desk_pbc_status, 0, sizeof desk_pbc_status);
     desk_pbc_status_len = 0u;
     return port.ops->read_all(port.ctx, core_str_from_cstr("desk.status"),
-                              desk_pbc_status, sizeof desk_pbc_status,
-                              &desk_pbc_status_len) == PORTS_KFS_OK;
+            (ports_room_t){desk_pbc_status, sizeof desk_pbc_status}, &desk_pbc_status_len) == PORTS_KFS_OK;
 }
 
 static bool desk_pbc_test_build_reason(const char *kind, const uint8_t *hash) {
@@ -346,12 +345,10 @@ static bool desk_pbc_test_rebuild_replace(void) {
     size_t got = 0u;
     memset(desk_pbc_kit.scan_buf, 0, sizeof desk_pbc_kit.scan_buf);
     if (files.ops->read_all(files.ctx, core_str_from_cstr("events.rebuilt"),
-                            desk_pbc_kit.scan_buf, sizeof desk_pbc_kit.scan_buf,
-                            &got) != PORTS_KFS_OK) {
+            (ports_room_t){desk_pbc_kit.scan_buf, sizeof desk_pbc_kit.scan_buf}, &got) != PORTS_KFS_OK) {
         return false;
     }
-    if (files.ops->replace(files.ctx, core_str_from_cstr("events.raw"),
-                           desk_pbc_kit.scan_buf, got, 0600u) != PORTS_KFS_OK) return false;
+    if (files.ops->replace(files.ctx, core_str_from_cstr("events.raw"), (ports_bytes_t){desk_pbc_kit.scan_buf, got}, 0600u) != PORTS_KFS_OK) return false;
     return files.ops->remove(files.ctx, core_str_from_cstr("events.rebuilt")) == PORTS_KFS_OK;
 }
 

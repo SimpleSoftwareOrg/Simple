@@ -84,7 +84,7 @@ static bool write_owners(void) {
                            "CLUB_OWNERS=caller01@example.org\n",
                            (int)issuer.len, issuer.ptr, (int)audience.len, audience.ptr, (int)reader.len, reader.ptr);
     if (written <= 0 || (size_t)written >= sizeof settings) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), settings, (size_t)written, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){settings, (size_t)written}, 0600) == PORTS_KFS_OK;
 }
 
 static bool with_an_owner(void) {

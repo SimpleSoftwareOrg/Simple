@@ -1,6 +1,7 @@
 #ifndef APPS_DEMO_EXIT_VARIANT_VARIANT_H
 #define APPS_DEMO_EXIT_VARIANT_VARIANT_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lib/rt/evdecl/evdecl.h"
@@ -29,5 +30,7 @@ extern const ev_application variant_raw_application;
 extern const ev_application variant_waiting_outlet_application;
 extern const ev_application variant_without_roll_route_application;
 extern const ev_application variant_without_roll_route_consumed_application;
+
+void variant_set_memory(unsigned char *bytes, size_t size);
 
 #endif

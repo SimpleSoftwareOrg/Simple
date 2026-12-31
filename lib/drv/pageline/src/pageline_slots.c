@@ -92,7 +92,7 @@ void pageline_evict_oldest(pageline *driver, uint32_t person_number, uint64_t no
     if (driver->slots[oldest].phase == PAGELINE_UPGRADE_SEND) {
         pageline_close(driver, oldest);
     } else {
-        pageline_queue_close(driver, oldest, WSFRAME_CLOSE_NORMAL);
+        pageline_queue_close(driver, oldest, PAGELINE_CLOSE_TAKEN);
         driver->slots[oldest].send_stall_ms = pageline_later(now_ms, PAGELINE_STOP_MS);
     }
 }

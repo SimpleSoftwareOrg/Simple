@@ -8,7 +8,7 @@
 #include "lib/drv/rootsetup/rootsetup.h"
 #include "lib/rt/evcontract/evcontract.h"
 
-enum { ROOT_KEYS_OTHER_PORTS = 4 };
+enum { ROOT_KEYS_OTHER_PORTS = 5 };
 
 extern const core_str_t root_keys_book_file;
 extern const core_str_t root_keys_new_file;

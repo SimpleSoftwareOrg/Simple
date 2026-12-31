@@ -14,19 +14,21 @@ c_embed(name = "keys_shell", src = "page/page_shell.js", symbol = "clubd_keys_sh
 
 c_embed(name = "club_page", src = "page/club.html", symbol = "clubd_club_page", max_bytes = 4096)
 
-c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 31744)
+c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 32768)
 
 c_embed(name = "club_press", src = "page/press.js", symbol = "clubd_club_press", max_bytes = 10752)
 
 c_embed(name = "club_notes", src = "page/notes.js", symbol = "clubd_club_notes", max_bytes = 5632)
 
-c_embed(name = "club_pages", src = "page/pages.js", symbol = "clubd_club_pages", max_bytes = 25600)
+c_embed(name = "club_pages", src = "page/pages.js", symbol = "clubd_club_pages", max_bytes = 45056)
+
+c_embed(name = "club_line", src = "page/line.js", symbol = "clubd_club_line", max_bytes = 12544)
 
 c_embed(name = "club_form", src = "page/form.js", symbol = "clubd_club_form", max_bytes = 4096)
 
 c_embed(name = "club_try", src = "page/try.js", symbol = "clubd_club_try", max_bytes = 4096)
 
-c_embed(name = "club_later", src = "page/later.js", symbol = "clubd_club_later", max_bytes = 18432)
+c_embed(name = "club_later", src = "page/later.js", symbol = "clubd_club_later", max_bytes = 20992)
 
 c_embed(name = "club_style", src = "page/club.css", symbol = "clubd_club_style", max_bytes = 8192)
 
@@ -68,7 +70,6 @@ c_library(
         "clubd_page_check.c",
         "clubd_page_held.c",
         "clubd_page_kept.c",
-        "clubd_page_keys.c",
         "clubd_page_room.c",
         "clubd_page_switches.c",
     ],
@@ -78,7 +79,6 @@ c_library(
         "clubd_page_blocks_desk.h",
         "clubd_page_desk.h",
         "clubd_page_kept.h",
-        "clubd_page_keys.h",
         "clubd_page_room.h",
         "clubd_page_switches.h",
     ],
@@ -88,6 +88,7 @@ c_library(
         "//systems/posting/system:system",
         ":club_form",
         ":club_later",
+        ":club_line",
         ":club_notes",
         ":club_pages",
         ":club_press",
@@ -99,6 +100,7 @@ c_library(
         ":page_first",
         ":page_first_narrow",
         "//apps/club/app:app",
+        "//apps/club/clubd/page_keys:page_keys",
         "//apps/club/clubd/press_form:press_form",
         "//apps/club/face:looks",
         "//apps/club/face:pages",
@@ -112,6 +114,8 @@ c_library(
         "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     exported_deps = [
+        "//apps/club/clubd/live:live",
+        "//apps/club/clubd/pagewatch:pagewatch",
         "//apps/club/clubd/system:system",
         "//apps/club/clubd/plan:plan",
         "//apps/club/clubd/press:press",
@@ -301,12 +305,26 @@ c_library(
 )
 
 c_library(
+    name = "line_kit",
+    srcs = ["tests/line_kit.c"],
+    headers = ["tests/line_kit.h"],
+    deps = ["//lib/base/core:core"],
+    exported_deps = [":page_kit"],
+)
+
+c_test(name = "page_line_test", srcs = ["tests/page_line_test.c"], deps = [":line_kit", "//lib/io/reqtime/sums:sums"])
+
+c_test(name = "page_line_cost_test", srcs = ["tests/page_line_cost_test.c"], deps = [":line_kit", ":page", "//lib/sim/simfs:simfs"])
+
+c_library(
     name = "form_kit",
     srcs = ["tests/form_kit.c"],
     headers = ["tests/form_kit.h"],
     deps = ["//lib/base/core:core"],
     exported_deps = [":page_kit", "//apps/club/host:rooms", "//lib/drv/rootapp:rootapp"],
 )
+
+c_test(name = "file_line_test", srcs = ["tests/file_line_test.c"], deps = ["//apps/club/clubd/file:file", ":form_kit", ":line_kit", ":page", "//apps/club/host:rooms", "//lib/base/core:core"])
 
 c_test(name = "file_test", srcs = ["tests/file_test.c"], deps = ["//apps/club/clubd/file:file", ":form_kit", "//lib/drv/rootload:rootload"])
 
@@ -374,6 +392,7 @@ c_library(
     srcs = ["tests/till_kit.c"],
     headers = ["tests/till_kit.h"],
     exported_deps = [":page_kit"],
+    visibility = ["//apps/club/clubd/pagewatch/..."],
 )
 
 c_library(
@@ -382,6 +401,7 @@ c_library(
     headers = ["tests/month_kit.h"],
     deps = [":page_kit", "//lib/sim/testfit:testfit"],
     exported_deps = ["//lib/view/screenframe:screenframe"],
+    visibility = ["//apps/club/clubd/pagewatch/..."],
 )
 
 c_library(
@@ -390,6 +410,7 @@ c_library(
     headers = ["tests/posts_kit.h"],
     deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":page_kit"],
+    visibility = ["//apps/club/clubd/pagewatch/..."],
 )
 
 c_test(
@@ -512,6 +533,7 @@ c_test(
     srcs = ["tests/page_watch_test.c"],
     deps = [
         "//apps/club/app:app",
+        "//apps/club/clubd/page_keys:page_keys",
         "//apps/club/clubd/plan:plan",
         "//apps/club/clubd/system:system",
         "//apps/club/screens:screens",
@@ -1017,7 +1039,7 @@ c_test(
 c_test(
     name = "club_page_test",
     srcs = ["tests/club_page_test.c"],
-    deps = [":club_later", ":club_notes", ":club_page", ":club_pages", ":club_press", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/io/reqtime/sums:sums", "//lib/view/drawnsigns:drawnsigns", "//lib/view/screenframe:screenframe"],
+    deps = [":club_later", ":club_line", ":club_notes", ":club_page", ":club_pages", ":club_press", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/io/reqtime/sums:sums", "//lib/view/drawnsigns:drawnsigns", "//lib/view/screenframe:screenframe"],
 )
 
 c_test(
@@ -1026,6 +1048,7 @@ c_test(
     deps = [
         ":club_form",
         ":club_later",
+        ":club_line",
         ":club_notes",
         ":club_page",
         ":club_pages",
@@ -1145,6 +1168,7 @@ c_library(
     srcs = ["tests/store_kit.c"],
     headers = ["tests/store_kit.h"],
     exported_deps = [":posts_kit", "//lib/drv/keystore:keystore_made"],
+    visibility = ["//apps/club/clubd/pagewatch/..."],
 )
 
 c_test(name = "page_keys_test", srcs = ["tests/page_keys_test.c"], deps = [":store_kit", "//lib/fmt/sha256:sha256"])

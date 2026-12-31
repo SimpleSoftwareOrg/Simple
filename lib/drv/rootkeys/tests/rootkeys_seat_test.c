@@ -84,7 +84,7 @@ static void t_a_page_that_does_not_listen_has_an_idle_driver(ctest_t *test) {
     drv idle;
     root_keys_seat(&crew, rows, 8);
     idle = memory.keys.table[8].port(&crew);
-    CHECK_EQ_U64(test, idle.idle_ms(idle.self), UINT32_MAX);
+    CHECK_EQ_U64(test, idle.ops->idle_ms(idle.self), UINT32_MAX);
     CHECK(test, idle.inlet == NULL);
     memory.keys.listening = true;
     CHECK(test, memory.keys.table[8].port(&crew).self == &memory.keys.server);

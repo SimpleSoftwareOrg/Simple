@@ -9,6 +9,8 @@ const pressSource = fs.readFileSync(path.join(pageDir, "press.js"), "utf8");
 const notesSource = fs.readFileSync(path.join(pageDir, "notes.js"), "utf8");
 const laterSource = fs.readFileSync(path.join(pageDir, "later.js"), "utf8");
 const pagesSource = fs.readFileSync(path.join(pageDir, "pages.js"), "utf8");
+const lineSource = fs.readFileSync(path.join(pageDir, "line.js"), "utf8");
+const patchedPagesSource = pagesSource.replace('import { makeLine } from "./line.js";', `const { makeLine } = (() => {\n${lineSource.replace("export function makeLine", "function makeLine")}\nreturn { makeLine };\n})();`);
 
 function makeRng(seed) {
   let state = (seed >>> 0) || 1;
@@ -258,7 +260,7 @@ function spawnTab(tabId, startAt, clock, rng, server, shared) {
         URL, URLSearchParams, TextEncoder, AbortController, Map, Set, Array, Object, Number, String, Boolean, JSON, Math: Object.assign(Object.create(Math), { random: () => rng.unit() }), Promise, RegExp, Error,
         WorkerGlobalScope, self: workerSelf, fetch: (u, init) => server.handleFetch(tabId, u, init),
       });
-      vm.runInContext(pagesSource, wCtx, { filename: "pages.js" });
+      vm.runInContext(patchedPagesSource, wCtx, { filename: "pages.js" });
       workers.push(this);
     }
     postMessage(msg) {
@@ -440,14 +442,15 @@ async function runSeed(seed) {
       while (nonAhead[i].t - nonAhead[j].t >= 60000) j++;
       assert.ok(i - j + 1 <= 30, `seed=${seed} INV4_RATE ${i - j + 1}`);
     }
-    let named = 0, guessed = 0, aheadGuessed = 0;
+    let named = 0, aheadNamed = 0, guessed = 0, aheadGuessed = 0; // The server counts looks ahead apart.
     const timeline = server.looks.filter((l) => l.tabId === tab.tabId).flatMap((l) => [...(l.delivered ? [{ end: true, t: l.finishedAt, l }] : []), { end: false, t: l.t, l }]).sort((a, b) => a.t - b.t || (a.end ? -1 : 1));
     for (const ev of timeline) {
       const { l } = ev;
       if (!ev.end) {
-        const lookUntil = Math.max(named, l.ahead ? aheadGuessed : guessed);
+        const lookUntil = Math.max(named, l.ahead ? Math.max(aheadGuessed, aheadNamed) : guessed);
         assert.ok(l.t + 8 >= lookUntil, `seed=${seed} INV4_429 early=${lookUntil - l.t}`);
-      } else if (l.after > 0) named = Math.max(named, l.finishedAt + clampedWait(l.after));
+      } else if (l.after > 0 && l.ahead) aheadNamed = Math.max(aheadNamed, l.finishedAt + clampedWait(l.after));
+      else if (l.after > 0) named = Math.max(named, l.finishedAt + clampedWait(l.after));
       else if (l.status === 429) { aheadGuessed = l.finishedAt + 10000; if (!l.ahead) guessed = aheadGuessed; }
       else if (l.status === 200 && l.toShow) aheadGuessed = 0;
     }

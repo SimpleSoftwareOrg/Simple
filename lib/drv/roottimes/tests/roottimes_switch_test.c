@@ -40,7 +40,7 @@ static bool log_laid(void) {
     static const unsigned char bytes[LOG_BYTES] = {1};
     if (!simfs_init(&files, (simfs_storage){storage, sizeof storage}, FILES, FILE_BYTES)) return false;
     memory.data = simfs_port(&files);
-    return memory.data.ops->replace(memory.data.ctx, core_str_from_cstr("events.raw"), bytes, sizeof bytes, 0600) == PORTS_KFS_OK;
+    return memory.data.ops->replace(memory.data.ctx, core_str_from_cstr("events.raw"), (ports_bytes_t){bytes, sizeof bytes}, 0600) == PORTS_KFS_OK;
 }
 
 static bool switched(root_times_switch how, timelife *life) {

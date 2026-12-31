@@ -305,7 +305,8 @@ static pageblocks_turn form_execute(bool with_pay) {
                                                               .terms = {{.area = FORM_AREA, .level = SCREENBLOCK_SEE}}};
     const pageblocks_rules rules = {.addresses = form_run_addresses, .address_count = 1, .documents = &form_rules, .needs = &form_run_needs,
                                     .classes = form_run_classes, .class_words = form_run_class_words};
-    const pageblocks_asks asks = {.context = &form_run, .rules = &rules, .now = form_run_now, .plan = form_run_plan, .read = form_run_read};
+    static const pageblocks_asks_ops ops = {.now = form_run_now, .plan = form_run_plan, .read = form_run_read};
+    const pageblocks_asks asks = {.context = &form_run, .ops = &ops, .rules = &rules};
     return form_run_loop(&asks, with_pay);
 }
 

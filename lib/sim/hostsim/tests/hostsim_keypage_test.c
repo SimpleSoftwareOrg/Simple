@@ -27,7 +27,7 @@ static bool credentials_become(const char *lines) {
     int wrote = snprintf(text, sizeof text, "ACCESS_ISSUER=%.*s\nACCESS_AUDIENCE=%.*s\n%s", (int)issuer.len, issuer.ptr,
                          (int)audience.len, audience.ptr, lines);
     if (wrote <= 0 || (size_t)wrote >= sizeof text) return false;
-    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), text, (size_t)wrote, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, core_str_from_cstr("credentials"), (ports_bytes_t){text, (size_t)wrote}, 0600) == PORTS_KFS_OK;
 }
 
 static bool served(void) {
@@ -152,14 +152,28 @@ static bool server_zero(void) {
     return true;
 }
 
+static const keyserve_events_ops *saved_events_ops;
+
+static uint32_t page_only_changed(const keyserve_news *news, unsigned char *bytes, uint32_t capacity) {
+    return saved_events_ops->changed(news, bytes, capacity);
+}
+
+static uint32_t page_only_write(core_str_t address, unsigned char *bytes, uint32_t capacity) {
+    return saved_events_ops->page(address, bytes, capacity);
+}
+
 static bool page_only(uint16_t kind, const unsigned char *bytes, uint32_t len) {
     return kind == VAULT_PAGE && bytes != NULL && len >= sizeof(vault_page);
 }
 
+static const keyserve_events_ops page_only_events_ops = {
+    .changed = page_only_changed, .page = page_only_write, .valid = page_only};
+
 static void t_an_event_the_check_refuses_leaves_the_key_as_it_was(ctest_t *test) {
     root_key_page whole = vault_plan;
     uint32_t client;
-    vault_plan.events.valid = page_only;
+    saved_events_ops = whole.events.ops;
+    vault_plan.events.ops = &page_only_events_ops;
     CHECK(test, served());
     client = put_value(0);
     CHECK_EQ_I64(test, hostsim_run_for(&fix_sim, KEYPAGE_RUN_MS), HOSTSIM_RUNNING);

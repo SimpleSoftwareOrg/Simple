@@ -123,13 +123,15 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
     return NULL;
 }
 
+static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
+
 static void check_direct_program_refused(ctest_t *test) {
     direct_emit_ctx ctx = {.count = 0};
     uint16_t slots[EXPLOREBOOK_BIND_COUNT];
     for (uint16_t slot = 0; slot < EXPLOREBOOK_BIND_COUNT; slot++) slots[slot] = explorebook_test_kind(slot);
     ev_view_read read = {.state = explorebook_test_book(&limit_run), .bytes = sizeof(explorebook_book)};
     ev_view view = {.reads = &read, .read_count = 1, .slots = slots, .slot_count = EXPLOREBOOK_BIND_COUNT};
-    ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch, .host = &ctx};
+    ev_out out = {.ops = &direct_out_ops, .host = &ctx};
     ev_head input_head = {.len = sizeof(explore_limit_set), .kind = explorebook_test_kind(EXPLOREBOOK_BIND_LIMIT_SET),
                           .seq = 900, .time_us = 1798100000000000LL};
     explore_limit_set bad = {.answer_to = 77, .limit = 50, .person = 1, .caller = EXPLORE_CALLER_PROGRAM};

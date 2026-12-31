@@ -41,14 +41,31 @@ static bool pageserve_kit_begin(void *context, const pageserve_ask *ask) {
     return pageserve_kit_keep(ask->address, club->places[club->place].address, sizeof club->address) && !club->refuses;
 }
 
+static pageserve_person pageserve_kit_person(void *context, core_str_t email);
+static bool pageserve_kit_begin(void *context, const pageserve_ask *ask);
+static pageserve_step pageserve_kit_step(void *context, core_buf_t *lines);
+static void pageserve_kit_drop(void *context);
+static core_str_t pageserve_kit_page_name(void *context);
+static pageserve_read pageserve_kit_slowest_read(void *context);
+
 static void pageserve_kit_turn_to(void *context, uint32_t place) {
     pageserve_kit_club *club = context;
     club->place = place;
     club->turned++;
 }
 
+static const pageserve_asks_ops pageserve_kit_placed_ops = {
+    .person = pageserve_kit_person,
+    .begin = pageserve_kit_begin,
+    .step = pageserve_kit_step,
+    .drop = pageserve_kit_drop,
+    .page_name = pageserve_kit_page_name,
+    .slowest_read = pageserve_kit_slowest_read,
+    .turn_to = pageserve_kit_turn_to,
+};
+
 void pageserve_kit_open_places(uint32_t places) {
-    pageserve_kit_driver.config.asks.turn_to = pageserve_kit_turn_to;
+    pageserve_kit_driver.config.asks.ops = &pageserve_kit_placed_ops;
     pageserve_kit_driver.config.asks.places = places;
 }
 
@@ -91,10 +108,17 @@ static pageserve_read pageserve_kit_slowest_read(void *context) {
     return club->read;
 }
 
+static const pageserve_asks_ops pageserve_kit_asks_ops = {
+    .person = pageserve_kit_person,
+    .begin = pageserve_kit_begin,
+    .step = pageserve_kit_step,
+    .drop = pageserve_kit_drop,
+    .page_name = pageserve_kit_page_name,
+    .slowest_read = pageserve_kit_slowest_read,
+};
+
 pageserve_asks pageserve_kit_asks(void) {
-    return (pageserve_asks){.context = &pageserve_kit_asked, .person = pageserve_kit_person, .begin = pageserve_kit_begin,
-                            .step = pageserve_kit_step, .drop = pageserve_kit_drop, .page_name = pageserve_kit_page_name,
-                            .slowest_read = pageserve_kit_slowest_read};
+    return (pageserve_asks){.context = &pageserve_kit_asked, .ops = &pageserve_kit_asks_ops};
 }
 
 void pageserve_kit_asks_reset(void) {

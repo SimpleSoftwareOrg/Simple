@@ -10,7 +10,7 @@
 enum { CLUB_TBOT_FILE = 4096, CLUB_TBOT_ARGS = 256, CLUB_TBOT_WAIT_S = 1200, CLUB_TBOT_OTHER = 11, CLUB_TBOT_SETTINGS = 6 };
 
 typedef struct club_tbot_far {
-    hostsim_serve_fn channel;
+    const hostsim_serve_ops *channel;
     void *channel_context;
     uint32_t of_live;
     uint32_t of_test;
@@ -46,7 +46,7 @@ static https_outcome club_tbot_serve(void *context, const https_exchange *call, 
         else if (club_tbot_path_has(call, "/bot2000002:fake-second-token/")) far->of_test += 1u;
         else far->of_others += 1u;
     }
-    return far->channel(far->channel_context, call, reply);
+    return far->channel->serve(far->channel_context, call, reply);
 }
 
 static const keybook_rule *club_tbot_rules(size_t *count) {
@@ -56,12 +56,14 @@ static const keybook_rule *club_tbot_rules(size_t *count) {
 
 static const root_key_page club_tbot_page = {.rules = club_tbot_rules};
 
+static const hostsim_serve_ops club_tbot_serve_ops = {.serve = club_tbot_serve};
+
 static void club_tbot_listen(void) {
     static root_config root;
     memset(&club_tbot_side, 0, sizeof club_tbot_side);
     club_tbot_side.channel = club_sim_host.config.serve;
     club_tbot_side.channel_context = club_sim_host.config.serve_context;
-    club_sim_host.config.serve = club_tbot_serve;
+    club_sim_host.config.serve = &club_tbot_serve_ops;
     club_sim_host.config.serve_context = &club_tbot_side;
     root = *club_sim_host.config.root;
     root.key_page = &club_tbot_page;
@@ -75,10 +77,10 @@ static bool club_tbot_credentials(const char *key) {
     core_str_t name = core_str_from_cstr("credentials");
     size_t used = 0;
     size_t more = strlen(key);
-    if (files.ops->read_all(files.ctx, name, text, sizeof text, &used) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, name, (ports_room_t){text, sizeof text}, &used) != PORTS_KFS_OK) return false;
     if (used + more >= sizeof text) return false;
     memcpy(text + used, key, more);
-    return files.ops->replace(files.ctx, name, text, used + more, 0600) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, name, (ports_bytes_t){text, used + more}, 0600) == PORTS_KFS_OK;
 }
 
 static void club_tbot_start(ctest_t *test) {

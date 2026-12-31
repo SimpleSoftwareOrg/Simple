@@ -87,6 +87,7 @@ static void t_ping_between_fragments_preserves_text(ctest_t *test) {
     CHECK_EQ_I64(test, wsframe_read(&reader, &input, &event), WSFRAME_READ_EVENT);
     CHECK_EQ_I64(test, event.kind, WSFRAME_EVENT_TEXT);
     CHECK_EQ_MEM(test, event.payload.ptr, event.payload.len, "Hello", 5u);
+    CHECK_EQ_U64(test, reader.fragments, 1u);
     CHECK_EQ_U64(test, input.len, 0u);
     check_all_cuts(test, (wsframe_bytes){wire_buf, used}, 5u, 2u);
 }

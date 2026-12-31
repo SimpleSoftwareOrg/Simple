@@ -1,9 +1,11 @@
 [module."//lib/drv/keyserve:keyserve"]
 callbacks = [
-    "keyserve_asks.known",
-    "keyserve_asks.owner",
-    "keyserve_asks.page",
-    "keyserve_events.valid",
+    "keyserve_asks_ops.known",
+    "keyserve_asks_ops.owner",
+    "keyserve_asks_ops.page",
+    "keyserve_events_ops.changed",
+    "keyserve_events_ops.page",
+    "keyserve_events_ops.valid",
     "keyserve_screen.write",
     "keyserve_signin.keys",
     "keyserve_sink.say",
@@ -14,5 +16,6 @@ callbacks = [
 
 [module."//lib/drv/keyserve:keyserve_kit"]
 callbacks = [
+    "drv_ops.turn",
     "ports_kfs_ops_t.replace",
 ]

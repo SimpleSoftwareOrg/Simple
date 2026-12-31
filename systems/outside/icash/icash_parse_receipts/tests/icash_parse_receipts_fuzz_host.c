@@ -137,6 +137,8 @@ static void keep_handled(const unsigned char *payload, uint32_t length) {
     handled_length = length;
 }
 
+static const ev_out_ops host_out_ops = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch};
+
 bool receipts_fuzz_host_deliver(const fuzz_states *states, uint16_t kind, const fuzz_record *record, bool stored) {
     const ev_handler *row = handler_of(kind);
     ev_view_read reads[] = {{.state = states->receipts, .bytes = sizeof *states->receipts},
@@ -145,7 +147,7 @@ bool receipts_fuzz_host_deliver(const fuzz_states *states, uint16_t kind, const 
     ev_view view = {.reads = reads, .tail = record->payload + fixed, .blob = host_blob, .read_count = 2,
                     .tail_bytes = record->tail_bytes, .system = BENCH_SYSTEM};
     static host_turn turn;
-    turn = (host_turn){.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch, .host = &turn},
+    turn = (host_turn){.out = {.ops = &host_out_ops, .host = &turn},
                        .row = row};
     ev_head head = {.len = record->length, .kind = kind, .seq = record->seq, .time_us = record->time_us};
     fresh_turn();

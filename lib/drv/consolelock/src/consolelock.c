@@ -190,9 +190,11 @@ bool consolelock_init(consolelock *driver, const consolelock_config *config) {
     return true;
 }
 
+static const drv_ops consolelock_ops = {.take = consolelock_take, .idle_ms = consolelock_idle_ms,
+                                        .turn = consolelock_turn, .busy = consolelock_busy};
+
 drv consolelock_driver(consolelock *driver) {
-    return (drv){.self = driver, .take = consolelock_take, .idle_ms = consolelock_idle_ms,
-                 .turn = consolelock_turn, .busy = consolelock_busy, .inlet = NULL};
+    return (drv){.self = driver, .ops = &consolelock_ops, .inlet = NULL};
 }
 
 bool consolelock_is_locked(const consolelock *driver) {

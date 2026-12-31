@@ -111,18 +111,18 @@ _Static_assert(sizeof ADVICE_KIND_TEXTS / sizeof ADVICE_KIND_TEXTS[0] == ADVICE_
 static advice_seen advice_seen_list[ADVICE_MAX_SEEN];
 static uint32_t advice_seen_count;
 static uint32_t advice_seen_overflow;
-static advice_audit_report_fn advice_audit_reporter;
+static const advice_audit_ops *advice_audit_reporter;
 static bool advice_case_pending;
 static bool advice_case_finished;
 static bool advice_exit_armed;
 
-void advice_set_audit_reporter(advice_audit_report_fn reporter) {
+void advice_set_audit_reporter(const advice_audit_ops *reporter) {
     advice_audit_reporter = reporter;
 }
 
 void advice_audit_fail(ctest_t *test, uint32_t observed, uint32_t expected, bool is_count) {
-    if (advice_audit_reporter != NULL) {
-        advice_audit_reporter(observed, expected, is_count);
+    if (advice_audit_reporter != NULL && advice_audit_reporter->report != NULL) {
+        advice_audit_reporter->report(observed, expected, is_count);
         return;
     }
     if (is_count) {

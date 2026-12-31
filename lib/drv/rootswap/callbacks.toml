@@ -1,3 +1,9 @@
+[module."//lib/drv/rootswap:line_kit"]
+callbacks = [
+    "root_page_ports.has_line",
+    "root_page_ports.log",
+]
+
 [module."//lib/drv/rootswap:rootswap"]
 callbacks = [
     "ports_clock_ops_t.now_ms",

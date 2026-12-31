@@ -137,7 +137,7 @@ static agebox_rc agebox_follow(agebox *box, agebox_job *job) {
             return AGEBOX_TOO_LATE;
         }
         if (!job->moved) {
-            box->config.pause(box->config.pause_context, AGEBOX_PAUSE_MS);
+            box->config.pause->pause(box->config.pause_context, AGEBOX_PAUSE_MS);
         }
     }
     return code;
@@ -162,7 +162,7 @@ static bool agebox_reap(agebox *box, agebox_job *job) {
         if (pproc_poll_exit(&box->program, &job->exit) == PPROC_OK) {
             return true;
         }
-        box->config.pause(box->config.pause_context, AGEBOX_PAUSE_MS);
+        box->config.pause->pause(box->config.pause_context, AGEBOX_PAUSE_MS);
     }
     return false;
 }

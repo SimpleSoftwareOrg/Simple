@@ -14,6 +14,8 @@ static void stories_only_count(ctest_t *test, const advice_context *context, uin
     (void)detail;
 }
 
+static const advice_report_ops stories_only_count_ops = {.report = stories_only_count};
+
 static void play_stories(ctest_t *test, const char *const *stories, size_t count,
                          const char *case_name) {
     advice_stats_reset();
@@ -80,7 +82,7 @@ static void t_a_message_online_when_its_event_has_passed(ctest_t *test) {
 
 static void t_what_is_left_beside_a_message_online(ctest_t *test) {
     static const char *const STORIES[] = {"leaOR", "lOkD"};
-    advice_set_reporter(stories_only_count);
+    advice_set_reporter(&stories_only_count_ops);
     play_stories(test, STORIES, sizeof STORIES / sizeof STORIES[0], "what_is_left_beside_a_message_online");
     advice_set_reporter(NULL);
 }

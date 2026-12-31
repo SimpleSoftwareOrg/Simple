@@ -66,7 +66,7 @@ static void desk_ctl_test_set_stat(const char *path, desk_ctl_stat_rc res,
 
 static bool desk_ctl_test_put_file(simfs_t *sim, const char *name, const char *text) {
     ports_kfs_t port = simfs_port(sim);
-    return port.ops->replace(port.ctx, core_str_from_cstr(name), text, strlen(text), 0600u) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, core_str_from_cstr(name), (ports_bytes_t){text, strlen(text)}, 0600u) == PORTS_KFS_OK;
 }
 
 static bool desk_ctl_test_hex_of(const char *text, char out_hex[65]) {
@@ -175,8 +175,7 @@ static bool desk_ctl_test_restart_with_ctl(void) {
 static bool desk_ctl_test_read_status(size_t *out_len) {
     ports_kfs_t port = simfs_port(&ctl_kit.status_fs);
     memset(ctl_status_raw, 0, sizeof ctl_status_raw);
-    return port.ops->read_all(port.ctx, core_str_from_cstr("desk.status"),
-                              ctl_status_raw, sizeof ctl_status_raw, out_len) == PORTS_KFS_OK;
+    return port.ops->read_all(port.ctx, core_str_from_cstr("desk.status"), (ports_room_t){ctl_status_raw, sizeof ctl_status_raw}, out_len) == PORTS_KFS_OK;
 }
 
 static bool desk_ctl_test_all_ones(const desk_ctl_kind_counts *counts) {
@@ -259,7 +258,7 @@ static bool desk_ctl_test_spool_empty(void) {
     uint32_t left = 0u;
     bool more = false;
     ports_kfs_t spool = simfs_port(&ctl_kit.spool_fs);
-    return spool.ops->list(spool.ctx, core_str_from_cstr(""), ctl_spool_ents, 8u, &left, &more) == PORTS_KFS_OK &&
+    return spool.ops->list(spool.ctx, core_str_from_cstr(""), (ports_kfs_page_t){ctl_spool_ents, 8u, &left, &more}) == PORTS_KFS_OK &&
            left == 0u;
 }
 
@@ -347,7 +346,7 @@ static void desk_ctl_test_stat_all_spool(uint32_t uid, uint32_t mode) {
     ports_kfs_t spool = simfs_port(&ctl_kit.spool_fs);
     uint32_t count = 0u;
     bool more = false;
-    if (spool.ops->list(spool.ctx, core_str_from_cstr(""), ctl_spool_ents, 16u, &count, &more) != PORTS_KFS_OK) return;
+    if (spool.ops->list(spool.ctx, core_str_from_cstr(""), (ports_kfs_page_t){ctl_spool_ents, 16u, &count, &more}) != PORTS_KFS_OK) return;
     for (uint32_t idx = 0u; idx < count; idx++) {
         char full[256];
         core_str_t entry = {ctl_spool_ents[idx].name, ctl_spool_ents[idx].name_len};

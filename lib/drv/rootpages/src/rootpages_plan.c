@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/rootpages/rootpages.h"
 #include "lib/drv/rootpages/src/rootpages_internal.h"
 
@@ -34,7 +35,7 @@ static bool root_pages_any(const root_memory *memory, const root_pages_lines *li
     return root_pages_line(memory, "PAGE_OFF").ptr != NULL || root_pages_line(memory, "PAGE_PRESS").ptr != NULL;
 }
 
-enum { MAIN_PORT_AT, MEDIA_PORT_AT, HOOKS_PORT_AT, KEYS_PORT_AT };
+enum { MAIN_PORT_AT, MEDIA_PORT_AT, HOOKS_PORT_AT, LINE_PORT_AT, KEYS_PORT_AT };
 enum { KEYS_ORIGIN_AT, MEDIA_ORIGIN_AT, NAMED_ORIGINS_AT };
 
 static void root_pages_beside(const root_memory *memory, root_pages_around *around) {
@@ -46,6 +47,7 @@ static void root_pages_beside(const root_memory *memory, root_pages_around *arou
     around->ports[MAIN_PORT_AT] = args->port;
     around->ports[MEDIA_PORT_AT] = args->media_port;
     around->ports[HOOKS_PORT_AT] = args->hooks_port;
+    around->ports[LINE_PORT_AT] = args->line_port;
     around->ports[KEYS_PORT_AT] = root_port_named(memory, "KEYS_PORT");
     around->origins[KEYS_ORIGIN_AT] = root_pages_line(memory, "KEYS_ORIGIN");
     around->origins[MEDIA_ORIGIN_AT] = args->media_origin;
@@ -223,14 +225,15 @@ static bool root_pages_seatable(const root_driver_spec *drivers, uint8_t count) 
 }
 
 static void root_pages_table(root_pages *pages, const root_driver_spec *drivers, uint8_t count) {
-    const uint8_t socket_slot = (count - 1u) & UINT8_MAX;
+    uint8_t socket_slot = 0;
+    if (count == 0 || count >= DRVLOOP_DRIVERS || !core_narrow_u8(count - 1u, &socket_slot)) return;
     for (uint8_t index = 0; index < count; index++) {
         pages->table[index] = drivers[index];
         if (drivers[index].slot == socket_slot) pages->table[index].slot = count;
     }
     pages->table[count] = (root_driver_spec){
         .driver_id = ROOT_DRIVER_PAGES, .slot = socket_slot, .port = root_pages_port, .wire = root_pages_wire_nothing};
-    pages->table_count = (count + 1u) & UINT8_MAX;
+    pages->table_count = core_at_most_u8(count + 1u, DRVLOOP_DRIVERS);
 }
 
 void root_pages_seat(const root_crew *crew, const root_driver_spec *drivers, uint8_t count) {

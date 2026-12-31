@@ -85,15 +85,15 @@ static void an_uninitialised_driver_takes_everything_and_does_nothing(ctest_t *t
     memset(&delivery, 0, sizeof delivery);
     port = sock_driver(&spare);
     CHECK(test, port.self == &spare);
-    CHECK(test, port.take(port.self, &delivery));
-    CHECK(test, port.take(port.self, NULL));
-    CHECK(test, port.take(NULL, &delivery));
-    CHECK_EQ_U64(test, port.idle_ms(port.self), 1000);
-    CHECK_EQ_U64(test, port.idle_ms(NULL), 1000);
-    CHECK(test, !port.busy(port.self));
-    port.turn(port.self, &turn);
-    port.turn(port.self, NULL);
-    port.turn(NULL, &turn);
+    CHECK(test, port.ops->take(port.self, &delivery));
+    CHECK(test, port.ops->take(port.self, NULL));
+    CHECK(test, port.ops->take(NULL, &delivery));
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 1000);
+    CHECK_EQ_U64(test, port.ops->idle_ms(NULL), 1000);
+    CHECK(test, !port.ops->busy(port.self));
+    port.ops->turn(port.self, &turn);
+    port.ops->turn(port.self, NULL);
+    port.ops->turn(NULL, &turn);
     CHECK(test, spare_is_blank());
 }
 
@@ -102,11 +102,11 @@ static void the_driver_is_never_busy(ctest_t *test) {
     socket_kit_reset();
     CHECK(test, socket_kit_start());
     port = socket_kit_port();
-    CHECK(test, !port.busy(port.self));
+    CHECK(test, !port.ops->busy(port.self));
     for (uint32_t index = 0; index < 4; index++) (void)kit_client_plan('S', 0);
     CHECK_EQ_U64(test, kit_turns(2), 2);
     CHECK_EQ_U64(test, kit_front.received, 4);
-    CHECK(test, !port.busy(port.self));
+    CHECK(test, !port.ops->busy(port.self));
 }
 
 static void no_connection_is_accepted_once_the_counter_is_spent(ctest_t *test) {

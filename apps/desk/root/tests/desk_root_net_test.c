@@ -23,8 +23,7 @@ static void desk_net_root_set_stat(desk_root_kit *kit, const char *path,
 
 static bool desk_net_root_put_file(simfs_t *sim, const char *name, const char *text) {
     ports_kfs_t port = simfs_port(sim);
-    return port.ops->replace(port.ctx, core_str_from_cstr(name), text, strlen(text),
-                             0600u) == PORTS_KFS_OK;
+    return port.ops->replace(port.ctx, core_str_from_cstr(name), (ports_bytes_t){text, strlen(text)}, 0600u) == PORTS_KFS_OK;
 }
 
 static bool desk_net_root_setup(const char *status_text, const char *counter_text) {

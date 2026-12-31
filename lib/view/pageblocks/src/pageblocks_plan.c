@@ -151,7 +151,7 @@ bool pageblocks_make_plan(pageblocks *look) {
     pageblocks_plan *plan = &look->plan;
     if (!plan_room(look)) return false;
     look->found = plan_address(look);
-    pageblocks_found found = look->own.asks.plan(look->own.asks.context, look->found ? &look->address : NULL, &look->own.ask, plan);
+    pageblocks_found found = look->own.asks.ops->plan(look->own.asks.context, look->found ? &look->address : NULL, &look->own.ask, plan);
     if (!look->found) look->address = plan->address;
     look->found = look->address.row != NULL && found == PAGEBLOCKS_PAGE;
     if (!plan_counts(plan)) return false;

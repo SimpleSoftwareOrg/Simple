@@ -46,7 +46,7 @@ bool book_kit_disk_clear(void) {
 
 bool book_kit_disk_put(const void *bytes, size_t len) {
     ports_kfs_t dir = book_kit_dir();
-    return dir.ops->replace(dir.ctx, core_str_from_cstr(book_kit_name), bytes, len, 0600) == PORTS_KFS_OK;
+    return dir.ops->replace(dir.ctx, core_str_from_cstr(book_kit_name), (ports_bytes_t){bytes, len}, 0600) == PORTS_KFS_OK;
 }
 
 bool book_kit_disk_empty(void) {
@@ -58,7 +58,7 @@ bool book_kit_disk_take(uint8_t *bytes) {
     ports_kfs_t dir = book_kit_dir();
     size_t len = 0;
     memset(bytes, 0, KEYBOOK_FILE_BYTES);
-    return dir.ops->read_all(dir.ctx, core_str_from_cstr(book_kit_name), bytes, KEYBOOK_FILE_BYTES, &len) == PORTS_KFS_OK;
+    return dir.ops->read_all(dir.ctx, core_str_from_cstr(book_kit_name), (ports_room_t){bytes, KEYBOOK_FILE_BYTES}, &len) == PORTS_KFS_OK;
 }
 
 secrets_rc book_kit_reopen(void) {

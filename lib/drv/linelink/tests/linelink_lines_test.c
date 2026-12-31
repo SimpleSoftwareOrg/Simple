@@ -68,10 +68,10 @@ static void t_taken_comes_after_the_line_is_stored(ctest_t *test) {
     CHECK(test, !answer_has(client, "taken"));
     CHECK(test, linelink_kit_host_only());
     CHECK_EQ_U64(test, linelink_kit_log()->came[1], 1);
-    CHECK_EQ_U64(test, linelink_driver(&linelink_kit.link).idle_ms(&linelink_kit.link), 0);
+    CHECK_EQ_U64(test, linelink_driver(&linelink_kit.link).ops->idle_ms(&linelink_kit.link), 0);
     linelink_kit_link_only();
     CHECK(test, answer_has(client, "taken 1\n"));
-    CHECK_EQ_U64(test, linelink_driver(&linelink_kit.link).idle_ms(&linelink_kit.link), LINELINK_POLL_MS);
+    CHECK_EQ_U64(test, linelink_driver(&linelink_kit.link).ops->idle_ms(&linelink_kit.link), LINELINK_POLL_MS);
 }
 
 static void t_a_line_said_twice_is_stored_once_and_taken_twice(ctest_t *test) {

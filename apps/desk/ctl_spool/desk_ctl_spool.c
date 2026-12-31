@@ -68,8 +68,7 @@ static bool desk_sp_read_and_handle(desk_app *app, desk_ctl_state *ctl,
     size_t got = 0u;
     desk_ctl_clear_req req;
     desk_ctl_spool_ctx ctx;
-    if (ctl->spool_files.ops->read_all(ctl->spool_files.ctx, fname, ctl->file_buf,
-                                       DESK_CTL_REQ_FILE_MAX, &got) != PORTS_KFS_OK) {
+    if (ctl->spool_files.ops->read_all(ctl->spool_files.ctx, fname, (ports_room_t){ctl->file_buf, DESK_CTL_REQ_FILE_MAX}, &got) != PORTS_KFS_OK) {
         desk_sp_ignore_file(ctl, fname, info, "bad_file_read");
         return true;
     }
@@ -115,7 +114,7 @@ void desk_ctl_process_spool(desk_app *app, desk_ctl_state *ctl) {
     if (ctl->pending_clear.active != 0u) { desk_ctl_spool_finish_pending(app, ctl); return; }
     if (!desk_sp_dir_ok(ctl)) return;
     if (ctl->spool_files.ops->list(ctl->spool_files.ctx, core_str_from_cstr(""),
-                                   ctl->spool_list, DESK_CTL_SPOOL_LIST_CAP, &count, &more) != PORTS_KFS_OK) {
+            (ports_kfs_page_t){ctl->spool_list, DESK_CTL_SPOOL_LIST_CAP, &count, &more}) != PORTS_KFS_OK) {
         return;
     }
     for (uint32_t idx = 0u; idx < count; idx++) {

@@ -148,5 +148,10 @@ __attribute__((warn_unused_result)) bool fleetsim_start(fleetsim *fleet, uint16_
 void fleetsim_kill(fleetsim *fleet, uint16_t host);
 __attribute__((warn_unused_result)) uint64_t fleetsim_ask(fleetsim *fleet, const nodework_job_wanted *wanted);
 __attribute__((warn_unused_result)) bool fleetsim_run_to(fleetsim *fleet, uint64_t world_ms);
+__attribute__((warn_unused_result)) bool fleetsim_node_box_start(void *context, const attemptfile_spec *spec);
+void fleetsim_node_box_stop(void *context, const attemptfile_key *key);
+__attribute__((warn_unused_result)) nodekeep_box fleetsim_node_box_state(void *context, const attemptfile_key *key);
+__attribute__((warn_unused_result)) uint32_t fleetsim_node_box_list(void *context, attemptfile_key *keys, uint32_t capacity);
+__attribute__((warn_unused_result)) bool fleetsim_node_box_forget(void *context, const attemptfile_key *key);
 
 #endif

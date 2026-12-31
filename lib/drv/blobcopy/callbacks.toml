@@ -1,6 +1,8 @@
 [module."//lib/drv/blobcopy:blobcopy"]
 callbacks = [
-    "blobcopy_config.made_again",
+    "blobcopy_ops.made_again",
+    "blobcopy_ops.send",
+    "blobcopy_ops.tell",
     "ports_kfs_ops_t.append_sync",
     "ports_kfs_ops_t.list",
     "ports_kfs_ops_t.read_all",

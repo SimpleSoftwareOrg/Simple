@@ -21,7 +21,9 @@ enum {
     OUTSTORE_KIT_EVENTS = 64
 };
 
-typedef void (*outstore_kit_hook_fn)(void *context);
+typedef struct outstore_kit_hook_ops {
+    void (*run)(void *context);
+} outstore_kit_hook_ops;
 
 typedef enum outstore_kit_event_kind {
     OUTSTORE_KIT_EV_REMOVE = 1
@@ -48,8 +50,8 @@ __attribute__((warn_unused_result)) uint64_t outstore_kit_steps(uint32_t folder)
 __attribute__((warn_unused_result)) simfs_t *outstore_kit_disk(uint32_t folder);
 __attribute__((warn_unused_result)) uint64_t outstore_kit_now(void);
 
-void outstore_kit_hook_io(size_t program, uint32_t call_number, outstore_kit_hook_fn hook_fn, void *context);
-void outstore_kit_hook_lock(size_t program, uint32_t call_number, outstore_kit_hook_fn hook_fn, void *context);
+void outstore_kit_hook_io(size_t program, uint32_t call_number, const outstore_kit_hook_ops *hook_ops, void *context);
+void outstore_kit_hook_lock(size_t program, uint32_t call_number, const outstore_kit_hook_ops *hook_ops, void *context);
 __attribute__((warn_unused_result)) bool outstore_kit_hooked(void);
 
 void outstore_kit_clear_events(void);

@@ -87,7 +87,7 @@ bool lakekit_event(const lakekit_spec *spec) {
 
 static bool read_bytes(uint64_t offset, uint32_t count) {
     size_t got = 0;
-    if (lakekit_files.ops->read_at(lakekit_files.ctx, lakekit_name, offset, lakekit_origin, count, &got) != PORTS_KFS_OK) {
+    if (lakekit_files.ops->read_at(lakekit_files.ctx, lakekit_name, (ports_kfs_window_t){offset, lakekit_origin, count}, &got) != PORTS_KFS_OK) {
         return false;
     }
     return got == count;

@@ -56,6 +56,8 @@ __attribute__((warn_unused_result)) evfollow_commit_fields evfollow_commit_of(co
 __attribute__((warn_unused_result)) evfollow_rc evfollow_probe_size(ports_kfs_t files, core_str_t name, uint64_t *size);
 __attribute__((warn_unused_result)) evfollow_rc evfollow_read_some(ports_kfs_t files, core_str_t name, const evfollow_read_ask *ask);
 __attribute__((warn_unused_result)) bool evfollow_scan_group(const evfollow *follower, const evfollow_span *span, evfollow_closed *closed);
+__attribute__((warn_unused_result)) evfollow_rc evfollow_find_place(evfollow *follower, evfollow_place *place, uint64_t file_size,
+                                                                    evfollow_rc mismatch);
 __attribute__((warn_unused_result)) evfollow_rc evfollow_check_place(evfollow *follower, const evfollow_place *place, uint64_t file_size,
                                                                      evfollow_rc mismatch);
 

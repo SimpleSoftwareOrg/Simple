@@ -228,7 +228,7 @@ bool desk_ctl_write_request(ports_kfs_t spool_files, ports_wall_t wall, ports_ra
         return false;
     }
     return spool_files.ops->replace(spool_files.ctx, core_buf_str(&name_buf),
-                                    body, core_buf_len(&body_buf), DESK_CTL_FILE_OWNER_ONLY) == PORTS_KFS_OK;
+            (ports_bytes_t){body, core_buf_len(&body_buf)}, DESK_CTL_FILE_OWNER_ONLY) == PORTS_KFS_OK;
 }
 
 bool desk_ctl_write_clear_req(ports_kfs_t spool_files, ports_wall_t wall, ports_random_t random,

@@ -31,7 +31,7 @@ static bool take_wiring(served_run *run) {
 static bool take_file(served_run *run, ports_kfs_t files, const ports_kfs_dirent_t *row) {
     core_str_t name = {row->name, row->name_len};
     size_t taken = 0;
-    if (files.ops->read_all(files.ctx, name, run->events + run->event_bytes, sizeof run->events - run->event_bytes, &taken) != PORTS_KFS_OK) {
+    if (files.ops->read_all(files.ctx, name, (ports_room_t){run->events + run->event_bytes, sizeof run->events - run->event_bytes}, &taken) != PORTS_KFS_OK) {
         return false;
     }
     run->event_bytes += taken;
@@ -43,7 +43,7 @@ static bool take_events(served_run *run) {
     static ports_kfs_dirent_t rows[HOSTSIM_DATA_FILES];
     uint32_t count = 0;
     bool more = false;
-    if (files.ops->list(files.ctx, (core_str_t){NULL, 0}, rows, HOSTSIM_DATA_FILES, &count, &more) != PORTS_KFS_OK || more) return false;
+    if (files.ops->list(files.ctx, (core_str_t){NULL, 0}, (ports_kfs_page_t){rows, HOSTSIM_DATA_FILES, &count, &more}) != PORTS_KFS_OK || more) return false;
     for (uint32_t index = 0; index < count; index++) {
         if (!take_file(run, files, &rows[index])) return false;
     }

@@ -15,10 +15,12 @@ static void advice_pairs_log(ctest_t *test, const advice_context *context,
                   (unsigned)context->tool, detail);
 }
 
+static const advice_report_ops advice_pairs_log_ops = {.report = advice_pairs_log};
+
 static void advice_pairs_run(ctest_t *test, const char *start, size_t first_idx, const char *case_name) {
     char history[16];
     advice_stats_reset();
-    advice_set_reporter(advice_pairs_log);
+    advice_set_reporter(&advice_pairs_log_ops);
     for (size_t first = first_idx; first < first_idx + 1u && ADVICE_PAIR_ACTS[first] != '\0'; first++) {
         for (size_t second = 0u; ADVICE_PAIR_SECONDS[second] != '\0'; second++) {
             (void)snprintf(history, sizeof history, "%s%c%c", start,
@@ -35,7 +37,7 @@ static void advice_pairs_run(ctest_t *test, const char *start, size_t first_idx,
 static void advice_weekly_start(ctest_t *test, const char *start, const char *case_name) {
     char history[16];
     advice_stats_reset();
-    advice_set_reporter(advice_pairs_log);
+    advice_set_reporter(&advice_pairs_log_ops);
     advice_check_history(test, start, 0u, ADVICE_SETUP_PLAIN);
     for (size_t index = 0u; ADVICE_WEEKLY_ACTS[index] != '\0'; index++) {
         (void)snprintf(history, sizeof history, "%s%c", start, ADVICE_WEEKLY_ACTS[index]);

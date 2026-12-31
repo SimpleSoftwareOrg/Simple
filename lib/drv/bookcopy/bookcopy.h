@@ -47,10 +47,14 @@ typedef struct bookcopy_book {
     uint32_t zero;
 } bookcopy_book;
 
-typedef struct bookcopy_line {
-    void *context;
+typedef struct bookcopy_line_ops {
     bool (*send)(void *context, uint16_t machine, const unsigned char *frame, uint32_t length);
     uint32_t (*take)(void *context, uint16_t *machine, unsigned char frame[LISTFRAME_MOST_BYTES]);
+} bookcopy_line_ops;
+
+typedef struct bookcopy_line {
+    void *context;
+    const bookcopy_line_ops *ops;
 } bookcopy_line;
 
 typedef struct bookcopy_config {
@@ -61,9 +65,13 @@ typedef struct bookcopy_config {
     uint32_t machine_count;
 } bookcopy_config;
 
+typedef struct bookcopy_told_ops {
+    bool (*copied)(void *context, const keyring_book_copied *event);
+} bookcopy_told_ops;
+
 typedef struct bookcopy_told {
     void *context;
-    bool (*copied)(void *context, const keyring_book_copied *event);
+    const bookcopy_told_ops *ops;
 } bookcopy_told;
 
 typedef struct bookcopy_peer {

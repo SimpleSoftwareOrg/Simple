@@ -63,7 +63,7 @@ static bool loopwork_write_request(const loopwork *work, const loopbook_ticket *
 }
 
 bool loopwork_put_file(loopwork *work, const ports_kfs_t *files, const char *name, core_str_t bytes) {
-    if (files->ops->replace(files->ctx, core_str_from_cstr(name), bytes.ptr, bytes.len, LOOPWORK_FILE_MODE) == PORTS_KFS_OK) return true;
+    if (files->ops->replace(files->ctx, core_str_from_cstr(name), (ports_bytes_t){bytes.ptr, bytes.len}, LOOPWORK_FILE_MODE) == PORTS_KFS_OK) return true;
     return loopwork_fail(work, "cannot write", core_str_from_cstr(name));
 }
 

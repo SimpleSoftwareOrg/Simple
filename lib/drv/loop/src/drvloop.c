@@ -10,13 +10,16 @@ static bool ports_valid(const drvloop_config *config) {
     return config->mono.ops != NULL && config->mono.ops->now_ms != NULL;
 }
 
+static bool driver_ops_valid(const drv *driver) {
+    if (driver->ops == NULL || driver->ops->take == NULL || driver->ops->idle_ms == NULL) return false;
+    return driver->ops->turn != NULL && driver->ops->busy != NULL;
+}
+
 static bool drivers_valid(const drvloop_config *config) {
     if (config->driver_count > DRVLOOP_DRIVERS || config->outside > config->driver_count) return false;
     if (config->driver_count > 0 && config->drivers == NULL) return false;
     for (uint8_t index = 0; index < config->driver_count; index++) {
-        const drv *driver = &config->drivers[index];
-        if (driver->take == NULL || driver->idle_ms == NULL) return false;
-        if (driver->turn == NULL || driver->busy == NULL) return false;
+        if (!driver_ops_valid(&config->drivers[index])) return false;
     }
     return true;
 }
@@ -42,16 +45,16 @@ static bool bindings_valid(const drvloop_config *config) {
 }
 
 static bool wait_port_valid(const drvloop_config *config) {
-    if (config->wait.wait == NULL) return config->wait.context == NULL;
-    return true;
+    if (config->wait.ops == NULL) return config->wait.context == NULL;
+    return config->wait.ops->wait != NULL;
 }
 
 static bool reports_valid(const drvloop_config *config) {
     uint32_t declared = 0;
     for (uint8_t index = 0; index < config->driver_count; index++) {
         const drv *driver = &config->drivers[index];
-        if (driver->report == NULL && driver->watch_max != 0) return false;
-        if (driver->report != NULL && config->wait.wait == NULL) return false;
+        if (driver->ops->report == NULL && driver->watch_max != 0) return false;
+        if (driver->ops->report != NULL && config->wait.ops == NULL) return false;
         if (driver->watch_max > DRVLOOP_WATCHES - declared) return false;
         declared += driver->watch_max;
     }
@@ -108,7 +111,7 @@ drvloop_rc drvloop_stop(drvloop *loop, evhost_rc result) {
 
 static uint32_t driver_wait(const drvloop *loop, uint8_t index) {
     const drv *driver = &loop->drivers[index];
-    uint32_t idle = driver->idle_ms(driver->self);
+    uint32_t idle = driver->ops->idle_ms(driver->self);
     return idle == 0 && loop->low_space ? DRVLOOP_WAIT_MAX_MS : idle;
 }
 
@@ -138,7 +141,7 @@ static bool take_bound(const drvloop *loop, const evhost_delivery *delivery) {
         if (binding->system != delivery->system || binding->kind != delivery->head.kind) continue;
         if (binding->driver >= loop->config.driver_count) return false;
         driver = &loop->drivers[binding->driver];
-        if (!driver->take(driver->self, delivery)) return false;
+        if (!driver->ops->take(driver->self, delivery)) return false;
     }
     return true;
 }

@@ -160,7 +160,7 @@ uint32_t times_fx_rows_read(void) {
     size_t len = 0;
     times_fx.lives_read = 0;
     if (posix_fs_open(&kept, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){times_fx.path_of_folder, TIMES_FX_FOLDER_MODE}) != PORTS_KFS_OK) return 0;
-    if (posix_fs_ops.read_all(&kept, core_str_from_cstr(TODAY), bytes, sizeof bytes, &len) != PORTS_KFS_OK) len = 0;
+    if (posix_fs_ops.read_all(&kept, core_str_from_cstr(TODAY), (ports_room_t){bytes, sizeof bytes}, &len) != PORTS_KFS_OK) len = 0;
     if (len > 0 && posix_fs_ops.remove(&kept, core_str_from_cstr(TODAY)) != PORTS_KFS_OK) len = 0;
     posix_fs_close(&kept);
     if (rmdir(times_fx.path_of_folder) != 0) return 0;

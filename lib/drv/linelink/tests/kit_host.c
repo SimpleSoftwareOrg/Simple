@@ -109,7 +109,7 @@ bool linelink_kit_turns(uint32_t count, uint32_t each_ms) {
 void linelink_kit_link_only(void) {
     const drv port = linelink_driver(&linelink_kit.link);
     const drv_turn turn = {.accept = true};
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
 }
 
 bool linelink_kit_host_only(void) {

@@ -45,8 +45,7 @@ static const char *deskimage_read_reason(ports_kfs_err_t status) {
 static bool deskimage_read_playbook(deskimage_work *work, const char *path, ports_kfs_t files,
                                     core_str_t name) {
     size_t length = 0;
-    ports_kfs_err_t status = files.ops->read_all(files.ctx, name, work->input_data,
-                                                 sizeof work->input_data, &length);
+    ports_kfs_err_t status = files.ops->read_all(files.ctx, name, (ports_room_t){work->input_data, sizeof work->input_data}, &length);
     if (status == PORTS_KFS_E_TOO_BIG) {
         return deskimage_error_file_text(&work->error, path, "file size must be 1..32768 bytes");
     }

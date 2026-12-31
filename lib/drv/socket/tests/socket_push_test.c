@@ -98,7 +98,7 @@ static void a_stopped_host_drops_the_request_and_closes_its_connection(ctest_t *
     started(test);
     evhost_close(&socket_kit_host);
     conn = client_with(kit_initialize());
-    port.turn(port.self, &turn);
+    port.ops->turn(port.self, &turn);
     CHECK(test, conn->accepted && conn->closed);
     CHECK_EQ_U64(test, conn->out_len, 0);
     CHECK(test, kit_driver_zero());

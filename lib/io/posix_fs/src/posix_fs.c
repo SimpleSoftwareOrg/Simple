@@ -192,11 +192,11 @@ static ports_kfs_err_t read_all_open(const posix_fs_t *f, int32_t fd, posix_fs_s
     return st;
 }
 
-static ports_kfs_err_t op_read_all(void *c, core_str_t name, void *buf, size_t cap, size_t *n) {
+static ports_kfs_err_t op_read_all(void *c, core_str_t name, ports_room_t room, size_t *n) {
     posix_fs_t *f = c;
     char nm[PORTS_KFS_NAME_MAX + 1u];
     int fd = -1;
-    if (f == NULL || n == NULL || (cap > 0u && buf == NULL)) {
+    if (f == NULL || n == NULL || (room.cap > 0u && room.buf == NULL)) {
         return PORTS_KFS_E_ARG;
     }
     ports_kfs_err_t st = posix_fs_gate_name(f, name, nm);
@@ -207,7 +207,7 @@ static ports_kfs_err_t op_read_all(void *c, core_str_t name, void *buf, size_t c
     if (r < 0) {
         return r == -ENOENT ? PORTS_KFS_E_NOT_FOUND : posix_fs_map(r);
     }
-    st = read_all_open(f, fd, (posix_fs_span_t){buf, cap}, n);
+    st = read_all_open(f, fd, (posix_fs_span_t){room.buf, room.cap}, n);
     posix_fs_c_close(f, fd);
     return st;
 }
@@ -376,23 +376,22 @@ static bool list_args_ok(const void *c, core_str_t after, uint32_t cap, bool ptr
     return c != NULL && ptrs_ok && cap > 0u && (after.len == 0u || after.ptr != NULL);
 }
 
-static ports_kfs_err_t op_list(void *c, core_str_t after, ports_kfs_dirent_t *out, uint32_t cap, uint32_t *n,
-                               bool *more) {
+static ports_kfs_err_t op_list(void *c, core_str_t after, ports_kfs_page_t page) {
     posix_fs_t *f = c;
-    if (!list_args_ok(c, after, cap, out != NULL && n != NULL && more != NULL)) {
+    if (!list_args_ok(c, after, page.cap, page.out != NULL && page.n != NULL && page.more != NULL)) {
         return PORTS_KFS_E_ARG;
     }
     if (!f->is_open) {
         return PORTS_KFS_E_IO;
     }
-    list_out_t list = {out, cap, 0u, 0u};
+    list_out_t list = {page.out, page.cap, 0u, 0u};
     ports_kfs_err_t st = list_scan(f, after, &list);
     if (st == PORTS_KFS_OK) {
         st = list_stat_entries(f, &list);
     }
     if (st == PORTS_KFS_OK) {
-        *n = list.count;
-        *more = list.total > cap;
+        *page.n = list.count;
+        *page.more = list.total > page.cap;
     }
     return st;
 }

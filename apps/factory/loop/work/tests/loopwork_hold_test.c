@@ -154,7 +154,7 @@ static bool loopwork_hold_says(const char *words) {
     static char text[LOOPSTAGE_NOTE];
     const ports_kfs_t home = simfs_port(&loopwork_hold_stage.home.files);
     size_t length = 0;
-    if (home.ops->read_all(home.ctx, core_str_from_cstr("alive.json"), text, sizeof text, &length) != PORTS_KFS_OK) return false;
+    if (home.ops->read_all(home.ctx, core_str_from_cstr("alive.json"), (ports_room_t){text, sizeof text}, &length) != PORTS_KFS_OK) return false;
     return core_str_find((core_str_t){text, length}, core_str_from_cstr(words)) != CORE_NPOS;
 }
 
@@ -311,7 +311,7 @@ static bool loopwork_hold_asks(const char *words) {
     static char text[LOOPSTAGE_TEXT];
     const ports_kfs_t home = simfs_port(&loopwork_hold_stage.home.files);
     size_t length = 0;
-    if (home.ops->read_all(home.ctx, core_str_from_cstr("asks.log"), text, sizeof text, &length) != PORTS_KFS_OK) return false;
+    if (home.ops->read_all(home.ctx, core_str_from_cstr("asks.log"), (ports_room_t){text, sizeof text}, &length) != PORTS_KFS_OK) return false;
     return looptext_has((core_str_t){text, length}, words);
 }
 

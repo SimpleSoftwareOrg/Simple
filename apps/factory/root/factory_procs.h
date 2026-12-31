@@ -22,8 +22,9 @@ enum {
 typedef struct factory_procs_ports {
     const pproc_sys_t *sys;
     void *sys_ctx;
-    pproc_scan_fn scan;
-    procd_dirs dirs;
+    const procd_scan_ops *scan;
+    const procd_dirs_ops *dirs_ops;
+    void *dirs_ctx;
     const factory_program_sys *program_sys;
     void *program_ctx;
 } factory_procs_ports;

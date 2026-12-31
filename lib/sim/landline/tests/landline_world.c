@@ -217,7 +217,7 @@ static void start_program(const evhost_delivery *delivery) {
         world.refused++;
         program_end.lost = true;
     } else {
-        world.port.run(world.port.context, &started, &program_end);
+        world.port.ops->run(world.port.context, &started, &program_end);
     }
     end_program(&wanted, delivery->head.seq);
 }
@@ -227,9 +227,9 @@ static void start_build(const evhost_delivery *delivery) {
     memcpy(&asked.event, delivery->payload, sizeof asked.event);
     asked.question = (core_str_t){(const char *)delivery->payload + sizeof asked.event, asked.event.question_bytes};
     landing_answer_came came = {.build = asked.event.build, .what = LANDING_CAME_ANSWER};
-    if (world.port.build == NULL || delivery->again) return;
+    if (world.port.ops->build == NULL || delivery->again) return;
     memset(&built, 0, sizeof built);
-    world.port.build(world.port.context, &asked, &built);
+    world.port.ops->build(world.port.context, &asked, &built);
     if (built.silent) return;
     memcpy(came.key, asked.event.key, sizeof came.key);
     came.answer_bytes = built.answer.length;

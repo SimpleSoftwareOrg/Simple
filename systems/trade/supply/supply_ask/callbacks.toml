@@ -1,3 +1,8 @@
+[module."//systems/trade/supply/supply_ask:bench"]
+callbacks = [
+    "ev_fold.fold",
+]
+
 [module."//systems/trade/supply/supply_ask:supply_ask"]
 callbacks = [
     "supply_ask_page.fill",

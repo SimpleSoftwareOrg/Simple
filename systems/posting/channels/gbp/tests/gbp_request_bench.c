@@ -423,13 +423,15 @@ void gbp_bench_set_small_scratch(bool enabled) {
     small_scratch = enabled;
 }
 
+static const ev_out_ops fake_out_ops = {.reserve = fake_reserve, .commit = fake_commit, .scratch = fake_scratch};
+
 evtest_rc gbp_bench_step_go(const outcall_go *outgoing) {
     ev_view_read reads[3] = {{&bench_pc_state, bench_u32(sizeof bench_pc_state), 0},
                              {&bench_state, bench_u32(sizeof bench_state), 0},
                              {&bench_sends_state, bench_u32(sizeof bench_sends_state), 0}};
     ev_view evview = {.reads = reads, .read_count = 3};
     ev_head head = {.kind = CHANNELS_OUTCALL_GO, .len = sizeof *outgoing, .seq = next_seq++, .time_us = bench_now_us};
-    ev_out evout = {fake_reserve, fake_commit, fake_scratch, NULL};
+    ev_out evout = {.ops = &fake_out_ops, .host = NULL};
     out_count = 0;
     slot_open = false;
     last_go_seq = head.seq;

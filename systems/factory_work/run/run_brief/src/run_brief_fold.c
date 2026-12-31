@@ -110,6 +110,6 @@ void run_brief_table_on_blob(run_brief_table *briefs, const ev_head *head, const
     if (index >= RUN_BRIEF_SLOTS || event->outcome != IO_STORED_OK || event->source != IO_SOURCE_PARTS) return;
     slot = &briefs->slots[index];
     memcpy(slot->hash, event->hash, RUN_BRIEF_HASH_BYTES);
-    slot->bytes = event->bytes & UINT32_MAX;
+    slot->bytes = core_low_u32(event->bytes);
     slot->step = run_brief_next(slot);
 }

@@ -115,7 +115,7 @@ static bool take_file(ports_kfs_t files, core_str_t name) {
     uint64_t offset = 0;
     size_t count = 1;
     while (count > 0) {
-        if (files.ops->read_at(files.ctx, name, offset, chunk, sizeof chunk, &count) != PORTS_KFS_OK) return false;
+        if (files.ops->read_at(files.ctx, name, (ports_kfs_window_t){offset, chunk, sizeof chunk}, &count) != PORTS_KFS_OK) return false;
         (void)take(NULL, chunk, count);
         offset += count;
     }
@@ -130,7 +130,7 @@ static uint32_t take_blobs(void) {
     uint32_t count = 0;
     bool more = true;
     while (more) {
-        if (files.ops->list(files.ctx, after, entries, DIRENTS, &count, &more) != PORTS_KFS_OK || count == 0) return total;
+        if (files.ops->list(files.ctx, after, (ports_kfs_page_t){entries, DIRENTS, &count, &more}) != PORTS_KFS_OK || count == 0) return total;
         for (uint32_t index = 0; index < count; index++) {
             if (!take_file(files, core_str_from_cstr(entries[index].name))) return 0;
         }

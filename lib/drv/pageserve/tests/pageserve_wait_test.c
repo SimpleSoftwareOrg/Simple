@@ -155,7 +155,7 @@ static void pageserve_places_need_somebody_who_turns_to_them(ctest_t *test) {
     config.asks.places = 0;
     CHECK(test, !pageserve_init(&driver, &config));
     config.asks.places = 2;
-    config.asks.turn_to = NULL;
+    config.asks.ops = pageserve_kit_asks().ops;
     CHECK(test, !pageserve_init(&driver, &config));
     config.asks.places = 1;
     CHECK(test, pageserve_init(&driver, &config));

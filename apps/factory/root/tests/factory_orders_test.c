@@ -140,10 +140,12 @@ static bool add_tools(int32_t scan_code, const simproc_chunk *diff) {
     return simproc_program_add(&procs_world, &remover);
 }
 
+static const hostsim_process_ops parent_died_ops = {.ended = parent_died};
+
 static bool start_with(int32_t scan_code, const simproc_chunk *diff) {
     hostsim_config given = {.root = &factory_root_config,
                             .blobs = {.storage = blob_room, .storage_bytes = sizeof blob_room, .data_bytes = BLOB_DATA_BYTES},
-                            .process_ended = parent_died,
+                            .process_ended = &parent_died_ops,
                             .process_context = &procs_world};
     if (!factory_drivers_ready() || !hostsim_init(&sim_host, &given)) return false;
     hostsim_unix_init_clock(&twin, &sim_host.clock);

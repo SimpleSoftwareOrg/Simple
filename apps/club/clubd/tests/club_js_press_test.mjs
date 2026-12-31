@@ -15,6 +15,13 @@ const laterScriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/later.
 const laterScriptSource = fs.readFileSync(laterScriptPath, "utf8");
 const pagesScriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/pages.js");
 const pagesScriptSource = fs.readFileSync(pagesScriptPath, "utf8");
+const lineScriptPath = path.resolve(process.cwd(), "apps/club/clubd/page/line.js");
+const lineScriptSource = fs.readFileSync(lineScriptPath, "utf8");
+
+export function patchPagesSource(source = pagesScriptSource, lineSource = lineScriptSource) {
+  const lineMod = `const { makeLine } = (() => {\n${lineSource.replace("export function makeLine", "function makeLine")}\nreturn { makeLine };\n})();`;
+  return source.replace('import { makeLine } from "./line.js";', lineMod);
+}
 
 export function loadLaterIn(ctx, source = laterScriptSource) {
   const body = source
@@ -39,7 +46,7 @@ export function startPagesWorker(selfObj, env = {}, source = pagesScriptSource) 
   const ctx = vm.createContext({
     WorkerGlobalScope, self: selfObj, Date: { now: () => TEST_NOW }, setTimeout: () => 0, clearTimeout() {}, AbortController, URLSearchParams, TextEncoder, ...env,
   });
-  vm.runInContext(source, ctx);
+  vm.runInContext(patchPagesSource(source), ctx);
   return ctx;
 }
 

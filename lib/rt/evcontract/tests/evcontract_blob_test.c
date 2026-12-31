@@ -87,8 +87,34 @@ static void t_view_blob_sets_bytes_to_zero_before_its_function_runs(ctest_t *tes
     CHECK_EQ_U64(test, store.calls, 1);
 }
 
+static const unsigned char *other_blob(const ev_view *view, const unsigned char *hash, uint32_t *bytes) {
+    blob_store *store = view->host;
+    store->calls++;
+    store->seen_view = view;
+    store->seen_hash = hash;
+    store->seen_bytes = bytes;
+    store->bytes_on_entry = *bytes;
+    *bytes = 12;
+    return store->window + 4;
+}
+
+static void t_view_blob_passes_null_hash_and_returns_other_result(ctest_t *test) {
+    blob_store store;
+    ev_view view = view_with_blob(&store, other_blob);
+    uint32_t bytes = 99;
+    const unsigned char *window = ev_view_blob(&view, NULL, &bytes);
+    CHECK(test, window == store.window + 4);
+    CHECK_EQ_U64(test, bytes, 12);
+    CHECK_EQ_U64(test, store.bytes_on_entry, 0);
+    CHECK_EQ_U64(test, store.calls, 1);
+    CHECK(test, store.seen_view == &view);
+    CHECK(test, store.seen_hash == NULL);
+    CHECK(test, store.seen_bytes == &bytes);
+}
+
 CTEST_SUITE("evcontract_blob",
     {"view_blob_without_a_blob_function_is_null_and_zero", t_view_blob_without_a_blob_function_is_null_and_zero},
     {"view_blob_without_a_blob_function_ignores_the_hash", t_view_blob_without_a_blob_function_ignores_the_hash},
     {"view_blob_reaches_its_function_with_view_hash_and_bytes", t_view_blob_reaches_its_function_with_view_hash_and_bytes},
-    {"view_blob_sets_bytes_to_zero_before_its_function_runs", t_view_blob_sets_bytes_to_zero_before_its_function_runs})
+    {"view_blob_sets_bytes_to_zero_before_its_function_runs", t_view_blob_sets_bytes_to_zero_before_its_function_runs},
+    {"view_blob_passes_null_hash_and_returns_other_result", t_view_blob_passes_null_hash_and_returns_other_result})

@@ -63,7 +63,7 @@ uint32_t kit_walk(void) {
 uint64_t kit_file_size(void) {
     ports_kfs_t files = simfs_port(&kit_fs);
     size_t size = 0;
-    ports_kfs_err_t result = files.ops->read_all(files.ctx, file_name(), NULL, 0, &size);
+    ports_kfs_err_t result = files.ops->read_all(files.ctx, file_name(), (ports_room_t){NULL, 0}, &size);
     if (result != PORTS_KFS_OK && result != PORTS_KFS_E_TOO_BIG) return 0;
     return size;
 }
@@ -71,14 +71,14 @@ uint64_t kit_file_size(void) {
 bool kit_read_file(unsigned char *into, uint64_t cap, uint64_t *size) {
     ports_kfs_t files = simfs_port(&kit_fs);
     size_t got = 0;
-    if (files.ops->read_all(files.ctx, file_name(), into, (size_t)cap, &got) != PORTS_KFS_OK) return false;
+    if (files.ops->read_all(files.ctx, file_name(), (ports_room_t){into, (size_t)cap}, &got) != PORTS_KFS_OK) return false;
     *size = got;
     return true;
 }
 
 bool kit_write_file(const unsigned char *bytes, uint64_t size) {
     ports_kfs_t files = simfs_port(&kit_fs);
-    return files.ops->replace(files.ctx, file_name(), bytes, (size_t)size, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
+    return files.ops->replace(files.ctx, file_name(), (ports_bytes_t){bytes, (size_t)size}, RAWFILE_FILE_MODE) == PORTS_KFS_OK;
 }
 
 static void fold_front(kit_model *model, const kit_record *record) {

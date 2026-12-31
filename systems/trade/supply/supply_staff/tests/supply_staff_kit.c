@@ -27,7 +27,8 @@ void staff_kit_fold(uint16_t kind, const void *bytes, uint32_t length) {
     ev_head head = {.len = length, .kind = kind, .seq = 1, .time_us = now};
     now++;
     for (uint32_t index = 0; index < selector->fold_count; index++) {
-        if (selector->folds[index].kind == kind && length >= selector->folds[index].least) selector->folds[index].fold(&state, &head, bytes);
+        const ev_fold *fold = &selector->folds[index];
+        if (fold->kind == kind && length >= fold->least) fold->fold(&state, &head, bytes);
     }
 }
 

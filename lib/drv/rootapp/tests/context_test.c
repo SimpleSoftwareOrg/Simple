@@ -92,24 +92,26 @@ static size_t state_place(uint16_t system) {
 
 static void t_a_page_reads_the_state_in_the_memory_of_the_program(ctest_t *test) {
     static const unsigned char hash[] = {1};
-    static const root_key_page keys = {.asks = {.context = &file_system, .known = known}, .screen = {.context = &file_system, .write = writes}};
+    static const keyserve_asks_ops known_ops = {.known = known};
+    static const root_key_page keys = {.asks = {.context = &file_system, .ops = &known_ops}, .screen = {.context = &file_system, .write = writes}};
     static const root_config config = {.host = &file_host, .key_page = &keys, .media_fate = {.context = &file_system, .look = fate}};
     const root_config *taken = &application.config;
     CHECK_EQ_STR(test, seated_words(&config), "ready");
     CHECK_EQ_U64(test, fate(&file_system, hash), 0);
     states[state_place(1)] = MARK;
     CHECK_EQ_U64(test, taken->media_fate.look(taken->media_fate.context, hash), MARK + 1u);
-    CHECK_EQ_U64(test, taken->key_page->asks.known(taken->key_page->asks.context, 2), MARK + 2u);
+    CHECK_EQ_U64(test, taken->key_page->asks.ops->known(taken->key_page->asks.context, 2), MARK + 2u);
     CHECK(test, state_place(0) != state_place(1) && state_place(1) < sizeof states);
     CHECK(test, taken->key_page->screen.write(taken->key_page->screen.context, NULL, NULL));
 }
 
 static void t_a_context_that_nobody_gave_stays_away(ctest_t *test) {
-    static const root_key_page keys = {.asks = {.known = known}};
+    static const keyserve_asks_ops known_ops = {.known = known};
+    static const root_key_page keys = {.asks = {.ops = &known_ops}};
     static const root_config config = {.host = &file_host, .key_page = &keys};
     CHECK_EQ_STR(test, seated_words(&config), "ready");
     CHECK(test, application.config.media_fate.context == NULL && application.config.exports.context == NULL);
-    CHECK(test, application.config.key_page->asks.context == NULL && application.config.key_page->asks.known == known);
+    CHECK(test, application.config.key_page->asks.context == NULL && application.config.key_page->asks.ops == &known_ops);
 }
 
 static void t_a_context_that_is_none_of_the_systems_is_refused(ctest_t *test) {

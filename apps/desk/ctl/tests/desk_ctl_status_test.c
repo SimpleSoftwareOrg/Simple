@@ -341,8 +341,7 @@ static void desk_ctl_status_test_write_at_cap(ctest_t *test, desk_ctl_state *ctl
     CHECK_EQ_U64(test, ctl->status_writes, 1u);
     port = simfs_port(&desk_ctl_status_test_fs);
     CHECK(test, port.ops->read_all(port.ctx, core_str_from_cstr("desk.status"),
-                                   desk_ctl_status_test_file, sizeof desk_ctl_status_test_file,
-                                   &got) == PORTS_KFS_OK);
+            (ports_room_t){desk_ctl_status_test_file, sizeof desk_ctl_status_test_file}, &got) == PORTS_KFS_OK);
     CHECK(test, got <= 8192u);
     CHECK(test, got >= 4096u);
     CHECK(test, desk_ctl_status_test_has(desk_ctl_status_test_file, got, "sites_truncated=true\n"));
@@ -401,8 +400,7 @@ static void desk_ctl_status_test_write_at_bound(ctest_t *test, desk_ctl_state *c
     CHECK_EQ_U64(test, ctl->status_writes, 1u);
     port = simfs_port(&desk_ctl_status_test_fs);
     CHECK(test, port.ops->read_all(port.ctx, core_str_from_cstr("desk.status"),
-                                   desk_ctl_status_test_file, sizeof desk_ctl_status_test_file,
-                                   &got) == PORTS_KFS_OK);
+            (ports_room_t){desk_ctl_status_test_file, sizeof desk_ctl_status_test_file}, &got) == PORTS_KFS_OK);
     CHECK(test, got <= 8192u);
     CHECK(test, desk_ctl_status_test_has(desk_ctl_status_test_file, got, "sites_truncated=true\n"));
     CHECK(test, desk_ctl_status_test_has(desk_ctl_status_test_file, got,

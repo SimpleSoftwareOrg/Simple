@@ -164,11 +164,12 @@ static void t_cheat_write_is_caught_and_isolated(ctest_t *test) {
     evdry_kit_close(&try_room);
 }
 
+static const evdry_twin_ops alt_twin_ops = {.begin = alt_begin, .forget = alt_forget};
+
 static void fill_alt_config(alt_twin_ctx *ctx) {
     try_config = (evdry_config){
         .system = &evdry_demo_kiosk,
-        .twin = {.true_base = try_true_before, .view_bytes = EVDRY_KIT_VIEW_BYTES, .begin = alt_begin,
-                 .forget = alt_forget, .context = ctx},
+        .twin = {.true_base = try_true_before, .view_bytes = EVDRY_KIT_VIEW_BYTES, .ops = &alt_twin_ops, .context = ctx},
         .table_mem = try_room.table,
         .table_bytes = sizeof try_room.table,
         .true_tables = {.kinds = try_room.true_kinds, .kind_cap = EVDRY_KIT_KINDS_CAP, .refs = try_room.true_refs,
