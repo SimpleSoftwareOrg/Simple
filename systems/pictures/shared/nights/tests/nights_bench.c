@@ -3,6 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 enum { BENCH_SECOND_US = 1000000, BENCH_FILL = 0x3c, BENCH_PERSON = 7, BENCH_ROOM = 16384 };
 
 static nights_state bench_state;
@@ -85,18 +87,18 @@ static void bench_tail(uint16_t kind, const void *fixed, uint32_t fixed_bytes, e
 }
 
 void nights_bench_name_bytes(uint32_t night, const char *text, uint32_t length) {
-    calendar_put_name event = {.text_bytes = length & UINT16_MAX};
+    calendar_put_name event = {.text_bytes = testfit_u16(length)};
     nights_bench_id(night, event.event_id);
     bench_tail(PICTURES_FOREIGN_CALENDAR_EVENT_NAMED, &event, sizeof event, (ev_bytes){.bytes = (const unsigned char *)text, .len = length});
 }
 
 void nights_bench_name(uint32_t night, const char *text) {
     size_t length = strlen(text);
-    nights_bench_name_bytes(night, text, length & UINT32_MAX);
+    nights_bench_name_bytes(night, text, testfit_u32(length));
 }
 
 void nights_bench_lineup(uint32_t night, const char *text, uint32_t length) {
-    calendar_event_content_set event = {.djs_bytes = length & UINT16_MAX};
+    calendar_event_content_set event = {.djs_bytes = testfit_u16(length)};
     nights_bench_id(night, event.event_id);
     bench_tail(PICTURES_FOREIGN_CALENDAR_EVENT_CONTENT_SET, &event, sizeof event, (ev_bytes){.bytes = (const unsigned char *)text, .len = length});
 }
@@ -114,8 +116,8 @@ void nights_bench_images(uint32_t night, const char *const *variants, const char
     nights_bench_id(night, event.event_id);
     memset(rows, 0, sizeof rows);
     for (uint32_t index = 0; index < count && index <= CALENDAR_IMAGES_MAX; index++) {
-        rows[index].var_len = strlen(variants[index]) & UINT8_MAX;
-        rows[index].url_len = strlen(url) & UINT16_MAX;
+        rows[index].var_len = testfit_u8(strlen(variants[index]));
+        rows[index].url_len = testfit_u16(strlen(url));
         memcpy(rows[index].variant, variants[index], rows[index].var_len);
         memcpy(rows[index].url, url, rows[index].url_len);
     }

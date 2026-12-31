@@ -48,6 +48,7 @@ c_library(
         "//lib/mod/members/catalog:rules",
         "//lib/mod/passkeys/catalog:rules",
         "//lib/rt/evcat:evcat",
+        "//lib/sim/testfit:testfit",
     ],
 )
 

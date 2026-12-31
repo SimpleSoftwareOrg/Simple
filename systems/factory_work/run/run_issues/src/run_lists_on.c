@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/project_rows/project_rows.h"
 #include "systems/factory_work/run/run_issues/src/run_issues_glue.h"
 #include "systems/factory_work/run/run_issues/src/run_lists_glue.h"
@@ -31,13 +32,13 @@ static void send_list(ev_out *out, const run_lists_slot *slot, const listing_lis
 
 void run_issues_on_lists(const ev_view *view, const ev_head *head, const run_list_asked *event, ev_out *out) {
     char program[PROJECT_ROWS_NAME_BYTES];
-    uint32_t folder = strlen(run_issues_dir) & UINT16_MAX;
+    uint16_t folder = core_at_most_u16(strlen(run_issues_dir), UINT16_MAX);
     run_wanted want = {.run_id = steps_id(head->seq, STEPS_ISSUES), .wall_limit_ms = RUN_ISSUES_STEP_WALL_MS, .stream_mask = RUN_ISSUES_STREAMS};
     unsigned char *tail;
     if (run_lists_place(run_issues_read_lists(view), event->project) == NULL) return;
     if (!project_rows_name(project_rows_programs[PROJECT_ROWS_ISSUES], event->project, program, sizeof program)) return;
-    want.program_bytes = strlen(program) & UINT16_MAX;
-    want.cwd_bytes = folder & UINT16_MAX;
+    want.program_bytes = core_at_most_u16(strlen(program), PROJECT_ROWS_NAME_BYTES);
+    want.cwd_bytes = folder;
     tail = run_issues_emit_want(out, &want, want.program_bytes + folder);
     if (tail == NULL) return;
     memcpy(tail, program, want.program_bytes);

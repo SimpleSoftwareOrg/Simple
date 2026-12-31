@@ -54,7 +54,7 @@ bool rootplan_keep(rootplan *plan, const ports_kfs_t *data) {
     core_buf_t line;
     if (!core_buf_init(&line, text, sizeof text)) return false;
     rootanswer_write(&plan->answer, &line);
-    if (write_whole(data, ANSWER_FILE, &line) != PORTS_KFS_OK) return false;
+    if (core_buf_overflow(&line) || write_whole(data, ANSWER_FILE, &line) != PORTS_KFS_OK) return false;
     plan->unwritten = false;
     return true;
 }
@@ -80,10 +80,14 @@ static bool settle_unblamed(rootplan *plan, const ports_kfs_t *data, const rootp
 }
 
 static bool settle_ended(rootplan *plan, const ports_kfs_t *data, const rootplan_ended *how) {
+    const bool waits = how != NULL && how->end == ROOTPLAN_AT_START;
+    const rootplan_book book = waits ? rootplan_takes_back(plan) : ROOTPLAN_UNCOUNTED;
     if (how != NULL && how->end == ROOTPLAN_SWITCHED) plan->answer.place = plan->answer.begun;
     if (how != NULL) rootplan_ends(plan, how);
     plan->answer.begun = (rootanswer_place){.offset = 0};
-    return rootplan_keep(plan, data);
+    if (!rootplan_keep(plan, data)) return false;
+    if (book == ROOTPLAN_IN_MARK && !rootplan_unmark(data)) plan->book = ROOTPLAN_IN_MARK;
+    return true;
 }
 
 bool rootplan_settles(rootplan *plan, const ports_kfs_t *data, const rootplan_ended *how) {
@@ -122,12 +126,15 @@ static bool no_old_mark(const ports_kfs_t *data) {
 }
 
 bool rootplan_counts(rootplan *plan, const ports_kfs_t *data) {
+    bool counted;
     if (!plan->owes_mark) return true;
-    plan->owes_mark = false;
     if (!rootplan_keep(plan, data)) return false;
     rootplan_marked(plan, write_mark(plan, data));
-    if (plan->book != ROOTPLAN_IN_ANSWER || (no_old_mark(data) && rootplan_keep(plan, data))) return plan->book != ROOTPLAN_UNCOUNTED;
-    return rootplan_takes_back(plan) == ROOTPLAN_UNCOUNTED;
+    counted = plan->book != ROOTPLAN_IN_ANSWER || (no_old_mark(data) && rootplan_keep(plan, data));
+    if (!counted) counted = rootplan_takes_back(plan) == ROOTPLAN_UNCOUNTED;
+    counted = counted && plan->book != ROOTPLAN_UNCOUNTED;
+    plan->owes_mark = !counted;
+    return counted;
 }
 
 bool rootplan_stops(rootplan *plan, const ports_kfs_t *data) {

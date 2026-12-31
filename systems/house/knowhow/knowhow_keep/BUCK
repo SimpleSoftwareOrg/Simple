@@ -24,6 +24,7 @@ c_library(
     name = "kit",
     srcs = ["tests/knowhow_keep_kit.c"],
     headers = ["tests/knowhow_keep_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":knowhow_keep"],
     visibility = ["//systems/house/..."],
 )
@@ -50,7 +51,7 @@ c_library(
     name = "world",
     srcs = ["tests/knowhow_keep_world.c"],
     headers = ["tests/knowhow_keep_world.h"],
-    deps = ["//lib/fmt/jw:jw"],
+    deps = ["//lib/fmt/jw:jw", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":knowhow_keep",
         "//lib/view/rows:rows",

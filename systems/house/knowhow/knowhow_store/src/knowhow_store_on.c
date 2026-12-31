@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/knowhow/knowhow_store/src/knowhow_store_glue.h"
 
 enum { STREAM_SHIFT = 32 };
@@ -72,7 +73,7 @@ static void write_again(const knowhow_store_facts *facts, const knowhow_store_fo
     for (uint32_t piece = 0; piece < KNOWHOW_KEEP_PARTS; piece++) {
         const core_str_t *text = &found->text.parts[piece];
         if (text->len > 0u) memcpy(tail + place, text->ptr, text->len);
-        place += text->len & UINT32_MAX;
+        place += core_at_most_u32(text->len, found->bytes - place);
     }
     ev_commit(out);
     knowhow_store_emit_io_blob_close(out, &close);

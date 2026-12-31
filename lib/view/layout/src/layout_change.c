@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/layout/src/layout_internal.h"
 
 enum { SHARE_LEAST = 50, SHARE_MOST = 950 };
@@ -82,8 +83,8 @@ static layout_rc move_bar(layout *tree, const layout_wish *wish) {
     while (tree->nodes[before].parent != tree->nodes[after].parent) before = tree->nodes[before].parent;
     both = (uint32_t)tree->nodes[before].share + tree->nodes[after].share;
     share = layout_portion(both, share > SHARE_MOST ? (uint32_t)SHARE_MOST : share, LAYOUT_WHOLE);
-    tree->nodes[before].share = share & UINT16_MAX;
-    tree->nodes[after].share = (both - share) & UINT16_MAX;
+    tree->nodes[before].share = core_at_most_u16(share, LAYOUT_WHOLE);
+    tree->nodes[after].share = core_at_most_u16(both - share, LAYOUT_WHOLE);
     return LAYOUT_OK;
 }
 

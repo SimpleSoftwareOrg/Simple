@@ -80,7 +80,7 @@ bool media_final_hash(const char *text, size_t len, unsigned char *hash) {
     if (len != MEDIA_FINAL_NAME_BYTES) return false;
     for (uint32_t index = 0; index < MEDIA_HASH_BYTES; index++) {
         uint32_t value = 0;
-        if (!hex_run(&text[BYTE_DIGITS * index], BYTE_DIGITS, &value)) return false;
+        if (!hex_run(&text[BYTE_DIGITS * index], BYTE_DIGITS, &value) || value > BYTE_MASK) return false;
         hash[index] = value & BYTE_MASK;
     }
     return true;

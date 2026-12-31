@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_result/run_result.h"
 #include "systems/factory_work/run/steps/steps.h"
 
@@ -60,7 +61,7 @@ bool run_result_waits(const run_result_slot *slot) {
 uint8_t run_result_left_after(const run_result_slot *slot, const clock_tick *tick) {
     if (slot->fresh != 0u) return slot->left_s;
     if (tick->missed >= slot->left_s) return 0;
-    return (slot->left_s - tick->missed - 1u) & UINT8_MAX;
+    return core_at_most_u8(slot->left_s - tick->missed - 1u, slot->left_s);
 }
 
 clockwake_need run_result_need(const run_result_table *table) {

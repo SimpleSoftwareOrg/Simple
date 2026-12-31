@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_result/tests/result_bench.h"
 #include "systems/factory_work/run/steps/steps.h"
 
@@ -60,7 +61,7 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
     for (uint32_t blob = 0; blob < bench_blob_count; blob++) {
         bench_hash(blob, want);
         if (memcmp(want, hash, sizeof want) != 0) continue;
-        *bytes = bench_blobs[blob].len & UINT32_MAX;
+        *bytes = testfit_u32(bench_blobs[blob].len);
         return bench_blobs[blob].bytes;
     }
     return NULL;
@@ -134,7 +135,7 @@ evtest_rc result_bench_ended(uint64_t run_id) {
 
 evtest_rc result_bench_output(uint64_t run_id, result_bench_piece piece) {
     proc_output_stored stored = {.run_id = steps_id(run_id, bench_harvest), .index = piece.index,
-                                 .length = piece.len & UINT32_MAX, .stream = piece.stream};
+                                 .length = testfit_u32(piece.len), .stream = piece.stream};
     if (bench_blob_count >= RESULT_BENCH_BLOBS) return EVTEST_ARG;
     bench_blobs[bench_blob_count] = (bench_blob){.bytes = piece.bytes, .len = piece.len};
     bench_hash(bench_blob_count, stored.hash);
@@ -207,7 +208,7 @@ evtest_rc result_bench_deadline(uint64_t run_id) {
 evtest_rc result_bench_tick(uint32_t seconds) {
     clock_tick tick = {.missed = seconds > 0u ? seconds - 1u : 0u};
     bench_now += (int64_t)seconds * BENCH_SECOND;
-    tick.at_s = bench_now / BENCH_SECOND & UINT32_MAX;
+    tick.at_s = testfit_low_u32(bench_now / BENCH_SECOND);
     return bench_step(RUN_CLOCK_TICK, &tick, sizeof tick);
 }
 

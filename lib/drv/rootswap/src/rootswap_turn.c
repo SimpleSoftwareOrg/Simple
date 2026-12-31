@@ -21,55 +21,58 @@ static rootswap_found look_apart(rootswap *swap, const rootswap_sight *sight, co
 static void look(rootswap *swap) {
     const root_config *config = NULL;
     const rootswap_sight sight = rootswap_seen(swap);
-    const rootswap_found found = look_apart(swap, &sight, &config);
+    rootswap_retry *retry = rootswap_retry_of(swap);
+    rootswap_found found;
+    if (swap->port.retry == NULL && rootswap_retry_waits(retry, retry->order, sight.now_ms)) return;
+    found = look_apart(swap, &sight, &config);
     drvloop_hurry(loop_of(swap), found != ROOTSWAP_NOTHING);
     if (found != ROOTSWAP_FOUND) return;
+    if (retry->give_up_ms == 0) retry->give_up_ms = sight.now_ms + ROOTSWAP_GIVE_UP_MS;
     swap->other.config = config;
     swap->ordered_ms = sight.now_ms;
+    swap->again_ms = sight.now_ms;
+    swap->again_wait_ms = ROOTSWAP_AGAIN_MS;
+    rootswap_signin_reset(&swap->signin);
     swap->step = ROOTSWAP_SEATING;
 }
 
-static bool begin_to_fold(rootswap *swap) {
-    const uint64_t now = rootswap_now(swap);
-    swap->again_ms = now;
-    swap->retry_ms = 0;
-    swap->signin.is_held = false;
-    swap->signin.is_unproven = false;
-    swap->signin.is_due = false;
-    swap->signin.asks_in_vain = 0;
-    swap->signin.next_ms = 0;
-    swap->give_up_ms = now + ROOTSWAP_GIVE_UP_MS;
-    return rootswap_folds(swap);
+static bool retry_timed_out(const rootswap_retry *retry, uint64_t now) {
+    return retry->failing && now >= retry->give_up_ms;
 }
 
-static int32_t prepare_seat(rootswap *swap, uint64_t now) {
+static int32_t prepare_seat(rootswap *swap) {
     if (rootswap_seat(swap, swap->other.config)) {
         swap->step = ROOTSWAP_BEGINNING;
         return ROOT_GOING;
     }
     if (!rootswap_is_outside(swap->other.memory)) rootswap_refuse(swap, false);
-    else swap->retry_ms = now + ROOTSWAP_AGAIN_MS;
+    else return rootswap_disk_wait(swap, NULL, EVHOST_OK);
     return ROOT_GOING;
 }
 
 static int32_t prepare_fold(rootswap *swap) {
-    evhost_rc result;
-    if (begin_to_fold(swap)) {
+    const evhost_rc result = rootswap_folds(swap);
+    if (result == EVHOST_OK) {
         swap->step = ROOTSWAP_FOLDING;
         return ROOT_GOING;
     }
-    result = swap->beside.report.result;
     if (result == EVHOST_POISONED) return rootswap_poisoned(swap);
-    if (rootswap_is_disk_rc(result)) return rootswap_disk_wait(swap, result);
+    if (rootswap_is_disk_rc(result)) return rootswap_disk_wait(swap, "the new application cannot read the event file for now: ", result);
     rootswap_refuse(swap, false);
     return ROOT_GOING;
 }
 
 static int32_t prepare(rootswap *swap) {
     const uint64_t now = rootswap_now(swap);
-    if (now < swap->retry_ms) return ROOT_GOING;
-    swap->retry_ms = 0;
-    return swap->step == ROOTSWAP_SEATING ? prepare_seat(swap, now) : prepare_fold(swap);
+    const rootswap_retry *retry = rootswap_retry_of(swap);
+    if (now < retry->next_ms) return ROOT_GOING;
+    if (retry_timed_out(retry, now)) return rootswap_disk_wait(swap, NULL, EVHOST_OK);
+    return swap->step == ROOTSWAP_SEATING ? prepare_seat(swap) : prepare_fold(swap);
+}
+
+static uint64_t longer_pause(uint64_t pause_ms) {
+    const uint64_t left = ROOTSWAP_AGAIN_MOST_MS - pause_ms;
+    return left < pause_ms ? ROOTSWAP_AGAIN_MOST_MS : pause_ms + pause_ms;
 }
 
 static int32_t drain(rootswap *swap) {
@@ -78,7 +81,9 @@ static int32_t drain(rootswap *swap) {
     if (root_rests(swap->running.memory) && evhost_seal(&swap->running.memory->host)) return rootswap_switch(swap);
     if (now < swap->until_ms) return ROOT_GOING;
     rootswap_shut(swap, false);
-    swap->again_ms = now + ROOTSWAP_AGAIN_MS;
+    rootswap_retry_recovered(swap);
+    swap->again_ms = now + swap->again_wait_ms;
+    swap->again_wait_ms = longer_pause(swap->again_wait_ms);
     swap->step = ROOTSWAP_FOLDING;
     return ROOT_GOING;
 }
@@ -100,7 +105,6 @@ static bool reads_back_long(const rootswap *swap) {
 
 static const char LONG_LOOK[] = "a new system has old records to look through; it is taken at the next start of the program";
 static const char NOT_WHOLE[] = "an answer that was kept is missing and is rebuilt by a start; it is taken at the next start of the program";
-static const char SILENT[] = "the sign-in service gave no good answer";
 static const char NO_QUIET[] = "no quiet moment for the new application";
 
 static bool answers_are_whole(const rootswap *swap) {
@@ -109,10 +113,7 @@ static bool answers_are_whole(const rootswap *swap) {
 }
 
 static int32_t begin_when_all_is_there(rootswap *swap) {
-    if (!rootswap_signin_answers(swap)) {
-        const bool goes_on = swap->signin.asks_in_vain < ROOTSWAP_SIGNIN_ASKS;
-        return goes_on ? ROOT_GOING : rootswap_refuse_for(swap, SILENT, EVHOST_OK);
-    }
+    if (!rootswap_signin_answers(swap)) return ROOT_GOING;
     if (answers_are_whole(swap)) return begin_drain(swap);
     rootswap_leave_to_a_start(swap, NOT_WHOLE);
     return ROOT_GOING;
@@ -122,27 +123,26 @@ static bool is_quiet(const rootswap *swap, uint64_t now) {
     return now - swap->ordered_ms >= ROOTSWAP_REQUESTS_MS || root_calm(swap->running.memory);
 }
 
-static int32_t fold_failed(rootswap *swap, evhost_rc result) {
-    if (result == EVHOST_POISONED) return rootswap_poisoned(swap);
-    if (rootswap_is_disk_rc(result)) return rootswap_disk_wait(swap, result);
-    return rootswap_refuse_for(swap, "the new application cannot read the event file: ", result);
+static bool keeps_folding(const rootswap *swap, const evhost_behind *behind, uint64_t now) {
+    return behind->bytes > 0 || now < swap->again_ms || !is_quiet(swap, now);
 }
 
 static int32_t fold(rootswap *swap) {
     uint64_t now = rootswap_now(swap);
+    const rootswap_retry *retry = rootswap_retry_of(swap);
     evhost_behind behind;
-    if (now < swap->retry_ms) return ROOT_GOING;
-    if (evhost_beside_turn(&swap->beside, ROOTSWAP_FOLD_COST, &behind) != EVHOST_OK) {
-        return fold_failed(swap, swap->beside.report.result);
-    }
-    swap->retry_ms = 0;
-    if (now >= swap->give_up_ms) return rootswap_refuse_for(swap, NO_QUIET, EVHOST_OK);
+    evhost_rc result;
+    if (now < retry->next_ms) return ROOT_GOING;
+    if (retry_timed_out(retry, now)) return rootswap_disk_wait(swap, NULL, EVHOST_OK);
+    result = evhost_beside_turn(&swap->beside, ROOTSWAP_FOLD_COST, &behind);
+    if (result != EVHOST_OK) return rootswap_fold_failed(swap, result);
+    if (now >= retry->give_up_ms) return rootswap_refuse_for(swap, NO_QUIET, EVHOST_OK);
     drvloop_hurry(loop_of(swap), behind.bytes > 0);
     if (behind.bytes == 0 && reads_back_long(swap)) {
         rootswap_leave_to_a_start(swap, LONG_LOOK);
         return ROOT_GOING;
     }
-    if (behind.bytes > 0 || now < swap->again_ms || !is_quiet(swap, now)) return ROOT_GOING;
+    if (keeps_folding(swap, &behind, now)) return ROOT_GOING;
     return begin_when_all_is_there(swap);
 }
 

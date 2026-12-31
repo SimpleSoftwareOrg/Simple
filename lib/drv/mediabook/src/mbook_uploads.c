@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/mediabook/mediabook.h"
 
 static const uint64_t BYTES_MAX = (uint64_t)UPLOAD_PARTS_MAX * UPLOAD_PART_BYTES;
@@ -37,7 +38,7 @@ uint32_t mbook_upload_open(mbook_uploads *uploads, const mbook_upload *upload) {
     *row = *upload;
     row->upload = 0;
     row->stored = 0;
-    row->parts = ((upload->bytes + UPLOAD_PART_BYTES - 1u) / UPLOAD_PART_BYTES) & UINT32_MAX;
+    row->parts = core_at_most_u32((upload->bytes + UPLOAD_PART_BYTES - 1u) / UPLOAD_PART_BYTES, UPLOAD_PARTS_MAX);
     row->stage = MBOOK_STAGE_ASKED;
     return index;
 }
@@ -66,7 +67,7 @@ uint32_t mbook_upload_part_bytes(const mbook_uploads *uploads, uint32_t index, u
     if (index >= MBOOK_UPLOADS || part >= uploads->rows[index].parts) return 0;
     row = &uploads->rows[index];
     if (part + 1u < row->parts) return UPLOAD_PART_BYTES;
-    return (row->bytes - (uint64_t)part * UPLOAD_PART_BYTES) & UINT32_MAX;
+    return core_at_most_u32(row->bytes - (uint64_t)part * UPLOAD_PART_BYTES, UPLOAD_PART_BYTES);
 }
 
 bool mbook_upload_mark(mbook_uploads *uploads, uint32_t index, uint32_t part) {

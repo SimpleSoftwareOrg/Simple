@@ -1,4 +1,5 @@
 #include "lib/ds/measurering/tests/measurering_plain.h"
+#include "lib/sim/testfit/testfit.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -18,7 +19,7 @@ bool measurering_plain_begin(measurering_plain *plain, uint32_t size) {
 bool measurering_plain_add(measurering_plain *plain, const measurering_plain_row *row) {
     measurering_record record = {.time_ms = row->time_ms, .bytes = plain->bytes, .kind = row->kind, .count = row->count};
     if (plain->count == MEASURERING_PLAIN_ROWS) return false;
-    for (uint32_t index = 0; index < row->count; index++) plain->bytes[index] = (row->first + index) & UINT8_MAX;
+    for (uint32_t index = 0; index < row->count; index++) plain->bytes[index] = testfit_low_u8(row->first + index);
     plain->rows[plain->count] = *row;
     plain->count++;
     return measurering_add(&plain->ring, &record) == plain->count;

@@ -110,7 +110,14 @@ c_library(
     ],
 )
 
-c_binary(name = "fleetsweep", srcs = ["tests/fleetsweep_main.c"], deps = [":fleetsweep_kit"])
+c_binary(
+    name = "fleetsweep",
+    srcs = ["tests/fleetsweep_main.c"],
+    deps = [
+        ":fleetsweep_kit",
+        "//lib/sim/testfit:testfit",
+    ],
+)
 
 c_test(name = "fleetsweep_fixed_test", srcs = ["tests/fleetsweep_fixed_test.c"], deps = [":fleetsweep_kit"])
 

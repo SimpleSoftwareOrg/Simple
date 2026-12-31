@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/sim/placesim/placesim.h"
 
 enum { PLACESIM_WHOLE = 1000, PLACESIM_MILLION = 1000000, PLACESIM_KIB = 1024, PLACESIM_HOUR_MS = 3600000 };
@@ -20,7 +21,7 @@ __attribute__((warn_unused_result)) static inline uint64_t placesim_passed_us(in
 }
 
 __attribute__((warn_unused_result)) static inline uint32_t placesim_less_ppm(uint32_t whole_ppm, uint64_t taken_ppm) {
-    return whole_ppm > taken_ppm ? (whole_ppm - taken_ppm) & UINT32_MAX : 0;
+    return core_left_u32(whole_ppm, taken_ppm);
 }
 
 __attribute__((warn_unused_result)) static inline uint32_t placesim_run_of(const demand *truth) {

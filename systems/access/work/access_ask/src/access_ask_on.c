@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/access/work/access_ask/src/access_ask_glue.h"
 
 static const access_ask_do_fn access_ask_tools[ACCESS_TOOL_COUNT] = {
@@ -48,12 +49,13 @@ void access_ask_answer(const access_ask_run *run, uint8_t outcome, uint8_t refus
 
 static void access_ask_bad_arguments(const access_ask_run *run) {
     core_str_t text = core_buf_str(run->reader->text);
+    uint16_t text_bytes = core_at_most_u16(text.len, ACCESS_ASK_TEXT_BYTES);
     access_answered answered = {
         .call = *run->call,
         .outcome = ACCESS_BAD_ARGUMENTS,
-        .text_bytes = text.len & UINT16_MAX,
+        .text_bytes = text_bytes,
     };
-    unsigned char *tail = access_ask_emit_access_answered(run->out, &answered, text.len & UINT32_MAX);
+    unsigned char *tail = access_ask_emit_access_answered(run->out, &answered, text_bytes);
     if (tail == NULL) return;
     if (text.len > 0u) memcpy(tail, text.ptr, text.len);
     ev_commit(run->out);

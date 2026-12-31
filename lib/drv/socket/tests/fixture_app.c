@@ -146,8 +146,8 @@ static void on_refused(const ev_view *view, const ev_head *head, const unsigned 
 }
 
 static uint32_t counter_of(uint64_t conn) {
-    uint32_t counter = conn & 0xFFFFFFFFu;
-    return counter < FIXTURE_CONNS ? counter : 0u;
+    uint64_t counter = conn & UINT32_MAX;
+    return counter < FIXTURE_CONNS ? testfit_u32(counter) : 0u;
 }
 
 static void fold_closed(front_state *front, const unsigned char *payload) {

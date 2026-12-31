@@ -156,8 +156,18 @@ static void t_a_run_without_a_place_for_its_note_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, run_brief_note_room(&table, OTHER + RUN_BRIEF_NOTES), RUN_BRIEF_NOTES);
 }
 
+static void t_a_step_past_the_table_ends(ctest_t *test) {
+    run_brief_slot slot = {0};
+    for (uint8_t step = BRIEF_STEPS;; step++) {
+        slot.step = step;
+        CHECK_EQ_U64(test, run_brief_next(&slot), BRIEF_STEPS);
+        if (step == UINT8_MAX) break;
+    }
+}
+
 CTEST_SUITE("run_brief_table",
             {"only_a_noted_run_scans_and_skips_the_head", t_only_a_noted_run_scans_and_skips_the_head},
+            {"a_step_past_the_table_ends", t_a_step_past_the_table_ends},
             {"a_scan_says_clean_found_or_unchecked", t_a_scan_says_clean_found_or_unchecked},
             {"a_run_without_a_place_for_its_note_is_refused", t_a_run_without_a_place_for_its_note_is_refused},
             {"a_fresh_slot_holds_the_want", t_a_fresh_slot_holds_the_want},

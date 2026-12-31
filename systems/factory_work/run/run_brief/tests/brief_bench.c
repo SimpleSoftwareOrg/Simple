@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_brief/tests/brief_bench.h"
 
 enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 2097152, BENCH_SECOND = 1000000, BENCH_FILL = 0x55 };
@@ -70,7 +71,7 @@ static const unsigned char *bench_blob_of(void *context, const unsigned char *ha
     for (uint32_t blob = 0; blob < bench_blob_count; blob++) {
         bench_hash(blob, want);
         if (memcmp(want, hash, sizeof want) != 0) continue;
-        *bytes = bench_blobs[blob].len & UINT32_MAX;
+        *bytes = testfit_u32(bench_blobs[blob].len);
         return bench_blobs[blob].bytes;
     }
     return NULL;
@@ -120,13 +121,13 @@ evtest_rc brief_bench_want(uint64_t run_id, uint32_t issue) {
 
 evtest_rc brief_bench_follows(uint64_t run_id, const char *base, const void *note, size_t len) {
     static unsigned char bytes[RUN_FOLLOWS_BYTES + RUN_NOTE_MAX];
-    run_follows follows = {.run_id = run_id, .parent = 1u, .patch_bytes = 1u, .tries = 2u, .note_bytes = len & UINT16_MAX};
+    run_follows follows = {.run_id = run_id, .parent = 1u, .patch_bytes = 1u, .tries = 2u, .note_bytes = testfit_u16(len)};
     if (len > RUN_NOTE_MAX) return EVTEST_ARG;
     memcpy(follows.base, base, RUN_FOLLOW_HEX);
     memset(follows.patch, BENCH_FILL, sizeof follows.patch);
     memcpy(bytes, &follows, sizeof follows);
     memcpy(bytes + sizeof follows, note, len);
-    return bench_step(RUN_FOLLOWS, bytes, (sizeof follows + len) & UINT32_MAX);
+    return bench_step(RUN_FOLLOWS, bytes, testfit_u32(sizeof follows + len));
 }
 
 evtest_rc brief_bench_exit(uint64_t run_id, int32_t code, uint32_t chunks) {
@@ -150,7 +151,7 @@ evtest_rc brief_bench_end(uint16_t kind, uint64_t run_id) {
 }
 
 evtest_rc brief_bench_output(uint64_t run_id, const void *bytes, size_t len) {
-    proc_output_stored stored = {.run_id = run_id, .index = 0u, .length = len & UINT32_MAX,
+    proc_output_stored stored = {.run_id = run_id, .index = 0u, .length = testfit_u32(len),
                                  .stream = PROC_STREAM_STDOUT};
     if (bench_blob_count >= BRIEF_BENCH_BLOBS) return EVTEST_ARG;
     bench_blobs[bench_blob_count] = (bench_blob){.bytes = bytes, .len = len};

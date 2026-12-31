@@ -1,0 +1,33 @@
+{
+  "name": "system",
+  "title": "System",
+  "says": "How the program is doing",
+  "family": "system",
+  "address": "/system",
+  "need": [
+    "owner"
+  ],
+  "menu": {
+    "place": 9,
+    "icon": "info"
+  },
+  "blocks": [
+    {
+      "block": "system_now"
+    },
+    {
+      "block": "system_requests"
+    },
+    {
+      "block": "system_outside",
+      "width": "half"
+    },
+    {
+      "block": "system_room",
+      "width": "half"
+    },
+    {
+      "block": "system_slowest"
+    }
+  ]
+}

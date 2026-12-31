@@ -105,6 +105,7 @@ static void t_another_length_is_refused(ctest_t *test) {
         CHECK(test, attemptkit_write(&file, &sample, record));
         for (size_t index = 0; index < sizeof lengths / sizeof lengths[0]; index++) {
             file.len = lengths[index];
+            memset(&seen, 0xA5, sizeof seen);
             CHECK(test, !attemptkit_read(&file, &seen, record));
             CHECK(test, attemptkit_zeros(&seen, record));
         }
@@ -165,12 +166,14 @@ static void t_another_name_is_refused(ctest_t *test) {
         "c1-e1-a0.end", "c01-e1-a1.end", "c1-e1-a01.end", "c-e1-a1.end", "c1-e1-a.end", "c1-e1-a-1.end", "c1-a1-e1.end", "c1 -e1-a1.end",
         "c4294967296-e1-a1.end", "c1-e4294967296-a1.end", "c1-e1-a18446744073709551616.end", "c1-e1-a1.end.end", "c1-e1-a1-a1.end",
     };
-    attemptfile_key key = smallest;
-    attemptfile_kind kind = ATTEMPTFILE_NONE;
+    const attemptfile_key keep = {48213, 3, 2};
+    attemptfile_key key = keep;
+    attemptfile_kind kind = ATTEMPTFILE_STARTED;
     for (size_t index = 0; index < sizeof names / sizeof names[0]; index++) {
         CHECK_EQ_STR(test, attemptfile_name_read(core_str_from_cstr(names[index]), &key, &kind) ? names[index] : "refused", "refused");
+        CHECK(test, memcmp(&key, &keep, sizeof key) == 0);
+        CHECK_EQ_I64(test, kind, ATTEMPTFILE_STARTED);
     }
-    CHECK_EQ_I64(test, kind, ATTEMPTFILE_NONE);
 }
 
 CTEST_SUITE("attemptfile_records",

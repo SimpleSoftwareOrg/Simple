@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/relbook/catalog/src/relbook_inner.h"
 
 static uint8_t words_of(const relplan_step *step) {
@@ -17,19 +18,23 @@ static void keep_step(relbook_row *row, const relplan *plan, uint32_t place) {
     kept->parts = step->parts;
     kept->wait_s = step->wait_s;
     kept->answers = step->answers;
-    kept->kind = step->kind & UINT8_MAX;
-    kept->waits = relplan_waits(plan, place) & UINT8_MAX;
+    kept->kind = core_at_most_u8(step->kind, RELPLAN_KINDS - 1u);
+    kept->waits = core_at_most_u8(relplan_waits(plan, place), RELPLAN_WAITS_UNLESS_GOOD);
     kept->words = words_of(step);
     if (step->property.len == 0u) return;
-    kept->property_at = (step->property.ptr - row->text) & UINT16_MAX;
-    kept->property_bytes = step->property.len & UINT16_MAX;
+    ptrdiff_t offset = step->property.ptr - row->text;
+    uint16_t property_at = 0;
+    uint16_t property_bytes = 0;
+    if (offset < 0 || !core_narrow_u16((uint64_t)offset, &property_at) || !core_narrow_u16(step->property.len, &property_bytes)) return;
+    kept->property_at = property_at;
+    kept->property_bytes = property_bytes;
 }
 
 static void keep_steps(relbook_book *book, relbook_row *row) {
     relplan_refusal why;
     if (relplan_read(relbook_plan(row), row->way == RELEASE_AS_SWITCH ? RELPLAN_SWITCH : RELPLAN_FILE, &book->reading, &why)) {
-        row->step_count = book->reading.count & UINT16_MAX;
-        for (uint32_t place = 0; place < book->reading.count; place++) keep_step(row, &book->reading, place);
+        row->step_count = core_at_most_u16(book->reading.count, RELEASE_STEPS_MOST);
+        for (uint32_t place = 0; place < row->step_count; place++) keep_step(row, &book->reading, place);
     }
     memset(&book->reading, 0, sizeof book->reading);
 }

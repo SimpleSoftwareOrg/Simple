@@ -4,13 +4,14 @@
 #include <string.h>
 
 #include "lib/fmt/sha256/sha256.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { KIT_TARGETS = 0x01, KIT_GONE = 0x21, KIT_RULES = 0x41, KIT_IMAGE = 0x61, KIT_PROGRAM = 0x81, KIT_JUDGE = 0xa1 };
 
 landquestion_digest landquestionkit_digest(uint8_t first) {
     landquestion_digest digest;
-    for (size_t place = 0; place < sizeof digest.bytes; place++) {
-        digest.bytes[place] = (first + place) & UINT8_MAX;
+    for (uint32_t place = 0; place < sizeof digest.bytes; place++) {
+        digest.bytes[place] = testfit_low_u8(first + place);
     }
     return digest;
 }

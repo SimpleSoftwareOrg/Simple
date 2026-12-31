@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/money/pos/changes/tests/changes_fuzz.h"
 
 static const uint32_t ids[] = {0, 1, 2, 3, 4, 5, 6, 7, 9, 12, 17, 22, 30, 41, 99, 0x7FFFFFFFu, 0x80000000u, 0x80000001u,
@@ -44,7 +45,7 @@ static void stored_item(const uint8_t *record, unsigned char *payload, fuzz_inpu
     pos_item_set set = {.key = small(record[2]), .pos_id = small(record[3]), .price_cents = (int32_t)changes_fuzz_word(record + 4),
                         .tax_group = record[8] % 4u, .unit = record[9] % 3u, .n_groups = record[10] % 5u,
                         .status = record[11] % 2u, .forbid = record[12] % 2u, .flags = record[13] & 0x86u};
-    for (unsigned index = 0; index < set.n_groups; index++) set.groups[index] = changes_fuzz_id((record[14] + index) & UINT8_MAX);
+    for (unsigned index = 0; index < set.n_groups; index++) set.groups[index] = changes_fuzz_id(testfit_low_u8(record[14] + index));
     (void)snprintf(set.inv, sizeof set.inv, "BAR-%u", (unsigned)set.pos_id);
     input->kind = POS_ITEM_SET;
     input->bytes = sizeof set;

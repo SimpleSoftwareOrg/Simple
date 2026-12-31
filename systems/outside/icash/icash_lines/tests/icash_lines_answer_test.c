@@ -61,27 +61,27 @@ static void t_no_sale_items_gives_no_lines(ctest_t *test) {
     CHECK(test, !receipt.more);
 }
 
-static void t_sixty_four_lines_are_all_kept(ctest_t *test) {
+static void t_a_hundred_and_twenty_eight_lines_are_all_kept(ctest_t *test) {
     doc_receipt head = doc_plain_receipt();
     doc_line line = doc_plain_line();
-    CHECK_EQ_I64(test, parse_whole(&head, &line, 64), 0);
-    CHECK_EQ_U64(test, receipt.count, 64);
-    CHECK_EQ_U64(test, icash_lines_count(&receipt), 64);
+    CHECK_EQ_I64(test, parse_whole(&head, &line, ICASH_LINES_MAX), 0);
+    CHECK_EQ_U64(test, receipt.count, ICASH_LINES_MAX);
+    CHECK_EQ_U64(test, icash_lines_count(&receipt), ICASH_LINES_MAX);
     CHECK(test, !receipt.more);
-    CHECK_EQ_I64(test, receipt.lines[63].line_cents, 950);
+    CHECK_EQ_I64(test, receipt.lines[ICASH_LINES_MAX - 1].line_cents, 950);
 }
 
-static void t_sixty_five_lines_keep_the_first_sixty_four_and_say_more(ctest_t *test) {
+static void t_one_line_more_keeps_the_first_ones_and_says_more(ctest_t *test) {
     doc_receipt head = doc_plain_receipt();
     doc_line line = doc_plain_line();
     doc_line last = {"'NORMAL'", "'1001'", "'1,5'", "'1'"};
-    CHECK_EQ_I64(test, parse_whole(&head, &line, 65), 0);
-    CHECK_EQ_U64(test, receipt.count, 65);
-    CHECK_EQ_U64(test, icash_lines_count(&receipt), 64);
+    CHECK_EQ_I64(test, parse_whole(&head, &line, ICASH_LINES_MAX + 1), 0);
+    CHECK_EQ_U64(test, receipt.count, ICASH_LINES_MAX + 1);
+    CHECK_EQ_U64(test, icash_lines_count(&receipt), ICASH_LINES_MAX);
     CHECK(test, receipt.more);
-    CHECK_EQ_I64(test, receipt.lines[63].quantity_milli, 2000);
+    CHECK_EQ_I64(test, receipt.lines[ICASH_LINES_MAX - 1].quantity_milli, 2000);
     doc_receipt_open(&head);
-    doc_put_lines(&line, 64);
+    doc_put_lines(&line, ICASH_LINES_MAX);
     doc_put(",'Tail':[");
     doc_put_line(&last, true);
     doc_put("]");
@@ -89,13 +89,13 @@ static void t_sixty_five_lines_keep_the_first_sixty_four_and_say_more(ctest_t *t
     CHECK_EQ_I64(test, doc_parse(&receipt), 0);
 }
 
-static void t_a_bad_line_past_the_sixty_fourth_still_makes_the_answer_bad(ctest_t *test) {
+static void t_a_bad_line_past_the_last_kept_still_makes_the_answer_bad(ctest_t *test) {
     doc_receipt head = doc_plain_receipt();
     doc_line line = doc_plain_line();
     doc_line last = {"'NORMAL'", "'1001'", "'1,5'", "'1'"};
     doc_receipt_open(&head);
     doc_put(",'OperationSaleItems':[");
-    for (uint32_t index = 0; index < 64; index++) doc_put_line(&line, index == 0);
+    for (uint32_t index = 0; index < ICASH_LINES_MAX; index++) doc_put_line(&line, index == 0);
     doc_put_line(&last, false);
     doc_put("]");
     doc_receipt_close();
@@ -254,10 +254,10 @@ static void t_a_repeated_or_shapeless_line_is_bad(ctest_t *test) {
 CTEST_SUITE("icash_lines_answer",
             {"a_stored_answer_gives_its_receipt_and_line", t_a_stored_answer_gives_its_receipt_and_line},
             {"no_sale_items_gives_no_lines", t_no_sale_items_gives_no_lines},
-            {"sixty_four_lines_are_all_kept", t_sixty_four_lines_are_all_kept},
-            {"sixty_five_lines_keep_the_first_sixty_four_and_say_more", t_sixty_five_lines_keep_the_first_sixty_four_and_say_more},
-            {"a_bad_line_past_the_sixty_fourth_still_makes_the_answer_bad",
-             t_a_bad_line_past_the_sixty_fourth_still_makes_the_answer_bad},
+            {"a_hundred_and_twenty_eight_lines_are_all_kept", t_a_hundred_and_twenty_eight_lines_are_all_kept},
+            {"one_line_more_keeps_the_first_ones_and_says_more", t_one_line_more_keeps_the_first_ones_and_says_more},
+            {"a_bad_line_past_the_last_kept_still_makes_the_answer_bad",
+             t_a_bad_line_past_the_last_kept_still_makes_the_answer_bad},
             {"a_refund_keeps_its_signs", t_a_refund_keeps_its_signs},
             {"a_deleted_line_is_kept_with_its_status", t_a_deleted_line_is_kept_with_its_status},
             {"receipt_words_map_to_their_values", t_receipt_words_map_to_their_values},

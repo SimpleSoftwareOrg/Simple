@@ -15,6 +15,7 @@ c_library(
         "src/run_screen_glue.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/page_rows:page_rows",
@@ -39,6 +40,7 @@ c_library(
     name = "bench",
     srcs = ["tests/screen_bench.c"],
     headers = ["tests/screen_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":run_screen",
         "//lib/mod/clock/catalog:catalog",

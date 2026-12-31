@@ -1,6 +1,5 @@
 #include "systems/money/money/view_cash_books/tests/view_cash_books_model.h"
 
-#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -35,40 +34,12 @@ static size_t put_number(char *out, size_t used, unsigned long long value) {
     return used;
 }
 
-static size_t put_argument(char *out, size_t used, const char **format, va_list *arguments) {
-    if (**format == 's') {
-        const char *text = va_arg(*arguments, const char *);
-        (*format)++;
-        return put_bytes(out, used, text, strlen(text));
-    }
-    if (**format == 'u') {
-        (*format)++;
-        return put_number(out, used, va_arg(*arguments, unsigned));
-    }
-    view_cash_books_model_require(format[0][0] == 'l' && format[0][1] == 'l' && format[0][2] == 'u');
-    *format += 3;
-    return put_number(out, used, va_arg(*arguments, unsigned long long));
+size_t cash_put_str(char *out, size_t used, const char *text) {
+    return put_bytes(out, used, text, strlen(text));
 }
 
-size_t model_put(char *out, size_t used, const char *format, ...) {
-    va_list arguments;
-    va_start(arguments, format);
-    while (*format != 0) {
-        if (*format != '%') {
-            used = put_bytes(out, used, format, 1);
-            format++;
-            continue;
-        }
-        format++;
-        if (*format == '%') {
-            used = put_bytes(out, used, format, 1);
-            format++;
-        } else {
-            used = put_argument(out, used, &format, &arguments);
-        }
-    }
-    va_end(arguments);
-    return used;
+size_t cash_put_u64(char *out, size_t used, uint64_t value) {
+    return put_number(out, used, value);
 }
 
 size_t view_cash_books_model_date(char *out, size_t used, int64_t night) {
@@ -81,8 +52,11 @@ size_t view_cash_books_model_date(char *out, size_t used, int64_t night) {
 
 size_t model_cents(char *out, size_t used, int64_t cents) {
     uint64_t magnitude = cents < 0 ? (uint64_t)0 - (uint64_t)cents : (uint64_t)cents;
-    used = model_put(out, used, "%s%llu.", cents < 0 ? "-" : "", (unsigned long long)(magnitude / 100u));
-    return model_put(out, used, "%u%u", testfit_u32(magnitude % 100u / 10u), testfit_u32(magnitude % 10u));
+    if (cents < 0) used = cash_put_str(out, used, "-");
+    used = cash_put_u64(out, used, magnitude / 100u);
+    used = cash_put_str(out, used, ".");
+    used = cash_put_u64(out, used, magnitude % 100u / 10u);
+    return cash_put_u64(out, used, magnitude % 10u);
 }
 
 uint32_t model_entries(const money_ledger_shared_ledger *ledger) {

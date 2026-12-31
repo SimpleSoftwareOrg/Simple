@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/trade/recipes/recipes_drained/tests/recipes_drained_bench.h"
 
 #include <string.h>
@@ -99,7 +100,7 @@ static void fold(uint16_t kind, const void *payload, uint32_t bytes, int64_t tim
 void drained_bench_night_sold(int32_t night, int64_t time_s) {
     static unsigned char payload[NIGHT_SOLD_ROOM];
     mix_night_sold head = {.night = night, .count = sold_night == night ? sold_count : 0};
-    uint32_t bytes = (sizeof head + head.count * sizeof(mix_sold_product)) & UINT32_MAX;
+    uint32_t bytes = testfit_u32(sizeof head + head.count * sizeof(mix_sold_product));
     memcpy(payload, &head, sizeof head);
     memcpy(payload + sizeof head, sold_products, head.count * sizeof(mix_sold_product));
     fold(recipes_drained_module.selectors[0].folds[0].kind, payload, bytes, time_s);

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/front/shared/watchbook/src/watchbook_internal.h"
 
 static void watchbook_not_applied(watchbook_state *book) {
@@ -28,7 +29,7 @@ void watchbook_book_on_watch_began(watchbook_state *book, const ev_head *head, c
     row = &book->open[book->open_count];
     book->open_count++;
     *row = (watchbook_row){.began_us = head->time_us, .value = event->value, .limit = event->limit, .rule = event->rule,
-                           .subject_bytes = event->subject_bytes & UINT8_MAX};
+                           .subject_bytes = core_at_most_u8(event->subject_bytes, NOTIFY_WATCH_SUBJECT_MAX)};
     memcpy(row->program, event->program, sizeof row->program);
     if (tail.len > 0u) memcpy(row->subject, tail.bytes, tail.len);
 }

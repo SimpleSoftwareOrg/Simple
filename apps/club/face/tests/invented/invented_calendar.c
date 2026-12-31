@@ -4,6 +4,7 @@
 
 #include "apps/club/face/tests/invented/invented_calendar_internal.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "lib/sim/testfit/testfit.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/view/words/words.h"
@@ -61,7 +62,7 @@ void invented_event_id(uint32_t event, uint8_t identity[16]) {
 static void invented_calendar_series_id(uint32_t series, uint8_t identity[16]) {
     memset(identity, 0, 16);
     identity[0] = INVENTED_CALENDAR_SERIES_MARK;
-    identity[15] = series & UINT8_MAX;
+    identity[15] = testfit_u8(series);
 }
 
 static void invented_calendar_fold_event(venue_calendar_calendar *calendar, uint16_t kind, const void *payload,
@@ -78,33 +79,33 @@ static void invented_calendar_add_brand(venue_calendar_calendar *calendar) {
         return;
     }
     calendar_brand_set fact = {.brand = INVENTED_CALENDAR_BRAND_ID,
-                               .name_bytes = name_len & UINT8_MAX,
-                               .url_bytes = url_len & UINT8_MAX};
+                               .name_bytes = testfit_u8(name_len),
+                               .url_bytes = testfit_u8(url_len)};
     memset(buffer, 0, sizeof buffer);
     memcpy(buffer, &fact, sizeof fact);
     memcpy(buffer + sizeof fact, INVENTED_CALENDAR_BRAND_NAME, name_len);
     memcpy(buffer + sizeof fact + name_len, INVENTED_CALENDAR_BRAND_URL, url_len);
-    invented_calendar_fold_event(calendar, CALENDAR_BRAND_SET, buffer, (sizeof fact + name_len + url_len) & UINT32_MAX);
+    invented_calendar_fold_event(calendar, CALENDAR_BRAND_SET, buffer, testfit_u32(sizeof fact + name_len + url_len));
 }
 
 static void invented_calendar_fold_text(venue_calendar_calendar *calendar, uint32_t event, uint16_t kind,
                                         core_str_t text) {
     unsigned char buffer[INVENTED_CALENDAR_PAYLOAD_BYTES];
     size_t bounded = text.len < VENUE_CALENDAR_TEXT ? text.len : VENUE_CALENDAR_TEXT - 1u;
-    calendar_put_name fact = {.text_bytes = bounded & UINT16_MAX};
+    calendar_put_name fact = {.text_bytes = testfit_u16(bounded)};
     invented_event_id(event, fact.event_id);
     memset(buffer, 0, sizeof buffer);
     memcpy(buffer, &fact, sizeof fact);
     if (bounded > 0u) {
         memcpy(buffer + sizeof fact, text.ptr, bounded);
     }
-    invented_calendar_fold_event(calendar, kind, buffer, (sizeof fact + bounded) & UINT32_MAX);
+    invented_calendar_fold_event(calendar, kind, buffer, testfit_u32(sizeof fact + bounded));
 }
 
 static void invented_calendar_fold_series(venue_calendar_calendar *calendar, invented_words words, uint32_t *turn) {
     unsigned char buffer[INVENTED_CALENDAR_PAYLOAD_BYTES];
     char text[VENUE_CALENDAR_TEXT];
-    uint32_t length = strlen(INVENTED_CALENDAR_SERIES_NAME) & UINT32_MAX;
+    uint32_t length = testfit_u32(strlen(INVENTED_CALENDAR_SERIES_NAME));
     calendar_put_series fact;
     memset(&fact, 0, sizeof fact);
     invented_calendar_series_id(1u, fact.series_id);
@@ -113,11 +114,11 @@ static void invented_calendar_fold_series(venue_calendar_calendar *calendar, inv
     } else if (length < sizeof text) {
         memcpy(text, INVENTED_CALENDAR_SERIES_NAME, length);
     }
-    fact.name_bytes = length < sizeof text ? length & UINT16_MAX : 0u;
+    fact.name_bytes = length < sizeof text ? testfit_u16(length) : 0u;
     memset(buffer, 0, sizeof buffer);
     memcpy(buffer, &fact, sizeof fact);
     memcpy(buffer + sizeof fact, text, fact.name_bytes);
-    invented_calendar_fold_event(calendar, CALENDAR_SERIES_SET, buffer, (sizeof fact + fact.name_bytes) & UINT32_MAX);
+    invented_calendar_fold_event(calendar, CALENDAR_SERIES_SET, buffer, testfit_u32(sizeof fact + fact.name_bytes));
 }
 
 static void invented_calendar_link_series(venue_calendar_calendar *calendar, uint32_t event, uint32_t series) {

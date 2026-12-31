@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/mod/clock/catalog/clockwake.h"
 
 enum { CLOCKWAKE_MICROS = 1000000 };
@@ -10,21 +11,23 @@ uint32_t clockwake_fold(uint32_t wake_s, const clock_wake *wake) {
 
 uint32_t clockwake_end(int64_t time_us, uint32_t wait_s) {
     int64_t end_s = time_us / CLOCKWAKE_MICROS + wait_s;
-    if (time_us < CLOCKWAKE_MICROS || end_s > UINT32_MAX) return 0;
-    return end_s & UINT32_MAX;
+    uint32_t out = 0;
+    if (time_us < CLOCKWAKE_MICROS || !core_narrow_u32((uint64_t)end_s, &out)) return 0;
+    return out;
 }
 
 uint32_t clockwake_left(uint32_t end_s, uint32_t wait_s, int64_t time_us) {
     int64_t left_s = (int64_t)end_s - time_us / CLOCKWAKE_MICROS;
-    if (end_s == 0 || left_s < 1 || left_s > wait_s) return 0;
-    return left_s & UINT32_MAX;
+    uint32_t out = 0;
+    if (end_s == 0 || left_s < 1 || left_s > wait_s || !core_narrow_u32((uint64_t)left_s, &out)) return 0;
+    return out;
 }
 
 clockwake_need clockwake_data(int64_t until_s, bool time_known) {
     clockwake_need need = {.seconds = CLOCKWAKE_UNKNOWN_S, .data_time = true};
     if (!time_known) return need;
     if (until_s >= 1 && until_s < CLOCKWAKE_DATA_MAX_S) {
-        need.seconds = until_s & UINT32_MAX;
+        need.seconds = core_at_most_u32((uint64_t)until_s, CLOCKWAKE_DATA_MAX_S);
         return need;
     }
     need.seconds = until_s < 1 ? 1u : CLOCKWAKE_DATA_MAX_S;

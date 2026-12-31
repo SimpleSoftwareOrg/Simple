@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/shline/src/shline_internal.h"
 
 static bool shline_name(shline_reader *reader, uint16_t node) {
@@ -37,7 +38,7 @@ static bool shline_variable(shline_reader *reader, bool quoted, size_t place) {
     if (!shline_add(reader, SHLINE_VARIABLE, &node)) {
         return false;
     }
-    reader->line->nodes[node].place = place & UINT32_MAX;
+    reader->line->nodes[node].place = core_at_most_u32(place, SHLINE_BYTES);
     reader->line->nodes[node].quoted = quoted;
     if (shline_look(&reader->cursor) == '{') {
         return shline_braced(reader, node, place);
@@ -56,7 +57,7 @@ static bool shline_status(shline_reader *reader, bool quoted, size_t place) {
     if (!shline_add(reader, SHLINE_STATUS, &node)) {
         return false;
     }
-    reader->line->nodes[node].place = place & UINT32_MAX;
+    reader->line->nodes[node].place = core_at_most_u32(place, SHLINE_BYTES);
     reader->line->nodes[node].quoted = quoted;
     shline_pass(&reader->cursor);
     return true;

@@ -1,5 +1,6 @@
 #include <stddef.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/blockpage/words/blockpage_sound.h"
 #include "lib/view/screenfile/src/screenfile_internal.h"
 #include "lib/view/screenline/screenline.h"
@@ -24,7 +25,7 @@ static void page_address(screenfile_work *work, const json_value_t *root, screen
 }
 
 static uint16_t page_place(screenfile_work *work, const json_value_t *given, const char *path) {
-    uint16_t place = screenfile_count(work, given, "place", SCREENFILE_MENU_PLACES) & UINT16_MAX;
+    uint16_t place = core_at_most_u16(screenfile_count(work, given, "place", SCREENFILE_MENU_PLACES), SCREENFILE_MENU_PLACES);
     if (place == 0) screenfile_say(work, path, "is a whole number from 1.");
     return place;
 }

@@ -13,6 +13,7 @@ c_library(
         "src/uistream_internal.h",
         "uistream.h",
     ],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/base/ports:ports",
         "//lib/drv/loop:loop",
@@ -45,6 +46,7 @@ c_library(
     name = "uistream_watch_kit",
     srcs = ["tests/uistreamkit.c"],
     headers = ["tests/uistreamkit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":uistream",
         "//lib/sim/hostsim:hostsim_stream_kit",

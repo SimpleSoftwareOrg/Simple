@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
 #include "systems/factory_work/run/run_container/tests/container_bench.h"
 
 enum { BENCH_AREA = 262144, BENCH_STEP = 131072, BENCH_JOURNAL = 2097152, BENCH_SECOND = 1000000, BENCH_RECORD = 256 };
@@ -121,7 +122,7 @@ bool container_bench_wanted_is(uint32_t index, const run_wanted *want, const cha
     uint32_t tail_bytes = (uint32_t)want->program_bytes + want->cwd_bytes + want->args_bytes;
     memcpy(record, want, sizeof *want);
     memcpy(record + sizeof *want, tail, tail_bytes);
-    return container_bench_is(index, RUN_WANTED, record, (sizeof *want + tail_bytes) & UINT32_MAX);
+    return container_bench_is(index, RUN_WANTED, record, testfit_u32(sizeof *want + tail_bytes));
 }
 
 bool container_bench_start_is(uint32_t index, const run_wanted *want, const char *tail) {
@@ -134,5 +135,5 @@ bool container_bench_start_is(uint32_t index, const run_wanted *want, const char
                                .args_bytes = want->args_bytes, .stream_mask = want->stream_mask};
     memcpy(record, &start, sizeof start);
     memcpy(record + sizeof start, tail, tail_bytes);
-    return container_bench_is(index, RUN_PROC_START_WANTED, record, (sizeof start + tail_bytes) & UINT32_MAX);
+    return container_bench_is(index, RUN_PROC_START_WANTED, record, testfit_u32(sizeof start + tail_bytes));
 }

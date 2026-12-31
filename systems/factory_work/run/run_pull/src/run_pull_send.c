@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_pull/src/run_pull_glue.h"
 #include "systems/factory_work/run/run_names/run_names.h"
 
@@ -62,10 +63,10 @@ bool run_pull_send_ask(ev_out *out, const run_pull_slot *slot, uint64_t tick_seq
     unsigned char *rest;
     if (want.run_id == 0u) return false;
     tail_build(&tail, slot->pull);
-    want.program_bytes = tail.program & UINT16_MAX;
-    want.cwd_bytes = tail.cwd & UINT16_MAX;
-    want.args_bytes = tail.args & UINT32_MAX;
-    rest = run_pull_emit_wanted(out, &want, tail.used & UINT32_MAX);
+    want.program_bytes = core_at_most_u16(tail.program, RUN_PULL_TAIL_MAX);
+    want.cwd_bytes = core_at_most_u16(tail.cwd, RUN_PULL_TAIL_MAX);
+    want.args_bytes = core_at_most_u32(tail.args, RUN_PULL_TAIL_MAX);
+    rest = run_pull_emit_wanted(out, &want, core_at_most_u32(tail.used, RUN_PULL_TAIL_MAX));
     if (rest == NULL) return false;
     memcpy(rest, tail.bytes, tail.used);
     ev_commit(out);

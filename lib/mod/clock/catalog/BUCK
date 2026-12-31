@@ -12,6 +12,7 @@ c_library(
     name = "wake",
     srcs = ["src/clockwake_need.c", "src/clockwake_post.c"],
     headers = ["clockwake.h"],
+    deps = ["//lib/base/core:core"],
     exported_deps = [":catalog", "//lib/rt/evcontract:evcontract"],
     visibility = ["PUBLIC"],
 )

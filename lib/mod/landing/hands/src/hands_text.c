@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "lib/mod/landing/hands/src/hands_part.h"
 
@@ -27,8 +28,8 @@ bool hands_id(core_str_t hex, uint8_t place[LANDING_DIGEST_BYTES]) {
         int high = core_parse_hex_nibble(hex.ptr[index * CORE_HEX_SIGNS_OF_BYTE]);
         int low = core_parse_hex_nibble(hex.ptr[index * CORE_HEX_SIGNS_OF_BYTE + 1]);
         if (high < 0 || low < 0) return false;
-        uint32_t byte = (high * NIBBLE + low) & INT32_MAX;
-        place[index] = byte & UINT8_MAX;
+        int byte = high * NIBBLE + low;
+        if (!core_narrow_u8((uint64_t)byte, &place[index])) return false;
     }
     return true;
 }

@@ -3,11 +3,13 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 static _Alignas(8) unsigned char kit_payload[FILE_KIT_PAYLOAD_BYTES];
 static uint64_t kit_seq = 1;
 
 static uint32_t length_of(const char *text) {
-    return text == NULL ? 0u : (strlen(text) & UINT32_MAX);
+    return text == NULL ? 0u : testfit_u32(strlen(text));
 }
 
 static uint32_t with_tail(const void *event, uint32_t fixed, const char *first, const char *second) {
@@ -85,9 +87,9 @@ void file_kit_fold(cases_file_state *state, uint16_t kind, const void *payload, 
 
 void file_kit_person_set(cases_file_state *state, const file_kit_person *person) {
     cases_person_set event = {.profile = person->profile, .editor = FILE_KIT_EDITOR,
-                              .alias_bytes = length_of(person->alias) & UINT16_MAX,
-                              .description_bytes = length_of(person->description) & UINT16_MAX,
-                              .contacts_bytes = length_of(person->contacts) & UINT16_MAX};
+                              .alias_bytes = testfit_u16(length_of(person->alias)),
+                              .description_bytes = testfit_u16(length_of(person->description)),
+                              .contacts_bytes = testfit_u16(length_of(person->contacts))};
     uint32_t bytes = with_tail(&event, sizeof event, person->alias, person->description);
     uint32_t contacts = length_of(person->contacts);
     if (contacts > 0u) memcpy(kit_payload + bytes, person->contacts, contacts);
@@ -111,13 +113,13 @@ void file_kit_relate(cases_file_state *state, uint32_t case_id, uint32_t other, 
 
 void file_kit_entry(cases_file_state *state, uint32_t case_id, uint32_t entry, const char *text) {
     cases_entry_added event = {.at_us = 1797000000000000, .case_id = case_id, .entry = entry, .recorder = FILE_KIT_EDITOR,
-                               .text_bytes = length_of(text) & UINT16_MAX, .source = CASES_SOURCE_STAFF};
+                               .text_bytes = testfit_u16(length_of(text)), .source = CASES_SOURCE_STAFF};
     file_kit_fold(state, CASES_ENTRY_ADDED, kit_payload, with_tail(&event, sizeof event, text, NULL));
 }
 
 void file_kit_action(cases_file_state *state, uint32_t case_id, uint32_t action, const char *what) {
     cases_action_set event = {.case_id = case_id, .action = action, .editor = FILE_KIT_EDITOR, .assignee = 2,
-                              .what_bytes = length_of(what) & UINT16_MAX};
+                              .what_bytes = testfit_u16(length_of(what))};
     file_kit_fold(state, CASES_ACTION_SET, kit_payload, with_tail(&event, sizeof event, what, NULL));
 }
 
@@ -128,15 +130,15 @@ void file_kit_due(cases_file_state *state, uint32_t case_id, uint32_t action, in
 
 void file_kit_done(cases_file_state *state, uint32_t case_id, uint32_t action, const char *result) {
     cases_action_done event = {.case_id = case_id, .action = action, .editor = FILE_KIT_EDITOR,
-                               .result_bytes = length_of(result) & UINT16_MAX, .done = 1};
+                               .result_bytes = testfit_u16(length_of(result)), .done = 1};
     file_kit_fold(state, CASES_ACTION_DONE, kit_payload, with_tail(&event, sizeof event, result, NULL));
 }
 
 void file_kit_outcome(cases_file_state *state, const file_kit_ban *ban) {
     cases_outcome_set event = {.case_id = ban->case_id, .profile = ban->profile, .editor = FILE_KIT_EDITOR,
                                .ban_from = ban->from, .ban_to = ban->until, .outcome = ban->outcome, .ban_scope = ban->scope,
-                               .series_count = ban->series_count, .authority_bytes = length_of(ban->authority) & UINT16_MAX,
-                               .reference_bytes = length_of(ban->reference) & UINT16_MAX};
+                               .series_count = ban->series_count, .authority_bytes = testfit_u16(length_of(ban->authority)),
+                               .reference_bytes = testfit_u16(length_of(ban->reference))};
     memset(event.series, 0xA5, (size_t)ban->series_count * (CASES_SERIES_BYTES / CASES_SERIES));
     file_kit_fold(state, CASES_OUTCOME_SET, kit_payload, with_tail(&event, sizeof event, ban->authority, ban->reference));
 }

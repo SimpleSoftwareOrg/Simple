@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["sales.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
     ],

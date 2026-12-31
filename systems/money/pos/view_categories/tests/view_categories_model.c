@@ -50,7 +50,8 @@ void vcm_amount(vcm_model *model, int32_t cents) {
 void vcm_user(vcm_model *model, core_str_t text) {
     for (size_t index = 0; index < text.len; index++) {
         unsigned char byte = (unsigned char)text.ptr[index];
-        char shown = (byte < 0x20u || byte == 0x7Fu) ? ' ' : (char)byte;
+        char shown = ' ';
+        if (byte >= 0x20u && byte != 0x7Fu) shown = (char)byte;
         vcm_put(model, &shown, 1);
     }
 }

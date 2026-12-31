@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["chan_sync.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/channels/chan_sync_fold:chan_sync_fold",
         "//systems/posting/channels/chan_whose:chan_whose",

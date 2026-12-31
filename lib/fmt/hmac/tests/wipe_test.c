@@ -137,7 +137,7 @@ static void key_block_of(size_t key_length, uint8_t key_block[64]) {
 
 static bool hmac_leaves(size_t key_length, const uint8_t *needle_source) {
     scrub();
-    if (!hmac_sha256(KEY, key_length, MSG, MSG_LEN, TAG)) {
+    if (!hmac_sha256((hmac_bytes_t){KEY, key_length}, (hmac_bytes_t){MSG, MSG_LEN}, TAG)) {
         return true;
     }
     memcpy(NEEDLE, needle_source, RUN);
@@ -184,7 +184,8 @@ static void t_hmac_sha256_leaves_no_key_block_pad_or_digest_of_a_long_key(ctest_
 
 static bool verify_leaves(const uint8_t *tag, size_t tag_length, const uint8_t *mac) {
     scrub();
-    if (hmac_sha256_verify(KEY, SHORT_KEY, MSG, MSG_LEN, tag, tag_length) != (tag_length == 32 && tag == mac)) {
+    if (hmac_sha256_verify((hmac_bytes_t){KEY, SHORT_KEY}, (hmac_bytes_t){MSG, MSG_LEN},
+                           (hmac_bytes_t){tag, tag_length}) != (tag_length == 32 && tag == mac)) {
         return true;
     }
     memcpy(NEEDLE, mac, RUN);
@@ -196,7 +197,7 @@ static void t_hmac_sha256_verify_leaves_no_mac(ctest_t *t) {
     static uint8_t wrong[32];
     fill_bytes(KEY, SHORT_KEY, 3);
     fill_bytes(MSG, MSG_LEN, 5);
-    CHECK(t, hmac_sha256(KEY, SHORT_KEY, MSG, MSG_LEN, mac));
+    CHECK(t, hmac_sha256((hmac_bytes_t){KEY, SHORT_KEY}, (hmac_bytes_t){MSG, MSG_LEN}, mac));
     memcpy(wrong, mac, 32);
     wrong[31] ^= 1;
     CHECK(t, !verify_leaves(mac, 32, mac));
@@ -228,9 +229,10 @@ static void t_the_results_are_unchanged_by_the_scrub_and_the_probe(ctest_t *t) {
     static uint8_t expected[32];
     CHECK(t, hmac_hex_decode(JEFE_HEX, 64, expected));
     scrub();
-    CHECK(t, hmac_sha256((const uint8_t *)key, 4, (const uint8_t *)msg, strlen(msg), TAG));
+    CHECK(t, hmac_sha256((hmac_bytes_t){(const uint8_t *)key, 4}, (hmac_bytes_t){(const uint8_t *)msg, strlen(msg)}, TAG));
     CHECK(t, memcmp(TAG, expected, 32) == 0);
-    CHECK(t, hmac_sha256_verify((const uint8_t *)key, 4, (const uint8_t *)msg, strlen(msg), expected, 32));
+    CHECK(t, hmac_sha256_verify((hmac_bytes_t){(const uint8_t *)key, 4},
+                                (hmac_bytes_t){(const uint8_t *)msg, strlen(msg)}, (hmac_bytes_t){expected, 32}));
 }
 
 CTEST_SUITE("hmac_wipe",

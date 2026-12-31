@@ -142,10 +142,14 @@ static uint32_t category_set(const uint8_t *record, unsigned char *payload) {
 }
 
 static uint32_t category_change_set(const uint8_t *record, unsigned char *payload) {
-    pos_category_change_set set = {.change = items_fuzz_extreme(record[1], items_fuzz_word(record + 2)), .rev = record[14] % 3u,
-                                   .group = fuzz_group(record[15], items_fuzz_word(record + 6)),
-                                   .order = items_fuzz_word(record + 10) & UINT16_MAX, .kind = record[15] % 3u,
-                                   .mask = (record[15] >> 2) & 7u};
+    uint16_t order = 0;
+    pos_category_change_set set;
+    memcpy(&order, record + 10, sizeof order);
+    set = (pos_category_change_set){.change = items_fuzz_extreme(record[1], items_fuzz_word(record + 2)),
+                                    .rev = record[14] % 3u,
+                                    .group = fuzz_group(record[15], items_fuzz_word(record + 6)),
+                                    .order = order, .kind = record[15] % 3u,
+                                    .mask = (record[15] >> 2) & 7u};
     items_fuzz_text(set.name, sizeof set.name, record[14] >> 2);
     memcpy(payload, &set, sizeof set);
     return sizeof set;

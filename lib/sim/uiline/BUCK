@@ -13,6 +13,7 @@ c_library(
         "src/uiline_internal.h",
         "uiline.h",
     ],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
         "//lib/io/posix_unix:posix_unix",
         "//lib/sim/simclock:simclock",
@@ -25,6 +26,7 @@ c_library(
     name = "uiline_kit",
     srcs = ["tests/uiline_kit.c"],
     headers = ["tests/uiline_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":uiline"],
 )
 
@@ -41,6 +43,7 @@ c_library(
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/signin/catalog:catalog",
         "//lib/mod/ui/catalog:catalog",
+        "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":uiline",

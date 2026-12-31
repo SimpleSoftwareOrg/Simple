@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/ds/folderhold/folderhold.h"
 #include "lib/ds/folderhold/src/folderhold_internal.h"
 
@@ -27,7 +28,7 @@ static void enter(folderhold *book, const folderhold_wish *wish, core_str_t path
     folderhold_row *row = &book->rows[place];
     if (place == book->count) {
         row = open_row(book, wish->owner);
-        *row = (folderhold_row){.owner = wish->owner, .length = path.len & UINT32_MAX};
+        *row = (folderhold_row){.owner = wish->owner, .length = core_at_most_u32(path.len, FOLDERHOLD_PATH_BYTES)};
         memcpy(row->path, path.ptr, path.len);
     }
     row->kinds |= wish->kind;

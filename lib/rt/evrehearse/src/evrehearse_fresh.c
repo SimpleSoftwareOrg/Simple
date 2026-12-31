@@ -14,7 +14,7 @@ static evrehearse_use fresh_use(const evrehearse *run, const rawfile_record *rec
     const evrehearse_kind *row;
     if (record->system == 0 || (record->type != RAWFILE_EVENT && record->type != RAWFILE_RECEIVED)) return EVREHEARSE_NO_USE;
     if (record->type == RAWFILE_EVENT && record->head.cause == 0 && !run->importing) return EVREHEARSE_NO_USE;
-    row = fresh_find(run, (record->system - 1u) & UINT16_MAX, record->head.kind);
+    row = fresh_find(run, ev_system_place(record->system), record->head.kind);
     return row == NULL ? EVREHEARSE_NO_USE : row->use;
 }
 

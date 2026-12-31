@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_brief/src/run_brief_glue.h"
 
 static run_brief_slot *working(run_brief_table *briefs, uint64_t run_id) {
@@ -27,7 +28,7 @@ void run_brief_table_on_follows(run_brief_table *briefs, const ev_head *head, co
     kept = &briefs->notes[place];
     memset(kept, 0, sizeof *kept);
     kept->run_id = event->run_id;
-    kept->bytes = note.len & UINT16_MAX;
+    kept->bytes = core_at_most_u16(note.len, BRIEF_NOTE_MAX);
     memcpy(kept->base, event->base, RUN_BRIEF_HEX);
     memcpy(kept->text, note.bytes, note.len);
 }
@@ -77,11 +78,11 @@ void run_brief_table_on_stored(run_brief_table *briefs, const ev_head *head, con
     slot = &briefs->slots[index];
     if (slot->step == BRIEF_STEP_ISSUE) {
         memcpy(slot->card, event->hash, RUN_BRIEF_HASH_BYTES);
-        slot->has = (slot->has | RUN_BRIEF_HAS_CARD) & UINT8_MAX;
+        slot->has |= RUN_BRIEF_HAS_CARD;
     }
     if (slot->step == BRIEF_STEP_RULES) {
         memcpy(slot->rules, event->hash, RUN_BRIEF_HASH_BYTES);
-        slot->has = (slot->has | RUN_BRIEF_HAS_RULES) & UINT8_MAX;
+        slot->has |= RUN_BRIEF_HAS_RULES;
     }
 }
 

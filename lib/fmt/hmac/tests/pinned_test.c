@@ -77,7 +77,8 @@ static const char *to_hex(const uint8_t *bytes) {
 static bool run_row(const tag_row *row, uint8_t out[32]) {
     fill_bytes(KEY, row->key_len, row->key_seed);
     fill_bytes(MSG, row->msg_len, row->msg_seed);
-    return hmac_sha256(row->key_len ? KEY : NULL, row->key_len, row->msg_len ? MSG : NULL, row->msg_len, out);
+    return hmac_sha256((hmac_bytes_t){row->key_len ? KEY : NULL, row->key_len},
+                       (hmac_bytes_t){row->msg_len ? MSG : NULL, row->msg_len}, out);
 }
 
 static void t_hmac_sha256_gives_the_pinned_tag_for_every_row(ctest_t *t) {
@@ -103,10 +104,12 @@ static void check_verify_row(ctest_t *t, const tag_row *row, size_t r) {
     fill_bytes(KEY, row->key_len, row->key_seed);
     fill_bytes(MSG, row->msg_len, row->msg_seed);
     unhex(row->tag_hex, tag);
-    CHECK(t, hmac_sha256_verify(key_ptr, row->key_len, msg_ptr, row->msg_len, tag, 32));
-    CHECK(t, !hmac_sha256_verify(key_ptr, row->key_len, msg_ptr, row->msg_len, tag, 31));
+    hmac_bytes_t key_in = {key_ptr, row->key_len};
+    hmac_bytes_t msg_in = {msg_ptr, row->msg_len};
+    CHECK(t, hmac_sha256_verify(key_in, msg_in, (hmac_bytes_t){tag, 32}));
+    CHECK(t, !hmac_sha256_verify(key_in, msg_in, (hmac_bytes_t){tag, 31}));
     tag[r % 32] ^= 0x01;
-    CHECK(t, !hmac_sha256_verify(key_ptr, row->key_len, msg_ptr, row->msg_len, tag, 32));
+    CHECK(t, !hmac_sha256_verify(key_in, msg_in, (hmac_bytes_t){tag, 32}));
 }
 
 static void t_hmac_sha256_verify_gives_the_pinned_answers_for_every_row(ctest_t *t) {

@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "apps/factory/panels/panel/panel.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/jutf8/jutf8.h"
 
 enum { WORDS_DELETE = 0x7F };
@@ -35,7 +36,7 @@ uint32_t panel_text_set(char *room, uint32_t room_bytes, core_str_t text) {
         words_sign sign = words_next_line(text, place);
         if (sign.shown.len > room_bytes - used) break;
         memcpy(room + used, sign.shown.ptr, sign.shown.len);
-        used += sign.shown.len & UINT8_MAX;
+        used += core_at_most_u32(sign.shown.len, room_bytes - used);
         place += sign.bytes;
     }
     return used;
@@ -63,7 +64,7 @@ void panel_words_set(panel_words *words, core_str_t text) {
     memset(words, 0, sizeof *words);
     if (!core_buf_init(&line, words->text, sizeof words->text)) return;
     words_clean(&line, text, PANEL_WORDS_MOST);
-    words->bytes = core_buf_len(&line) & UINT8_MAX;
+    words->bytes = core_at_most_u8(core_buf_len(&line), PANEL_WORDS_MOST);
 }
 
 core_str_t panel_words_str(const panel_words *words) {
@@ -76,7 +77,7 @@ void panel_says_set(panel_says *says, core_str_t text) {
     memset(says, 0, sizeof *says);
     if (!core_buf_init(&line, says->text, sizeof says->text)) return;
     words_clean(&line, text, PANEL_SAYS_MOST);
-    says->bytes = core_buf_len(&line) & UINT8_MAX;
+    says->bytes = core_at_most_u8(core_buf_len(&line), PANEL_SAYS_MOST);
 }
 
 core_str_t panel_says_str(const panel_says *says) {
@@ -90,7 +91,7 @@ bool panel_project_set(panel_project *project, uint32_t number, core_str_t name)
     if (number == 0 || name.len == 0 || !core_buf_init(&line, project->name, sizeof project->name)) return false;
     words_clean(&line, name, PANEL_PROJECT_MOST);
     project->number = number;
-    project->bytes = core_buf_len(&line) & UINT8_MAX;
+    project->bytes = core_at_most_u8(core_buf_len(&line), PANEL_PROJECT_MOST);
     return true;
 }
 

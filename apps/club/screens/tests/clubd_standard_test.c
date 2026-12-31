@@ -41,7 +41,12 @@ static const char *const standard_blocks[] = {
     "post_approval 85 owner self_titled quiet card",
     "keys_fine 86 owner self_titled quiet",
     "keys_now 87 owner self_titled quiet",
-    "keys_wrong 88 owner self_titled quiet"};
+    "keys_wrong 88 owner self_titled quiet",
+    "system_now 121 owner self_titled",
+    "system_outside 122 owner self_titled",
+    "system_requests 123 owner self_titled",
+    "system_room 124 owner self_titled",
+    "system_slowest 125 owner self_titled"};
 
 static const char *const standard_pages[] = {
     "tonight basic: tonight keys_now waits next_shift",
@@ -59,7 +64,8 @@ static const char *const standard_pages[] = {
     "posts owner: keys_wrong posts_waiting posts_not_sent posts_planned keys_fine",
     "post owner: post post_approval",
     "money owner: month_left month_nights month_lines month_below",
-    "money_month owner: month_left month_nights month_lines month_below"};
+    "money_month owner: month_left month_nights month_lines month_below",
+    "system owner: system_now system_requests system_outside system_room system_slowest"};
 
 static _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char standard_bytes[STANDARD_ROOM_BYTES];
 static char standard_line[STANDARD_LINE];

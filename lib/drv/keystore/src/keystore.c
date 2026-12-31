@@ -1,6 +1,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/keystore/src/keystore_internal.h"
 
 enum { SOCKET_LEAST = 2 };
@@ -117,7 +118,7 @@ static void wait_or_end(keystore *store) {
         return;
     }
     woke = config->sys->wait_fd(config->sys_context, store->wire.descriptor, keystore_job_wants_write(store),
-                                (store->job.deadline_ms - now) & UINT32_MAX);
+                                core_at_most_u32(store->job.deadline_ms - now, KEYSTORE_LIMIT_MS));
     if (woke < 0 && woke != -EINTR) keystore_job_end(store, KEYSTORE_UNREACHABLE);
 }
 

@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum { POWN_PARTS = 8, POWN_TURN_PAGES = 1024, POWN_WIPED_BYTES = 262144, POWN_STACK_MOST = 196608 };
+enum { POWN_PARTS = 8, POWN_TURN_PAGES = 1024, POWN_WIPED_BYTES = 262144, POWN_STACK_MOST = 196608, POWN_MAP_TEXT = 262144, POWN_MAP_MOST = 196608 };
 
 typedef enum { POWN_NOTHING = 0, POWN_FOUND, POWN_FAILED, POWN_GOING } pown_result;
 
@@ -25,6 +25,8 @@ typedef struct pown_search {
     uintptr_t found;
     uint64_t words;
     uint64_t last_words;
+    size_t maps_bytes;
+    bool maps_full;
 } pown_search;
 
 __attribute__((warn_unused_result)) uintptr_t pown_address(const void *place);

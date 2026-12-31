@@ -5,6 +5,7 @@
 #include "apps/club/clubd/press_words/press_words.h"
 #include "apps/club/face/face_collect_knowhow.h"
 #include "apps/club/face/face_collect_posts.h"
+#include "lib/base/core/narrow.h"
 #include "lib/drv/pageserve/pageserve.h"
 #include "lib/fmt/jnum/jnum.h"
 #include "lib/fmt/jpull/jpull.h"
@@ -98,13 +99,13 @@ static void ends_put_mark(json_writer_t *writer, core_str_t audience, uint32_t p
 
 static uint8_t ends_nibble(char sign) {
     const char *found = memchr(ENDS_DIGITS, sign, ENDS_NIBBLES);
-    return found == NULL ? 0 : (found - ENDS_DIGITS) & UINT8_MAX;
+    return found == NULL ? 0 : core_at_most_u8((uint64_t)(found - ENDS_DIGITS), ENDS_NIBBLES - 1u);
 }
 
 static void ends_number(core_str_t signs, uint8_t number[PRESS_NUMBER_BYTES]) {
     for (size_t place = 0; place < PRESS_NUMBER_BYTES; place++) {
         uint32_t value = (uint32_t)ends_nibble(signs.ptr[place * ENDS_SIGNS]) * ENDS_NIBBLES + ends_nibble(signs.ptr[place * ENDS_SIGNS + 1u]);
-        number[place] = value & UINT8_MAX;
+        number[place] = core_at_most_u8(value, UINT8_MAX);
     }
 }
 

@@ -201,12 +201,17 @@ static void outside_shift(fuzz_cursor *cursor, const char *night, int32_t amount
                                                             .person = person, .flags = flags, .pay = amount}));
 }
 
+static void outside_receipt(const char *night, int32_t amount) {
+    bool taken = world_receipt(night, BOOKS_REGISTER_BAR, amount, amount);
+    monthcheck_fuzz_require(taken == (amount >= 0 && amount <= MONEY_RECEIPT_MAX_CENTS));
+}
+
 static void outside_money(fuzz_cursor *cursor) {
     const char *night = nights[monthcheck_fuzz_byte(cursor) % (sizeof nights / sizeof nights[0])];
     int32_t amount = small_amounts[monthcheck_fuzz_byte(cursor) % (sizeof small_amounts / sizeof small_amounts[0])];
     uint8_t pick = monthcheck_fuzz_byte(cursor) % 4u;
     if (pick == 0u) outside_cash(night, amount);
-    if (pick == 1u) (void)world_receipt(night, BOOKS_REGISTER_BAR, amount, amount);
+    if (pick == 1u) outside_receipt(night, amount);
     if (pick == 2u) outside_shift(cursor, night, amount);
     if (pick == 3u) monthcheck_fuzz_require(world_count(night));
 }

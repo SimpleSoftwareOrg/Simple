@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "lib/io/markpage/tests/markpage_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 static uint32_t slow_sum(const unsigned char *bytes, size_t count) {
     uint32_t sum = 0xFFFFFFFFu;
@@ -23,7 +24,7 @@ static uint64_t number_from(const unsigned char *bytes, uint32_t size) {
 }
 
 void markpage_kit_fill(unsigned char *bytes, uint32_t first, uint32_t count) {
-    for (uint32_t index = 0; index < count; index++) bytes[index] = (first + index) & 0xFFu;
+    for (uint32_t index = 0; index < count; index++) bytes[index] = testfit_low_u8(first + index);
 }
 
 void markpage_kit_place(unsigned char *memory, uint32_t side, const markpage_kit_note *note) {

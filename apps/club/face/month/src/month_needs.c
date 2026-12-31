@@ -1,4 +1,5 @@
 #include "apps/club/face/month/src/month_internal.h"
+#include "lib/base/core/narrow.h"
 
 enum {
     MONTH_DUE_MAX = 40,
@@ -40,7 +41,10 @@ static bool month_due_insert(month_due_table *table, rows_place place, core_str_
     for (uint32_t probe = 0; probe < MONTH_DUE_SLOTS; probe++) {
         month_due_slot entry = table->slots[slot_index];
         if (entry.end == 0u) {
-            table->slots[slot_index] = (month_due_slot){.start = place.start & UINT16_MAX, .end = place.end & UINT16_MAX};
+            uint16_t start = 0;
+            uint16_t end = 0;
+            if (!core_narrow_u16(place.start, &start) || !core_narrow_u16(place.end, &end)) return false;
+            table->slots[slot_index] = (month_due_slot){.start = start, .end = end};
             return true;
         }
         if (core_str_eq(month_due_slot_id(table, entry, digits), row_id)) return false;

@@ -13,6 +13,7 @@ c_library(
         "src/argday_internal.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
     ],
     exported_deps = [

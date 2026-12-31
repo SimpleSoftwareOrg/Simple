@@ -8,23 +8,22 @@
 
 enum { FUZZ_SEED_BYTES = 16, FUZZ_STORED_MAX = 12, FUZZ_REQUESTS_MAX = 6, FUZZ_POOL_MONTHS = 14 };
 
-typedef union fuzz_payload {
-    books_monthend_marked marked;
-    books_monthend_closed closed;
-    books_monthend_reopened reopened;
-    books_monthend_class_set class_set;
-    books_monthend_rejected rejected;
-    books_monthend_confirm confirm;
-    books_monthend_set_supplier_class supplier;
-    books_monthend_reopen reopen;
-} fuzz_payload;
+enum {
+    FUZZ_BODY_A = sizeof(books_monthend_marked) > sizeof(books_monthend_closed) ? sizeof(books_monthend_marked) : sizeof(books_monthend_closed),
+    FUZZ_BODY_B = FUZZ_BODY_A > sizeof(books_monthend_reopened) ? FUZZ_BODY_A : sizeof(books_monthend_reopened),
+    FUZZ_BODY_C = FUZZ_BODY_B > sizeof(books_monthend_class_set) ? FUZZ_BODY_B : sizeof(books_monthend_class_set),
+    FUZZ_BODY_D = FUZZ_BODY_C > sizeof(books_monthend_rejected) ? FUZZ_BODY_C : sizeof(books_monthend_rejected),
+    FUZZ_BODY_E = FUZZ_BODY_D > sizeof(books_monthend_confirm) ? FUZZ_BODY_D : sizeof(books_monthend_confirm),
+    FUZZ_BODY_F = FUZZ_BODY_E > sizeof(books_monthend_set_supplier_class) ? FUZZ_BODY_E : sizeof(books_monthend_set_supplier_class),
+    FUZZ_BODY_BYTES = FUZZ_BODY_F > sizeof(books_monthend_reopen) ? FUZZ_BODY_F : sizeof(books_monthend_reopen)
+};
 
 typedef struct fuzz_record {
     uint16_t kind;
     uint32_t length;
     int64_t time_us;
     bool close_check;
-    fuzz_payload body;
+    _Alignas(8) unsigned char body[FUZZ_BODY_BYTES];
 } fuzz_record;
 
 void monthend_fuzz_require(bool holds);

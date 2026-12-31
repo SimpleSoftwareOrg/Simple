@@ -11,12 +11,13 @@ It runs beside `icash.parse_receipts`, which stays untouched, in Outside's `icas
 | emits | at most one `mix.put_receipt_lines` (foreign kind 73 of `outside.foreign`) |
 
 The head carries the night (`eutime_night`, base 7200; a receipt with no completion time or a night outside 10957 to 47481 emits
-nothing), the register from the tills (door, bar, else other), status, kind, the receipt total when known and the `more` flag.
+nothing), the register from the tills (door, bar, else other), status, kind, the receipt total when known and the `more` flag. More than 64 lines come in a second part
+(`part`, `parts`), up to 128 lines.
 Each line keeps its inventory number, quantity in milli, unit and line cents, status, and a tip flag when its inventory number is
 the tills' tip item. It never answers `outcall.result`; that stays with `icash.parse_receipts` for `RECEIPT` and `LINES`. A `LINES` answer (F515's backfill) emits the
 lines exactly as a `RECEIPT` answer does; only `parse_receipts` treats the two apart (no money put for `LINES`).
 
 | File | Pins |
 |---|---|
-| `tests/icash_parse_lines_answer_test.c` | one emit per claimed answer; inventory, quantity, prices and the tip flag; door, bar or other by the tills; no tills; a head with no lines; 64 lines and the `more` flag |
+| `tests/icash_parse_lines_answer_test.c` | one emit per claimed answer; inventory, quantity, prices and the tip flag; door, bar or other by the tills; no tills; a head with no lines; 64 lines in one part, more in two, and the `more` flag past 128 |
 | `tests/icash_parse_lines_claim_test.c` | only `RECEIPT` and `LINES` gos of service 1 are kept (not `BACKFILL` nor 13); a `LINES` answer emits its lines; an answer to a go not kept, a failed call or status, a second answer, another receipt, a bad body or no date emit nothing; the ring keeps the last four |

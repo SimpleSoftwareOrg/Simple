@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/notice/keep/src/keep_glue.h"
 #include "lib/mod/notice/keep/tests/notice_keep_bench.h"
 
 enum { START = KEEP_BENCH_T0, REVIEW = KEEP_BENCH_REVIEW, MACHINE = KEEP_BENCH_MACHINE, ACT = KEEP_BENCH_ACT };
@@ -133,6 +134,41 @@ static void t_a_refused_raise_can_be_sent_again(ctest_t *test) {
     CHECK(test, keep_bench_is_open(MACHINE, 3));
 }
 
+static uint32_t drop_system_emits;
+
+static unsigned char *drop_system_reserve(ev_out *out, uint16_t kind, uint32_t len) {
+    (void)out;
+    (void)kind;
+    (void)len;
+    drop_system_emits++;
+    return NULL;
+}
+
+static void drop_system_commit(ev_out *out) {
+    (void)out;
+}
+
+static void *drop_system_scratch(ev_out *out, uint32_t *bytes) {
+    static notice_book room;
+    (void)out;
+    *bytes = sizeof room;
+    return &room;
+}
+
+static void t_a_system_above_the_limit_drops_the_raise(ctest_t *test) {
+    static notice_book book;
+    static notice_keep_table table;
+    static notice_keep_heard heard;
+    const ev_view_read reads[] = {{&book, sizeof book, 0}, {&table, sizeof table, 0}, {&heard, sizeof heard, 0}};
+    const ev_view view = {.reads = reads, .read_count = 3, .system = (uint16_t)UINT8_MAX + 1u};
+    const ev_head head = {.seq = 1};
+    const notice_raise event = {.kind = MACHINE};
+    ev_out out = {.reserve = drop_system_reserve, .commit = drop_system_commit, .scratch = drop_system_scratch};
+    drop_system_emits = 0;
+    keep_on_raise(&view, &head, &event, &out);
+    CHECK_EQ_U64(test, drop_system_emits, 0);
+}
+
 CTEST_SUITE("notice_keep_check", {"a_kind_that_is_not_in_the_table_is_refused", t_a_kind_that_is_not_in_the_table_is_refused},
             {"nobody_else_writes_the_entry_of_the_full_list", t_nobody_else_writes_the_entry_of_the_full_list},
             {"fields_that_contradict_are_refused", t_fields_that_contradict_are_refused},
@@ -141,4 +177,5 @@ CTEST_SUITE("notice_keep_check", {"a_kind_that_is_not_in_the_table_is_refused", 
             {"choices_that_do_not_fit_are_refused", t_choices_that_do_not_fit_are_refused},
             {"a_proposal_that_silence_may_not_take_is_refused", t_a_proposal_that_silence_may_not_take_is_refused},
             {"the_table_decides_how_loud_it_is", t_the_table_decides_how_loud_it_is},
-            {"a_refused_raise_can_be_sent_again", t_a_refused_raise_can_be_sent_again})
+            {"a_refused_raise_can_be_sent_again", t_a_refused_raise_can_be_sent_again},
+            {"a_system_above_the_limit_drops_the_raise", t_a_system_above_the_limit_drops_the_raise})

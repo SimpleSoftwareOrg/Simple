@@ -9,7 +9,7 @@ uint16_t linelink_kit_refuse_kind;
 static kit_log log_state;
 
 unsigned char linelink_kit_byte(uint32_t from, uint64_t number, uint32_t index) {
-    return (from * 97u + number * 7u + index * 13u + index / 251u) & UINT8_MAX;
+    return testfit_low_u8((int64_t)(from * 97u + number * 7u + index * 13u + index / 251u));
 }
 
 static void on_ask(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {

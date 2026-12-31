@@ -1,12 +1,15 @@
 #include <stddef.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/looks/src/looks_glue.h"
 #include "lib/mod/looks/src/looks_inner.h"
 
 static const int64_t day_us = 86400000000;
 
 static uint32_t day_at(int64_t time_us) {
-    return (time_us / day_us) & UINT32_MAX;
+    int64_t day = time_us / day_us;
+    if (day < 0) return 0;
+    return core_at_most_u32((uint64_t)day, UINT32_MAX);
 }
 
 static bool is_free(const looks_person *row, uint32_t day) {

@@ -141,6 +141,18 @@ c_test(
 )
 
 c_test(
+    name = "retry_test",
+    srcs = ["tests/retry_test.c"],
+    deps = [
+        ":next_kit",
+        "//apps/demo/file:demo_a_so_bytes",
+        "//apps/demo/file:demo_b_so_bytes",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/sim/simfs:simfs",
+    ],
+)
+
+c_test(
     name = "leave_test",
     srcs = ["tests/leave_test.c"],
     deps = [

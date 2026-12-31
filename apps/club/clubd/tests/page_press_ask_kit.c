@@ -10,6 +10,7 @@
 #include "lib/fmt/jdom/jdom.h"
 #include "lib/mod/press/press.h"
 #include "lib/rt/rawfile/rawfile.h"
+#include "lib/sim/testfit/testfit.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/front/system/front_press.h"
 #include "systems/posting/editorial/approval_words/approval_words.h"
@@ -51,8 +52,10 @@ static ports_random_err_t page_ask_fake_fill(void *ctx, void *buf, size_t len) {
     if (page_ask_random_fail) return PORTS_RANDOM_E_FAIL;
     if (!page_ask_random_repeats) page_ask_random_turn++;
     base = (uint32_t)page_ask_random_seed + page_ask_random_turn;
+    int64_t value = (int64_t)base;
     for (size_t index = 0; index < len; index++) {
-        bytes[index] = (base + (index & UINT8_MAX)) & UINT8_MAX;
+        bytes[index] = testfit_low_u8(value);
+        value++;
     }
     return PORTS_RANDOM_OK;
 }
@@ -167,7 +170,7 @@ uint16_t page_ask_send(const char *body, const char *token_name) {
     core_buf_put_str(&text, core_str_from_cstr(body));
     if (core_buf_overflow(&text)) return 0;
     clubd_kit_sim.client_count = 0;
-    client = hostsim_client_at(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), page_ask_http, core_buf_len(&text) & UINT32_MAX);
+    client = hostsim_client_at(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), page_ask_http, testfit_u32(core_buf_len(&text)));
     return hostsim_client_pages(&clubd_kit_sim, client) && page_kit_wait() ? page_kit_status(client) : 0;
 }
 
@@ -211,7 +214,7 @@ uint32_t page_ask_in_log(uint16_t kind) {
         return PAGE_ASK_BAD_COUNT;
     }
     while (place < size && size - place <= UINT32_MAX &&
-           rawfile_parse(page_ask_log + place, (size - place) & UINT32_MAX, place, &record)) {
+           rawfile_parse(page_ask_log + place, testfit_u32(size - place), place, &record)) {
         bool is_first = record.type == RAWFILE_EVENT || record.type == RAWFILE_RECEIVED;
         found += is_first && record.system == CLUB_FRONT + 1u && record.head.kind == kind ? 1u : 0u;
         place += record.size;
@@ -272,7 +275,7 @@ static bool page_ask_push_one_open(evhost *host, uint32_t index, uint32_t person
     press_asked asked = {.starts = 1, .person = person, .family = FRONT_PRESS_KNOWHOW,
                          .action = FRONT_PRESS_KNOWHOW_READ, .kind = PRESS_KIND_AT_ONCE};
     evhost_ran ran;
-    asked.number[0] = (0x80u + index) & UINT8_MAX;
+    asked.number[0] = testfit_u8(0x80u + index);
     asked.conn = ((uint64_t)PRESS_CONN_MARK << PRESS_CONN_MARK_BIT) | (UINT64_C(1) << PRESS_CONN_STARTS_BIT) | (500000u + index);
     memcpy(event, &asked, sizeof asked);
     host->last_system = CLUB_FRONT - 1u;

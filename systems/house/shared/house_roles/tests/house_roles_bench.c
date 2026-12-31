@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 #include "systems/house/knowhow/catalog/knowhow_catalog.h"
 
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 262144, PAYLOAD_BYTES = 512, TIME_US = 1000 };
@@ -48,7 +50,7 @@ void roles_bench_source(uint64_t source_seq) {
 }
 
 static uint16_t length_of(const char *text) {
-    return strlen(text) & UINT16_MAX;
+    return testfit_u16(strlen(text));
 }
 
 evtest_rc roles_bench_added(uint32_t person, const char *name, const char *email) {
@@ -57,7 +59,7 @@ evtest_rc roles_bench_added(uint32_t person, const char *name, const char *email
     memcpy(payload, &added, sizeof added);
     memcpy(payload + sizeof added, name, added.name_bytes);
     memcpy(payload + sizeof added + added.name_bytes, email, added.email_bytes);
-    return roles_bench_fold(HOUSE_FOREIGN_PEOPLE_ADDED, payload, (sizeof added + added.name_bytes + added.email_bytes) & UINT32_MAX);
+    return roles_bench_fold(HOUSE_FOREIGN_PEOPLE_ADDED, payload, testfit_u32(sizeof added + added.name_bytes + added.email_bytes));
 }
 
 evtest_rc roles_bench_named(uint32_t person, const char *name) {
@@ -65,7 +67,7 @@ evtest_rc roles_bench_named(uint32_t person, const char *name) {
     people_named named = {.person = person, .name_bytes = length_of(name)};
     memcpy(payload, &named, sizeof named);
     memcpy(payload + sizeof named, name, named.name_bytes);
-    return roles_bench_fold(HOUSE_FOREIGN_PEOPLE_NAMED, payload, (sizeof named + named.name_bytes) & UINT32_MAX);
+    return roles_bench_fold(HOUSE_FOREIGN_PEOPLE_NAMED, payload, testfit_u32(sizeof named + named.name_bytes));
 }
 
 evtest_rc roles_bench_email(uint32_t person, const char *email) {
@@ -73,7 +75,7 @@ evtest_rc roles_bench_email(uint32_t person, const char *email) {
     people_email_set changed = {.person = person, .email_bytes = length_of(email)};
     memcpy(payload, &changed, sizeof changed);
     memcpy(payload + sizeof changed, email, changed.email_bytes);
-    return roles_bench_fold(HOUSE_FOREIGN_PEOPLE_EMAIL_SET, payload, (sizeof changed + changed.email_bytes) & UINT32_MAX);
+    return roles_bench_fold(HOUSE_FOREIGN_PEOPLE_EMAIL_SET, payload, testfit_u32(sizeof changed + changed.email_bytes));
 }
 
 evtest_rc roles_bench_removed(uint32_t person) {
@@ -88,7 +90,7 @@ evtest_rc roles_bench_owners(uint8_t count, const char *const *emails) {
                                             &seeded.email_4_bytes};
     uint32_t used = sizeof seeded;
     for (uint8_t index = 0; index < count && index < HOUSE_ROLES_OWNERS; index++) {
-        *lengths[index] = strlen(emails[index]) & UINT8_MAX;
+        *lengths[index] = testfit_u8(strlen(emails[index]));
         memcpy(payload + used, emails[index], *lengths[index]);
         used += *lengths[index];
     }

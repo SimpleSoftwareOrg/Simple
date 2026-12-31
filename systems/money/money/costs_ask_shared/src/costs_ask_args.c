@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argday/argday.h"
 #include "lib/view/argnum/argnum.h"
 #include "lib/view/argtext/argtext.h"
@@ -79,7 +80,7 @@ static uint8_t days_of(core_str_t value) {
         days |= bit;
         offset += COSTS_ASK_DAY_LETTERS + 1u;
     }
-    return offset >= value.len ? (days & UINT8_MAX) : 0;
+    return offset >= value.len ? core_at_most_u8(days, MONEY_COSTS_WEEKDAYS_ALL) : 0;
 }
 
 void costs_ask_days(costs_ask_work *work, uint8_t *days) {

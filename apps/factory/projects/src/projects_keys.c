@@ -3,6 +3,7 @@
 #include "apps/factory/brief_rows/brief_rows.h"
 #include "apps/factory/clone_rows/clone_rows.h"
 #include "apps/factory/list_rows/list_rows.h"
+#include "lib/base/core/narrow.h"
 #include "apps/factory/projects/src/projects_inner.h"
 
 enum { PROJECTS_HEX = 64, PROJECTS_DECIMAL = 10, PROJECTS_NUMBER_DIGITS = 3 };
@@ -121,7 +122,7 @@ static bool put_number(projects_row *row, core_str_t value) {
 static bool put_word(projects_row *row, const projects_key *key, core_str_t value) {
     for (const projects_word *each = key->words; each->word != NULL; each++) {
         if (!core_str_eq(core_str_from_cstr(each->word), value)) continue;
-        ((uint8_t *)row)[key->place] = each->value & UINT8_MAX;
+        ((uint8_t *)row)[key->place] = core_at_most_u8(each->value, UINT8_MAX);
         return true;
     }
     return false;

@@ -3,6 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 enum { BENCH_ROOM = 256, BENCH_NAME = 3 };
 
 static picture_people_state bench_state;
@@ -48,13 +50,13 @@ static void bench_tail(uint16_t kind, const void *fixed, uint32_t fixed_bytes, c
     size_t length = strlen(tail);
     memcpy(bench_payload, fixed, fixed_bytes);
     memcpy(bench_payload + fixed_bytes, tail, length);
-    fold_or_stop(kind, bench_payload, fixed_bytes + (length & UINT32_MAX));
+    fold_or_stop(kind, bench_payload, fixed_bytes + testfit_u32(length));
 }
 
 void picture_people_bench_added(uint32_t person, const char *email) {
     static char tail[BENCH_ROOM];
     size_t length = strlen(email);
-    people_added event = {.person = person, .name_bytes = BENCH_NAME, .email_bytes = length & UINT16_MAX};
+    people_added event = {.person = person, .name_bytes = BENCH_NAME, .email_bytes = testfit_u16(length)};
     memcpy(tail, "Ada", BENCH_NAME);
     memcpy(tail + BENCH_NAME, email, length + 1);
     bench_tail(PICTURES_FOREIGN_PEOPLE_ADDED, &event, sizeof event, tail);
@@ -62,7 +64,7 @@ void picture_people_bench_added(uint32_t person, const char *email) {
 
 void picture_people_bench_email(uint32_t person, const char *email) {
     size_t length = strlen(email);
-    people_email_set event = {.person = person, .email_bytes = length & UINT16_MAX};
+    people_email_set event = {.person = person, .email_bytes = testfit_u16(length)};
     bench_tail(PICTURES_FOREIGN_PEOPLE_EMAIL_SET, &event, sizeof event, email);
 }
 
@@ -83,6 +85,6 @@ void picture_people_bench_editor(uint32_t person, uint8_t role) {
 
 uint32_t picture_people_bench_right(const char *email, uint32_t *person) {
     size_t length = strlen(email);
-    core_str_t text = {.ptr = email, .len = length & UINT32_MAX};
+    core_str_t text = {.ptr = email, .len = testfit_u32(length)};
     return picture_people_right(&bench_state.book, text, person);
 }

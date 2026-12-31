@@ -34,7 +34,11 @@ c_library(
     name = "sim",
     srcs = ["tests/landline_sim.c"],
     headers = ["landline_sim.h"],
-    deps = ["//lib/fmt/landorder:landorder", "//lib/fmt/sha256:sha256"],
+    deps = [
+        "//lib/fmt/landorder:landorder",
+        "//lib/fmt/sha256:sha256",
+        "//lib/sim/testfit:testfit",
+    ],
     exported_deps = [":world", "//lib/sim/landworld:landworld"],
     visibility = ["PUBLIC"],
 )

@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/mediaserve/src/mserve_internal.h"
 
 enum { STATUS_GO_ON = 202, REPLY_BYTES = 128 };
@@ -128,7 +129,7 @@ uint32_t mserve_told_write(mserve *driver, uint32_t row) {
     uint32_t hashes = 0;
     if (job->outcome == UPLOAD_PUT_OK) {
         record.bytes = job->stored.bytes;
-        record.parts = job->stored.part_count & UINT8_MAX;
+        record.parts = core_at_most_u8(job->stored.part_count, UPLOAD_PARTS_MAX);
         record.type = TYPES[job->stored.type];
         memcpy(record.hash, job->stored.whole, sizeof record.hash);
         for (uint32_t part = 0; part < job->stored.part_count; part++) {

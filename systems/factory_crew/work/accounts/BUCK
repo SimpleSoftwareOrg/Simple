@@ -32,6 +32,7 @@ c_library(
     name = "bench",
     srcs = ["tests/accounts_bench.c"],
     headers = ["tests/accounts_bench.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
         ":accounts",
         "//lib/mod/clock/catalog:catalog",

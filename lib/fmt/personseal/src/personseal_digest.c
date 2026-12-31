@@ -21,7 +21,7 @@ bool personseal_digest(const uint8_t key[PERSONSEAL_KEY_BYTES], core_str_t addre
     if (bare.len == 0u || bare.len > sizeof small) return false;
     memcpy(small, bare.ptr, bare.len);
     letters_small(small, bare.len);
-    bool made = hmac_sha256(key, PERSONSEAL_KEY_BYTES, small, bare.len, digest);
+    bool made = hmac_sha256((hmac_bytes_t){key, PERSONSEAL_KEY_BYTES}, (hmac_bytes_t){small, bare.len}, digest);
     mbedtls_platform_zeroize(small, sizeof small);
     return made;
 }

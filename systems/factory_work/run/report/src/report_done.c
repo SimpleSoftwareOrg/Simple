@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/page_rows/page_rows.h"
 #include "systems/factory_work/run/report/src/report_done.h"
 
@@ -45,7 +46,7 @@ static uint32_t unlinked(char *into, uint32_t used) {
 }
 
 static uint32_t cut_short(char *into, uint32_t cap) {
-    uint32_t mark = (sizeof done_cut - 1u) & UINT32_MAX;
+    uint32_t mark = core_at_most_u32(sizeof done_cut - 1u, cap);
     memcpy(into + cap - mark, done_cut, mark);
     return cap;
 }
@@ -85,7 +86,7 @@ static uint32_t line_of(report_reader *reader, uint32_t answer, uint32_t number)
     core_buf_put_str(&line, core_str_from_cstr(answer_word(answer)));
     put_part(&line, done_colon, reader->done_item, reader->item_bytes);
     put_part(&line, done_dash, reader->done_note, reader->note_bytes);
-    return core_buf_len(&line) & UINT32_MAX;
+    return core_at_most_u32(core_buf_len(&line), sizeof reader->done_line);
 }
 
 static void add_line(const report_reader *reader, uint32_t len, report *into) {

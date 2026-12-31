@@ -285,6 +285,7 @@ c_library(
         ":status",
         "//apps/club/app:app",
         "//lib/base/core:core",
+        "//lib/sim/testfit:testfit",
         "//systems/venue/shared/venue_people:venue_people",
     ],
     exported_deps = [":keys_kit", "//lib/fmt/sha256:sha256"],
@@ -369,7 +370,7 @@ c_library(
     name = "month_kit",
     srcs = ["tests/month_kit.c"],
     headers = ["tests/month_kit.h"],
-    deps = [":page_kit"],
+    deps = [":page_kit", "//lib/sim/testfit:testfit"],
     exported_deps = ["//lib/view/screenframe:screenframe"],
 )
 
@@ -377,6 +378,7 @@ c_library(
     name = "posts_kit",
     srcs = ["tests/posts_kit.c"],
     headers = ["tests/posts_kit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":page_kit"],
 )
 
@@ -508,6 +510,7 @@ c_test(
         ":page_kit",
         "//apps/club/app:app",
         "//lib/rt/rawfile:rawfile",
+        "//lib/sim/testfit:testfit",
         "//lib/view/pageblocks:pageblocks",
         "//systems/front/mcp/catalog:catalog",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
@@ -525,6 +528,7 @@ c_library(
         "//lib/fmt/jdom:jdom",
         "//lib/mod/press:press",
         "//lib/rt/rawfile:rawfile",
+        "//lib/sim/testfit:testfit",
         "//systems/front/mcp/catalog:catalog",
         "//systems/front/system:system",
         "//systems/posting/editorial/approval_words:approval_words",
@@ -724,6 +728,12 @@ c_test(
 )
 
 c_test(
+    name = "page_system_test",
+    srcs = ["tests/page_system_test.c"],
+    deps = [":page", ":page_kit"],
+)
+
+c_test(
     name = "page_one_room_test",
     srcs = ["tests/page_one_room_test.c"],
     deps = [":page", ":page_kit", "//lib/fmt/sha256:sha256"],
@@ -847,6 +857,12 @@ c_test(
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/screenbook/catalog:book",
     ],
+)
+
+c_test(
+    name = "page_menu_room_test",
+    srcs = ["tests/page_menu_room_test.c", "tests/page_screens_kit.c"],
+    deps = [":page_press_ask_kit", ":page_screens_kit", "//apps/club/app:app"],
 )
 
 c_test(
@@ -975,6 +991,7 @@ c_test(
         ":status",
         "//apps/club/app:app",
         "//lib/rt/rawfile:rawfile",
+        "//lib/sim/testfit:testfit",
     ],
 )
 

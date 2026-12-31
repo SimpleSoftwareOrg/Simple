@@ -48,6 +48,7 @@ typedef struct rootload_next {
     pown_search search;
     rootload seen;
     rootplan plan;
+    rootswap_retry retry;
     bool may_pass;
     bool is_stopped;
     uint64_t look_ms;
@@ -72,6 +73,8 @@ typedef struct rootload_trace {
     uintptr_t into;
     uint8_t room;
 } rootload_trace;
+
+extern const char rootload_maps_full[];
 
 __attribute__((warn_unused_result)) rootapp_state rootload_seat(rootload_next *next, uint8_t which);
 __attribute__((warn_unused_result)) rootapp_state rootload_seat_turn(rootload_next *next, uint8_t which);

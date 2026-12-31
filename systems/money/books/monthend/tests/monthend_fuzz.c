@@ -31,13 +31,34 @@ static evtest_event event_of(const fuzz_record *record) {
     return event;
 }
 
+static void fold_month_event(const ev_head *head, const fuzz_record *record) {
+    if (record->kind == BOOKS_MONTHEND_MARKED) {
+        books_monthend_marked value;
+        memcpy(&value, record->body, sizeof value);
+        monthend_months_on_marked(&live, head, &value);
+    } else if (record->kind == BOOKS_MONTHEND_CLOSED) {
+        books_monthend_closed value;
+        memcpy(&value, record->body, sizeof value);
+        monthend_months_on_closed(&live, head, &value);
+    } else if (record->kind == BOOKS_MONTHEND_REOPENED) {
+        books_monthend_reopened value;
+        memcpy(&value, record->body, sizeof value);
+        monthend_months_on_reopened(&live, head, &value);
+    }
+}
+
 static void fold_live(const fuzz_record *record) {
     ev_head head = {.len = record->length, .kind = record->kind, .seq = 1, .time_us = record->time_us};
-    if (record->kind == BOOKS_MONTHEND_MARKED) monthend_months_on_marked(&live, &head, &record->body.marked);
-    if (record->kind == BOOKS_MONTHEND_CLOSED) monthend_months_on_closed(&live, &head, &record->body.closed);
-    if (record->kind == BOOKS_MONTHEND_REOPENED) monthend_months_on_reopened(&live, &head, &record->body.reopened);
-    if (record->kind == BOOKS_MONTHEND_CLASS_SET) monthend_months_on_class_set(&live, &head, &record->body.class_set);
-    if (record->kind == BOOKS_MONTHEND_REJECTED) monthend_months_on_rejected(&live, &head, &record->body.rejected);
+    fold_month_event(&head, record);
+    if (record->kind == BOOKS_MONTHEND_CLASS_SET) {
+        books_monthend_class_set value;
+        memcpy(&value, record->body, sizeof value);
+        monthend_months_on_class_set(&live, &head, &value);
+    } else if (record->kind == BOOKS_MONTHEND_REJECTED) {
+        books_monthend_rejected value;
+        memcpy(&value, record->body, sizeof value);
+        monthend_months_on_rejected(&live, &head, &value);
+    }
 }
 
 static void fold_direct(const fuzz_record *record) {
@@ -60,13 +81,17 @@ static void fold_both(const fuzz_record *record) {
 static void check_close(const fuzz_record *record) {
     ev_head head = {.len = record->length, .kind = record->kind, .seq = 1, .time_us = record->time_us};
     int64_t seconds = monthend_seconds(&head);
-    uint8_t decision = monthend_close_check(&live, &record->body.closed, seconds);
+    books_monthend_closed closed;
+    uint8_t decision;
     fuzz_record fact = *record;
-    monthend_fuzz_require(decision == model_close_decision(&model, &record->body.closed, model_seconds(record->time_us)));
+    memcpy(&closed, record->body, sizeof closed);
+    decision = monthend_close_check(&live, &closed, seconds);
+    monthend_fuzz_require(decision == model_close_decision(&model, &closed, model_seconds(record->time_us)));
     if (decision != MONTHEND_EMIT) {
+        books_monthend_rejected rejected = monthend_rejected_of(BOOKS_REQUEST_MONTHEND_CLOSE, closed.month_day, decision, 0);
         fact.kind = BOOKS_MONTHEND_REJECTED;
-        fact.length = sizeof fact.body.rejected;
-        fact.body.rejected = monthend_rejected_of(BOOKS_REQUEST_MONTHEND_CLOSE, record->body.closed.month_day, decision, 0);
+        fact.length = sizeof rejected;
+        memcpy(fact.body, &rejected, sizeof rejected);
     }
     fold_both(&fact);
 }

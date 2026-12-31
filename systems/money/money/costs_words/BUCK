@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "costs_words",
@@ -11,4 +11,10 @@ c_library(
         "//systems/money/shared/money_venue:money_venue",
     ],
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "costs_words_test",
+    srcs = ["tests/costs_words_test.c"],
+    deps = [":costs_words"],
 )

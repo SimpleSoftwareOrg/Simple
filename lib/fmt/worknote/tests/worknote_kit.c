@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "lib/base/core/parse.h"
+#include "lib/sim/testfit/testfit.h"
 
 typedef struct kit_slot {
     char *bytes;
@@ -84,7 +85,7 @@ static bool take_line(worknote *note, worknote_field field, bool first, core_str
     uint64_t place = 0;
     if (field == WORKNOTE_PLACE) {
         if (note->claim_count == 0 || !core_parse_u64(line, &place)) return false;
-        note->claims[note->claim_count - 1u].place = place & UINT32_MAX;
+        note->claims[note->claim_count - 1u].place = testfit_u32(place);
         return true;
     }
     if (field == WORKNOTE_WHOLE) return false;

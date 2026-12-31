@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/hex.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/parse.h"
 #include "systems/house/cases/cases_file/cases_file_show.h"
 
@@ -13,7 +14,7 @@ static bool read_id(const char *text, uint8_t *shift) {
         int32_t high = core_parse_hex_nibble(pair[0]);
         int32_t low = core_parse_hex_nibble(pair[1]);
         if (high < 0 || low < 0) return false;
-        shift[place] = (high * HEX_BASE + low) & UINT8_MAX;
+        shift[place] = core_at_most_u8((uint32_t)(high * HEX_BASE + low), UINT8_MAX);
     }
     return true;
 }

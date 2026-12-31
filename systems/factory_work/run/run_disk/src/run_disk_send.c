@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_disk/src/run_disk_glue.h"
 
 static const char run_disk_program[] = "factory-disk-watch";
@@ -82,9 +83,9 @@ bool run_disk_send_ask(ev_out *out, run_disk_scratch *scratch, const ev_head *he
                        .arg_count = RUN_DISK_ARGS, .stream_mask = RUN_DISK_STREAMS};
     unsigned char *rest;
     if (want.run_id == 0u || !build_look_list(scratch, head->time_us, &list)) return false;
-    want.program_bytes = program.len & UINT16_MAX;
-    want.cwd_bytes = cwd.len & UINT16_MAX;
-    want.args_bytes = (life.len + list.len + RUN_DISK_ARGS) & UINT32_MAX;
+    want.program_bytes = core_at_most_u16(program.len, UINT16_MAX);
+    want.cwd_bytes = core_at_most_u16(cwd.len, UINT16_MAX);
+    want.args_bytes = core_at_most_u32(life.len + list.len + RUN_DISK_ARGS, UINT32_MAX);
     rest = run_disk_emit_wanted(out, &want, want.args_bytes + want.program_bytes + want.cwd_bytes);
     if (rest == NULL) return false;
     rest = put_part(put_part(rest, program), cwd);

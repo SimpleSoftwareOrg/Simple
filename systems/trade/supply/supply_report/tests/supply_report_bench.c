@@ -1,3 +1,4 @@
+#include "lib/sim/testfit/testfit.h"
 #include "systems/trade/supply/supply_report/src/supply_report_glue.h"
 #include "systems/trade/supply/supply_report/tests/supply_report_bench.h"
 
@@ -91,7 +92,7 @@ void report_bench_shift(int32_t night, uint8_t slot, int32_t pay_cents) {
         staged_staff.event_count++;
     }
     staged_staff.rows[staged_staff.row_count] =
-        (supply_staff_row){.event = (event + 1u) & UINT16_MAX, .position = 1, .slot = slot, .pay_cents = pay_cents};
+        (supply_staff_row){.event = testfit_u16(event + 1u), .position = 1, .slot = slot, .pay_cents = pay_cents};
     staged_staff.row_count++;
 }
 
@@ -169,7 +170,7 @@ static void render(void) {
 }
 
 const report_bench_answer *report_bench_ask_as(uint8_t caller, uint16_t tool, const char *arguments) {
-    uint32_t length = strlen(arguments) & UINT32_MAX;
+    uint32_t length = testfit_u32(strlen(arguments));
     ev_view_read reads[3] = {{.state = &staged_supply, .bytes = sizeof staged_supply},
                              {.state = &staged_staff, .bytes = sizeof staged_staff},
                              {.state = &staged_nights, .bytes = sizeof staged_nights}};
@@ -177,7 +178,7 @@ const report_bench_answer *report_bench_ask_as(uint8_t caller, uint16_t tool, co
     ev_out out = {.reserve = direct_reserve, .commit = direct_commit, .host = &run, .scratch = direct_scratch};
     call_request call = {.ticket = {.conn = REPORT_BENCH_CONN, .person = REPORT_BENCH_PERSON, .tool = tool, .caller = caller},
                          .address = {.system = 5, .slot = 3}, .args_bytes = length};
-    ev_head head = {.len = (sizeof call + length) & UINT32_MAX, .kind = SUPPLY_CALL_ASKED, .seq = 1};
+    ev_head head = {.len = testfit_u32(sizeof call + length), .kind = SUPPLY_CALL_ASKED, .seq = 1};
     memset(&run, 0, sizeof run);
     supply_report_on_call_asked(&view, &head, &call, &out);
     render();

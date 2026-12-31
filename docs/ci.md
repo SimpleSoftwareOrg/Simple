@@ -55,7 +55,7 @@ and no other job names it. For a pattern it asks more: one that ends in a whole 
 reader that puts the path together must do; any other when one names a folder of its files. `select.sh` itself runs everything when a BUCK or source file names a changed one. And every `test` and `fuzz` job
 takes these files out of its checkout before it builds (`.github/ci/checks-only-away.sh`), so a test that reads one, undeclared and
 unnoticed, fails. The tables only divide the work over the jobs: `fuzz-test.sh`, `timings-test.sh` and `width-test.sh` hold that each target or package stays
-in exactly one job, whatever stands in them (and by the seconds a fuzz smoke may make fewer tries, never under 4000: "Fewer tries", below). A file that a target reads does not go onto the list: declare it as an input of that target.
+in exactly one job, whatever stands in them (and by the seconds a fuzz smoke may make fewer ordinary tries, never under 5000: "Fewer tries", below). A file that a target reads does not go onto the list: declare it as an input of that target.
 A changed block or page of the club (`apps/club/face/blocks`, `standard`) without its line in the lock is red in `checks` (`tools/screenblocks.py check`).
 `plan` prints the scope, the reason and the packages, also in the
 job summary. `.github/ci/select-test.sh` holds the selection of a changed header to Buck2's reverse dependencies.
@@ -138,13 +138,18 @@ each pool `fuzz-plan` takes `plan`'s group, `reproducible` takes `release-twin`'
 jobs on a pull request. `plan.sh` takes the fewest shards with which each job is estimated to end in that time; when `MOST` do not do, it adds
 the least time with which they do. The estimate of a test job is 100 s + build / 4.6 + test runs / 2.4, in the seconds of action time that
 `timings` has for the job's packages. Fitted to 179 hosted jobs of 55 selections (25 to 28 December 2026): half of them ended within 16 to 19 %,
-nine of ten within 31 to 39 % of it (R² 0.68 for san, 0.76 for release). Most of the rest is the machine, which differs by 30 % either way for the same shard.
+nine of ten within 31 to 39 % of it (R² 0.68 for san, 0.76 for release). In a run of everything a san job takes about 90 s longer
+than that beside a release job (110 jobs of the queue, 30 December 2026: 136 s too short against 42 s), so there `plan.sh` gives san that much less room. Most of the rest is the machine, which differs by 30 % either way for the same shard.
 A package that alone takes longer than a job shall is cut by its tests: a test goes with all targets named after it, everything else with the
-first part. Without that `apps/club/app` alone, in 34 of 40 selections over 100 tests, takes a san job 12 to 21 minutes. Each part builds the package's library
-again, so no part is cut below twice its build time. Putting packages with shared builds together brought 4 % in a calculation that knew the
+first part. Without that `apps/club/app` alone, in 34 of 40 selections over 100 tests, takes a san job 12 to 21 minutes. Each part repeats the shared building
+(the library and its facts), 6 to 15 % of the building of the largest packages (run 52855443150, 31 December 2026), `shared` in `plan.sh`; the rest, the programs of the tests
+and what is judged of them, is divided like their runs. No part is cut below twice its shared building. Until then `plan.sh` took all of the building as repeated: the parts of `apps/club/app`
+ended after 8 to 11 minutes, their estimate kept san at 7 jobs of 12 to 19, and the machines left over went to release (9 jobs of 5 to 8). Calculated for ten merge groups with
+the corrected share and at most 13 instead of 16 jobs, the longest test job takes 9.5 minutes instead of 11.5. Putting packages with shared builds together brought 4 % in a calculation that knew the
 whole graph, so `plan.sh` does not try. A fuzz job is estimated by `fuzz-cut.sh`: 100 s + a quarter of its runs + three quarters of the slowest.
 One fuzz smoke cannot be cut: `posting_view_fuzz` (358 s) lets its job take 7 to 8 minutes where it makes all its tries. A run of everything keeps fixed shards, but in the
-queue its fuzz jobs ("Shared tries") and since 30 December 2026 its test jobs are cut by time too, at most 12 of each: with 3 and 7 fixed shards `apps/club/app` was
+queue its fuzz jobs ("Shared tries") and since 30 December 2026 its test jobs are cut by time too, at most 8 and 16: 12 of each until the fuzz smokes needed half the time
+(10,700 s instead of 21,800). Calculated, the longest test job then takes 12.6 minutes instead of 14.1 and the longest fuzz job 11. With 3 and 7 fixed shards `apps/club/app` was
 whole in one job, which took 22 minutes in the median of nine groups where the others took 12 to 20. The first such run had 185 minutes of test jobs as before (184), its longest 20 minutes instead of 31.
 Of the 7,400 seconds of its twelve test phases the tests explain 4,300: each test program is audited for what it loads (`dl_check`, `needed_check`), which for a test of
 `apps/club/app` takes 6 seconds, and that ran beside the tests, then two at a time. `test.sh` now builds the audits first, with all processors.
@@ -155,17 +160,17 @@ first of all those far from the change, fewer tries, by `.github/ci/fuzz-tries.s
 in its `deps` (`select.sh`). A near one makes as many tries as fit into 140 seconds, with which it ends in time when it is alone in its job: this shortens 49 of the 809 smokes, which hold 60 % of the seconds of all (`outstore_fuzz` alone takes 14 minutes). What a smoke reaches only through its library is far: counted by the
 packages' direct dependencies, 545 of 686 smokes would stand near a change of `lib/base/core`, by the programs' own it is 45. The far ones get as many tries as
 fit into a number of seconds that is the same for all, the most with which the jobs end in time, but at least 8 seconds, so that two thirds of the smokes
-make all their tries whatever changed, and at least 4000 tries. Where these two limits hold, the jobs take longer than 240 seconds. Both come from the 36
+make all their tries whatever changed, and at least 5000 ordinary tries (slow programs never make fewer than 5000 ordinary and 2000 long tries). Where these two limits hold, the jobs take longer than 240 seconds. Both come from the 36
 failures of merge groups and pull requests from 15 to 29 December: of the four faults of far smokes that still can be repeated, the first showed at try
-3,784 and the others at 5,701 to 12,410, all in programs of under 8 seconds. The faults of near smokes all showed in programs of at most 51 seconds, which are not shortened. What the fewer tries miss, the next full run of `main` finds, with 20,000 tries (at most 3 hours later, issue `main:red`). Runs of everything, the nightly, and
-every run with the switch off never make fewer in all. `fuzz.sh` calls the script of its action with that number (`TARGET=1@4000`), as it does for the seeds after the first; the
-action does not run, so the table of seconds learns nothing from it. The gate passes no run that adds nothing to the corpus; where the fewer tries add nothing (2 of
-the 258 smokes of over 8 seconds with 4000 tries), `fuzz.sh` runs the smoke again with all of them. The log of `fuzz-plan` says how many smokes make how many tries, and that of each fuzz job too.
+3,784 and the others at 5,701 to 12,410, all in programs of under 8 seconds. The faults of near smokes all showed in programs of at most 51 seconds, which are not shortened. What the fewer tries miss, the next full run of `main` finds, with 15,000 ordinary and 2,000 long tries (at most 3 hours later, issue `main:red`). Runs of everything, the nightly, and
+every run with the switch off never make fewer in all. `fuzz.sh` calls the script of its action with that number (`TARGET=1@5000`), as it does for the seeds after the first; the
+action does not run, so the table of seconds learns nothing from it. The gate passes no run that adds nothing to the corpus; where fewer ordinary tries add nothing,
+`fuzz.sh` runs the ordinary smoke again with all of them. The log of `fuzz-plan` says how many smokes make how many tries, and that of each fuzz job too.
 
 **Shared tries.** When the queue tests everything (a file of `.github` or the pin of the gate changed), all behind it wait. Until 30 December 2026 its fuzz jobs were 8 pieces of the
 list in the order of the names, which took 9 to 24 minutes, and `outstore_fuzz` alone made its 20,000 tries on one processor for 18; in 9 of 11 such groups fuzz ended last. Now `fuzz-cut.sh` cuts them by time, at most
-12 jobs, and a smoke of over 120 seconds (50 of 809) makes its tries with 2 to 4 seeds side by side (`TARGET=1,2,3,4@5000`, `.github/ci/fuzz-split.sh`): as many tries as before, never fewer than 5,000 with
-one seed. What only a longer row of tries with one seed finds, the next full run of `main` finds, which makes all 20,000 with seed 1, at most 3 hours later, as does the nightly with its own.
+8 jobs, and a smoke of over 120 seconds (54 of 779 in the committed table) makes its ordinary tries with 2 to 3 seeds side by side (`TARGET=1,2,3@5000`, `.github/ci/fuzz-split.sh`): as many tries as before, never fewer than 5,000 with
+one seed. Its long run stays one seed of 2,000 tries. What only a longer row of tries with one seed finds, the next full run of `main` finds, which makes all 15,000 ordinary and 2,000 long tries with seed 1, at most 3 hours later, as does the nightly with its own.
 
 | Job | What it does |
 |---|---|
@@ -177,7 +182,7 @@ one seed. What only a longer row of tries with one seed finds, the next full run
 | `checks-debt` | when `lib`, `apps`, `systems`, the pin of the gate or the ratchet's own files changed: the gate-debt tools (`.github/ci/debt-tools.sh`, the gate at its pin) and `tools/wave5-check.sh BASE debt`; then the second half of `.github/ci/select-test.sh` when the selection or the gate changed (the first is in `checks`) |
 | `checks-git` | `tools/realgit/run.sh`, above |
 | `checks-tools` | `.github/ci/tool-tests.sh` (the tests of the checkers themselves, `tools/tests`, only when something they read changed: a file directly in `tools` or in `tools/tests`, `lib/mod/http/catalog`, the gate pin or the script) |
-| `fuzz-plan`, `fuzz <n>` | every `c_fuzz` target, or the selected ones, in 8 shards of about equal work, a selection by time ("Shards by time", above) (`.github/ci/fuzz-cut.sh`, by the seconds of each target in `.github/ci/fuzz-seconds.tsv`; a target without a line weighs their mean, and every fuzz job prints its targets' seconds in that form, so a full run's logs refresh the file) (`.github/ci/fuzz.sh`): its `fuzz_run`, the gate's Buck2 action that runs the libFuzzer binary with `-seed=1 -runs=$FUZZ_RUNS` (`[rigor] fuzz_runs`) and no time limit, and it runs with fixed load addresses (below), so its verdict depends only on the binary; a selected target gets up to five seeds, below, or fewer tries, above; the log names target, seed, load addresses and verdict of every run; for each run that did not pass, the job log gets the first 60 and last 20 lines of its report (control characters removed, lines cut at 300 bytes) and the command that reproduces it, with the seed; `.github/ci/fuzz-test.sh` in `checks` holds that; each job has a place of its own (`rb-legs-<place>`), after those of the run's test jobs |
+| `fuzz-plan`, `fuzz <n>` | every `c_fuzz` target, or the selected ones, in 8 shards of about equal work, a selection by time ("Shards by time", above) (`.github/ci/fuzz-cut.sh`, by the seconds of each target in `.github/ci/fuzz-seconds.tsv`; a target without a line weighs their mean, and every fuzz job prints its combined `ordinary + long` seconds in that form, so a full run's logs refresh the file) (`.github/ci/fuzz.sh`): each target gets two separate runs from nothing, 15,000 ordinary tries (`-seed=1 -runs=$FUZZ_RUNS`, `[rigor] fuzz_runs`) and 2,000 long tries (`-len_control=0`, `TARGET=1@2000+long`), with fixed load addresses (below), so each verdict depends only on the binary; a selected target gets up to five ordinary seeds, below, or fewer ordinary tries (never under 5,000), above; the log and `OUT.verdicts` name target, kind, seed, tries and verdict of every run; for each run that did not pass, the job log gets the first 60 and last 20 lines of its report (control characters removed, lines cut at 300 bytes) and the command that reproduces it, with kind, seed and tries; `.github/ci/fuzz-test.sh` in `checks` holds that; each job has a place of its own (`rb-legs-<place>`), after those of the run's test jobs |
 | `ci green` | the one check to require: it runs whatever happened to the other jobs, except in a pull request's run that was cancelled (a new push cancels the older run and waits for its end), where it reads `cancelled`, which does not let anything merge; fails unless every job above succeeded (`.github/ci/needs.sh` forgives only clubd's jobs skipped outside merge groups, and `test` and fuzz jobs skipped on a push with `tested=true`, on a pull request or in a selecting merge group whose changes reach none of them, and in a quick check, and the `checks` jobs on a ready pull request that leaves them to the queue; `.github/ci/needs-check.sh` in `checks` holds both to fixed cases and to the workflow file); lists quarantined failures and quarantined tests that passed (`.github/ci/green.sh`) |
 | `release`, `release-twin`, `reproducible` | merge groups (and by hand; on a push to `main` only when `promote` found nothing): clubd in release (`.github/ci/release.sh`), a build provenance attestation, artifact `clubd` with `clubd.sha256` and the attestation's Sigstore bundle `clubd.sigstore.json`; `release-twin` builds it again on another runner, and `reproducible` requires the same sha256, so a binary that depends on its runner cannot merge. In the same build call both make `club.so` (`//apps/club/clubd:club_so`, the club's application as one shared file) and `club_host` (the program that loads it); `apps/club/host/host-now.txt` goes with them when the repository has it; `release-twin` starts `clubd` and the pair on the same made-up events and compares answers, pages and processes (`tools/pair`): a difference is red in a merge group and by hand, and a warning on `main`. That stands in `release-twin` because it runs freshly built programs with `sudo` and `release` may sign; `reproducible` ties both builds together. `release-twin` also hands the files to `club-app`, which signs them only when their sums are those of `release`. It says the size of `club.so` and warns from 14 MiB, since a host takes at most 16; `reproducible` wants their sums equal too. In a merge group it is red when they were not built or differ. Its message says in one line what to do, mostly which static room in which file has to move into the room that is handed in. On a push to `main` that is a warning. Nothing delivers the two files yet. `clubd` stays in the release for good, also when the pair serves: it reads a copy of the event file for `status`, `states`, `fill` and `names`, which `club_host` does not know, and it has to be of the same commit as the `club.so` that serves (`apps/club/host/README.md`). `ci green` needs the three in merge groups and accepts them skipped elsewhere. `reproducible` shares `release-twin`'s group `rb-<pool>-release-twin` |
 | `promote` | push to `main` only, first job of the run (`.github/ci/promote.sh`): the merge group run of the pushed commit (the queue moves `main` to exactly the commit it tested) must have a green `ci green` and `reproducible`; its `clubd` must match its sha256 and its bundle verify (this repo, `ci.yml`, `refs/heads/gh-readonly-queue/main/...`, the commit, a hosted runner). It then attests the same bytes again in this run, which is on `refs/heads/main` (the only ref the VM accepts), and uploads artifact `clubd-main`. Nothing is built again. Repository variable `CI_PROMOTE=off` makes it find nothing, so the push builds and deploys clubd itself (`deploy-fallback`) |
@@ -218,16 +223,38 @@ gives it when `FUZZ_NAMES_ONLY` is set, also to nothing, which only the fuzz ste
 `.github/ci/fuzz-test.sh` holds the file to that profile by its sum. The step `.github/ci/addresses.sh` (`kernel.randomize_va_space=0` on a
 GitHub-hosted runner, which is thrown away after the job) does the same for the whole machine and is no longer needed for the runs.
 
-The gate's action always runs seed 1. For any other seed `.github/ci/fuzz.sh` takes the action's own script (`TARGET[script]`), puts the seed in
-place of 1 and calls it with the action's own arguments: runs, time guard and corpus. A run that says pass and made fewer runs than asked,
-because the time guard of the gate ended it, is a failure. `fuzz.sh` asks for the tier `nightly` only for its longer guard, 3300 s instead of 600 s.
+Each target runs two separate smokes from nothing: 15,000 ordinary tries (`FUZZ_RUNS`) and 2,000 long tries (`-len_control=0`, long inputs from the first try).
+This mix requires comparison hooks off (`[rigor] fuzz_compare_hooks = off` in `.buckconfig`).
+The gate's action runs seed 1 with ordinary input growth.
+For the long run, any seed other than 1, or fewer ordinary tries, `.github/ci/fuzz.sh` uses `TARGET[script]`.
+It rewrites both ` -seed=1 ` places (with spaces around them: the command and the report line), failing if it does not find exactly two.
+For the long kind it adds `-len_control=0` to both places.
+The item form is `TARGET=SEEDS[@TRIES][+KIND]` (`ordinary` by default, or `long`); `TARGET=SEEDS` and `TARGET=SEEDS@TRIES` stay valid.
+Long tries come only from `@TRIES+long` (default and maximum 2,000 in `fuzz.sh`; `in-image.sh` does not pass `FUZZ_LONG_RUNS`).
+Long runs are judged like ordinary ones: a pass needs `runs_done >= budget >= asked`.
+A run that stops short of its budget fails.
+A long run with `fail rc=0` is never retried at full tries; it stays red and logs `no new input kept` when there is no crash file and the report says that the budget added no unit to the corpus.
+Do not start such a job again: with the same seed the same program ends the same way. It is no crash, but none of the 2,000 long inputs reached code that the inputs before it had not.
+Look first at what the fuzz program does with a long input. If it returns early above some length, let it read the first part instead of nothing.
+If it does read long inputs, give it a start input that gets past its first checks (`corpus` of `c_fuzz`, `gate/docs/fuzz.md`), and run the `reproduce` command of the log until it passes.
+In the first run of all 823 programs with this mix (30 December 2026) no long run ended so.
+`fuzz.sh` asks for tier `nightly` only for its 3,300 s guard instead of 600 s.
+Outside `FUZZ_NAMES_ONLY=1` (the nightly, where red lines say only `fuzz: TARGET failed` while the summary above gives counts), logs, `OUT.verdicts` and `reproduce` name kind, seed and tries.
+
+`fuzz.sh` writes long wall seconds to `OUT.long.seconds`.
+`ci.yml` adds them to the ordinary `fuzz_run` seconds in `OUT.seconds` with the header `# mix ordinary=<N> long=<M>`.
+A table without that header counts as 20,000 ordinary tries with no long run.
+`fuzz-tries.sh` and `fuzz-split.sh` divide by the table's ordinary count (20,000 when headerless).
+For a combined table (`long > 0`), `fuzz-tries.sh` keeps `LONG_SHARE=0.6` of each total unscaled so the fixed long part is not shrunk with fewer ordinary tries.
+On a mix mismatch, `fuzz-seconds.sh join` takes the new seconds whole; when mixes match, it blends half old and half new.
+`fuzz-seconds.sh fetch` accepts headerless artifacts while `TABLE` has no header, and rejects mismatched mixes once `TABLE` has one.
 
 One seed that always gives the same verdict can also always give the same wrong "pass". So a pull request runs the targets it selects with
-the seeds 1 to 5 (`.github/ci/fuzz-seeds.sh`). A target whose one run takes over 120 s has seed 1 only, and the others
+ordinary seeds 1 to 5 (`.github/ci/fuzz-seeds.sh`). A target whose one run takes over 120 s has seed 1 only, and the others
 get fewer seeds where their job would take over 300 s (the wanted time and 60), or longer than the longest job with one seed, by the measured seconds. So does a merge group that
-selects ("The switch"). A run of all targets has seed 1. More seeds find more than more runs: one fault was found by 22 of 40 seeds, and with five times the runs by the same number.
+selects ("The switch"). A run of all targets has seed 1. The long run always uses seed 1 (or the date seed on the nightly). More seeds find more than more runs: one fault was found by 22 of 40 seeds, and with five times the runs by the same number.
 
-The nightly runs every target with the date as its seed (`20261224`) instead of seed 1, which the full runs and the merge groups have. So each
+The nightly runs every target with the date as its seed (`20261224`) for both kinds instead of seed 1, which the full runs and the merge groups have. So each
 night tries inputs that nobody has tried. Its log names a red target and nothing more, and it uploads no report. It blocks no merge.
 
 In a test, take the number of rows from the table (`POSTING_KEYS_ROWS`) and do not write it by hand: a new row then also moves the test.

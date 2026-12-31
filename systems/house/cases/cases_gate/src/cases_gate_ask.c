@@ -2,12 +2,16 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/house/cases/cases_gate/src/cases_gate_glue.h"
+
+enum { PARTS_MAX = CASES_GATE_VIDEO_MAX / UPLOAD_PART_BYTES };
 
 static const cases_gate_verdict later = {.status = CASES_GATE_LATER, .why = CASES_WHY_FULL};
 
 static uint8_t parts_of(uint64_t bytes) {
-    return ((bytes + UPLOAD_PART_BYTES - 1u) / UPLOAD_PART_BYTES) & UINT8_MAX;
+    uint64_t capped = bytes <= CASES_GATE_VIDEO_MAX ? bytes : CASES_GATE_VIDEO_MAX;
+    return core_at_most_u8((capped + UPLOAD_PART_BYTES - 1u) / UPLOAD_PART_BYTES, PARTS_MAX);
 }
 
 static uint16_t open_status(const upload_asked *event) {

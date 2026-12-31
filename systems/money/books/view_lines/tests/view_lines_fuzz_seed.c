@@ -93,7 +93,8 @@ static void seed_line(fuzz_cursor *source, uint32_t statements) {
     if (view_lines_fuzz_byte(source) % 6u == 0) lines_book()->lines[line - 1u].line.void_reason = testfit_u8(view_lines_fuzz_pick(source, 6));
     if (view_lines_fuzz_byte(source) % 8u == 0) {
         lines_book()->lines[line - 1u].line.flags = BOOKS_LINE_AGGREGATE;
-        lines_book()->lines[line - 1u].line.rows = view_lines_fuzz_word(source) & UINT16_MAX;
+        lines_book()->lines[line - 1u].line.rows = testfit_u16((uint32_t)view_lines_fuzz_byte(source) |
+                                                               ((uint32_t)view_lines_fuzz_byte(source) << 8u));
         lines_book()->lines[line - 1u].line.value_day = view_lines_fuzz_byte(source) % 2u == 0 ? lines_day(days[2]) : 0;
     }
 }

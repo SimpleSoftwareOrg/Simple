@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "lib/mod/screenbook/tests/screenbook_shelf.h"
+#include "lib/sim/testfit/testfit.h"
 
 enum { AREA_BYTES = 262144, JOURNAL_BYTES = 33554432, STEP_BYTES = 65536, PAYLOAD_BYTES = 40 + 40 + 200 + SCREENBOOK_TEXT_BYTES };
 
@@ -49,7 +50,7 @@ bool shelf_same_again(void) {
 }
 
 static uint32_t put_words(unsigned char *place, const char *words) {
-    uint32_t bytes = words == NULL ? 0 : strlen(words) & UINT32_MAX;
+    uint32_t bytes = words == NULL ? 0 : testfit_u32(strlen(words));
     if (bytes != 0) memcpy(place, words, bytes);
     return bytes;
 }
@@ -62,7 +63,7 @@ uint32_t shelf_put(unsigned char *payload, const void *event, uint32_t bytes, co
 }
 
 static uint16_t length_of(const char *words) {
-    return words == NULL ? 0 : strlen(words) & UINT16_MAX;
+    return words == NULL ? 0 : testfit_u16(strlen(words));
 }
 
 static bool step(uint16_t kind, uint32_t bytes) {

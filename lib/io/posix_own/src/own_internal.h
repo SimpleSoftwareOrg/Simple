@@ -7,7 +7,7 @@
 
 #include "lib/io/posix_own/posix_own.h"
 
-enum { POWN_PAGE = 4096, POWN_MAPS = 2048, POWN_MAP_TEXT = 262144 };
+enum { POWN_PAGE = 4096, POWN_MAPS = 2048 };
 
 typedef struct pown_maps {
     pown_span spans[POWN_MAPS];

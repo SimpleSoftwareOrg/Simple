@@ -3,6 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "lib/sim/testfit/testfit.h"
+
 enum { BENCH_PERSON = 7, BENCH_SECOND_US = 1000000, BENCH_FILL = 0x5a };
 
 static picture_book_state bench_state;
@@ -125,7 +127,7 @@ void picture_book_bench_undo(uint32_t number) {
 
 void picture_book_bench_note(uint32_t night, const char *text) {
     size_t length = strlen(text);
-    sets_note_set event = {.person = BENCH_PERSON, .text_bytes = length & UINT16_MAX, .subject_kind = SETS_SUBJECT_NIGHT};
+    sets_note_set event = {.person = BENCH_PERSON, .text_bytes = testfit_u16(length), .subject_kind = SETS_SUBJECT_NIGHT};
     picture_book_bench_night(night, event.subject);
     memcpy(bench_payload, &event, sizeof event);
     memcpy(bench_payload + sizeof event, text, event.text_bytes);

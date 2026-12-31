@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/units.h"
 #include "lib/fmt/gitrows/src/gitrows_internal.h"
 
@@ -22,7 +23,7 @@ bool gitrows_gather(gitrows_line *line, core_str_t *rest, char stop) {
     line->ended = found != NULL && length <= room;
     if (length > room) length = room;
     memcpy(line->bytes + line->length, rest->ptr, length);
-    line->length = (line->length + length) & UINT32_MAX;
+    line->length = core_at_most_u32(line->length + length, GITROWS_LINE_ROOM);
     gitrows_pass(rest, line->ended ? length + 1u : length);
     return line->ended || line->length == GITROWS_LINE_ROOM;
 }

@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/rt/evrehearse/src/evrehearse_internal.h"
 
 enum { ROWS_MILLE = 1000 };
@@ -78,7 +79,9 @@ static bool rows_search_system(rows_search *search) {
     for (uint32_t scope = 0; scope < EV_SCOPE_COUNT; scope++) {
         uint32_t first = scope * EV_SCOPE_KINDS;
         for (uint32_t entry = 0; entry < plan->systems[evdry_system(dry)].scope_entries[scope]; entry++) {
-            if (rows_search_kind(search, dry, (first + entry) & UINT16_MAX)) return true;
+            uint16_t kind = 0;
+            if (!core_narrow_u16(first + entry, &kind)) return false;
+            if (rows_search_kind(search, dry, kind)) return true;
         }
     }
     return false;

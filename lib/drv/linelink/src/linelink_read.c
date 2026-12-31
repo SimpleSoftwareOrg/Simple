@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/drv/linelink/src/linelink_internal.h"
 
 typedef enum { STEP_ON = 0, STEP_MORE, STEP_STOP } step_rc;
@@ -113,11 +114,12 @@ static bool receive(linelink *link, uint32_t index) {
     slot->read_off = 0;
     said = punix_recv(&link->listener, index, (punix_buf_t){slot->read + slot->read_len, LINEWIRE_MOST - slot->read_len}, &got);
     if (said == PUNIX_AGAIN) return false;
-    if (said != PUNIX_OK || got == 0) {
+    uint32_t more = 0;
+    if (said != PUNIX_OK || got == 0 || got > LINEWIRE_MOST - slot->read_len || !core_narrow_u32(got, &more)) {
         linelink_doom(slot, LINE_CLOSED_GONE);
         return false;
     }
-    slot->read_len += got & UINT32_MAX;
+    slot->read_len += more;
     return true;
 }
 

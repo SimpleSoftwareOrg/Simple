@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/channels/gbp/src/gbp_glue.h"
 #include "systems/posting/channels/gbp/src/gbp_request_part.h"
 
@@ -32,10 +33,12 @@ static bool save_route_ids(gbp_request_work *work, const posting_content_view *i
     loc = posting_content_find_route_id(item, EDITORIAL_ROUTE_ID_LOCATION);
     if (!usable_place_id(acct) || !usable_place_id(loc)) return false;
     if (acct.len > 0) {
-        memcpy(work->account_id, acct.ptr, acct.len); work->account_len = acct.len & UINT8_MAX;
+        memcpy(work->account_id, acct.ptr, acct.len);
+        work->account_len = core_at_most_u8(acct.len, POSTING_CONTENT_ROUTE_ID_BYTES);
     }
     if (loc.len > 0) {
-        memcpy(work->location_id, loc.ptr, loc.len); work->location_len = loc.len & UINT8_MAX;
+        memcpy(work->location_id, loc.ptr, loc.len);
+        work->location_len = core_at_most_u8(loc.len, POSTING_CONTENT_ROUTE_ID_BYTES);
     }
     return true;
 }

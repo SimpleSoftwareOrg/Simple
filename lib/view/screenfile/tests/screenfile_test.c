@@ -312,6 +312,13 @@ static void t_a_glance_says_what_a_block_reads(ctest_t *test) {
     CHECK(test, !screenfile_glance_at(desk, &(screenfile_ask){.name = core_str_from_cstr("days"), .text = core_str_from_cstr(file_kit_block)}, &glance));
 }
 
+static void t_a_block_number_above_limits_is_refused(ctest_t *test) {
+    const screenfile_desk *desk = file_kit_begin(FILE_KIT_ROOM_BYTES);
+    const screenfile_ask ask = {.name = core_str_from_cstr("loans"), .text = core_str_from_cstr(file_kit_block), .number = (uint32_t)UINT16_MAX + 1u};
+    CHECK(test, screenfile_block_read(desk, &ask) == NULL);
+    CHECK(test, strstr(file_kit_said(), "number: is a whole number inside its limits.") != NULL);
+}
+
 CTEST_SUITE("screenfile", {"a_block_is_read_whole", t_a_block_is_read_whole},
             {"a_narrow_form_draws_only_the_parts_it_needs", t_a_narrow_form_draws_only_the_parts_it_needs},
             {"what_a_block_may_say", t_what_a_block_may_say},
@@ -326,4 +333,5 @@ CTEST_SUITE("screenfile", {"a_block_is_read_whole", t_a_block_is_read_whole},
             {"without_room_a_block_is_no_block", t_without_room_a_block_is_no_block},
             {"a_page_is_read_whole", t_a_page_is_read_whole},
             {"what_a_page_may_not_say", t_what_a_page_may_not_say},
-            {"a_glance_says_what_a_block_reads", t_a_glance_says_what_a_block_reads})
+            {"a_glance_says_what_a_block_reads", t_a_glance_says_what_a_block_reads},
+            {"a_block_number_above_limits_is_refused", t_a_block_number_above_limits_is_refused})

@@ -9,7 +9,7 @@ A pure function, no module. `watchrules_next(book, figures, &change)` holds the 
 | slow | 3 of the last 50 requests were slow by our own fault, the last one within six hours | in six hours fewer than 1 of 50 requests | slow ones in six hours |
 | turn | 3 long turns in this hour | none in six hours | turns in six hours |
 | outside | over 180 s waited for other services in this hour | this hour and the three before each under 120 s | ms of the worst of the four hours |
-| offline | the last start left the club away for over 15 s | the next one under 10 s | ms |
+| offline | the last start left the club away for over 15 s | the next one under 10 s, an exchange without a stop, or a day without a start | ms |
 | growth | the event file grew by over 80 MB today | yesterday and the usual day were under 65 MB, and today is not over 80 | bytes of yesterday |
 | room | a table is 80 % full | under 75 %, or there is no such table any more | percent, 0 without a table |
 | failed | 5 failed requests in this hour, and over 1 %, without the looks that somebody left (one that waited 18 s was given up by the page and counts) | none in this hour and the three before | requests in four hours |
@@ -39,7 +39,7 @@ A pure function, no module. `watchrules_next(book, figures, &change)` holds the 
   | outside | 54 to 88 s in a whole hour, 273 ms a wait, 1.4 s the longest | 180 s, twice the busiest hour |
   | offline | 2 to 6 s, 28 stops | 15 s |
   | growth | 50 MB a day | 80 MB |
-  | failed | none | 5 in an hour: one stall that five open pages feel |
+  | failed | none | 5 in an hour: five looks, presses or calls of people that a stall swallows; what open pages ask by themselves is not in it |
 
   The lines "slow turn" of the journal are no measure for a limit: at most one is written a minute, so they showed a third of the waits.
 - slow and failed wait until two full days of figures are there.

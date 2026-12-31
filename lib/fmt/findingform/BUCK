@@ -28,6 +28,7 @@ c_library(
     name = "findingformkit",
     srcs = ["tests/findingformkit.c"],
     headers = ["tests/findingformkit.h"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":findingform"],
 )
 

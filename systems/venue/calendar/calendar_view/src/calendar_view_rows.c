@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/calendar/calendar_view/src/calendar_view_glue.h"
 
@@ -151,7 +152,7 @@ bool calendar_view_upcoming_before(const calendar_view_upcoming_read *read, core
     if (before == NULL) return false;
     *before = 0;
     if (!calendar_view_read_whole(read)) return false;
-    uint32_t total = calendar_view_asked_nights(read) & UINT32_MAX;
+    uint32_t total = core_at_most_u32(calendar_view_asked_nights(read), CALENDAR_VIEW_EVENTS_CAP);
     for (uint32_t index = 0; index + 1u < total; index++) {
         size_t length = words_uuid_text(read->scratch->events[index]->core.event_id, uuid, sizeof uuid);
         if (!core_str_eq((core_str_t){uuid, length}, after)) continue;

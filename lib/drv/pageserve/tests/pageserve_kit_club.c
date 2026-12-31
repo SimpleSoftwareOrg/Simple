@@ -5,6 +5,7 @@
 
 #include "lib/base/core/parse.h"
 #include "lib/drv/pageserve/tests/pageserve_kit.h"
+#include "lib/sim/testfit/testfit.h"
 
 pageserve_kit_club pageserve_kit_asked;
 
@@ -24,7 +25,7 @@ static pageserve_person pageserve_kit_person(void *context, core_str_t email) {
     uint64_t number = 0;
     club->persons++;
     if (person.number != 0 || person.standing == PAGESERVE_NOBODY || email.len < digits_at + 2u) return person;
-    if (core_parse_u64((core_str_t){.ptr = email.ptr + digits_at, .len = 2}, &number)) person.number = number & UINT32_MAX;
+    if (core_parse_u64((core_str_t){.ptr = email.ptr + digits_at, .len = 2}, &number)) person.number = testfit_u32(number);
     return person;
 }
 

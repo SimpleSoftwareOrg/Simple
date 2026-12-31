@@ -8,9 +8,9 @@ enum { EDGES_OF_A_PEAK = 2, PEAK_GROWTH = 2 };
 
 static uint32_t raised_peak(uint32_t safe_kib, uint32_t allowed_kib, uint32_t largest_kib) {
     uint64_t least_kib = allowed_kib == 0 ? 1u : PEAK_GROWTH * (uint64_t)allowed_kib;
+    uint32_t capped = core_at_most_u32(least_kib, largest_kib);
     if (safe_kib == DEMAND_UNKNOWN) return safe_kib;
-    if (least_kib > largest_kib) least_kib = largest_kib;
-    return safe_kib > least_kib ? safe_kib : least_kib & UINT32_MAX;
+    return safe_kib > capped ? safe_kib : capped;
 }
 
 static bool account_holds(const placesim_account *account) {

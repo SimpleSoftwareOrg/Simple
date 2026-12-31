@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/factory_work/run/run_container/src/run_container_glue.h"
 #include "systems/factory_work/run/run_names/run_names.h"
 
@@ -47,14 +48,16 @@ static void tail_value(run_container_tail *tail, uint64_t value) {
 
 static run_wanted want_of(uint64_t run_id, uint64_t task_id, uint32_t wall_limit_ms, const run_container_tail *tail) {
     run_wanted want = {.run_id = run_id, .task_id = task_id, .wall_limit_ms = wall_limit_ms,
-                       .arg_count = tail->args > 0u ? 1u : 0u, .program_bytes = tail->program & UINT16_MAX,
-                       .cwd_bytes = tail->cwd & UINT16_MAX, .args_bytes = tail->args & UINT32_MAX,
+                       .arg_count = tail->args > 0u ? 1u : 0u,
+                       .program_bytes = core_at_most_u16(tail->program, RUN_CONTAINER_TAIL_MAX),
+                       .cwd_bytes = core_at_most_u16(tail->cwd, RUN_CONTAINER_TAIL_MAX),
+                       .args_bytes = core_at_most_u32(tail->args, RUN_CONTAINER_TAIL_MAX),
                        .stream_mask = RUN_CONTAINER_STREAMS};
     return want;
 }
 
 static void send_wanted(ev_out *out, const run_wanted *want, const run_container_tail *tail) {
-    unsigned char *rest = run_container_emit_wanted(out, want, tail->used & UINT32_MAX);
+    unsigned char *rest = run_container_emit_wanted(out, want, core_at_most_u32(tail->used, RUN_CONTAINER_TAIL_MAX));
     if (rest == NULL) return;
     memcpy(rest, tail->bytes, tail->used);
     ev_commit(out);

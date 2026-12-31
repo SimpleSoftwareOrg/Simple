@@ -44,7 +44,8 @@ static bool key_usable(personmark_key key) {
 
 static bool key_fits(personmark_key key, const personmark_message *message, const uint8_t *mark) {
     return key_usable(key) &&
-           hmac_sha256_verify(key.bytes, key.length, message->bytes, message->length, mark, PERSONMARK_BYTES);
+           hmac_sha256_verify((hmac_bytes_t){key.bytes, key.length}, (hmac_bytes_t){message->bytes, message->length},
+                              (hmac_bytes_t){mark, PERSONMARK_BYTES});
 }
 
 bool personmark_make(const personmark_keys *keys, const uint8_t version[PERSONMARK_VERSION_BYTES], core_str_t address,
@@ -52,7 +53,8 @@ bool personmark_make(const personmark_keys *keys, const uint8_t version[PERSONMA
     personmark_message message;
     if (mark == NULL) return false;
     bool made = keys != NULL && key_usable(keys->current) && message_fill(&message, version, address) &&
-                hmac_sha256(keys->current.bytes, keys->current.length, message.bytes, message.length, mark);
+                hmac_sha256((hmac_bytes_t){keys->current.bytes, keys->current.length},
+                            (hmac_bytes_t){message.bytes, message.length}, mark);
     if (!made) memset(mark, 0, PERSONMARK_BYTES);
     return made;
 }

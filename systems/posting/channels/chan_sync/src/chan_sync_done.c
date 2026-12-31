@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/posting/channels/chan_sync/src/chan_sync_glue.h"
 #include "systems/posting/channels/chan_whose/chan_whose.h"
 
@@ -308,7 +309,8 @@ static void handle_refresh_refused(chan_sync_done_ctx *ctx) {
 
 static void handle_refresh_done(chan_sync_done_ctx *ctx) {
     const chan_sync_channel *chan = &ctx->after->book.channels[ctx->item.channel - 1];
-    bool takes_token = chan_sync_takes_token(ctx->event->service & UINT8_MAX);
+    uint8_t service = 0;
+    bool takes_token = core_narrow_u8(ctx->event->service, &service) && chan_sync_takes_token(service);
     if (ctx->parsed.result == CHANNELS_RESULT_REFRESHED) {
         if (takes_token) ctx->parsed.wait_s = posting_media_clamp_wait(ctx->arg.expires_in_s);
         emit_ended_and_fold(ctx);

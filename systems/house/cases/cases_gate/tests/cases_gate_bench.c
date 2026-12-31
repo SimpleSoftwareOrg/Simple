@@ -62,8 +62,8 @@ evtest_rc gate_fold(uint16_t kind, const void *payload, uint32_t bytes) {
 }
 
 static void person(uint32_t number) {
-    uint32_t length = strlen(gate_emails[number]) & UINT32_MAX;
-    people_added added = {.person = number, .name_bytes = 1, .email_bytes = length & UINT16_MAX};
+    uint32_t length = testfit_u32(strlen(gate_emails[number]));
+    people_added added = {.person = number, .name_bytes = 1, .email_bytes = testfit_u16(length)};
     memcpy(sent, &added, sizeof added);
     sent[sizeof added] = 'p';
     memcpy(sent + sizeof added + 1u, gate_emails[number], length);
@@ -142,10 +142,10 @@ uint64_t gate_permit(uint32_t media, uint32_t person_number) {
 }
 
 void gate_send(const upload_asked *asked, const char *email) {
-    uint32_t length = strlen(email) & UINT32_MAX;
+    uint32_t length = testfit_u32(strlen(email));
     upload_asked event = *asked;
     event.conn = next_conn;
-    event.email_bytes = length & UINT16_MAX;
+    event.email_bytes = testfit_u16(length);
     next_conn++;
     memcpy(sent, &event, sizeof event);
     memcpy(sent + sizeof event, email, length);
@@ -171,7 +171,7 @@ void gate_finish(const upload_finished *finished) {
 
 void gate_store(uint32_t upload, uint64_t bytes, uint8_t type, uint8_t outcome) {
     upload_finished event = {.starts = GATE_STARTS, .conn = next_conn, .bytes = bytes, .upload = upload, .outcome = outcome,
-                             .parts = ((bytes + UPLOAD_PART_BYTES - 1u) / UPLOAD_PART_BYTES) & UINT8_MAX, .type = type};
+                             .parts = testfit_u8((bytes + UPLOAD_PART_BYTES - 1u) / UPLOAD_PART_BYTES), .type = type};
     gate_finish(&event);
 }
 

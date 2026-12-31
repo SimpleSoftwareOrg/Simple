@@ -67,6 +67,14 @@ static void t_a_body_needs_a_step_too(ctest_t *test) {
     expect_too_large(test, used);
 }
 
+static void t_a_heredoc_mark_fills_the_last_node(ctest_t *test) {
+    size_t used = repeat(0, "X= ", 1);
+    used = repeat(used, "a ", 253);
+    used = repeat(used, "<<E\nE\n", 1);
+    expect_read(test, used);
+    CHECK_EQ_U64(test, line.count, SHLINE_NODES);
+}
+
 static void t_the_deepest_forms_are_read(ctest_t *test) {
     expect_read(test, nested("", "( ", ")", SHLINE_DEPTH));
     expect_too_large(test, nested("", "( ", ")", SHLINE_DEPTH + 1));
@@ -97,5 +105,6 @@ static void t_a_zero_byte_is_not_ours(ctest_t *test) {
 }
 
 CTEST_SUITE("shline_limits", {"the_longest_text_is_read", t_the_longest_text_is_read}, {"the_most_steps_are_read", t_the_most_steps_are_read},
-            {"a_body_needs_a_step_too", t_a_body_needs_a_step_too}, {"the_deepest_forms_are_read", t_the_deepest_forms_are_read},
+            {"a_body_needs_a_step_too", t_a_body_needs_a_step_too}, {"a_heredoc_mark_fills_the_last_node", t_a_heredoc_mark_fills_the_last_node},
+            {"the_deepest_forms_are_read", t_the_deepest_forms_are_read},
             {"searching_ahead_has_an_end", t_searching_ahead_has_an_end}, {"a_zero_byte_is_not_ours", t_a_zero_byte_is_not_ours})

@@ -1,3 +1,4 @@
+#include "lib/base/core/narrow.h"
 #include "lib/edge/dooradd/tests/dooradd_kit.h"
 
 #include <stdlib.h>
@@ -7,6 +8,7 @@
 #include "lib/mod/members/catalog/members_rules.h"
 #include "lib/mod/passkeys/catalog/passkeys_rules.h"
 #include "lib/rt/evcat/evcat.h"
+#include "lib/sim/testfit/testfit.h"
 
 const int64_t dooradd_kit_now = INT64_C(1767225600000000);
 const char dooradd_kit_ada[] = "ada@example.org";
@@ -27,7 +29,7 @@ static void require(bool holds) {
 
 static void seal_key(const personseal_label *label, uint8_t key[PERSONSEAL_KEY_BYTES]) {
     memset(key, label->key_sort, PERSONSEAL_KEY_BYTES);
-    key[0] = label->key_number & UINT8_MAX;
+    key[0] = testfit_low_u8(label->key_number);
 }
 
 static bool sealed(void *context, personseal_label *label, core_str_t text, personseal_room *room) {
@@ -35,8 +37,8 @@ static bool sealed(void *context, personseal_label *label, core_str_t text, pers
     uint8_t key[PERSONSEAL_KEY_BYTES];
     uint8_t nonce[PERSONSEAL_NONCE_BYTES] = {0};
     world->seals++;
-    nonce[0] = world->seals & UINT8_MAX;
-    label->key_version = world->version_moves ? world->seals & UINT8_MAX : 1u;
+    nonce[0] = testfit_low_u8(world->seals);
+    label->key_version = world->version_moves ? testfit_low_u8(world->seals) : 1u;
     seal_key(label, key);
     return !world->seal_fails && personseal_seal((personseal_key){key, nonce}, label, text, room) == PERSONSEAL_OK;
 }
@@ -73,7 +75,7 @@ static void owner_listed(dooradd_kit_world *world, const char *address) {
 
 void dooradd_kit_random(dooradd_kit_world *world, uint8_t first) {
     for (size_t index = 0; index < sizeof world->random; index++) {
-        world->random[index] = (first + index) & UINT8_MAX;
+        world->random[index] = testfit_low_u8((int64_t)(first + index));
     }
 }
 
@@ -109,7 +111,8 @@ static void logged(dooradd_kit_world *world) {
     const doortalk_result *result = &world->memory.result;
     for (size_t index = 0; index < result->event_count; index++) {
         const doortalk_event *event = &result->events[index];
-        uint32_t bytes = event->bytes & UINT32_MAX;
+        uint32_t bytes = 0;
+        require(core_narrow_u32(event->bytes, &bytes));
         require(event->bytes <= sizeof world->log - world->log_bytes);
         require(evcat_layout(event->entry, event->payload, bytes) == EVCAT_VALID);
         require(evcat_values(event->entry, event->payload, bytes) == EVCAT_VALID);
@@ -358,7 +361,7 @@ void dooradd_kit_first_owner(dooradd_kit_world *world) {
 
 static void random_next(dooradd_kit_world *world) {
     uint32_t next = world->random[0] + 1u;
-    dooradd_kit_random(world, next & UINT8_MAX);
+    dooradd_kit_random(world, testfit_low_u8(next));
 }
 
 void dooradd_kit_ask_second(dooradd_kit_world *world) {
@@ -403,7 +406,9 @@ static uint32_t digit_of(char digit) {
 void dooradd_kit_bytes(const char *digits, uint8_t digest[PEOPLE_DIGEST_BYTES]) {
     require(strlen(digits) == (size_t)2 * PEOPLE_DIGEST_BYTES);
     for (size_t index = 0; index < PEOPLE_DIGEST_BYTES; index++) {
-        digest[index] = (digit_of(digits[2 * index]) * 16u + digit_of(digits[2 * index + 1])) & UINT8_MAX;
+        uint8_t byte = 0;
+        require(core_narrow_u8(digit_of(digits[2 * index]) * 16u + digit_of(digits[2 * index + 1]), &byte));
+        digest[index] = byte;
     }
 }
 

@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/mod/landing/hands/src/hands_part.h"
 
 enum { MICROS = 1000000 };
@@ -52,9 +53,10 @@ bool hands_write_fit(const hands_step *step, const landing_fit_wanted *event, ev
 
 static landing_fitted fitted_of(const hands_order *row, uint32_t place, uint8_t result) {
     landing_fitted event = {.wanted = row->order, .change = row->named[place].change, .version = row->named[place].version,
-                            .takes_back = row->takes_back, .on_landing = row->on_landing, .step = (place + 1) & UINT8_MAX,
-                            .steps = (row->count == 0 ? 1 : row->count) & UINT8_MAX, .result = result, .id_bytes = row->id_bytes,
-                            .tree_kind = LANDING_TREE_GIT};
+                            .takes_back = row->takes_back, .on_landing = row->on_landing,
+                            .step = core_at_most_u8(place + 1u, HANDS_STACK),
+                            .steps = core_at_most_u8(row->count == 0 ? 1u : row->count, HANDS_STACK), .result = result,
+                            .id_bytes = row->id_bytes, .tree_kind = LANDING_TREE_GIT};
     return event;
 }
 
@@ -75,9 +77,10 @@ void hands_fit_too_late(const hands_step *step, const hands_late *late) {
 }
 
 static bool put_name(fit_list *list, core_str_t name) {
-    if (name.len >= LANDING_PATHS_BYTES_MOST - list->used) return false;
+    uint32_t added = 0;
+    if (name.len >= LANDING_PATHS_BYTES_MOST - list->used || !core_narrow_u32(name.len, &added)) return false;
     if (name.len != 0) memcpy(list->bytes + list->used, name.ptr, name.len);
-    list->used += name.len & UINT32_MAX;
+    list->used += added;
     list->bytes[list->used] = 0;
     list->used++;
     return true;
@@ -106,8 +109,8 @@ static void put_paths(const landorder_fitted *said, fit_list *list, landing_fitt
     }
     uint32_t more = said->found > named ? said->found - named : 0;
     if (named == 0 && said->found != 0) list->used = put_no_name(list->bytes);
-    event->paths_bytes = list->used & UINT16_MAX;
-    event->more_paths = more < UINT16_MAX ? more & UINT16_MAX : UINT16_MAX;
+    event->paths_bytes = core_at_most_u16(list->used, LANDING_PATHS_BYTES_MOST);
+    event->more_paths = core_at_most_u16(more, UINT16_MAX);
 }
 
 static bool is_ahead(const hands_order *row, const landorder_fitted *said) {
@@ -150,17 +153,26 @@ static uint8_t result_of(const hands_order *row, const landorder_fitted *said) {
     return some && trees_stand(row, said) ? result_of_steps(row, said) : 0;
 }
 
+static bool step_enums_valid(const landorder_fitted *said) {
+    for (uint32_t place = 0; place < said->steps; place++) {
+        const landorder_step *from = &said->step[place];
+        if (from->layout < LANDORDER_LAYOUT_NOT_KNOWN || from->layout > LANDORDER_LAYOUT_YES) return false;
+        if (from->protected < LANDORDER_PROTECTED_NOT_KNOWN || from->protected > LANDORDER_PROTECTED_JUDGE_ALONE) return false;
+    }
+    return true;
+}
+
 static void say_step(const hands_step *step, const landorder_fitted *said, landing_fitted *event, uint32_t place) {
     const landorder_step *from = &said->step[place];
     fit_list list = {.bytes = step->scratch->tail};
-    event->layout = (from->layout - 1) & UINT8_MAX;
-    event->protected = (from->protected - 1) & UINT8_MAX;
+    event->layout = core_at_most_u8(from->layout - 1u, LANDORDER_LAYOUT_YES - 1u);
+    event->protected = core_at_most_u8(from->protected - 1u, LANDORDER_PROTECTED_JUDGE_ALONE - 1u);
     if (event->result != LANDING_FITTED_FITS) put_paths(said, &list, event);
     if (event->result == LANDING_FITTED_NOT_AHEAD) {
         event->other_change = said->with.change;
         event->other_version = said->with.version;
     }
-    event->folders_bytes = put_folders(from, list.bytes + list.used) & UINT16_MAX;
+    event->folders_bytes = core_at_most_u16(put_folders(from, list.bytes + list.used), LANDING_PATHS_BYTES_MOST);
     hands_say_fitted(step, event, (ev_bytes){.bytes = list.bytes, .len = list.used + event->folders_bytes});
 }
 
@@ -172,6 +184,7 @@ bool hands_tell_fitted(const hands_step *step, const hands_order *row, const lan
         say_alone(step, row, result);
         return true;
     }
+    if (!step_enums_valid(said)) return false;
     *order = *row;
     for (uint32_t place = 0; place < said->steps; place++) {
         landing_fitted event = fitted_of(order, place, place + 1 == said->steps ? result : LANDING_FITTED_FITS);

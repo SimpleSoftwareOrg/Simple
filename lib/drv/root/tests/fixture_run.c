@@ -253,8 +253,8 @@ bool fx_data_put(const char *name, const char *text) {
     return files.ops->replace(files.ctx, core_str_from_cstr(name), text, strlen(text), 0600) == PORTS_KFS_OK;
 }
 
-void fx_data_fault(uint32_t kind, uint64_t arg) {
-    simfs_fault_t fault = {.kind = (simfs_fault_kind_t)kind, .arg = arg};
+void fx_data_fault(simfs_fault_kind_t kind, uint64_t arg) {
+    simfs_fault_t fault = {.kind = kind, .arg = arg};
     testfit_sure(simfs_fault(&fx_data_fs, &fault));
 }
 

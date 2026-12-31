@@ -36,6 +36,9 @@ int32_t ink_clamp_i32(int64_t value) {
         return value & INT32_MAX;
     }
     int64_t mag = -(value + 1);
+    if (mag < 0 || mag > INT32_MAX) {
+        return INT32_MIN;
+    }
     int32_t pos = mag & INT32_MAX;
     return -pos - 1;
 }

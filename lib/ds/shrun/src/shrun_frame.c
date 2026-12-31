@@ -1,13 +1,15 @@
+#include "lib/base/core/narrow.h"
 #include "lib/ds/shrun/src/shrun_internal.h"
 
 bool shrun_push(shrun *run, uint16_t node, const shrun_frame *parent) {
     shrun_frame *frame = NULL;
-    if (run->depth >= SHRUN_FRAMES) return shrun_other(run);
+    uint16_t at = 0;
+    if (run->depth >= SHRUN_FRAMES || !core_narrow_u16(node + 1u, &at) || at > SHLINE_NODES) return shrun_other(run);
     frame = &run->frames[run->depth];
     *frame = (shrun_frame){
         .stage = SHRUN_OPEN,
         .node = node,
-        .at = (node + 1u) & UINT16_MAX,
+        .at = at,
         .input_of = parent->input_of,
         .sinks = {parent->sinks[0], parent->sinks[1]},
         .old_mark = run->mark,
@@ -56,7 +58,7 @@ bool shrun_list_step(shrun *run, shrun_frame *frame) {
 static bool pipe_begin(shrun *run, shrun_frame *frame, bool many) {
     frame->old_status = run->status;
     frame->old_mark = run->mark;
-    frame->mark = run->variable_count & UINT8_MAX;
+    frame->mark = core_at_most_u8(run->variable_count, SHRUN_VARIABLES);
     if (many) run->mark = frame->mark;
     frame->stage = SHRUN_BODY;
     return true;
