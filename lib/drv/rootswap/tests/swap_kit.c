@@ -218,9 +218,14 @@ bool swap_kit_starts(void) {
     return swap_kit.code_at_start == ROOT_GOING;
 }
 
+static int32_t turn_and_wipe(void) {
+    if (rootswap_one.owes_wipe) rootswap_part_ways(&rootswap_one);
+    return rootswap_turn(&rootswap_one);
+}
+
 int32_t swap_kit_turns(uint32_t turns) {
     int32_t code = rootswap_one.running.config == NULL ? ROOT_EXIT_FAILED : ROOT_GOING;
-    for (uint32_t turn = 0; code == ROOT_GOING && turn < turns; turn++) code = rootswap_turn(&rootswap_one);
+    for (uint32_t turn = 0; code == ROOT_GOING && turn < turns; turn++) code = turn_and_wipe();
     return code;
 }
 
@@ -230,6 +235,6 @@ static bool is_told(uint32_t ends) {
 
 int32_t swap_kit_turns_until(uint32_t ends) {
     int32_t code = rootswap_one.running.config == NULL ? ROOT_EXIT_FAILED : ROOT_GOING;
-    for (uint32_t turn = 0; code == ROOT_GOING && !is_told(ends) && turn < SWAP_KIT_TURNS; turn++) code = rootswap_turn(&rootswap_one);
+    for (uint32_t turn = 0; code == ROOT_GOING && !is_told(ends) && turn < SWAP_KIT_TURNS; turn++) code = turn_and_wipe();
     return code;
 }

@@ -50,6 +50,7 @@ void rootswap_say(rootswap *swap, const char *sentence) {
 void rootswap_part_ways(rootswap *swap) {
     const size_t used = pown_wipe();
     const bool was_deep = swap->stack_used > POWN_STACK_MOST;
+    swap->owes_wipe = false;
     if (used > swap->stack_used) swap->stack_used = used;
     if (used > POWN_STACK_MOST && !was_deep) rootswap_say(swap, "the stack was used deeper than it is emptied between two applications");
 }

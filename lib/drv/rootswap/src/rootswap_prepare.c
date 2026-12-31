@@ -169,6 +169,7 @@ void rootswap_forget(rootswap *swap, rootswap_ended ended) {
     root_wipe(&swap->parked, sizeof swap->parked);
     memset(&swap->ports, 0, sizeof swap->ports);
     if (!ended.unblamed) *rootswap_retry_of(swap) = (rootswap_retry){.order = 0};
+    swap->beside_next = false;
     swap->step = ROOTSWAP_LOOKING;
     port->ended(port->context, &ended);
     memset(&swap->heard, 0, sizeof swap->heard);

@@ -54,6 +54,7 @@ static int32_t start_instead(rootswap *swap) {
     else rootswap_say(swap, "the application before cannot start; another one goes on");
     count_start(swap);
     evhost_close(&swap->running.memory->host);
+    rootswap_part_ways(swap);
     if (!rootswap_seat(swap, config)) return ROOT_EXIT_FAILED;
     rootswap_turn_round(swap);
     code = rootswap_put_back(swap, NULL);

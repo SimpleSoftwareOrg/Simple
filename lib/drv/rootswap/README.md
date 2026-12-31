@@ -14,8 +14,13 @@ other in two memories; listener, data directory and lock are handed over.
 | opening | the tool table is accepted and the sign-in keys are held; the requests are served as soon as they are, what else the start still writes comes beside them; if they are not after 1 s, a line says that the keys are missing, or how many rows and which is the first; the port settles the exchange (`settled`) | the way back; transient failure of `settled` is retried after 10 s and 60 s, then waits for a start |
 | answering | the requests are open; when the first answer went out, or nobody asked, the line says how long requests waited (`requests waited N ms`): from the shut door to that first answer | |
 
-**The stack.** Both applications work on the same stack, one after the other. At each change between them the program overwrites what the other one left there
-(`rootswap_part_ways`), so a byte that nobody set can never carry an address of the other one into a room and keep its file loaded. The line `exchanged` says how deep the stack was
+**The stack.** Both applications work on the same stack, one after the other, and never in the same turn. Whenever a turn ran beside work (`look_apart` while seating,
+`work_beside` while seating, beginning, folding or draining) or switched the running application (`rootswap_turn_round`, forward or on the way back), it sets `owes_wipe`.
+Before the next turn and before `pown_mark()`, the loop in `rootswap_main` calls `rootswap_part_ways` from its shallowest frame, above `rootswap_turn` and `one_turn`.
+After `give_way`, the exchange ends that turn in `ROOTSWAP_STARTING` (or `ROOTSWAP_RESTORING` on the way back) without serving anything, so `rootswap_main` wipes the stack
+before `rootswap_start_new` or `rootswap_finish_back` runs `start_shut` and `root_start_drivers` on the next turn. `start_instead` keeps one wipe before `rootswap_seat`
+because it runs inside `rootswap_start` before the loop begins; `rootswap_turn_round` still sets `owes_wipe` so the loop wipes again before the first turn.
+No deep wipe remains inside `rootswap_turn` or `rootswap_switch`. The line `exchanged` says how deep the stack was
 used (`stack N KiB`). When it was deeper than `POWN_STACK_MOST` one more line says so: then `POWN_WIPED_BYTES` has to be raised.
 
 Then the requests go on: a connection whose request was not taken yet keeps its bytes and is served by the new application, new ones waited in the queue of the listener.

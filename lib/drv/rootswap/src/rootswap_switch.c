@@ -11,7 +11,7 @@ void rootswap_turn_round(rootswap *swap) {
     root_times_end(&crew);
     swap->running = swap->other;
     swap->other = left;
-    rootswap_part_ways(swap);
+    swap->owes_wipe = true;
 }
 
 static void give_way(rootswap *swap) {
@@ -79,11 +79,14 @@ int32_t rootswap_put_back(rootswap *swap, const rootswap_ended *how) {
     return result == EVHOST_STRANGER ? ROOT_EXIT_FAILED : ROOT_EXIT_HOST;
 }
 
-static int32_t finish_back(rootswap *swap, const rootswap_ended *how) {
-    int32_t code = rootswap_put_back(swap, how);
+int32_t rootswap_finish_back(rootswap *swap) {
+    const rootswap_ended how = swap->back_how;
+    int32_t code = rootswap_put_back(swap, &how);
+    swap->back_how = (rootswap_ended){0};
     if (code == ROOT_GOING) code = start_shut(swap, NULL);
     if (code != ROOT_GOING) return code;
-    take_over(swap, how);
+    take_over(swap, &how);
+    memset(swap->back_why, 0, sizeof swap->back_why);
     swap->until_ms = rootswap_now(swap) + ROOTSWAP_READY_MS;
     swap->step = ROOTSWAP_RETURNING;
     if (!rootswap_signin_misses(swap)) rootswap_let_in(swap);
@@ -91,17 +94,20 @@ static int32_t finish_back(rootswap *swap, const rootswap_ended *how) {
 }
 
 static int32_t back_with(rootswap *swap, bool wanted, bool unblamed, const char *sentence) {
-    static char why[ROOT_HEARD_BYTES];
     const root_crew failed = root_crew_of(&swap->running);
     bool began = false;
     const bool waits = unblamed && rootswap_retry_fail(rootswap_retry_of(swap), rootswap_now(swap), &began);
-    const rootswap_ended how = {.end = waits ? ROOTSWAP_AT_START : ROOTSWAP_BACK, .wanted = wanted, .unblamed = unblamed && !waits, .sentence = why};
-    rootswap_copy_text(why, sizeof why, sentence);
+    rootswap_copy_text(swap->back_why, sizeof swap->back_why, sentence);
+    swap->back_how = (rootswap_ended){.end = waits ? ROOTSWAP_AT_START : ROOTSWAP_BACK,
+                                      .wanted = wanted,
+                                      .unblamed = unblamed && !waits,
+                                      .sentence = swap->back_why};
     if (waits) rootswap_say_waits(swap, sentence, EVHOST_OK);
     else if (unblamed && began) rootswap_say(swap, sentence);
     root_ports_undo(&failed, swap->ports.held);
     give_way(swap);
-    return finish_back(swap, &how);
+    swap->step = ROOTSWAP_RESTORING;
+    return ROOT_GOING;
 }
 
 int32_t rootswap_back(rootswap *swap, bool wanted) {
@@ -137,15 +143,22 @@ static int32_t give_up_place(rootswap *swap, const char *sentence, bool unblamed
     return ROOT_GOING;
 }
 
-static int32_t open_new(rootswap *swap) {
+static void park_and_give_way(rootswap *swap) {
     root_memory *left = swap->running.memory;
-    int32_t code;
     memcpy(&swap->parked, &left->sockets, sizeof swap->parked);
     swap->ports = root_ports_left(left);
     give_way(swap);
-    code = start_shut(swap, &swap->beside);
-    if (code == ROOT_GOING) swap->running.memory->listening = left->listening;
-    return code;
+    swap->step = ROOTSWAP_STARTING;
+}
+
+int32_t rootswap_start_new(rootswap *swap) {
+    const int32_t code = start_shut(swap, &swap->beside);
+    if (code == ROOT_GOING) {
+        swap->running.memory->listening = swap->other.memory->listening;
+        return wait_for_ready(swap);
+    }
+    if (code == ROOT_EXIT_OK || rootswap_is_outside(swap->running.memory)) return code;
+    return rootswap_back(swap, false);
 }
 
 static int32_t tail_failed(rootswap *swap, evhost_rc result) {
@@ -158,17 +171,14 @@ static int32_t tail_failed(rootswap *swap, evhost_rc result) {
 int32_t rootswap_switch(rootswap *swap) {
     evhost_behind behind;
     const evhost_rc result = evhost_beside_turn(&swap->beside, UINT64_MAX, &behind);
-    int32_t code;
     if (result != EVHOST_OK) return tail_failed(swap, result);
     if (behind.bytes > 0) return rootswap_refuse_for(swap, "the new application cannot read the event file: ", EVHOST_OK);
     if (!hold_place(swap)) return give_up_place(swap, "the place of the exchange cannot be written", true);
     if (evhost_written_late(&swap->running.memory->host)) {
         return give_up_place(swap, "the old application would write behind the place of the exchange", false);
     }
-    code = open_new(swap);
-    if (code == ROOT_GOING) return wait_for_ready(swap);
-    if (code == ROOT_EXIT_OK || rootswap_is_outside(swap->running.memory)) return code;
-    return rootswap_back(swap, false);
+    park_and_give_way(swap);
+    return ROOT_GOING;
 }
 
 int32_t rootswap_open(rootswap *swap) {

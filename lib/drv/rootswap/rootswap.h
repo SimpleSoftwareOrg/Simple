@@ -76,7 +76,9 @@ typedef enum {
     ROOTSWAP_BEGINNING,
     ROOTSWAP_FOLDING,
     ROOTSWAP_DRAINING,
+    ROOTSWAP_STARTING,
     ROOTSWAP_OPENING,
+    ROOTSWAP_RESTORING,
     ROOTSWAP_RETURNING,
     ROOTSWAP_ANSWERING
 } rootswap_step;
@@ -113,6 +115,8 @@ typedef struct rootswap {
     uint32_t rows_waited;
     bool is_strange;
     bool is_beside;
+    bool owes_wipe;
+    bool beside_next;
     size_t stack_used;
     uint64_t read_back_most;
     uint64_t ordered_ms;
@@ -124,6 +128,8 @@ typedef struct rootswap {
     evhost_config before;
     bool came_back;
     uint32_t turns_open;
+    rootswap_ended back_how;
+    char back_why[ROOT_HEARD_BYTES];
     rootswap_signin signin;
 } rootswap;
 

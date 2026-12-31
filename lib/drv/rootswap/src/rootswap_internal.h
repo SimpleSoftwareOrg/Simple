@@ -29,6 +29,8 @@ void rootswap_leave_to_a_start(rootswap *swap, const char *sentence);
 __attribute__((warn_unused_result)) int32_t rootswap_refuse_for(rootswap *swap, const char *sentence, evhost_rc result);
 void rootswap_forget(rootswap *swap, rootswap_ended ended);
 __attribute__((warn_unused_result)) int32_t rootswap_switch(rootswap *swap);
+__attribute__((warn_unused_result)) int32_t rootswap_start_new(rootswap *swap);
+__attribute__((warn_unused_result)) int32_t rootswap_finish_back(rootswap *swap);
 __attribute__((warn_unused_result)) int32_t rootswap_back(rootswap *swap, bool wanted);
 __attribute__((warn_unused_result)) int32_t rootswap_open(rootswap *swap);
 __attribute__((warn_unused_result)) bool rootswap_is_outside(const root_memory *memory);

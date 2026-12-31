@@ -10,11 +10,10 @@ static drvloop *loop_of(const rootswap *swap) {
 
 static rootswap_found look_apart(rootswap *swap, const rootswap_sight *sight, const root_config **config) {
     const rootswap_port *port = &swap->port;
-    rootswap_found found;
-    if (swap->is_beside) rootswap_part_ways(swap);
-    found = port->look(port->context, sight, config);
+    const bool was_beside = swap->is_beside;
+    const rootswap_found found = port->look(port->context, sight, config);
     swap->is_beside = found != ROOTSWAP_NOTHING;
-    if (swap->is_beside) rootswap_part_ways(swap);
+    if (was_beside || swap->is_beside) swap->owes_wipe = true;
     return found;
 }
 
@@ -34,6 +33,7 @@ static void look(rootswap *swap) {
     swap->again_wait_ms = ROOTSWAP_AGAIN_MS;
     rootswap_signin_reset(&swap->signin);
     swap->step = ROOTSWAP_SEATING;
+    swap->beside_next = true;
 }
 
 static bool retry_timed_out(const rootswap_retry *retry, uint64_t now) {
@@ -74,16 +74,21 @@ static uint64_t longer_pause(uint64_t pause_ms) {
     return left < pause_ms ? ROOTSWAP_AGAIN_MOST_MS : pause_ms + pause_ms;
 }
 
-static int32_t drain(rootswap *swap) {
-    uint64_t now = rootswap_now(swap);
-    if (root_rests(swap->running.memory) && evhost_seal(&swap->running.memory->host)) return rootswap_switch(swap);
-    if (now < swap->until_ms) return ROOT_GOING;
+static int32_t end_drain(rootswap *swap, uint64_t now) {
     rootswap_shut(swap, false);
     rootswap_retry_recovered(swap);
     swap->again_ms = now + swap->again_wait_ms;
     swap->again_wait_ms = longer_pause(swap->again_wait_ms);
     swap->step = ROOTSWAP_FOLDING;
+    swap->beside_next = false;
     return ROOT_GOING;
+}
+
+static int32_t drain(rootswap *swap) {
+    uint64_t now = rootswap_now(swap);
+    if (root_rests(swap->running.memory) && evhost_seal(&swap->running.memory->host)) return rootswap_switch(swap);
+    if (now < swap->until_ms) return ROOT_GOING;
+    return end_drain(swap, now);
 }
 
 static int32_t begin_drain(rootswap *swap) {
@@ -188,10 +193,10 @@ static int32_t fold_or_drain(rootswap *swap) {
 }
 
 static int32_t work_beside(rootswap *swap) {
-    int32_t code;
-    rootswap_part_ways(swap);
-    code = fold_or_drain(swap);
-    rootswap_part_ways(swap);
+    const rootswap_step before = swap->step;
+    int32_t code = fold_or_drain(swap);
+    swap->owes_wipe = true;
+    swap->beside_next = before < swap->step && swap->step <= ROOTSWAP_FOLDING;
     return code;
 }
 
@@ -208,14 +213,32 @@ static int32_t ended_turn(rootswap *swap, int32_t code) {
     return rootswap_is_outside(swap->running.memory) ? code : rootswap_back(swap, false);
 }
 
-static int32_t one_turn(rootswap *swap) {
-    int32_t code = root_turn(&swap->running);
+static int32_t serve_or_swap(rootswap *swap) {
+    const int32_t code = root_turn(&swap->running);
     if (code != ROOT_GOING) return ended_turn(swap, code);
-    if (swap->step == ROOTSWAP_LOOKING) {
+    if (swap->step == ROOTSWAP_LOOKING && !swap->is_beside) {
         look(swap);
         return ROOT_GOING;
     }
-    return swap->step >= ROOTSWAP_OPENING ? open_step(swap) : work_beside(swap);
+    if (swap->step >= ROOTSWAP_OPENING) return open_step(swap);
+    if (swap->step == ROOTSWAP_DRAINING && !root_rests(swap->running.memory) && rootswap_now(swap) >= swap->until_ms) {
+        return end_drain(swap, rootswap_now(swap));
+    }
+    swap->beside_next = true;
+    swap->owes_wipe = true;
+    return ROOT_GOING;
+}
+
+static int32_t one_turn(rootswap *swap) {
+    if (swap->step == ROOTSWAP_STARTING) return rootswap_start_new(swap);
+    if (swap->step == ROOTSWAP_RESTORING) return rootswap_finish_back(swap);
+    if (swap->beside_next && swap->step == ROOTSWAP_LOOKING) {
+        swap->beside_next = false;
+        look(swap);
+        return ROOT_GOING;
+    }
+    if (swap->beside_next && swap->step < ROOTSWAP_OPENING) return work_beside(swap);
+    return serve_or_swap(swap);
 }
 
 static int32_t gives_up(rootswap *swap) {
