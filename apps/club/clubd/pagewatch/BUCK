@@ -15,7 +15,6 @@ c_library(
         "//apps/club/face:collect_day",
         "//apps/club/face/reach:reach",
         "//apps/club/screens:screens",
-        "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
