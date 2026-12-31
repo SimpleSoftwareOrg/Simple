@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 #include "lib/io/posix_listen/posix_listen.h"
+#include "tools/quietpush/tests/standin.h"
 
 qp_state qp_kit_state;
 static plis_t kit_listener;
@@ -67,7 +68,7 @@ static void kit_serve_conn(const qp_kit_room *room, uint32_t conn) {
     if (rlen > 0) (void)plis_send(&kit_listener, conn, (plis_bytes_t){kit_reply, (size_t)rlen}, &sent);
 }
 
-static void kit_server_loop(qp_kit_room *room, int32_t write_fd) {
+_Noreturn void qp_kit_serve(qp_kit_room *room, int32_t write_fd) {
     uint16_t port = 0;
     if (!plis_init_real(&kit_listener) || plis_listen(&kit_listener, &port) != PLIS_OK) _exit(1);
     room->port = port;
@@ -111,10 +112,27 @@ static void kit_start_server(qp_kit_room *room) {
     int32_t pipe_fds[2] = {-1, -1};
     if (pipe(pipe_fds) != 0) return;
     pid_t child = fork();
-    if (child == 0) { (void)close(pipe_fds[0]); kit_server_loop(room, pipe_fds[1]); }
+    if (child == 0) { (void)close(pipe_fds[0]); qp_kit_serve(room, pipe_fds[1]); }
     (void)close(pipe_fds[1]);
     if (child > 0) { (void)read(pipe_fds[0], &room->port, sizeof room->port); room->server_pid = child; }
     (void)close(pipe_fds[0]);
+}
+
+static void kit_lay_standin(qp_kit_room *room) {
+    static const char names[2][8] = {"openssl", "curl"};
+    char path[QP_PATH_BYTES];
+    size_t index;
+    for (index = 0; index < 2; index += 1) {
+        FILE *stream;
+        (void)snprintf(path, sizeof path, "%s/%s", room->root, names[index]);
+        stream = fopen(path, "wb");
+        if (stream == NULL) continue;
+        (void)fwrite(qp_standin_script, 1, qp_standin_script_len, stream);
+        (void)fclose(stream);
+        (void)chmod(path, 0755);
+    }
+    (void)snprintf(room->openssl_bin, sizeof room->openssl_bin, "%s/openssl", room->root);
+    (void)snprintf(room->curl_bin, sizeof room->curl_bin, "%s/curl", room->root);
 }
 
 void qp_kit_init(qp_kit_room *room, const char *label) {
@@ -134,8 +152,7 @@ void qp_kit_init(qp_kit_room *room, const char *label) {
     qp_kit_write(room->log, "old alarm\n", 10);
     qp_kit_write(room->rec, "", 0);
     qp_kit_set_code(room, 201);
-    qp_find_bin("openssl", "/usr/bin/openssl", room->openssl_bin);
-    qp_find_bin("curl", "/usr/bin/curl", room->curl_bin);
+    kit_lay_standin(room);
     kit_start_server(room);
 }
 

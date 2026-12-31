@@ -31,6 +31,7 @@ typedef struct qp_kit_room {
 extern qp_state qp_kit_state;
 
 void qp_kit_init(qp_kit_room *room, const char *label);
+_Noreturn void qp_kit_serve(qp_kit_room *room, int32_t write_fd);
 void qp_kit_stop(qp_kit_room *room);
 void qp_kit_write(const char *path, const char *text, size_t len);
 void qp_kit_append(const char *path, const char *text, size_t len);

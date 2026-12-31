@@ -56,4 +56,7 @@ Exit code 0: done; 1: no phone was reached; 2: wrong call, settings, or I/O fail
 
 Not here: words in a message, a list of messages, other ways than web push.
 
-Tests (C `c_test` targets, using `lib/io/es256` to verify the JWT signature): `buck2 test //tools/quietpush/...`.
+Tests: the C tests run in the build image with a stand-in that plays `openssl` and `curl` (it is written by the kit into each
+test room, so no `curl` or `openssl` binary is needed): `buck2 test //tools/quietpush/...`. The one proof that needs the real
+programs is `tests/real_git.sh` (message, headers, a real `openssl dgst -verify`, a 307 not followed, 404 and 410, and a second
+`follow` within `least` sending nothing): `bash tools/realgit/run.sh`.

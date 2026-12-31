@@ -398,6 +398,7 @@ static void test_main_now_and_umask(ctest_t *test) {
     qp_kit_init(&flow_room, "main");
     qp_kit_make_key(&flow_room);
     qp_kit_phone(&flow_room, "one", NULL);
+    (void)setenv("PATH", flow_room.root, 1);
     qp_kit_write_settings(&flow_room, flow_rules);
     CHECK_EQ_I64(test, run_main_child(2, bad_argv, "1800000000"), QP_USAGE);
     CHECK(test, strstr(flow_err, "usage:") != NULL);
