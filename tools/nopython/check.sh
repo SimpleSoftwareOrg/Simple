@@ -41,7 +41,7 @@ awk '{ file = $0; lines = 0
   if (ret < 0) exit 2
   close(file); print "lines\t" file "\t" lines "\t1"
 }' "$work/py" > "$work/now.tsv" || die "cannot read Python file"
-export NP_PAT='(^|[^a-z0-9_-])((python[0-9.]*|pypy[0-9.]*)([[:space:]]+(-[^>[:space:]]|-[[:space:]]|-$|<|"|'\''|\$|[^[:space:]]*/|[^[:space:]]*\.pyi?([^a-z0-9_]|$))|"[[:space:]]*,)|(uvx|pytest|(pip[0-9.]*|pipx|uv)[[:space:]]+(add|download|install|lock|pip|run|sync|tool|venv|wheel))([^a-z0-9_]|$))'
+export NP_PAT='(^|[^a-z0-9_-])((python[0-9.]*|pypy[0-9.]*)([[:space:]]+(-[^>[:space:]]|-[[:space:]]|-$|<|"|'\''|\$|[^[:space:]]*/|[^[:space:]]*\.pyi?([^a-z0-9_]|$))|"[[:space:]]*,)|([u]vx|[p]ytest|(pip[0-9.]*|pipx|uv)[[:space:]]+(add|download|install|lock|pip|run|sync|tool|venv|wheel))([^a-z0-9_]|$))'
 rc=0; git grep -nIiE "$NP_PAT" -- . ':!*.md' ':!*.py' ':!*.pyi' ':!gate' > "$work/hits" 2>"$work/err" || rc=$?
 [ "$rc" -le 1 ] && [ ! -s "$work/err" ] || die "git grep failed: $(cat "$work/err")"
 awk -F: 'BEGIN { pat = ENVIRON["NP_PAT"] }
