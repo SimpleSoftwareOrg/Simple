@@ -161,11 +161,8 @@ void tailcopy_say_at(tailcopy *copy, uint32_t machine, core_str_t name, const li
 }
 
 void tailcopy_say_drop(tailcopy *copy, uint32_t machine, core_str_t name, listframe_drop_step step) {
-    memset(&copy->parsed, 0, sizeof copy->parsed);
-    copy->parsed.kind = LISTFRAME_TAIL_DROP;
-    copy->parsed.name = name;
-    copy->parsed.body.tail_drop.generation = 1u;
-    copy->parsed.body.tail_drop.step = step & UINT16_MAX;
+    copy->parsed = (listframe){.kind = LISTFRAME_TAIL_DROP, .name = name,
+                               .body = {.tail_drop = {.generation = 1u, .step = step & UINT16_MAX}}};
     tailcopy_say_out(copy, machine);
 }
 
@@ -177,14 +174,12 @@ void tailcopy_frame(tailcopy *copy, uint32_t machine, const listframe *frame, ui
 }
 
 static void tailcopy_drain_ring(tailcopy *copy, uint64_t now_ms) {
-    uint32_t done = 0;
-    while (copy->ring.count > 0u && done < TAILCOPY_RING_TURN) {
+    for (uint32_t done = 0; copy->ring.count > 0u && done < TAILCOPY_RING_TURN; done++) {
         uint32_t slot = copy->ring.first;
         listframe_rc res = listframe_read(copy->ring.bytes[slot], copy->ring.length[slot], &copy->parsed);
         copy->ring.first = (slot + 1u) % TAILCOPY_RING;
         copy->ring.count--;
         if (res == LISTFRAME_OK) tailcopy_frame(copy, copy->config.machine, &copy->parsed, now_ms);
-        done++;
     }
 }
 
