@@ -58,11 +58,10 @@ runtime_may_use = ["lib/base"]
 [legacy]
 roots = []
 
-# The limits check's scope, plan/wave5.md section 2 (tools/evlimits.py). A path is a prefix of whole path parts:
+# Where the rules of the house hold, plan/wave5.md section 2 (tools/house.sh, tools/debtcheck.sh). A path is a prefix of whole path parts:
 # lib/rt/ev covers lib/rt/ev/... and never lib/rt/evcat. When a file lies under a checked and an exempt path, the
 # longer path decides; a path in both lists is an error. Checked code is held to the rule table of section 2; exempt
 # code predates wave 5 and is restyled later. A C file added since the base revision in neither list is a finding.
-# An exception is a [[limits.allow]] entry with file, function, measure, allowed and reason; the lead adds them.
 [limits]
 checked = [
     "apps",
@@ -123,60 +122,6 @@ checked = [
 ]
 exempt = ["gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "tools/tests/fixtures",
           "lib/io/posix_proc/os"]
-# The append-only extension points of F502: headers of initializer rows, which another file includes between the braces
-# of an array and which are no C on their own. The limits check reads them as such rows: comments, macros, line and file
-# length are held to the same limits as in every file, and a declaration or a type or function with a body stops it. Names
-# inside the rows are not looked at, as in every initializer. A header that is C on its own needs no line here. The meaning
-# of the rows is checked by the tests of the arrays that include them and by each fragment's own pin test (F502f).
-fragments = [
-    "apps/club/app/club_house_bindings.h",
-    "apps/club/app/club_inbox_bindings.h",
-    "apps/club/app/club_inbox_routes.h",
-    "apps/club/app/club_house_routes.h",
-    "apps/club/app/club_house_systems.h",
-    "apps/club/app/club_house_tables.h",
-    "apps/club/app/club_screens_bindings.h",
-    "apps/club/app/club_screens_routes.h",
-    "apps/club/app/club_trade_bindings.h",
-    "apps/club/app/club_trade_routes.h",
-    "apps/club/app/club_trade_systems.h",
-    "apps/club/app/club_trade_tables.h",
-    "apps/factory/app/factory_first_bindings.h",
-    "apps/factory/app/factory_front_routes.h",
-    "apps/factory/app/factory_front_systems.h",
-    "apps/factory/app/factory_front_tables.h",
-    "apps/factory/app/factory_work_routes.h",
-    "apps/factory/app/factory_work_systems.h",
-    "apps/factory/app/factory_work_tables.h",
-    "systems/front/system/front_actions_attend.h",
-    "systems/front/system/front_actions_backfill.h",
-    "systems/front/system/front_actions_content.h",
-    "systems/front/system/front_actions_costs.h",
-    "systems/front/system/front_actions_f533.h",
-    "systems/front/system/front_actions_f534.h",
-    "systems/front/system/front_actions_f536.h",
-    "systems/front/system/front_actions_f537.h",
-    "systems/front/system/front_actions_f538.h",
-    "systems/front/system/front_actions_house.h",
-    "systems/front/system/front_actions_inbox.h",
-    "systems/front/system/front_actions_restock.h",
-    "systems/front/system/front_actions_scheme.h",
-    "systems/front/shared/front_screens/front_actions_screens.h",
-    "systems/front/system/front_actions_stock.h",
-    "systems/front/system/front_actions_supply.h",
-    "systems/front/system/front_actions_trade.h",
-    "systems/front/system/front_binds_house.h",
-    "systems/front/system/front_binds_inbox.h",
-    "systems/front/shared/front_screens/front_binds_screens.h",
-    "systems/front/system/front_binds_trade.h",
-    "systems/front/system/front_families_house.h",
-    "systems/front/system/front_families_inbox.h",
-    "systems/front/shared/front_screens/front_families_screens.h",
-    "systems/front/system/front_families_stock.h",
-    "systems/front/system/front_families_supply.h",
-    "systems/front/system/front_families_f536.h",
-    "systems/front/system/front_families_trade.h",
-]
 
 [[application]]
 name = "shop"

@@ -43,7 +43,7 @@ Two of them grow with ordinary work. Only this much of it is yours; more readers
       python3 -I -B tools/evlock.py write PACKAGE
 
 - `tools/evscopes.toml`: a new folder may be added to the `systems` of its application or to `checked`. Everything else there waits for a person: `exempt`,
-  `fragments`, `legacy`, `module_may_use` and its like, `limits.allow`. A module that may not use a library needs another design, not a row.
+  `legacy`, `module_may_use` and its like. A module that may not use a library needs another design, not a row.
 
 ## What often goes wrong
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .github/ci/tool-tests.sh BASE: the Python tests of the repository's own tools, against the commit BASE; with the word `all` in its place every
 # one of them, whatever changed (the nightly, a push that was not tested, a run by hand). Two groups:
-# - tools/tests, the tests of evlock, evborders, evlimits, debtcheck, tagtypedefs and wave5-check, when something they read differs from
+# - tools/tests, the tests of evlock, evborders, house, debtcheck and wave5-check, when something they read differs from
 #   BASE: a file directly in tools/ or under tools/tests/, lib/mod/http/catalog/, the gate pin, .gitmodules, or this script. (tools/wave5-check.sh judges
 #   the repository itself on every change.)
 # - every tests/test_*.py or tests/test_*.sh that git knows below the folders named in "folders": all when something below these

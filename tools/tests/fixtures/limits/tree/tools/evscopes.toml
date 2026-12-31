@@ -1,3 +1,0 @@
-[limits]
-checked = ["lib/rt/evcat", "lib/mod", "apps"]
-exempt = ["lib/rt/ev", "gate"]

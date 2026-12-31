@@ -12,7 +12,10 @@
 # Environment: RIGOR_GATE_DIR, RIGOR_CLANG, RIGOR_SYSROOT, RIGOR_MBEDTLS (defaults: the lead's paths), DEBTCHECK_BASELINE (one list in the
 # place of tools/debt/*.tsv of the work tree), DEBTCHECK_CELL (default simple), DEBTCHECK_JOBS (scans at a time, default 3),
 # DEBTCHECK_BASE (the revision the touched set is taken against, default <base-rev>).
-# The function pointers that a target may call through stand in the callbacks.toml of its package (tools/debtpolicy.sh).
+# The function pointers that a target may call through stand in the callbacks.toml of its package (tools/debtpolicy.sh). The folders that are held to
+# the rules of the house too (no comment, no macro, no short name, tagged types) stand in tools/evscopes.toml (tools/house.sh).
+# Of tools/ the packages are judged that hold a changed C or BUCK file, by the limits and the rules of the house alone: the rest of the gate was never
+# asked of them. There a function of a test kit (below tests/) may have 30 lines and 30 statements, as a test may.
 # A finding the gate prints beyond the baseline is credited as old debt (ruling CE3) when the baseline holds its key without the
 # target (rule, file, function, detail) for some target, its count in its own target (the baseline's count there plus the printed
 # ones) is at most the largest count any baseline target has for that key, and its value is at most the largest value any has.
@@ -69,7 +72,11 @@ package_of() {
 touched_packages() {
     local file package
     while IFS= read -r file; do
-        case "$file" in lib/* | apps/* | systems/*) ;; *) continue ;; esac
+        case "$file" in
+            tools/tests/fixtures/*) continue ;;
+            lib/* | apps/* | systems/* | tools/*.[ch] | tools/*/BUCK) ;;
+            *) continue ;;
+        esac
         if package="$(package_of "$file")"; then echo "$package"; fi
     done | sort -u
 }
@@ -186,6 +193,18 @@ credit() {
             printf "debtcheck: %d finding(s) beyond the baseline credited as old debt, %d remaining\n", credited, remaining
             exit remaining > 0 ? 1 : 0
         }'
+}
+
+asked() { # leaves out of a report what is not asked of tools/, and the counts of the rules it left something out of
+    awk -F'\t' '
+        BEGIN { split("function-length statement-count parameter-count nesting-depth cyclomatic-complexity file-length line-length comment " \
+                      "macro-in-source short-name typedef-without-tag", names, " "); for (at in names) limits[names[at]] = 1 }
+        function kit() { return $3 ~ /\/tests\// && ($1 == "function-length" || $1 == "statement-count") && match($0, / value=[0-9]+$/) &&
+            substr($0, RSTART + 7) + 0 <= 30 }
+        $1 == "count" { counts[++lines] = $0; rule[lines] = $2; next }
+        $2 ~ /^\/\/tools\// && (!($1 in limits) || kit()) { left[$1] = 1; next }
+        { print }
+        END { for (at = 1; at <= lines; at++) if (!(rule[at] in left)) print counts[at] }'
 }
 
 whole() { # whole STATUS < REPORT: says why the report does not fit to the exit code STATUS or to its own `count` lines, and fails then
@@ -320,6 +339,7 @@ judge() { # judge NAME POLICY REUSED PACKAGE...: judges the packages below the c
         stop "a source did not scan (unit-not-scanned): the result is not valid"
     fi
     why="$(printf '%s\n' "$report" | whole "$status")" || { print_report; stop "${why:-the report cannot be read}: the result is not valid"; }
+    report="$(printf '%s\n' "$report" | asked)" || stop "the report cannot be read"
     head -c 1048576 /dev/zero > "$work/room" || stop "${TMPDIR:-/tmp} is full: the result is not valid"
 }
 
@@ -347,7 +367,7 @@ judge_the_base() { # fills $work/at_base with such findings that the same packag
     [ "${#here[@]}" -gt 0 ] || return 0
     echo "debtcheck: a finding that depends on the packages judged: the same packages are judged as they are at $base"
     cd "$work/base" || stop "cannot enter the files of $base"
-    judge base "$work/at_base" now "${here[@]}" # what a module may call through is no part of the findings that are compared
+    judge base "$work/house.toml" now "${here[@]}" # what a module may call through is no part of the findings that are compared
     cd "$root" || stop "cannot enter $root"
     printf '%s\n' "$report" | of_the_view > "$work/at_base" || stop "the findings of $base cannot be written"
 }
@@ -355,6 +375,8 @@ judge_the_base() { # fills $work/at_base with such findings that the same packag
 : > "$work/at_base"
 : > "$work/verdict"
 bash "$tools/debtpolicy.sh" "${packages[@]}" > "$work/policy.toml" || stop "the callbacks.toml of the packages cannot be used"
+bash "$tools/house.sh" policy "${packages[@]}" > "$work/house.toml" || stop "the folders of tools/evscopes.toml cannot be used"
+cat "$work/house.toml" >> "$work/policy.toml" || stop "cannot write the policy"
 judge now "$work/policy.toml" "" "${packages[@]}"
 if [ "$status" -eq 1 ]; then
     verdict

@@ -123,7 +123,7 @@ Design sources: [docs/posting/records.md](../../../../docs/posting/records.md) a
 - `editorial.schedule_checked` and `editorial.pub_due_checked` are `EV_INTERNAL` handoff entries from `posts` to
   `schedule` and `publications` so state preconditions stay in `posts` without cross-reading `posts_state`.
 - The field named `by` in `records.md` is named `actor` because two-letter identifiers are rejected by
-  `tools/evlimits.py`.
+  `tools/debtcheck.sh`.
 - Distinct enums separate `origin` (1 system, 2 person), `flight_actor` (1 system, 2 worker), and `pub_actor`
   (1 system, 2 person, 3 worker).
 - `editorial.rejected` is 24 B (`subject[16]`, `reason` 1..7, `reserved[7]`): 1 `FULL`, 2 `BAD_CHANNEL`, 3 `TOO_LONG`,

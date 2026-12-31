@@ -14,8 +14,7 @@ tools/debt gate
 tools/debtcheck.sh gate
 tools/debtpolicy.sh gate
 tools/evborders.py gate
-tools/evlimits.py gate
 tools/evlock.py gate
 tools/evscopes.toml gate
-tools/tagtypedefs.py gate
+tools/house.sh gate
 tools/wave5-check.sh gate

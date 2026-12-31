@@ -1,4 +1,4 @@
-"""Tests of tools/wave5-check.sh: eight checks, clean on the sample, non-zero on every failing fixture, and on this
+"""Tests of tools/wave5-check.sh: seven checks, clean on the sample, non-zero on every failing fixture, and on this
 repository exactly the findings of repository_findings.txt."""
 
 import collections
@@ -20,8 +20,6 @@ COUNTER_ON = "systems/demo_tally/counts/counter/src/counter_on.c"
 COUNTER_H = "systems/demo_tally/counts/counter/counter.h"
 NO_GATE = {"RIGOR_GATE_DIR": "/nonexistent-gate"}
 LIMITS_CASES = [
-    ("comment", [("edit", COUNTER_ON, "    (void)head;", "    (void)head; // a comment")]),
-    ("short-name", [("edit", COUNTER_ON, "    (void)head;", "    int ab = 0;\n    (void)ab;\n    (void)head;")]),
     ("file-without-limits-scope", [("write", "tools/thing/thing.c", "int thing_one(void);\n")]),
 ]
 TAG_CASES = [
@@ -32,7 +30,7 @@ FAILING = (test_evlock.LINT_CASES + test_evlock.NAME_CASES + test_evlock.CHECK_C
            test_evborders.CASES + LIMITS_CASES + TAG_CASES + [("error", [edit]) for edit in test_evlock.LOCK_SYNTAX_EDITS] +
            [("error", edits) for edits in test_evlock.SOURCE_ERROR_EDITS + test_evlock.CHECK_ERROR_EDITS] +
            [("error", edits) for edits in test_evborders.INPUT_ERRORS + test_evlock.SCOPE_ERRORS])
-NOTES = ("evlock ", "evborders: ", "evlimits: ", "wave5-check: ", "debtcheck: ", "tagtypedefs: ", "evshape", "application '")
+NOTES = ("evlock ", "evborders: ", "house: ", "wave5-check: ", "debtcheck: ", "evshape", "application '")
 LOCK_SUMMARIES = (r"evlock lint: .*, 0 findings", r"evlock check: .*, 0 findings", r"evlock grows: .*, 0 findings")
 
 
@@ -67,13 +65,12 @@ def known_findings():
 
 class Wave5Check(unittest.TestCase):
 
-    def test_the_sample_tree_passes_all_eight_checks(self):
+    def test_the_sample_tree_passes_all_seven_checks(self):
         with tree(committed=True) as built:
             code, output = run_script(built.root, "base")
             self.assertEqual(code, 0, output)
-            self.assertIn("wave5-check: 8 of 8 checks passed against base", output)
-            self.assertIn("tagtypedefs: 38 files, 0 untagged, 0 refused", output)
-            self.assertIn("0 of 0 allow entries in use; 0 findings", output)
+            self.assertIn("wave5-check: 7 of 7 checks passed against base", output)
+            self.assertRegex(output, "house: [1-9][0-9]* C files, 0 findings")
 
     def test_every_failing_fixture_makes_the_script_exit_non_zero(self):
         with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
@@ -89,16 +86,16 @@ class Wave5Check(unittest.TestCase):
         with tree([("edit", COUNTER_ON, "    (void)head;", "    (void)head;\n")], committed=True) as built:
             code, output = run_script(built.root, "base", environment=NO_GATE)
             self.assertEqual(code, 1, output)
-            self.assertIn("1 of 8 checks failed against base", output)
+            self.assertIn("1 of 7 checks failed against base", output)
             self.assertIn("no gate directory", output)
 
-    def test_an_untagged_typedef_fails_only_the_seventh_check(self):
+    def test_an_untagged_typedef_fails_only_the_fifth_check(self):
         with tree(committed=True, base=TAG_CASES[0][1]) as built:
             code, output = run_script(built.root, "base")
             self.assertEqual(code, 1, output)
-            self.assertIn("1 of 8 checks failed against base", output)
-            self.assertIn(f"untagged {COUNTER_H}:9: struct counter_totals", output)
-            self.assertIn("tagtypedefs: 38 files, 1 untagged, 0 refused", output)
+            self.assertIn("1 of 7 checks failed against base", output)
+            self.assertIn(f"untagged {COUNTER_H}:", output)
+            self.assertRegex(output, "house: [1-9][0-9]* C files, 1 findings")
 
     def test_a_tracked_file_that_the_build_reads_by_itself_is_refused(self):
         for name in (
@@ -155,7 +152,7 @@ class Wave5Check(unittest.TestCase):
 
     def test_a_setting_that_hides_a_submodule_is_refused(self):
         plain = '[submodule "gate"]\n\tpath = gate\n\turl = https://example.invalid/gate\n'
-        for text, want, said in ((plain, 0, "8 of 8"), (plain + "\tignore = all\n", 1, "take this setting away: submodule.gate.ignore"),
+        for text, want, said in ((plain, 0, "7 of 7"), (plain + "\tignore = all\n", 1, "take this setting away: submodule.gate.ignore"),
                                  (plain + "\tIgnore = none\n", 1, "take this setting away: submodule.gate.ignore"), (plain + "\tignore\n", 1, "take this setting away"),
                                  (plain + "[submodule", 2, "git cannot read .gitmodules")):
             with self.subTest(text=text), tree([("write", ".gitmodules", text)], committed=True) as built:
@@ -191,16 +188,16 @@ class Wave5Check(unittest.TestCase):
             git(built.root, "add", "-f", *names)
             self.assertEqual(run_script(built.root, "base")[0], 0)
 
-    def test_the_ratchet_and_the_rest_are_the_eight(self):
+    def test_the_ratchet_and_the_rest_are_the_seven(self):
         """What the job `checks-debt` and the job `checks` run is what the script runs without a second word, each check once."""
-        edits = TAG_CASES[0][1] + [("edit", COUNTER_ON, "    (void)head;", "    int ab = 0;\n    (void)ab;\n    (void)head;")]
+        edits = TAG_CASES[0][1] + test_evborders.CASES[0][1]
         called = re.compile(r"^wave5-check: '(.*)' exited", re.MULTILINE)
         with tree(edits, committed=True) as built:
             whole, debt, rest = (run_script(built.root, "base", *part, environment=NO_GATE) for part in ([], ["debt"], ["rest"]))
         self.assertEqual([whole[0], debt[0], rest[0]], [1, 1, 1], whole[1] + debt[1] + rest[1])
         self.assertIn("1 of 1 checks failed against base", debt[1])
-        self.assertIn("2 of 7 checks failed against base", rest[1])
-        self.assertIn("3 of 8 checks failed against base", whole[1])
+        self.assertIn("2 of 6 checks failed against base", rest[1])
+        self.assertIn("3 of 7 checks failed against base", whole[1])
         self.assertEqual(sorted(called.findall(whole[1])), sorted(called.findall(debt[1]) + called.findall(rest[1])))
         self.assertEqual(findings_of(whole[1]), findings_of(debt[1]) + findings_of(rest[1]))
 

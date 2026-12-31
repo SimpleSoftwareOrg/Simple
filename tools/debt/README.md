@@ -13,6 +13,11 @@ the packages a change touches and fails on any finding beyond the lists: a key t
 value grew. A finding that moves to another line keeps its key. In all but `baseline.tsv` a finding stands once, with one of its targets: a function of
 a header is found again in every target that includes it, and the check credits these.
 
+It also holds the folders under `checked` in `tools/evscopes.toml` to the rules of the house: no comment, no macro, no name under 3 letters, a tag on
+every struct and union typedef. `tools/house.sh` makes the gate's policy of these folders. A package of `tools/` with a changed C or BUCK file is judged too,
+by these rules and the limits of size alone; the other rules of the gate were never asked of it. What only a look at all files can say,
+`tools/house.sh check` says.
+
 ## The lists only shrink, and the check says so
 - A line more, a higher count or a higher value than at the base is red, whoever writes it.
 - A line less or a lower number makes the check judge the packages of that line too, so a line that goes while its finding is still there is red.
@@ -21,7 +26,7 @@ a header is found again in every target that includes it, and the check credits 
 
 ## When the pin of the gate moves
 The check judges only touched packages. A newer gate can find more in the others, and the next change there would be red without a fault of its
-own. So who moves the pin judges `lib apps systems` once with the new gate (`debt.sh --write-baseline`, without `--baseline`), compares it with the lists, and
+own. So who moves the pin judges `lib apps systems` (and `tools`, as above) once with the new gate (`debt.sh --write-baseline`, without `--baseline`), compares it with the lists, and
 fixes what is new, or, at a ruling of the owner, brings it in a list of its own. Take a list only from a run without `unit-not-scanned`.
 Only the lead changes the lists on main.
 

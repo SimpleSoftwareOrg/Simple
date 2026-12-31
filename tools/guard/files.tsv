@@ -96,9 +96,8 @@ tools/guard/src	sealed
 tools/debtcheck.sh	sealed
 tools/debtpolicy.sh	sealed
 tools/evborders.py	sealed
-tools/evlimits.py	sealed
 tools/evlock.py	sealed
-tools/tagtypedefs.py	sealed
+tools/house.sh	sealed
 tools/wave5-check.sh	sealed
 lib/mod/acts/catalog/acts.lock	lines_shut
 lib/mod/advicebook/catalog/advicebook.lock	lines_shut
