@@ -10,7 +10,7 @@
 #include "lib/drv/rootsetup/rootsetup.h"
 
 enum { SHARES = 8, KILLS_LEAST = 20, WRITES_LEAST = 3, CALLS_AFTER = 8 };
-enum { ENDS_WITHIN_MS = 5000, PATH_BYTES = 2000, FULL_AT = 40, LOOK_US = 250000, FULL_ENDS = 4, LOOKS_MOST = 40 };
+enum { ENDS_WITHIN = 5000, PATH_BYTES = 2000, FULL_AT = 40, FULL_ENDS = 4 };
 
 static life_answer said;
 
@@ -50,8 +50,10 @@ static void t_every_stop_goes_on_with_the_new_one(ctest_t *test) {
 
 static bool the_one_before_says_what_it_skips(void) {
     const rootanswer *answer;
-    if (!life_start() || !life_serves() || !version_is("\"0.1.0\"") || !life_said(" records skipped")) return false;
-    for (uint32_t look = 0; look < SHARES && answer_now()->skipped == 0; look++) life_pause(LOOK_US);
+    if (!life_start() || !life_serves() || !version_is("\"0.1.0\"") || !life_said(" records skipped") || !life_watch()) return false;
+    while (answer_now()->skipped == 0) {
+        if (!life_next_change()) return false;
+    }
     answer = answer_now();
     return answer->state == ROOTANSWER_REFUSED && answer->skipped > 0 && strcmp(answer->sentence, "the program ended twice with this application") == 0;
 }
@@ -82,22 +84,24 @@ static void t_a_taken_port_is_no_verdict_on_the_new_one(ctest_t *test) {
 }
 
 static bool waits_to_retry_the_order(void) {
-    for (uint32_t look = 0; look < LOOKS_MOST && answer_now()->state != ROOTANSWER_TRYING; look++) life_pause(LOOK_US);
-    return answer_now()->state == ROOTANSWER_TRYING && answer_now()->sentence[0] != '\0';
+    while (answer_now()->state != ROOTANSWER_TRYING || answer_now()->sentence[0] == '\0') {
+        if (!life_next_change()) return false;
+    }
+    return true;
 }
 
 static void t_a_way_back_without_its_file_changes_nothing(ctest_t *test) {
     const order_kit_file gone = {.bytes = demo_a_so_bytes, .size = demo_a_so_bytes_len, .number = 3};
     CHECK(test, harm_lay_settled());
     CHECK(test, goes_on_with_the_new_one());
-    CHECK(test, order_kit_give_without_file(gone) && waits_to_retry_the_order());
+    CHECK(test, life_watch() && order_kit_give_without_file(gone) && waits_to_retry_the_order());
     CHECK_EQ_I64(test, life_stop(), 0);
     CHECK(test, goes_on_with_the_new_one());
     CHECK_EQ_I64(test, life_stop(), 0);
 }
 
 static bool ends_by_a_full_disk(void) {
-    const steps_order order = {.harm = STEPS_FULL, .harm_at = FULL_AT, .runs_on_ms = ENDS_WITHIN_MS, .after_exchange = HARM_POINTS_MOST, .until_ready = true};
+    const steps_order order = {.harm = STEPS_FULL, .harm_at = FULL_AT, .runs_on = ENDS_WITHIN, .after_exchange = HARM_POINTS_MOST, .until_ready = true};
     steps_seen steps;
     int32_t process = life_start_traced();
     if (process < 0 || !harm_client_begins()) return false;
@@ -114,7 +118,7 @@ static void t_a_full_disk_is_no_verdict_on_the_new_one(ctest_t *test) {
 }
 
 static void check_start(ctest_t *test, harm_share kind) {
-    const steps_order order = {.harm = kind.order.harm, .runs_on_ms = kind.order.runs_on_ms, .after_exchange = CALLS_AFTER, .until_ready = true};
+    const steps_order order = {.harm = kind.order.harm, .runs_on = kind.order.runs_on, .after_exchange = CALLS_AFTER, .until_ready = true};
     CHECK_EQ_STR(test, harm_over((harm_share){.order = order, .settled = true, .first = kind.first, .shares = SHARES, .least = kind.least}), "right");
 }
 
@@ -123,11 +127,11 @@ static void check_kill(ctest_t *test, uint32_t first) {
 }
 
 static void check_stop(ctest_t *test, uint32_t first) {
-    check_start(test, (harm_share){.order = {.harm = STEPS_STOP, .runs_on_ms = ENDS_WITHIN_MS}, .first = first, .least = KILLS_LEAST});
+    check_start(test, (harm_share){.order = {.harm = STEPS_STOP, .runs_on = ENDS_WITHIN}, .first = first, .least = KILLS_LEAST});
 }
 
 static void check_full(ctest_t *test, uint32_t first) {
-    check_start(test, (harm_share){.order = {.harm = STEPS_FULL, .runs_on_ms = ENDS_WITHIN_MS}, .first = first, .least = WRITES_LEAST});
+    check_start(test, (harm_share){.order = {.harm = STEPS_FULL, .runs_on = ENDS_WITHIN}, .first = first, .least = WRITES_LEAST});
 }
 
 static void t_kill_00(ctest_t *test) { check_kill(test, 0); }

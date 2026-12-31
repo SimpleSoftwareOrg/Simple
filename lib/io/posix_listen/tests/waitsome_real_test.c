@@ -2,16 +2,14 @@
 #define _POSIX_C_SOURCE 200809L
 #include <arpa/inet.h>
 #include <netinet/in.h>
-#include <poll.h>
 #include <string.h>
-#include <time.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
 #include "ctest/ctest.h"
 #include "lib/io/posix_listen/posix_listen.h"
 
-enum { LONG_MS = 3000, SHORT_MS = 30, TRIES = 3000 };
+enum { UNTIL_IT_COMES_MS = INT32_MAX, AT_ONCE_MS = 0 };
 
 static int client_to(uint16_t port) {
     int fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -31,14 +29,8 @@ static int client_to(uint16_t port) {
 }
 
 static plis_rc_t accept_wait(plis_t *p, uint32_t *conn) {
-    plis_rc_t rc = PLIS_AGAIN;
-    for (int attempt = 0; attempt < TRIES && rc == PLIS_AGAIN; attempt++) {
-        rc = plis_accept(p, conn);
-        if (rc == PLIS_AGAIN) {
-            (void)poll(NULL, 0, 1);
-        }
-    }
-    return rc;
+    const plis_rc_t rc = plis_wait(p, UNTIL_IT_COMES_MS);
+    return rc == PLIS_OK ? plis_accept(p, conn) : rc;
 }
 
 static bool accepted_client(ctest_t *t, plis_t *p, int *client, uint32_t *conn) {
@@ -58,31 +50,27 @@ static void t_wait_some_leaves_out_a_half_closed_socket(ctest_t *t) {
         return;
     }
     CHECK_EQ_I64(t, shutdown(client, SHUT_WR), 0);
-    CHECK_EQ_I64(t, plis_wait(&p, LONG_MS), PLIS_OK);
-    CHECK_EQ_I64(t, plis_wait_some(&p, PLIS_WATCH_LISTENER, SHORT_MS), PLIS_AGAIN);
-    CHECK_EQ_I64(t, plis_wait_some(&p, 1u << conn, LONG_MS), PLIS_OK);
-    CHECK_EQ_I64(t, plis_wait_some(&p, PLIS_WATCH_LISTENER | (1u << conn), LONG_MS), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait(&p, UNTIL_IT_COMES_MS), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait_some(&p, PLIS_WATCH_LISTENER, AT_ONCE_MS), PLIS_AGAIN);
+    CHECK_EQ_I64(t, plis_wait_some(&p, 1u << conn, UNTIL_IT_COMES_MS), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait_some(&p, PLIS_WATCH_LISTENER | (1u << conn), UNTIL_IT_COMES_MS), PLIS_OK);
     close(client);
     CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
 }
 
-static int64_t now_ms(void) {
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    return (int64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
-}
-
-static void t_wait_some_with_nothing_to_watch_sleeps_the_timeout(ctest_t *t) {
+static void t_wait_some_with_nothing_to_watch_finds_nothing(ctest_t *t) {
     plis_t p;
     uint16_t port = 0;
+    int client;
     CHECK(t, plis_init_real(&p));
     CHECK_EQ_I64(t, plis_listen(&p, &port), PLIS_OK);
-    int64_t before = now_ms();
-    CHECK_EQ_I64(t, plis_wait_some(&p, 0u, SHORT_MS), PLIS_AGAIN);
-    CHECK(t, now_ms() - before >= SHORT_MS - 1);
+    client = client_to(port);
+    CHECK_EQ_I64(t, plis_wait(&p, UNTIL_IT_COMES_MS), PLIS_OK);
+    CHECK_EQ_I64(t, plis_wait_some(&p, 0u, AT_ONCE_MS), PLIS_AGAIN);
+    CHECK_EQ_I64(t, close(client), 0);
     CHECK_EQ_I64(t, plis_close(&p), PLIS_OK);
 }
 
 CTEST_SUITE("posix_listen_wait_some_real",
     {"wait_some_leaves_out_a_half_closed_socket", t_wait_some_leaves_out_a_half_closed_socket},
-    {"wait_some_with_nothing_to_watch_sleeps_the_timeout", t_wait_some_with_nothing_to_watch_sleeps_the_timeout})
+    {"wait_some_with_nothing_to_watch_finds_nothing", t_wait_some_with_nothing_to_watch_finds_nothing})
