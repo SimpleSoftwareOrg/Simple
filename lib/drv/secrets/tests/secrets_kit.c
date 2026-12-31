@@ -57,9 +57,15 @@ secrets_rc kit_load(const char *text) { return kit_load_bytes(text, strlen(text)
 core_str_t secrets_kit_view(const char *text) { return core_str_from_cstr(text); }
 
 bool kit_inside_store(core_str_t got) {
-    uintptr_t start = (uintptr_t)got.ptr;
-    uintptr_t first = (uintptr_t)&kit_secrets;
-    return got.ptr != NULL && start >= first && start + got.len <= first + sizeof kit_secrets;
+    const void *got_void = got.ptr;
+    const void *store_void = &kit_secrets;
+    const unsigned char *start = got_void;
+    const unsigned char *first = store_void;
+    const unsigned char *limit = first + sizeof kit_secrets;
+    if (start == NULL || start < first || start > limit || got.len > sizeof kit_secrets) {
+        return false;
+    }
+    return got.len <= (size_t)(limit - start);
 }
 
 bool kit_is(core_str_t got, const char *want) { return kit_inside_store(got) && core_str_eq(got, secrets_kit_view(want)); }
