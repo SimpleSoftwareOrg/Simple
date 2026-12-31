@@ -504,6 +504,44 @@ test_a_read_only_state_folder_is_refused() {
   chmod 700 "$STATE"
 }
 
+test_a_cause_that_stands_for_another_with_a_closed_ticket_gets_its_own_new_one() {
+  set_rules '{"lost_focus":1,"faint":1}'
+  make_find one lost_focus
+  make_find two faint Text
+  run_tool prepare
+  local key_lost key_faint
+  key_lost="$(key_with_rule lost_focus)"
+  key_faint="$(key_with_rule faint)"
+  run_tool yes "$key_faint"; expect_eq "0" "$RC"
+  run_tool same "$key_lost" "$key_faint"; expect_eq "0" "$RC"
+  ticket_is closed
+  make_find again lost_focus
+  run_tool prepare
+  expect_contains "1 prepared" "$OUT"
+  expect_eq "lost_focus prepared https://tickets/7" "$(cause_value "$key_lost" '.rule + " " + .state + " " + .before')"
+  expect_eq "faint open" "$(cause_value "$key_faint" '.rule + " " + .state')"
+}
+test_a_scenario_with_a_nul_byte_makes_no_ticket_and_the_find_stays() {
+  set_rules '{"lost_focus":1}'
+  make_find one
+  printf '{"rule":"lost_focus"}\0\n' > "$FINDS/one/out/found/a-1.jsonl"
+  run_tool prepare
+  expect_eq "2" "$RC"
+  expect_contains "NUL byte" "$ERR"
+  expect_eq "one" "$(finds_list)"
+  expect_eq "" "$(cause_keys)"
+}
+test_a_title_is_cut_at_120_characters_and_not_inside_one() {
+  set_rules '{"faint":1}'
+  local thing
+  printf -v thing 'я%.0s' {1..115}
+  make_find one faint "$thing"
+  run_tool prepare
+  expect_contains "1 prepared" "$OUT"
+  file_text "$STATE/causes/$(cause_keys)/title"
+  expect_eq "faint on ${thing:0:222}" "${FILE_TEXT%$'\n'}"
+}
+
 run_case() {
   CURRENT=$1
   CASE_OK=1
@@ -544,6 +582,9 @@ run_case test_a_title_with_quotes_blanks_and_a_line_end_is_kept
 run_case test_an_empty_finds_folder_makes_nothing
 run_case test_a_find_whose_name_begins_with_a_dash_goes
 run_case test_a_read_only_state_folder_is_refused
+run_case test_a_cause_that_stands_for_another_with_a_closed_ticket_gets_its_own_new_one
+run_case test_a_scenario_with_a_nul_byte_makes_no_ticket_and_the_find_stays
+run_case test_a_title_is_cut_at_120_characters_and_not_inside_one
 
 printf 'test_findticket: %d passed, %d failed\n' "$PASSED" "$FAILED"
 if (( FAILED > 0 )); then exit 1; fi

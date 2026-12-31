@@ -21,12 +21,12 @@ os_die() {
 }
 write_atomic_text() { if ! { printf '%s' "$2" > "$1.next"; } 2>"$WORK_DIR/werr"; then os_die "$1" "$WORK_DIR/werr"; fi; if ! mv -f -- "$1.next" "$1" 2>"$WORK_DIR/werr"; then os_die "$1" "$WORK_DIR/werr"; fi; }
 read_exact() { local raw; if ! raw=$( { cat -- "$1" && printf x; } 2>"$WORK_DIR/readerr" ); then os_die "$1" "$WORK_DIR/readerr"; fi; CONTENT=${raw%x}; }
+cut_text() { local LC_ALL=C.UTF-8; if (( $2 < 0 && ${#1} + $2 > 0 )); then CUT=${1:$2}; elif (( $2 > 0 )); then CUT=${1:0:$2}; else CUT=$1; fi; } # characters, not bytes; -N: the last N
 trim_text() { local text=$1; text=${text#"${text%%[![:space:]]*}"}; text=${text%"${text##*[![:space:]]}"}; TRIMMED=$text; }
 tail_chars_file() {
-  local text offset; text=$(<"$1"); trim_text "$text"; text=$TRIMMED
-  if (( ${#text} > $2 )); then offset=$(( ${#text} - $2 )); else offset=0; fi; TAILED=${text:offset}
+  local text; text=$(<"$1"); trim_text "$text"; cut_text "$TRIMMED" "-$2"; TAILED=$CUT
 }
-last_line_file() { local text; if ! text=$(tr '\r' '\n' <"$1" | awk '{ gsub(/^[ \t\r\f\v]+|[ \t\r\f\v]+$/, ""); if ($0 != "") last = $0 } END { if (last == "") print "no words"; else print substr(last, 1, 400) }'); then die_error "cannot read $1"; fi; LAST_LINE=$text; }
+last_line_file() { local text; if ! text=$(tr '\r' '\n' <"$1" | awk '{ gsub(/^[ \t\r\f\v]+|[ \t\r\f\v]+$/, ""); if ($0 != "") last = $0 } END { if (last == "") print "no words"; else print last }'); then die_error "cannot read $1"; fi; cut_text "$text" "$DETAIL_MOST"; LAST_LINE=$CUT; }
 split_words() {
   WORDS=(); local text=$1 length=${#1} index=0 char word="" quote="" started=0; SPLIT_ERROR=""
   while (( index < length )); do
@@ -147,12 +147,12 @@ played() {
       index($0, marker) { line = $0; sub(/^[ \t\r\f\v]+|[ \t\r\f\v]+$/, "", line)
         place = index(line, marker); detail = substr(line, place + length(marker))
         cut = index(detail, "; see "); if (cut > 0) detail = substr(detail, 1, cut - 1)
-        printf "%s", substr(detail, 1, 400); found = 1; exit }
+        printf "%s", detail; found = 1; exit }
       END { if (!found) exit 1 }'); then
     if (( RC == 0 )); then PLAYED_RESULT=green; else PLAYED_RESULT=unclear; fi
     PLAYED_DETAIL=""; return 0
   fi
-  PLAYED_RESULT=red; PLAYED_DETAIL=$text
+  cut_text "$text" "$DETAIL_MOST"; PLAYED_RESULT=red; PLAYED_DETAIL=$CUT
 }
 refused() {
   local pattern match; REFUSED_WORD=""
@@ -174,7 +174,7 @@ write_ticket() {
   local folder=$1 rule=$2 thing=$3 detail=$4 version=$5 before=$6 file=$7
   local shown_thing=$thing name title before_text body
   if [[ $thing == "-" ]]; then shown_thing="page"; fi
-  name="${rule}_${shown_thing,,}"; title="$rule on $shown_thing: $detail"; title=${title:0:TITLE_MOST}
+  name="${rule}_${shown_thing,,}"; title="$rule on $shown_thing: $detail"; cut_text "$title" "$TITLE_MOST"; title=$CUT
   before_text=""; if [[ -n $before ]]; then before_text=" It was here before: $before, closed since."; fi
   other_checks "$file" "$name"
   printf -v body 'Playing the scenario below breaks the rule `%s`:\n\n> %s\n\n**Seen on** main %s, found by the seeded explorer and cut down to one small scenario. The cause is not looked into.%s\n\n**Done when**\n- `%s.jsonl` below is in the repository, beside the scenarios of its kind, and passes; it is red today;\n%s- the rule `%s` stays as strict as it is, and no known violation is added.\n\n<details><summary>%s.jsonl</summary>\n\n```json\n%s\n```\n\n</details>\n' \
@@ -193,7 +193,7 @@ still_open() {
   (( RC == 1 ))
 }
 asked() {
-  local path="$CAUSES/$1/cause.json"; ASKED_KEY=$1; ASKED_HAS=0
+  local key=$1 path="$CAUSES/$1/cause.json"; ASKED_KEY=$1; ASKED_HAS=0
   if [[ ! -f $path ]]; then return 0; fi
   ASKED_HAS=1; validate_json_file "$path"; cause_field "$path" '.state'
   while [[ $CAUSE_FIELD == same ]]; do
@@ -204,6 +204,7 @@ asked() {
 }
 judge() {
   local rule=$1 thing=$2 file=$3 key detail version before since folder beside cause_path state
+  if ! tr -d '\0' <"$file" | cmp -s -- - "$file"; then die_error "$file holds a NUL byte or cannot be read"; fi
   read_exact "$file"; trim_text "$CONTENT"; SCENARIO=$TRIMMED; validate_scenario "$SCENARIO"; played "$rule" "$file"
   if [[ $PLAYED_RESULT != red ]]; then JUDGED=$PLAYED_RESULT; return 0; fi
   detail=$PLAYED_DETAIL; key_of "$rule" "$thing"; key=$KEY; asked "$key"
