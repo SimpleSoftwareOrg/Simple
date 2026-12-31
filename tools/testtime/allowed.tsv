@@ -1,13 +1,11 @@
-# FILE	RULE	COUNT	REASON
+# FILE	RULE	COUNT	REASON (counted by tools/testtime.sh of the gate; the C tests are judged by the gate itself)
+.github/ci/fuzz-passed-test.sh	test-real-clock	4	rewrites the deadline of the script under test, by its text
 .github/ci/fuzz-passed-test.sh	test-sleep	1	tests fuzz-passed.sh real overall loop deadline scaled to 2 s
-apps/factory/image/tests/life_test.sh	test-real-clock	6	tests factory-life real inactivity and grace wait durations
-apps/factory/image/tests/life_test.sh	test-sleep	9	tests factory-life real silence, progress, and lingering output timing
+apps/factory/image/tests/life_test.sh	test-real-clock	8	tests factory-life real inactivity and grace wait durations
+apps/factory/image/tests/life_test.sh	test-sleep	10	tests factory-life real silence, progress, and lingering output timing
 apps/factory/keep/tests/keep_test.sh	test-real-clock	2	tests keep real shutdown deadline when docker hangs
 apps/factory/keep/tests/keep_test.sh	test-sleep	7	tests keep real readiness, docker wait, and restart pause timing
-apps/factory/out/tests/out_test.sh	test-real-clock	8	tests HAProxy real idle, body, slow-answer, timestamp, and stream-flush timings
+apps/factory/out/tests/out_test.sh	test-real-clock	9	tests HAProxy real idle, body, slow-answer, timestamp, and stream-flush timings
 apps/factory/out/tests/out_test.sh	test-sleep	5	tests HAProxy real flood, LOST-log debounce, and held-connection timings
 apps/factory/releaser/tests/releaser_trial.sh	test-sleep	1	tests version exiting 0.4 s into its real 4 s trial before settle
-lib/io/osal/tests/osal_real_test.c	test-real-clock	1	tests real cond_wait_until timeout against CLOCK_MONOTONIC
-lib/io/posix_listen/tests/waitsome_real_test.c	test-real-clock	1	tests real plis_wait_some sleep duration against CLOCK_MONOTONIC
 tools/landaudit/tests/real_git.sh	test-real-clock	1	tests default wall clock when --now is omitted
-tools/testtime/until.sh	test-sleep	1	the single shared polling helper for shell tests
