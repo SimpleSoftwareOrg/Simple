@@ -70,6 +70,11 @@ static int32_t prepare(rootswap *swap) {
     return swap->step == ROOTSWAP_SEATING ? prepare_seat(swap) : prepare_fold(swap);
 }
 
+static uint64_t longer_pause(uint64_t pause_ms) {
+    const uint64_t left = ROOTSWAP_AGAIN_MOST_MS - pause_ms;
+    return left < pause_ms ? ROOTSWAP_AGAIN_MOST_MS : pause_ms + pause_ms;
+}
+
 static int32_t drain(rootswap *swap) {
     uint64_t now = rootswap_now(swap);
     if (root_rests(swap->running.memory) && evhost_seal(&swap->running.memory->host)) return rootswap_switch(swap);
@@ -77,7 +82,7 @@ static int32_t drain(rootswap *swap) {
     rootswap_shut(swap, false);
     rootswap_retry_recovered(swap);
     swap->again_ms = now + swap->again_wait_ms;
-    swap->again_wait_ms = swap->again_wait_ms < ROOTSWAP_AGAIN_MOST_MS / 2u ? swap->again_wait_ms * 2u : ROOTSWAP_AGAIN_MOST_MS;
+    swap->again_wait_ms = longer_pause(swap->again_wait_ms);
     swap->step = ROOTSWAP_FOLDING;
     return ROOT_GOING;
 }

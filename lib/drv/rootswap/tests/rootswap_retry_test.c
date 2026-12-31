@@ -364,12 +364,15 @@ static bool next_order_switches(void) {
            swap_kit_running() == 1;
 }
 
+static uint64_t lines_of(const place_row *row) {
+    return row->place >= RETRY_PLACE_SETTLED_FULL ? fault_line_count() : fx_line_count();
+}
+
 static void check_always_row(ctest_t *test, const place_row *row) {
-    const bool starts_app = row->place >= RETRY_PLACE_SETTLED_FULL;
     CHECK(test, setup_place(row, false) && advance_until_done(FAR_MS / STEP_MS, true, 0));
     CHECK(test, fault_fired && plan.answer.state == ROOTANSWER_WAITS && plan.answer.sentence[0] != '\0');
     CHECK(test, !fx_data_has("application.try") && !hurry_at_end && held_count <= HELD_MOST);
-    CHECK_EQ_U64(test, starts_app ? fault_line_count() : fx_line_count(), row->always_lines);
+    CHECK_EQ_U64(test, lines_of(row), row->always_lines);
     CHECK(test, next_order_switches());
 }
 

@@ -248,25 +248,34 @@ static bool pauses_match(const uint64_t *pauses, uint32_t count) {
     return true;
 }
 
+typedef struct drain_watch {
+    uint64_t pauses[BACKOFF_MAX_GAPS];
+    uint32_t holds;
+    uint32_t gap_count;
+    bool draining;
+} drain_watch;
+
+static void watch_drain(drain_watch *watch) {
+    const bool draining = rootswap_one.step == ROOTSWAP_DRAINING;
+    if (draining && !watch->draining) watch->holds++;
+    if (!draining && watch->draining && watch->gap_count < BACKOFF_MAX_GAPS) {
+        watch->pauses[watch->gap_count++] = rootswap_one.again_ms - rootswap_now(&rootswap_one);
+    }
+    watch->draining = draining;
+}
+
 static void t_a_busy_program_backs_off_its_drain_holds(ctest_t *test) {
-    static uint64_t pauses[BACKOFF_MAX_GAPS];
-    uint32_t holds = 0;
-    uint32_t gap_count = 0;
-    bool was_draining = false;
+    drain_watch watch = {.holds = 0};
     root_fx_reset();
     CHECK(test, serves());
     rootswap_one.running.memory->loop.drivers[0].busy = is_busy_forever;
     while (swap_kit.ends == 0) {
-        bool draining;
         CHECK_EQ_I64(test, swap_kit_turns(1), ROOT_GOING);
-        draining = rootswap_one.step == ROOTSWAP_DRAINING;
-        if (draining && !was_draining) holds++;
-        if (!draining && was_draining && gap_count < BACKOFF_MAX_GAPS) pauses[gap_count++] = rootswap_one.again_ms - rootswap_now(&rootswap_one);
-        was_draining = draining;
+        watch_drain(&watch);
         if (swap_kit.ends == 0) simclock_advance(&fx_clock, BACKOFF_STEP_MS);
     }
-    CHECK(test, swap_kit.end == ROOTSWAP_REFUSED && holds == BACKOFF_HOLDS);
-    CHECK(test, pauses_match(pauses, gap_count));
+    CHECK(test, swap_kit.end == ROOTSWAP_REFUSED && watch.holds == BACKOFF_HOLDS);
+    CHECK(test, pauses_match(watch.pauses, watch.gap_count));
 }
 
 static void t_a_busy_program_is_exchanged_10_s_after_the_order(ctest_t *test) {
