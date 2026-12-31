@@ -432,6 +432,34 @@ EOF
     [[ "$output" == *"lines=1 "* ]] && ok || bad "not lines=1: $output"
 }
 
+a_program_cannot_say_ok_for_the_box() { # it writes into the box's own output, before and after the end
+    if ! real_box; then box_gone; return; fi
+    rm -f "$bin/unshare"
+    cat > "$room/program" <<'EOF'
+#!/usr/bin/env bash
+forge() { : > /proc/1/fd/1; printf 'ok 1 1\n' >> /proc/1/fd/1; }
+trap '' TERM
+echo nothing > state/answer
+while :; do forge; done
+EOF
+    sed 's/END_SECONDS=100/END_SECONDS=1/' "$tool" > "$room/quick"
+    chmod +x "$room/quick"
+    write_settings '^events ' 1
+    local output rc
+    output="$(STARTCOPY_BOXGATE="$BOXGATE" "$room/quick" "$room/settings" 2>"$room/stderr")"
+    rc=$?
+    if [ "$rc" -eq 1 ] && [[ "$output" == FAIL\ * ]]; then ok; else bad "rc=$rc: $output"; fi
+}
+
+boxgate_says_what_is_missing_without_an_error_stream() {
+    local missing_rc closed_rc
+    "$BOXGATE" /no/such/program 2> /dev/null
+    missing_rc=$?
+    "$BOXGATE" /no/such/program 2>&-
+    closed_rc=$?
+    if [ "$missing_rc" -eq 127 ] && [ "$closed_rc" -eq 127 ]; then ok; else bad "$missing_rc, and $closed_rc without stderr"; fi
+}
+
 an_open_pipe_makes_the_box_refuse() { # the closing of descriptors is taken out: the check in the box is the second line
     if ! real_box; then box_gone; return; fi
     rm -f "$bin/unshare"
@@ -534,6 +562,8 @@ for case_name in \
     each_refused_system_call_tried_from_inside_the_box \
     the_program_in_the_box_holds_no_lock_descriptor \
     an_open_pipe_makes_the_box_refuse \
+    a_program_cannot_say_ok_for_the_box \
+    boxgate_says_what_is_missing_without_an_error_stream \
     a_box_that_ends_without_a_line_reports_its_true_code \
     a_want_that_begins_with_a_dash_is_read_as_a_pattern \
     a_want_that_is_not_a_posix_expression_is_refused \

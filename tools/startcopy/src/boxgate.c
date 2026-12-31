@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <linux/audit.h>
 #include <linux/seccomp.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
@@ -48,6 +49,7 @@ int32_t boxgate_run(int32_t count, char *words[]) {
     if (prctl(PR_SET_NO_NEW_PRIVS, 1UL, 0UL, 0UL, 0UL) != 0) return refused("no-new-privileges was refused");
     if (prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &program) != 0) return refused("the filter was refused");
     execvp(words[1], &words[1]);
+    bool missing = errno == ENOENT;
     fprintf(stderr, "boxgate: cannot run %s\n", words[1]);
-    return errno == ENOENT ? BOXGATE_EXIT_NOT_FOUND : BOXGATE_EXIT_NO_EXEC;
+    return missing ? BOXGATE_EXIT_NOT_FOUND : BOXGATE_EXIT_NO_EXEC;
 }

@@ -366,7 +366,7 @@ end_box_group() { # KILL the box: its group first, else the process, then the gr
 
 run_box() { # starts the box and reads its one line; box_ready_ms and box_lines hold the answer
     local box_out="$trial_folder/box.out" box_err="$trial_folder/box.err"
-    local output="" last_line="" status="" deadline=0 box_rc=0
+    local output="" last_line="" deadline=0 box_rc=0
     : > "$box_out" || { fail "the box output cannot be opened"; return 1; }
     : > "$box_err" || { fail "the box error cannot be opened"; return 1; }
     ( close_fds; exec setsid unshare --user --map-root-user --net --mount --ipc --uts --pid --fork --kill-child \
@@ -382,7 +382,12 @@ run_box() { # starts the box and reads its one line; box_ready_ms and box_lines 
     box_child=""
     output="$(cat "$box_out")"
     last_line="$(printf '%s\n' "$output" | sed -n '$p')"
-    if [[ "$last_line" == ok\ * ]]; then read -r status box_ready_ms box_lines <<< "$last_line"; return 0; fi
+    # The program in the box can reach this file as well, but not the exit code of the box: both must say that it is good.
+    if ((box_rc == 0)) && [[ "$output" =~ ^ok\ ([0-9]+)\ ([0-9]+)$ ]]; then
+        box_ready_ms="${BASH_REMATCH[1]}"
+        box_lines="${BASH_REMATCH[2]}"
+        return 0
+    fi
     if [[ "$last_line" == bad\ * ]]; then fail "${last_line#bad }"; return 1; fi
     fail "the box ended with $box_rc: $(single_line "$(tail -c "$TEXT_MOST" "$box_err")")"
     return 1
