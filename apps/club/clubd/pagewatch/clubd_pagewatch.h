@@ -97,7 +97,8 @@ typedef struct clubd_pagewatch_ask {
     int64_t now_utc;
     uint32_t person;
     bool viewer;
-    uint8_t reserved[3];
+    bool by_minute;
+    uint8_t reserved[2];
 } clubd_pagewatch_ask;
 
 typedef struct clubd_pagewatch {

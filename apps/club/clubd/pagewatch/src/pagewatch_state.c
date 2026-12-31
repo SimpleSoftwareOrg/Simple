@@ -140,7 +140,7 @@ static bool pagewatch_person_sees(const clubd_pagewatch_ask *ask, const clubd_pa
 
 static bool pagewatch_time_moved(const clubd_pagewatch *watch, const clubd_pagewatch_ask *ask, uint8_t flags) {
     if (!watch->have_time) return true;
-    if ((flags & CLUBD_PAGEWATCH_TIME_MINUTE) != 0) {
+    if (ask->by_minute && (flags & CLUBD_PAGEWATCH_TIME_MINUTE) != 0) {
         return pagewatch_minute_of(ask->now_utc) != watch->last_minute || watch->minute_version > ask->since;
     }
     return pagewatch_club_day_of(ask->now_utc) != watch->last_club_day || watch->day_version > ask->since;
