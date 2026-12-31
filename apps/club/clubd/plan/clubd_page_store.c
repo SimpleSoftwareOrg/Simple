@@ -48,3 +48,35 @@ size_t clubd_page_store_links(core_str_t base, const keycard_ask *ask, clubd_sto
     }
     return count;
 }
+
+static void store_mark_u64(uint64_t *hash, uint64_t value) {
+    for (uint32_t shift = 0; shift < 64u; shift += 8u) {
+        *hash ^= (value >> shift) & UINT64_C(0xff);
+        *hash *= UINT64_C(1099511628211);
+    }
+}
+
+static void store_mark_cstr(uint64_t *hash, const char *text) {
+    size_t len = 0;
+    if (text != NULL) {
+        while (text[len] != '\0') len++;
+    }
+    store_mark_u64(hash, len);
+    for (size_t index = 0; index < len; index++) store_mark_u64(hash, (uint8_t)text[index]);
+}
+
+uint64_t clubd_page_store_mark(const keycard_ask *ask) {
+    uint64_t hash = UINT64_C(14695981039346656037);
+    if (ask == NULL) return 0;
+    store_mark_u64(&hash, 2u);
+    store_mark_u64(&hash, ask->linked ? 1u : 0u);
+    store_mark_u64(&hash, (uint32_t)ask->state);
+    store_mark_u64(&hash, ask->late_limit_s);
+    for (uint32_t key = 0; key < KEYCARD_KEYS; key++) {
+        store_mark_u64(&hash, (uint32_t)ask->held[key]);
+        store_mark_u64(&hash, ask->off[key]);
+        store_mark_u64(&hash, ask->used[key] ? 1u : 0u);
+        store_mark_cstr(&hash, ask->entries[key]);
+    }
+    return hash;
+}

@@ -2,7 +2,7 @@
 
 A part of `apps/club/clubd` in a package of its own. It draws nothing and takes no press.
 
-- `clubd_page_plan`: the page of an address, its title and menu, and the pages an owner left off. The title of `"tonight"` is always `"Tonight"` at every width.
+- `clubd_page_plan`: the page of an address, its title and menu, the pages an owner left off, and `clubd_plan_sources_at_in` (event homes plus non-event watch flags). The title of `"tonight"` is always `"Tonight"` at every width.
 - `clubd_page_blocks_plan`: the blocks of a page document for this person: the text (tried, kept, built in), the rights, the form for the column, the words. A kept page without any block that can be shown gives way to the one
   of the program; owners read a note.
 - `clubd_page_try`: the number behind `?try=`, whether it is Before or After, who may see it, and the words when it is over.

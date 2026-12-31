@@ -145,7 +145,9 @@ above stays as it is, byte for byte (`page_blocks_same_test`). Any other word is
   full, a document is read as without it; room is made when no page is being drawn.
 - **States** (`clubd_page_state`): each state is read in the system that owns it: the menu in money, the recipes in trade, all others in the venue.
   A state with no known system is not read. `clubd_page_store` counts the events of the systems the blocks of this page read (`face_states.c` names the
-  states of each read), so the menu moves a look at the bar and leaves the other pages alone. A state whose system is not counted is refused.
+  states of each read, including `system.*` and `posting.key_store`), so the menu moves a look at the bar and leaves the other pages alone. For pages that
+  open `system.*` or `posting.key_store` for an owner, `blocks_now` adds a small 64-bit mark of the shown non-event values (rounded as shown for request
+  times, days not read and table rooms; key-store availability and card state). A state whose system is not counted is refused.
   All reads come from the state of the moment and answer at once, so none is late today. When an event of the venue comes during a look, the look begins anew.
 - **Who**: a person whom the venue knows gets these pages, and so does the viewer. An unknown e-mail and a removed person get today's answer from today's desk,
   with the same bytes, one at a time; a second one waits.
