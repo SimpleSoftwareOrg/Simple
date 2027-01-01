@@ -2,7 +2,7 @@ const AGAIN_MS = 60000;
 const IDLE_MS = 200, LONG_MS = 10000, READ_MS = 20000, WATCH_SLACK_MS = 3000, PING_MS = 2000;
 const RENEW_MS = 600, FRESH_MS = 5000, MAX_RESTARTS = 2, TAPS_KEPT = 8, TAPS_SENT = 4;
 const CHANGED = "The page has changed. Tap again.";
-const TAP_MS = 3600000, FRAMES = 60, STALE_MS = 300000;
+const TAP_MS = 3600000, TAP_MET = 100000, FRAMES = 60, STALE_MS = 300000;
 const LIVE_MAX_AGE_MS = 1800000;
 const TAP_END = { drawn: 1, failed: 2, left: 3, hidden: 4 };
 const ageText = (t, s = "") => (t ? `From ${Math.floor(Math.max(0, Date.now() - t) / 60000)} minutes ago.${s}` : "");
@@ -70,16 +70,17 @@ function tapWatch(num0) {
   let tap = null, missed = 0, numbered = Boolean(num0), able = false;
   const now = () => performance.timeOrigin + performance.now();
   const end = (o, how, info) => {
-    const { asks: [a, b], kind, began, broken } = o;
+    const { asks: [a, b], kind, began, broken, met = 0 } = o;
     if (o === tap) tap = null;
     if (!info && !a && how !== TAP_END.left && how !== TAP_END.failed) return;
     if (kept.length >= TAPS_KEPT) return void missed++;
     const s = (at, from = info?.up ?? began) => (at ? Math.min(Math.max(Math.round(at - from), 1), TAP_MS) : 0);
     const t = [a?.sent, a?.answered, b?.sent, b?.answered, info?.drawn ?? now()].map((at) => s(at));
-    kept.push([a?.number ?? 0, b?.number ?? 0, s(info?.reacted, info?.down), ...t, broken ? TAP_END.failed : how, kind, missed].join("."));
+    kept.push([a?.number ?? 0, b?.number ?? 0, s(info?.reacted, info?.down), ...t, broken ? TAP_END.failed : how, kind, missed + met * TAP_MET].join("."));
     missed = 0;
   };
   const turns = (tag) => { if (tap) end(tap, TAP_END.left); tap = begun.get(tag); begun.delete(tag); };
+  const of = (tag) => tag && (tap?.tag === tag ? tap : begun.get(tag));
   const reqNum = (h) => { const n = +h.get("request-number"); return n > 0 && Number.isSafeInteger(n) ? n : 0; };
   return {
     begin(kind, tag) {
@@ -87,6 +88,8 @@ function tapWatch(num0) {
       if (begun.size > TAPS_SENT) begun.delete(begun.keys().next().value);
     },
     turns,
+    newest: () => [...begun.keys()].at(-1),
+    met(what, tag) { const o = of(tag); if (o) o.met = what; },
     sent(tag) {
       if (begun.has(tag)) turns(tag);
       if (!tag || tap?.tag !== tag) return null;
@@ -97,7 +100,7 @@ function tapWatch(num0) {
     numbers(headers) { numbered = +headers.get("request-number") > 0; },
     broke(tag) { if (tag && tap?.tag === tag) tap.broken = 1; },
     ended(tag, how) {
-      const o = tag && (tap?.tag === tag ? tap : begun.get(tag));
+      const o = of(tag);
       if (o) { begun.delete(tag); end(o, TAP_END[how]); }
     },
     drawn(info) {
@@ -273,6 +276,7 @@ export function open(host) {
     else if (m.event === "aheadOff") ws.aheadOk = false;
     else if (m.event === "limited") rt.note(m.after, m.status);
     else if (m.event === "live") handleLiveEvent(m);
+    else if (m.event === "met") felt("met", m.met, m.tap);
     else if (m.event === "doubt") { doubt(1); scheduleRenew(top()); }
   }
 
@@ -327,7 +331,7 @@ export function open(host) {
   async function kept(at) {
     if (dead || !spawnWorker() || sn().stopped) return null;
     let kt;
-    const cached = await Promise.race([wCall("getPage", { at, layout: host.layout(), held: held() }, null, LONG_MS), new Promise((r) => (kt = setTimeout(r, 400, null)))]);
+    const cached = await Promise.race([wCall("getPage", { at, layout: host.layout(), held: held(), tap: felt("newest") }, null, LONG_MS), new Promise((r) => (kt = setTimeout(r, 400, null)))]);
     clearTimeout(kt);
     if (!cached) return null;
     const { page, fetchedAt, mark, freshLive } = cached;

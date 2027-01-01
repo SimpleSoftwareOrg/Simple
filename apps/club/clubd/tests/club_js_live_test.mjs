@@ -208,9 +208,9 @@ function makeLiveServer(clock, rng, opts = {}) {
       const own = p.custom;
       if (own) {
         const same = stay && holds?.includes(`.${p.stamp}.`) && from === at;
-        const head = { at, title: `Page ${at} v${p.version}`, how: same ? "stay" : "new", surface: "p1", stamp: p.stamp, weight: [10, 10, 100, 100], drop: same ? [] : ["p1"], me, ...liveField };
-        const values = Object.entries(own.dataModel).filter(([key]) => !["nav", "answers"].includes(key)).map(([key, value]) => ({ version: "1.0", updateDataModel: { surfaceId: "p1", path: `/${key}`, value } }));
-        const body = same ? values : [{ version: "1.0", createSurface: { surfaceId: "p1", ...own.settings, components: own.components, dataModel: own.dataModel } }];
+        const head = { at, title: `Page ${at} v${p.version}`, how: same ? "stay" : "new", surface: same ? /^p\d+/.exec(holds)[0] : holds ? "p2" : "p1", stamp: p.stamp, weight: [10, 10, 100, 100], drop: same || !holds ? [] : [/^p\d+/.exec(holds)[0]], me, ...liveField, ...own.head };
+        const values = Object.entries(own.dataModel).filter(([key]) => !["nav", "answers"].includes(key)).map(([key, value]) => ({ version: "1.0", updateDataModel: { surfaceId: head.surface, path: `/${key}`, value } }));
+        const body = same ? values : [{ version: "1.0", createSurface: { surfaceId: head.surface, ...own.settings, components: own.components, dataModel: own.dataModel } }, ...head.drop.map((surfaceId) => ({ version: "1.0", deleteSurface: { surfaceId } }))];
         return { status: 200, text: `${[head, ...body].map((one) => JSON.stringify(one)).join("\n")}\n`, snap: { at, me, version: p.version, allowed: true, seen: p.seen, ok: p.ok, btn: p.btn, ended: false, live: liveVal } };
       }
       const model = { items: [{ id: `${at}:item`, s: p.seen, can: p.ok, v: p.version }], as_of: "10:00" };
@@ -329,8 +329,10 @@ function makeLiveServer(clock, rng, opts = {}) {
           else if (roll < 0.29) status = 500;
           else if (roll < 0.34) status = 0;
         }
-        const built = server.buildLook(at, server.who, query.get("from"), query.get("holds"), !ahead && (server.stays || (!server.healthy && rng && rng.chance(0.3))));
+        const built = server.buildLook(at, server.who, query.get("from"), query.get("holds"), ahead || server.stays || (!server.healthy && rng && rng.chance(0.3)));
         const rec = { t: started, finishedAt: started, delivered: false, target, at, ahead, firstUnkept, status, after, me: server.who, snap: built.snap };
+        if (ahead) Object.assign(rec, { holds: query.get("holds"), how: JSON.parse(built.text.split("\n")[0]).how });
+        if (ahead && server.spoil) built.text = server.spoil(at, built.text, rec) ?? built.text;
         (ahead ? server.aheads : server.looks).push(rec);
         server.running++;
         server.mostRunning = Math.max(server.mostRunning, server.running);
@@ -576,7 +578,7 @@ async function check0_noLiveIdenticalAndInvalidIgnored() {
     tab.tapGo("/b"); await clock.advance(1000);
     tab.tapGo("/c"); await clock.advance(1000);
     server.mark++;
-    await clock.advance(12000);
+    await clock.advance(60000);
     tab.tapGo("/b"); await clock.advance(2000);
     tab.close();
     return { sockets: server.sockets.length, looks: server.looks.map((l) => l.target), aheads: server.aheads.map((l) => l.target), marks: server.markAsks.length };
@@ -1437,6 +1439,200 @@ async function check35_newsOfUnopenedPagesAloneRenewThemToo() {
   }
 }
 
+// What JUI would hold after these lines: the components by name and the data.
+function heldBy(lines) {
+  const components = new Map();
+  let model = {};
+  for (const line of lines) {
+    const { createSurface: made, updateComponents: more, updateDataModel: data } = JSON.parse(line);
+    for (const one of [...(made?.components ?? []), ...(more?.components ?? [])]) components.set(one.id, one);
+    if (made) model = structuredClone(made.dataModel);
+    if (data) model = data.path === "/" ? data.value : { ...model, [data.path.slice(1)]: data.value };
+  }
+  return { components: [...components.values()].sort((one, other) => (one.id < other.id ? -1 : 1)), model };
+}
+
+function pageAsWhole(server, at) {
+  const [head, ...lines] = server.buildLook(at, server.who).text.split("\n").filter(Boolean), { title, stamp, weight, next, me } = JSON.parse(head);
+  return { title, stamp, weight, next, me, ...heldBy(lines) };
+}
+
+async function pageAsKept(tab, at, layout = LAYOUT) {
+  const got = await tab.workerAsk("getPage", { at, layout });
+  if (!got) return null;
+  const { title, stamp, weight, next, me, lines, drop, how } = JSON.parse(JSON.stringify(got.page));
+  assert.deepEqual([drop, how], [[], "new"]);
+  return { title, stamp, weight, next, me, ...heldBy(lines) };
+}
+
+const ODD_WORDS = ["", "plain", 'quoted "path":"/list"', "back\\slash", "two\nlines", "ж ☂ 👩‍🎤", "</script>", '{"version":"1.0","createSurface":{}}'];
+
+function randomPage(rng, before) {
+  const words = () => rng.pick(ODD_WORDS) + rng.range(0, 99), rows = () => Array.from({ length: rng.range(0, 6) }, (_, id) => ({ id: `r${id}`, name: words(), sum: rng.range(0, 9999), on: rng.chance(0.5) }));
+  const isNew = !before || rng.chance(0.15), keys = isNew ? ["pages", "money", "note", "page"].filter((key) => key === "page" || rng.chance(0.7)) : Object.keys(before.dataModel).filter((key) => !["nav", "answers", "_"].includes(key));
+  const values = { pages: rows, money: () => ({ bar: rng.range(0, 999), door: null, by: { card: rng.range(0, 99), cash: words() } }), note: () => (rng.chance(0.3) ? null : words()), page: () => ({ about: words(), rows: rows() }) };
+  const components = isNew ? [{ id: "root", component: "Column", children: keys }, ...keys.map((id) => ({ id, component: "Text", text: { "@path": `/${id}` }, hint: words() }))] : before.components;
+  const dataModel = { nav: { route: "/b" }, answers: [], _: { as_of: `10:${rng.range(10, 59)}` } };
+  for (const key of keys) dataModel[key] = before && !isNew && rng.chance(0.5) ? before.dataModel[key] : values[key]();
+  return { isNew, settings: {}, components, dataModel, head: { weight: [components.length, rng.range(1, 99), rng.range(100, 999), 100], ...(!before || rng.chance(0.3) ? { next: ["/n1"] } : {}) } };
+}
+
+// The same random evening for a phone that merges and for one that fetches whole.
+async function randomEvening(seed, source) {
+  const rng = makeRng(seed), addrs = ["/a", "/b", "/c", "/n1"], clock = makeClock(), server = makeLiveServer(clock, null, { sendLive: true, addrs, next: ["/n1"] });
+  const put = (at, kind) => { const page = randomPage(rng, server.pages[at].custom); server.pages[at].custom = page; server.change(at, page.isNew ? "stamp" : kind); };
+  for (const at of addrs.slice(1)) put(at, "stamp");
+  const tab = spawnLiveTab("/a", clock, null, server, { pagesSource: source });
+  await clock.advance(70000);
+  for (const at of addrs.slice(1)) assert.ok(await pageAsKept(tab, at), `${at} is kept`);
+  for (let round = 0; round < 12; round++) {
+    server.lookMs = rng.pick([5, 5, 200, 700]);
+    for (const at of addrs.slice(1)) if (rng.chance(0.7)) put(at, "liveOnly");
+    await clock.advance(rng.range(1, 900));
+    if (rng.chance(0.3)) put(rng.pick(addrs.slice(1)), "liveOnly");
+    await clock.advance(60000);
+    for (const at of addrs.slice(1)) assert.deepEqual(await pageAsKept(tab, at), pageAsWhole(server, at), `seed ${seed}, round ${round}, ${at}: as a whole page`);
+  }
+  tab.close();
+  return server.aheads;
+}
+
+async function check36_aPageThatWasMergedIsAsAWholeOne() {
+  const count = { stay: 0, new: 0, asked: 0, whole: 0 };
+  for (let seed = 1; seed <= 60; seed++) {
+    const merged = await randomEvening(seed), whole = await randomEvening(seed, pagesSource.replace("const DATA_ONLY = true;", "const DATA_ONLY = false;"));
+    for (const one of merged) count[one.how]++;
+    count.asked += merged.length; count.whole += whole.length;
+    assert.ok(whole.every((one) => one.how === "new" && !one.holds), "one constant brings back the whole pages");
+  }
+  assert.ok(count.stay > 2 * count.new, `most are data alone: ${JSON.stringify(count)}`);
+  assert.equal(count.asked, count.whole, "and no request more");
+}
+
+async function check37_whatDoesNotFitIsFetchedWhole() {
+  const asHead = (text, more) => { const [head, ...rest] = text.split("\n"); return [JSON.stringify({ ...JSON.parse(head), ...more }), ...rest].join("\n"); };
+  const spoils = {
+    cutInALine: (text) => text.slice(0, -20), noEnd: (text) => text.slice(0, -1), noData: (text) => text.slice(0, text.indexOf("\n") + 1),
+    oneBadLine: (text) => text.replace('"path":"/page","value":{', '"path":"/page","value":'), otherStamp: (text) => asHead(text, { stamp: "9999999999999999" }),
+    otherSurface: (text) => asHead(text, { surface: "p7" }), lineOfAnother: (text) => text.replace(/"surfaceId":"p\d+","path":"\/page"/, '"surfaceId":"p7","path":"/page"'),
+    olderMark: (text) => asHead(text, { live: "1" }), noMark: (text) => asHead(text, { live: undefined }), badMark: (text) => asHead(text, { live: "x12345678" }), over: (text) => asHead(text, { how: "over" }),
+  };
+  for (const [name, spoil] of Object.entries(spoils)) {
+    const rng = makeRng(7), { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b"] });
+    const put = () => { let page = randomPage(rng, server.pages["/b"].custom); while (server.pages["/b"].custom && page.isNew) page = randomPage(rng, server.pages["/b"].custom); server.pages["/b"].custom = page; server.change("/b", "liveOnly"); };
+    server.pages["/b"].stamp = "3333333333333333"; put(); await clock.advance(5000);
+    const before = pageAsWhole(server, "/b"), from = server.aheads.length, asked = () => server.aheads.slice(from).map((one) => Boolean(one.holds));
+    server.lookMs = 400; server.spoil = (at, text, rec) => (rec.holds ? spoil(text) : text);
+    put(); await clock.advance(650);
+    assert.deepEqual(await pageAsKept(tab, "/b"), before, `${name}: the kept page is whole and as it was`);
+    await clock.advance(5000);
+    assert.deepEqual(asked(), [true, false], `${name}: asked for whole, once`);
+    assert.deepEqual(await pageAsKept(tab, "/b"), pageAsWhole(server, "/b"), name);
+    server.spoil = null; put(); await clock.advance(5000);
+    assert.deepEqual(asked(), [true, false, true], `${name}: then as data again`);
+    assert.deepEqual(await pageAsKept(tab, "/b"), pageAsWhole(server, "/b"));
+    tab.close();
+  }
+}
+
+async function check38_withoutAMarkEveryPageIsFetchedWhole() {
+  const { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b"], sendLive: false });
+  for (const at of ["/b", "/a"]) { tab.tapGo(at); await clock.advance(2000); }
+  const from = server.aheads.length;
+  tab.workers[0].postMessage({ cmd: "schedulePrefetch", args: { at: "/a", layout: LAYOUT, addresses: ["/b"], mark: "2", force: true } });
+  await clock.advance(5000);
+  assert.deepEqual(server.aheads.slice(from).map((one) => [one.at, Boolean(one.holds)]), [["/b", false]]);
+  tab.close();
+}
+
+async function check39_aTurnedPhoneTellsOfNoPageOfTheOtherLayout() {
+  const wide = "wide=800&line=73&ground=0&charts=1", { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b"] });
+  await tab.workerAsk("request", { target: `/look?at=/a&${wide}`, parse: true, at: "/a", layout: wide, bg: true });
+  const from = server.aheads.length;
+  tab.workers[0].postMessage({ cmd: "schedulePrefetch", args: { at: "/a", layout: wide, addresses: ["/b"] } });
+  await clock.advance(2000);
+  server.change("/b", "liveOnly"); await clock.advance(5000);
+  assert.deepEqual(server.aheads.slice(from).map((one) => [one.target.includes("wide=800"), Boolean(one.holds)]), [[true, false], [true, true]], "first whole, then the data");
+  assert.deepEqual((await pageAsKept(tab, "/b", wide)).model, pageAsWhole(server, "/b").model);
+  tab.close();
+}
+
+async function check40_aPageReplacedMeanwhileIsNotMergedInto() {
+  for (const isBlind of [false, true]) await replacedMeanwhile(isBlind);
+}
+
+async function replacedMeanwhile(isBlind) {
+  const { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b"] }), from = server.aheads.length;
+  server.isBlind = isBlind; server.lookMs = 2000; server.change("/b", "liveOnly"); await clock.advance(700);
+  assert.deepEqual(server.aheads.slice(from).map((one) => one.holds !== null), [true], "the data is on its way");
+  server.lookMs = 5; server.change("/b", "liveOnly");
+  tab.workers[0].postMessage({ id: 1, cmd: "request", args: { target: `/look?at=/b&${LAYOUT}`, parse: true, at: "/b", layout: LAYOUT, bg: true } });
+  await clock.advance(100);
+  const newer = pageAsWhole(server, "/b");
+  assert.deepEqual(await pageAsKept(tab, "/b"), newer);
+  for (let step = 0; step < 50; step++) { await clock.advance(100); assert.deepEqual(await pageAsKept(tab, "/b"), newer, "the older data does not take its place"); }
+  tab.close();
+}
+
+async function check41_dataAloneAsksForALineAgainAsAWholePageDoes() {
+  for (const source of [pagesSource, pagesSource.replace("const DATA_ONLY = true;", "const DATA_ONLY = false;")]) {
+    const { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b"] }, { pagesSource: source });
+    for (const at of ["/b", "/a"]) { tab.tapGo(at); await clock.advance(2000); }
+    const slot = server.slots.at(-1), from = server.aheads.length, lines = server.sockets.length;
+    slot.closed = true; slot.sock.serverClose(1008); await clock.advance(3000);
+    assert.equal(server.sockets.length, lines, "the line was refused: none by itself");
+    tab.workers[0].postMessage({ cmd: "schedulePrefetch", args: { at: "/a", layout: LAYOUT, mark: "2", force: true } });
+    await clock.advance(3000);
+    assert.deepEqual([server.aheads.length - from, server.sockets.length], [1, lines + 1]);
+    tab.close();
+  }
+}
+
+// No data answer ever fits: the second in a row ends the asking for it, so each change costs one look and not two.
+async function check42_dataThatNeverFitsCostsOneLookMoreAndNotOneEachTime() {
+  const { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b"] }), from = server.aheads.length;
+  const asked = () => server.aheads.slice(from).map((one) => (one.holds ? "data" : "whole")).join(" "), sale = async () => { server.change("/b", "liveOnly"); await clock.advance(20000); };
+  server.spoil = (at, text, rec) => (rec.holds ? text.slice(0, -1) : text);
+  for (let round = 0; round < 6; round++) await sale();
+  assert.equal(asked(), "data whole data whole whole whole whole whole");
+  assert.deepEqual(await pageAsKept(tab, "/b"), pageAsWhole(server, "/b"));
+  tab.close();
+}
+
+async function check43_oneThatFitsForgetsTheOneThatDidNot() {
+  const { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b"] }), from = server.aheads.length;
+  for (let round = 0; round < 6; round++) {
+    server.spoil = round % 2 ? null : (at, text, rec) => (rec.holds ? text.slice(0, -1) : text);
+    server.change("/b", "liveOnly"); await clock.advance(20000);
+  }
+  assert.equal(server.aheads.slice(from).map((one) => (one.holds ? "data" : "whole")).join(" "), Array(3).fill("data whole data").join(" "));
+  tab.close();
+}
+
+async function check44_aMergedPageCountsWithAllItsBytes() {
+  const { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b"] }), rng = makeRng(3), from = server.aheads.length;
+  server.pages["/b"].custom = randomPage(rng, null); server.change("/b", "stamp"); await clock.advance(5000);
+  const room = async () => (await tab.workerAsk("stats", {})).bytes, before = await room();
+  server.pages["/b"].custom = { ...server.pages["/b"].custom, isNew: false, dataModel: { ...server.pages["/b"].custom.dataModel, page: { about: "x".repeat(20000), rows: [] } } };
+  server.change("/b", "liveOnly"); await clock.advance(5000);
+  assert.equal(server.aheads.at(-1).how, "stay");
+  assert.ok(server.aheads.length - from >= 2);
+  const lines = (await tab.workerAsk("getPage", { at: "/b", layout: LAYOUT })).page.lines, bytes = lines.reduce((sum, line) => sum + Buffer.byteLength(line), 0);
+  assert.ok(bytes > 20000 && (await room()) - before >= 19000 && (await room()) >= bytes, "the head, the old page and the new data");
+  tab.close();
+}
+
+async function check45_aNamedPageWhoseDataDoesNotFitIsFetchedWholeAtOnce() {
+  const { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/n1"], next: ["/n1"] });
+  await clock.advance(3000);
+  const from = server.aheads.length, asked = () => server.aheads.slice(from).map((one) => Boolean(one.holds));
+  server.spoil = (at, text, rec) => (rec.holds ? text.slice(0, -1) : text);
+  for (let round = 0; round < 90 && asked().length === 0; round++) { server.change("/n1", "liveOnly"); await clock.advance(10000); }
+  assert.deepEqual(asked(), [true, false]);
+  assert.deepEqual(await pageAsKept(tab, "/n1"), pageAsWhole(server, "/n1"));
+  tab.close();
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -1474,6 +1670,16 @@ const checks = [
   check33_aPageThatNobodyOpenedIsRenewedSeldom,
   check34_aTurnedPhoneRenewsAnUnopenedPageSeldomToo,
   check35_newsOfUnopenedPagesAloneRenewThemToo,
+  check36_aPageThatWasMergedIsAsAWholeOne,
+  check37_whatDoesNotFitIsFetchedWhole,
+  check38_withoutAMarkEveryPageIsFetchedWhole,
+  check39_aTurnedPhoneTellsOfNoPageOfTheOtherLayout,
+  check40_aPageReplacedMeanwhileIsNotMergedInto,
+  check41_dataAloneAsksForALineAgainAsAWholePageDoes,
+  check42_dataThatNeverFitsCostsOneLookMoreAndNotOneEachTime,
+  check43_oneThatFitsForgetsTheOneThatDidNot,
+  check44_aMergedPageCountsWithAllItsBytes,
+  check45_aNamedPageWhoseDataDoesNotFitIsFetchedWholeAtOnce,
 ];
 
 const only = process.env.ONLY;

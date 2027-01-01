@@ -390,6 +390,53 @@ async function aPageThatIsStillHeldIsDrawnWithoutARequest() {
   assert.match(await page.nextLook(), /(?:^|,)0\.0\.\d+\.0\.0\.0\.0\.\d+\.1\.3\.0$/);
 }
 
+// A worker that holds no page, leaves the requests to the page script, and says what the next tap met.
+function makeMetWorker(says) {
+  return class {
+    postMessage({ id, cmd, args }) {
+      const { met } = says, tell = () => {
+        if (cmd === "getPage" && met) this.onmessage({ data: { event: "met", met, tap: args.tap } });
+        if (id) this.onmessage({ data: { id, result: null } });
+      };
+      if (says.later) says.later.push(tell);
+      else tell();
+    }
+    terminate() {}
+  };
+}
+
+async function whatATapMetStandsBesideTheCountOfTheLeftOut() {
+  const says = {}, given = { pagesUrl: "pages.js", Worker: makeMetWorker(says) };
+  let page = await open({ given });
+  const told = async (name, input, met) => {
+    says.met = met;
+    await page.tap(name, input);
+    page.drawn(input);
+    return (await page.nextLook()).split(".").slice(8).join(".");
+  };
+  assert.equal(await told("_go./nights", 2, 1), "1.2.100000");
+  assert.equal(await told("_go./bar", 3, 7), "1.2.700000");
+  assert.equal(await told("_go./menu", 4), "1.2.0", "an older worker says nothing");
+  // The worker answers late, and the later tap first: each answer goes to its own tap, none to one that did not ask.
+  for (const [last, code] of [["/tills", 700000], ["/menu", 0]]) {
+    page = await open({ given });
+    await told("_go./menu", 2, 1);
+    await told("_go./bar", 3, 1);
+    says.later = [];
+    says.met = 1;
+    await page.tap("_go./nights", 6);
+    says.met = 7;
+    await page.tap(`_go.${last}`, 7);
+    for (const tell of says.later.splice(0).reverse()) tell();
+    says.later = null;
+    await page.flush();
+    page.drawn(7);
+    assert.ok((await page.nextLook()).endsWith(`.1.2.${code}`), `${last}: ${code}`);
+  }
+  page = await open({ given });
+  assert.equal(await told("_press", 5, 3), "1.1.0", "a press opens no page");
+}
+
 async function eightWaitTheRestIsCountedAndFourGoAtOnce() {
   const page = await open({ able: false });
   for (let input = 2; input < 13; input++) await page.tap(`_go./p/a${input}`, input);
@@ -513,6 +560,7 @@ const checks = [
   aHiddenPageTellsAllThatWait,
   aNumberThatIsNoneIsNotTold,
   aPageThatIsStillHeldIsDrawnWithoutARequest,
+  whatATapMetStandsBesideTheCountOfTheLeftOut,
   eightWaitTheRestIsCountedAndFourGoAtOnce,
   withoutNumbersOrWithAnOlderJuiNothingIsTold,
   anOlderServerIsAskedAgainForTheSameTap,
