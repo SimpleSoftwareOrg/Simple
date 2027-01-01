@@ -70,6 +70,7 @@ static const frames_look frames_looks[] = {
 enum { FRAMES_KINDS = sizeof frames_kinds / sizeof frames_kinds[0], FRAMES_LOOKS = sizeof frames_looks / sizeof frames_looks[0] };
 
 static const char *const frames_never[] = {"202", "Example", "example.", "invented", "zz-"};
+static const char *const frames_before_numbers[] = {"b", "b: ", "\"b\":", "5 of "};
 static const char frames_setting[] = "PAGE_BLOCKS=on\nPAGE_OFF=system-on\n";
 static const char *const frames_widths[FRAMES_WIDTHS] = {"412&line=38", "1200&line=80"};
 static const char *const frames_tokens[FRAMES_TOKENS] = {"page01", "page02"};
@@ -189,6 +190,28 @@ static void frames_is_only_this(ctest_t *test, const json_value_t *made) {
     CHECK(test, strstr(frames_values, "\"answers\":[]") != NULL);
 }
 
+static bool frames_digit(char letter) {
+    return letter >= '0' && letter <= '9';
+}
+
+static bool frames_is_fixed(const char *number) {
+    for (size_t index = 0; index < sizeof frames_before_numbers / sizeof frames_before_numbers[0]; index++) {
+        size_t bytes = strlen(frames_before_numbers[index]);
+        if ((size_t)(number - frames_parts) >= bytes && memcmp(number - bytes, frames_before_numbers[index], bytes) == 0) return true;
+    }
+    return false;
+}
+
+static const char *frames_number(void) {
+    for (const char *letter = frames_parts; *letter != '\0'; letter++) {
+        if (!frames_digit(*letter)) continue;
+        size_t digits = strspn(letter, "0123456789");
+        if (digits > 2 && !frames_is_fixed(letter)) return letter;
+        letter += digits - 1;
+    }
+    return "";
+}
+
 static void frames_holds_no_plant(ctest_t *test, const frames_look *look, bool reads_all) {
     for (size_t index = 0; index < sizeof frames_never / sizeof frames_never[0]; index++) {
         CHECK_EQ_STR(test, strstr(frames_parts, frames_never[index]) == NULL ? "" : frames_never[index], "");
@@ -208,6 +231,7 @@ static void frames_hold_nothing(ctest_t *test, const frames_look *look, bool rea
     frames_told = NULL;
     frames_walk(json_obj_get(made, core_str_from_cstr("dataModel")), 0);
     CHECK_EQ_STR(test, frames_told == NULL ? "" : frames_told, "");
+    CHECK_EQ_STR(test, frames_number(), "");
     frames_holds_no_plant(test, look, reads_all);
 }
 

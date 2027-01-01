@@ -24,7 +24,7 @@ const ON_DISK = true; // False: no frame is kept on the phone, and what lies the
 const DISK_MS = 1000, DISK_BYTES = 1048576, DISK_AGE_MS = 604800000;
 // The kinds of page whose frame, how it is built, holds no value: tests/page_frames_test.c.
 const KINDS = ["/", "/nights", "/night/*", "/money", "/money/*", "/bar", "/bar/*", "/bar/group/*", "/menu", "/knowhow", "/knowhow/*", "/shifts", "/posts", "/posts/*", "/system"];
-const NO_FRAME = /"_try|openUrl|[\w.]@[\w.]|\d{4}-\d\d|\d{5}/; // A try, a way out, an e-mail, a day, a long number.
+const NO_FRAME = /"_try|openUrl|[\w.]@[\w.]|_\w+\.\/(?!own)[\w-]+\/|\d{4}-\d\d|\d{5}|\d[.,]\d\d/; // A try, a way out, an e-mail, a way to one thing, a day, a long number, a sum. `b` is what a value is divided by.
 const NEXT_ADDRESS = /^(?:\/[\w.-]{1,40}){1,4}$/;
 const ROOM_ALL = [512, 2047, 32768, 81920];
 // Components of an open page that no longer belong to it: JUI keeps them, so they are few and empty until the page is built anew.
@@ -142,8 +142,11 @@ const formBlocks = (lines) => new Set((lines ?? []).flatMap((line) => [...line.m
 function frameOf(at, kind, { lines, stamp }) {
   const { catalogId, components, dataModel } = (lines.length === 1 && createdIn(lines)) || {}, route = dataModel?.nav?.route;
   const text = `${CREATE_HEAD}${JSON.stringify({ surfaceId: "p1", catalogId, components, dataModel: { nav: { route }, answers: [] } })}}`, words = text.split(/[^\w.-]+/), own = at.split("/")[kind.split("/").indexOf("*")];
-  return !KINDS.includes(route) || words.includes(own) || NO_FRAME.test(text) ? null : { stamp, text, since: Date.now() };
+  return !KINDS.includes(route) || words.includes(own) || NO_FRAME.test(text.replace(/\bb"?: ?\d+/g, "")) || hasForm(lines) ? null : { stamp, text, since: Date.now() };
 }
+
+// A frame has no values of before: each that it names has to be in the answer.
+const hasAll = (text, lines) => [...text.matchAll(/"@?path":"\/([^"/]+)/g)].every(([, name]) => /^(nav|answers)$/.test(name) || lines.some((line) => line.includes(`"path":"/${name}"`)));
 
 // The names below each value that the open page has been given: what a newer answer no longer names has to go one by one.
 function namesGiven(lines) {
@@ -275,7 +278,7 @@ function makePagesCore(onEvent, lineEnv) {
   const frames = new Map(), toFrame = new Map(); // By kind and layout.
   let opened = null, disk = "new", turn = 0, saveTimer = 0, jui = "";
 
-  // One transaction for each step. Each deleting begins a new turn, and no tab writes in a turn that it has not read.
+  // One transaction for each step. Each deleting begins a new turn, and no tab writes in a turn that it has not read. The browser may delete all itself: the first turn is the time.
   async function onDisk(step, isLast) {
     try {
       opened ??= new Promise((done, fail) => {
@@ -285,7 +288,7 @@ function makePagesCore(onEvent, lineEnv) {
         ask.onerror = fail;
       });
       const deal = (await opened).transaction("frames", "readwrite"), store = deal.objectStore("frames"), ask = store.get("");
-      ask.onsuccess = () => step(store, ask.result ?? { turn: 0 });
+      ask.onsuccess = () => step(store, ask.result ?? { turn: Date.now() });
       await new Promise((done, fail) => { deal.oncomplete = done; deal.onabort = fail; });
     } catch {
       opened = null; // The browser may have closed it: once more. Then all goes on as if nothing had been kept.
@@ -475,7 +478,7 @@ function makePagesCore(onEvent, lineEnv) {
 
   const pausedUntil = () => Math.max(serverPause, tempPause, aheadPause);
 
-  // The server gives a person ten looks ahead in a minute, for all pages. They are counted here; it need not refuse one.
+  // The server gives a person thirty looks ahead in a minute; this page takes ten at most and counts them itself.
   // A refusal halves this page's share, at most once a minute; each minute gives one back.
   const roomAge = () => Math.floor(Math.abs(Date.now() - roomAt) / AHEAD_WINDOW_MS), roomNow = () => Math.min(AHEAD_ROOM, ownRoom + roomAge());
   function roomWaitMs() {
@@ -828,7 +831,7 @@ function makePagesCore(onEvent, lineEnv) {
         const data = JSON.parse(line).updateDataModel;
         return data.surfaceId === surface && typeof data.path === "string";
       });
-      return isFor && !isOlder && isWhole ? mergeKept(entry, page, text) : null;
+      return isFor && !isOlder && isWhole && (!entry.kind || hasAll(entry.page.lines[0], page.lines)) ? mergeKept(entry, page, text) : null;
     } catch {
       return null;
     }

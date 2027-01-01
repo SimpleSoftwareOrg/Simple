@@ -53,7 +53,7 @@ static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, club_fits(clubd_club_script_len, 32768));
     CHECK(test, club_fits(clubd_club_press_len, 10752));
     CHECK(test, club_fits(clubd_club_notes_len, 5632));
-    CHECK(test, club_fits(clubd_club_pages_len, 57856));
+    CHECK(test, club_fits(clubd_club_pages_len, 58368));
     CHECK(test, club_fits(clubd_club_line_len, 12544));
     CHECK(test, club_fits(clubd_club_later_len, 23040));
     CHECK(test, club_fits(clubd_club_style_len, 8192));
@@ -301,7 +301,7 @@ static void t_the_emoji_check_judges_three_signs_and_their_width(ctest_t *test) 
 
 static const char club_later_load_text[] =
     "async function loadLater(isOver) {\n  if (!(shown || isOver) || later || laterLost > 2) return;\n  try {\n    const mod = await import(\"./later.js\");\n"
-    "    if (later) return;\n    if (isOver) return mod.open();\n    later = mod.open({";
+    "    if (isOver) return mod.open();\n    if (later) return;\n    later = mod.open({";
 
 static const char club_probe_text[] =
     "  async function probeEmoji() {\n    if (probing) return;\n    if (host.emoji() !== null) { emojiSettled = true; return; }\n    probing = true;\n"

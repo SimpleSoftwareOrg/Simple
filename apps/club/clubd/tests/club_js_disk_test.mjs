@@ -192,6 +192,9 @@ async function aFrameWithAValueInItIsNotStored() {
     "an address of a person": () => [{ id: "x", text: "Write to one@example.org" }],
     "a long number": () => [{ id: "x", text: "Call 0888123" }],
     "an address outside": () => [{ id: "x", action: { functionCall: { "@call": "openUrl", args: { url: "https://example.org/a" } } } }],
+    "a way to one product": () => [{ id: "x", action: { event: { name: "_go./bar/104" } } }],
+    "a sum": () => [{ id: "x", text: "Income 1,234.50" }],
+    "a form": () => [{ id: "x", component: "TextField" }],
     "the reason of a try": () => [{ id: "_try__why", component: "Text", text: "Somebody asked for it" }],
   };
   for (const [name, spoil] of Object.entries(spoils)) {
@@ -201,6 +204,10 @@ async function aFrameWithAValueInItIsNotStored() {
     assert.ok(!given.site.frames().some(([key]) => key.startsWith("/night/*")), name);
     assert.ok([...asks, ...again.asks].filter((ask) => ask.includes("/night/")).every((ask) => !isData(ask)), name);
   }
+  const sizes = world();
+  sizes.server.parts["/system"] = () => [{ id: "x", text: "${juiDivide(a: file_bytes_count, b: 1000000)} MB", "@if": { a: { "@path": "away_ms_count" }, b: 120000 } }];
+  await held(sizes, { first: "/system" });
+  assert.ok(sizes.site.rows.has(`/system\n${LAYOUT}`), "a number that the page divides by is no value");
   const given = world();
   given.server.parts.route = "/own/anna";
   await held(given);
@@ -209,7 +216,7 @@ async function aFrameWithAValueInItIsNotStored() {
 
 async function aFrameThatNamesItsOwnPageIsNotStored() {
   const given = world();
-  given.server.parts["/knowhow/*"] = (at) => [{ id: "x", action: { event: { name: `_back.${at}` } } }];
+  given.server.parts["/knowhow/*"] = (at) => [{ id: "x", text: `Article ${at.split("/")[2]}` }];
   const { tab } = await held(given);
   await tab.look("/knowhow/417");
   await given.clock.pass(1000);
@@ -218,6 +225,37 @@ async function aFrameThatNamesItsOwnPageIsNotStored() {
   await tab.look("/knowhow/417");
   await given.clock.pass(1000);
   assert.ok(given.site.rows.has(`/knowhow/*\n${LAYOUT}`));
+}
+
+// The browser may empty the store by itself. A tab that slept since writes nothing beside the frames of the next person.
+async function aTabFromBeforeTheStoreWasEmptiedWritesNothing() {
+  const given = world(), one = await held(given);
+  given.site.rows = new Map();
+  given.server.me = OTHER;
+  await held(given, { me: OTHER });
+  Object.assign(given.server, { me: ME, stamps: { "/money": "9".repeat(16) } });
+  await one.tab.look("/money");
+  await given.clock.pass(1000);
+  assert.ok(given.site.rows.get("").who.startsWith(OTHER));
+  assert.equal(given.site.rows.get(`/money\n${LAYOUT}`).stamp, "1".repeat(16));
+}
+
+// A page with a form is never fetched ahead as data alone: what was typed would meet it.
+async function aFormOfOnePageIsNoFrameForTheNext() {
+  const given = world();
+  given.server.parts["/night/*"] = () => [{ id: "x", component: "TextField" }];
+  const { tab, asks } = await held(given, { first: "/night/2027-01-02" });
+  assert.ok(asks.filter((ask) => ask.includes("/night/")).every((ask) => !isData(ask)));
+  assert.equal(await tab.kept("/night/2027-01-16"), null);
+}
+
+async function anAnswerWithoutOneOfTheValuesIsNotShown() {
+  const given = world(), plain = given.server.answer;
+  await held(given);
+  given.server.answer = (target) => (isData(target) && target.includes("at=/money&") ? plain(target).split("\n").filter((line) => !line.includes('"/b1"')).join("\n") : plain(target));
+  const { tab, asks } = await held(given);
+  assert.equal(asks.filter((ask) => ask.includes("at=/money&")).length, 2, "once more, whole");
+  assert.ok(textOf(await tab.kept("/money")).includes(words("/money")));
 }
 
 async function aFirstPageThatIsGoneDeletesAll() {
@@ -502,14 +540,36 @@ async function aSignInThatIsOverBeforeTheFirstPageDeletesToo() {
   }
 }
 
+// The first picture is there, and the file with the worker is still on its way.
+async function aSignInThatEndsWhileTheWorkerIsOnItsWayDeletesToo() {
+  const opened = [];
+  let go, status = 200;
+  const way = new Promise((done) => { go = done; });
+  const page = makeHarness(undefined, {
+    fetch: async (target) => ({ type: "basic", ok: status === 200, status, redirected: false, headers: { get: () => null }, text: async () => (status === 200 ? makeServer().answer(String(target)) : "") }),
+    loadLater: async () => { await way; return { open: (host) => { opened.push(typeof host); return { state() {}, kept: async () => null, ask: () => null, felt() {} }; } }; },
+  });
+  await page.flush(40);
+  page.elements.get("stage").querySelector = (words) => (words === "[data-id]" ? {} : null);
+  page.send({ type: "a11y" });
+  await page.flush(10);
+  status = 401;
+  page.sendAction({ name: "_go./money", context: {} });
+  await page.flush(40);
+  go();
+  await page.flush(40);
+  assert.deepEqual(opened, ["object", "undefined"]);
+}
+
 const checks = [
-  theFramesAreThereAfterClosingAndOpening, nothingOfAPageButItsFrameIsWritten, aFrameWithAValueInItIsNotStored, aFrameThatNamesItsOwnPageIsNotStored, aPageOutsideTheListIsNotStored,
+  theFramesAreThereAfterClosingAndOpening, nothingOfAPageButItsFrameIsWritten, aFrameWithAValueInItIsNotStored, aFrameThatNamesItsOwnPageIsNotStored, aTabFromBeforeTheStoreWasEmptiedWritesNothing, aFormOfOnePageIsNoFrameForTheNext,
+  anAnswerWithoutOneOfTheValuesIsNotShown, aPageOutsideTheListIsNotStored,
   anotherPersonFindsNothing, beforeTheServerNamedThePersonNothingIsRead, aFrameIsNoPageBeforeTheServerConfirmedIt, signOutDeletesForAllTabs, aPageThatIsTakenAwayDeletesAll,
   aFirstPageThatIsGoneDeletesAll, aDeletingBeforeTheReadingIsDoneLeavesNothing, aBrokenFrameIsFetchedAnewOnce,
   aDeletingDuringTheReadingStopsNothing, aDeletingIsTriedAgainOnANewConnection,
   whatDoesNotFitIsDeleted, aChangedFrameIsFetchedOnceAndStored, aStoreThatIsNoUseChangesNothing, nothingIsWrittenWhileATapWaits, theLimitsHold,
   twoTabsAskNoMoreThanBefore, theSwitchDeletesWhatIsStored, aFrameThatIsNotForTheAnswerIsDeleted, aPageThatStopsLetsItsWorkerDelete,
-  aSignInThatIsOverBeforeTheFirstPageDeletesToo,
+  aSignInThatIsOverBeforeTheFirstPageDeletesToo, aSignInThatEndsWhileTheWorkerIsOnItsWayDeletesToo,
 ];
 const only = process.env.ONLY;
 let failed = 0;

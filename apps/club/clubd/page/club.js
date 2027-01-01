@@ -522,8 +522,8 @@ async function loadLater(isOver) {
   if (!(shown || isOver) || later || laterLost > 2) return;
   try {
     const mod = await import("./later.js");
-    if (later) return;
     if (isOver) return mod.open();
+    if (later) return;
     later = mod.open({
       net: request, rate, layout: layoutQuery, pages: () => pages, release, noted, keep, forget, press: pressLine,
       renew: (at, auto) => { if (keptSeq === navSeq) return; if (goal?.at !== at) { navSeq++; dropAskTag("left"); } look({ at, revalidate: true, auto }); },
