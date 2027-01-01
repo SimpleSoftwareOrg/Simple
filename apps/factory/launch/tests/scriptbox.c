@@ -1,13 +1,12 @@
+#define _DEFAULT_SOURCE
+
 #include "apps/factory/launch/tests/scriptbox.h"
 
-#include <fcntl.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/socket.h>
 #include <sys/stat.h>
-#include <sys/un.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -15,11 +14,6 @@
 
 enum { SCRIPTBOX_PATH = 512, SCRIPTBOX_ENV = 544, SCRIPTBOX_NAME = 64, SCRIPTBOX_WORDS = 7, SCRIPTBOX_NO_SHELL = 127 };
 enum { SCRIPTBOX_OWNER = 0700, SCRIPTBOX_DOOR = 0600 };
-
-typedef union scriptbox_address {
-    struct sockaddr_un place;
-    struct sockaddr any;
-} scriptbox_address;
 
 static char scriptbox_top[SCRIPTBOX_PATH];
 static char scriptbox_path[SCRIPTBOX_PATH];
@@ -39,25 +33,13 @@ static bool scriptbox_lay_file(const scriptbox_file *from) {
     return fclose(file) == 0 && whole && chmod(scriptbox_path, SCRIPTBOX_OWNER) == 0;
 }
 
-static bool scriptbox_bind(int door, int folder) {
-    scriptbox_address address = {.place = {.sun_family = AF_UNIX}};
-    int size = snprintf(address.place.sun_path, sizeof address.place.sun_path, "/proc/self/fd/%d/stand_in.sock", folder);
-    if (size <= 0 || (size_t)size >= sizeof address.place.sun_path) return false;
-    return bind(door, &address.any, sizeof address.place) == 0;
-}
-
 static bool scriptbox_socket_name(const char *folder) {
     int size = snprintf(scriptbox_path, sizeof scriptbox_path, "%s/%s/stand_in.sock", scriptbox_top, folder);
     return size > 0 && size < SCRIPTBOX_PATH;
 }
 
-static bool scriptbox_lay_socket(const char *name) {
-    int folder = scriptbox_name(name) ? open(scriptbox_path, O_RDONLY) : -1;
-    int door = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
-    const bool laid = folder >= 0 && door >= 0 && scriptbox_bind(door, folder);
-    if (folder >= 0) (void)close(folder);
-    if (door >= 0) (void)close(door);
-    return laid && scriptbox_socket_name(name) && chmod(scriptbox_path, SCRIPTBOX_DOOR) == 0;
+static bool scriptbox_lay_socket(const char *folder) {
+    return scriptbox_socket_name(folder) && mknod(scriptbox_path, S_IFSOCK | SCRIPTBOX_DOOR, 0) == 0;
 }
 
 static bool scriptbox_begin(void) {
