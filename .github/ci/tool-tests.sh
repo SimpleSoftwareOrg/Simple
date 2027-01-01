@@ -4,12 +4,12 @@
 # - tools/tests, the tests of evlock, evborders, evshape, house, debtcheck and wave5-check, when something they read differs from
 #   BASE: a file directly in tools/ or under tools/borders/ or tools/tests/, lib/mod/http/catalog/, the gate pin, .gitmodules, or this script. (tools/wave5-check.sh judges
 #   the repository itself on every change.)
-# - every tests/test_*.py or tests/test_*.sh that git knows below the folders named in "folders": all when something below these
+# - every tests/test_*.sh that git knows below the folders named in "folders": all when something below these
 #   folders or one of this script's files differs; else each one whose own line "# reads: WORD..." (first 40 lines, words as git takes them
 #   behind "--") names a file that differs. Those in tool-tests-not-run.txt cannot run here and are printed with the reason, each time.
 # Each file runs in a process of its own, all at once. A file that fails, or in which no test ran or all were skipped, fails the step with
 # its whole output; one of the folders without any test fails it too. When a file of this script differs, its own test
-# tool-tests-test.sh runs first. Needs git, python3 and the gate (setup.sh).
+# tool-tests-test.sh runs first. Needs git and the gate (setup.sh).
 set -euo pipefail
 base="$1"
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
@@ -31,22 +31,14 @@ begin() { # begin NAME FOLDER COMMAND...: one test file in a process of its own
 }
 
 judge() { # judge NAME: waits for it; red unless it ended with 0 and at least one test ran to its end and was not skipped
-  local name="$1" status=0
+  local name="$1" status=0 last=""
   wait "${running[$name]}" || status=$?
-  if [ "${name%.sh}" != "$name" ]; then
-    local last=""
-    last="$(awk 'NF { line = $0 } END { print line }' "$work/$name")"
-    if [ "$status" -ne 0 ] || ! [[ "$last" =~ ^test_[A-Za-z0-9_]+:\ [1-9][0-9]*\ passed(,\ [0-9]+\ skipped)?,\ 0\ failed$ ]]; then
-      wrong "$name failed (exit $status)"
-      cat "$work/$name"
-    else
-      echo "tool tests: $name: $last"
-    fi
-  elif [ "$status" -ne 0 ] || ! grep -qE '^Ran [1-9]' "$work/$name" || ! grep -qE '(^|[.]{3} )ok$' "$work/$name"; then
+  last="$(awk 'NF { line = $0 } END { print line }' "$work/$name")"
+  if [ "$status" -ne 0 ] || ! [[ "$last" =~ ^test_[A-Za-z0-9_]+:\ [1-9][0-9]*\ passed(,\ [0-9]+\ skipped)?,\ 0\ failed$ ]]; then
     wrong "$name failed (exit $status)"
     cat "$work/$name"
   else
-    echo "tool tests: $name: $(grep -E '^Ran ' "$work/$name" | tail -n 1), $(grep -E '^OK' "$work/$name" | tail -n 1)"
+    echo "tool tests: $name: $last"
   fi
 }
 
@@ -86,10 +78,10 @@ if differs '^(gate|\.gitmodules|tools/[^/]+|tools/(borders|tests)/.+|lib/mod/htt
 else
   echo "tool tests: no checker and no test of one changed"
 fi
-mapfile -d '' -t found < <(git ls-files -z -- "${folders[@]}" | grep -zE '/tests/test_[^/]*\.(py|sh)$')
+mapfile -d '' -t found < <(git ls-files -z -- "${folders[@]}" | grep -zE '/tests/test_[^/]*\.sh$')
 for file in "${found[@]}"; do known[$file]=1; done
 for folder in "${folders[@]}"; do
-  [[ " ${found[*]}" == *" $folder/"* ]] || wrong "git knows no tests/test_*.py or tests/test_*.sh below $folder"
+  [[ " ${found[*]}" == *" $folder/"* ]] || wrong "git knows no tests/test_*.sh below $folder"
 done
 read_list
 whole=0
@@ -98,11 +90,7 @@ for file in "${found[@]}"; do
   wanted=$whole
   ! starts "$file" || wanted=1
   if [ "$wanted" = 1 ] && [ -z "${reason[$file]:-}" ]; then
-    if [ "${file%.sh}" != "$file" ]; then
-      begin "$file" . bash "$file"
-    else
-      begin "$file" . python3 -I -B "$file" -v
-    fi
+    begin "$file" . bash "$file"
   fi
 done
 for name in "${!running[@]}"; do judge "$name"; done
