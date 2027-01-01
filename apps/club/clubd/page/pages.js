@@ -18,6 +18,7 @@ const PASS_MS = 250;
 const AHEAD_ROOM = 10;
 const AHEAD_WINDOW_MS = 60000;
 const NEXT_MOST = 4;
+const NIGHT_LISTS = new Set(["/", "/nights"]); // They name the nights, so they go first.
 const DATA_ONLY = true; // A held page is asked for ahead as data alone. False: whole, as every other.
 const NEXT_ADDRESS = /^(?:\/[\w.-]{1,40}){1,4}$/;
 const ROOM_ALL = [512, 2047, 32768, 81920];
@@ -256,7 +257,7 @@ function makePagesCore(onEvent, lineEnv) {
   let passAt = 0;
   let aheadPause = 0;
   let aheadTimes = [];
-  let nextList = [];
+  let nextList = [], homeNames = [], ownNames = [], ownFirst = "", refusals = 0, ownRoom = AHEAD_ROOM, roomAt = 0;
   let prefetchIsNext = false;
 
   const noFlagSet = () => FLAGS.every((key) => key === "saveData" || !flags[key]);
@@ -388,11 +389,13 @@ function makePagesCore(onEvent, lineEnv) {
 
   const pausedUntil = () => Math.max(serverPause, tempPause, aheadPause);
 
-  // The server gives a person ten looks ahead in a minute. They are counted here, so that it need not refuse one.
+  // The server gives a person ten looks ahead in a minute, for all pages. They are counted here; it need not refuse one.
+  // A refusal halves this page's share, at most once a minute; each minute gives one back.
+  const roomAge = () => Math.floor(Math.abs(Date.now() - roomAt) / AHEAD_WINDOW_MS), roomNow = () => Math.min(AHEAD_ROOM, ownRoom + roomAge());
   function roomWaitMs() {
-    const time = Date.now();
+    const time = Date.now(), room = roomNow();
     aheadTimes = aheadTimes.filter((sentAt) => sentAt <= time && time - sentAt < AHEAD_WINDOW_MS);
-    return aheadTimes.length < AHEAD_ROOM ? 0 : AHEAD_WINDOW_MS - (time - aheadTimes[0]);
+    return aheadTimes.length < room ? 0 : AHEAD_WINDOW_MS - (time - aheadTimes.at(-room));
   }
 
   // What a tap met: 1 a held page that is current, 2 an old one, 3 none; 4 more when no look ahead may go out now.
@@ -502,10 +505,10 @@ function makePagesCore(onEvent, lineEnv) {
     resumeAfterPause();
   }
 
-  function putBackAhead(at, isNext, isBroken) {
+  function putBackAhead(at, isNext) {
     aheadPaused = true;
-    if (!isNext) queue.unshift(at);
-    else if (!isBroken) nextAsked.delete(at);
+    if (isNext) nextAsked.delete(at);
+    else queue.unshift(at);
   }
 
   function cancelPrefetch(putBack) {
@@ -528,14 +531,15 @@ function makePagesCore(onEvent, lineEnv) {
   // Nobody used it, and the server no longer names it.
   const isPast = (entry) => entry.behind && !entry.used && !nextList.includes(entry.at);
 
-  // The order of dropping: a past page, then one that was only fetched ahead, then a used one; among equals the one that lay longest.
+  // The order of dropping: a past page, then one of the menu that was only fetched ahead, then a list or one behind a row, then a used one; among equals the one that lay longest.
   function firstToGo() {
-    let unused;
+    let unused, behind;
     for (const [key, entry] of kept) {
       if (isPast(entry)) return key;
-      if (!entry.used) unused ??= key;
+      if (!entry.used && (entry.behind || NIGHT_LISTS.has(entry.at))) behind ??= key;
+      else if (!entry.used) unused ??= key;
     }
-    return unused ?? kept.keys().next().value;
+    return unused ?? behind ?? kept.keys().next().value;
   }
 
   // A page behind a row takes a free place or that of a past page, never another one.
@@ -546,11 +550,15 @@ function makePagesCore(onEvent, lineEnv) {
   }
 
   // The pages behind the rows, as the server names them in the order of their use.
-  function learnNext(head) {
+  // First the money of the night on the screen, then what the menu's pages name, then the rest of the night's own.
+  function learnNext(head, at, isShown) {
     if (!Array.isArray(head?.next)) return;
-    const named = head.next.filter((at) => typeof at === "string" && NEXT_ADDRESS.test(at)).slice(0, NEXT_MOST);
-    if (named.join() === nextList.join()) return;
-    nextList = named;
+    const named = head.next.filter((one) => typeof one === "string" && NEXT_ADDRESS.test(one)).slice(0, NEXT_MOST), isHome = menuList.includes(at);
+    if (isHome) homeNames = named;
+    if (isShown) { ownNames = isHome ? [] : named; ownFirst = named.find((one) => one.startsWith(`${at}/`)) ?? ""; }
+    const all = [...new Set([...(ownFirst ? [ownFirst] : []), ...homeNames, ...ownNames])];
+    if (all.join() === nextList.join()) return;
+    nextList = all;
     nextAsked.clear();
   }
 
@@ -595,8 +603,8 @@ function makePagesCore(onEvent, lineEnv) {
     dropStore();
     blocked.clear(); formPages.clear(); openedAt.clear(); menuList = []; activeAt = ""; recentOnly = false; currentMe = null; ownUntil = 0; ownLimit = false;
     serverPause = tempPause = aheadPause = 0;
-    aheadTimes = [];
-    nextList = [];
+    aheadTimes = []; refusals = 0; ownRoom = AHEAD_ROOM;
+    nextList = homeNames = ownNames = []; ownFirst = "";
   }
 
   function nav() { generation++; cancelPrefetch(true); }
@@ -691,7 +699,7 @@ function makePagesCore(onEvent, lineEnv) {
       return null;
     }
     entry.used = true;
-    learnNext(entry.page);
+    learnNext(entry.page, at, true);
     kept.delete(entry.key); kept.set(entry.key, entry);
     let page = entry.page;
     const held = Array.isArray(heldList) ? heldList : [];
@@ -810,7 +818,7 @@ function makePagesCore(onEvent, lineEnv) {
     let stayKept = null;
     if (live && ok) {
       const pageMark = isLineMark(page.live) ? page.live : null;
-      learnNext(page);
+      learnNext(page, at, !bg);
       if (!bg) {
         tempPause = 0;
         if (Date.now() >= serverPause) aheadPaused = false;
@@ -905,9 +913,13 @@ function makePagesCore(onEvent, lineEnv) {
         const ms = after > 0 ? Math.min(Math.max(after * 1000, 1000), 60000) : 10000;
         // Looks ahead have a counter of their own at the server: its refusal of one holds back no look of the person.
         if (after <= 0) tempPause = Math.max(tempPause, Date.now() + ms);
-        else if (ahead) aheadPause = Math.max(aheadPause, Date.now() + ms);
+        else if (ahead) aheadPause = Date.now() + Math.min(ms * 2 ** refusals++, 60000);
         else serverPause = Math.max(serverPause, Date.now() + ms);
-        aheadPaused = true;
+        if (ahead && answer.status === 429) {
+          aheadTimes.pop(); // Not counted there.
+          if (roomAge()) { ownRoom = Math.max(1, roomNow() >> 1); roomAt = Date.now(); }
+        }
+        aheadPaused ||= !ahead || after <= 0; // A refused look ahead goes on by itself.
         if (answer.status !== 200 || !ahead) cancelPrefetch(true);
         if (changedQueue.length) resumeAfterPause();
         if (!ahead) onEvent({ event: "limited", status: answer.status, after });
@@ -937,7 +949,7 @@ function makePagesCore(onEvent, lineEnv) {
   };
   const refillQueue = (onlyRecent) => {
     queue = menuList.filter((at) => at !== activeAt && !blocked.has(at) && !formPages.has(at)
-      && !prefetched.has(makeKey(at, layoutQuery)) && (!onlyRecent || isRecent(at)));
+      && !prefetched.has(makeKey(at, layoutQuery)) && (!onlyRecent || isRecent(at))).sort((one, two) => NIGHT_LISTS.has(two) - NIGHT_LISTS.has(one));
     if (ownLimit && Date.now() < ownUntil) {
       if (queue.length) { queue = queue.slice(0, OWN_PAGES); ownLimit = false; }
     } else ownLimit = false;
@@ -953,8 +965,8 @@ function makePagesCore(onEvent, lineEnv) {
     try {
       while (hasMore() && canPrefetch() && !roomWaitMs()) {
         const isChanged = changedQueue.length > 0;
-        const isNext = !isChanged && queue.length === 0;
-        const at = isChanged ? changedQueue.shift() : isNext ? nextWanted() : queue.shift();
+        const wanted = nextWanted(), isNext = !isChanged && (!queue.length || (wanted !== undefined && (wanted === ownFirst || !NIGHT_LISTS.has(queue[0]))));
+        const at = isChanged ? changedQueue.shift() : isNext ? wanted : queue.shift();
         const layout = layoutQuery, key = makeKey(at, layout);
         const skip = isChanged ? !changedSince.has(at) || !isKept(at) : !isNext && prefetched.has(key);
         if (blocked.has(at) || formPages.has(at) || at === activeAt || skip) continue;
@@ -964,25 +976,16 @@ function makePagesCore(onEvent, lineEnv) {
         prefetchIsNext = isNext;
         if (isNext) nextAsked.add(at);
         const answer = await doRequest({ target: `/look?at=${at}&${layout}${base ? holdsOf(base) : ""}&ahead=1`, timeoutMs: READ_MS, stop, ahead: true });
-        const mine = prefetchStop === stop, st = answer.status;
-        if (mine) {
-          prefetchStop = null;
-          prefetchAt = "";
-          prefetchIsChanged = prefetchIsNext = false;
-        }
-        if (!mine) break;
+        if (prefetchStop !== stop) break;
+        const st = answer.status;
+        prefetchStop = null; prefetchAt = ""; prefetchIsChanged = prefetchIsNext = false;
         if (stop.signal.aborted) {
-          if (isChanged) {
-            putBackChanged(at, LINE_RETRY_MS);
-          } else {
-            putBackAhead(at, isNext);
-          }
+          if (isChanged) putBackChanged(at, LINE_RETRY_MS);
+          else putBackAhead(at, isNext);
           break;
         }
         if (gen !== generation || flags.stopped || st === 401) {
-          if (isChanged && gen !== generation && !flags.stopped && st !== 401 && changedSince.has(at) && !changedQueue.includes(at)) {
-            changedQueue.unshift(at);
-          }
+          if (isChanged && gen !== generation && !flags.stopped && st !== 401 && changedSince.has(at) && !changedQueue.includes(at)) changedQueue.unshift(at);
           break;
         }
         if (st === 400) {
@@ -995,17 +998,15 @@ function makePagesCore(onEvent, lineEnv) {
         }
         if (st === 403 || st === 404 || (st === 200 && isNotAllowed(answer.text))) {
           if (st !== 200 ? reqMe === currentMe : hasMe(parsedHead(answer.text))) blockAddress(at);
-        } else if (st !== 200) {
-          if (isChanged) {
-            putBackChanged(at, Date.now() >= pausedUntil() ? LINE_RETRY_MS : 0);
-          } else {
-            putBackAhead(at, isNext, st >= 500);
-          }
+        } else if (st !== 200 && !(isNext && st >= 500)) {
+          if (isChanged) putBackChanged(at, Date.now() >= pausedUntil() ? LINE_RETRY_MS : 0);
+          else putBackAhead(at, isNext);
           break;
-        } else {
+        } else if (st === 200) {
           const head = parsedHead(answer.text), isData = base && head?.how !== "new" && !head?.ended, merged = isData ? mergeAhead(base, answer.text) : null;
           const store = () => (merged ? storePage(at, layout, merged.page, merged.bytes, gen, reqMark, answer.began, at === shownAt, true) : keepText(at, layout, answer.text, gen, reqMark, answer.began));
-          if (!nextList.length) learnNext(head);
+          refusals = 0;
+          learnNext(head, at);
           if (isData && !merged) {
             wholeOnly.add(key);
             if (isNext) nextAsked.delete(at);
@@ -1028,7 +1029,7 @@ function makePagesCore(onEvent, lineEnv) {
         }
         if (hasMore() && canPrefetch()) { await waitGap(); if (gen !== generation) break; }
       }
-      if (changedQueue.length || roomWaitMs()) resumeAfterPause();
+      if (changedQueue.length || aheadWaitMs()) resumeAfterPause();
     } finally { prefetching = false; }
   }
 
@@ -1050,6 +1051,7 @@ function makePagesCore(onEvent, lineEnv) {
       }
     }
     if (Array.isArray(addresses) && addresses.length) menuList = addresses;
+    learnNext(info, at, true); // The first page was fetched before there was a worker.
     const hadMark = activeMark;
     setMark(mark);
     const onlyRecent = (mark !== undefined && hadMark !== undefined && mark !== hadMark) || Boolean(force);

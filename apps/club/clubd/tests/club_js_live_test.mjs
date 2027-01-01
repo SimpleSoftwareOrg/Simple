@@ -216,7 +216,7 @@ function makeLiveServer(clock, rng, opts = {}) {
       const model = { items: [{ id: `${at}:item`, s: p.seen, can: p.ok, v: p.version }], as_of: "10:00" };
       const useStay = stay && holds && holds.includes(`.${p.stamp}.`) && from === at && !p.form;
       const ended = p.mode === "ended" ? { ended: "Ended." } : {};
-      const head = { at, title: `Page ${at} v${p.version}`, how: useStay ? "stay" : "new", surface: "p1", stamp: p.stamp, weight: [10, 10, 100, 100], drop: [], me, ...ended, ...liveField, ...(opts.next && ["/a", "/b"].includes(at) ? { next: opts.next } : {}) };
+      const head = { at, title: `Page ${at} v${p.version}`, how: useStay ? "stay" : "new", surface: "p1", stamp: p.stamp, weight: [10, 10, 100, 100], drop: [], me, ...ended, ...liveField, ...(opts.next && ["/a", "/b"].includes(at) ? { next: opts.next } : {}), ...(opts.names?.[at] ? { next: opts.names[at] } : {}) };
       const btns = p.btn ? [{ id: "btn1", component: "Button", "@checks": [{ condition: { "@path": "can" } }], action: { event: { name: "_press", context: { tap: "act", thing: { "@path": "id" }, seen: { "@path": "s" } } } } }] : [];
       const formComp = p.form ? [{ id: "fld", component: "TextField" }] : [];
       const comps = [{ id: "root", component: "Column", children: [...btns.map((b) => b.id), ...formComp.map((f) => f.id), ...p.nav.map((n) => `nav_${n}`)] }, ...btns, ...formComp, ...p.nav.map((n) => ({ id: `nav_${n}`, component: "NavItem", action: { event: { name: `_go.${n}` } } }))];
@@ -316,6 +316,7 @@ function makeLiveServer(clock, rng, opts = {}) {
         let status = 200, after = 0;
         if (!server.signedIn) status = 401;
         else if (server.forceLook) ({ status, after } = server.forceLook);
+        else if (ahead && server.failAhead) ({ status, after = 0 } = server.failAhead(at, query.get("holds")) ?? { status });
         else if (opts.enforceRate) {
           const bucket = ahead ? server.aheads : server.looks;
           const recent = bucket.filter((r) => started - r.t < 60000 && !r.firstUnkept && r.status !== 429);
@@ -1633,6 +1634,60 @@ async function check45_aNamedPageWhoseDataDoesNotFitIsFetchedWholeAtOnce() {
   tab.close();
 }
 
+// The first page is fetched before there is a worker: its names must reach the worker all the same.
+async function check46_theFirstPageNamesItsOwnPages() {
+  const { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b", "/a/1", "/a/2", "/n1"], names: { "/a": ["/a/1", "/a/2"], "/b": ["/n1"] } });
+  await clock.advance(10000);
+  const asked = server.aheads.map((one) => one.at);
+  for (const at of ["/a/1", "/a/2", "/n1"]) assert.equal(asked.filter((one) => one === at).length, 1, `${at} is asked for once: ${asked}`);
+  tab.close();
+}
+
+// A data answer that does not fit, a refusal and a broken answer: each has a way of its own.
+async function check47_aMisfitARefusalAndABrokenAnswerEachGoTheirWay() {
+  const ways = [["misfit", 200, 0, "data whole", 1000], ["refused", 429, 10, "data data", 12000], ["broken", 503, 0, "data data", 120000]];
+  for (const [name, status, after, wanted, ms] of ways) {
+    const { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b"] }), from = server.aheads.length;
+    let fails = 1;
+    if (status === 200) server.spoil = (at, text, rec) => (rec.holds && fails-- > 0 ? text.slice(0, -1) : text);
+    else server.failAhead = (at, holds) => (holds && fails-- > 0 ? { status, after } : null);
+    server.change("/b", "liveOnly");
+    await clock.advance(ms);
+    assert.equal(server.aheads.slice(from).map((one) => (one.holds ? "data" : "whole")).join(" "), wanted, name);
+    assert.deepEqual(await pageAsKept(tab, "/b"), pageAsWhole(server, "/b"), name);
+    server.change("/b", "liveOnly");
+    await clock.advance(20000);
+    assert.equal(Boolean(server.aheads.at(-1).holds), true, `${name}: and data alone again after it`);
+    tab.close();
+  }
+}
+
+// Two open pages of one person share the ten: each keeps a share, and few looks are refused.
+async function check48_twoOpenPagesShareTheTenWithFewRefusals() {
+  const { clock, server, tab } = await openLiveTab({ enforceRate: true });
+  const other = spawnLiveTab("/a", clock, null, server), pages = ["/b", "/c", "/d"];
+  await clock.advance(60000);
+  const from = server.aheads.length;
+  for (let turn = 0; turn < 120; turn++) {
+    for (const at of pages) server.change(at, "liveOnly");
+    await clock.advance(15000);
+  }
+  const asked = server.aheads.slice(from), refused = asked.filter((one) => one.status === 429).length;
+  assert.ok(asked.length - refused >= 225, `of 300 in half an hour ${asked.length - refused} are answered`);
+  assert.ok(refused <= 45, `${refused} refused`);
+  await clock.advance(180000);
+  for (const one of [tab, other]) for (const at of pages) assert.deepEqual(await pageAsKept(one, at), pageAsWhole(server, at), `${at} is current in both pages`);
+  other.close();
+  const alone = server.aheads.length;
+  for (let turn = 0; turn < 60; turn++) {
+    for (const at of pages) server.change(at, "liveOnly");
+    await clock.advance(15000);
+  }
+  const last = server.aheads.slice(alone).filter((one) => clock.now - one.t <= 300000);
+  assert.deepEqual([last.length, last.filter((one) => one.status === 429).length], [50, 0], "left alone it has all ten again");
+  tab.close();
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -1680,6 +1735,9 @@ const checks = [
   check43_oneThatFitsForgetsTheOneThatDidNot,
   check44_aMergedPageCountsWithAllItsBytes,
   check45_aNamedPageWhoseDataDoesNotFitIsFetchedWholeAtOnce,
+  check46_theFirstPageNamesItsOwnPages,
+  check47_aMisfitARefusalAndABrokenAnswerEachGoTheirWay,
+  check48_twoOpenPagesShareTheTenWithFewRefusals,
 ];
 
 const only = process.env.ONLY;

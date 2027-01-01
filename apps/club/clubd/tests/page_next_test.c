@@ -9,7 +9,7 @@
 #include "systems/trade/mix/mix_sales/mix_sales.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
-enum { NEXT_LAST = 20833, NEXT_OWNER = 1, NEXT_STAFF = 2 };
+enum { NEXT_LAST = 20833, NEXT_MONTH_AGO = 20804, NEXT_OWNER = 1, NEXT_STAFF = 2 };
 
 static const int64_t NEXT_MORNING = 1800090000;
 static const char NEXT_VIEWED[] = "PAGE_BLOCKS=on\nPAGE_VIEWER_CLIENT_ID=0123456789abcdef0123456789abcdef.access\n";
@@ -19,11 +19,17 @@ static const char NEXT_FOUR[] =
 static const char NEXT_THREE[] = ",\"next\":[\"/night/2027-01-16\",\"/night/2027-01-15\",\"/night/2027-01-15/money\"]";
 static const char NEXT_MONEY[] = ",\"next\":[\"/night/2027-01-15/money\",\"/night/2027-01-15/sold\"]";
 
-static bool next_sold(void) {
+static const char NEXT_OLD_MONEY[] = ",\"next\":[\"/night/2026-12-17/money\",\"/night/2026-12-17/sold\"]";
+
+static bool next_sold_on(int32_t night) {
     mix_sales_book *book = (mix_sales_book *)(uintptr_t)clubd_page_state(&clubd_kit_sim.memory.pages.ports, "mix.book", sizeof(mix_sales_book));
     if (book == NULL) return false;
-    book->nights[NEXT_LAST % MIX_SALES_NIGHTS] = (mix_sales_night){.night = NEXT_LAST, .receipts = 1};
+    book->nights[night % MIX_SALES_NIGHTS] = (mix_sales_night){.night = night, .receipts = 1};
     return true;
+}
+
+static bool next_sold(void) {
+    return next_sold_on(NEXT_LAST);
 }
 
 static bool next_costs(void) {
@@ -72,6 +78,15 @@ static void t_only_money_that_the_night_leads_to_is_named(ctest_t *test) {
     CHECK(test, next_costs());
     CHECK(test, next_names("/look?at=/night/2027-01-14&wide=412&line=38", "page01", ",\"next\":[\"/night/2027-01-14/money\"]"));
     CHECK(test, next_names("/look?at=/night/2027-01-15&wide=412&line=38", "page01", NEXT_MONEY));
+}
+
+static void t_a_night_of_last_month_names_its_own_money_and_what_it_sold(ctest_t *test) {
+    CHECK(test, next_start("PAGE_BLOCKS=on\n"));
+    CHECK(test, next_names_none("/look?at=/night/2026-12-17&wide=412&line=38", "page01"));
+    CHECK(test, next_sold_on(NEXT_MONTH_AGO));
+    CHECK(test, next_names("/look?at=/night/2026-12-17&wide=412&line=38", "page01", ",\"next\":[\"/night/2026-12-17/money\"]"));
+    CHECK(test, next_costs());
+    CHECK(test, next_names("/look?at=/night/2026-12-17&wide=412&line=38", "page01", NEXT_OLD_MONEY));
 }
 
 static void t_the_night_of_today_names_its_own_money(ctest_t *test) {
@@ -148,6 +163,7 @@ static void t_an_empty_calendar_names_none(ctest_t *test) {
 CTEST_SUITE("page_next",
             {"an_owner_hears_the_coming_night_then_the_last_one_with_its_money", t_an_owner_hears_the_coming_night_then_the_last_one_with_its_money},
             {"only_money_that_the_night_leads_to_is_named", t_only_money_that_the_night_leads_to_is_named},
+            {"a_night_of_last_month_names_its_own_money_and_what_it_sold", t_a_night_of_last_month_names_its_own_money_and_what_it_sold},
             {"the_night_of_today_names_its_own_money", t_the_night_of_today_names_its_own_money},
             {"staff_hears_no_page_that_it_may_not_open", t_staff_hears_no_page_that_it_may_not_open},
             {"two_looks_at_once_keep_their_own_names", t_two_looks_at_once_keep_their_own_names},
