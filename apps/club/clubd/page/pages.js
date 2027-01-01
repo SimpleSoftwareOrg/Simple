@@ -20,6 +20,11 @@ const AHEAD_WINDOW_MS = 60000;
 const NEXT_MOST = 4;
 const NIGHT_LISTS = new Set(["/", "/nights"]); // They name the nights, so they go first.
 const DATA_ONLY = true; // A held page is asked for ahead as data alone. False: whole, as every other.
+const ON_DISK = true; // False: no frame is kept on the phone, and what lies there is deleted.
+const DISK_MS = 1000, DISK_BYTES = 1048576, DISK_AGE_MS = 604800000;
+// The kinds of page whose frame, how it is built, holds no value: tests/page_frames_test.c.
+const KINDS = ["/", "/nights", "/night/*", "/money", "/money/*", "/bar", "/bar/*", "/bar/group/*", "/menu", "/knowhow", "/knowhow/*", "/shifts", "/posts", "/posts/*", "/system"];
+const NO_FRAME = /"_try|openUrl|[\w.]@[\w.]|_\w+\.\/(?!own)[\w-]+\/|\d{4}-\d\d|\d{5}|\d[.,]\d\d/; // A try, a way out, an e-mail, a way to one thing, a day, a long number, a sum. `b` is what a value is divided by.
 const NEXT_ADDRESS = /^(?:\/[\w.-]{1,40}){1,4}$/;
 const ROOM_ALL = [512, 2047, 32768, 81920];
 // Components of an open page that no longer belong to it: JUI keeps them, so they are few and empty until the page is built anew.
@@ -59,6 +64,7 @@ const isLineMark = (value) =>
   LINE_MARK_PATTERN.test(value) &&
   (value.length < MAX_LINE_MARK_DIGITS || value <= MAX_LINE_MARK);
 const NO_MARK = "0"; // The server cannot say: news with it is always news.
+const kindOf = (at) => KINDS.find((kind) => new RegExp(`^${kind.replace("*", "[^/?]+")}$`).test(at));
 const isOlderMark = (first, second) => (first.length !== second.length ? first.length < second.length : first < second);
 
 function roomFits(weight, list) {
@@ -131,6 +137,16 @@ function mergeStayLines(baseLines, stayLines) {
 const valueLine = (surfaceId, path, value = null) => JSON.stringify({ version: "1.0", updateDataModel: { surfaceId, path, value } });
 const createdIn = (lines) => { for (const line of lines ?? []) { const made = tryJson(line)?.createSurface; if (made) return made; } return null; };
 const formBlocks = (lines) => new Set((lines ?? []).flatMap((line) => [...line.matchAll(TYPED_IN)].map((hit) => hit[1])));
+
+// How a page is built. Null: a value would stay in it.
+function frameOf(at, kind, { lines, stamp }) {
+  const { catalogId, components, dataModel } = (lines.length === 1 && createdIn(lines)) || {}, route = dataModel?.nav?.route;
+  const text = `${CREATE_HEAD}${JSON.stringify({ surfaceId: "p1", catalogId, components, dataModel: { nav: { route }, answers: [] } })}}`, words = text.split(/[^\w.-]+/), own = at.split("/")[kind.split("/").indexOf("*")];
+  return !KINDS.includes(route) || words.includes(own) || NO_FRAME.test(text.replace(/\bb"?: ?\d+/g, "")) || hasForm(lines) ? null : { stamp, text, since: Date.now() };
+}
+
+// A frame has no values of before: each that it names has to be in the answer.
+const hasAll = (text, lines) => [...text.matchAll(/"@?path":"\/([^"/]+)/g)].every(([, name]) => /^(nav|answers)$/.test(name) || lines.some((line) => line.includes(`"path":"/${name}"`)));
 
 // The names below each value that the open page has been given: what a newer answer no longer names has to go one by one.
 function namesGiven(lines) {
@@ -259,6 +275,79 @@ function makePagesCore(onEvent, lineEnv) {
   let aheadTimes = [];
   let nextList = [], homeNames = [], ownNames = [], ownFirst = "", refusals = 0, ownRoom = AHEAD_ROOM, roomAt = 0;
   let prefetchIsNext = false;
+  const frames = new Map(), toFrame = new Map(); // By kind and layout.
+  let opened = null, disk = "new", turn = 0, saveTimer = 0, jui = "";
+
+  // One transaction for each step. Each deleting begins a new turn, and no tab writes in a turn that it has not read. The browser may delete all itself: the first turn is the time.
+  async function onDisk(step, isLast) {
+    try {
+      opened ??= new Promise((done, fail) => {
+        const ask = indexedDB.open("frames", 1);
+        ask.onupgradeneeded = () => ask.result.createObjectStore("frames");
+        ask.onsuccess = () => done(ask.result);
+        ask.onerror = fail;
+      });
+      const deal = (await opened).transaction("frames", "readwrite"), store = deal.objectStore("frames"), ask = store.get("");
+      ask.onsuccess = () => step(store, ask.result ?? { turn: Date.now() });
+      await new Promise((done, fail) => { deal.oncomplete = done; deal.onabort = fail; });
+    } catch {
+      opened = null; // The browser may have closed it: once more. Then all goes on as if nothing had been kept.
+      if (!isLast) await onDisk(step, true);
+    }
+  }
+
+  // Once the server has named the person. A frame is no page: each page waits for its own answer.
+  function readFrames() {
+    if (disk !== "new" || !currentMe || flags.stopped) return;
+    if (!ON_DISK) return dropFrames();
+    const who = [currentMe, jui, globalThis.location?.pathname].join(" "), wait = setTimeout(goOn, DISK_MS);
+    function goOn() {
+      clearTimeout(wait);
+      disk &&= "open";
+      saveFrames(); pumpPrefetch();
+    }
+    disk = "read";
+    onDisk((store, top) => {
+      if (!disk) return;
+      turn = top.turn;
+      if (top.who !== who) { store.clear(); store.put({ who, turn: ++turn }, ""); }
+      store.openCursor().onsuccess = ({ target: { result: row } }) => {
+        if (!row || !disk) return;
+        const { key, value } = row;
+        if (key) value?.text && Math.abs(Date.now() - value.since) < DISK_AGE_MS ? frames.set(key, value) : row.delete();
+        row.continue();
+      };
+    }).then(goOn);
+  }
+
+  const saveSoon = () => { if (toFrame.size && !inFlight.size) saveTimer ||= setTimeout(saveFrames, 0); };
+  function noteFrame(at, layout, page) {
+    const kind = kindOf(at);
+    if (kind) toFrame.set(`${kind}\n${layout}`, { stamp: page.stamp, make: () => frameOf(at, kind, page) });
+    saveSoon();
+  }
+
+  // Never while a tap waits: the end of its answer comes back here.
+  function saveFrames() {
+    saveTimer = 0;
+    if (inFlight.size || disk === "read") return;
+    const list = [];
+    for (const [key, { stamp, make }] of toFrame) {
+      if (frames.get(key)?.stamp === stamp) continue;
+      frames.delete(key);
+      const one = make(), size = [...frames.values()].reduce((sum, { text }) => sum + text.length, 0), frame = size + one?.text.length <= DISK_BYTES && one;
+      if (frame) frames.set(key, frame);
+      list.push([key, frame]);
+    }
+    toFrame.clear();
+    if (turn && list.length) onDisk((store, top) => { for (const [key, frame] of top.turn === turn ? list : []) frame ? store.put(frame, key) : store.delete(key); });
+  }
+
+  // Here and for every tab. This one writes no more until it is opened anew.
+  function dropFrames() {
+    frames.clear(); toFrame.clear(); disk = ""; turn = 0;
+    onDisk((store, top) => { store.clear(); store.put({ turn: top.turn + 1 }, ""); });
+  }
 
   const noFlagSet = () => FLAGS.every((key) => key === "saveData" || !flags[key]);
   const isFresh = (address, mark) => Boolean(line && isLineMark(mark) && line.told(address, mark) && !changedSince.has(address) && !blocked.has(address));
@@ -389,7 +478,7 @@ function makePagesCore(onEvent, lineEnv) {
 
   const pausedUntil = () => Math.max(serverPause, tempPause, aheadPause);
 
-  // The server gives a person ten looks ahead in a minute, for all pages. They are counted here; it need not refuse one.
+  // The server gives a person thirty looks ahead in a minute; this page takes ten at most and counts them itself.
   // A refusal halves this page's share, at most once a minute; each minute gives one back.
   const roomAge = () => Math.floor(Math.abs(Date.now() - roomAt) / AHEAD_WINDOW_MS), roomNow = () => Math.min(AHEAD_ROOM, ownRoom + roomAge());
   function roomWaitMs() {
@@ -605,6 +694,7 @@ function makePagesCore(onEvent, lineEnv) {
     serverPause = tempPause = aheadPause = 0;
     aheadTimes = []; refusals = 0; ownRoom = AHEAD_ROOM;
     nextList = homeNames = ownNames = []; ownFirst = "";
+    dropFrames();
   }
 
   function nav() { generation++; cancelPrefetch(true); }
@@ -629,7 +719,7 @@ function makePagesCore(onEvent, lineEnv) {
 
   function blockAddress(at) {
     if (!at) return;
-    blocked.add(at); dropPageAll(at);
+    blocked.add(at); dropPageAll(at); dropFrames();
     queue = queue.filter((q) => q !== at);
     changedQueue = changedQueue.filter((item) => item !== at);
     changedSince.delete(at);
@@ -642,7 +732,7 @@ function makePagesCore(onEvent, lineEnv) {
   function wrongPerson(h) {
     if (currentMe === null) return false;
     if (hasMe(h) && h.me === currentMe) return false;
-    stopLine();
+    stopLine(); dropFrames();
     onEvent({ event: "person", me: hasMe(h) ? h.me : null });
     return true;
   }
@@ -669,6 +759,7 @@ function makePagesCore(onEvent, lineEnv) {
     kept.set(key, { key, at, layout, page: stored, bytes, fetchedAt: began, me: page.me, mark: reqMark, live, used: at === shownAt || openedAt.has(at) || Boolean(old?.used), behind: Boolean(old?.behind) });
     keptBytes += bytes;
     nextAsked.delete(at);
+    if (!isStay) noteFrame(at, layout, stored);
     if (at !== shownAt || !bg) clearChanged(at, live, isStay, began);
     holdPages();
     return true;
@@ -740,14 +831,19 @@ function makePagesCore(onEvent, lineEnv) {
         const data = JSON.parse(line).updateDataModel;
         return data.surfaceId === surface && typeof data.path === "string";
       });
-      return isFor && !isOlder && isWhole ? mergeKept(entry, page, text) : null;
+      return isFor && !isOlder && isWhole && (!entry.kind || hasAll(entry.page.lines[0], page.lines)) ? mergeKept(entry, page, text) : null;
     } catch {
       return null;
     }
   }
 
-  // The held page that a look ahead may be told of; none after an answer that did not fit it.
-  const baseOf = (key) => (DATA_ONLY && !wholeOnly.has(key) && kept.get(key)?.live && Array.isArray(kept.get(key).page.weight) ? kept.get(key) : null);
+  // What a look ahead may be told of: the held page, or else the frame of its kind. None after an answer that did not fit.
+  function baseOf(at, layout) {
+    const key = makeKey(at, layout), entry = kept.get(key), kind = `${kindOf(at)}\n${layout}`, frame = frames.get(kind);
+    if (!DATA_ONLY || wholeOnly.has(key)) return null;
+    if (entry) return entry.live && Array.isArray(entry.page.weight) ? entry : null;
+    return frame ? { at, kind, page: { stamp: frame.stamp, surface: "p1", weight: [0, 0, 0, 0], lines: [frame.text] } } : null;
+  }
   const holdsOf = ({ at, page }) => `&from=${at}&holds=${[page.surface, page.stamp, ...page.weight].join(".")}`;
 
   function keepStay(at, layout, page, text, reqMark, began) {
@@ -933,13 +1029,13 @@ function makePagesCore(onEvent, lineEnv) {
       return EMPTY;
     } finally {
       clearTimeout(wait);
-      if (id !== undefined) inFlight.delete(id);
+      if (id !== undefined) { inFlight.delete(id); saveSoon(); }
       if (bg) { bgActive--; if (!bgActive && hasMore()) pumpPrefetch(); }
     }
   }
 
   const canPrefetch = () =>
-    aheadOk && !aheadPaused && !bgActive && Date.now() >= pausedUntil() &&
+    aheadOk && !aheadPaused && disk !== "read" && !bgActive && Date.now() >= pausedUntil() &&
     layoutQuery.length > 0 && activeMark !== undefined && FLAGS.every((k) => !flags[k]);
   const isRecent = (at) => {
     const seen = openedAt.get(at);
@@ -960,6 +1056,7 @@ function makePagesCore(onEvent, lineEnv) {
   });
 
   async function pumpPrefetch() {
+    readFrames();
     if (prefetching || !canPrefetch() || roomWaitMs() || !hasMore()) return;
     prefetching = true;
     try {
@@ -970,7 +1067,7 @@ function makePagesCore(onEvent, lineEnv) {
         const layout = layoutQuery, key = makeKey(at, layout);
         const skip = isChanged ? !changedSince.has(at) || !isKept(at) : !isNext && prefetched.has(key);
         if (blocked.has(at) || formPages.has(at) || at === activeAt || skip) continue;
-        const gen = generation, reqMark = activeMark, reqMe = currentMe, stop = prefetchStop = new AbortController(), base = baseOf(key);
+        const gen = generation, reqMark = activeMark, reqMe = currentMe, stop = prefetchStop = new AbortController(), base = baseOf(at, layout);
         prefetchAt = at;
         prefetchIsChanged = isChanged;
         prefetchIsNext = isNext;
@@ -1009,6 +1106,7 @@ function makePagesCore(onEvent, lineEnv) {
           learnNext(head, at);
           if (isData && !merged) {
             wholeOnly.add(key);
+            if (base.kind) { frames.delete(base.kind); toFrame.set(base.kind, { stamp: "", make: () => null }); }
             if (isNext) nextAsked.delete(at);
             else (isChanged ? changedQueue : queue).unshift(at);
           } else if (head?.ended || head?.how === "over") {
@@ -1052,6 +1150,8 @@ function makePagesCore(onEvent, lineEnv) {
     }
     if (Array.isArray(addresses) && addresses.length) menuList = addresses;
     learnNext(info, at, true); // The first page was fetched before there was a worker.
+    if (info.lines?.some(isNotAllowed)) dropFrames();
+    else if (info.stamp && info.lines) noteFrame(at, layout, info);
     const hadMark = activeMark;
     setMark(mark);
     const onlyRecent = (mark !== undefined && hadMark !== undefined && mark !== hadMark) || Boolean(force);
@@ -1067,6 +1167,7 @@ function makePagesCore(onEvent, lineEnv) {
     // Safari since 26.4 can hold an idle worker for a second (WebKit bug 301665), but not one with an empty timer.
     flags.naps ||= next.naps;
     if (flags.naps) clearInterval(flags.beat), flags.beat = !flags.hidden && setInterval(() => {}, 500);
+    jui = next.jui ?? jui;
     if (typeof next.aheadOk === "boolean") aheadOk = next.aheadOk;
     if (currentMe === null && typeof next.me === "string" && next.me && !flags.stopped) currentMe = next.me;
     for (const at of Array.isArray(next.blocked) ? next.blocked : []) if (typeof at === "string") blocked.add(at);

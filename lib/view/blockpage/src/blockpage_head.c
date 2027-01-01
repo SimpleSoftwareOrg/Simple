@@ -26,7 +26,7 @@ bool blockpage_has_ways(const blockpage *build) {
 
 void blockpage_ways_parts(blockpage_work *work) {
     const blockpage_page *page = &work->build->page;
-    blockpage_ways_foot foot = {.earlier_address = page->earlier.address, .later_address = page->later.address,
+    blockpage_ways_foot foot = {.has_earlier = page->earlier.address.len > 0, .has_later = page->later.address.len > 0,
                                 .wide = page->wide, .small_below = BLOCKPAGE_SMALL_BELOW,
                                 .earlier_spoken = blockpage_says(page->earlier.spoken),
                                 .later_spoken = blockpage_says(page->later.spoken)};
@@ -53,6 +53,9 @@ static void head_data(blockpage_work *work, const char *name, const char *patter
 
 static void head_way_data(blockpage_work *work, const char *name, const char *said, const blockpage_way *way) {
     if (way->address.len == 0) return;
+    frame_put(&work->data, "'~_to':", core_str_from_cstr(name));
+    frame_put_string(&work->data, way->address);
+    core_buf_put_char(&work->data, ',');
     head_data(work, name, "~", way->says);
     if (blockpage_says(way->spoken)) head_data(work, said, "~", way->spoken);
 }

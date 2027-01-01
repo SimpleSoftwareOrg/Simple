@@ -188,6 +188,7 @@ function makeFakeWorkerClass(fetchFn, nowFn, controls = { workers: [] }) {
     }
     postMessage(msg) {
       if (this.terminated) throw new Error("terminated");
+      this.isStopped ||= JSON.stringify(msg) === '{"cmd":"setState","args":{"stopped":true}}';
       this.posted.push(msg);
       if (controls.intercept?.(msg, this)) return;
       this.self.onmessage?.({ data: msg });
@@ -1158,7 +1159,7 @@ async function R2_F2_formPagesNeverKeptAndPersonSwitchRefusesPress() {
   page.sendAction({ ...makePressAction(RAW(21)), sourceComponentId: "btn" }); await page.flush(2);
   waits.resolve(); await page.flush(6);
   assert.equal(presses.length, 0, "R2_F2: A's waiting press never sent as B");
-  assert.equal(controls.workers[0].terminated, true, "R2_F2: worker terminated on person switch");
+  assert.equal(controls.workers[0].isStopped, true, "R2_F2: worker stopped for good on person switch");
   assert.equal(page.events.filter((e) => e === "reload").length, 1, "R2_F2: page reloads once on person switch");
   assert.equal(page.parsedLines().filter((l) => l.createSurface).length, 0, "R2_F2: nothing drawn after person switch");
 }
@@ -2209,7 +2210,7 @@ async function R7_F1_aheadPersonSwitchTerminatesAndReloadsOnce() {
   page.events.length = 0; looks.length = 0;
   gate.resolve();
   await page.flush(6);
-  assert.equal(controls.workers[0].terminated, true, "R7_F1: worker terminated");
+  assert.equal(controls.workers[0].isStopped, true, "R7_F1: worker stopped for good");
   assert.equal(page.events.filter((e) => e === "reload").length, 1, "R7_F1: reloaded once");
   page.sendAction({ ...makePressAction(RAW(1)), sourceComponentId: "btn" });
   page.sendAction({ name: "_again", context: {} });
@@ -2249,7 +2250,7 @@ async function R7_F2_askPersonSwitchMidLookTerminatesWithoutDrawingA() {
   await page.flush(4);
   lookGate.resolve();
   await page.flush(6);
-  assert.equal(controls.workers[0].terminated, true, "R7_F2: worker terminated");
+  assert.equal(controls.workers[0].isStopped, true, "R7_F2: worker stopped for good");
   assert.equal(page.events.filter((e) => e === "reload").length, 1, "R7_F2: reloaded once");
   assert.equal(page.parsedLines().some((l) => l.createSurface?.surfaceId === "p3"), false, "R7_F2: A page never drawn");
   assert.equal(controls.workers[0].posted.filter((m) => m.cmd === "clear").length, 0, "R7_F2: no in-place clear");
@@ -2272,7 +2273,7 @@ async function R7_F3_aheadMissingMeReloadsAndSendsNoNotes() {
   await page.flush(6);
   page.sendAction({ name: "_again", context: {} });
   await page.flush(4);
-  assert.equal(controls.workers[0].terminated, true, "R7_F3: worker terminated");
+  assert.equal(controls.workers[0].isStopped, true, "R7_F3: worker stopped for good");
   assert.equal(page.events.filter((e) => e === "reload").length, 1, "R7_F3: reloaded once");
   assert.equal(looks.some((u) => u.includes(`was=${numA}`)), false, "R7_F3: A notes never sent");
   assert.equal(storage.getItem(`was.${numA}`) !== null, true, "R7_F3: note stays under person A");
@@ -2314,7 +2315,7 @@ async function R7_D1_markPressFormAndDirectOtherMeReloadOnce() {
     }
     await page.flush(6);
     assert.equal(page.events.filter((e) => e === "reload").length, 1, `R7_D1 (${kind}): reloaded once`);
-    if (kind !== "directLook" && kind !== "directNoMe") assert.equal(controls.workers[0].terminated, true, `R7_D1 (${kind}): worker terminated`);
+    if (kind !== "directLook" && kind !== "directNoMe") assert.equal(controls.workers[0].isStopped, true, `R7_D1 (${kind}): worker stopped for good`);
     assert.equal(page.parsedLines().filter((l) => l.createSurface).length, 0, `R7_D1 (${kind}): nothing drawn`);
   }
 }

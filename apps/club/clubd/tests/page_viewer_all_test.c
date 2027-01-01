@@ -138,7 +138,7 @@ static const all_page all_day[] = {{"/",
      "b8.month.rows.today_day b8.month.rows.chosen_day b8.month.rows.past b8.month.rows.due b8.month.rows.entries.id "
      "b8.month.rows.entries.title b8.month.rows.entries.day b8.month.rows.entries.at b8.month.rows.entries.state "
      "b8.month.rows.entries.due b8.month.rows.entries.to b7._title b7.nights.none.text"}, {"/night/2027-01-16",
-     "_.title _.earlier _.earlier_said _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id "
+     "_.title _.earlier_to _.earlier _.earlier_said _.later_to _.later _.later_said _.as_of _.again page.today page.now nav.route b2.night.rows.id "
      "b2.night.rows.night_day b2.night.rows.events_count b2.night.rows.left_out_count b2.night.rows.next_title b2.night.rows.next_day "
      "b2.night.rows.next_other_year b2.night.rows.next_in_days_count b2.night.rows.events.id "
      "b2.night.rows.events.title b2.night.rows.events.start_at b2.night.rows.events.end_at b2.night.rows.events.state "
@@ -220,7 +220,7 @@ static void t_the_days_with_exactly_these_columns(ctest_t *test) {
 }
 
 static const all_page all_earned = {"/night/2027-01-13",
-     "_.title _.later _.later_said _.as_of _.again page.today page.now nav.route "
+     "_.title _.later_to _.later _.later_said _.as_of _.again page.today page.now nav.route "
      "b2.night.rows.id b2.night.rows.night_day b2.night.rows.events_count b2.night.rows.next_title "
      "b2.night.rows.next_day b2.night.rows.next_in_days_count b2.night.rows.next_other_year b2.night.rows.left_out_count b41._title "
      "b41.money.rows.source b41.money.rows.final b41.money.rows.begun b41.money.rows.over b41.money.rows.end_day "

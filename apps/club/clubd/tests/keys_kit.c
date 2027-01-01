@@ -111,6 +111,12 @@ static bool kit_has(core_str_t text, const char *part) {
     return core_str_find(text, core_str_from_cstr(part)) != CORE_NPOS;
 }
 
+static core_str_t kit_site(const keys_kit_net *net, core_str_t asked) {
+    const char *said = kit_has(asked, "FROM event),") ? net->site_contents : net->site_events;
+    if (net->site_events != NULL && kit_has(asked, "FROM event)")) return core_str_from_cstr(said);
+    return kit_has(asked, "FROM event)") ? kit_event_rows() : core_str_from_cstr(no_rows);
+}
+
 static https_outcome kit_till(const keys_kit_net *net, const https_exchange *call, https_reply *reply) {
     core_str_t said = net->till == NULL ? (core_str_t){NULL, 0} : net->till(call->wire->path);
     if (net->till_form != NULL) said = net->till_form(call->wire->path, call->wire->body);
@@ -162,7 +168,7 @@ static https_outcome kit_telegram(keys_kit_net *net, const https_exchange *call,
 https_outcome keys_kit_serve(void *context, const https_exchange *call, https_reply *reply) {
     keys_kit_net *net = context;
     if (core_str_eq(call->wire->host, core_str_from_cstr("api.cloudflare.com"))) {
-        return kit_answer(call, reply, kit_has(call->wire->body, "FROM event)") ? kit_event_rows() : core_str_from_cstr(no_rows));
+        return kit_answer(call, reply, kit_site(net, call->wire->body));
     }
     if (core_str_eq(call->wire->host, core_str_from_cstr("v5.icash.bg"))) return kit_till(net, call, reply);
     if (!core_str_eq(call->wire->host, core_str_from_cstr("api.telegram.org"))) return HTTPS_UNREACHABLE;
