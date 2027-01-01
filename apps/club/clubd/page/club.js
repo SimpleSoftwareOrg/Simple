@@ -158,18 +158,18 @@ function address(quiet) {
 async function request(target, stop = new AbortController(), full, body, tag, extra, preFelt) {
   if (gone) return empty(full);
   const rec = target === "/receipt", lq = isLook(target), one = rec ? null : felt("sent", tag);
-  let feltVal = preFelt ?? ((rec || lq) && felt("told")), ms = body ? LONG_MS : READ_MS;
-  let ans = !full && !body && lq && later ? await later.ask({ target, felt: feltVal || undefined, timeoutMs: ms, ...extra }, stop) : null;
+  let said = preFelt ?? ((rec || lq) && felt("told")), ms = body ? LONG_MS : READ_MS;
+  let ans = !full && !body && lq && later ? await later.ask({ target, felt: said || undefined, timeoutMs: ms, ...extra }, stop) : null;
   if (gone) return empty(full);
-  if (ans === false) feltVal = "";
+  if (ans === false) said = "";
   if (lq && ans === false && rate.left() > 0) return empty();
   if (!ans && !stop.signal.aborted) {
     const wait = after(() => stop.abort(), ms);
     try {
-      const headers = { ...(body ? { "Content-Type": "application/json" } : { "X-Requested-With": "XMLHttpRequest" }), ...(feltVal ? { Felt: feltVal } : {}) };
       const res = await fetch(target, {
         method: body || rec ? "POST" : "GET", body, keepalive: rec, credentials: "same-origin", redirect: "manual",
-        cache: full ? "default" : "no-store", headers, signal: stop.signal,
+        cache: full ? "default" : "no-store", signal: stop.signal,
+        headers: { ...(body ? { "Content-Type": "application/json" } : { "X-Requested-With": "XMLHttpRequest" }), ...(said ? { Felt: said, ...later.links?.(said) } : {}) },
       });
       const g = (k) => res.headers?.get?.(k);
       if (res.type === "opaqueredirect") ans = { ...empty(), status: 401 };

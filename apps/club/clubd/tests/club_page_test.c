@@ -55,7 +55,7 @@ static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, club_fits(clubd_club_notes_len, 5632));
     CHECK(test, club_fits(clubd_club_pages_len, 51200));
     CHECK(test, club_fits(clubd_club_line_len, 12544));
-    CHECK(test, club_fits(clubd_club_later_len, 21504));
+    CHECK(test, club_fits(clubd_club_later_len, 22528));
     CHECK(test, club_fits(clubd_club_style_len, 8192));
 }
 
@@ -182,10 +182,10 @@ static const char *const club_asks[] = {"`/look?at=${goal.at}${holding()}&${layo
                                         "{ signs: 1, unsent: 2, left: 3, other: 4, refused: 5, lost: 6, broken: 7, package: 8 }",
                                         "document.querySelector(\"meta[name=\\\"jui\\\"]\").content"};
 
-static const char *const club_pages_asks[] = {"\"X-Requested-With\": \"XMLHttpRequest\"", "(felt ? { Felt: felt } : {})",
+static const char *const club_pages_asks[] = {"\"X-Requested-With\": \"XMLHttpRequest\"", "(felt ? { Felt: felt, ...links } : {})",
                                               "redirect: \"manual\"", "cache: \"no-store\""};
 
-static const char *const club_js_asks[] = {"\"X-Requested-With\": \"XMLHttpRequest\"", "(feltVal ? { Felt: feltVal } : {})",
+static const char *const club_js_asks[] = {"\"X-Requested-With\": \"XMLHttpRequest\"", "(said ? { Felt: said, ...later.links?.(said) } : {})",
                                            "redirect: \"manual\"", "cache: full ? \"default\" : \"no-store\""};
 
 static void t_the_script_asks_as_the_server_reads(ctest_t *test) {

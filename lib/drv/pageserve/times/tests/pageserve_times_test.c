@@ -214,6 +214,37 @@ static void t_what_a_page_felt_is_kept_beside_the_requests(ctest_t *test) {
     CHECK_EQ_U64(test, taps_held(), 3);
 }
 
+static bool last_tap(timetap *tap) {
+    unsigned char bytes[TIMEROW_BYTES];
+    for (uint32_t place = times.store.held; place > 0; place--) {
+        if (times.store.rows[place - 1u].layout != TIMEROW_LAYOUT_TAP) continue;
+        memcpy(bytes, &times.store.rows[place - 1u], sizeof bytes);
+        return timetap_read(bytes, tap);
+    }
+    return false;
+}
+
+static void t_a_tap_counts_with_its_links_without_them_and_with_wrong_ones(ctest_t *test) {
+    static const char *const same[] = {"", "Felt-Links: a\r\n", "Felt-Links: 1.2.3.4.5.6,1.2.3.4.5.6\r\n",
+                                       "Felt-Links: 1.2.3.4.5.6\r\nFelt-Links: 1.2.3.4.5.6\r\n", "Felt-Later: 1.2.3\r\n"};
+    static const uint32_t links[TIMETAP_LINKS] = {4200, 2, 3, 9, 10, 1014};
+    static const uint32_t none[TIMETAP_LINKS] = {0};
+    static char header[192];
+    timetap tap;
+    CHECK(test, measured_start());
+    for (size_t index = 0; index < sizeof same / sizeof same[0]; index++) {
+        (void)snprintf(header, sizeof header, "%s%s", ONE_TAP, same[index]);
+        CHECK_EQ_U64(test, pageserve_kit_status(asked_with("GET", "/look?at=/&wide=412&line=38", header)), 200);
+        CHECK(test, taps_held() == index + 1u && last_tap(&tap));
+        CHECK(test, tap.drawn_ms == 171 && memcmp(tap.links_ms, none, sizeof none) == 0);
+    }
+    (void)snprintf(header, sizeof header, "felt-links: 4200.2.3.9.10.1014\r\n%s", ONE_TAP);
+    CHECK_EQ_U64(test, pageserve_kit_status(asked_with("POST", "/receipt", header)), 200);
+    CHECK(test, last_tap(&tap) && tap.drawn_ms == 171 && memcmp(tap.links_ms, links, sizeof links) == 0);
+    CHECK_EQ_U64(test, pageserve_kit_status(asked_with("GET", "/look?at=/&wide=412&line=38", "Felt-Links: 1.2.3.4.5.6\r\n")), 200);
+    CHECK_EQ_U64(test, taps_held(), sizeof same / sizeof same[0] + 1u);
+}
+
 static void is_person(uint32_t number) {
     pageserve_kit_asked.person = (pageserve_person){.number = number, .standing = PAGESERVE_KNOWN};
 }
@@ -325,6 +356,7 @@ CTEST_SUITE("pageserve_times",
             {"nothing_else_tells_a_number", t_nothing_else_tells_a_number},
             {"without_times_a_look_is_byte_for_byte_as_before", t_without_times_a_look_is_byte_for_byte_as_before},
             {"what_a_page_felt_is_kept_beside_the_requests", t_what_a_page_felt_is_kept_beside_the_requests},
+            {"a_tap_counts_with_its_links_without_them_and_with_wrong_ones", t_a_tap_counts_with_its_links_without_them_and_with_wrong_ones},
             {"a_number_counts_only_from_the_person_who_got_it", t_a_number_counts_only_from_the_person_who_got_it},
             {"a_number_is_forgotten_after_a_thousand_others", t_a_number_is_forgotten_after_a_thousand_others},
             {"a_wrong_felt_costs_the_look_nothing", t_a_wrong_felt_costs_the_look_nothing},

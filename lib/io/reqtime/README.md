@@ -28,7 +28,7 @@ files of their own beside the event file. They are no events and no state: no re
 
 **A tap** is the second kind of row: also 112 bytes, with the same mark and check, layout 2 (`row/timetap.h`). A page that a person used tells it
 afterwards; the program only writes it down. It holds the numbers of the one or two requests that the tap caused (their `began_us`) and the times
-on the device from the tap to the first picture, to each request, to its answer and to the picture with the answer. `told_us` is when the program
+on the device from the tap to the first picture, to each request, to its answer and to the picture with the answer, and since January 2027 six times (`links_ms`, 0 in older rows) that say where it waited before its request. `told_us` is when the program
 took it. What reads only layout 1 passes it over, and the sums below count it apart from the requests.
 
 **A life** is another kind of row: also 112 bytes, with the same mark and check, layout 3 (`row/timelife.h`). `start`: the program began to

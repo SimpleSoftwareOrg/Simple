@@ -90,3 +90,26 @@ void pageserve_felt_read(webhead_bytes value, pageserve_felt *felt) {
     memset(felt, 0, sizeof *felt);
     if (value.len == 0 || !all_read(value, felt)) felt->count = 0;
 }
+
+static bool links_read(webhead_bytes *rest, timetap *tap) {
+    for (uint32_t link = 0; link < TIMETAP_LINKS; link++) {
+        uint64_t number = 0;
+        if (link > 0 && !sign_read(rest, '.')) return false;
+        if (!number_read(rest, PAGESERVE_FELT_LONGEST_MS, &number)) return false;
+        tap->links_ms[link] = core_at_most_u32(number, PAGESERVE_FELT_LONGEST_MS);
+    }
+    return true;
+}
+
+static bool all_links_read(webhead_bytes rest, pageserve_felt *felt) {
+    for (uint32_t index = 0; index < felt->count; index++) {
+        if (index > 0 && !sign_read(&rest, ',')) return false;
+        if (!links_read(&rest, &felt->taps[index])) return false;
+    }
+    return rest.len == 0;
+}
+
+void pageserve_felt_links(webhead_bytes value, pageserve_felt *felt) {
+    if (all_links_read(value, felt)) return;
+    for (uint32_t index = 0; index < felt->count; index++) memset(felt->taps[index].links_ms, 0, sizeof felt->taps[index].links_ms);
+}

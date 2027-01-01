@@ -66,23 +66,32 @@ async function probe(request, base) {
 }
 
 function tapWatch(num0) {
-  const kept = [], begun = new Map();
-  let tap = null, missed = 0, numbered = Boolean(num0), able = false;
+  const kept = [], waits = [], hands = [], begun = new Map();
+  let tap = null, missed = 0, lifted = 0, text = "", linked, numbered = Boolean(num0), able = false;
   const now = () => performance.timeOrigin + performance.now();
   const end = (o, how, info) => {
     const { asks: [a, b], kind, began, broken, met = 0 } = o;
     if (o === tap) tap = null;
     if (!info && !a && how !== TAP_END.left && how !== TAP_END.failed) return;
     if (kept.length >= TAPS_KEPT) return void missed++;
-    const s = (at, from = info?.up ?? began) => (at ? Math.min(Math.max(Math.round(at - from), 1), TAP_MS) : 0);
+    const s = (at, from = info?.up ?? began) => (at ? ms(at - from) : 0);
     const t = [a?.sent, a?.answered, b?.sent, b?.answered, info?.drawn ?? now()].map((at) => s(at));
     kept.push([a?.number ?? 0, b?.number ?? 0, s(info?.reacted, info?.down), ...t, broken ? TAP_END.failed : how, kind, missed + met * TAP_MET].join("."));
     missed = 0;
+    const hand = info && hands.find(({ up }) => Math.abs(performance.timeOrigin + up - info.up) < 2), own = info ? [info.taken, info.given, began] : [0, 0, 0];
+    waits.push([hand?.rest ?? 0, hand?.down ?? 0, hand?.heard ?? 0, ...own.map((at) => s(at))].join("."));
   };
   const turns = (tag) => { if (tap) end(tap, TAP_END.left); tap = begun.get(tag); begun.delete(tag); };
   const of = (tag) => tag && (tap?.tag === tag ? tap : begun.get(tag));
   const reqNum = (h) => { const n = +h.get("request-number"); return n > 0 && Number.isSafeInteger(n) ? n : 0; };
+  const ms = (wait) => Math.min(Math.max(Math.round(wait), 1), TAP_MS);
   return {
+    heard({ type, timeStamp, pointerId: id, isPrimary }) {
+      const late = ms(performance.now() - timeStamp), still = hands.filter(({ up }) => !up), own = still.find((h) => h.id === id);
+      if (type !== "pointerdown") return void (own && Object.assign(own, { up: lifted = timeStamp, heard: late }));
+      if (isPrimary) for (const h of still) h.up = -1; // Their lifts were never heard.
+      if (hands.push({ id, rest: still.length ? 0 : ms(timeStamp - lifted), down: late }) > TAPS_KEPT) hands.shift();
+    },
     begin(kind, tag) {
       if (numbered && tag) begun.set(tag, { kind, tag, began: now(), asks: [] });
       if (begun.size > TAPS_SENT) begun.delete(begun.keys().next().value);
@@ -109,7 +118,11 @@ function tapWatch(num0) {
       begun.delete(o?.tag); if (o) end(o, TAP_END.drawn, info);
     },
     hide() { begun.clear(); if (tap) end(tap, TAP_END.hidden); return able && numbered && kept.length > 0; },
-    told: () => (able && numbered ? kept.splice(0, TAPS_SENT).join() : ""),
+    told() {
+      if (!able || !numbered) return "";
+      linked = { "Felt-Links": waits.splice(0, TAPS_SENT).join() }; return (text = kept.splice(0, TAPS_SENT).join());
+    },
+    links: (of) => (of && of === text ? linked : null),
   };
 }
 
@@ -341,6 +354,7 @@ export function open(host) {
   }
   function ask(a, s) {
     if (dead || !spawnWorker()) return null;
+    if (a.felt) a.links = felt("links", a.felt);
     const { unsure } = ws, sent = wCall("request", a.parse ? { ...a, held: held() } : a, false, a.timeoutMs, s);
     return !a.parse ? sent : sent.then((r) => { if (r?.status === 200 && ws.unsure === unsure) ws.unsure = 0; return r; });
   }
@@ -389,10 +403,11 @@ export function open(host) {
   }
 
   roll((n) => document.getElementById(n)); tint(FRAMES);
+  for (const type of ["pointerdown", "pointerup", "pointercancel"]) document.addEventListener(type, (event) => felt("heard", event), { passive: true, capture: true });
   const cur = top(), { down, pressing, userLook, stopped, me, activeMark } = sn();
   Object.assign(ws, { naps: globalThis.CSS?.supports("font:-apple-system-body"), hidden: document.hidden, saveData: !!navigator.connection?.saveData, down, pressing, userLook, stopped, me,
     layout: host.layout(), activeAt: cur?.at ?? "", activeMark });
   if (cur?.at) ws.opened.set(cur.at, Date.now()); if (!stopped) spawnWorker();
   if (!userLook && cur?.stamp && cur.me && !cur.ended) pendingMenu = { lines: cur.lines, at: cur.at, layout: ws.layout, mark: activeMark };
-  probeEmoji(); return { kept, ask, state, felt, judge };
+  probeEmoji(); return { kept, ask, state, felt, judge, links: (told) => felt("links", told) };
 }

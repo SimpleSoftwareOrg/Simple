@@ -35,6 +35,8 @@ static void t_webhead_a_repeated_field_is_not_single(ctest_t *test) {
     CHECK_EQ_U64(test, webhead_single("Range: a\r\n", "Range: a\r\n", false), 0);
     CHECK_EQ_U64(test, webhead_single("Host: a\r\n", "host: b\r\n", false), 0);
     CHECK(test, fields.field[WEBHEAD_FIELD_HOST].count == 2 && webhead_equal(fields.field[WEBHEAD_FIELD_HOST].value, core_str_from_cstr("a")));
+    CHECK_EQ_U64(test, webhead_single("Felt-Links: a\r\n", "felt-links: b\r\n", false), 0);
+    CHECK(test, fields.field[WEBHEAD_FIELD_FELT_LINKS].count == 2 && fields.field[WEBHEAD_FIELD_FELT].count == 0);
     CHECK_EQ_U64(test, webhead_single("Transfer-Encoding: chunked\r\n", "", false), 400);
     CHECK_EQ_U64(test, webhead_single("Expect:\r\n", "", true), 400);
 }

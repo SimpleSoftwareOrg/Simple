@@ -882,7 +882,7 @@ function makePagesCore(onEvent, lineEnv) {
   const stopForUnauthorized = () => { clearAll(); flags.stopped = true; onEvent({ event: "unauthorized" }); };
 
   async function doRequest(args) {
-    const { id, target, felt, timeoutMs, ahead, bg } = args;
+    const { id, target, felt, links, timeoutMs, ahead, bg } = args;
     if (typeof target !== "string" || !target.startsWith("/look?at=")) return EMPTY;
     const waitMs = (ahead ? pausedUntil() : bg ? Math.max(serverPause, tempPause) : serverPause) - Date.now();
     if (waitMs > 0) return { status: 429, text: "", after: Math.ceil(waitMs / 1000), requestNumber: 0 };
@@ -894,7 +894,7 @@ function makePagesCore(onEvent, lineEnv) {
     try {
       const answer = await fetch(target, {
         method: "GET", credentials: "same-origin", redirect: "manual", cache: "no-store",
-        headers: { "X-Requested-With": "XMLHttpRequest", ...(felt ? { Felt: felt } : {}) },
+        headers: { "X-Requested-With": "XMLHttpRequest", ...(felt ? { Felt: felt, ...links } : {}) },
         signal: stop.signal,
       });
       if (answer.type === "opaqueredirect") { stopForUnauthorized(); return { status: 401, text: "", after: 0, requestNumber: 0 }; }
