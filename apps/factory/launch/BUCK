@@ -20,7 +20,11 @@ c_library(
     name = "scriptbox",
     srcs = ["tests/scriptbox.c"],
     headers = ["tests/scriptbox.h"],
-    deps = ["//tools/testtime:until"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/io/posix_unix:posix_unix",
+        "//tools/testtime:until",
+    ],
     visibility = ["PUBLIC"],
 )
 

@@ -1,8 +1,8 @@
-#define _DEFAULT_SOURCE
-
 #include "apps/factory/launch/tests/scriptbox.h"
 
+#include <fcntl.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -10,6 +10,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "lib/base/core/narrow.h"
+#include "lib/io/posix_unix/posix_unix.h"
 #include "tools/testtime/until.h"
 
 enum { SCRIPTBOX_PATH = 512, SCRIPTBOX_ENV = 544, SCRIPTBOX_NAME = 64, SCRIPTBOX_WORDS = 7, SCRIPTBOX_NO_SHELL = 127 };
@@ -38,8 +40,21 @@ static bool scriptbox_socket_name(const char *folder) {
     return size > 0 && size < SCRIPTBOX_PATH;
 }
 
-static bool scriptbox_lay_socket(const char *folder) {
-    return scriptbox_socket_name(folder) && mknod(scriptbox_path, S_IFSOCK | SCRIPTBOX_DOOR, 0) == 0;
+static bool scriptbox_bind(int folder) {
+    char short_name[SCRIPTBOX_NAME];
+    int size = snprintf(short_name, sizeof short_name, "/proc/self/fd/%d/stand_in.sock", folder);
+    int64_t door = size > 0 && size < SCRIPTBOX_NAME ? punix_sys_libc.socket(NULL) : -1;
+    int32_t handle = -1;
+    if (door < 0 || !core_narrow_i32(door, &handle)) return false;
+    const bool bound = punix_sys_libc.bind(NULL, handle, short_name) == 0;
+    return punix_sys_libc.close(NULL, handle) == 0 && bound;
+}
+
+static bool scriptbox_lay_socket(const char *name) {
+    int folder = scriptbox_name(name) ? open(scriptbox_path, O_RDONLY) : -1;
+    if (folder < 0) return false;
+    const bool bound = scriptbox_bind(folder);
+    return close(folder) == 0 && bound && scriptbox_socket_name(name) && chmod(scriptbox_path, SCRIPTBOX_DOOR) == 0;
 }
 
 static bool scriptbox_begin(void) {
