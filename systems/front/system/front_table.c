@@ -461,6 +461,10 @@ const declare_action front_actions[FRONT_ACTIONS] = {
     {.family = "money", .name = "set_night_costs", .tool = "set_night_costs",
      .summary = "Several costs of one night at once (owners)."},
     {.family = "sales", .name = "set_free", .summary = "Set free entrances entered by hand for a night.", .tool = "set_free_entrances"},
+    {.family = "money", .name = "fill_costs", .tool = "fill_costs",
+     .summary = "Fill up to 64 cost rows of one month (owners)."},
+    {.family = "money", .name = "answer_cost_gap", .tool = "answer_cost_gap",
+     .summary = "Answer one missing cost gap of a month (owners)."},
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

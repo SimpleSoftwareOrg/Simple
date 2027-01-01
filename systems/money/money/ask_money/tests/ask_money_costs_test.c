@@ -230,7 +230,7 @@ static bool answered_when_filled(uint16_t tool, uint32_t numbers) {
 
 static void t_arguments_of_any_size_get_an_answer(ctest_t *test) {
     CHECK(test, three_lines());
-    for (uint16_t tool = ADD; tool <= MONEY_TOOL_SET_NIGHT_COSTS; tool++) {
+    for (uint16_t tool = ADD; tool <= MONEY_TOOL_ANSWER_COST_GAP; tool++) {
         for (uint32_t numbers = FILLED_NUMBERS_LEAST; numbers <= FILLED_NUMBERS_MAX; numbers += FILLED_STEP) {
             bool answered = answered_when_filled(tool, numbers);
             CHECK(test, answered);

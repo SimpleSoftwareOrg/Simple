@@ -403,7 +403,48 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "dditionalProperties\":false},\"description\":\"The cost rows of the night, 1 to 12 distinct lines.\"},\""
                "reason\":{\"type\":\"string\",\"description\":\"Why, for all rows; stays for ever.\"},\"confirm\":{\"ty"
                "pe\":\"boolean\",\"description\":\"True to write them; leave out to look first.\"},\"seen\":{\"type\":\""
-               "integer\",\"description\":\"The number the look before gave.\"}},\"required\":[\"date\",\"costs\"]}",
+               "the number the look before gave.\"}},\"required\":[\"date\",\"costs\"]}",
+     .annotations = DECLARE_IDEMPOTENT},
+    {.name = "fill_costs",
+     .title = "Fill costs of a month",
+     .description = "Enters or corrects 1 to 64 cost rows of one month: line, date (leave out for a line per month), "
+                    "and amount (euro, VAT included; 0.00 allowed) or number (people or hours times that day's rate, "
+                    "or the nearest rate of the line when none holds there). VAT and way of paying come from that "
+                    "rate or an existing entry there; otherwise VAT is 0 only when every rate of the line says 0. "
+                    "Rows equal to what stands write nothing. reason applies to all rows and stays for ever, also "
+                    "when refused: no names of people, nothing about health. Two steps: without confirm it writes "
+                    "nothing, summarizes the entries and names seen; then call with confirm true and seen.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"description\":\"YYYY-MM.\"},"
+               "\"costs\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":64,\"items\":{\"type\":\"object\","
+               "\"properties\":{\"line\":{\"type\":\"string\"},\"date\":{\"type\":\"string\"},\"amount\":{\"type\":"
+               "\"number\"},\"number\":{\"type\":\"number\",\"minimum\":0}},\"required\":[\"line\"],"
+               "\"additionalProperties\":false}},\"reason\":{\"type\":\"string\",\"description\":\"Why, for all rows; "
+               "stays for ever.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write them; leave out "
+               "to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave.\""
+               "}},\"required\":[\"month\",\"costs\"]}",
+     .annotations = DECLARE_IDEMPOTENT},
+    {.name = "answer_cost_gap",
+     .title = "Answer one missing cost gap",
+     .description = "Answers one missing cost gap of a month with exactly one of usual true, number (one night, for a "
+                    "line gap), amount (one night or bill), or people_1 to people_8 (0 to 9, for a crew gap; omitted "
+                    "lines count as 0 people and 0.00). Turns the answer into fill_costs rows. A key that is no gap "
+                    "any more answers that it is filled in already. reason stays for ever. Two steps: without confirm "
+                    "it writes nothing and names seen; then call with confirm true and seen.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"description\":\"YYYY-MM.\"},"
+               "\"gap\":{\"type\":\"string\",\"description\":\"Gap key such as crew-02, line-3 or bill-4.\"},"
+               "\"usual\":{\"type\":\"boolean\"},\"number\":{\"type\":\"number\",\"minimum\":0},"
+               "\"amount\":{\"type\":\"number\"},\"people_1\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
+               "\"people_2\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
+               "\"people_3\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
+               "\"people_4\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
+               "\"people_5\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
+               "\"people_6\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
+               "\"people_7\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
+               "\"people_8\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
+               "\"reason\":{\"type\":\"string\",\"description\":\"Why; stays for ever.\"},"
+               "\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write; leave out to look first.\"},"
+               "\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave.\"}},"
+               "\"required\":[\"month\",\"gap\"]}",
      .annotations = DECLARE_IDEMPOTENT},
 };
 

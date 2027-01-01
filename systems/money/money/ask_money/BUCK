@@ -13,6 +13,7 @@ c_library(
         "//lib/view/argtext:argtext",
         "//systems/money/money/costs_ask:costs_ask",
         "//systems/money/money/costs_enter:costs_enter",
+        "//systems/money/money/costs_fill:costs_fill",
         "//systems/money/money/costs_words:costs_words",
     ],
     exported_deps = [
@@ -113,6 +114,24 @@ c_test(
     name = "ask_money_night_costs_test",
     srcs = ["tests/ask_money_night_costs_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "ask_money_fill_costs_test",
+    srcs = ["tests/ask_money_fill_costs_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "ask_money_gap_answer_test",
+    srcs = ["tests/ask_money_gap_answer_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest", "//systems/money/money/costs_gaps:costs_gaps"],
+)
+
+c_fuzz(
+    name = "ask_money_fill_fuzz",
+    srcs = ["tests/ask_money_fill_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest", "//systems/money/money/costs_ask_shared:costs_ask_shared"],
 )
 
 c_test(

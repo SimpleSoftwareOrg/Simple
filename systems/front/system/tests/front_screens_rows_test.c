@@ -48,14 +48,22 @@ static void front_screens_rows_bind_pinned(ctest_t *test) {
 
 static void front_screens_rows_totals_pinned(ctest_t *test) {
     const declare_action *night_costs = &front_table.actions[SCREENS_ACTION_INDEX + SCREENS_ACTION_COUNT];
+    const declare_action *fill_costs = &front_table.actions[SCREENS_ACTION_INDEX + SCREENS_ACTION_COUNT + 2u];
+    const declare_action *answer_gap = &front_table.actions[SCREENS_ACTION_INDEX + SCREENS_ACTION_COUNT + 3u];
     CHECK_EQ_U64(test, FRONT_FAMILIES, 23);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, 248);
+    CHECK_EQ_U64(test, FRONT_ACTIONS, 250);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
     CHECK_EQ_STR(test, night_costs->family, "money");
     CHECK_EQ_STR(test, night_costs->name, "set_night_costs");
     CHECK_EQ_STR(test, night_costs->tool, "set_night_costs");
     CHECK_EQ_STR(test, night_costs->summary, "Several costs of one night at once (owners).");
+    CHECK_EQ_STR(test, fill_costs->family, "money");
+    CHECK_EQ_STR(test, fill_costs->name, "fill_costs");
+    CHECK_EQ_STR(test, fill_costs->tool, "fill_costs");
+    CHECK_EQ_STR(test, answer_gap->family, "money");
+    CHECK_EQ_STR(test, answer_gap->name, "answer_cost_gap");
+    CHECK_EQ_STR(test, answer_gap->tool, "answer_cost_gap");
 }
 
 CTEST_SUITE("front_screens_rows",
