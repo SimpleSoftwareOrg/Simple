@@ -88,6 +88,7 @@ void pageserve_kit_open_places(uint32_t places);
 
 __attribute__((warn_unused_result)) pageserve_config pageserve_kit_config(void);
 __attribute__((warn_unused_result)) bool pageserve_kit_start(void);
+__attribute__((warn_unused_result)) bool pageserve_kit_start_shell(pageserve_text own);
 __attribute__((warn_unused_result)) bool pageserve_kit_restart(void);
 extern bool pageserve_kit_low_space;
 void pageserve_kit_turn_away(uint32_t away_ms);

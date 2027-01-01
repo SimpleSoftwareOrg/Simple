@@ -10,6 +10,7 @@ static const char HEADER_POLICY[] =
     "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' blob:; img-src 'self'; "
     "style-src 'self' 'sha256-wWTPfh8lqGPmQYpjl/NBs/vuOlWkMcWNUo/aownqFNQ='; form-action 'none'; frame-ancestors 'none'; "
     "base-uri 'none'";
+static const char HEADER_ALONE[] = "\r\nCross-Origin-Embedder-Policy: require-corp";
 static const char HEADER_SHIELD[] =
     "\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nCross-Origin-Resource-Policy: same-origin\r\n"
     "Cross-Origin-Opener-Policy: same-origin\r\nStrict-Transport-Security: max-age=31536000\r\n"
@@ -20,6 +21,7 @@ typedef struct pageserve_header_want {
     const char *type;
     const char *length;
     const char *cache;
+    bool alone;
 } pageserve_header_want;
 
 static void pageserve_header_expect(ctest_t *test, const pageserve_kit_ask *ask, const pageserve_header_want *want) {
@@ -40,27 +42,28 @@ static void pageserve_header_expect(ctest_t *test, const pageserve_kit_ask *ask,
     core_buf_put_str(&lead, core_str_from_cstr(HEADER_POLICY));
     core_buf_put_str(&lead, core_str_from_cstr("\r\nCache-Control: "));
     core_buf_put_str(&lead, core_str_from_cstr(want->cache));
+    if (want->alone) core_buf_put_str(&lead, core_str_from_cstr(HEADER_ALONE));
     core_buf_put_str(&lead, core_str_from_cstr(HEADER_SHIELD));
     CHECK_EQ_MEM(test, head.ptr, head.len, core_buf_cstr(&lead), core_buf_len(&lead));
 }
 
 static void pageserve_the_shell_has_these_headers_byte_for_byte(ctest_t *test) {
     pageserve_kit_ask ask = pageserve_kit_get("/nights");
-    pageserve_header_want want = {"200 OK", "text/html; charset=utf-8", "146", "no-store"};
+    pageserve_header_want want = {"200 OK", "text/html; charset=utf-8", "146", "no-store", false};
     CHECK(test, pageserve_kit_start());
     pageserve_header_expect(test, &ask, &want);
 }
 
 static void pageserve_a_present_file_has_these_headers_byte_for_byte(ctest_t *test) {
     pageserve_kit_ask ask = pageserve_kit_get("/app/bfd2632829b8/club.js");
-    pageserve_header_want want = {"200 OK", "text/javascript; charset=utf-8", "22", "private, max-age=31536000, immutable"};
+    pageserve_header_want want = {"200 OK", "text/javascript; charset=utf-8", "22", "private, max-age=31536000, immutable", true};
     CHECK(test, pageserve_kit_start());
     pageserve_header_expect(test, &ask, &want);
 }
 
 static void pageserve_a_refusal_has_these_headers_byte_for_byte(ctest_t *test) {
     pageserve_kit_ask ask = pageserve_kit_get("/");
-    pageserve_header_want want = {"401 Unauthorized", "application/json", "2", "no-store"};
+    pageserve_header_want want = {"401 Unauthorized", "application/json", "2", "no-store", false};
     CHECK(test, pageserve_kit_start());
     ask.token = NULL;
     pageserve_header_expect(test, &ask, &want);

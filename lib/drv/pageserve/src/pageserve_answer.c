@@ -35,10 +35,11 @@ static const char PAGESERVE_SHIELD[] =
     "Cross-Origin-Opener-Policy: same-origin\r\n"
     "Strict-Transport-Security: max-age=31536000\r\n"
     "Permissions-Policy: camera=(), microphone=(), geolocation=()\r\n"
-    "Connection: close\r\n";
+    "Connection: close\r\n\r\n";
 
-static const char PAGESERVE_NOT_KEPT[] = "Cache-Control: no-store\r\n";
-static const char PAGESERVE_KEPT[] = "Cache-Control: private, max-age=31536000, immutable\r\n";
+static const char PAGESERVE_ALONE[] = "Cross-Origin-Embedder-Policy: require-corp\r\n";
+static const char PAGESERVE_NOT_KEPT[] = "\r\nCache-Control: no-store\r\n";
+static const char PAGESERVE_KEPT[] = "\r\nCache-Control: private, max-age=31536000, immutable\r\n";
 static const char PAGESERVE_JSON[] = "application/json";
 static const char PAGESERVE_LINES[] = "text/plain; charset=utf-8";
 static const char PAGESERVE_HTML[] = "text/html; charset=utf-8";
@@ -97,10 +98,9 @@ static bool pageserve_lead_write(pageserve_slot *slot, const pageserve_reply *re
     pageserve_put_number(&lead, slot->number);
     pageserve_put(&lead, "\r\nContent-Security-Policy: ");
     pageserve_put(&lead, PAGESERVE_POLICY);
-    pageserve_put(&lead, "\r\n");
     pageserve_put(&lead, reply->kept ? PAGESERVE_KEPT : PAGESERVE_NOT_KEPT);
+    if (reply->alone) pageserve_put(&lead, PAGESERVE_ALONE);
     pageserve_put(&lead, PAGESERVE_SHIELD);
-    pageserve_put(&lead, "\r\n");
     slot->lead_len = core_buf_len(&lead);
     return !core_buf_overflow(&lead);
 }
@@ -152,14 +152,14 @@ void pageserve_refuse_press(pageserve *driver, uint32_t index, uint16_t reason) 
 }
 
 static void pageserve_answer_file(pageserve *driver, uint32_t index, const pageserve_place *place) {
-    pageserve_reply reply = {.status = PAGESERVE_OK, .kept = place->kept, .type = place->file->type, .bytes = place->file->bytes,
-                             .len = place->file->len};
+    pageserve_reply reply = {.status = PAGESERVE_OK, .kept = place->kept, .alone = true, .type = place->file->type,
+                             .bytes = place->file->bytes, .len = place->file->len};
     pageserve_begin_send(driver, index, &reply);
 }
 
 void pageserve_answer(pageserve *driver, uint32_t index, const pageserve_place *place) {
     pageserve_reply page = {.status = PAGESERVE_OK, .kept = false, .type = PAGESERVE_HTML, .bytes = driver->shell,
-                            .len = driver->shell_len};
+                            .len = driver->shell_len, .alone = driver->alone && place->route == PAGESERVE_ROUTE_SHELL};
     if (place->route == PAGESERVE_ROUTE_FILE) {
         pageserve_answer_file(driver, index, place);
         return;

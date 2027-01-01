@@ -319,6 +319,7 @@ typedef struct pageserve {
     bool press_turn;
     bool low_space;
     bool shut;
+    bool alone;
     char mark[PAGESERVE_MARK_SIGNS];
     char shell[PAGESERVE_SHELL_BYTES];
     pageserve_work work;

@@ -9,6 +9,8 @@
 
 enum { PAGESERVE_FILE_NAME_BYTES = 48, PAGESERVE_TYPE_BYTES = 64 };
 
+static const char PAGESERVE_ALONE_WISH[] = "<meta http-equiv=\"Cross-Origin-Embedder-Policy\" content=\"require-corp\">";
+
 static bool pageserve_name_sign(unsigned char code) {
     return (code >= 'a' && code <= 'z') || (code >= '0' && code <= '9') || code == '.' || code == '_' || code == '-';
 }
@@ -54,13 +56,14 @@ bool pageserve_files_sound(const pageserve_config *config) {
 }
 
 static bool pageserve_mark_make(pageserve *driver) {
-    uint8_t digests[PAGESERVE_FILES * SHA256_BYTES];
+    uint8_t digests[(PAGESERVE_FILES + 1) * SHA256_BYTES];
     uint8_t whole[SHA256_BYTES];
     const pageserve_config *config = &driver->config;
     for (size_t index = 0; index < config->file_count; index++) {
         if (!sha256_of(config->files[index].bytes, config->files[index].len, digests + index * SHA256_BYTES)) return false;
     }
-    if (!sha256_of(digests, config->file_count * SHA256_BYTES, whole)) return false;
+    if (!sha256_of(PAGESERVE_ALONE_WISH, sizeof PAGESERVE_ALONE_WISH - 1u, digests + config->file_count * SHA256_BYTES)) return false;
+    if (!sha256_of(digests, (config->file_count + driver->alone) * SHA256_BYTES, whole)) return false;
     core_hex_write(driver->mark, whole, sizeof driver->mark / CORE_HEX_SIGNS_OF_BYTE);
     return true;
 }
@@ -68,12 +71,12 @@ static bool pageserve_mark_make(pageserve *driver) {
 bool pageserve_shell_write(pageserve *driver) {
     core_str_t place = core_str_from_cstr(driver->config.files_mark);
     core_str_t left = {.ptr = driver->shell, .len = driver->config.shell.len};
-    size_t found;
-    if (left.len > sizeof driver->shell || !pageserve_mark_make(driver)) return false;
+    if (left.len > sizeof driver->shell) return false;
     memcpy(driver->shell, driver->config.shell.bytes, left.len);
+    driver->alone = core_str_find(left, core_str_from_cstr(PAGESERVE_ALONE_WISH)) != CORE_NPOS;
     driver->shell_len = left.len;
-    found = core_str_find(left, place);
-    if (found == CORE_NPOS) return false;
+    size_t found = core_str_find(left, place);
+    if (found == CORE_NPOS || !pageserve_mark_make(driver)) return false;
     while (found != CORE_NPOS) {
         size_t start = driver->shell_len - left.len + found;
         memcpy(driver->shell + start, driver->mark, sizeof driver->mark);

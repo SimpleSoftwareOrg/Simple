@@ -108,6 +108,14 @@ The mark is the first 12 hex digits of SHA-256 over the SHA-256 digests of the f
 It is worked out at the start. `config.files_mark` holds 12 signs that stand in the shell for it, and every one of them is replaced; a shell without them does not start.
 A file under the present mark may be kept by the browser. Under another mark the present file is given and may not be kept: a shell from before a restart must not stay without its script.
 
+## A page that stands alone
+
+A shell that holds the line `<meta http-equiv="Cross-Origin-Embedder-Policy" content="require-corp">`, byte for byte, is sent with that header. Together with
+`Cross-Origin-Opener-Policy: same-origin`, which every answer has, its page is cross-origin isolated: shared memory and a finer clock. Browsers pass over the line itself.
+Such a page starts a worker only from a file that was sent with the same header, and a kept file keeps the headers it came with. So every file has the header, whatever
+the shell says, and the wish goes into the mark as one digest more: no file that a browser kept from before is asked for again. What the proxy serves (`/ui/`) needs the
+header from the proxy, before the first browser takes those files. The way back is the line taken out of the shell.
+
 ## How long a tap took
 
 Only while the listener has a line of [`lib/io/reqtime`](../../io/reqtime/README.md) (`plis_times`):
