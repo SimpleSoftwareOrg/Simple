@@ -13,7 +13,13 @@
 
 #include "tools/testtime/until.h"
 
-enum { SCRIPTBOX_PATH = 512, SCRIPTBOX_ENV = 544, SCRIPTBOX_NAME = 64, SCRIPTBOX_OWNER = 0700, SCRIPTBOX_DOOR = 0600, SCRIPTBOX_WORDS = 7, SCRIPTBOX_NO_SHELL = 127 };
+enum { SCRIPTBOX_PATH = 512, SCRIPTBOX_ENV = 544, SCRIPTBOX_NAME = 64, SCRIPTBOX_WORDS = 7, SCRIPTBOX_NO_SHELL = 127 };
+enum { SCRIPTBOX_OWNER = 0700, SCRIPTBOX_DOOR = 0600 };
+
+typedef union scriptbox_address {
+    struct sockaddr_un place;
+    struct sockaddr any;
+} scriptbox_address;
 
 static char scriptbox_top[SCRIPTBOX_PATH];
 static char scriptbox_path[SCRIPTBOX_PATH];
@@ -34,10 +40,10 @@ static bool scriptbox_lay_file(const scriptbox_file *from) {
 }
 
 static bool scriptbox_bind(int door, int folder) {
-    struct sockaddr_un place = {.sun_family = AF_UNIX};
-    int size = snprintf(place.sun_path, sizeof place.sun_path, "/proc/self/fd/%d/stand_in.sock", folder);
-    if (size <= 0 || (size_t)size >= sizeof place.sun_path) return false;
-    return bind(door, (const struct sockaddr *)(const void *)&place, sizeof place) == 0;
+    scriptbox_address address = {.place = {.sun_family = AF_UNIX}};
+    int size = snprintf(address.place.sun_path, sizeof address.place.sun_path, "/proc/self/fd/%d/stand_in.sock", folder);
+    if (size <= 0 || (size_t)size >= sizeof address.place.sun_path) return false;
+    return bind(door, &address.any, sizeof address.place) == 0;
 }
 
 static bool scriptbox_socket_name(const char *folder) {
@@ -95,13 +101,25 @@ static scriptbox_end scriptbox_start(const char *part) {
     return WEXITSTATUS(status) == 0 ? SCRIPTBOX_PASSED : SCRIPTBOX_SAID_NO;
 }
 
+static bool scriptbox_drop_file(const char *name) {
+    return scriptbox_name(name) && unlink(scriptbox_path) == 0;
+}
+
+static bool scriptbox_drop_socket(const char *folder) {
+    return folder == NULL || (scriptbox_socket_name(folder) && unlink(scriptbox_path) == 0);
+}
+
+static bool scriptbox_drop_folder(const char *name) {
+    return scriptbox_name(name) && rmdir(scriptbox_path) == 0;
+}
+
 static bool scriptbox_drop(const scriptbox *box) {
-    bool gone = true;
-    for (size_t index = 0; index < box->file_count; index++) gone = scriptbox_name(box->files[index].name) && unlink(scriptbox_path) == 0 && gone;
-    gone = scriptbox_name("until.sh") && unlink(scriptbox_path) == 0 && gone;
-    if (box->socket_folder != NULL) gone = scriptbox_socket_name(box->socket_folder) && unlink(scriptbox_path) == 0 && gone;
-    for (size_t index = box->folder_count; index > 0; index--) gone = scriptbox_name(box->folders[index - 1u]) && rmdir(scriptbox_path) == 0 && gone;
-    return rmdir(scriptbox_top) == 0 && gone;
+    size_t left = 0;
+    for (size_t index = 0; index < box->file_count; index++) left += scriptbox_drop_file(box->files[index].name) ? 0u : 1u;
+    left += scriptbox_drop_file("until.sh") ? 0u : 1u;
+    left += scriptbox_drop_socket(box->socket_folder) ? 0u : 1u;
+    for (size_t index = box->folder_count; index > 0; index--) left += scriptbox_drop_folder(box->folders[index - 1u]) ? 0u : 1u;
+    return rmdir(scriptbox_top) == 0 && left == 0;
 }
 
 scriptbox_end scriptbox_run(const scriptbox *box, const char *part) {

@@ -194,12 +194,61 @@ arguments() { # the other arguments of each target's fuzz_run, from its attribut
   mkdir -p "$out.d/given"
   gate/tools/buck2 uquery --config-file .github/ci/local.buckconfig -c rigor.fuzz_tier=nightly -c "rigor.fuzz_runs=$FUZZ_RUNS" --json \
     --output-attribute '^(corpus|runs|seconds|tier_runs|unnamed_seeds)$' "set(${all_targets[*]})" > "$out.attributes" || return 1
-  local target place
-  while IFS= read -r target; do
-    place="$out.d/given/$(kept_name "$target")"
-    jq -j --arg target "$target" '.[$target] | (.runs, .tier_runs, .seconds, (.corpus[] | if contains("//") then sub("^.*?//"; "") else error("\(.) is no label") end)) | "\(.)\u0000"' "$out.attributes" > "$place" || return 1
-    jq -j --arg target "$target" '.[$target].unnamed_seeds | join("\n")' "$out.attributes" > "$place.unnamed" || return 1
-  done < <(jq -r 'keys_unsorted[]' "$out.attributes")
+  attribute_lines "$out.attributes" > "$out.attributes.lines" || return 1
+  local target name value place="" tab=$'\t'
+  while IFS="$tab" read -r target name value; do
+    case "$name" in
+      target) place="$out.d/given/$(kept_name "$target")"; : > "$place"; : > "$place.unnamed" ;;
+      word) printf '%s\0' "$value" >> "$place" ;;
+      unnamed) [ ! -s "$place.unnamed" ] || echo >> "$place.unnamed"; printf '%s' "$value" >> "$place.unnamed" ;;
+    esac
+  done < "$out.attributes.lines"
+  for target in "${all_targets[@]}"; do
+    [ -s "$out.d/given/$(kept_name "$target")" ] || { echo "fuzz: $target: Buck2 gave no attributes" >&2; return 1; }
+  done
+}
+attribute_lines() { # attribute_lines JSON: TARGET, then `target`, `word` or `unnamed`, and a value, in the order that arguments() writes; the worker image has no jq
+  LC_ALL=C awk '
+    function stop(why) { print "fuzz: the attributes of the targets: " why > "/dev/stderr"; bad = 1; exit 1 }
+    function next_is(wanted) { if (token[++at] != wanted) stop("\"" token[at] "\" in place of " wanted) }
+    function text(    value) { value = token[++at]; if (value !~ /^"[^"\\\t]*"$/) stop(value " is no plain text"); return substr(value, 2, length(value) - 2) }
+    function number() { if (token[++at] !~ /^[0-9]+$/) stop(token[at] " is no number"); return token[at] }
+    function list(name,    size) {
+      next_is("[")
+      if (token[at + 1] == "]") { at++; return 0 }
+      do held[name, ++size] = text(); while (token[++at] == ",")
+      if (token[at] != "]") stop("a list that does not end")
+      return size
+    }
+    function a_target(    target, name, seen, size, count, index_of, path) {
+      target = text(); next_is(":"); next_is("{")
+      do { name = text(); next_is(":"); seen[name] = 1
+        if (name == "corpus" || name == "unnamed_seeds") size[name] = list(name); else held[name] = number()
+      } while (token[++at] == ",")
+      if (token[at] != "}") stop("a target that does not end")
+      for (name in wanted) if (!(name in seen)) stop(target " has no " name)
+      print target "\ttarget\t"
+      print target "\tword\t" held["runs"]; print target "\tword\t" held["tier_runs"]; print target "\tword\t" held["seconds"]
+      for (count = 1; count <= size["corpus"]; count++) {
+        path = held["corpus", count]; index_of = index(path, "//")
+        if (!index_of) stop(path " is no label")
+        print target "\tword\t" substr(path, index_of + 2)
+      }
+      for (count = 1; count <= size["unnamed_seeds"]; count++) print target "\tunnamed\t" held["unnamed_seeds", count]
+    }
+    BEGIN { split("runs tier_runs seconds corpus unnamed_seeds", names, " "); for (at in names) wanted[names[at]] = 1; at = 0 }
+    { rest = $0
+      while (match(rest, /^[ \t\r]*("([^"\\]|\\.)*"|[^ \t\r"]|$)/) && rest != "") {
+        part = substr(rest, 1, RLENGTH); gsub(/^[ \t\r]+/, "", part); rest = substr(rest, RLENGTH + 1)
+        if (part ~ /^[0-9]$/ && match(rest, /^[0-9]+/)) { part = part substr(rest, 1, RLENGTH); rest = substr(rest, RLENGTH + 1) }
+        if (part != "") token[++tokens] = part
+      }
+      if (rest != "") stop("cannot read " rest)
+    }
+    END { if (bad) exit 1
+      at = 0; next_is("{")
+      if (token[at + 1] == "}") at++; else { do a_target(); while (token[++at] == ","); if (token[at] != "}") stop("no end") }
+      if (at != tokens) stop("more after the end") }' "$1"
 }
 declare -A report=()
 symbolizer=""
