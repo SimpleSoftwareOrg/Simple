@@ -51,7 +51,7 @@ server runs on. `status`, `states` and `fill` read no secret and stay as they we
 connection, picture lost. It keeps nothing in the browser but the notes of presses and types no colour: the ground is read from the renderer's own picture,
 the rest are the browser's own colour names. The version of the renderer stands only in `club.html`.
 
-`page/later.js` (`club_later`, taking the place of `emoji.js`, max 20,992 bytes) is loaded only after the first picture and at most three times when it fails
+`page/later.js` (`club_later`, taking the place of `emoji.js`, max 21,504 bytes) is loaded only after the first picture and at most three times when it fails
 to load. It holds the emoji colour probe (one at a time, making no claim until it comes; signs that need colour are shown as on a device without them), the watch of taps
 (`tapWatch`), the client of the worker `page/pages.js` (start, GET page requests only, request-time + 3 s watchdog with 2 s `ping`, state restore after a restart),
 kept-page age and confirmation checking on the page's thread, and menu prefetching (`ahead=1`, separate 10/60 s server bucket, paused on 429 and other failures until the next real page, stopped for the session only on 400; after a press or saved form empties the store, at most the first three menu pages are fetched ahead within a minute and the rest on the next real page).
@@ -100,7 +100,8 @@ the numbers of these answers, and from JUI the first picture after the finger an
 the time until then: the person waited at least so long. The same tap again while its look runs is no new one, and the first goes on counting. At most eight taps wait in memory, never on
 the device; four go with the next look in the header `Felt`, and what is left when the page is hidden goes once with `POST /receipt`, four in each. Nobody waits
 for that answer and there is no second try. A look that no finger caused is no tap, and forms (`page/form.js`), which may ask a question first, are not
-measured. The first error in it ends it for this page: every request, line and word is as without it. After go, back and next too the script says
+measured. The last number of a tap holds two things: how many taps before it were left out, and 100,000 times what the tap met at the worker: 1 a held page that was current, 2 a held one that was old,
+3 none, 4 more when the looks ahead were at their limit then, 0 not said (a press, a page that was still below, a tap left at once, an older script). The first error in it ends it for this page: every request, line and word is as without it. After go, back and next too the script says
 `juiAnswered`, in the same stream as the lines of the look, so that the picture with the lines is the one that counts.
 
 The server's half is `clubd_page.c` (who asks, which page, its words) and `plan/clubd_page_reads.c` (the reads). `/` shows the first page,

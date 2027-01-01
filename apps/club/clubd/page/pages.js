@@ -395,6 +395,9 @@ function makePagesCore(onEvent, lineEnv) {
     return aheadTimes.length < AHEAD_ROOM ? 0 : AHEAD_WINDOW_MS - (time - aheadTimes[0]);
   }
 
+  // What a tap met: 1 a held page that is current, 2 an old one, 3 none; 4 more when no look ahead may go out now.
+  const metOf = (got) => (got ? (got.stale ? 2 : 1) : 3) + (roomWaitMs() > 0 || Date.now() < aheadPause ? 4 : 0);
+
   const aheadWaitMs = () => Math.max(0, pausedUntil() - Date.now(), roomWaitMs());
 
   function resumeAfterPause() {
@@ -1105,7 +1108,11 @@ function makePagesCore(onEvent, lineEnv) {
     schedulePrefetch: (a) => (schedulePrefetch(a), true),
     setState: (a) => (setState(a), true),
     stats: () => ({ count: kept.size, bytes: keptBytes, blocked: blocked.size, queue: queue.length, aheadOk }),
-    getPage: (a) => getPage(a.at, a.layout, a.used, a.held),
+    getPage: (a) => {
+      const got = getPage(a.at, a.layout, a.used, a.held);
+      onEvent({ event: "met", met: metOf(got), tap: a.tap });
+      return got;
+    },
   };
   return async (data, send) => {
     const fn = data && Object.prototype.hasOwnProperty.call(handlers, data.cmd) && handlers[data.cmd];

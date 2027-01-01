@@ -55,7 +55,7 @@ static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, club_fits(clubd_club_notes_len, 5632));
     CHECK(test, club_fits(clubd_club_pages_len, 51200));
     CHECK(test, club_fits(clubd_club_line_len, 12544));
-    CHECK(test, club_fits(clubd_club_later_len, 20992));
+    CHECK(test, club_fits(clubd_club_later_len, 21504));
     CHECK(test, club_fits(clubd_club_style_len, 8192));
 }
 

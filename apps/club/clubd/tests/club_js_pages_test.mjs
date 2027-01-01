@@ -638,7 +638,7 @@ async function F1c_missingMeNeverKeptAndClearsKnown() {
   assert.equal(nom.status, 0, "missing me never handed on as a page");
   assert.equal(nom.page, undefined, "missing me omits page");
   assert.equal(await w.ask("getPage", { at: "/nom", layout: LAYOUT }), null, "missing me never kept");
-  assert.deepEqual(controls.workers[0].events.map((e) => `${e.event}:${e.me}`), ["person:null"]);
+  assert.deepEqual(controls.workers[0].events.filter((e) => e.event !== "met").map((e) => `${e.event}:${e.me}`), ["person:null"]);
 }
 
 async function F1d_inflightPrefetchFromADoesNotWipeB() {
@@ -2332,7 +2332,7 @@ async function R7_F4_workerReportsPersonAndNeverHandsOnWrongPage() {
   const miss = await w.ask("request", { target: `/look?at=/missing&${LAYOUT}`, parse: true, at: "/missing", layout: LAYOUT });
   assert.equal(miss.page, undefined, "R7_F4: missing-me response never handed on as a page");
   assert.equal(miss.status, 0, "R7_F4: missing-me response returns empty status");
-  assert.deepEqual(controls.workers[0].events.map((e) => `${e.event}:${e.me}`), [`person:${OTHER}`, "person:null"]);
+  assert.deepEqual(controls.workers[0].events.filter((e) => e.event !== "met").map((e) => `${e.event}:${e.me}`), [`person:${OTHER}`, "person:null"]);
 }
 
 async function R7_F5_checksRequireTrueAndUpdatesAndSourceId() {
@@ -2849,6 +2849,35 @@ async function next_aRenewedPageThatGrewPushesOutNoOther() {
   await rest();
   assert.deepEqual(aheads, [NEXT[0], NEXT[0]], "an old one is asked for again, once");
   for (const at of ["/u1", "/"]) assert.ok(await held(at), `${at} was used and stays`);
+}
+
+async function met_eachTapSaysWhatItFound() {
+  const { w, clock, open, look, rest, held } = nextWorker({ menu: ["/m1"], next: {} });
+  const met = async (at) => { const from = w.events.length; await held(at); return w.events.slice(from).filter((one) => one.event === "met").map((one) => one.met); };
+  await open("/");
+  await rest();
+  assert.deepEqual([await met("/m1"), await met("/m2")], [[1], [3]], "held and current; not held");
+  clock.advance(300001);
+  assert.deepEqual(await met("/m1"), [2], "held but old");
+  clock.advance(1800000);
+  assert.deepEqual(await met("/m1"), [3], "too old to be shown is not held");
+  await w.ask("schedulePrefetch", { at: "/", addresses: Array.from({ length: 12 }, (_, i) => `/n${i}`), layout: LAYOUT, mark: "1" });
+  await rest(20);
+  assert.deepEqual([await met("/n0"), await met("/n11")], [[5], [7]], "ten looks ahead in this minute");
+  clock.advance(60001);
+  await rest(4);
+  await look("/");
+  assert.deepEqual(await met("/n11"), [1], "the rest came when there was room");
+  clock.advance(300001);
+  assert.deepEqual(await met("/n11"), [2]);
+}
+
+async function met_aRefusalOfTheServerIsALimitToo() {
+  const { w, open, rest, held } = nextWorker({ menu: ["/m1"], answer: (url) => (url.includes("&ahead=1") ? { ...okResponse(429, ""), headers: { get: (name) => (name === "retry-after" ? "30" : null) } } : null) });
+  await open("/");
+  await rest();
+  await held("/m1");
+  assert.equal(w.events.filter((one) => one.event === "met").at(-1).met, 7);
 }
 
 async function next_aTapOnANightAndItsMoneyMakesNoRequestOnThePage() {
@@ -3866,6 +3895,8 @@ const checks = [
   next_theNamesOfTheLastPersonAreForgotten,
   next_aPageFetchedAheadDoesNotChangeTheNames,
   next_aRenewedPageThatGrewPushesOutNoOther,
+  met_eachTapSaysWhatItFound,
+  met_aRefusalOfTheServerIsALimitToo,
   next_aTapOnANightAndItsMoneyMakesNoRequestOnThePage,
   review1_adoptedStaleAndLegacyPressRules,
   review2_adoptedUnsurePressKeptOn401,
