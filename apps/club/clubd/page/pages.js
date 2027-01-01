@@ -17,6 +17,8 @@ const LINE_REQUEUE_GAP_MS = 1000;
 const PASS_MS = 250;
 const AHEAD_ROOM = 10;
 const AHEAD_WINDOW_MS = 60000;
+const NEXT_MOST = 4;
+const NEXT_ADDRESS = /^(?:\/[\w.-]{1,40}){1,4}$/;
 const ROOM_ALL = [512, 2047, 32768, 81920];
 // Components of an open page that no longer belong to it: JUI keeps them, so they are few and empty until the page is built anew.
 const LEFT_MOST = 64;
@@ -233,7 +235,7 @@ function extractMenu(lines) {
 
 function makePagesCore(onEvent, lineEnv) {
   const kept = new Map(), blocked = new Set(), formPages = new Set(), openedAt = new Map(), inFlight = new Map(), prefetched = new Set();
-  const changedSince = new Map();
+  const changedSince = new Map(), nextAsked = new Set();
   const flags = { hidden: false, down: false, pressing: false, saveData: false, userLook: false, stopped: false };
   let keptBytes = 0, currentMe = null, generation = 0, aheadOk = true, aheadPaused = false, serverPause = 0, tempPause = 0;
   let prefetching = false, prefetchStop = null, prefetchAt = "", prefetchIsChanged = false, prefetchTimer = 0, pauseTimer = 0, releaseGap = null, bgActive = 0;
@@ -249,6 +251,8 @@ function makePagesCore(onEvent, lineEnv) {
   let passAt = 0;
   let aheadPause = 0;
   let aheadTimes = [];
+  let nextList = [];
+  let prefetchIsNext = false;
 
   const noFlagSet = () => FLAGS.every((key) => key === "saveData" || !flags[key]);
   const isFresh = (address, mark) => Boolean(line && isLineMark(mark) && line.told(address, mark) && !changedSince.has(address) && !blocked.has(address));
@@ -390,7 +394,7 @@ function makePagesCore(onEvent, lineEnv) {
 
   function resumeAfterPause() {
     clearPauseTimer();
-    if (!changedQueue.length || flags.stopped || !aheadOk) return;
+    if ((!changedQueue.length && (aheadPaused || !hasMore())) || flags.stopped || !aheadOk) return;
     const waitMs = aheadWaitMs();
     if (waitMs > 0) {
       pauseTimer = setTimeout(() => {
@@ -490,20 +494,67 @@ function makePagesCore(onEvent, lineEnv) {
     resumeAfterPause();
   }
 
+  function putBackAhead(at, isNext) {
+    aheadPaused = true;
+    if (isNext) nextAsked.delete(at);
+    else queue.unshift(at);
+  }
+
   function cancelPrefetch(putBack) {
     if (prefetchTimer) { clearTimeout(prefetchTimer); prefetchTimer = 0; }
     if (releaseGap) { const done = releaseGap; releaseGap = null; done(); }
     if (prefetchStop) {
       const stop = prefetchStop;
       const at = prefetchAt;
+      if (prefetchIsNext) nextAsked.delete(at);
       const targetQueue = prefetchIsChanged || (changedSince.has(at) && isKept(at)) ? changedQueue : queue;
       prefetchStop = null;
       prefetchAt = "";
       prefetchIsChanged = false;
-      if (putBack && at && targetQueue[0] !== at) targetQueue.unshift(at);
+      if (putBack && at && !prefetchIsNext && targetQueue[0] !== at) targetQueue.unshift(at);
+      prefetchIsNext = false;
       stop.abort();
     }
   }
+
+  // Nobody used it, and the server no longer names it.
+  const isPast = (entry) => entry.behind && !entry.used && !nextList.includes(entry.at);
+
+  // The order of dropping: a past page, then one that was only fetched ahead, then a used one; among equals the one that lay longest.
+  function firstToGo() {
+    let unused;
+    for (const [key, entry] of kept) {
+      if (isPast(entry)) return key;
+      if (!entry.used) unused ??= key;
+    }
+    return unused ?? kept.keys().next().value;
+  }
+
+  // A page behind a row takes a free place or that of a past page, never another one.
+  function makePlace(bytes) {
+    const fits = () => kept.size < MAX_PAGES && keptBytes + bytes <= MAX_BYTES;
+    for (const [key, entry] of kept) if (!fits() && isPast(entry)) delKey(key);
+    return fits();
+  }
+
+  // The pages behind the rows, as the server names them in the order of their use.
+  function learnNext(head) {
+    if (!Array.isArray(head?.next)) return;
+    const named = head.next.filter((at) => typeof at === "string" && NEXT_ADDRESS.test(at)).slice(0, NEXT_MOST);
+    if (named.join() === nextList.join()) return;
+    nextList = named;
+    nextAsked.clear();
+  }
+
+  function nextWanted() {
+    if (Date.now() < ownUntil || (kept.size >= MAX_PAGES && ![...kept.values()].some(isPast))) return undefined;
+    return nextList.find((at) => {
+      const entry = kept.get(makeKey(at, layoutQuery));
+      return at !== activeAt && !nextAsked.has(at) && !blocked.has(at) && !formPages.has(at) && !(entry && Date.now() - entry.fetchedAt <= MAX_AGE_MS);
+    });
+  }
+
+  const hasMore = () => changedQueue.length > 0 || queue.length > 0 || nextWanted() !== undefined;
 
   function dropStore() {
     generation++; cancelPrefetch();
@@ -511,6 +562,7 @@ function makePagesCore(onEvent, lineEnv) {
     clearPass();
     kept.clear();
     prefetched.clear();
+    nextAsked.clear();
     changedSince.clear();
     keptBytes = 0;
     queue = [];
@@ -526,6 +578,7 @@ function makePagesCore(onEvent, lineEnv) {
     blocked.clear(); formPages.clear(); openedAt.clear(); menuList = []; activeAt = ""; recentOnly = false; currentMe = null; ownUntil = 0; ownLimit = false;
     serverPause = tempPause = aheadPause = 0;
     aheadTimes = [];
+    nextList = [];
   }
 
   function nav() { generation++; cancelPrefetch(true); }
@@ -586,9 +639,10 @@ function makePagesCore(onEvent, lineEnv) {
     const key = makeKey(at, layout), old = kept.get(key);
     const live = isLineMark(page.live) ? page.live : null;
     if (old) delKey(key);
-    while (kept.size && (kept.size >= MAX_PAGES || keptBytes + bytes > MAX_BYTES)) delKey(kept.keys().next().value);
-    kept.set(key, { key, at, layout, page: stored, bytes, fetchedAt: began, me: page.me, mark: reqMark, live });
+    while (kept.size && (kept.size >= MAX_PAGES || keptBytes + bytes > MAX_BYTES)) delKey(firstToGo());
+    kept.set(key, { key, at, layout, page: stored, bytes, fetchedAt: began, me: page.me, mark: reqMark, live, used: at === shownAt || openedAt.has(at) || Boolean(old?.used), behind: Boolean(old?.behind) });
     keptBytes += bytes;
+    nextAsked.delete(at);
     if (at !== shownAt || !bg) clearChanged(at, live, isStay, began);
     holdPages();
     return true;
@@ -618,6 +672,8 @@ function makePagesCore(onEvent, lineEnv) {
       holdPages();
       return null;
     }
+    entry.used = true;
+    learnNext(entry.page);
     kept.delete(entry.key); kept.set(entry.key, entry);
     let page = entry.page;
     const held = Array.isArray(heldList) ? heldList : [];
@@ -727,6 +783,7 @@ function makePagesCore(onEvent, lineEnv) {
     let stayKept = null;
     if (live && ok) {
       const pageMark = isLineMark(page.live) ? page.live : null;
+      learnNext(page);
       if (!bg) {
         tempPause = 0;
         if (Date.now() >= serverPause) aheadPaused = false;
@@ -838,7 +895,7 @@ function makePagesCore(onEvent, lineEnv) {
     } finally {
       clearTimeout(wait);
       if (id !== undefined) inFlight.delete(id);
-      if (bg) { bgActive--; if (!bgActive && (changedQueue.length || queue.length)) pumpPrefetch(); }
+      if (bg) { bgActive--; if (!bgActive && hasMore()) pumpPrefetch(); }
     }
   }
 
@@ -864,32 +921,34 @@ function makePagesCore(onEvent, lineEnv) {
   });
 
   async function pumpPrefetch() {
-    if (prefetching || !canPrefetch() || roomWaitMs() || (!changedQueue.length && !queue.length)) return;
+    if (prefetching || !canPrefetch() || roomWaitMs() || !hasMore()) return;
     prefetching = true;
     try {
-      while ((changedQueue.length > 0 || queue.length > 0) && canPrefetch() && !roomWaitMs()) {
+      while (hasMore() && canPrefetch() && !roomWaitMs()) {
         const isChanged = changedQueue.length > 0;
-        const at = isChanged ? changedQueue.shift() : queue.shift();
+        const isNext = !isChanged && queue.length === 0;
+        const at = isChanged ? changedQueue.shift() : isNext ? nextWanted() : queue.shift();
         const layout = layoutQuery, key = makeKey(at, layout);
-        const skip = isChanged ? !changedSince.has(at) || !isKept(at) : prefetched.has(key);
+        const skip = isChanged ? !changedSince.has(at) || !isKept(at) : !isNext && prefetched.has(key);
         if (blocked.has(at) || formPages.has(at) || at === activeAt || skip) continue;
         const gen = generation, reqMark = activeMark, reqMe = currentMe, stop = prefetchStop = new AbortController();
         prefetchAt = at;
         prefetchIsChanged = isChanged;
+        prefetchIsNext = isNext;
+        if (isNext) nextAsked.add(at);
         const answer = await doRequest({ target: `/look?at=${at}&${layout}&ahead=1`, timeoutMs: READ_MS, stop, ahead: true });
         const mine = prefetchStop === stop, st = answer.status;
         if (mine) {
           prefetchStop = null;
           prefetchAt = "";
-          prefetchIsChanged = false;
+          prefetchIsChanged = prefetchIsNext = false;
         }
         if (!mine) break;
         if (stop.signal.aborted) {
           if (isChanged) {
             putBackChanged(at, LINE_RETRY_MS);
           } else {
-            aheadPaused = true;
-            queue.unshift(at);
+            putBackAhead(at, isNext);
           }
           break;
         }
@@ -913,16 +972,17 @@ function makePagesCore(onEvent, lineEnv) {
           if (isChanged) {
             putBackChanged(at, Date.now() >= pausedUntil() ? LINE_RETRY_MS : 0);
           } else {
-            aheadPaused = true;
-            queue.unshift(at);
+            putBackAhead(at, isNext);
           }
           break;
         } else {
           const head = parsedHead(answer.text);
+          if (!nextList.length) learnNext(head);
           if (head?.ended || head?.how === "over") {
             dropPageAll(at);
             changedSince.delete(at);
-          } else if (keepText(at, layout, answer.text, gen, reqMark, answer.began)) {
+          } else if ((!isNext || makePlace(byteLength(answer.text))) && keepText(at, layout, answer.text, gen, reqMark, answer.began)) {
+            if (isNext && kept.has(key)) kept.get(key).behind = true;
             if (changedSince.has(at)) {
               if (!changedQueue.includes(at)) changedQueue.push(at);
               tempPause = Math.max(tempPause, Date.now() + LINE_REQUEUE_GAP_MS);
@@ -932,9 +992,9 @@ function makePagesCore(onEvent, lineEnv) {
             }
           }
         }
-        if ((changedQueue.length || queue.length) && canPrefetch()) { await waitGap(); if (gen !== generation) break; }
+        if (hasMore() && canPrefetch()) { await waitGap(); if (gen !== generation) break; }
       }
-      if (changedQueue.length) resumeAfterPause();
+      if (changedQueue.length || roomWaitMs()) resumeAfterPause();
     } finally { prefetching = false; }
   }
 
@@ -945,6 +1005,7 @@ function makePagesCore(onEvent, lineEnv) {
     if (typeof layout === "string" && layout !== layoutQuery) {
       layoutQuery = layout;
       prefetched.clear();
+      nextAsked.clear();
       recentOnly = false;
       holdPages();
     }
@@ -991,7 +1052,7 @@ function makePagesCore(onEvent, lineEnv) {
     }
     if (!canPrefetch()) cancelPrefetch(true);
     if (renewDue || changedQueue.length) startPass();
-    else if (queue.length) pumpPrefetch();
+    else if (hasMore()) pumpPrefetch();
   }
 
   const handlers = {
