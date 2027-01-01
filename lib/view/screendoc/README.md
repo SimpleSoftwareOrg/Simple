@@ -139,7 +139,8 @@ written here, a column of the row, or `{"@path": "/form/<name>"}`, the field of 
 - Put each input in a `FormItem`. It has a label, and its `error` is the text at `/form/faults/<name>` of the input inside, never of another one: there the
   server's words appear.
 - The button says exactly the word of the action.
-- `screendoc_check` alone (and `pageblocks` when the row already sends an open `id`) accepts any non-list, non-picture, non-link column of the row in a form button's context; `pageblocks` restricts it to always-filled day columns only when the table cannot send open ids.
+- `screendoc_check` alone (and `pageblocks` when the row already sends an open `id`) accepts any non-list, non-picture, non-link column of the row in a form button's context; `pageblocks` restricts it to always-filled day columns (`screendoc_press.days`) or always-filled non-sign-in identity columns (`screendoc_press.ids`) only when the table cannot send open ids.
+- Inside an outer row whose table has an `id` column, `TextField` (non-number for `ROWS_FIELD_WORDS`, `variant: "number"` for `ROWS_FIELD_NUMBER`), `MoneyInput` (`ROWS_FIELD_MONEY`), `Select` (`ROWS_FIELD_CHOICE`, options checked against `states`), and `CheckBox` (`ROWS_FIELD_YES`) may bind by relative path to a column marked as a field; `DateTimeInput`, `/form/...`, and nested lists stay refused. A button outside the rows whose action field is in `screendoc_press.lists` takes `{"@path": "/<source>/rows"}` of a source in its own block with 1 to 12 field columns and an `id` column, and is refused if the worst-case browser payload exceeds 16,384 bytes (`SCREENDOC_PAYLOAD_MAX`).
 - An action that is done at once takes no fields from a document at all, see the next section.
 - `form` is therefore no name of a source.
 
