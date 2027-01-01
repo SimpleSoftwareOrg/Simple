@@ -53,7 +53,7 @@ static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, club_fits(clubd_club_script_len, 32768));
     CHECK(test, club_fits(clubd_club_press_len, 10752));
     CHECK(test, club_fits(clubd_club_notes_len, 5632));
-    CHECK(test, club_fits(clubd_club_pages_len, 52736));
+    CHECK(test, club_fits(clubd_club_pages_len, 57856));
     CHECK(test, club_fits(clubd_club_line_len, 12544));
     CHECK(test, club_fits(clubd_club_later_len, 23040));
     CHECK(test, club_fits(clubd_club_style_len, 8192));
@@ -70,10 +70,11 @@ static void t_the_club_page_names_no_other_address_and_keeps_nothing(ctest_t *te
         CHECK_EQ_U64(test, club_count(club_later(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_press(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_notes(), club_never[index]), 0);
-        CHECK_EQ_U64(test, club_count(club_pages(), club_never[index]), 0);
+        CHECK_EQ_U64(test, club_count(club_pages(), club_never[index]), strcmp(club_never[index], "indexedDB") == 0 ? 1 : 0);
         if (index >= 2) CHECK_EQ_U64(test, club_count(club_line(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_css(), club_never[index]), 0);
     }
+    CHECK_EQ_U64(test, club_count(club_pages(), "const ask = indexedDB.open(\"frames\", 1);"), 1);
     CHECK_EQ_U64(test, club_count(club_line(), "http:"), 1);
     CHECK_EQ_U64(test, club_count(club_line(), "https:"), 1);
     CHECK_EQ_U64(test, club_count(club_html(), "localStorage") + club_count(club_css(), "localStorage"), 0);
@@ -299,8 +300,8 @@ static void t_the_emoji_check_judges_three_signs_and_their_width(ctest_t *test) 
 }
 
 static const char club_later_load_text[] =
-    "async function loadLater() {\n  if (!shown || later || laterLost > 2) return;\n  try {\n    const mod = await import(\"./later.js\");\n"
-    "    if (later) return;\n    if (typeof mod.open !== \"function\") throw new Error(\"later\");\n    later = mod.open({";
+    "async function loadLater(isOver) {\n  if (!(shown || isOver) || later || laterLost > 2) return;\n  try {\n    const mod = await import(\"./later.js\");\n"
+    "    if (later) return;\n    if (isOver) return mod.open();\n    later = mod.open({";
 
 static const char club_probe_text[] =
     "  async function probeEmoji() {\n    if (probing) return;\n    if (host.emoji() !== null) { emojiSettled = true; return; }\n    probing = true;\n"

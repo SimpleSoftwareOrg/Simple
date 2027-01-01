@@ -285,7 +285,7 @@ const waitQuiet = (sec, st) => {
 function refused(st, sec) {
   if (gone) return;
   if (st === 401) {
-    navSeq++; settled(); rate.clearGoal(); stopQuiet(); clear("over");
+    navSeq++; settled(); rate.clearGoal(); stopQuiet(); clear("over"); loadLater(1);
     stored().forEach((n, k) => keep(k, { ...n, n: "" }));
     return say("over", OVER, "Sign in again", reload);
   }
@@ -294,7 +294,7 @@ function refused(st, sec) {
   if (goal.auto && shown && (!st || st >= 500)) return waitQuiet(sec, st);
   if (!st && !navigator.onLine) return away(OFFLINE);
   if (!st || st >= 500) return away(AWAY, sec);
-  goal = { at: top()?.at ?? goal.at }; return fail("refused", REFUSED);
+  goal = { at: top()?.at ?? goal.at }; loadLater(1); return fail("refused", REFUSED);
 }
 function answered(asked) {
   tries = 0; rate.clearGoal(); stopQuiet(); asked.forEach((k) => { troubles.delete(k); told.add(k); });
@@ -518,12 +518,12 @@ function streamed({ tag, failures: f }) {
   if (more && !fresh) { trouble("refused"); anew(); }
 }
 
-async function loadLater() {
-  if (!shown || later || laterLost > 2) return;
+async function loadLater(isOver) {
+  if (!(shown || isOver) || later || laterLost > 2) return;
   try {
     const mod = await import("./later.js");
     if (later) return;
-    if (typeof mod.open !== "function") throw new Error("later");
+    if (isOver) return mod.open();
     later = mod.open({
       net: request, rate, layout: layoutQuery, pages: () => pages, release, noted, keep, forget, press: pressLine,
       renew: (at, auto) => { if (keptSeq === navSeq) return; if (goal?.at !== at) { navSeq++; dropAskTag("left"); } look({ at, revalidate: true, auto }); },

@@ -159,7 +159,10 @@ function matchPress(c, w, ms) {
 
 const pagesUrl = typeof import.meta?.url === "string" ? new URL("./pages.js", import.meta.url) : null;
 
+const END = { cmd: "setState", args: { stopped: true } };
+
 export function open(host) {
+  if (!host) return void new globalThis.Worker(pagesUrl, { type: "module" }).postMessage(END); // The sign-in was over before there was a page.
   const pending = new Map(), judgeCache = new Map(), judgeInFlight = new Map();
   const ws = { aheadOk: true, blocked: new Set(), opened: new Map() };
   let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, renewTimer = 0, lookWait = null, judgeGen = 0, doubts = 0, quietPage = null;
@@ -293,9 +296,9 @@ export function open(host) {
     else if (m.event === "doubt") { doubt(1); scheduleRenew(top()); }
   }
 
-  const dropWorker = () => {
+  const dropWorker = (isOver) => {
     setLive(false);
-    const old = worker; worker = null; try { old?.terminate(); } catch {}
+    const old = worker; worker = null; try { isOver ? old?.postMessage(END) : old?.terminate(); } catch {} // The end of a sign-in: it deletes what the phone keeps.
     const list = [...pending.values()]; pending.clear(); list.forEach((e) => { e.cleanup(); e.resolve(e.fallback); });
     if (++restarts > MAX_RESTARTS) dead = true; else if (!ws.stopped) spawnWorker();
   };
@@ -390,7 +393,7 @@ export function open(host) {
       probeEmoji();
     } else if (kind === "clear") {
       const [how, info] = Array.isArray(data) ? data : [data];
-      if (how === "stop") { wipe(1); dead = 1; settleLook({ status: 401 }); host.press.dropChecks(); dropWorker(); }
+      if (how === "stop") { wipe(1); dead = 1; settleLook({ status: 401 }); host.press.dropChecks(); dropWorker(1); }
       else if (how === "over") { settleLook({ status: 401 }); host.press.dropChecks(); wipe(1); wSend("clear"); wSend("setState", { stopped: true }); }
       else if (how === "own") { clearJudge(); wSend("dropStore"); }
       else if (how === "nav") { stopRenew(); settleLook({ retryNow: true }); wSend("nav"); }
@@ -405,9 +408,9 @@ export function open(host) {
   roll((n) => document.getElementById(n)); tint(FRAMES);
   for (const type of ["pointerdown", "pointerup", "pointercancel"]) document.addEventListener(type, (event) => felt("heard", event), { passive: true, capture: true });
   const cur = top(), { down, pressing, userLook, stopped, me, activeMark } = sn();
-  Object.assign(ws, { naps: globalThis.CSS?.supports("font:-apple-system-body"), hidden: document.hidden, saveData: !!navigator.connection?.saveData, down, pressing, userLook, stopped, me,
+  Object.assign(ws, { jui: document.querySelector("meta[name=\"jui\"]")?.content, naps: globalThis.CSS?.supports("font:-apple-system-body"), hidden: document.hidden, saveData: !!navigator.connection?.saveData, down, pressing, userLook, stopped, me,
     layout: host.layout(), activeAt: cur?.at ?? "", activeMark });
   if (cur?.at) ws.opened.set(cur.at, Date.now()); if (!stopped) spawnWorker();
-  if (!userLook && cur?.stamp && cur.me && !cur.ended) pendingMenu = { next: cur.next, lines: cur.lines, at: cur.at, layout: ws.layout, mark: activeMark };
+  if (!userLook && cur?.stamp && cur.me && !cur.ended) pendingMenu = { next: cur.next, lines: cur.lines, stamp: cur.stamp, at: cur.at, layout: ws.layout, mark: activeMark };
   probeEmoji(); return { kept, ask, state, felt, judge, links: (told) => felt("links", told) };
 }

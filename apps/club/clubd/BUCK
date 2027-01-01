@@ -20,7 +20,7 @@ c_embed(name = "club_press", src = "page/press.js", symbol = "clubd_club_press",
 
 c_embed(name = "club_notes", src = "page/notes.js", symbol = "clubd_club_notes", max_bytes = 5632)
 
-c_embed(name = "club_pages", src = "page/pages.js", symbol = "clubd_club_pages", max_bytes = 52736)
+c_embed(name = "club_pages", src = "page/pages.js", symbol = "clubd_club_pages", max_bytes = 57856)
 
 c_embed(name = "club_line", src = "page/line.js", symbol = "clubd_club_line", max_bytes = 12544)
 
@@ -430,6 +430,22 @@ c_test(
         "//lib/view/pagelook:pagelook",
         "//systems/venue/people/people:people",
         "//systems/venue/shared/venue_people:venue_people",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+    ],
+)
+
+c_test(
+    name = "page_frames_test",
+    srcs = ["tests/page_frames_test.c"],
+    deps = [
+        "//apps/club/clubd/plan:plan",
+        ":club_pages",
+        ":month_kit",
+        ":page",
+        ":posts_kit",
+        ":till_kit",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
     ],
 )
