@@ -7,6 +7,7 @@
 #include "systems/money/money/ask_money/src/ask_money_glue.h"
 #include "systems/money/money/costs_ask/costs_ask.h"
 #include "systems/money/money/costs_enter/costs_enter.h"
+#include "systems/money/money/costs_fill/costs_fill.h"
 #include "systems/money/money/costs_words/costs_words.h"
 
 enum { ASK_MONEY_MICROSECONDS = 1000000, ASK_MONEY_SHIFTS_BYTES = MONEY_VENUE_PER_EVENT * sizeof(money_venue_shifts_shift) };
@@ -48,7 +49,7 @@ static uint32_t ask_money_fixed_bytes(uint16_t kind) {
 }
 
 static uint32_t ask_money_row_limit(uint16_t kind) {
-    if (kind == MONEY_COSTS_ENTRY_SET) return COSTS_ASK_NIGHT_MAX;
+    if (kind == MONEY_COSTS_ENTRY_SET) return COSTS_ASK_FILL_MAX;
     if (kind == MONEY_COSTS_USUAL_SET) return COSTS_LINES_CAP;
     return 1u;
 }
@@ -99,6 +100,7 @@ void ask_money_costs(const ask_money_run *run) {
         return;
     }
     if (input.tool == MONEY_TOOL_SET_COST || input.tool == MONEY_TOOL_SET_NIGHT_COSTS) costs_enter_plan_tool(&input, plan);
+    else if (input.tool == MONEY_TOOL_FILL_COSTS || input.tool == MONEY_TOOL_ANSWER_COST_GAP) costs_fill_plan_tool(&input, plan);
     else costs_ask_plan_tool(&input, plan);
     if (ask_money_refused(run)) return;
     ask_money_finish(run, plan, &answered);

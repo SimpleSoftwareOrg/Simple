@@ -1,0 +1,158 @@
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "systems/money/money/costs_gaps/src/costs_gaps_part.h"
+
+enum { COSTS_GAPS_BASE = 10 };
+
+int32_t costs_gaps_last(int32_t first) {
+    int32_t next = first + COSTS_GAPS_SHORTEST;
+    while (next - first < COSTS_MONTH_NIGHTS_CAP && !costs_month_start(next)) next++;
+    return next - 1;
+}
+
+static bool sold(const costs_month_input *input, int32_t day) {
+    const money_sales_shared_night *sales = money_sales_shared_night_of(input->sales, day);
+    return sales != NULL && sales->source != MONEY_SOURCE_NONE;
+}
+
+bool costs_gaps_took_place(const costs_month_input *input, const costs_night_scratch *gathered, int32_t day) {
+    if (gathered->n_live != 0) return true;
+    return gathered->n_events == 0 && sold(input, day);
+}
+
+bool costs_gaps_line_skipped(const costs_book *book, uint32_t line, int32_t day) {
+    if (line == 0 || line > book->n_lines || line > COSTS_LINES_CAP) return true;
+    if (book->line[line - 1].how == MONEY_COSTS_PER_MONTH) return true;
+    if (costs_comes_once(book, line) || costs_below_result(&book->line[line - 1])) return true;
+    return costs_line_ended(book, line, day);
+}
+
+const costs_night_row *costs_gaps_row_of(const costs_night *night, uint32_t line) {
+    for (uint32_t index = 0; index < night->n_rows; index++) {
+        if (night->row[index].line == line) return &night->row[index];
+    }
+    return NULL;
+}
+
+bool costs_gaps_row_missing(const costs_night_row *row) {
+    if (row == NULL || row->known) return false;
+    if (row->from == COSTS_FROM_ENTRY || row->from == COSTS_FROM_BILL) return false;
+    return row->why != COSTS_NIGHT_WHY_OVERFLOW;
+}
+
+uint32_t costs_gaps_first_day(uint32_t nights) {
+    for (uint32_t offset = 0; offset < COSTS_MONTH_NIGHTS_CAP; offset++) {
+        if ((nights & (1u << offset)) != 0u) return offset;
+    }
+    return 0;
+}
+
+uint32_t costs_gaps_series_match(const costs_night_scratch *gathered, const uint8_t series[MONEY_COSTS_ID_BYTES]) {
+    if (costs_no_id(series)) return 1u;
+    for (uint32_t index = 0; index < gathered->n_events; index++) {
+        if (!gathered->cancelled[index] && costs_same_id(gathered->events[index].series, series)) return 1u;
+    }
+    return 0u;
+}
+
+static size_t format_number(char digits[COSTS_GAP_KEY_BYTES], uint32_t number, bool two_digits) {
+    char rev[COSTS_GAP_KEY_BYTES];
+    size_t pos = 0;
+    size_t count = 0;
+    if (two_digits && number < COSTS_GAPS_BASE) digits[count++] = '0';
+    do {
+        rev[pos++] = (char)('0' + (number % COSTS_GAPS_BASE));
+        number /= COSTS_GAPS_BASE;
+    } while (number != 0u && pos < sizeof rev);
+    while (pos != 0u && count < COSTS_GAP_KEY_BYTES) digits[count++] = rev[--pos];
+    return count;
+}
+
+void costs_gaps_key(char out[COSTS_GAP_KEY_BYTES], const char *prefix, uint32_t number, bool two_digits) {
+    size_t len = strlen(prefix);
+    char digits[COSTS_GAP_KEY_BYTES];
+    size_t count;
+    memset(out, 0, COSTS_GAP_KEY_BYTES);
+    if (len >= COSTS_GAP_KEY_BYTES - 1u) return;
+    memcpy(out, prefix, len);
+    count = format_number(digits, number, two_digits);
+    if (len + count >= COSTS_GAP_KEY_BYTES) count = COSTS_GAP_KEY_BYTES - 1u - len;
+    memcpy(out + len, digits, count);
+}
+
+static uint32_t night_count(uint32_t nights) {
+    uint32_t total = 0;
+    for (uint32_t offset = 0; offset < COSTS_MONTH_NIGHTS_CAP; offset++) {
+        if ((nights & (1u << offset)) != 0u) total++;
+    }
+    return total;
+}
+
+static bool gap_before(const costs_gap *left, const costs_gap *right) {
+    uint32_t ln = night_count(left->nights);
+    uint32_t rn = night_count(right->nights);
+    if (ln != rn) return ln > rn;
+    if (left->kind != right->kind) return left->kind < right->kind;
+    if (left->kind == COSTS_GAP_CREW) return costs_gaps_first_day(left->nights) < costs_gaps_first_day(right->nights);
+    return left->line[0] < right->line[0];
+}
+
+void costs_gaps_insert(costs_gaps *out, const costs_gap *gap) {
+    uint32_t pos = 0;
+    uint32_t end;
+    while (pos < out->count && !gap_before(gap, &out->gap[pos])) pos++;
+    if (out->count < COSTS_GAPS_MAX) {
+        end = out->count;
+        out->count++;
+    } else {
+        out->left_out++;
+        if (pos >= COSTS_GAPS_MAX) return;
+        end = COSTS_GAPS_MAX - 1u;
+    }
+    while (end > pos) {
+        out->gap[end] = out->gap[end - 1u];
+        end--;
+    }
+    out->gap[pos] = *gap;
+}
+
+static bool month_fits(int32_t first) {
+    return first >= 0 && first <= COSTS_GAPS_DAY_MAX && costs_month_start(first);
+}
+
+void costs_gaps_find(const costs_month_input *input, costs_month_scratch *scratch, costs_gaps *out) {
+    costs_gaps_span span;
+    memset(out, 0, sizeof *out);
+    if (input == NULL || scratch == NULL || input->book == NULL || input->venue == NULL || input->sales == NULL) return;
+    if (!month_fits(input->first) || input->tonight < input->first) return;
+    span.input = input;
+    span.scratch = scratch;
+    span.last = costs_gaps_last(input->first);
+    span.upto = input->tonight - 1 < span.last ? input->tonight - 1 : span.last;
+    costs_pick(input->book, input->first, span.last, &scratch->picked);
+    if (span.upto >= input->first) {
+        costs_gaps_take_crew(&span, out);
+        costs_gaps_take_lines(&span, out);
+    }
+    costs_gaps_take_bills(&span, out);
+}
+
+static size_t key_len(const char key[COSTS_GAP_KEY_BYTES]) {
+    size_t len = 0;
+    while (len < COSTS_GAP_KEY_BYTES && key[len] != '\0') len++;
+    return len;
+}
+
+const costs_gap *costs_gaps_named(const costs_gaps *gaps, core_str_t key) {
+    uint32_t limit;
+    if (gaps == NULL || key.len == 0 || key.len >= COSTS_GAP_KEY_BYTES) return NULL;
+    limit = gaps->count < COSTS_GAPS_MAX ? gaps->count : COSTS_GAPS_MAX;
+    for (uint32_t index = 0; index < limit; index++) {
+        size_t len = key_len(gaps->gap[index].key);
+        if (len == key.len && memcmp(gaps->gap[index].key, key.ptr, len) == 0) return &gaps->gap[index];
+    }
+    return NULL;
+}
