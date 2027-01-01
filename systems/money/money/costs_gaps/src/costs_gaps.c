@@ -58,26 +58,27 @@ uint32_t costs_gaps_series_match(const costs_night_scratch *gathered, const uint
     return 0u;
 }
 
+static size_t format_number(char digits[COSTS_GAP_KEY_BYTES], uint32_t number, bool two_digits) {
+    char rev[COSTS_GAP_KEY_BYTES];
+    size_t pos = 0;
+    size_t count = 0;
+    if (two_digits && number < COSTS_GAPS_BASE) digits[count++] = '0';
+    do {
+        rev[pos++] = (char)('0' + (number % COSTS_GAPS_BASE));
+        number /= COSTS_GAPS_BASE;
+    } while (number != 0u && pos < sizeof rev);
+    while (pos != 0u && count < COSTS_GAP_KEY_BYTES) digits[count++] = rev[--pos];
+    return count;
+}
+
 void costs_gaps_key(char out[COSTS_GAP_KEY_BYTES], const char *prefix, uint32_t number, bool two_digits) {
     size_t len = strlen(prefix);
     char digits[COSTS_GAP_KEY_BYTES];
-    size_t count = 0;
+    size_t count;
     memset(out, 0, COSTS_GAP_KEY_BYTES);
     if (len >= COSTS_GAP_KEY_BYTES - 1u) return;
     memcpy(out, prefix, len);
-    if (two_digits && number < COSTS_GAPS_BASE) digits[count++] = '0';
-    if (number >= COSTS_GAPS_BASE) {
-        size_t pos = 0;
-        uint32_t value = number;
-        char rev[COSTS_GAP_KEY_BYTES];
-        while (value != 0u && pos < sizeof rev) {
-            rev[pos++] = (char)('0' + (value % COSTS_GAPS_BASE));
-            value /= COSTS_GAPS_BASE;
-        }
-        while (pos != 0u && count < sizeof digits) digits[count++] = rev[--pos];
-    } else {
-        digits[count++] = (char)('0' + number);
-    }
+    count = format_number(digits, number, two_digits);
     if (len + count >= COSTS_GAP_KEY_BYTES) count = COSTS_GAP_KEY_BYTES - 1u - len;
     memcpy(out + len, digits, count);
 }

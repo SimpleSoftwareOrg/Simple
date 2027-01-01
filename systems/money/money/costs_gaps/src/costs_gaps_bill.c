@@ -78,26 +78,27 @@ static void add_bill_gap(costs_gaps *out, uint32_t line, const costs_rate_answer
     costs_gaps_insert(out, &gap);
 }
 
+static void check_estimate(const costs_gaps_span *span, uint32_t line, const costs_night_row *row, costs_gaps *out) {
+    costs_when when = {.day = span->input->first};
+    costs_rate_answer rate;
+    if (span->input->tonight <= span->last || row->from != COSTS_FROM_RATE || !row->estimated) return;
+    rate = costs_rate_for(span->input->book, line, &when);
+    if (rate.kind == COSTS_RATE_AMOUNT && rate.estimated) add_bill_gap(out, line, &rate);
+}
+
 static void check_line(const costs_gaps_span *span, uint32_t line, costs_gaps *out) {
     const costs_book *book = span->input->book;
     costs_night_input one = {.book = book, .venue = span->input->venue, .sales = span->input->sales,
                              .picked = &span->scratch->picked, .day = span->input->first};
     costs_night_row row;
-    if (book->line[line - 1].how != MONEY_COSTS_PER_MONTH) return;
-    if (costs_comes_once(book, line) || costs_below_result(&book->line[line - 1])) return;
-    if (costs_line_ended(book, line, span->input->first)) return;
+    if (book->line[line - 1].how != MONEY_COSTS_PER_MONTH || costs_comes_once(book, line)) return;
+    if (costs_below_result(&book->line[line - 1]) || costs_line_ended(book, line, span->input->first)) return;
     if (!costs_night_month_row(&one, line, &row)) {
         if (amount_missing(span, line)) add_bill_gap(out, line, NULL);
-        return;
-    }
-    if (costs_gaps_row_missing(&row)) {
+    } else if (costs_gaps_row_missing(&row)) {
         add_bill_gap(out, line, NULL);
-        return;
-    }
-    if (span->input->tonight > span->last && row.from == COSTS_FROM_RATE && row.estimated) {
-        costs_when when = {.day = span->input->first};
-        costs_rate_answer rate = costs_rate_for(book, line, &when);
-        if (rate.kind == COSTS_RATE_AMOUNT && rate.estimated) add_bill_gap(out, line, &rate);
+    } else {
+        check_estimate(span, line, &row, out);
     }
 }
 
