@@ -2882,7 +2882,7 @@ function clubWorker({ answer } = {}) {
 }
 
 async function next_aFreshOpeningHoldsAllThatTheMenuLeadsTo() {
-  const { w, aheads, open, look, rest, heldOf } = clubWorker(), all = ["/nights", ...NEXT, "/money", "/bar", "/menu", ...BEHIND];
+  const { w, aheads, open, look, rest, heldOf, clock } = clubWorker(), all = ["/nights", ...NEXT, "/money", "/bar", "/menu", ...BEHIND];
   await open("/");
   await rest(40);
   assert.deepEqual(aheads, all, "what is tapped first comes first, and then there is rest");
@@ -2890,7 +2890,10 @@ async function next_aFreshOpeningHoldsAllThatTheMenuLeadsTo() {
   await look("/knowhow");
   await w.ask("schedulePrefetch", { at: "/knowhow", addresses: BAR, layout: LAYOUT, mark: "1" });
   await rest(40);
-  assert.deepEqual(aheads.slice(all.length).filter((at) => at !== "/"), ARTICLES.slice(0, 12), "the first twelve rows of the page on the screen, in the same minute");
+  assert.deepEqual(aheads.slice(all.length).filter((at) => at !== "/"), ARTICLES.slice(0, 8), "rows of the page on the screen, in the same minute");
+  clock.advance(60000);
+  await rest(40);
+  assert.deepEqual(aheads.slice(all.length).filter((at) => at.startsWith("/knowhow/")), ARTICLES.slice(0, 12), "and by the next one the first twelve");
   assert.deepEqual(await heldOf([...all, ...ARTICLES.slice(0, 12)]), [...all, ...ARTICLES.slice(0, 12)], "and none of the others had to go");
 }
 
@@ -2900,7 +2903,7 @@ async function next_aRowTakesThePlaceOfOneThatNobodyOpened() {
   await rest(40);
   for (const at of ["/knowhow", "/p1"]) await look(at);
   await w.ask("schedulePrefetch", { at: "/knowhow", addresses: BAR, layout: LAYOUT, mark: "1" });
-  await rest(40);
+  await rest(640);
   assert.equal((await w.ask("stats", {})).count, 24, "all places are taken");
   await look("/money");
   await w.ask("schedulePrefetch", { at: "/money", addresses: BAR, layout: LAYOUT, mark: "1" });

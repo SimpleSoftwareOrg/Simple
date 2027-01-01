@@ -213,7 +213,7 @@ function makeLiveServer(clock, rng, opts = {}) {
         const body = same ? values : [{ version: "1.0", createSurface: { surfaceId: head.surface, ...own.settings, components: own.components, dataModel: own.dataModel } }, ...head.drop.map((surfaceId) => ({ version: "1.0", deleteSurface: { surfaceId } }))];
         return { status: 200, text: `${[head, ...body].map((one) => JSON.stringify(one)).join("\n")}\n`, snap: { at, me, version: p.version, allowed: true, seen: p.seen, ok: p.ok, btn: p.btn, ended: false, live: liveVal } };
       }
-      const model = { items: [{ id: `${at}:item`, s: p.seen, can: p.ok, v: p.version }], as_of: "10:00" };
+      const model = { items: [{ id: `${at}:item`, s: p.seen, can: p.ok, v: p.version }], ...(p.rows ? { rows: p.rows.map((to_row) => ({ to_row })) } : {}), as_of: "10:00" };
       const useStay = stay && holds && holds.includes(`.${p.stamp}.`) && from === at && !p.form;
       const ended = p.mode === "ended" ? { ended: "Ended." } : {};
       const head = { at, title: `Page ${at} v${p.version}`, how: useStay ? "stay" : "new", surface: "p1", stamp: p.stamp, weight: [10, 10, 100, 100], drop: [], me, ...ended, ...liveField, ...(opts.next && ["/a", "/b"].includes(at) ? { next: opts.next } : {}), ...(opts.names?.[at] ? { next: opts.names[at] } : {}) };
@@ -942,7 +942,7 @@ async function check17_looksAheadStayInTheirRoomAndNeverHoldATap() {
   for (let round = 0; round < 60; round++) { server.change("/b", "liveOnly"); server.change("/c", "liveOnly"); await clock.advance(1000); }
   for (const one of server.aheads) {
     const count = server.aheads.filter((other) => other.t >= one.t && other.t - one.t < 60000).length;
-    assert.ok(count <= 21, `${count} looks ahead in a minute`);
+    assert.ok(count <= 14, `${count} looks ahead in a minute: four of the opening and ten for news`);
   }
   await clock.advance(61000);
   server.forceLook = { status: 429, after: 10 };
@@ -1668,28 +1668,27 @@ async function check48_twoOpenPagesShareTheThirtyWithFewRefusals() {
   const other = spawnLiveTab("/a", clock, null, server), pages = ["/b", "/c", "/d"];
   await clock.advance(60000);
   const from = server.aheads.length;
-  for (let turn = 0; turn < 360; turn++) {
+  for (let turn = 0; turn < 120; turn++) {
     for (const at of pages) server.change(at, "liveOnly");
-    await clock.advance(5000);
+    await clock.advance(15000);
   }
   const asked = server.aheads.slice(from), refused = asked.filter((one) => one.status === 429).length;
-  assert.ok(asked.length - refused >= 675, `of 900 in half an hour ${asked.length - refused} are answered`);
-  if (process.env.SAY) console.log("answered", asked.length - refused, "refused", refused);
+  assert.ok(asked.length - refused >= 225, `of 300 in half an hour ${asked.length - refused} are answered`);
   assert.ok(refused <= 45, `${refused} refused`);
   await clock.advance(180000);
   for (const one of [tab, other]) for (const at of pages) assert.deepEqual(await pageAsKept(one, at), pageAsWhole(server, at), `${at} is current in both pages`);
   other.close();
   const alone = server.aheads.length;
-  for (let turn = 0; turn < 180; turn++) {
+  for (let turn = 0; turn < 60; turn++) {
     for (const at of pages) server.change(at, "liveOnly");
-    await clock.advance(5000);
+    await clock.advance(15000);
   }
   const last = server.aheads.slice(alone).filter((one) => clock.now - one.t <= 300000);
-  assert.deepEqual([last.length, last.filter((one) => one.status === 429).length], [105, 0], "left alone it has its whole share again, of which news take three quarters");
+  assert.deepEqual([last.length, last.filter((one) => one.status === 429).length], [50, 0], "left alone it has all ten for news again");
   tab.close();
 }
 
-// A busy night: the pages that the person opened change all the time. News leave a quarter of the looks to what is not held yet.
+// A busy night: the pages that the person opened change all the time. News leave room to what is not held yet.
 async function check49_newsLeaveRoomForThePagesThatAreNotHeld() {
   const names = ["/r1", "/r2", "/r3", "/r4"], { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b", "/c", "/d", "/e", ...names], names: { "/e": names }, enforceRate: true });
   const busy = async (turns) => { for (let turn = 0; turn < turns; turn++) { for (const at of ["/a", "/b", "/c", "/d"]) server.change(at, "liveOnly"); await clock.advance(5000); } };
@@ -1705,13 +1704,56 @@ async function check49_newsLeaveRoomForThePagesThatAreNotHeld() {
 // The line holds twelve pages, the store more: those that the person opened are among the twelve, however many came ahead after them.
 async function check50_theLineHoldsTheOpenedPagesFirst() {
   const rows = Array.from({ length: 12 }, (_, i) => `/r${i}`), { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b", "/c", "/d", "/e", ...rows] });
-  server.pages["/e"].nav = ["/a", "/b", "/c", "/d", "/e", ...rows];
+  server.pages["/e"].rows = rows;
   for (const at of ["/b", "/c", "/d", "/e"]) { tab.tapGo(at); await clock.advance(500); }
-  await clock.advance(9000);
+  await clock.advance(61000);
   for (const at of rows) assert.ok(server.aheads.some((one) => one.at === at), `${at} was asked for`);
   const held = [...server.slots.at(-1).held.keys()];
   assert.equal(held.length, 12);
   for (const at of ["/a", "/b", "/c", "/d", "/e"]) assert.ok(held.includes(at), `${at} is on the line: ${held}`);
+  tab.close();
+}
+
+// Lists of twelve rows, and a page that the person has opened: news of it do not wait behind the rows, with one open page or two.
+const listsOf = (count, more = {}) => {
+  const lists = Array.from({ length: count }, (_, i) => `/l${i}`), rows = lists.flatMap((at) => Array.from({ length: 12 }, (_, i) => `${at}/${i}`));
+  return { lists, rows, opts: { addrs: ["/a", "/b", "/c", "/d", ...lists, ...rows], enforceRate: true, ...more } };
+};
+function giveRows(server, lists) {
+  for (const at of lists) server.pages[at].rows = Array.from({ length: 12 }, (_, i) => `${at}/${i}`);
+}
+const waitOf = (server, at, from) => (server.aheads.find((one) => one.at === at && one.t >= from && one.status === 200)?.t ?? Infinity) - from;
+
+async function check51_rowsLeaveRoomForNews() {
+  for (const [pages, wait] of [[1, 0], [1, 61000], [2, 0], [2, 61000]]) {
+    const { lists, rows, opts } = listsOf(3), { clock, server, tab } = await openLiveTab(opts), tabs = [tab], name = `${pages} open, ${wait} ms after the opening`;
+    giveRows(server, lists);
+    if (pages === 2) tabs.push(spawnLiveTab("/a", clock, null, server));
+    await clock.advance(1000);
+    for (const one of tabs) one.tapGo("/b");
+    await clock.advance(1000 + wait);
+    for (const at of lists) { for (const one of tabs) one.tapGo(at); await clock.advance(4000); }
+    const from = clock.now, looks = server.aheads.filter((one) => from - one.t < 60000);
+    assert.equal(looks.filter((one) => rows.includes(one.at)).length, 8 * pages, `${name}: each has its share of rows`);
+    server.change("/b", "liveOnly");
+    await clock.advance(2000);
+    assert.ok(waitOf(server, "/b", from) <= 1000, `${name}: news of an opened page waited ${waitOf(server, "/b", from)} after ${looks.length} looks`);
+    for (const one of tabs) assert.deepEqual(await pageAsKept(one, "/b"), pageAsWhole(server, "/b"));
+    assert.equal(server.aheads.filter((one) => one.status === 429).length, 0, `${name}: and none is refused`);
+    for (const one of tabs) one.close();
+  }
+}
+
+// All pages change all the time: a row that nobody opened is not fetched again for that.
+async function check52_aChangedRowThatNobodyOpenedIsLeftAlone() {
+  const { lists, rows, opts } = listsOf(1), { clock, server, tab } = await openLiveTab(opts);
+  giveRows(server, lists);
+  tab.tapGo("/l0");
+  for (let turn = 0; turn < 120; turn++) { for (const at of opts.addrs) server.change(at, "liveOnly"); await clock.advance(5000); }
+  for (const at of rows) assert.equal(server.aheads.filter((one) => one.at === at).length, 1, `${at} is fetched once in ten minutes`);
+  tab.tapGo(rows[3]);
+  await clock.advance(1000);
+  assert.equal(versionOfPage(tab.dbg().top), server.pages[rows[3]].version, "and is new when it comes on the screen");
   tab.close();
 }
 
@@ -1767,6 +1809,8 @@ const checks = [
   check48_twoOpenPagesShareTheThirtyWithFewRefusals,
   check49_newsLeaveRoomForThePagesThatAreNotHeld,
   check50_theLineHoldsTheOpenedPagesFirst,
+  check51_rowsLeaveRoomForNews,
+  check52_aChangedRowThatNobodyOpenedIsLeftAlone,
 ];
 
 const only = process.env.ONLY;
