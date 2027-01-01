@@ -13,6 +13,7 @@
 #include "lib/view/face/face.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 #include "systems/money/bank/view_card/view_card_sheet.h"
+#include "systems/money/money/costs_gaps/costs_gaps.h"
 #include "systems/money/money/costs_month/costs_month.h"
 #include "systems/money/money/view_costs/view_costs_sheet.h"
 #include "systems/money/pos/view_categories/view_categories.h"
@@ -36,6 +37,7 @@ typedef struct face_day_scratch {
     view_costs_scratch costs;
     costs_month_scratch month_scratch;
     costs_month month;
+    costs_gaps gaps;
     face_goods_scratch goods;
     view_card_sheet_work card_check;
 } face_day_scratch;

@@ -1,0 +1,89 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+
+#include "ctest/ctest.h"
+#include "systems/money/money/view_gaps/tests/view_gaps_sheet_kit.h"
+#include "systems/money/money/view_gaps/view_gaps_sheet.h"
+
+enum { COUNT_FIRST = 20819 };
+
+static void count_test_five(void) {
+    view_gaps_test_reset(COUNT_FIRST);
+    uint32_t line = view_gaps_test_line("Bar", MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    costs_gaps *gaps = view_gaps_test_gaps();
+    for (uint32_t index = 0; index < 5; index++) {
+        gaps->gap[index] = (costs_gap){.kind = index == 4 ? COSTS_GAP_BILL : COSTS_GAP_LINE, .line = {line}, .n_lines = 1,
+                                       .nights = index == 4 ? 0u : (1u << index) | (1u << (index + 1u))};
+        (void)snprintf(gaps->gap[index].key, sizeof gaps->gap[index].key, "q%u", index + 1u);
+    }
+    gaps->count = 5;
+}
+
+static void t_sum_has_no_row_when_nothing_is_missing(ctest_t *test) {
+    bool accepted = false;
+    view_gaps_test_reset(COUNT_FIRST);
+    CHECK(test, !view_gaps_sheet_has(NULL, VIEW_GAPS_PART_QUESTIONS));
+    CHECK(test, !view_gaps_sheet_has(view_gaps_test_gaps(), VIEW_GAPS_PART_SUM));
+    CHECK(test, !view_gaps_sheet_has(view_gaps_test_gaps(), 0));
+    CHECK(test, !view_gaps_sheet_has(view_gaps_test_gaps(), 3));
+    CHECK_EQ_U64(test, view_gaps_test_collect(COUNT_FIRST, VIEW_GAPS_PART_SUM, &accepted), 0);
+    CHECK(test, accepted);
+}
+
+static void t_sum_lists_only_the_first_three_questions(ctest_t *test) {
+    count_test_five();
+    CHECK(test, view_gaps_sheet_has(view_gaps_test_gaps(), VIEW_GAPS_PART_SUM));
+    const char *json = view_gaps_test_written(COUNT_FIRST, VIEW_GAPS_PART_SUM);
+    CHECK(test, view_gaps_test_says(json, "{\"id\":\"missing\",\"missing_count\":5,\"to_gaps\":\"money_gaps:2027-01\","));
+    CHECK(test, view_gaps_test_says(json, "\"first\":[{\"name\":\"Bar\",\"nights_count\":2},{\"name\":\"Bar\",\"nights_count\":2},"
+                                          "{\"name\":\"Bar\",\"nights_count\":2}]"));
+}
+
+static void t_paging_steps_one_question_at_a_time(ctest_t *test) {
+    count_test_five();
+    CHECK_EQ_U64(test, view_gaps_sheet_before(NULL, core_str_from_cstr("q1")), 0);
+    CHECK_EQ_U64(test, view_gaps_sheet_before(view_gaps_test_gaps(), core_str_from_cstr("")), 0);
+    CHECK_EQ_U64(test, view_gaps_sheet_before(view_gaps_test_gaps(), core_str_from_cstr("q2")), 2);
+    CHECK_EQ_U64(test, view_gaps_sheet_before(view_gaps_test_gaps(), core_str_from_cstr("lost")), 5);
+    const char *first = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr(""), 1);
+    CHECK(test, view_gaps_test_says(first, "\"id\":\"q1\"") && !view_gaps_test_says(first, "\"id\":\"q2\""));
+    const char *second = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr("q1"), 1);
+    CHECK(test, view_gaps_test_says(second, "\"id\":\"q2\"") && view_gaps_test_says(second, "\"place\":2,\"of_count\":5"));
+    const char *last = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr("q4"), 1);
+    CHECK(test, view_gaps_test_says(last, "\"id\":\"q5\""));
+    const char *after_last = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr("q5"), 1);
+    CHECK(test, view_gaps_test_says(after_last, "[]"));
+}
+
+static void t_rest_counts_the_questions_still_ahead(ctest_t *test) {
+    count_test_five();
+    CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr(""), 1), 4);
+    CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr("q1"), 1), 3);
+    CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr("q4"), 1), 0);
+    CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr("q5"), 1), 0);
+}
+
+static void t_counts_above_the_cap_are_cut(ctest_t *test) {
+    bool accepted = false;
+    view_gaps_test_reset(COUNT_FIRST);
+    costs_gaps *gaps = view_gaps_test_gaps();
+    for (uint32_t index = 0; index < COSTS_GAPS_MAX; index++) {
+        gaps->gap[index].kind = COSTS_GAP_BILL;
+        (void)snprintf(gaps->gap[index].key, sizeof gaps->gap[index].key, "b%u", index);
+    }
+    gaps->count = COSTS_GAPS_MAX;
+    uint32_t edge = view_gaps_test_collect(COUNT_FIRST, VIEW_GAPS_PART_QUESTIONS, &accepted);
+    CHECK(test, accepted && edge > 0);
+    gaps->count = COSTS_GAPS_MAX + 5u;
+    uint32_t over = view_gaps_test_collect(COUNT_FIRST, VIEW_GAPS_PART_QUESTIONS, &accepted);
+    CHECK(test, accepted);
+    CHECK_EQ_U64(test, over, edge);
+}
+
+CTEST_SUITE("view_gaps_sheet_count",
+            {"sum_has_no_row_when_nothing_is_missing", t_sum_has_no_row_when_nothing_is_missing},
+            {"sum_lists_only_the_first_three_questions", t_sum_lists_only_the_first_three_questions},
+            {"paging_steps_one_question_at_a_time", t_paging_steps_one_question_at_a_time},
+            {"rest_counts_the_questions_still_ahead", t_rest_counts_the_questions_still_ahead},
+            {"counts_above_the_cap_are_cut", t_counts_above_the_cap_are_cut})

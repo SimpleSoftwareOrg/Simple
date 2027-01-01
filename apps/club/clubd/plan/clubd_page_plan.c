@@ -33,6 +33,7 @@ static const plan_off_page plan_off_pages[CLUBD_PLAN_CLOSED] = {
     {.page = "nights", .bit = 0},      {.page = "shifts", .bit = 1},     {.page = "bar", .bit = 2},
     {.page = "knowhow", .bit = 3},     {.page = "posts", .bit = 4},      {.page = "money_night", .bit = 5},
     {.page = "sold_night", .bit = 5},  {.page = "money", .bit = 6},      {.page = "money_month", .bit = 6},
+    {.page = "money_gaps", .bit = 6},
     {.page = "system", .bit = CLUBD_PLAN_SYSTEM_ON, .must_be_named = true}};
 
 static bool plan_named(const char *name, const char *wanted) {

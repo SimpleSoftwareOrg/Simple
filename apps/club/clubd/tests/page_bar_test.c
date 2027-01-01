@@ -56,6 +56,7 @@ static const bar_read bar_reads[] = {{&club_look_calendar_upcoming, "{}", "Velve
                                      {&club_look_money_night_costs, "{\"night\":\"2027-01-16\"}", ""},
                                      {&club_look_money_night_tips, "{\"night\":\"2027-01-16\"}", ""},
                                      {&club_look_money_month, "{\"month\":\"2027-01\"}", ""},
+                                     {&club_look_money_month_gaps, "{\"month\":\"2027-01\",\"part\":1}", ""},
                                      {&club_look_bank_card_check, "{\"night\":\"2027-01-16\"}", ""}};
 static const bar_exception bar_exceptions[] = {
     {&club_look_posting_key_store, "reads channels.keys, channels.sync, posting.content and editorial.notices through posting_key_look_of"},

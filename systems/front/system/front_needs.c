@@ -26,7 +26,7 @@
 #include "systems/front/system/front_needs_sync.h"
 #include "systems/venue/people/catalog/people_areas.h"
 
-enum { FRONT_NEED_FAMILIES = 24, FRONT_NEED_ARGUMENTS = 34, FRONT_NEED_VIEWER = 17 };
+enum { FRONT_NEED_FAMILIES = 24, FRONT_NEED_ARGUMENTS = 36, FRONT_NEED_VIEWER = 17 };
 
 static const may_need *const front_need_parts[FRONT_NEED_FAMILIES] = {
     front_needs_calendar,
@@ -171,6 +171,8 @@ static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {
     {.action = "posting.one_yes", .argument = "post"},
     {.action = "money.month", .argument = "month"},
     {.action = "money.month", .argument = "card"},
+    {.action = "money.month_gaps", .argument = "month"},
+    {.action = "money.month_gaps", .argument = "part"},
 };
 
 const char *const front_page_reads[FRONT_PAGE_READS] = {
@@ -179,7 +181,7 @@ const char *const front_page_reads[FRONT_PAGE_READS] = {
     "posting.planned_posts", "posting.one_post", "posting.one_yes",
     "money.night",           "money.night_bar",       "money.night_door",
     "money.night_costs",     "money.night_tips",
-    "money.month",           "bank.card_check",
+    "money.month",           "money.month_gaps",      "bank.card_check",
     "system.now",            "system.requests",       "system.outside",        "system.room",           "system.slowest",
     "system.tables",
 };
@@ -206,6 +208,8 @@ const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {
     {"money.night_tips", "night"},
     {"money.month", "month"},
     {"money.month", "card"},
+    {"money.month_gaps", "month"},
+    {"money.month_gaps", "part"},
     {"bank.card_check", "night"},
 };
 

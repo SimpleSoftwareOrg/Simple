@@ -103,3 +103,7 @@ block money 53 night_income
 block money 54 night_set_income
 block money 55 night_set_cost
 block money 56 night_set_free
+block money 57 gap_question
+source money 48 money.month_gaps
+block money 58 month_missing
+page money 45 money_gaps

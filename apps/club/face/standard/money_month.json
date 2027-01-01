@@ -6,6 +6,7 @@
   "thing": "money_month",
   "need": ["owner"],
   "blocks": [
+    {"block": "month_missing"},
     {"block": "month_left"},
     {"block": "month_nights"},
     {"block": "month_lines"},
