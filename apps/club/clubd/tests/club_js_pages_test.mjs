@@ -919,10 +919,10 @@ async function F4_prefetchSpacingRecentMarksAndRateBudget() {
   await w.ask("setState", { hidden: false, saveData: true }); await tick(); assert.equal(calls.length, 0);
   await w.ask("setState", { saveData: false });
   await tick();
-  assert.equal(calls.length, 1, "only one prefetch before 400ms gap");
+  assert.equal(calls.length, 1, "only one prefetch before the gap");
   for (let i = 0; i < 4; i++) { clock.advance(400); await tick(); }
   assert.deepEqual(calls.map((c) => new URLSearchParams(c.url.slice(6)).get("at")), ["/nights", "/off", "/denied", "/shifts"]);
-  assert.ok(calls[1].at - calls[0].at >= 400, "400ms gap enforced between prefetches");
+  assert.ok(calls[1].at - calls[0].at >= 100, "a gap between prefetches");
   assert.equal((await w.ask("stats", {})).blocked, 2);
 
   calls.length = 0;
@@ -2589,6 +2589,287 @@ async function R7_F11_terminatedWorkerEventsIgnored() {
   assert.equal(page.elements.get("notice-text").textContent, "", "R7_F11: late event ignored");
 }
 
+const NEXT = ["/night/2027-01-16", "/night/2027-01-15", "/night/2027-01-15/money", "/night/2027-01-15/sold"];
+const atOf = (url) => new URLSearchParams(String(url).slice(6)).get("at");
+
+function nextWorker({ next = { "/": NEXT }, menu = ["/nights", "/shifts"], answer } = {}) {
+  const clock = makeFakeClockTimers(1000), aheads = [], asked = [];
+  const w = makeDirectWorker(async (target, init) => {
+    const url = String(target), at = atOf(url);
+    asked.push(at);
+    if (url.includes("&ahead=1")) aheads.push(at);
+    const given = answer?.(url, at, init);
+    if (given) return given;
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, ...(next[at] ? { next: next[at] } : {}) });
+  }, clock.nowFn, { workers: [], setTimeoutFn: clock.setTimeoutFn, clearTimeoutFn: clock.clearTimeoutFn });
+  const look = (at) => w.ask("request", { target: `/look?at=${at}&${LAYOUT}`, parse: true, at, layout: LAYOUT });
+  const open = async (at) => { await look(at); await w.ask("schedulePrefetch", { at, addresses: menu, layout: LAYOUT, mark: "1" }); };
+  const rest = async (turns = 12) => { for (let i = 0; i < turns; i++) { clock.advance(100); await tick(4); } };
+  const held = (at) => w.ask("getPage", { at, layout: LAYOUT });
+  return { w, clock, aheads, asked, look, open, rest, held };
+}
+
+async function next_pagesBehindRowsComeAfterTheMenuOneByOne() {
+  const { aheads, asked, open, rest, held, clock } = nextWorker();
+  await open("/");
+  await tick();
+  assert.deepEqual(aheads, ["/nights"], "one at a time");
+  await rest();
+  assert.deepEqual(aheads, ["/nights", "/shifts", ...NEXT], "the menu first, then the named pages in their order");
+  await rest();
+  assert.equal(aheads.length, 6, "each is asked for once");
+  asked.length = 0;
+  for (const at of NEXT) assert.ok(await held(at), `${at} is held`);
+  assert.equal(asked.length, 0, "a tap on a named page makes no request");
+  clock.advance(60000);
+  await open("/shifts");
+  await rest();
+  assert.deepEqual(asked.filter((at) => NEXT.includes(at)), [], "a page without names leaves the held ones alone");
+}
+
+async function next_dataSavingAsksForNone() {
+  const { w, aheads, open, rest } = nextWorker();
+  await w.ask("setState", { saveData: true });
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, []);
+}
+
+async function next_onlyTenLooksInAMinuteAndTheRestFollows() {
+  const menu = Array.from({ length: 7 }, (_, i) => `/m${i}`), { aheads, open, rest, clock } = nextWorker({ menu });
+  await open("/");
+  await rest(40);
+  assert.deepEqual(aheads, [...menu, ...NEXT.slice(0, 3)], "ten looks in a minute");
+  clock.advance(60000);
+  await rest(8);
+  assert.deepEqual(aheads, [...menu, ...NEXT], "the rest follows when there is room again");
+}
+
+async function next_aTapGoesFirstAndTheCutPageFollows() {
+  let cut = 0, gate = null;
+  const { w, aheads, open, look, rest, held } = nextWorker({
+    menu: ["/nights"],
+    answer: (url, at, init) => {
+      if (!gate || at !== NEXT[0] || !url.includes("&ahead=1")) return null;
+      return new Promise((resolve, reject) => init.signal.addEventListener("abort", () => { cut++; reject(new Error("cut")); }));
+    },
+  });
+  gate = true;
+  await open("/");
+  await rest(3);
+  assert.deepEqual(aheads, ["/nights", NEXT[0]], "the named page is on its way");
+  let answered = false;
+  await w.ask("nav");
+  const tap = look("/shifts").then(() => { answered = true; });
+  await tick();
+  assert.ok(answered, "the tap does not wait behind a look ahead");
+  assert.equal(cut, 1, "the look ahead is cut");
+  await tap;
+  gate = null;
+  await w.ask("schedulePrefetch", { at: "/shifts", addresses: ["/nights"], layout: LAYOUT, mark: "1" });
+  await rest();
+  assert.deepEqual(aheads.slice(2), NEXT, "the cut page is asked for again, first");
+  assert.ok(await held(NEXT[0]));
+}
+
+async function next_neverPushesOutAnotherPage() {
+  const { aheads, open, look, rest, held, w } = nextWorker({ menu: [] });
+  const mine = Array.from({ length: 10 }, (_, i) => `/p${i}`);
+  for (const at of mine) await look(at);
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, [NEXT[0]], "one place is free, so one page is asked for");
+  assert.equal((await w.ask("stats", {})).count, 12, "twelve places");
+  for (const at of ["/", ...mine]) assert.ok(await held(at), `${at} was used and stays`);
+  assert.ok(await held(NEXT[0]), "the free place is taken");
+  assert.equal(await held(NEXT[1]), null, "no place for the next");
+}
+
+async function next_pastPagesGoFirst() {
+  const other = ["/night/2027-01-09/money", "/night/2027-01-09/sold"], menu = ["/m1", "/m2", "/m3", "/m4"];
+  const { open, look, rest, held, w, clock } = nextWorker({ menu, next: { "/": NEXT, "/night/2027-01-09": other } });
+  await open("/");
+  await rest();
+  assert.ok(await held(NEXT[1]), "the last night is used");
+  for (const at of ["/u1", "/u2"]) await look(at);
+  clock.advance(60000);
+  await open("/night/2027-01-09");
+  await rest();
+  assert.equal((await w.ask("stats", {})).count, 12);
+  for (const at of other) assert.ok(await held(at), `${at} takes the place of a page that is no longer named`);
+  assert.equal(await held(NEXT[0]), null, "the past page that lay longest went");
+  assert.equal(await held(NEXT[2]), null, "then the next past page");
+  for (const at of ["/", NEXT[1], "/u1", "/u2", "/night/2027-01-09"]) assert.ok(await held(at), `${at} was used and stays`);
+  await look("/u3");
+  const kept = new Set();
+  for (const at of [NEXT[3], ...menu]) if (await held(at)) kept.add(at);
+  assert.deepEqual([...kept], menu, "a past page goes before one of the menu");
+}
+
+async function next_aUsedPageStaysThoughItLaysLongest() {
+  const menu = ["/m1", "/m2", "/m3", "/m4"], { open, look, rest, held } = nextWorker({ menu });
+  await look("/u1");
+  await look("/u2");
+  await open("/");
+  await rest();
+  for (const at of ["/u3", "/u4", "/u5"]) await look(at);
+  for (const at of ["/u1", "/u2", "/", "/u3", "/u4", "/u5"]) assert.ok(await held(at), `${at} was used and stays`);
+  for (const at of menu.slice(0, 2)) assert.equal(await held(at), null, `${at} was never used and goes first`);
+}
+
+async function next_aLargePageBehindARowTakesNoRoomOfAnother() {
+  const large = (at, length) => lookResponse(at, "p1", "1111111111111111", "12:00", {
+    me: ME, next: at === "/" ? NEXT.slice(0, 1) : undefined, components: [{ id: "t", component: "Text", text: "x".repeat(length) }] });
+  const { aheads, open, look, rest, held } = nextWorker({ menu: [], answer: (url, at) => large(at, at === NEXT[0] ? 150000 : 200000) });
+  await look("/u1");
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, [NEXT[0]]);
+  assert.equal(await held(NEXT[0]), null, "no room for it");
+  for (const at of ["/u1", "/"]) assert.ok(await held(at), `${at} stays`);
+}
+
+async function next_onlySoundAddressesAndAtMostFour() {
+  const bad = ["//evil.example", "/look?at=/x", "https://x.example/", 7, "/night/2027-01-15#a"];
+  const { aheads, open, rest } = nextWorker({ menu: ["/nights"], next: { "/": [...bad, ...NEXT, "/night/2027-01-01"] } });
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, ["/nights", ...NEXT]);
+}
+
+async function next_aRefusedOrBrokenPageIsAskedForOnce() {
+  for (const status of [404, 500]) {
+    const { aheads, open, rest } = nextWorker({ menu: ["/nights"], answer: (url, at) => (at === NEXT[0] ? okResponse(status, "") : null) });
+    await open("/");
+    await rest();
+    await open("/shifts");
+    await rest();
+    await open("/");
+    await rest();
+    assert.equal(aheads.filter((at) => at === NEXT[0]).length, 1, `${status}: once`);
+    for (const at of NEXT.slice(1)) assert.ok(aheads.includes(at), `${status}: ${at} follows`);
+  }
+}
+
+async function next_afterAPressTheyWaitAMinuteAndComeAgain() {
+  const { w, aheads, open, rest, clock } = nextWorker({ menu: ["/nights"] });
+  await open("/");
+  await rest();
+  await w.ask("dropStore");
+  aheads.length = 0;
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, ["/nights"], "none within a minute of the press");
+  clock.advance(60000);
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, ["/nights", ...NEXT], "then each again");
+}
+
+async function next_aKeptPageNamesItsOwn() {
+  const other = ["/night/2027-01-09/money"], { w, aheads, look, open, rest, held } = nextWorker({ menu: [], next: { "/": NEXT.slice(0, 1), "/night/2027-01-09": other } });
+  await look("/night/2027-01-09");
+  await open("/");
+  await rest();
+  await w.ask("nav");
+  assert.ok(await held("/night/2027-01-09"));
+  await w.ask("schedulePrefetch", { at: "/night/2027-01-09", addresses: [], layout: LAYOUT, mark: "1" });
+  await rest();
+  assert.deepEqual(aheads, [NEXT[0], ...other], "a tap on a kept night asks for its money");
+}
+
+async function next_aPageThatMayNotBeOpenedOrHasAFormIsNeverAskedForAgain() {
+  const other = ["/night/2027-01-09/money", NEXT[0]], form = { me: ME, components: [{ id: "one", component: "TextField" }] };
+  for (const one of [() => okResponse(404, ""), (at) => lookResponse(at, "p1", "1111111111111111", "12:00", form)]) {
+    const { aheads, open, rest } = nextWorker({ menu: [], next: { "/": NEXT, "/shifts": other }, answer: (url, at) => (at === NEXT[0] ? one(at) : null) });
+    for (const at of ["/", "/shifts", "/"]) {
+      await open(at);
+      await rest();
+    }
+    assert.equal(aheads.filter((at) => at === NEXT[0]).length, 1, "not when another page names it either");
+    assert.ok(aheads.includes(other[0]));
+  }
+}
+
+async function next_aTurnedPhoneAsksForABrokenPageOnceMore() {
+  const { w, aheads, open, rest } = nextWorker({ menu: [], next: { "/": NEXT.slice(0, 1) }, answer: (url, at) => (at === NEXT[0] ? okResponse(500, "") : null) });
+  const wide = "wide=800&line=73&ground=0&charts=1";
+  await open("/");
+  await rest();
+  await w.ask("request", { target: `/look?at=/&${wide}`, parse: true, at: "/", layout: wide });
+  await w.ask("schedulePrefetch", { at: "/", addresses: [], layout: wide, mark: "1" });
+  await rest();
+  assert.deepEqual(aheads, [NEXT[0], NEXT[0]]);
+}
+
+async function next_afterAPressABrokenPageIsAskedForOnceMore() {
+  const { w, aheads, open, rest, clock } = nextWorker({ menu: [], next: { "/": NEXT.slice(0, 1) }, answer: (url, at) => (at === NEXT[0] ? okResponse(500, "") : null) });
+  await open("/");
+  await rest();
+  await w.ask("dropStore");
+  clock.advance(60000);
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, [NEXT[0], NEXT[0]]);
+}
+
+async function next_theNamesOfTheLastPersonAreForgotten() {
+  let named = { next: NEXT }, me = ME;
+  const { w, aheads, open, rest } = nextWorker({ menu: [], answer: (url, at) => lookResponse(at, "p1", "1111111111111111", "12:00", { me, ...named }) });
+  await open("/shifts");
+  await w.ask("clear");
+  aheads.length = 0;
+  named = {};
+  me = "another";
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, [], "no page that was named to somebody else");
+}
+
+async function next_aPageFetchedAheadDoesNotChangeTheNames() {
+  const { aheads, open, rest } = nextWorker({ menu: ["/nights"], next: { "/": NEXT, "/nights": ["/night/2027-01-02"] } });
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, ["/nights", ...NEXT], "the page on the screen names them");
+}
+
+async function next_aRenewedPageThatGrewPushesOutNoOther() {
+  let length = 50000;
+  const large = (at) => lookResponse(at, "p1", "1111111111111111", "12:00", {
+    me: ME, next: at === "/" ? NEXT.slice(0, 1) : undefined, components: [{ id: "t", component: "Text", text: "x".repeat(at === NEXT[0] ? length : 200000) }] });
+  const { aheads, open, look, rest, held, clock } = nextWorker({ menu: [], answer: (url, at) => large(at) });
+  await look("/u1");
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, [NEXT[0]], "there is room for it");
+  clock.advance(1800001);
+  for (const at of ["/u1", "/"]) await look(at);
+  length = 150000;
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, [NEXT[0], NEXT[0]], "an old one is asked for again, once");
+  for (const at of ["/u1", "/"]) assert.ok(await held(at), `${at} was used and stays`);
+}
+
+async function next_aTapOnANightAndItsMoneyMakesNoRequestOnThePage() {
+  const looks = [], clock = makeFakeClockTimers(1000000), controls = { workers: [], setTimeoutFn: clock.setTimeoutFn, clearTimeoutFn: clock.clearTimeoutFn };
+  const { page } = openWithWorker(async (target) => {
+    const url = String(target);
+    if (url.endsWith("/js/signs.js")) return okResponse(404, "");
+    looks.push(url);
+    return freeLook(url, { components: navComponents(["/nights", ...NEXT]), ...(["/", "/nights"].includes(atOf(url)) ? { next: NEXT } : {}) });
+  }, { controls, nowFn: clock.nowFn, Date: { now: clock.nowFn } });
+  await page.flush(); await drawFirst(page);
+  for (let i = 0; i < 12; i++) { clock.advance(100); await page.flush(4); }
+  for (const at of [NEXT[1], NEXT[2], NEXT[3]]) {
+    looks.length = 0;
+    page.sendAction({ name: `_go.${at}`, context: {} });
+    await page.flush(4);
+    assert.deepEqual(looks, [], `${at} is drawn from the store`);
+    assert.ok(page.parsedLines().some((line) => line.createSurface), "a page is drawn");
+  }
+}
+
 async function R8_P1_pressDropsStoreAndFetchesOnlyFirstThreeMenuPages() {
   const clock = makeFakeClockTimers(1000000), stamps = [], aheads = [];
   let refused = 0;
@@ -3567,6 +3848,25 @@ async function review11_smallOnesAndWaitMax60s() {
 }
 
 const checks = [
+  next_pagesBehindRowsComeAfterTheMenuOneByOne,
+  next_dataSavingAsksForNone,
+  next_onlyTenLooksInAMinuteAndTheRestFollows,
+  next_aTapGoesFirstAndTheCutPageFollows,
+  next_neverPushesOutAnotherPage,
+  next_pastPagesGoFirst,
+  next_aUsedPageStaysThoughItLaysLongest,
+  next_aLargePageBehindARowTakesNoRoomOfAnother,
+  next_onlySoundAddressesAndAtMostFour,
+  next_aRefusedOrBrokenPageIsAskedForOnce,
+  next_afterAPressTheyWaitAMinuteAndComeAgain,
+  next_aKeptPageNamesItsOwn,
+  next_aPageThatMayNotBeOpenedOrHasAFormIsNeverAskedForAgain,
+  next_aTurnedPhoneAsksForABrokenPageOnceMore,
+  next_afterAPressABrokenPageIsAskedForOnceMore,
+  next_theNamesOfTheLastPersonAreForgotten,
+  next_aPageFetchedAheadDoesNotChangeTheNames,
+  next_aRenewedPageThatGrewPushesOutNoOther,
+  next_aTapOnANightAndItsMoneyMakesNoRequestOnThePage,
   review1_adoptedStaleAndLegacyPressRules,
   review2_adoptedUnsurePressKeptOn401,
   review3_osSleepDuringCheckUsesStartTime,

@@ -22,6 +22,12 @@ static bool menu_get(const char *address, uint32_t width, const char *token) {
     return written > 0 && (size_t)written < sizeof target && page_kit_get(target, token) == 200;
 }
 
+static void menu_without_next(void) {
+    char *from = strstr(page_kit_reply, ",\"next\":[");
+    char *end = from == NULL ? NULL : strchr(from, ']');
+    if (end != NULL) memmove(from, end + 1, strlen(end));
+}
+
 static bool menu_add(const char *address, uint32_t width, const char *const *tokens, char *into) {
     static char all[MENU_TOKENS * PAGE_KIT_REPLY_BYTES];
     uint8_t sum[SHA256_BYTES];
@@ -29,6 +35,7 @@ static bool menu_add(const char *address, uint32_t width, const char *const *tok
     for (uint32_t index = 0; index < MENU_TOKENS && tokens[index] != NULL; index++) {
         size_t length;
         if (!menu_get(address, width, tokens[index])) return false;
+        menu_without_next();
         length = strlen(page_kit_reply) + 1u;
         memcpy(all + used, page_kit_reply, length);
         used += length;

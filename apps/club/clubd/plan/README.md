@@ -9,6 +9,7 @@ A part of `apps/club/clubd` in a package of its own. It draws nothing and takes 
 - `clubd_page_strip`: what the strip of a try says on this page: the changes against what stands, the pages where something differs, the marks, which deeds there are.
 - `clubd_page_reads`: the state behind a read, who is signed in, that person's rights and the owners.
 - `clubd_page_ways`: the way back with its night filled in, and whether this look leads to the money of the night.
+- `clubd_page_next`: the pages behind the rows that a phone may ask for ahead, at most four, each only when this person may open it; none for an address with a name behind `?`.
 - `clubd_page_need`: who sees a link of `PAGE_LINKS` (`everyone`, `owner`).
 
 The tests are in `apps/club/clubd/tests`, because they need the whole program.

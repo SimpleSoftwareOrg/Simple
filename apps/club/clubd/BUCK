@@ -20,7 +20,7 @@ c_embed(name = "club_press", src = "page/press.js", symbol = "clubd_club_press",
 
 c_embed(name = "club_notes", src = "page/notes.js", symbol = "clubd_club_notes", max_bytes = 5632)
 
-c_embed(name = "club_pages", src = "page/pages.js", symbol = "clubd_club_pages", max_bytes = 45056)
+c_embed(name = "club_pages", src = "page/pages.js", symbol = "clubd_club_pages", max_bytes = 48128)
 
 c_embed(name = "club_line", src = "page/line.js", symbol = "clubd_club_line", max_bytes = 12544)
 
@@ -1135,6 +1135,12 @@ c_test(
     name = "page_past_completed_test",
     srcs = ["tests/page_past_completed_test.c"],
     deps = [":page_kit", "//apps/club/clubd/plan:plan", "//systems/venue/shared/venue_calendar:venue_calendar"],
+)
+
+c_test(
+    name = "page_next_test",
+    srcs = ["tests/page_next_test.c"],
+    deps = [":look_kit", ":page_kit", "//apps/club/clubd/plan:plan", "//systems/trade/mix/mix_sales:mix_sales", "//systems/venue/shared/venue_calendar:venue_calendar"],
 )
 
 c_test(

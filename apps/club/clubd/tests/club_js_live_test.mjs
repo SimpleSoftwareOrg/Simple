@@ -216,7 +216,7 @@ function makeLiveServer(clock, rng, opts = {}) {
       const model = { items: [{ id: `${at}:item`, s: p.seen, can: p.ok, v: p.version }], as_of: "10:00" };
       const useStay = stay && holds && holds.includes(`.${p.stamp}.`) && from === at && !p.form;
       const ended = p.mode === "ended" ? { ended: "Ended." } : {};
-      const head = { at, title: `Page ${at} v${p.version}`, how: useStay ? "stay" : "new", surface: "p1", stamp: p.stamp, weight: [10, 10, 100, 100], drop: [], me, ...ended, ...liveField };
+      const head = { at, title: `Page ${at} v${p.version}`, how: useStay ? "stay" : "new", surface: "p1", stamp: p.stamp, weight: [10, 10, 100, 100], drop: [], me, ...ended, ...liveField, ...(opts.next && ["/a", "/b"].includes(at) ? { next: opts.next } : {}) };
       const btns = p.btn ? [{ id: "btn1", component: "Button", "@checks": [{ condition: { "@path": "can" } }], action: { event: { name: "_press", context: { tap: "act", thing: { "@path": "id" }, seen: { "@path": "s" } } } } }] : [];
       const formComp = p.form ? [{ id: "fld", component: "TextField" }] : [];
       const comps = [{ id: "root", component: "Column", children: [...btns.map((b) => b.id), ...formComp.map((f) => f.id), ...p.nav.map((n) => `nav_${n}`)] }, ...btns, ...formComp, ...p.nav.map((n) => ({ id: `nav_${n}`, component: "NavItem", action: { event: { name: `_go.${n}` } } }))];
@@ -1389,6 +1389,54 @@ async function check30_nobodyAskedForThatLookSoItIsSilent() {
   tab.close();
 }
 
+async function check33_aPageThatNobodyOpenedIsRenewedSeldom() {
+  const named = ["/n1", "/n2"], { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b", "/c", "/d", "/f", ...named], next: named });
+  await clock.advance(3000);
+  const aheadsOf = (at) => server.aheads.filter((one) => one.at === at).length, sale = () => { for (const at of ["/b", ...named]) server.change(at, "liveOnly"); };
+  assert.deepEqual(named.map(aheadsOf), [1, 1], "fetched ahead");
+  const before = aheadsOf("/b");
+  for (let round = 0; round < 45; round++) { sale(); await clock.advance(20000); }
+  assert.equal(aheadsOf("/b") - before, 45, "a page of the menu follows each sale");
+  for (const at of named) assert.ok(aheadsOf(at) >= 3 && aheadsOf(at) <= 4, `${at}: ${aheadsOf(at)} looks in fifteen minutes`);
+  sale(); await clock.advance(1000);
+  const looks = server.looks.length;
+  tab.tapGo("/n1"); await clock.advance(5000);
+  assert.deepEqual([tab.dbg().top.at, versionOfPage(tab.dbg().top), server.looks.length - looks], ["/n1", server.pages["/n1"].version, 1], "a tap shows it and renews it");
+  tab.tapGo("/a"); await clock.advance(5000);
+  const opened = aheadsOf("/n1");
+  sale(); await clock.advance(5000);
+  assert.equal(aheadsOf("/n1") - opened, 1, "an opened page follows each sale");
+  tab.close();
+}
+
+async function check34_aTurnedPhoneRenewsAnUnopenedPageSeldomToo() {
+  const wide = "wide=800&line=73&ground=0&charts=1", { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/n1"], next: ["/n1"] });
+  await clock.advance(3000);
+  await tab.workerAsk("request", { target: `/look?at=/a&${wide}`, parse: true, at: "/a", layout: wide, bg: true });
+  tab.workers[0].postMessage({ cmd: "setState", args: { pressing: true } });
+  tab.workers[0].postMessage({ cmd: "schedulePrefetch", args: { at: "/a", layout: wide } });
+  await clock.advance(50);
+  server.change("/n1", "liveOnly");
+  await clock.advance(50);
+  tab.workers[0].postMessage({ cmd: "setState", args: { pressing: false } });
+  const before = server.aheads.length;
+  for (let round = 0; round < 12; round++) { await clock.advance(20000); server.change("/n1", "liveOnly"); }
+  assert.equal(server.aheads.length - before, 1, "once for the new layout, not once for each sale");
+  tab.close();
+}
+
+async function check35_newsOfUnopenedPagesAloneRenewThemToo() {
+  for (const lookMs of [0, 15000]) {
+    const { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/n1"], next: ["/n1"] });
+    await clock.advance(3000);
+    server.lookMs = lookMs;
+    for (let round = 0; round < 90; round++) { server.change("/n1", "liveOnly"); await clock.advance(10000); }
+    const many = server.aheads.filter((one) => one.at === "/n1").length;
+    assert.ok(many >= 3 && many <= 4, `${many} looks in fifteen minutes, ${lookMs ? "news during each" : "no other news"}`);
+    tab.close();
+  }
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -1423,6 +1471,9 @@ const checks = [
   check30_nobodyAskedForThatLookSoItIsSilent,
   check31_anAnswerFromBeforeTheTabWasAwayTellsNothing,
   check32_aGreetingAloneNeverLoadsThePageAgain,
+  check33_aPageThatNobodyOpenedIsRenewedSeldom,
+  check34_aTurnedPhoneRenewsAnUnopenedPageSeldomToo,
+  check35_newsOfUnopenedPagesAloneRenewThemToo,
 ];
 
 const only = process.env.ONLY;

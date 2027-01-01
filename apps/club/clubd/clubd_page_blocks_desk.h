@@ -10,6 +10,7 @@
 #include "apps/club/clubd/clubd_page_kept.h"
 #include "apps/club/clubd/live/clubd_page_live.h"
 #include "apps/club/clubd/system/clubd_page_system.h"
+#include "apps/club/clubd/plan/clubd_page_next.h"
 #include "apps/club/clubd/plan/clubd_page_plan_desk.h"
 #include "apps/club/clubd/press/clubd_press_desk.h"
 #include "apps/club/clubd/press_ends/press_ends_desk.h"
@@ -35,6 +36,7 @@ typedef struct clubd_blocks_seat {
     bool viewer;
     press_ends_seat ends;
     clubd_page_night_fill night;
+    clubd_page_next_room next;
     char kept_bytes[CLUBD_BLOCKS_KEPT_BYTES];
 } clubd_blocks_seat;
 
