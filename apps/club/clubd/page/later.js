@@ -66,7 +66,7 @@ async function probe(request, base) {
 }
 
 function tapWatch(num0) {
-  const kept = [], begun = new Map();
+  const kept = [], links = [], hands = [], begun = new Map();
   let tap = null, missed = 0, numbered = Boolean(num0), able = false;
   const now = () => performance.timeOrigin + performance.now();
   const end = (o, how, info) => {
@@ -78,11 +78,19 @@ function tapWatch(num0) {
     const t = [a?.sent, a?.answered, b?.sent, b?.answered, info?.drawn ?? now()].map((at) => s(at));
     kept.push([a?.number ?? 0, b?.number ?? 0, s(info?.reacted, info?.down), ...t, broken ? TAP_END.failed : how, kind, missed + met * TAP_MET].join("."));
     missed = 0;
+    const hand = info && hands.find(({ up }) => Math.abs(performance.timeOrigin + up - info.up) < 2), own = info ? [info.taken, info.given, began] : [0, 0, 0];
+    links.push([hand?.rest ?? 0, hand?.down ?? 0, hand?.heard ?? 0, ...own.map((at) => s(at))].join("."));
   };
   const turns = (tag) => { if (tap) end(tap, TAP_END.left); tap = begun.get(tag); begun.delete(tag); };
   const of = (tag) => tag && (tap?.tag === tag ? tap : begun.get(tag));
   const reqNum = (h) => { const n = +h.get("request-number"); return n > 0 && Number.isSafeInteger(n) ? n : 0; };
+  const ms = (wait) => Math.min(Math.max(Math.round(wait), 1), TAP_MS);
   return {
+    heard({ type, timeStamp }) {
+      const late = ms(performance.now() - timeStamp), last = hands.at(-1);
+      if (type !== "pointerdown") return void (last && Object.assign(last, { up: timeStamp, heard: late }));
+      if (hands.push({ rest: ms(timeStamp - (last?.up ?? 0)), down: late }) > TAPS_KEPT) hands.shift();
+    },
     begin(kind, tag) {
       if (numbered && tag) begun.set(tag, { kind, tag, began: now(), asks: [] });
       if (begun.size > TAPS_SENT) begun.delete(begun.keys().next().value);
@@ -109,7 +117,7 @@ function tapWatch(num0) {
       begun.delete(o?.tag); if (o) end(o, TAP_END.drawn, info);
     },
     hide() { begun.clear(); if (tap) end(tap, TAP_END.hidden); return able && numbered && kept.length > 0; },
-    told: () => (able && numbered ? kept.splice(0, TAPS_SENT).join() : ""),
+    told: () => (able && numbered && kept.length ? { Felt: kept.splice(0, TAPS_SENT).join(), "Felt-Links": links.splice(0, TAPS_SENT).join() } : null),
   };
 }
 
@@ -389,6 +397,7 @@ export function open(host) {
   }
 
   roll((n) => document.getElementById(n)); tint(FRAMES);
+  for (const type of ["pointerdown", "pointerup", "pointercancel"]) document.addEventListener(type, (event) => felt("heard", event), { passive: true, capture: true });
   const cur = top(), { down, pressing, userLook, stopped, me, activeMark } = sn();
   Object.assign(ws, { naps: globalThis.CSS?.supports("font:-apple-system-body"), hidden: document.hidden, saveData: !!navigator.connection?.saveData, down, pressing, userLook, stopped, me,
     layout: host.layout(), activeAt: cur?.at ?? "", activeMark });

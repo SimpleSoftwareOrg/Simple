@@ -27,7 +27,7 @@ async function open({ numbers = true, able = true, source, laterSource, press = 
     const url = String(target);
     if (url.endsWith("/js/signs.js")) return okResponse(404, "");
     const number = server.numbers ? server.next++ : 0;
-    asked.push({ target: url, method: init.method, felt: init.headers.Felt, keepalive: init.keepalive, body: init.body, headers: init.headers });
+    asked.push({ target: url, method: init.method, felt: init.headers.Felt, links: init.headers["Felt-Links"], keepalive: init.keepalive, body: init.body, headers: init.headers });
     clock.now += 100;
     if (server.waits) await server.waits.promise;
     if (target === "/receipt") return numberedAnswer(okResponse(200, "{}"), 0);
@@ -445,10 +445,14 @@ async function eightWaitTheRestIsCountedAndFourGoAtOnce() {
   page.clock.now += 24_000; // eleven pages at once used up the room for refreshes
   const looks = [await page.nextLook(), await page.nextLook()].map((text) => text.split(","));
   assert.deepEqual(looks.map((taps) => taps.length), [4, 4]);
+  assert.deepEqual(page.asked.slice(-2).map((one) => one.links.split(",").length), [4, 4]);
   assert.ok(looks.flat().every((one) => /^(?:\d+\.){10}0$/.test(one)));
+  const now = page.clock.now;
+  finger(page, now + 20, 3, now + 90, 4);
   await page.tap("_go./nights", 13);
-  page.drawn(13);
+  links(page, 13, [now + 20, now + 90, now + 95, now + 96]);
   assert.match(await page.nextLook(), /\.1\.2\.3$/, "three were left out");
+  assert.match(page.asked.at(-1).links, /^\d+\.3\.4\.5\.6\.4$/, "and the next one has links of its own");
 }
 
 async function withoutNumbersOrWithAnOlderJuiNothingIsTold() {
@@ -497,6 +501,94 @@ async function aTapFromBeforeTheFirstNumberIsNotTold() {
   assert.equal(await page.nextLook(), undefined);
 }
 
+// A finger that comes down and is lifted, each noticed by the page so long after the browser saw it. JUI says when it took the lift and gave the action.
+function finger(page, down, heardDown, up, heardUp, end = "pointerup") {
+  for (const [type, timeStamp, late] of [["pointerdown", down, heardDown], [end, up, heardUp]]) {
+    page.clock.now = timeStamp + late;
+    page.onDocument(type, { type, timeStamp });
+  }
+}
+
+const links = (page, input, [down, up, taken, given]) => page.send({
+  type: "felt", input, down: ORIGIN + down, up: ORIGIN + up, reacted: ORIGIN + down + 16, drawn: ORIGIN + page.clock.now + 30,
+  ...(taken ? { taken: ORIGIN + taken, given: ORIGIN + given } : {}),
+});
+
+async function aTapTellsWhereItWaited() {
+  const page = await open();
+  finger(page, 5000, 3, 5070, 4);
+  page.clock.now = 6080;
+  await page.tap("_go./nights", 7);
+  links(page, 7, [5000, 5070, 5079, 5081]);
+  await page.nextLook();
+  assert.equal(page.asked.at(-1).links, "5000.3.4.9.11.1010", "the first finger counts from the load of the page");
+  finger(page, 8000, 900, 8090, 850);
+  await page.tap("_go./bar", 8);
+  links(page, 8, [8000, 8090.4, 8941, 8942]);
+  await page.nextLook();
+  assert.equal(page.asked.at(-1).links, "2930.900.850.851.852.850", "a finger that the page hears of late, after a rest since the last lift");
+}
+
+async function aTapHasTheTimesOfItsOwnFinger() {
+  const page = await open();
+  finger(page, 3000, 1, 3050, 2);
+  finger(page, 3400, 5, 3480, 6, "pointercancel");
+  finger(page, 3900, 7, 3950, 8);
+  page.clock.now = 4060;
+  await page.tap("_go./nights", 7);
+  links(page, 7, [3000, 3050, 4052, 4053]);
+  await page.tap("_go./bar", 8);
+  links(page, 8, [3900, 3950, 4054, 4055]);
+  await page.nextLook();
+  assert.deepEqual(page.asked.flatMap((one) => one.links?.split(",") ?? []), ["3000.1.2.1002.1003.1010", "420.7.8.104.105.210"], "an action that comes after the next finger");
+}
+
+async function aTapWithoutAFingerOrWithAnOlderJuiSaysSo() {
+  const page = await open();
+  finger(page, 3000, 1, 3050, 2);
+  page.clock.now = 9000;
+  await page.tap("_go./nights", 7);
+  links(page, 7, [8990, 8990, 8993, 8994]);
+  await page.nextLook();
+  assert.equal(page.asked.at(-1).links, "0.0.0.3.4.10", "a key has no finger");
+  finger(page, 12000, 1, 12050, 2);
+  await page.tap("_go./bar", 8);
+  links(page, 8, [12000, 12050]);
+  await page.nextLook();
+  assert.equal(page.asked.at(-1).links, "8950.1.2.0.0.2", "an older JUI leaves out its two");
+  for (let input = 9; input < 20; input++) {
+    finger(page, 100000 + input * 100, 1, 100050 + input * 100, 1);
+    await page.tap(`_go./p/a${input}`, input);
+  }
+  links(page, 19, [101900, 101950, 101952, 101953]);
+  await page.nextLook();
+  assert.ok(page.asked.at(-1).links.split(",").slice(0, 3).every((one) => one === "0.0.0.0.0.0"), "a tap that was not drawn has no place to count from");
+}
+
+// What the server of before the links does with a header: the taps of Felt, each of eleven numbers, all or none. It knows no Felt-Links.
+function olderServerCounts(headers) {
+  const number = "(?:0|[1-9]\\d*)", tap = `(?:${number}\\.){10}${number}`;
+  return new RegExp(`^${tap}(?:,${tap}){0,3}$`).test(headers.Felt ?? "") ? headers.Felt.split(",").length : 0;
+}
+
+async function noReportIsLostWithAnOlderServer() {
+  const page = await open();
+  let drawn = 0;
+  for (let input = 2; input < 8; input++) {
+    finger(page, page.clock.now + 50, 2, page.clock.now + 90, 3);
+    await page.tap(`_go./p/a${input}`, input);
+    page.drawn(input);
+    drawn++;
+  }
+  await page.nextLook();
+  page.hide(true);
+  await page.flush();
+  const told = page.asked.filter(({ headers }) => headers.Felt || headers["Felt-Links"]);
+  assert.equal(told.reduce((sum, { headers }) => sum + olderServerCounts(headers), 0), drawn, "the older server counts every tap");
+  assert.ok(told.every(({ felt, links: own }) => own.split(",").length === felt.split(",").length && /^(?:\d+\.){5}\d+(?:,(?:\d+\.){5}\d+)*$/.test(own)), "six numbers for each tap");
+  assert.equal(olderServerCounts({ Felt: `${told[0].felt}.1.2.3.4.5.6` }), 0, "numbers behind those of Felt would have cost the report");
+}
+
 async function aReceiptThatFailsIsNotHeard() {
   for (const answer of [() => Promise.reject(new Error("dead")), () => new Promise(() => {}), async () => okResponse(500, "")]) {
     const page = await open();
@@ -518,9 +610,10 @@ async function aReceiptThatFailsIsNotHeard() {
 
 // Measuring never costs a tap: whatever breaks in it, every request, line and word of the page is as without it.
 async function anErrorInTheMeasuringCostsNothing() {
-  const steps = ["begin", "turns", "sent", "answered", "numbers", "broke", "ended", "drawn", "hide", "told"];
+  const steps = ["heard", "begin", "turns", "sent", "answered", "numbers", "broke", "ended", "drawn", "hide", "told"];
   const walk = async (laterSource) => {
     const page = await open({ laterSource });
+    finger(page, 1100, 1, 1150, 1);
     await page.tap("_go./nights", 2);
     page.drawn(2);
     await page.tap("_press", 3);
@@ -566,6 +659,10 @@ const checks = [
   anOlderServerIsAskedAgainForTheSameTap,
   onlyALookAndAReceiptCarryTimes,
   aTapFromBeforeTheFirstNumberIsNotTold,
+  aTapTellsWhereItWaited,
+  aTapHasTheTimesOfItsOwnFinger,
+  aTapWithoutAFingerOrWithAnOlderJuiSaysSo,
+  noReportIsLostWithAnOlderServer,
   aReceiptThatFailsIsNotHeard,
   anErrorInTheMeasuringCostsNothing,
 ];

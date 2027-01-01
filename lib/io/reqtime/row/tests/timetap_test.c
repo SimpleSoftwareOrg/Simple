@@ -6,7 +6,7 @@
 
 static timetap made_tap(void) {
     return (timetap){.kind = TIMETAP_GO, .ended = TIMETAP_DRAWN, .told_us = INT64_C(1800000005000000), .numbers = {INT64_C(1800000004000000), 0},
-                     .reacted_ms = 12, .sent_ms = {15, 0}, .answered_ms = {140, 0}, .drawn_ms = 171, .missed = 2};
+                     .reacted_ms = 12, .sent_ms = {15, 0}, .answered_ms = {140, 0}, .drawn_ms = 171, .missed = 2, .links_ms = {4200, 2, 3, 9, 10, 1014}};
 }
 
 static void sealed(const timetap *tap, unsigned char *bytes) {
@@ -25,6 +25,8 @@ static void t_a_tap_is_read_back_and_is_no_request(ctest_t *test) {
     CHECK_EQ_I64(test, found.told_us, tap.told_us);
     CHECK_EQ_MEM(test, found.numbers, sizeof found.numbers, tap.numbers, sizeof tap.numbers);
     CHECK(test, found.reacted_ms == 12 && found.sent_ms[0] == 15 && found.answered_ms[0] == 140 && found.drawn_ms == 171 && found.missed == 2);
+    CHECK_EQ_MEM(test, found.links_ms, sizeof found.links_ms, tap.links_ms, sizeof tap.links_ms);
+    CHECK(test, found.links_ms[TIMETAP_REST] == 4200 && found.links_ms[TIMETAP_ACTED] == 1014);
     CHECK(test, !timerow_read(bytes, &row));
     CHECK_EQ_STR(test, timetap_kind_name(found.kind), "go");
     CHECK_EQ_STR(test, timetap_end_name(found.ended), "drawn");

@@ -894,7 +894,7 @@ function makePagesCore(onEvent, lineEnv) {
     try {
       const answer = await fetch(target, {
         method: "GET", credentials: "same-origin", redirect: "manual", cache: "no-store",
-        headers: { "X-Requested-With": "XMLHttpRequest", ...(felt ? { Felt: felt } : {}) },
+        headers: { "X-Requested-With": "XMLHttpRequest", ...felt },
         signal: stop.signal,
       });
       if (answer.type === "opaqueredirect") { stopForUnauthorized(); return { status: 401, text: "", after: 0, requestNumber: 0 }; }

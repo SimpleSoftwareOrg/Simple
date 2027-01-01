@@ -28,7 +28,7 @@ c_embed(name = "club_form", src = "page/form.js", symbol = "clubd_club_form", ma
 
 c_embed(name = "club_try", src = "page/try.js", symbol = "clubd_club_try", max_bytes = 4096)
 
-c_embed(name = "club_later", src = "page/later.js", symbol = "clubd_club_later", max_bytes = 21504)
+c_embed(name = "club_later", src = "page/later.js", symbol = "clubd_club_later", max_bytes = 22528)
 
 c_embed(name = "club_style", src = "page/club.css", symbol = "clubd_club_style", max_bytes = 8192)
 

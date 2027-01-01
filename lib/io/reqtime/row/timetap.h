@@ -3,11 +3,13 @@
 
 #include "lib/io/reqtime/row/timerow.h"
 
-enum { TIMETAP_REQUESTS = 2, TIMETAP_RESERVED = 10 };
+enum { TIMETAP_REQUESTS = 2, TIMETAP_RESERVED = 4 };
 
 typedef enum { TIMETAP_PRESS = 1, TIMETAP_GO, TIMETAP_BACK, TIMETAP_NEXT, TIMETAP_KINDS } timetap_kind;
 
 typedef enum { TIMETAP_DRAWN = 1, TIMETAP_FAILED, TIMETAP_LEFT, TIMETAP_HIDDEN, TIMETAP_ENDS } timetap_end;
+
+typedef enum { TIMETAP_REST, TIMETAP_HEARD_DOWN, TIMETAP_HEARD_UP, TIMETAP_TAKEN, TIMETAP_GIVEN, TIMETAP_ACTED, TIMETAP_LINKS } timetap_link;
 
 typedef struct timetap {
     uint32_t mark;
@@ -23,6 +25,7 @@ typedef struct timetap {
     uint32_t answered_ms[TIMETAP_REQUESTS];
     uint32_t drawn_ms;
     uint32_t missed;
+    uint32_t links_ms[TIMETAP_LINKS];
     uint32_t reserved[TIMETAP_RESERVED];
     uint32_t check;
 } timetap;
@@ -33,6 +36,7 @@ _Static_assert(offsetof(timetap, lost) == offsetof(timerow, lost), "both say wha
 _Static_assert(offsetof(timetap, told_us) == offsetof(timerow, began_us), "both have their day at one place");
 _Static_assert(offsetof(timetap, numbers) == 24, "timetap.numbers is at 24");
 _Static_assert(offsetof(timetap, missed) == 64, "timetap.missed is at 64");
+_Static_assert(offsetof(timetap, links_ms) == 68, "timetap.links_ms is at 68");
 _Static_assert(offsetof(timetap, check) == offsetof(timerow, check), "both have their check at one place");
 
 __attribute__((warn_unused_result)) timerow timetap_row(const timetap *tap);

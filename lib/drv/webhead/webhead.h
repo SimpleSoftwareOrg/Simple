@@ -35,6 +35,7 @@ typedef enum webhead_field_index {
     WEBHEAD_FIELD_HOST,
     WEBHEAD_FIELD_COOKIE,
     WEBHEAD_FIELD_FELT,
+    WEBHEAD_FIELD_FELT_LINKS,
     WEBHEAD_FIELD_COUNT
 } webhead_field_index;
 

@@ -263,6 +263,7 @@ export function makeHarness(source = scriptSource, given = {}) {
       doc.hidden = hidden;
       listeners.get("visibilitychange")?.();
     },
+    onDocument(name, event) { listeners.get(name)?.(event); },
     online() { windowListeners.get("online")?.(); },
     storage(event) { windowListeners.get("storage")?.(event); },
     clickNotice() { elements.get("notice-link").listeners.get("click")(); },

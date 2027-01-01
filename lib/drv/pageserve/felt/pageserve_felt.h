@@ -15,5 +15,6 @@ typedef struct pageserve_felt {
 } pageserve_felt;
 
 void pageserve_felt_read(webhead_bytes value, pageserve_felt *felt);
+void pageserve_felt_links(webhead_bytes value, pageserve_felt *felt);
 
 #endif

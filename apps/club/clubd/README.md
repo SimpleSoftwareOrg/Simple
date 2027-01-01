@@ -55,7 +55,7 @@ the rest are the browser's own colour names. The version of the renderer stands 
 the worker has a timer that does nothing, every 500 ms; hidden it has none. Only browsers on WebKit for iOS and macOS, which alone know the font `-apple-system-body`, get it (`naps`). JUI does the same for its own workers, and its
 `docs/web-driver.md` says why, and when it can go. A tap in the first second after the page comes back can still wait for what is left of that second.
 
-`page/later.js` (`club_later`, taking the place of `emoji.js`, max 21,504 bytes) is loaded only after the first picture and at most three times when it fails
+`page/later.js` (`club_later`, taking the place of `emoji.js`, max 22,528 bytes) is loaded only after the first picture and at most three times when it fails
 to load. It holds the emoji colour probe (one at a time, making no claim until it comes; signs that need colour are shown as on a device without them), the watch of taps
 (`tapWatch`), the client of the worker `page/pages.js` (start, GET page requests only, request-time + 3 s watchdog with 2 s `ping`, state restore after a restart),
 kept-page age and confirmation checking on the page's thread, and menu prefetching (`ahead=1`, separate 10/60 s server bucket, paused on 429 and other failures until the next real page, stopped for the session only on 400; after a press or saved form empties the store, at most the first three menu pages are fetched ahead within a minute and the rest on the next real page).
@@ -107,6 +107,10 @@ for that answer and there is no second try. A look that no finger caused is no t
 measured. The last number of a tap holds two things: how many taps before it were left out, and 100,000 times what the tap met at the worker: 1 a held page that was current, 2 a held one that was old,
 3 none, 4 more when the looks ahead were at their limit then, 0 not said (a press, a page that was still below, a tap left at once, an older script). The first error in it ends it for this page: every request, line and word is as without it. After go, back and next too the script says
 `juiAnswered`, in the same stream as the lines of the look, so that the picture with the lines is the one that counts.
+
+**Where a tap waited.** Beside `Felt` goes `Felt-Links`: six times for each of its taps, in the same order. The rest since the last finger was lifted; from the browser's own time of the
+finger until this script heard of it, down and up; from the lift until JUI took it, until it gave the action on, and until this script heard the action. A tap by key has no finger, and one
+that was not drawn none of the six: 0. `Felt` stays as it was, so an older server counts every tap of this page, and this one every tap of a page from before: no order of the two costs a report.
 
 The server's half is `clubd_page.c` (who asks, which page, its words) and `plan/clubd_page_reads.c` (the reads). `/` shows the first page,
 `page/first.json`: the own shift that runs or comes next in one sentence, the nights of this day with their hour under "Tonight", ten coming nights, fourteen own shifts and the

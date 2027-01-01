@@ -161,12 +161,12 @@ async function request(target, stop = new AbortController(), full, body, tag, ex
   let feltVal = preFelt ?? ((rec || lq) && felt("told")), ms = body ? LONG_MS : READ_MS;
   let ans = !full && !body && lq && later ? await later.ask({ target, felt: feltVal || undefined, timeoutMs: ms, ...extra }, stop) : null;
   if (gone) return empty(full);
-  if (ans === false) feltVal = "";
+  if (ans === false) feltVal = null;
   if (lq && ans === false && rate.left() > 0) return empty();
   if (!ans && !stop.signal.aborted) {
     const wait = after(() => stop.abort(), ms);
     try {
-      const headers = { ...(body ? { "Content-Type": "application/json" } : { "X-Requested-With": "XMLHttpRequest" }), ...(feltVal ? { Felt: feltVal } : {}) };
+      const headers = { ...(body ? { "Content-Type": "application/json" } : { "X-Requested-With": "XMLHttpRequest" }), ...(feltVal || {}) };
       const res = await fetch(target, {
         method: body || rec ? "POST" : "GET", body, keepalive: rec, credentials: "same-origin", redirect: "manual",
         cache: full ? "default" : "no-store", headers, signal: stop.signal,
