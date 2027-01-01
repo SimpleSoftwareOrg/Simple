@@ -6,8 +6,7 @@ program path as consecutive NUL-terminated arguments into the caller buffer, ret
 The program path `qemu-system-x86_64` is not written; the caller places it before these arguments.
 `guest_launch_text_status`, `guest_launch_memory_status` and `guest_launch_cpu_status` judge one value alone.
 
-The list is the one of `tools/desk/start.sh`, argument for argument: a guest started by either is the same machine. Whoever
-changes one changes the other; `tests/guest_launch_build_test.c` pins the whole list.
+`tests/guest_launch_build_test.c` pins the whole list.
 
 ## Emulator options and why
 
@@ -25,7 +24,7 @@ changes one changes the other; `tests/guest_launch_build_test.c` pins the whole 
 - `-device virtio-vga,edid=on,xres=1280,yres=800`: one fixed screen size.
 - `-device virtio-keyboard-pci`, `-device virtio-tablet-pci`: keys and an absolute pointer for the monitor.
 - `-netdev user,id=net,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:3128-cmd:...`: the guest reaches one address and one port,
-  and behind it the filter's Unix socket (`tools/desk/filter`). No card on the host, no route, no name server, no other forward.
+  and behind it the filter's Unix socket. No card on the host, no route, no name server, no other forward.
 - `-virtfs` twice, both read-only: `config` (Chrome's policy and the start page) and `media` (the pictures).
 - `-device virtio-serial-pci`, `-chardev`, `-device virtserialport,...,name=desk.read`: the page reader's line.
 - `-qmp` twice: the desk's monitor, and `stop.sock` for a clean stop while the desk holds the first.
@@ -60,9 +59,9 @@ Arguments are packed back to back as NUL-terminated byte strings in argv order. 
 
 ## Not here
 
-This helper only builds the list. Before the start, `tools/desk/start.sh` also checks the key file and the image, writes `config/`,
-and sets the limits of the process (no swap, no core dump, memory, number of processes, size of files). The later process driver
-(issues #287, #290 and #291) has to do the same.
+This helper only builds the list, and nothing in this repository starts the guest. The later process driver (issues #287, #290 and #291)
+also has to check the key file and the image, write `config/`, and set the limits of the process (no swap, no core dump, memory, number of
+processes, size of files).
 
 ## Files
 

@@ -177,6 +177,7 @@ function makeFakeWorkerClass(fetchFn, nowFn, controls = { workers: [] }) {
         Date: { now: nowFn ?? (() => TEST_NOW) },
         ...(controls.setTimeoutFn ? { setTimeout: controls.setTimeoutFn } : {}),
         ...(controls.clearTimeoutFn ? { clearTimeout: controls.clearTimeoutFn } : {}),
+        ...controls.workerGlobals?.(this),
       });
       controls.workers.push(this);
       this.crash = () => {
@@ -532,9 +533,11 @@ async function workerDeathMidPressDoesNotAffectDirectPress() {
 
 async function withoutWorkerWorksAsLaneBaseNoCacheOrPrefetch() {
   const looks = [];
+  let tries = 0;
   const jui = makeFakeJui();
   const page = makeHarness(undefined, {
-    withLater: true, Worker: undefined, OffscreenCanvas: Canvas, localStorage: makeStorage(),
+    withLater: true, Worker: class { constructor() { tries++; throw new Error("no worker"); } }, pagesUrl: "/app/000000000000/pages.js",
+    OffscreenCanvas: Canvas, localStorage: makeStorage(),
     onFeed: (line) => jui.feed(line),
     fetch: async (target) => {
       const url = String(target);
@@ -558,6 +561,7 @@ async function withoutWorkerWorksAsLaneBaseNoCacheOrPrefetch() {
   page.sendAction({ name: "_go./nights", context: {} });
   await page.flush();
   assert.equal(looks.length, 1, "nothing cached without worker");
+  assert.equal(tries, 1, "a worker that cannot be made is asked for once");
 }
 
 async function F1a_revokedPageDroppedAfterNoPageAnd403And404AndEnded() {
@@ -2315,6 +2319,33 @@ async function R7_D1_markPressFormAndDirectOtherMeReloadOnce() {
   }
 }
 
+// The timers that go on in each worker, in milliseconds. Only Safari knows its own font.
+async function inSafariAWorkerInViewIsKeptAwake() {
+  const open = async (extra) => {
+    const controls = { workers: [], workerGlobals: (worker) => {
+      worker.beats = new Map();
+      return { setInterval: (call, delay) => { const id = {}; worker.beats.set(id, delay); return id; }, clearInterval: (id) => { worker.beats.delete(id); } };
+    } };
+    const { page } = openWithWorker(async (target) => lookResponse(new URLSearchParams(String(target).slice(6)).get("at"), "p1", "1111111111111111", "12:00", { me: ME }), { controls, ...extra });
+    await page.flush(); await drawFirst(page); await page.flush(4);
+    return { page, beats: () => controls.workers.map(({ terminated, beats }) => (terminated ? "gone" : [...beats.values()].join())), crash: () => controls.workers.at(-1).crash() };
+  };
+  const safari = await open({ CSS: { supports: (what) => what === "font:-apple-system-body" } });
+  const steps = [];
+  const after = async (act) => { act(); await safari.page.flush(4); steps.push(safari.beats().at(-1)); };
+  await after(() => {});
+  await after(() => safari.page.hide(true));
+  await after(() => safari.page.hide(false));
+  await after(() => safari.page.sendAction({ name: "_go./nights", context: {} }));
+  await after(() => safari.crash());
+  await after(() => safari.page.hide(true));
+  assert.deepEqual(steps, ["500", "", "500", "500", "500", ""], "in view, hidden, back, after a tap, a worker in the place of a dead one, hidden");
+  assert.deepEqual(safari.beats().slice(0, -1), ["gone"]);
+  const other = await open({ CSS: { supports: () => false }, GestureEvent: class {} });
+  other.page.hide(true); other.page.hide(false); other.page.sendAction({ name: "_go./nights", context: {} }); await other.page.flush(4);
+  assert.deepEqual(other.beats(), [""], "no other browser has a timer for it");
+}
+
 async function R7_F4_workerReportsPersonAndNeverHandsOnWrongPage() {
   const controls = { workers: [] };
   const w = makeDirectWorker(async (target) => {
@@ -3924,6 +3955,7 @@ const checks = [
   R7_F2_askPersonSwitchMidLookTerminatesWithoutDrawingA,
   R7_F3_aheadMissingMeReloadsAndSendsNoNotes,
   R7_D1_markPressFormAndDirectOtherMeReloadOnce,
+  inSafariAWorkerInViewIsKeptAwake,
   R7_F4_workerReportsPersonAndNeverHandsOnWrongPage,
   R7_F5_checksRequireTrueAndUpdatesAndSourceId,
   R7_F6_watchdogFailsRequestAtLimitPlus5sDespitePing,

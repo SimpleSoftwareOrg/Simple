@@ -8,14 +8,12 @@
 #include "apps/desk/pages/tests/desk_pages_plan.h"
 #include "ctest/ctest.h"
 #include "lib/io/posix_fs/own_file.h"
-#include "tools/desk/desk_lib_text.h"
 
 extern char *mkdtemp(char *template_name);
 extern int32_t symlink(const char *target_path, const char *link_path);
 
 enum { LINK_PATH_MOST = 256, LINK_TEXT_MOST = 1024 };
 
-static const char link_address[] = "https://form.test.example/event/show/one";
 static const char link_old[] = "the page before\n";
 
 static desk_pages_plan link_loaded;
@@ -91,36 +89,15 @@ static bool link_old_stays(void) {
     return link_holds("start.html", core_str_from_cstr(link_old));
 }
 
-static void link_expand(core_buf_t *out, core_str_t form) {
-    core_str_t before = {NULL, 0};
-    core_str_t after = {NULL, 0};
-    core_str_t text = {NULL, 0};
-    core_str_t rest = {NULL, 0};
-    if (core_str_split_once(form, core_str_from_cstr("%s"), &before, &after) &&
-        core_str_split_once(after, core_str_from_cstr("\\n'"), &text, &rest)) {
-        core_buf_put_str(out, before);
-        core_buf_put_str(out, core_str_from_cstr(link_address));
-        core_buf_put_str(out, text);
-        core_buf_put_str(out, core_str_from_cstr("\n"));
-    }
-}
-
-static void t_the_bytes_are_those_of_the_script(ctest_t *test) {
-    static char script[LINK_TEXT_MOST];
+static void t_the_page_is_these_bytes(ctest_t *test) {
+    static const char wanted[] = "<!doctype html><html lang=en><meta charset=utf-8><title>Desk start</title><h1>Desk</h1>"
+                                 "<p><a rel=noreferrer href=\"https://form.test.example/event/show/one\">Open the job page</a></p></html>\n";
     static char own[LINK_TEXT_MOST];
-    core_buf_t from_script;
     core_buf_t from_code;
-    core_str_t before = {NULL, 0};
-    core_str_t body = {NULL, 0};
-    core_str_t form = {NULL, 0};
     CHECK(test, desk_pages_look(&link_loaded));
-    CHECK(test, core_buf_init(&from_script, script, sizeof script) && core_buf_init(&from_code, own, sizeof own));
-    CHECK(test, core_str_split_once(core_str_from_cstr((const char *)desk_lib_text), core_str_from_cstr("\ndesk_write_page() {"), &before, &body));
-    CHECK(test, core_str_split_once(body, core_str_from_cstr("printf '"), &before, &form));
-    link_expand(&from_script, form);
+    CHECK(test, core_buf_init(&from_code, own, sizeof own));
     CHECK(test, desk_link_page(&from_code, &link_loaded.plan.start));
-    CHECK(test, core_buf_str(&from_script).len > sizeof link_address);
-    CHECK(test, core_str_eq(core_buf_str(&from_script), core_buf_str(&from_code)));
+    CHECK(test, core_str_eq(core_str_from_cstr(wanted), core_buf_str(&from_code)));
 }
 
 typedef struct link_host_case {
@@ -270,7 +247,7 @@ static void t_a_folder_in_the_way_is_refused(ctest_t *test) {
 }
 
 CTEST_SUITE("desk_link",
-            {"the_bytes_are_those_of_the_script", t_the_bytes_are_those_of_the_script},
+            {"the_page_is_these_bytes", t_the_page_is_these_bytes},
             {"a_host_is_listed_by_whole_labels", t_a_host_is_listed_by_whole_labels},
             {"the_list_has_at_most_256_lines", t_the_list_has_at_most_256_lines},
             {"the_link_of_the_loaded_plan_is_written", t_the_link_of_the_loaded_plan_is_written},

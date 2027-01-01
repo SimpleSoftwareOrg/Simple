@@ -414,7 +414,7 @@ setting that "sets the HTTP Host header on requests sent to the local service"; 
    strict validation. ([spec-http26], [claude-test])
 9. **Error `id` when the request could not be parsed.** JSON-RPC 2.0 says the `id` "MUST be Null". The MCP
    transport text says "an error response that has no `id`", and the MCP schema types `id` as string or number.
-   The conformance script accepts both. ([jsonrpc], [spec-http26], [spec-base26])
+   ([jsonrpc], [spec-http26], [spec-base26])
 10. **HTTP status for JSON-RPC errors.** Fixed only for the modern cases in the table above. For legacy errors,
     and for an unknown tool in either era, the spec names no status. ([spec-http26], [spec-http25])
 11. **Mixing modern fields into legacy results.** The legacy `Result` type allows extra keys, so `resultType`,
@@ -426,28 +426,6 @@ setting that "sets the HTTP Host header on requests sent to the local service"; 
     not be opened. (unverified)
 15. **Tunnel details.** The default `Host` seen by the origin and the conditions for chunked request bodies are
     not spelled out. ([cf-origin])
-
-## Conformance script
-
-`tools/mcp-conformance.sh <base-url>` runs these checks against a server, for example
-`tools/mcp-conformance.sh http://127.0.0.1:8080/mcp`. It needs bash, curl and python3 only.
-
-It sends the auth-discovery probes, the modern conversation (`server/discover`, `tools/list`, `tools/call` of the
-first tool with `{}`), the legacy conversation (`initialize`, `notifications/initialized`, `ping`, `tools/list`,
-`tools/call`), then unknown methods, an unknown tool, header mismatches, malformed JSON, a batch, `GET`, `DELETE`,
-a foreign `Origin`, a chunked body and an oversized body. It prints one `PASS` or `FAIL` line per check and exits
-non-zero on any failure. `WARN` lines are advice.
-
-Settings: `MCP_ERAS` (`both`, `legacy`, `modern`), `MCP_TIMEOUT`, `MCP_OVERSIZE_BYTES`, `MCP_ALLOW_ANY_ORIGIN`,
-`MCP_SKIP_CHUNKED`, `MCP_PUBLIC_HOST`.
-
-Limits of the script:
-
-- It was syntax-checked and run against a throwaway mock. It was not run against the real server or against any
-  of the three clients.
-- Where the spec names no status code, the script accepts several. Where this document made a choice (`400` for
-  malformed input, `413` for oversized bodies, `404` for well-known paths), the script enforces that choice.
-- A pass does not prove that a client connects. Only a test in each client does.
 
 ## Sources
 

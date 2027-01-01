@@ -98,6 +98,7 @@ same_moment_part() { # the program and the copier end while factory-life stands 
     (until [ "$(gone)" -ge 2 ]; do :; done; kill -CONT "$main") > /dev/null 2>&1 &
     echo said
     kill -STOP "$main"
+    until grep -q ") T " "/proc/$main/stat"; do :; done
     exit 3' > moment.out || code=$?
   [ "$code" = 3 ] && [ "$(cat moment.out)" = said ] || fail "ending at the same moment gave $code and $(cat moment.out)"
 }

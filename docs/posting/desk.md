@@ -105,7 +105,7 @@ If an operator allows a site that needs saved passwords instead of session cooki
 ## 4. Guest network
 
 The guest has no network card on the host. QEMU gives it a closed network of its own (`restrict=on`) with one address and one port,
-and joins every connection to that port with the Unix socket of a filter, one per site (`tools/desk/filter`).
+and joins every connection to that port with the Unix socket of a filter, one per site. No such filter is in this repository.
 The guest has no direct route to the host, the LAN, the club server, or any other proxy.
 
 - **Allow list:** the filter passes on connections to the hosts of that site's list and refuses all others.

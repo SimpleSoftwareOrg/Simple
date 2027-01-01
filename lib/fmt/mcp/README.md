@@ -230,7 +230,7 @@ tool text that is not UTF-8, a bad schema) is replaced whole by the `-32603` res
 5. Parse errors answer `"id": null` (JSON-RPC 2.0); the MCP text says "no id". The document leaves both open.
 6. The order of the modern checks is not specified; the one above makes an unsupported version always visible as
    `-32022` and a missing header as `-32020`. A header version that differs from `_meta` while both are served is
-   `-32020`; when the header version is not served it is `-32022` (the conformance script accepts either).
+   `-32020`; when the header version is not served it is `-32022`.
 7. A `_meta` version that is a legacy version under modern rules is `-32022` although `data.supported` lists it:
    legacy versions are served only through `initialize`-era requests.
 8. Modern fields are not mixed into legacy results (document point 11).
