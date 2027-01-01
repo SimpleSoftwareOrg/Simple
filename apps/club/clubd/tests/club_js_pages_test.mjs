@@ -2672,6 +2672,111 @@ async function next_pagesBehindRowsComeAfterTheMenuOneByOne() {
   assert.deepEqual(asked.filter((at) => NEXT.includes(at)), [], "a page without names leaves the held ones alone");
 }
 
+// Another page of the same person has used some of the ten looks ahead in a minute, which the server counts for both.
+const refusal = () => ({ ...okResponse(429, ""), headers: { get: (name) => (name === "retry-after" ? "10" : null) } });
+
+function limitedWorker(used, next) {
+  const taken = Array(used).fill(1000), refused = [], worker = nextWorker({
+    menu: ["/", "/nights", "/shifts", "/money", "/menu"], next,
+    answer: (url) => {
+      if (!url.includes("&ahead=1")) return null;
+      const now = worker.clock.nowFn();
+      while (taken.length && now - taken[0] >= 60000) taken.shift();
+      if (taken.length < 10) return void taken.push(now);
+      refused.push(now);
+      return refusal();
+    },
+  });
+  return { ...worker, refused, fill: () => { taken.splice(0, taken.length, ...Array(10).fill(worker.clock.nowFn())); } };
+}
+
+const OLDER = "/night/2027-01-02", MONEY = { "/": NEXT, "/nights": NEXT, [NEXT[1]]: NEXT.slice(2), [OLDER]: [`${OLDER}/money`, `${OLDER}/sold`] };
+
+async function next_besideAnotherPageTheNightsAreHeldWhereverThePersonStarts() {
+  for (const at of ["/", ...NEXT, "/shifts", OLDER]) {
+    const { aheads, open, rest, held } = limitedWorker(5, MONEY);
+    await open(at);
+    await rest(100);
+    const missing = [];
+    for (const one of NEXT) if (one !== at && !(await held(one))) missing.push(one);
+    assert.deepEqual(missing, at === OLDER ? NEXT.slice(3) : [], `${at}: ten seconds later the nights are held; asked for ${aheads}`);
+  }
+}
+
+// A night of last month: its money is the next tap, so it goes before all others.
+async function next_theMoneyOfTheNightOnTheScreenComesFirst() {
+  const alone = nextWorker({ menu: ["/", "/nights", "/money"], next: MONEY });
+  await alone.open(OLDER);
+  await alone.rest();
+  assert.deepEqual(alone.aheads, [MONEY[OLDER][0], "/", ...NEXT, MONEY[OLDER][1], "/nights", "/money"]);
+  const tapped = nextWorker({ menu: ["/", "/nights", "/money"], next: MONEY });
+  await tapped.open("/");
+  await tapped.open(OLDER);
+  await tapped.rest();
+  const order = tapped.aheads.slice(tapped.aheads.indexOf(MONEY[OLDER][0]));
+  for (const at of NEXT.slice(1)) assert.ok(order.includes(at), `before the nights of the list: ${tapped.aheads}`);
+  const beside = limitedWorker(5, MONEY);
+  await beside.open(OLDER);
+  await beside.rest(10);
+  assert.ok(await beside.held(MONEY[OLDER][0]), "beside another page too");
+  await beside.rest(900);
+  for (const at of [NEXT[3], MONEY[OLDER][1]]) assert.ok(await beside.held(at), `${at} follows when there is room`);
+}
+
+async function next_aRefusedLookGoesOnByItself() {
+  for (const used of [5, 7, 10]) {
+    const { aheads, open, rest, refused, w } = limitedWorker(used, MONEY);
+    await open(NEXT[0]);
+    await rest(100);
+    assert.ok(refused.length > 0, "the server refuses one");
+    await rest(900);
+    assert.equal((await w.ask("stats", {})).count, 9, `${used}: nobody tapped, and all are held: ${aheads}`);
+    assert.ok(refused.length <= 4, `${used}: seldom refused: ${refused}`);
+    const asked = aheads.length;
+    await rest(600);
+    assert.equal(aheads.length, asked, "and then there is rest");
+  }
+  const { open, rest, refused, w, clock, fill } = limitedWorker(10, MONEY);
+  await open(NEXT[0]);
+  await rest(1000);
+  await w.ask("dropStore");
+  clock.advance(60000);
+  fill();
+  const before = refused.length;
+  await open(NEXT[0]);
+  await rest(200);
+  assert.ok(refused[before + 1] - refused[before] <= 10100, "a later refusal begins with the short wait");
+}
+
+async function next_theMoneyOfALeftNightIsNoLongerNamed() {
+  const { aheads, open, rest, w, clock } = nextWorker({ menu: ["/", "/nights"], next: MONEY });
+  await open(OLDER);
+  await rest();
+  assert.ok(aheads.includes(`${OLDER}/money`));
+  await open("/");
+  await w.ask("dropStore");
+  clock.advance(60000);
+  aheads.length = 0;
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, [...NEXT, "/nights"]);
+}
+
+async function next_aBrokenNightHoldsBackNoOtherPage() {
+  const menu = ["/", "/nights", "/shifts", "/money", "/menu"], { aheads, open, rest, w } = nextWorker({ menu, next: MONEY, answer: (url, at) => (at === NEXT[0] ? okResponse(500, "") : null) });
+  await open(OLDER);
+  await rest(100);
+  assert.equal(aheads.filter((at) => at === NEXT[0]).length, 1);
+  assert.equal((await w.ask("stats", {})).count, 10, `all but one of ten in a minute: ${aheads}`);
+}
+
+async function next_aServerThatAlwaysRefusesIsAskedSeldom() {
+  const { aheads, open, rest } = nextWorker({ menu: ["/nights"], answer: (url) => (url.includes("&ahead=1") ? refusal() : null) });
+  await open("/");
+  await rest(6000);
+  assert.ok(aheads.length > 1 && aheads.length <= 13, `${aheads.length} in ten minutes`);
+}
+
 async function next_dataSavingAsksForNone() {
   const { w, aheads, open, rest } = nextWorker();
   await w.ask("setState", { saveData: true });
@@ -2858,24 +2963,43 @@ async function next_afterAPressABrokenPageIsAskedForOnceMore() {
   assert.deepEqual(aheads, [NEXT[0], NEXT[0]]);
 }
 
+async function next_theNightOfTheLastPersonIsForgotten() {
+  let me = ME, next = { [OLDER]: MONEY[OLDER] };
+  const { w, aheads, open, rest } = nextWorker({ menu: ["/nights"], answer: (url, at) => lookResponse(at, "p1", "1111111111111111", "12:00", { me, ...(next[at] ? { next: next[at] } : {}) }) });
+  await open(OLDER);
+  await rest();
+  await w.ask("clear");
+  aheads.length = 0;
+  me = "another";
+  next = { "/nights": NEXT.slice(0, 1) };
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, ["/nights", NEXT[0]]);
+}
+
 async function next_theNamesOfTheLastPersonAreForgotten() {
   let named = { next: NEXT }, me = ME;
-  const { w, aheads, open, rest } = nextWorker({ menu: [], answer: (url, at) => lookResponse(at, "p1", "1111111111111111", "12:00", { me, ...named }) });
-  await open("/shifts");
+  const { w, aheads, open, rest } = nextWorker({ menu: ["/shifts"], answer: (url, at) => lookResponse(at, "p1", "1111111111111111", "12:00", { me, ...named }) });
+  await open("/");
+  await rest();
   await w.ask("clear");
   aheads.length = 0;
   named = {};
   me = "another";
   await open("/");
   await rest();
-  assert.deepEqual(aheads, [], "no page that was named to somebody else");
+  assert.deepEqual(aheads, ["/shifts"], "no page that was named to somebody else");
+  named = { next: [OLDER] };
+  await open("/money");
+  await rest();
+  assert.deepEqual(aheads, ["/shifts", OLDER], "nor beside the names for this one");
 }
 
-async function next_aPageFetchedAheadDoesNotChangeTheNames() {
+async function next_aPageOfTheMenuAddsItsNames() {
   const { aheads, open, rest } = nextWorker({ menu: ["/nights"], next: { "/": NEXT, "/nights": ["/night/2027-01-02"] } });
   await open("/");
   await rest();
-  assert.deepEqual(aheads, ["/nights", ...NEXT], "the page on the screen names them");
+  assert.deepEqual(aheads, ["/nights", "/night/2027-01-02", ...NEXT], "first its own, then those of the page on the screen");
 }
 
 async function next_aRenewedPageThatGrewPushesOutNoOther() {
@@ -3923,6 +4047,12 @@ async function review11_smallOnesAndWaitMax60s() {
 
 const checks = [
   next_pagesBehindRowsComeAfterTheMenuOneByOne,
+  next_besideAnotherPageTheNightsAreHeldWhereverThePersonStarts,
+  next_theMoneyOfTheNightOnTheScreenComesFirst,
+  next_aRefusedLookGoesOnByItself,
+  next_theMoneyOfALeftNightIsNoLongerNamed,
+  next_aBrokenNightHoldsBackNoOtherPage,
+  next_aServerThatAlwaysRefusesIsAskedSeldom,
   next_dataSavingAsksForNone,
   next_onlyTenLooksInAMinuteAndTheRestFollows,
   next_aTapGoesFirstAndTheCutPageFollows,
@@ -3937,8 +4067,9 @@ const checks = [
   next_aPageThatMayNotBeOpenedOrHasAFormIsNeverAskedForAgain,
   next_aTurnedPhoneAsksForABrokenPageOnceMore,
   next_afterAPressABrokenPageIsAskedForOnceMore,
+  next_theNightOfTheLastPersonIsForgotten,
   next_theNamesOfTheLastPersonAreForgotten,
-  next_aPageFetchedAheadDoesNotChangeTheNames,
+  next_aPageOfTheMenuAddsItsNames,
   next_aRenewedPageThatGrewPushesOutNoOther,
   met_eachTapSaysWhatItFound,
   met_aRefusalOfTheServerIsALimitToo,

@@ -20,7 +20,7 @@ c_embed(name = "club_press", src = "page/press.js", symbol = "clubd_club_press",
 
 c_embed(name = "club_notes", src = "page/notes.js", symbol = "clubd_club_notes", max_bytes = 5632)
 
-c_embed(name = "club_pages", src = "page/pages.js", symbol = "clubd_club_pages", max_bytes = 51200)
+c_embed(name = "club_pages", src = "page/pages.js", symbol = "clubd_club_pages", max_bytes = 52224)
 
 c_embed(name = "club_line", src = "page/line.js", symbol = "clubd_club_line", max_bytes = 12544)
 
@@ -28,7 +28,7 @@ c_embed(name = "club_form", src = "page/form.js", symbol = "clubd_club_form", ma
 
 c_embed(name = "club_try", src = "page/try.js", symbol = "clubd_club_try", max_bytes = 4096)
 
-c_embed(name = "club_later", src = "page/later.js", symbol = "clubd_club_later", max_bytes = 22528)
+c_embed(name = "club_later", src = "page/later.js", symbol = "clubd_club_later", max_bytes = 23040)
 
 c_embed(name = "club_style", src = "page/club.css", symbol = "clubd_club_style", max_bytes = 8192)
 

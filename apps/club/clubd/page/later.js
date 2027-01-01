@@ -386,7 +386,7 @@ export function open(host) {
       if (p.at) wSend("setState", { activeAt: p.at, shownLive: p.live });
       for (const k of [...judgeCache.keys()]) if (k.startsWith(`${p.at}\n`)) judgeCache.delete(k);
       if (lookWait) settleLook(lookWait.at === p.at ? { page: p } : { retryNow: true });
-      if (p.stamp && p.me && !p.ended) offerMenu({ at: p.at, layout: data.layout, mark: data.mark, sent: true, ...(data.menu ? { addresses: data.menu } : { lines: p.lines }) });
+      if (p.stamp && p.me && !p.ended) offerMenu({ next: p.next, at: p.at, layout: data.layout, mark: data.mark, sent: true, ...(data.menu ? { addresses: data.menu } : { lines: p.lines }) });
       probeEmoji();
     } else if (kind === "clear") {
       const [how, info] = Array.isArray(data) ? data : [data];
@@ -408,6 +408,6 @@ export function open(host) {
   Object.assign(ws, { naps: globalThis.CSS?.supports("font:-apple-system-body"), hidden: document.hidden, saveData: !!navigator.connection?.saveData, down, pressing, userLook, stopped, me,
     layout: host.layout(), activeAt: cur?.at ?? "", activeMark });
   if (cur?.at) ws.opened.set(cur.at, Date.now()); if (!stopped) spawnWorker();
-  if (!userLook && cur?.stamp && cur.me && !cur.ended) pendingMenu = { lines: cur.lines, at: cur.at, layout: ws.layout, mark: activeMark };
+  if (!userLook && cur?.stamp && cur.me && !cur.ended) pendingMenu = { next: cur.next, lines: cur.lines, at: cur.at, layout: ws.layout, mark: activeMark };
   probeEmoji(); return { kept, ask, state, felt, judge, links: (told) => felt("links", told) };
 }
