@@ -350,9 +350,10 @@ c_test(
 
 c_test(
     name = "stack_leak_test",
-    srcs = ["tests/stack_leak_test.c"],
+    srcs = ["tests/life.c", "tests/stack_leak_test.c"],
     real_stack = True,
     deps = [
+        ":life_kit",
         ":order_kit",
         ":rooms",
         "//apps/demo/file:demo_probe_one_so_bytes",

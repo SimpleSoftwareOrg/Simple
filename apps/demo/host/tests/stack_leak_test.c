@@ -1,10 +1,8 @@
-#include <arpa/inet.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -13,6 +11,7 @@
 #include "apps/demo/file/demo_probe_one_so_bytes.h"
 #include "apps/demo/file/demo_probe_two_so_bytes.h"
 #include "apps/demo/host/demo_rooms.h"
+#include "apps/demo/host/tests/life.h"
 #include "apps/demo/host/tests/order_kit.h"
 #include "ctest/ctest.h"
 #include "lib/drv/rootload/src/rootload_internal.h"
@@ -71,21 +70,6 @@ static char data_dir[PATH_ROOM];
 static char creds_path[PATH_ROOM];
 static char port_text[16];
 
-static uint16_t free_port(void) {
-    struct sockaddr_in place = {.sin_family = AF_INET, .sin_addr = {.s_addr = htonl(INADDR_LOOPBACK)}};
-    struct sockaddr plain;
-    socklen_t size = sizeof plain;
-    int32_t descriptor = socket(AF_INET, SOCK_STREAM, 0);
-    bool found = false;
-    memcpy(&plain, &place, sizeof plain);
-    if (descriptor >= 0 && bind(descriptor, &plain, sizeof plain) == 0 && getsockname(descriptor, &plain, &size) == 0) {
-        memcpy(&place, &plain, sizeof place);
-        found = true;
-    }
-    if (descriptor >= 0) (void)close(descriptor);
-    return found ? ntohs(place.sin_port) : 0;
-}
-
 __attribute__((noinline)) static uint64_t count_in_span(const uintptr_t *words, uint32_t count, pdl_span span) {
     uint64_t hits = 0;
     if (span.start >= span.end) return 0;
@@ -140,8 +124,8 @@ static bool write_credentials(uint16_t page_port) {
 
 static bool prepare_folders(void) {
     const order_kit_file one = {.bytes = demo_probe_one_so_bytes, .size = demo_probe_one_so_bytes_len, .number = 1};
-    const uint16_t serve_port = free_port();
-    const uint16_t page_port = free_port();
+    const uint16_t serve_port = life_free_port();
+    const uint16_t page_port = life_free_port();
     if (serve_port == 0 || page_port == 0 || !order_kit_give(one)) return false;
     (void)snprintf(data_dir, sizeof data_dir, "%s/data", order_kit_folder);
     (void)snprintf(creds_path, sizeof creds_path, "%s/credentials", order_kit_folder);
@@ -151,8 +135,6 @@ static bool prepare_folders(void) {
 }
 
 static void record_forward(void) {
-    read_room(0);
-    child_report.control = count_in_span(room_copy.words[DEMO_PROBE_SEAT], DEMO_PROBE_WORDS, span_one);
     read_room(1);
     read_watch(1);
     for (uint32_t phase = 0; phase < DEMO_PROBE_PHASES; phase++) child_report.visits[phase] = room_copy.visits[phase];
@@ -231,6 +213,8 @@ static bool wrapped_begins(void *context, const rootswap_sight *sight, const raw
     if (!child_report.back_mode && !child_report.checked_before) {
         child_report.checked_before = true;
         child_report.before_start = scan_below(child_report.stack_look, &span_one);
+        read_room(0);
+        child_report.control = count_in_span(room_copy.words[DEMO_PROBE_SEAT], DEMO_PROBE_WORDS, span_one);
     }
     return inner_port.begins(context, sight, place);
 }
