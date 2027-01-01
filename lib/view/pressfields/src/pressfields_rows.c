@@ -183,7 +183,7 @@ static bool rows_matches_sent(const pressfields_field *cell, const json_value_t 
            core_str_eq(core_buf_str(&sent_trial), trial_str);
 }
 
-static void rows_cell_one(rows_ctx *ctx, const pressfields_field *cell) {
+__attribute__((noinline)) static void rows_cell_one(rows_ctx *ctx, const pressfields_field *cell) {
     pressfields_work *work = &ctx->faults->work;
     pressfields_row_spot spot = {.field = ctx->field->name, .cell = cell->name, .row = ctx->row_index, .has_row = true};
     const json_value_t *val = json_obj_get(ctx->row, cell->name);
@@ -232,7 +232,7 @@ static bool rows_id_prepare(rows_ctx *ctx, uint32_t *seen_ids) {
     return true;
 }
 
-static void rows_one(rows_ctx *ctx, const json_value_t *sent, uint32_t *seen_ids, uint32_t *emitted) {
+__attribute__((noinline)) static void rows_one(rows_ctx *ctx, const json_value_t *sent, uint32_t *seen_ids, uint32_t *emitted) {
     pressfields_work *work = &ctx->faults->work;
     if (json_type(ctx->row) != JSON_OBJECT) {
         pressfields_note_at(ctx->faults, (pressfields_row_spot){.field = ctx->field->name, .row = ctx->row_index, .has_row = true}, &ROWS_KIND);

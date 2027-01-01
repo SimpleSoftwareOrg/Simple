@@ -55,11 +55,11 @@ static const rows_field rowform_thirteen_cols[ROWFORM_BIG_COLS] = {
     {.name = "c6", .shape = 1, .key = 7, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .field = ROWS_FIELD_YES, .label = "C"},
     {.name = "c7", .shape = 1, .key = 8, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .field = ROWS_FIELD_YES, .label = "C"},
     {.name = "c8", .shape = 1, .key = 9, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .field = ROWS_FIELD_YES, .label = "C"},
-    {.name = "c9", .shape = 1, .key = 10, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .field = ROWS_FIELD_YES, .label = "C"},
-    {.name = "c10", .shape = 1, .key = 11, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .field = ROWS_FIELD_YES, .label = "C"},
-    {.name = "c11", .shape = 1, .key = 12, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .field = ROWS_FIELD_YES, .label = "C"},
-    {.name = "c12", .shape = 1, .key = 13, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .field = ROWS_FIELD_YES, .label = "C"},
-    {.name = "c13", .shape = 1, .key = 14, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c9", .shape = 1, .key = 10, .kind = ROWS_COLUMN_SWITCH, .rank = 1, .class = 1, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c10", .shape = 1, .key = 11, .kind = ROWS_COLUMN_SWITCH, .rank = 1, .class = 1, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c11", .shape = 1, .key = 12, .kind = ROWS_COLUMN_SWITCH, .rank = 1, .class = 1, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c12", .shape = 1, .key = 13, .kind = ROWS_COLUMN_SWITCH, .rank = 1, .class = 1, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c13", .shape = 1, .key = 14, .kind = ROWS_COLUMN_SWITCH, .rank = 1, .class = 1, .field = ROWS_FIELD_YES, .label = "C"},
 };
 static const rows_table rowform_thirteen_table = {.columns = rowform_thirteen_cols, .shape = 1, .column_count = ROWFORM_BIG_COLS};
 
