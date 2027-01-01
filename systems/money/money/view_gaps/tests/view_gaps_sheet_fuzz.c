@@ -53,6 +53,18 @@ static int64_t view_gaps_fuzz_amount(view_gaps_fuzz_feed *source) {
     return value;
 }
 
+static void view_gaps_fuzz_event(void) {
+    money_venue_event *event = &view_gaps_fuzz_venue.calendar.events[0];
+    int64_t start = (int64_t)FUZZ_FIRST * FUZZ_SECONDS_DAY + FUZZ_NOON_UTC;
+    event->used = 1;
+    event->core.brand = 1;
+    event->core.status = 1;
+    event->core.start_utc = start;
+    event->core.end_utc = start + FUZZ_LENGTH_S;
+    (void)memcpy(event->name, "FuzzGig", 7);
+    view_gaps_fuzz_venue.calendar.n_events = 1;
+}
+
 static void view_gaps_fuzz_begin(void) {
     static const uint8_t hows[4] = {MONEY_COSTS_PER_HOUR, MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_PER_NIGHT, MONEY_COSTS_PER_MONTH};
     static const char name[FUZZ_NAME_BYTES + 1] = "FuzzCost";
@@ -64,15 +76,7 @@ static void view_gaps_fuzz_begin(void) {
         said->name_bytes = FUZZ_NAME_BYTES;
         (void)memcpy(said->name, name, FUZZ_NAME_BYTES);
     }
-    money_venue_event *event = &view_gaps_fuzz_venue.calendar.events[0];
-    int64_t start = (int64_t)FUZZ_FIRST * FUZZ_SECONDS_DAY + FUZZ_NOON_UTC;
-    event->used = 1;
-    event->core.brand = 1;
-    event->core.status = 1;
-    event->core.start_utc = start;
-    event->core.end_utc = start + FUZZ_LENGTH_S;
-    (void)memcpy(event->name, "FuzzGig", 7);
-    view_gaps_fuzz_venue.calendar.n_events = 1;
+    view_gaps_fuzz_event();
     view_gaps_fuzz_words.base_offset_s = 7200;
     view_gaps_fuzz_ready = true;
 }
@@ -110,27 +114,31 @@ static core_str_t view_gaps_fuzz_shown(void *context, uint8_t kind, core_str_t t
     return text;
 }
 
+static void view_gaps_fuzz_rows(rows_data *data, const rows_words *words) {
+    rows_place row = {0};
+    core_buf_t out;
+    json_writer_t writer;
+    while (rows_data_next(data, &row)) {
+        view_gaps_fuzz_require(core_buf_init(&out, view_gaps_fuzz_json, sizeof view_gaps_fuzz_json - 1u));
+        view_gaps_fuzz_require(json_w_init(&writer, &out));
+        view_gaps_fuzz_require(rows_data_write(data, row, words, &writer));
+        view_gaps_fuzz_require(json_w_done(&writer));
+    }
+}
+
 static void view_gaps_fuzz_check(const view_gaps_sheet_read *read) {
     const rows_words words = {.place = view_gaps_fuzz_json, .capacity = sizeof view_gaps_fuzz_json - 1u,
                               .shown = view_gaps_fuzz_shown, .context = &view_gaps_fuzz_words,
                               .told = face_words_told, .broken = core_str_from_cstr("BROKEN")};
     rows_data data;
-    rows_place row = {0};
     rows_place loose = {0};
-    core_buf_t out;
-    json_writer_t writer;
     uint32_t bytes = 0;
     view_gaps_fuzz_require(view_gaps_sheet_collect(read, view_gaps_fuzz_reply, sizeof view_gaps_fuzz_reply, &bytes));
     view_gaps_fuzz_require(bytes <= ROWS_TAIL_MAX);
     if (bytes == 0) return;
     view_gaps_fuzz_require(rows_data_open(&data, view_gaps_fuzz_reply, bytes, &view_gaps_sheet_table));
     view_gaps_fuzz_require(!rows_data_unnamed(&data, &loose) && !rows_data_idless(&data, &loose));
-    while (rows_data_next(&data, &row)) {
-        view_gaps_fuzz_require(core_buf_init(&out, view_gaps_fuzz_json, sizeof view_gaps_fuzz_json - 1u));
-        view_gaps_fuzz_require(json_w_init(&writer, &out));
-        view_gaps_fuzz_require(rows_data_write(&data, row, &words, &writer));
-        view_gaps_fuzz_require(json_w_done(&writer));
-    }
+    view_gaps_fuzz_rows(&data, &words);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {

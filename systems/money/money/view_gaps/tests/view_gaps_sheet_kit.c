@@ -101,31 +101,37 @@ static core_str_t view_gaps_test_shown(void *context, uint8_t kind, core_str_t t
     return text;
 }
 
+static const char *view_gaps_test_write_rows(rows_data *data, const rows_words *words, core_buf_t *out) {
+    rows_place row = {0};
+    json_writer_t writer;
+    uint32_t count = 0;
+    core_buf_put_char(out, '[');
+    while (rows_data_next(data, &row)) {
+        if (count > 0) core_buf_put_char(out, ',');
+        if (!json_w_init(&writer, out) || !rows_data_write(data, row, words, &writer) || !json_w_done(&writer)) return "not written";
+        count++;
+    }
+    core_buf_put_char(out, ']');
+    if (core_buf_overflow(out)) return "overflow";
+    view_gaps_test_json[core_buf_str(out).len] = '\0';
+    return NULL;
+}
+
 static const char *view_gaps_test_render(uint32_t bytes) {
     static face_words told = {.base_offset_s = VIEW_GAPS_TEST_OFFSET_S};
     const rows_words words = {.place = view_gaps_test_json, .capacity = sizeof view_gaps_test_json - 1u,
                               .shown = view_gaps_test_shown, .context = &told, .told = face_words_told,
                               .broken = core_str_from_cstr("BROKEN")};
     rows_data data;
-    rows_place row = {0};
     rows_place loose = {0};
     core_buf_t out;
-    json_writer_t writer;
-    uint32_t count = 0;
+    const char *fault;
     if (bytes == 0) return "[]";
     if (!rows_data_open(&data, view_gaps_test_reply, bytes, &view_gaps_sheet_table)) return "bad data";
     if (rows_data_unnamed(&data, &loose) || rows_data_idless(&data, &loose)) return "bad ids";
     if (!core_buf_init(&out, view_gaps_test_json, sizeof view_gaps_test_json - 1u)) return "no room";
-    core_buf_put_char(&out, '[');
-    while (rows_data_next(&data, &row)) {
-        if (count > 0) core_buf_put_char(&out, ',');
-        if (!json_w_init(&writer, &out) || !rows_data_write(&data, row, &words, &writer) || !json_w_done(&writer)) return "not written";
-        count++;
-    }
-    core_buf_put_char(&out, ']');
-    if (core_buf_overflow(&out)) return "overflow";
-    view_gaps_test_json[core_buf_str(&out).len] = '\0';
-    return view_gaps_test_json;
+    fault = view_gaps_test_write_rows(&data, &words, &out);
+    return fault != NULL ? fault : view_gaps_test_json;
 }
 
 const char *view_gaps_test_written(int32_t first, uint32_t part) {
