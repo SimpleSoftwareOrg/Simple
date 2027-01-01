@@ -64,6 +64,7 @@ static void guide_column(guide_pen *pen, const rows_field *column) {
     guide_put(pen, " (");
     guide_put(pen, guide_words_only(column) ? "finished words" : guide_kinds[column->kind]);
     if (column->states != NULL) guide_states(pen, column);
+    if (column->field != ROWS_FIELD_NONE) guide_put(pen, ", field");
     core_buf_put_char(pen->out, ')');
     const char *said = column->fact != NULL ? column->fact : column->label;
     if (said != NULL) {

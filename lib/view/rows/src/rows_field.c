@@ -30,8 +30,22 @@ static bool rows_field_whole_sound(const rows_field *column) {
     return column->whole == 0 || (column->kind == ROWS_COLUMN_WORDS && column->words_of == 0);
 }
 
+static bool rows_field_kind_fits(const rows_field *column) {
+    static const uint8_t kinds[] = {0, ROWS_COLUMN_WORDS, ROWS_COLUMN_MONEY, ROWS_COLUMN_STATE, ROWS_COLUMN_SWITCH, ROWS_COLUMN_NUMBER};
+    if (column->field >= sizeof kinds / sizeof kinds[0] || column->kind != kinds[column->field]) return false;
+    if (column->field == ROWS_FIELD_WORDS) return column->words_of == 0 && column->whole == 0;
+    return column->field != ROWS_FIELD_CHOICE || column->states != NULL;
+}
+
+static bool rows_field_edit_sound(const rows_field *column) {
+    if (column->field == ROWS_FIELD_NONE) return column->field_bytes == 0;
+    if (!rows_field_kind_fits(column)) return false;
+    if (column->field == ROWS_FIELD_WORDS) return column->field_bytes > 0 && column->field_bytes <= ROWS_FIELD_WORDS_MAX;
+    return column->field_bytes == 0;
+}
+
 bool rows_field_sound(const rows_field *column) {
-    if (!rows_field_whole_sound(column) || !rows_fact_sound(column)) return false;
+    if (!rows_field_whole_sound(column) || !rows_field_edit_sound(column) || !rows_fact_sound(column)) return false;
     if (column->thing != NULL && (column->kind != ROWS_COLUMN_LINK || !rows_name_sound(core_str_from_cstr(column->thing)))) return false;
     if (column->kind < ROWS_COLUMN_WORDS || column->kind > ROWS_COLUMN_LINK) return false;
     if (rows_field_told(column)) return true;
