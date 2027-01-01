@@ -239,4 +239,4 @@ enable=virtio_input_queue_full
     and `desk-net-counter.timer` units) every `60` s. The desk user only reads it.
 - **Network reachability:** `desk_worker` opens no listening port. Outbound network rules allow only HTTPS
   to the club endpoint (`--club-host`, port `443`) and, once built, the verifier endpoint. The guest's own
-  internet access is separate: its one way out is the filter's Unix socket (`tools/desk/filter`).
+  internet access is separate: its one way out is the filter's Unix socket.

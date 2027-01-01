@@ -48,7 +48,7 @@ for path in .gitattributes lib/.gitattributes $'lib/\u00e9/.gitattributes'; do
 done
 fresh "a file that git does not know"; keep; put lib/PACKAGE '[rigor]'; run base rest; ends 0 "3 of 3"
 fresh "files that may be there"; keep
-for path in .buckconfig .buckroot tools/tests/fixtures/demo/BUCK.fixture tools/desk/packages.txt .github/ci/local.buckconfig; do put "$path" $'\n'; git add -f "$path"; done
+for path in .buckconfig .buckroot tools/tests/fixtures/demo/BUCK.fixture tools/deskimage/packages.txt .github/ci/local.buckconfig; do put "$path" $'\n'; git add -f "$path"; done
 run base rest; ends 0 "3 of 3"
 
 while IFS='>' read -r path target; do
