@@ -55,6 +55,14 @@ static void close_drop(const blockpage *page, json_writer_t *writer) {
     json_w_end_array(writer);
 }
 
+static void close_next(const pageblocks_plan *plan, json_writer_t *writer) {
+    if (plan->next_count == 0) return;
+    json_w_key(writer, close_str("next"));
+    json_w_begin_array(writer);
+    for (uint32_t index = 0; index < plan->next_count && index < PAGEBLOCKS_NEXT; index++) json_w_string(writer, plan->next[index]);
+    json_w_end_array(writer);
+}
+
 static bool close_first(const pageblocks *look, core_buf_t *lines) {
     json_writer_t writer;
     const blockpage *page = &look->page;
@@ -69,6 +77,7 @@ static bool close_first(const pageblocks *look, core_buf_t *lines) {
     close_live(look, &writer);
     close_weight(page, &writer);
     close_drop(page, &writer);
+    close_next(&look->plan, &writer);
     json_w_end_object(&writer);
     core_buf_put_char(lines, '\n');
     return json_w_done(&writer);

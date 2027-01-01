@@ -30,6 +30,7 @@ enum {
     PAGEBLOCKS_OPEN = 12,
     PAGEBLOCKS_VALUES_MAX = 1000,
     PAGEBLOCKS_LINKS = 8,
+    PAGEBLOCKS_NEXT = 4,
     PAGEBLOCKS_ASKED_BYTES = 2048,
     PAGEBLOCKS_SOURCES = BLOCKPAGE_BLOCKS * SCREENBLOCK_SOURCES,
     PAGEBLOCKS_NOTES = 12,
@@ -103,8 +104,11 @@ typedef struct pageblocks_plan {
     pageaddress address;
     core_arena_t *room;
     core_arena_t *scratch;
+    core_str_t next[PAGEBLOCKS_NEXT];
     uint32_t block_count;
     uint32_t value_count;
+    uint32_t next_count;
+    uint8_t reserved[4];
 } pageblocks_plan;
 
 typedef struct pageblocks_source {

@@ -134,12 +134,13 @@ address in a call of `openUrl`, which the renderer opens in a new tab without te
 
 ## The first line
 
-`{"at","title","how","surface","stamp","live","weight","drop"}`. `live` is `ask.live` as a decimal number in a string: how far the caller had seen the log before
+`{"at","title","how","surface","stamp","live","weight","drop","next"}`. `live` is `ask.live` as a decimal number in a string: how far the caller had seen the log before
 the look began, for a page that listens for changes. It is in every kind of answer, and left out when `ask.live` is 0 and for an address without a page or one this
 person may not have. The title is cleaned like the one on the page: 160 bytes, no hidden signs. When the plan has words in `over`, they stand in `ended` behind them: the try behind this address is over. `how` is `new`, `over` or `stay`. The browser gives `surface.stamp.weight` of each page back in
 `holds` (`lib/view/pageblocks/holds/`), at most two, the lower one first. `weight` has **four** numbers: components, values, bytes, and the bytes of the settings. With three, the
 page counts as full in
 the fourth. What is not whole counts as nothing held.
+`next` holds the addresses that the plan names in `next` (at most four, `PAGEBLOCKS_NEXT`): pages that a reader may ask for ahead. It is left out when the plan names none; who may open them is the plan's matter.
 
 `?after=<key>.<id>` goes on with the first list of that block, `?after=<key>_<source>.<id>` with another one, such as `b3_shifts`. The source is the name
 in the document; a later list has at most 15 bytes, or the block does not bind. One list goes on at a time: the others start at their first row. A name
