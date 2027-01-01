@@ -24,7 +24,7 @@ static const drawnsigns_bundle drawnsigns_bundles[] = {
         .ranges = drawnsigns_bundle_ranges,
         .range_count = sizeof drawnsigns_bundle_ranges / sizeof drawnsigns_bundle_ranges[0],
         .places = DRAWNSIGNS_PLACES,
-        .mark = "fef341514a52",
+        .mark = "d4bfd0b1f5ca",
     },
 };
 
