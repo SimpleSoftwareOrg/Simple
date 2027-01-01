@@ -451,9 +451,9 @@ jobs:
       - name: The club's page script in node, its presses, their notes and the emoji file (apps/club/clubd/tests/club_js_*_test.mjs)
         if: env.TESTED != 'true'
         run: for name in press was emoji; do timeout 60 node "apps/club/clubd/tests/club_js_${name}_test.mjs"; done
-      - name: The tables of the club's screens are those of their sources (tools/screenblocks.py check; apps/club/face/blocks and standard)
+      - name: The tables of the club's screens are those of their sources (tools/screenblocks.sh check; apps/club/face/blocks and standard)
         if: env.TESTED != 'true'
-        run: python3 -I -B tools/screenblocks.py check
+        run: bash tools/screenblocks.sh check
       - name: The club's shape lock against the base's, and its cases (.github/ci/shape.sh; the label oneway:ok lets an intended change through)
         if: env.TESTED != 'true'
         env:
