@@ -7,9 +7,9 @@ Writes the guest's start page, which has one link: the start address of the load
 - **Only our own test pages, for now.** The start address, every host of the plan, every host of the site's description and every line
   of the guest's list have to be below `.test.example`; otherwise the answer is "host not listed". `page_run` refuses such a run
   already at its start. This is the second guard, and it stays until a person's yes for a run is built.
-- The host has to stand in the guest's own `hosts` file, as `tools/desk/page.sh` asks: the name itself, or a `*.name` above it. One
+- The host has to stand in the guest's own `hosts` file: the name itself, or a `*.name` above it. One
   line that is not a host name refuses the whole file.
-- The bytes are those of `desk_write_page` in `tools/desk/lib.sh`; a test compares the two.
+- A test holds every byte of the page.
 - The page is written into a new file, which then takes the name. A name in the way that is a link, another kind of file or
   somebody else's is not followed and not replaced; the answer is "cannot write". The caller has to open both folders with
   `posix_fs_own_sys` of `lib/io/posix_fs`, which does this.

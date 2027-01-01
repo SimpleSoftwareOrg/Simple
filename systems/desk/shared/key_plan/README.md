@@ -7,7 +7,7 @@ belong to the layout.
 
 1. an ASCII key of the US layout, with Shift where needed (`\n` is Shift+Enter, `\t` is Tab);
 2. a key of the guest's right Alt layer, with Shift where needed: the Bulgarian letters and `– — „ « “ » … № ’ ” € £`
-   (72 characters, the table of `tools/desk/test/altgr.json`);
+   (72 characters);
 3. Ctrl+Shift+U, the number in lowercase hex, space (the longest: 20 steps).
 
 Refused: control characters (U+0000 to U+001F except `\n` and `\t`, U+007F to U+009F), surrogates, values above U+10FFFF.

@@ -20,7 +20,6 @@ c_test(
         ":link",
         "//apps/desk/pages:desk_pages_plan",
         "//lib/io/posix_fs:posix_fs",
-        "//tools/desk:desk_lib_text",
     ],
 )
 

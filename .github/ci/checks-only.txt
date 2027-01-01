@@ -35,7 +35,7 @@ tools/evshape.sh
 tools/findticket/**
 tools/graphask/tests/test_*.sh
 tools/house.sh
-tools/lake/**/*.py
+tools/lake/**/*.sh
 tools/nightfind/**
 tools/screenblocks.jq
 tools/screenblocks.sh

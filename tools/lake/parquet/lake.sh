@@ -11,54 +11,7 @@ raw=$2
 lake=$3
 batch=$lake/.batch
 sql=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lake.sql
-uv_bin=${LAKE_UV:-uv}
-duckdb_pin=duckdb==2.0.1
-export UV_CACHE_DIR=${UV_CACHE_DIR:-/data/simple-cache/lake/uv}
-
-read -r -d '' driver <<'PYTHON' || true
-import os
-import sys
-
-import duckdb
-
-
-def literal(text):
-    return "'" + str(text).replace("'", "''") + "'"
-
-
-def synced(path):
-    descriptor = os.open(path, os.O_RDONLY)
-    try:
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
-
-
-def write_parts(connection, out_dir):
-    parts = connection.execute("SELECT system, kind, day, first_seq, last_seq FROM lake_parts").fetchall()
-    for system, kind, day, first_seq, last_seq in parts:
-        folder = os.path.join(out_dir, str(system), str(kind), day)
-        os.makedirs(folder, exist_ok=True)
-        path = os.path.join(folder, "part-%d-%d.parquet" % (first_seq, last_seq))
-        connection.execute("SET VARIABLE part_system = %d" % system)
-        connection.execute("SET VARIABLE part_kind = %d" % kind)
-        connection.execute("SET VARIABLE part_day = " + literal(day))
-        connection.execute("COPY (FROM lake_part()) TO " + literal(path) + " (FORMAT parquet)")
-        synced(path)
-        synced(folder)
-
-
-sql_path, rows_path, out_dir = sys.argv[1:4]
-connection = duckdb.connect()
-memory = os.environ.get("LAKE_MEMORY", "")
-if memory:
-    connection.execute("SET memory_limit = " + literal(memory))
-    connection.execute("SET temp_directory = " + literal(os.path.join(os.path.dirname(out_dir), "spill")))
-connection.execute("SET VARIABLE rows_path = " + literal(rows_path))
-with open(sql_path, encoding="utf-8") as sql_file:
-    connection.execute(sql_file.read())
-write_parts(connection, out_dir)
-PYTHON
+. "$(dirname "${BASH_SOURCE[0]}")/duckdb.sh"
 
 finish() {
     if [ -d "$batch/out" ]; then
@@ -107,12 +60,25 @@ print_batch() {
     grep -v '^[0-9]' "$batch/printed" > "$batch/marks" || [ "$?" -eq 1 ]
 }
 
+place_parts() { # the folders of the parts that it reads, and the SQL that writes them
+    local system kind day first last folder
+    while read -r system kind day first last; do
+        folder=$batch/out/$system/$kind/$day
+        mkdir -p "$folder"
+        echo "SET VARIABLE part_system = $system; SET VARIABLE part_kind = $kind; SET VARIABLE part_day = $(duckdb_text "$day");"
+        echo "COPY (FROM lake_part()) TO $(duckdb_text "$folder/part-$first-$last.parquet") (FORMAT parquet);"
+    done
+}
+
 write_parquet() {
-    if [ -n "${LAKE_PYTHON:-}" ]; then
-        "$LAKE_PYTHON" -I -c "$driver" "$sql" "$batch/rows.tsv" "$batch/out"
-    else
-        "$uv_bin" run --offline --no-project --with "$duckdb_pin" python -I -c "$driver" "$sql" "$batch/rows.tsv" "$batch/out"
-    fi
+    {
+        duckdb_limits "$batch/spill"
+        echo "SET VARIABLE rows_path = $(duckdb_text "$batch/rows.tsv");"
+        cat "$sql"
+        echo "SELECT system, kind, day, first_seq, last_seq FROM lake_parts;"
+    } | duckdb_run "$batch/rows.db" > "$batch/parts"
+    place_parts < "$batch/parts" > "$batch/parts.sql"
+    { duckdb_limits "$batch/spill"; cat "$batch/parts.sql"; } | duckdb_run "$batch/rows.db"
 }
 
 write_batch() {
@@ -124,6 +90,7 @@ write_batch() {
     sync
 }
 
+duckdb_there
 start_lake
 recover
 print_batch
