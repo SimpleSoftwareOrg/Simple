@@ -102,6 +102,18 @@ rule https://example.org/a/ "$right" > "$build"
 fetched right > /dev/null; run fetch "$gate" "$store"
 same "$code: $said" "1: factory-downloads: https://example.org/a/ names no file"
 
+fresh "a build file that cannot be read stops both"
+for one in a b c d e; do mkdir "$gate/$one"; rule "https://example.org/$one/tree" "$right" > "$gate/$one/BUCK"; done
+rm "$gate/c/BUCK"; ln -s nothing "$gate/c/BUCK"
+same "$(fetched right)" "1 "
+run fetch "$gate" "$store"; has "$said" "c/BUCK"
+if [[ "$said" != *"are in the store"* ]]; then good; else bad "it says that all is there"; fi
+keep "$right" tree right
+offered archives
+same "$code" 1
+has "$said" "c/BUCK"
+same "$(ignored)" ""
+
 with_compiler() { # with_compiler [TEXT]: a gate that names its compiler, whose unpacked tree says TEXT
   printf %s "$compiler" > "$build"
   printf right > "$gate/toolchains/llvm.manifest"

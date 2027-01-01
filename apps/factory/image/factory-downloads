@@ -22,7 +22,7 @@ def stored_tree(name, tree, overlay_members = [], visibility = [], **_download):
 '
 # shellcheck disable=SC2016 # words of node
 server='
-const { createReadStream, statSync } = require("fs"), [port, store] = process.argv.slice(1);
+const { createReadStream, statSync } = require("fs"), { pipeline } = require("stream"), [port, store] = process.argv.slice(1);
 require("http").createServer((asked, answer) => {
   let file = null, name = "";
   try {
@@ -32,7 +32,7 @@ require("http").createServer((asked, answer) => {
   if (!file || !file.isFile() || !["GET", "HEAD"].includes(asked.method)) return answer.writeHead(404, { "Content-Length": 0 }).end();
   answer.writeHead(200, { "Content-Length": file.size, "Content-Type": "application/octet-stream" });
   if (asked.method === "HEAD") return answer.end();
-  createReadStream(`${store}/${name}`).on("error", () => answer.destroy()).pipe(answer);
+  pipeline(createReadStream(`${store}/${name}`), answer, () => {});
 }).listen(Number(port), "127.0.0.1");
 process.on("uncaughtException", () => {});
 '
@@ -52,13 +52,13 @@ pins() { # pins FILE: a line for each download that has its sum: the line of its
 }
 build_files() { find "$1/" -mindepth 1 -type d \( -name .git -o -name prefetched \) -prune -o -name BUCK ! -type d -print; }
 offer() { # offer GATE STORE: names the stored downloads in the gate, and says in $changed how many files that changed
-  local path place url total files=() found
+  local path place url total files found
   changed=0
-  mapfile -t files < <(build_files "$1")
-  for path in "${files[@]}"; do
+  files="$(build_files "$1")" || return 1
+  [ -z "$files" ] || while IFS= read -r path; do
     found="$(pins "$path" | while IFS=$'\t' read -r place url total; do
       [[ "$url" != https://* ]] || [ ! -f "$2/$total/${url##*/}" ] || printf '%s\t"%s"\t"http://127.0.0.1:%s/%s/%s"\n' "$place" "$url" "$port" "$total" "${url##*/}"
-    done)"
+    done)" || return 1
     [ -n "$found" ] || continue
     awk -F '\t' 'NR == FNR { old[$1] = $2; new[$1] = $3; next }
       FNR in old { at = index($0, old[FNR]); $0 = substr($0, 1, at - 1) new[FNR] substr($0, at + length(old[FNR])) }
@@ -66,7 +66,7 @@ offer() { # offer GATE STORE: names the stored downloads in the gate, and says i
       { [ -z "$(tail -c 1 "$path")" ] || truncate -s -1 "$path.offered"; } &&
       cat "$path.offered" > "$path" && rm -f "$path.offered" || return 1
     changed=$((changed + 1))
-  done
+  done <<< "$files"
 }
 all_there() { # all_there GATE: the files that name the compiler
   local name
@@ -127,8 +127,8 @@ serve() {
 }
 fetch() {
   local path url total count=0 wanted folder
-  wanted="$(build_files "$1" | while IFS= read -r path; do pins "$path"; done | awk -F '\t' -v OFS='\t' '
-    { name = $2; sub(/.*\//, "", name); url[$3 "/" name] = $2 } END { for (place in url) print place, url[place] }' | sort)"
+  wanted="$(build_files "$1" | while IFS= read -r path; do pins "$path" || exit 1; done | awk -F '\t' -v OFS='\t' '
+    { name = $2; sub(/.*\//, "", name); url[$3 "/" name] = $2 } END { for (place in url) print place, url[place] }' | sort)" || return 1
   [ -z "$wanted" ] || while IFS=$'\t' read -r path url; do
     [ "${path##*/}" != "" ] || { say "$url names no file"; return 1; }
     count=$((count + 1)) total="${path%%/*}" folder="$2/${path%%/*}" path="$2/$path"
