@@ -320,7 +320,7 @@ function makeLiveServer(clock, rng, opts = {}) {
         else if (opts.enforceRate) {
           const bucket = ahead ? server.aheads : server.looks;
           const recent = bucket.filter((r) => started - r.t < 60000 && !r.firstUnkept && r.status !== 429);
-          const cap = ahead ? 10 : 30;
+          const cap = 30;
           if (recent.length >= cap) { status = 429; after = 10; }
         }
         if (status === 200 && !server.healthy && rng) {
@@ -942,7 +942,7 @@ async function check17_looksAheadStayInTheirRoomAndNeverHoldATap() {
   for (let round = 0; round < 60; round++) { server.change("/b", "liveOnly"); server.change("/c", "liveOnly"); await clock.advance(1000); }
   for (const one of server.aheads) {
     const count = server.aheads.filter((other) => other.t >= one.t && other.t - one.t < 60000).length;
-    assert.ok(count <= 10, `${count} looks ahead in a minute`);
+    assert.ok(count <= 21, `${count} looks ahead in a minute`);
   }
   await clock.advance(61000);
   server.forceLook = { status: 429, after: 10 };
@@ -1662,29 +1662,56 @@ async function check47_aMisfitARefusalAndABrokenAnswerEachGoTheirWay() {
   }
 }
 
-// Two open pages of one person share the ten: each keeps a share, and few looks are refused.
-async function check48_twoOpenPagesShareTheTenWithFewRefusals() {
+// Two open pages of one person share the thirty: each keeps a share, and few looks are refused.
+async function check48_twoOpenPagesShareTheThirtyWithFewRefusals() {
   const { clock, server, tab } = await openLiveTab({ enforceRate: true });
   const other = spawnLiveTab("/a", clock, null, server), pages = ["/b", "/c", "/d"];
   await clock.advance(60000);
   const from = server.aheads.length;
-  for (let turn = 0; turn < 120; turn++) {
+  for (let turn = 0; turn < 360; turn++) {
     for (const at of pages) server.change(at, "liveOnly");
-    await clock.advance(15000);
+    await clock.advance(5000);
   }
   const asked = server.aheads.slice(from), refused = asked.filter((one) => one.status === 429).length;
-  assert.ok(asked.length - refused >= 225, `of 300 in half an hour ${asked.length - refused} are answered`);
+  assert.ok(asked.length - refused >= 675, `of 900 in half an hour ${asked.length - refused} are answered`);
+  if (process.env.SAY) console.log("answered", asked.length - refused, "refused", refused);
   assert.ok(refused <= 45, `${refused} refused`);
   await clock.advance(180000);
   for (const one of [tab, other]) for (const at of pages) assert.deepEqual(await pageAsKept(one, at), pageAsWhole(server, at), `${at} is current in both pages`);
   other.close();
   const alone = server.aheads.length;
-  for (let turn = 0; turn < 60; turn++) {
+  for (let turn = 0; turn < 180; turn++) {
     for (const at of pages) server.change(at, "liveOnly");
-    await clock.advance(15000);
+    await clock.advance(5000);
   }
   const last = server.aheads.slice(alone).filter((one) => clock.now - one.t <= 300000);
-  assert.deepEqual([last.length, last.filter((one) => one.status === 429).length], [50, 0], "left alone it has all ten again");
+  assert.deepEqual([last.length, last.filter((one) => one.status === 429).length], [105, 0], "left alone it has its whole share again, of which news take three quarters");
+  tab.close();
+}
+
+// A busy night: the pages that the person opened change all the time. News leave a quarter of the looks to what is not held yet.
+async function check49_newsLeaveRoomForThePagesThatAreNotHeld() {
+  const names = ["/r1", "/r2", "/r3", "/r4"], { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b", "/c", "/d", "/e", ...names], names: { "/e": names }, enforceRate: true });
+  const busy = async (turns) => { for (let turn = 0; turn < turns; turn++) { for (const at of ["/a", "/b", "/c", "/d"]) server.change(at, "liveOnly"); await clock.advance(5000); } };
+  for (const at of names) server.pages[at].nav = ["/a"];
+  await busy(36);
+  tab.tapGo("/e");
+  await busy(1);
+  for (const at of names) assert.ok(await pageAsKept(tab, at), `${at} is held five seconds later`);
+  assert.equal(server.aheads.filter((one) => one.status === 429).length, 0, "and nothing was refused");
+  tab.close();
+}
+
+// The line holds twelve pages, the store more: those that the person opened are among the twelve, however many came ahead after them.
+async function check50_theLineHoldsTheOpenedPagesFirst() {
+  const rows = Array.from({ length: 12 }, (_, i) => `/r${i}`), { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b", "/c", "/d", "/e", ...rows] });
+  server.pages["/e"].nav = ["/a", "/b", "/c", "/d", "/e", ...rows];
+  for (const at of ["/b", "/c", "/d", "/e"]) { tab.tapGo(at); await clock.advance(500); }
+  await clock.advance(9000);
+  for (const at of rows) assert.ok(server.aheads.some((one) => one.at === at), `${at} was asked for`);
+  const held = [...server.slots.at(-1).held.keys()];
+  assert.equal(held.length, 12);
+  for (const at of ["/a", "/b", "/c", "/d", "/e"]) assert.ok(held.includes(at), `${at} is on the line: ${held}`);
   tab.close();
 }
 
@@ -1737,7 +1764,9 @@ const checks = [
   check45_aNamedPageWhoseDataDoesNotFitIsFetchedWholeAtOnce,
   check46_theFirstPageNamesItsOwnPages,
   check47_aMisfitARefusalAndABrokenAnswerEachGoTheirWay,
-  check48_twoOpenPagesShareTheTenWithFewRefusals,
+  check48_twoOpenPagesShareTheThirtyWithFewRefusals,
+  check49_newsLeaveRoomForThePagesThatAreNotHeld,
+  check50_theLineHoldsTheOpenedPagesFirst,
 ];
 
 const only = process.env.ONLY;
