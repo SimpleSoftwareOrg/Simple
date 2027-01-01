@@ -2,11 +2,12 @@ load("@gate//rules:c.bzl", "c_library")
 
 c_library(
     name = "plan",
-    srcs = ["clubd_page_blocks_plan.c", "clubd_page_need.c", "clubd_page_plan.c", "clubd_page_plan_held.c", "clubd_page_plan_posts.c", "clubd_page_reads.c", "clubd_page_store.c", "clubd_page_strip.c", "clubd_page_try.c", "clubd_page_ways.c"],
-    headers = ["clubd_page_blocks_plan.h", "clubd_page_need.h", "clubd_page_plan.h", "clubd_page_plan_desk.h", "clubd_page_reads.h", "clubd_page_store.h", "clubd_page_strip.h", "clubd_page_try.h", "clubd_page_ways.h"],
+    srcs = ["clubd_page_blocks_plan.c", "clubd_page_need.c", "clubd_page_next.c", "clubd_page_plan.c", "clubd_page_plan_held.c", "clubd_page_plan_posts.c", "clubd_page_reads.c", "clubd_page_store.c", "clubd_page_strip.c", "clubd_page_try.c", "clubd_page_ways.c"],
+    headers = ["clubd_page_blocks_plan.h", "clubd_page_need.h", "clubd_page_next.h", "clubd_page_plan.h", "clubd_page_plan_desk.h", "clubd_page_reads.h", "clubd_page_store.h", "clubd_page_strip.h", "clubd_page_try.h", "clubd_page_ways.h"],
     deps = [
         "//apps/club/app:app",
         "//apps/club/face/reach:reach",
+        "//apps/club/face/sold:sold",
         "//apps/club/face:collect_day",
         "//apps/club/face:pages",
         "//lib/fmt/eutime:eutime",

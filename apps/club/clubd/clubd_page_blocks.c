@@ -215,6 +215,13 @@ static void blocks_night_page(clubd_blocks_desk *desk, const pageaddress *addres
     clubd_page_night_around(&asked, plan, &blocks_seat_of(desk)->night);
 }
 
+static void blocks_next_pages(clubd_blocks_desk *desk, const pageaddress *address, const pageblocks_ask *ask, pageblocks_plan *plan) {
+    const clubd_page_night_ask night = {.calendar = blocks_state(desk, "venue.calendar", sizeof(venue_calendar_calendar)),
+                                        .scratch = &desk->scratch.calendar, .now_utc = ask->now_utc};
+    const clubd_page_next_ask asked = {.desk = desk->plan, .ports = desk->facts.ports, .asking = ask->asking, .address = address, .night = night};
+    clubd_page_next(&asked, plan, &blocks_seat_of(desk)->next);
+}
+
 static void blocks_plan_facts(clubd_blocks_desk *desk, const pageblocks_ask *ask) {
     desk->facts.viewer = ask->asking->caller == MAY_CALLER_VIEWER;
     desk->facts.works_tonight = blocks_works_tonight(desk, ask);
@@ -238,6 +245,7 @@ static pageblocks_found blocks_plan(void *context, const pageaddress *address, c
     if (clubd_plan_shows_posts(desk->plan, ask->address)) clubd_plan_posts(plan, !desk->facts.posts_closed);
     blocks_name_thing(desk, address, ask, plan);
     blocks_night_page(desk, address, ask, plan);
+    blocks_next_pages(desk, address, ask, plan);
     return found;
 }
 
