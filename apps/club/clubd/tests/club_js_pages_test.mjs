@@ -2737,6 +2737,120 @@ async function next_onlySoundAddressesAndAtMostFour() {
   assert.deepEqual(aheads, ["/nights", ...NEXT]);
 }
 
+async function next_aRefusedOrBrokenPageIsAskedForOnce() {
+  for (const status of [404, 500]) {
+    const { aheads, open, rest } = nextWorker({ menu: ["/nights"], answer: (url, at) => (at === NEXT[0] ? okResponse(status, "") : null) });
+    await open("/");
+    await rest();
+    await open("/shifts");
+    await rest();
+    await open("/");
+    await rest();
+    assert.equal(aheads.filter((at) => at === NEXT[0]).length, 1, `${status}: once`);
+    for (const at of NEXT.slice(1)) assert.ok(aheads.includes(at), `${status}: ${at} follows`);
+  }
+}
+
+async function next_afterAPressTheyWaitAMinuteAndComeAgain() {
+  const { w, aheads, open, rest, clock } = nextWorker({ menu: ["/nights"] });
+  await open("/");
+  await rest();
+  await w.ask("dropStore");
+  aheads.length = 0;
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, ["/nights"], "none within a minute of the press");
+  clock.advance(60000);
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, ["/nights", ...NEXT], "then each again");
+}
+
+async function next_aKeptPageNamesItsOwn() {
+  const other = ["/night/2027-01-09/money"], { w, aheads, look, open, rest, held } = nextWorker({ menu: [], next: { "/": NEXT.slice(0, 1), "/night/2027-01-09": other } });
+  await look("/night/2027-01-09");
+  await open("/");
+  await rest();
+  await w.ask("nav");
+  assert.ok(await held("/night/2027-01-09"));
+  await w.ask("schedulePrefetch", { at: "/night/2027-01-09", addresses: [], layout: LAYOUT, mark: "1" });
+  await rest();
+  assert.deepEqual(aheads, [NEXT[0], ...other], "a tap on a kept night asks for its money");
+}
+
+async function next_aPageThatMayNotBeOpenedOrHasAFormIsNeverAskedForAgain() {
+  const other = ["/night/2027-01-09/money", NEXT[0]], form = { me: ME, components: [{ id: "one", component: "TextField" }] };
+  for (const one of [() => okResponse(404, ""), (at) => lookResponse(at, "p1", "1111111111111111", "12:00", form)]) {
+    const { aheads, open, rest } = nextWorker({ menu: [], next: { "/": NEXT, "/shifts": other }, answer: (url, at) => (at === NEXT[0] ? one(at) : null) });
+    for (const at of ["/", "/shifts", "/"]) {
+      await open(at);
+      await rest();
+    }
+    assert.equal(aheads.filter((at) => at === NEXT[0]).length, 1, "not when another page names it either");
+    assert.ok(aheads.includes(other[0]));
+  }
+}
+
+async function next_aTurnedPhoneAsksForABrokenPageOnceMore() {
+  const { w, aheads, open, rest } = nextWorker({ menu: [], next: { "/": NEXT.slice(0, 1) }, answer: (url, at) => (at === NEXT[0] ? okResponse(500, "") : null) });
+  const wide = "wide=800&line=73&ground=0&charts=1";
+  await open("/");
+  await rest();
+  await w.ask("request", { target: `/look?at=/&${wide}`, parse: true, at: "/", layout: wide });
+  await w.ask("schedulePrefetch", { at: "/", addresses: [], layout: wide, mark: "1" });
+  await rest();
+  assert.deepEqual(aheads, [NEXT[0], NEXT[0]]);
+}
+
+async function next_afterAPressABrokenPageIsAskedForOnceMore() {
+  const { w, aheads, open, rest, clock } = nextWorker({ menu: [], next: { "/": NEXT.slice(0, 1) }, answer: (url, at) => (at === NEXT[0] ? okResponse(500, "") : null) });
+  await open("/");
+  await rest();
+  await w.ask("dropStore");
+  clock.advance(60000);
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, [NEXT[0], NEXT[0]]);
+}
+
+async function next_theNamesOfTheLastPersonAreForgotten() {
+  let named = { next: NEXT }, me = ME;
+  const { w, aheads, open, rest } = nextWorker({ menu: [], answer: (url, at) => lookResponse(at, "p1", "1111111111111111", "12:00", { me, ...named }) });
+  await open("/shifts");
+  await w.ask("clear");
+  aheads.length = 0;
+  named = {};
+  me = "another";
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, [], "no page that was named to somebody else");
+}
+
+async function next_aPageFetchedAheadDoesNotChangeTheNames() {
+  const { aheads, open, rest } = nextWorker({ menu: ["/nights"], next: { "/": NEXT, "/nights": ["/night/2027-01-02"] } });
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, ["/nights", ...NEXT], "the page on the screen names them");
+}
+
+async function next_aRenewedPageThatGrewPushesOutNoOther() {
+  let length = 50000;
+  const large = (at) => lookResponse(at, "p1", "1111111111111111", "12:00", {
+    me: ME, next: at === "/" ? NEXT.slice(0, 1) : undefined, components: [{ id: "t", component: "Text", text: "x".repeat(at === NEXT[0] ? length : 200000) }] });
+  const { aheads, open, look, rest, held, clock } = nextWorker({ menu: [], answer: (url, at) => large(at) });
+  await look("/u1");
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, [NEXT[0]], "there is room for it");
+  clock.advance(1800001);
+  for (const at of ["/u1", "/"]) await look(at);
+  length = 150000;
+  await open("/");
+  await rest();
+  assert.deepEqual(aheads, [NEXT[0], NEXT[0]], "an old one is asked for again, once");
+  for (const at of ["/u1", "/"]) assert.ok(await held(at), `${at} was used and stays`);
+}
+
 async function next_aTapOnANightAndItsMoneyMakesNoRequestOnThePage() {
   const looks = [], clock = makeFakeClockTimers(1000000), controls = { workers: [], setTimeoutFn: clock.setTimeoutFn, clearTimeoutFn: clock.clearTimeoutFn };
   const { page } = openWithWorker(async (target) => {
@@ -3743,6 +3857,15 @@ const checks = [
   next_aUsedPageStaysThoughItLaysLongest,
   next_aLargePageBehindARowTakesNoRoomOfAnother,
   next_onlySoundAddressesAndAtMostFour,
+  next_aRefusedOrBrokenPageIsAskedForOnce,
+  next_afterAPressTheyWaitAMinuteAndComeAgain,
+  next_aKeptPageNamesItsOwn,
+  next_aPageThatMayNotBeOpenedOrHasAFormIsNeverAskedForAgain,
+  next_aTurnedPhoneAsksForABrokenPageOnceMore,
+  next_afterAPressABrokenPageIsAskedForOnceMore,
+  next_theNamesOfTheLastPersonAreForgotten,
+  next_aPageFetchedAheadDoesNotChangeTheNames,
+  next_aRenewedPageThatGrewPushesOutNoOther,
   next_aTapOnANightAndItsMoneyMakesNoRequestOnThePage,
   review1_adoptedStaleAndLegacyPressRules,
   review2_adoptedUnsurePressKeptOn401,

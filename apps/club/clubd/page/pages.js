@@ -306,7 +306,7 @@ function makePagesCore(onEvent, lineEnv) {
     if (!noFlagSet()) return;
     passAt = Date.now();
     const screenGoes = askForRenew();
-    if (!changedQueue.length) return;
+    if (!changedQueue.length && !nextWanted()) return;
     if (screenGoes) {
       startPass();
     } else {
@@ -421,12 +421,12 @@ function makePagesCore(onEvent, lineEnv) {
       if (onScreen) {
         renewDue = true;
         tellShown();
-      } else if (keptCopy && !changedQueue.includes(address) && prefetchAt !== address) {
+      } else if (keptCopy && !isUnopened(address) && !changedQueue.includes(address) && prefetchAt !== address) {
         prefetched.delete(makeKey(address, layoutQuery));
         changedQueue.push(address);
       }
     }
-    if (renewDue || changedQueue.length) startPass();
+    if (renewDue || changedQueue.length || nextWanted()) startPass();
   }
 
   function whenGone(list) {
@@ -494,10 +494,10 @@ function makePagesCore(onEvent, lineEnv) {
     resumeAfterPause();
   }
 
-  function putBackAhead(at, isNext) {
+  function putBackAhead(at, isNext, isBroken) {
     aheadPaused = true;
-    if (isNext) nextAsked.delete(at);
-    else queue.unshift(at);
+    if (!isNext) queue.unshift(at);
+    else if (!isBroken) nextAsked.delete(at);
   }
 
   function cancelPrefetch(putBack) {
@@ -531,8 +531,8 @@ function makePagesCore(onEvent, lineEnv) {
   }
 
   // A page behind a row takes a free place or that of a past page, never another one.
-  function makePlace(bytes) {
-    const fits = () => kept.size < MAX_PAGES && keptBytes + bytes <= MAX_BYTES;
+  function makePlace(own, bytes) {
+    const fits = () => kept.size < MAX_PAGES + kept.has(own) && keptBytes + bytes - (kept.get(own)?.bytes ?? 0) <= MAX_BYTES;
     for (const [key, entry] of kept) if (!fits() && isPast(entry)) delKey(key);
     return fits();
   }
@@ -546,11 +546,19 @@ function makePagesCore(onEvent, lineEnv) {
     nextAsked.clear();
   }
 
+  // News of such a page do not fetch it at once: every sale is news of all nights. It is renewed when it is STALE_MS old; a tap shows and renews it.
+  function isUnopened(at) {
+    const all = [...kept.values()].filter((entry) => entry.at === at); // In every layout: a turned phone asks for it anew.
+    return all.length > 0 && all.every((entry) => entry.behind && !entry.used);
+  }
+
   function nextWanted() {
-    if (Date.now() < ownUntil || (kept.size >= MAX_PAGES && ![...kept.values()].some(isPast))) return undefined;
+    if (Date.now() < ownUntil) return undefined;
+    const isFull = kept.size >= MAX_PAGES && ![...kept.values()].some(isPast);
     return nextList.find((at) => {
-      const entry = kept.get(makeKey(at, layoutQuery));
-      return at !== activeAt && !nextAsked.has(at) && !blocked.has(at) && !formPages.has(at) && !(entry && Date.now() - entry.fetchedAt <= MAX_AGE_MS);
+      const entry = kept.get(makeKey(at, layoutQuery)), most = changedSince.has(at) && isUnopened(at) ? STALE_MS : MAX_AGE_MS;
+      const isDue = entry ? Date.now() - entry.fetchedAt > most : !isFull;
+      return isDue && at !== activeAt && !nextAsked.has(at) && !blocked.has(at) && !formPages.has(at);
     });
   }
 
@@ -972,7 +980,7 @@ function makePagesCore(onEvent, lineEnv) {
           if (isChanged) {
             putBackChanged(at, Date.now() >= pausedUntil() ? LINE_RETRY_MS : 0);
           } else {
-            putBackAhead(at, isNext);
+            putBackAhead(at, isNext, st >= 500);
           }
           break;
         } else {
@@ -981,9 +989,9 @@ function makePagesCore(onEvent, lineEnv) {
           if (head?.ended || head?.how === "over") {
             dropPageAll(at);
             changedSince.delete(at);
-          } else if ((!isNext || makePlace(byteLength(answer.text))) && keepText(at, layout, answer.text, gen, reqMark, answer.began)) {
+          } else if ((!isNext || makePlace(key, byteLength(answer.text))) && keepText(at, layout, answer.text, gen, reqMark, answer.began)) {
             if (isNext && kept.has(key)) kept.get(key).behind = true;
-            if (changedSince.has(at)) {
+            if (changedSince.has(at) && !isUnopened(at)) {
               if (!changedQueue.includes(at)) changedQueue.push(at);
               tempPause = Math.max(tempPause, Date.now() + LINE_REQUEUE_GAP_MS);
               resumeAfterPause();
