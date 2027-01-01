@@ -2316,7 +2316,7 @@ async function R7_D1_markPressFormAndDirectOtherMeReloadOnce() {
   }
 }
 
-// The timers that go on in each worker, in milliseconds. Only Safari has a GestureEvent.
+// The timers that go on in each worker, in milliseconds. Only Safari knows its own font.
 async function inSafariAWorkerInViewIsKeptAwake() {
   const open = async (extra) => {
     const controls = { workers: [], workerGlobals: (worker) => {
@@ -2327,7 +2327,7 @@ async function inSafariAWorkerInViewIsKeptAwake() {
     await page.flush(); await drawFirst(page); await page.flush(4);
     return { page, beats: () => controls.workers.map(({ terminated, beats }) => (terminated ? "gone" : [...beats.values()].join())), crash: () => controls.workers.at(-1).crash() };
   };
-  const safari = await open({ GestureEvent: class {} });
+  const safari = await open({ CSS: { supports: (what) => what === "font:-apple-system-body" } });
   const steps = [];
   const after = async (act) => { act(); await safari.page.flush(4); steps.push(safari.beats().at(-1)); };
   await after(() => {});
@@ -2338,7 +2338,7 @@ async function inSafariAWorkerInViewIsKeptAwake() {
   await after(() => safari.page.hide(true));
   assert.deepEqual(steps, ["500", "", "500", "500", "500", ""], "in view, hidden, back, after a tap, a worker in the place of a dead one, hidden");
   assert.deepEqual(safari.beats().slice(0, -1), ["gone"]);
-  const other = await open();
+  const other = await open({ CSS: { supports: () => false }, GestureEvent: class {} });
   other.page.hide(true); other.page.hide(false); other.page.sendAction({ name: "_go./nights", context: {} }); await other.page.flush(4);
   assert.deepEqual(other.beats(), [""], "no other browser has a timer for it");
 }

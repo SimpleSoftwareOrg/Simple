@@ -283,11 +283,10 @@ export function open(host) {
     if (++restarts > MAX_RESTARTS) dead = true; else if (!ws.stopped) spawnWorker();
   };
   function spawnWorker() {
-    const W = globalThis.Worker;
     if (dead || worker) return worker;
-    if (typeof W !== "function" || !pagesUrl) { dead = 1; return null; }
+    if (!pagesUrl) { dead = 1; return null; }
     try {
-      const w = new W(pagesUrl, { type: "module" });
+      const w = new globalThis.Worker(pagesUrl, { type: "module" });
       w.onmessage = ({ data: m }) => {
         if (worker !== w || !m) return; if (m.event) return onWorkerEvent(m);
         const e = pending.get(m.id); if (e) { pending.delete(m.id); e.cleanup(); e.resolve(m.result); }
@@ -387,7 +386,7 @@ export function open(host) {
 
   roll((n) => document.getElementById(n)); tint(FRAMES);
   const cur = top(), { down, pressing, userLook, stopped, me, activeMark } = sn();
-  Object.assign(ws, { naps: !!globalThis.GestureEvent, hidden: document.hidden, saveData: !!navigator.connection?.saveData, down, pressing, userLook, stopped, me,
+  Object.assign(ws, { naps: globalThis.CSS?.supports("font:-apple-system-body"), hidden: document.hidden, saveData: !!navigator.connection?.saveData, down, pressing, userLook, stopped, me,
     layout: host.layout(), activeAt: cur?.at ?? "", activeMark });
   if (cur?.at) ws.opened.set(cur.at, Date.now()); if (!stopped) spawnWorker();
   if (!userLook && cur?.stamp && cur.me && !cur.ended) pendingMenu = { lines: cur.lines, at: cur.at, layout: ws.layout, mark: activeMark };
