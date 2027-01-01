@@ -36,7 +36,9 @@ const json_value_t *screendoc_field_input(const screendoc *doc, core_str_t name)
 
 void screendoc_field_judge(const screendoc_spot *spot, const json_value_t *given) {
     core_str_t name = {0};
-    if (!screendoc_field_of(given, &name) || json_len(given) != 1) {
+    if (spot->part->scope == SCREENDOC_ROW) {
+        screendoc_row_field_judge(spot, given);
+    } else if (!screendoc_field_of(given, &name) || json_len(given) != 1) {
         screendoc_say(spot->judge, spot->where, "is the place of a field in the form, {\"@path\":\"/form/name\"}: small letters, digits and _.");
     } else if (spot->part->scope != SCREENDOC_TOP) {
         screendoc_say(spot->judge, spot->where, "stands inside a list, so every row would write the same field. Put the input outside the list.");

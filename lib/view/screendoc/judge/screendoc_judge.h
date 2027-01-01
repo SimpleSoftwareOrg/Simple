@@ -40,7 +40,12 @@ enum {
     SCREENDOC_CHOICES_MAX = 16,
     SCREENDOC_ARGUMENT_BYTES = 64,
     SCREENDOC_PARAMETERS_MAX = 8,
-    SCREENDOC_LINKS_MAX = 8, SCREENDOC_LINK_NAME_BYTES = 24
+    SCREENDOC_LINKS_MAX = 8, SCREENDOC_LINK_NAME_BYTES = 24,
+    SCREENDOC_PAYLOAD_MAX = 16384,
+    SCREENDOC_PAYLOAD_ENVELOPE = 256,
+    SCREENDOC_ROW_CELLS_MAX = 12,
+    SCREENDOC_DISPLAY_WORDS_BYTES = 128,
+    SCREENDOC_WHOLE_BYTES = 8192
 };
 
 typedef enum {
@@ -103,8 +108,9 @@ typedef struct screendoc_press {
     uint32_t money;
     uint32_t days;
     uint32_t ids;
+    uint32_t lists;
     bool fields;
-    uint8_t reserved[7];
+    uint8_t reserved[3];
 } screendoc_press;
 
 typedef struct screendoc_rules {
@@ -330,5 +336,13 @@ __attribute__((warn_unused_result)) bool screendoc_page_fact(core_str_t path);
 void screendoc_picture(const screendoc_spot *spot, const json_value_t *given);
 __attribute__((warn_unused_result)) bool screendoc_piece_next(core_str_t *left, screendoc_piece *piece);
 __attribute__((warn_unused_result)) core_str_t screendoc_pattern(const json_value_t *value);
+__attribute__((warn_unused_result)) bool screendoc_row_input_kind(const json_value_t *part);
+__attribute__((warn_unused_result)) uint32_t screendoc_row_field_count(const rows_table *table);
+__attribute__((warn_unused_result)) uint32_t screendoc_source_rows_most(const screendoc_source *source);
+__attribute__((warn_unused_result)) uint64_t screendoc_row_payload_bytes(const rows_table *table, const uint64_t *columns, uint32_t column_words,
+                                                                         uint32_t rows_most);
+void screendoc_row_field_judge(const screendoc_spot *spot, const json_value_t *given);
+void screendoc_list_take_judge(const screendoc_spot *spot, const json_value_t *given);
+void screendoc_row_forms_judge(screendoc_judge *judge);
 
 #endif

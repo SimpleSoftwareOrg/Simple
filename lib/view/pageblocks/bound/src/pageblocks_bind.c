@@ -155,10 +155,8 @@ static bool bind_field_place(const screendoc_press *press, core_str_t name, uint
 
 static bool bind_row_kind_fits(const screendoc_press *press, uint32_t field, uint8_t kind) {
     uint32_t bit = UINT32_C(1) << field;
-    uint32_t used = (press->money & bit ? 1u : 0u) + (press->days & bit ? 1u : 0u) + (press->ids & bit ? 1u : 0u);
-    if (used != 1u) return false;
-    if (kind == ROWS_COLUMN_DAY) return (press->days & bit) != 0;
-    if (kind == ROWS_COLUMN_IDENTITY) return (press->ids & bit) != 0;
+    if (kind == ROWS_COLUMN_DAY) return (press->days & bit) != 0 && ((press->money | press->ids | press->lists) & bit) == 0;
+    if (kind == ROWS_COLUMN_IDENTITY) return (press->ids & bit) != 0 && ((press->money | press->days | press->lists) & bit) == 0;
     return false;
 }
 
@@ -201,12 +199,64 @@ static bool bind_buttons(bind_work *work, uint32_t place) {
         const screendoc_part *part = &work->doc->parts[index];
         core_str_t component = {0};
         if (part->source != place || part->scope != SCREENDOC_ROW) continue;
+        if (screendoc_row_input_kind(part->value)) {
+            if (!bind_sends_ids(work, place, part->shape)) return false;
+            work->bound->sources[place].pressed = true;
+            continue;
+        }
         if (!json_get_str(json_obj_get(part->value, core_str_from_cstr("component")), &component)) continue;
         if (!core_str_eq(component, core_str_from_cstr("Button"))) continue;
         if (bind_sends_ids(work, place, part->shape)) {
             work->bound->sources[place].pressed = true;
         } else if (!bind_only_leads(part) && !bind_asked_form(work, place, part)) {
             return false;
+        }
+    }
+    return true;
+}
+
+static uint32_t bind_source_named(const screendoc *doc, core_str_t name) {
+    uint32_t place = 0;
+    while (place < doc->source_count && !core_str_eq(doc->sources[place].name, name)) place++;
+    return place;
+}
+
+static bool bind_list_source(bind_work *work, core_str_t path) {
+    core_str_t name = {0};
+    core_str_t list = {0};
+    if (path.len == 0 || path.ptr[0] != '/') return false;
+    core_str_halve((core_str_t){.ptr = path.ptr + 1, .len = path.len - 1}, core_str_from_cstr("/"), &name, &list);
+    uint32_t place = bind_source_named(work->doc, name);
+    if (place >= work->doc->source_count || !core_str_eq(list, core_str_from_cstr("rows"))) return false;
+    const rows_table *table = pageblocks_table(work->bound, place);
+    if (!bind_sends_ids(work, place, table->shape)) return false;
+    work->bound->sources[place].pressed = true;
+    uint32_t rows_most = screendoc_source_rows_most(&work->doc->sources[place]);
+    return screendoc_row_payload_bytes(table, work->bound->sources[place].columns, ROWS_BOUND_WORDS, rows_most) <= SCREENDOC_PAYLOAD_MAX;
+}
+
+static bool bind_list_button(bind_work *work, const screendoc_part *part) {
+    const json_value_t *event = json_obj_get(json_obj_get(part->value, core_str_from_cstr("action")), core_str_from_cstr("event"));
+    const json_value_t *context = json_obj_get(event, core_str_from_cstr("context"));
+    core_str_t name = {0};
+    core_str_t path = {0};
+    if (!json_get_str(json_obj_get(event, core_str_from_cstr("name")), &name)) return true;
+    const screendoc_press *press = bind_press_named(&work->documents, name);
+    if (press == NULL || !press->fields || press->lists == 0) return true;
+    uint32_t count = (uint32_t)press->take_count + press->may_count;
+    for (uint32_t bit = 0; bit < count && bit < BIND_PRESS_BITS; bit++) {
+        if ((press->lists >> bit & 1u) == 0) continue;
+        if (!json_get_str(json_obj_get(json_obj_get(context, core_str_from_cstr(press->takes[bit])), core_str_from_cstr("@path")), &path)) return false;
+        if (!bind_list_source(work, path)) return false;
+    }
+    return true;
+}
+
+static bool bind_list_buttons(bind_work *work) {
+    for (uint32_t index = 0; index < work->doc->part_count; index++) {
+        const screendoc_part *part = &work->doc->parts[index];
+        if (part->scope == SCREENDOC_TOP && screendoc_is(part->value, "Button") && !bind_list_button(work, part)) {
+            return bind_refuse(work, "list button: its source needs an open id column and must fit in 16384 bytes.");
         }
     }
     return true;
@@ -397,7 +447,7 @@ static bool bind_all(bind_work *work) {
     for (uint32_t place = 0; place < shown; place++) {
         if (!bind_shown(work, place)) return false;
     }
-    return true;
+    return bind_list_buttons(work);
 }
 
 static bool bind_part_whole(const pageblocks_part *part) {

@@ -8,6 +8,7 @@ c_library(
         "src/screendoc_moves.c",
         "src/screendoc_names.c",
         "src/screendoc_pattern.c",
+        "src/screendoc_rowform.c",
         "src/screendoc_say.c",
         "src/screendoc_shown.c",
         "src/screendoc_value.c",

@@ -87,9 +87,11 @@ static bool rules_bits_fit(uint32_t bits, uint32_t count) {
 
 static bool rules_fields(const screendoc_press *press) {
     uint32_t count = (uint32_t)press->take_count + press->may_count;
-    if (press->names_screen || press->shown != NULL || press->says != NULL || press->word == NULL) return false;
-    if (count > RULES_FIELDS_MAX || (press->money & press->days) != 0 || ((press->money | press->days) & press->ids) != 0) return false;
-    return rules_bits_fit(press->money, count) && rules_bits_fit(press->days, count) && rules_bits_fit(press->ids, count);
+    uint32_t used = press->money | press->days;
+    if (press->names_screen || press->shown != NULL || press->says != NULL || press->word == NULL || count > RULES_FIELDS_MAX) return false;
+    if ((press->money & press->days) != 0 || (used & press->ids) != 0 || ((used | press->ids) & press->lists) != 0) return false;
+    return rules_bits_fit(press->money, count) && rules_bits_fit(press->days, count) && rules_bits_fit(press->ids, count) &&
+           rules_bits_fit(press->lists, count);
 }
 
 static bool rules_take_twice(const screendoc_press *press, uint32_t place) {
@@ -156,7 +158,7 @@ static bool rules_press(const screendoc_press *press) {
     if (!rules_takes(press) || !rules_press_words(press)) return false;
     if (!rules_text(press->name) || screendoc_move_named(core_str_from_cstr(press->name)) != NULL) return false;
     if (press->fields) return rules_fields(press);
-    return press->money == 0 && press->days == 0 && press->ids == 0 && press->take_count > 0 && rules_shown(press);
+    return press->money == 0 && press->days == 0 && press->ids == 0 && press->lists == 0 && press->take_count > 0 && rules_shown(press);
 }
 
 bool screendoc_rules_sound(const screendoc_rules *rules) {
