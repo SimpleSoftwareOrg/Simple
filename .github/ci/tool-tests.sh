@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# .github/ci/tool-tests.sh BASE: the Python tests of the repository's own tools, against the commit BASE; with the word `all` in its place every
+# .github/ci/tool-tests.sh BASE: the tests of the repository's own tools, against the commit BASE; with the word `all` in its place every
 # one of them, whatever changed (the nightly, a push that was not tested, a run by hand). Two groups:
 # - tools/tests, the tests of evlock, evborders, evshape, house, debtcheck and wave5-check, when something they read differs from
 #   BASE: a file directly in tools/ or under tools/borders/ or tools/tests/, lib/mod/http/catalog/, the gate pin, .gitmodules, or this script. (tools/wave5-check.sh judges
@@ -79,11 +79,8 @@ if differs '^\.github/ci/tool-tests[^/]*$'; then
   .github/ci/tool-tests-test.sh || wrong "tool-tests-test.sh failed"
 fi
 if differs '^(gate|\.gitmodules|tools/[^/]+|tools/(borders|tests)/.+|lib/mod/http/catalog/.+|\.github/ci/tool-tests\.sh)$'; then
-  for file in tools/tests/test_*.py; do
-    begin "$file" tools/tests python3 -B -m unittest -v "$(basename "$file" .py)"
-  done
   for file in tools/tests/test_*.sh; do
-    [ -f "$file" ] || continue
+    [ -f "$file" ] || { wrong "there is no tools/tests/test_*.sh"; break; }
     begin "$file" tools/tests bash "$(basename "$file")"
   done
 else

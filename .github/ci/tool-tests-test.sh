@@ -55,11 +55,13 @@ echo 1 | write docs/a.table
 git add -A && git commit -qm base
 base="$(git rev-parse HEAD)"
 
-python_test tools/tests/test_checker.py 'self.assertTrue(True)'
+shell_test tools/tests/test_checker.sh 'echo "test_checker: 1 passed, 0 failed"'
 kept="$base" base=all && look
-is a_whole_run_starts_all_whatever_changed 0 "$good: Ran 1 test in " "$reads: Ran 1 test in " 'tests/test_checker.py: Ran 1 test in ' '^tool tests: 3 files in ' "not run: $listed: " '^a stand-in for this test$'
+is a_whole_run_starts_all_whatever_changed 0 "$good: Ran 1 test in " "$reads: Ran 1 test in " 'tests/test_checker\.sh: test_checker: 1 passed, 0 failed$' '^tool tests: 3 files in ' "not run: $listed: " '^a stand-in for this test$'
 base="$kept" && fresh
-echo 2 > lib/other/words.txt && look
+echo 1 | write tools/words.txt && look
+is checkers_without_a_test_are_red 1 '^tool tests: there is no tools/tests/test_\*\.sh$'
+fresh && echo 2 > lib/other/words.txt && look
 is a_change_elsewhere_starts_nothing 0 '^tool tests: 0 files in ' "not run: $listed: needs a program that is not here$" '!: Ran '
 
 fresh && python_test tools/lake/new/deep/tests/test_new.py 'self.assertTrue(True)' && look
@@ -107,14 +109,14 @@ is a_line_that_stands_twice_is_red 1 "$listed has no reason or stands twice$"
 fresh && echo '# nothing' > "$list" && look
 is a_test_that_cannot_start_and_is_not_listed_is_red 1 "$listed failed \(exit 1\)$" 'a program is missing'
 
-fresh && mkdir gate && python_test tools/tests/test_checker.py 'self.assertTrue(True)' && sed -i '1a # reads: gate' "$reads"
+fresh && mkdir gate && shell_test tools/tests/test_checker.sh 'echo "test_checker: 1 passed, 0 failed"' && sed -i '1a # reads: gate' "$reads"
 printf '[submodule "gate"]\n\tpath = gate\n\turl = gate\n\tignore = all\n' > .gitmodules
 git update-index --add --cacheinfo 160000,1111111111111111111111111111111111111111,gate && git add -A && git commit -qm "a setting for the submodule"
 base="$(git rev-parse HEAD)"
 git update-index --cacheinfo 160000,2222222222222222222222222222222222222222,gate && look
-is a_moved_submodule_starts_the_checkers_whatever_a_setting_says 0 '^tool tests: tools/tests/test_checker.py: Ran 1 test in ' "$reads: Ran 1 test in " "!$good: "
+is a_moved_submodule_starts_the_checkers_whatever_a_setting_says 0 '^tool tests: tools/tests/test_checker\.sh: test_checker: 1 passed, 0 failed$' "$reads: Ran 1 test in " "!$good: "
 fresh && git config --file .gitmodules submodule.gate.url other && look
-is a_change_of_gitmodules_starts_the_checkers 0 '^tool tests: tools/tests/test_checker.py: Ran 1 test in ' "!$good: "
+is a_change_of_gitmodules_starts_the_checkers 0 '^tool tests: tools/tests/test_checker\.sh: test_checker: 1 passed, 0 failed$' "!$good: "
 
 fresh && shell_test tools/lake/shell/tests/test_shell.sh $'echo "test_shell: 2 passed, 0 failed"\necho ""' && look
 is a_shell_test_that_passes_is_green 0 'shell/tests/test_shell\.sh: test_shell: 2 passed, 0 failed$'
