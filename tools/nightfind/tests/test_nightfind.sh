@@ -359,11 +359,11 @@ PROG
 
 test_the_lowest_priority() {
   program nice <<'PROG'
-awk '{ print $19 }' /proc/self/stat > "$TEST_ROOM/nice"
+awk '{ print $19 }' /proc/self/stat >> "$TEST_ROOM/nice"
 "$TEST_ROOM/clock_is" 2
 PROG
   run_tool run 1
-  assert_eq "nice" "$(cat "$ROOM/nice")" "19"
+  assert_eq "nice" "$(sort -u "$ROOM/nice")" "19"
 }
 
 test_twenty_finds_are_enough() {
