@@ -51,6 +51,10 @@ server runs on. `status`, `states` and `fill` read no secret and stay as they we
 connection, picture lost. It keeps nothing in the browser but the notes of presses and types no colour: the ground is read from the renderer's own picture,
 the rest are the browser's own colour names. The version of the renderer stands only in `club.html`.
 
+**Kept awake in Safari.** Safari 26.4 and later can hold an idle worker for one second when a message comes ([WebKit bug 301665](https://bugs.webkit.org/show_bug.cgi?id=301665)), and a tap with it. So while the page is in view
+the worker has a timer that does nothing, every 500 ms; hidden it has none. Only browsers on WebKit for iOS and macOS, which alone have `GestureEvent`, get it (`naps`). JUI does the same for its own workers, and its
+`docs/web-driver.md` says why, and when it can go. A tap in the first second after the page comes back can still wait for what is left of that second.
+
 `page/later.js` (`club_later`, taking the place of `emoji.js`, max 20,992 bytes) is loaded only after the first picture and at most three times when it fails
 to load. It holds the emoji colour probe (one at a time, making no claim until it comes; signs that need colour are shown as on a device without them), the watch of taps
 (`tapWatch`), the client of the worker `page/pages.js` (start, GET page requests only, request-time + 3 s watchdog with 2 s `ping`, state restore after a restart),

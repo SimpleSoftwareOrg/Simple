@@ -1036,6 +1036,9 @@ function makePagesCore(onEvent, lineEnv) {
     if (!next || typeof next !== "object") return;
     if (next.stopped) { clearAll(); flags.stopped = true; }
     for (const k of FLAGS) if (k in next) flags[k] = Boolean(next[k]);
+    // Safari since 26.4 can hold an idle worker for a second (WebKit bug 301665), but not one with an empty timer.
+    flags.naps ||= next.naps;
+    if (flags.naps) clearInterval(flags.beat), flags.beat = !flags.hidden && setInterval(() => {}, 500);
     if (typeof next.aheadOk === "boolean") aheadOk = next.aheadOk;
     if (currentMe === null && typeof next.me === "string" && next.me && !flags.stopped) currentMe = next.me;
     for (const at of Array.isArray(next.blocked) ? next.blocked : []) if (typeof at === "string") blocked.add(at);

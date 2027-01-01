@@ -386,10 +386,10 @@ export function open(host) {
   }
 
   roll((n) => document.getElementById(n)); tint(FRAMES);
-  const cur = top(), s0 = sn();
-  Object.assign(ws, { hidden: document.hidden, saveData: !!navigator.connection?.saveData, down: s0.down, pressing: s0.pressing,
-    userLook: s0.userLook, stopped: s0.stopped, me: s0.me, layout: host.layout(), activeAt: cur?.at ?? "", activeMark: s0.activeMark });
-  if (cur?.at) ws.opened.set(cur.at, Date.now()); if (!ws.stopped) spawnWorker();
-  if (!ws.userLook && cur?.stamp && cur.me && !cur.ended) pendingMenu = { lines: cur.lines, at: cur.at, layout: ws.layout, mark: ws.activeMark, sent: false };
+  const cur = top(), { down, pressing, userLook, stopped, me, activeMark } = sn();
+  Object.assign(ws, { naps: !!globalThis.GestureEvent, hidden: document.hidden, saveData: !!navigator.connection?.saveData, down, pressing, userLook, stopped, me,
+    layout: host.layout(), activeAt: cur?.at ?? "", activeMark });
+  if (cur?.at) ws.opened.set(cur.at, Date.now()); if (!stopped) spawnWorker();
+  if (!userLook && cur?.stamp && cur.me && !cur.ended) pendingMenu = { lines: cur.lines, at: cur.at, layout: ws.layout, mark: activeMark };
   probeEmoji(); return { kept, ask, state, felt, judge };
 }
