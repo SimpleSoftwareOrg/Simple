@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # .github/ci/deploy.sh DIR COMMIT: deploy DIR/clubd, built from COMMIT, to production through the forced command of the deploy key on
 # the VM (simple-private deploy/README.md, "Deploy through the forced command"). DIR holds clubd, clubd.sha256 and clubd.sigstore.json
-# (the build provenance bundle of the same build). To a VM whose status says pair=on all four files go up as one pair (`pair`, below): clubd and
-# those of DIR/app (club_host, club.so and host-now.txt, each with its .sha256 and .sigstore.json). Without DIR/app they are fetched then, from the
+# (the build provenance bundle of the same build). To a VM whose status says pair=on all three files go up as one pair (`pair`, below): clubd and
+# those of DIR/app (club_host and club.so, each with its .sha256 and .sigstore.json). Without DIR/app they are fetched then, from the
 # artifact club-app-main of this run, and the job of that name is waited for (`fetch_app`); no job of ci.yml waits for it, so that a signing that
 # fails is said here. Such a VM gets nothing else: without them the commit is "not deployable yet", red with an issue, and what runs stays. Any
 # other VM gets clubd alone, as ever, and nothing is waited for. The VM checks the sha256 and the provenance again (repo, ci.yml, refs/heads/main,
@@ -26,7 +26,6 @@
 # The pair: `pair COMMIT <sha256 of the list> <bytes of the list>`; the list says number=how many merges main had with COMMIT, and for each file
 # its sha256, its bytes and those of its bundle. sha= in the result is then that of club.so. The VM keeps the newest pair that comes while a
 # deploy runs and takes it afterwards by itself; one that a newer pair replaces there ends as result=superseded, 0 here, with nothing to do.
-# host_behind=N in a result: the application is live, and the program under it stays N merges behind; that is said with the result.
 # 3 with reason=service_not_active is `deploy:urgent`: the club is down, and no deploy brings it back.
 # Two jobs may be here at once (ci.yml, `turn`): the later one gets ready on the VM while the earlier one is watched, and takes over then.
 # A commit older than main's head (a later push deploys that; asked again after each busy) or than the live one is not deployed. The job log of a public
@@ -59,24 +58,6 @@ later_on_main() { # main's head, when it is a later commit than COMMIT: that pus
   head="$(gh api "repos/$repo/commits/main" --jq .sha 2> /dev/null || true)"
   [[ "$head" =~ ^[0-9a-f]{40}$ ]] && [ "$head" != "$commit" ] &&
     [ "$(gh api "repos/$repo/compare/$commit...$head" --jq .status 2> /dev/null || true)" = ahead ] && echo "$head"
-}
-
-# waiting_changes COMMIT: the changes since COMMIT, the program that runs, in what is part of the program and not of the application. They are
-# merged and not live. A list for people: without an answer it says so, and the deploy stays what it is.
-waiting_changes() {
-  local part
-  [[ "$1" =~ ^[0-9a-f]{40}$ ]] || { echo "deploy: no list of the changes that wait: the VM named no commit of its program"; return 0; }
-  if ! gh api --paginate "repos/$repo/compare/$1...$commit?per_page=100" --jq '.commits[].sha' > "$work/since" 2> /dev/null; then
-    echo "deploy: the list of the changes that wait could not be read"
-    return 0
-  fi
-  for part in lib/drv lib/io lib/rt apps/club/host; do
-    gh api "repos/$repo/commits?sha=$commit&path=$part&per_page=100" --jq '.[] | select(.parents | length == 1) | "\(.sha) \(.commit.message | split("\n")[0])"' 2> /dev/null ||
-      echo "deploy: $part could not be read" >&2
-  done | grep -F -f "$work/since" | sort -u > "$work/waiting" || true
-  echo "deploy: merged under the program and not live yet: $(wc -l < "$work/waiting")"
-  # the runner obeys `::command` and `##[command]` in a line of the log, and a title is written by anybody
-  cut -c1-9,41-160 "$work/waiting" | tr -d '\000-\010\013-\037\177' | sed -e 's/::/: :/g' -e 's/##\[/## [/g' -e 's/^/  /'
 }
 
 superseded() { # superseded HEAD: ends the job, nothing to do
@@ -202,8 +183,8 @@ make_list() {
     git -C "$work/history" rev-list --count --first-parent FETCH_HEAD)" || return 1
   echo "number $number" > "$work/list"
   parts=()
-  for name in host app reader mark; do
-    case "$name" in host) file="$dir/app/club_host" ;; app) file="$dir/app/club.so" ;; reader) file="$dir/clubd" ;; mark) file="$dir/app/host-now.txt" ;; esac
+  for name in host app reader; do
+    case "$name" in host) file="$dir/app/club_host" ;; app) file="$dir/app/club.so" ;; reader) file="$dir/clubd" ;; esac
     echo "$name $(sha256sum "$file" | cut -d' ' -f1) $(stat -c %s "$file") $(stat -c %s "$file.sigstore.json")" >> "$work/list"
     parts+=("$file.sigstore.json" "$file")
   done
@@ -271,12 +252,12 @@ if [ "$(field "$(grep '^result=status ' "$work/before" || true)" pair || true)" 
     fetch_app || echo "deploy: this run has no artifact club-app-main (its job failed, found nothing to sign, or took too long)"
     if head="$(later_on_main)"; then superseded "$head"; fi
   fi
-  for file in club_host club.so host-now.txt; do
+  for file in club_host club.so; do
     for part in "$file" "$file.sha256" "$file.sigstore.json"; do
       [ -s "$dir/app/$part" ] || fail "not deployable yet: no signed $file for $commit; nothing was sent, and what runs stays" 3 no_signed_app
     done
   done
-  for file in club_host club.so host-now.txt; do
+  for file in club_host club.so; do
     attested "$dir/app/$file" || fail "app/$file is not whole, or its provenance bundle does not verify for $commit" 3 provenance_failed_local
   done
   tries=1
@@ -378,11 +359,6 @@ if [ "$rc" = 0 ]; then
     note="merge -> serving: $((now - merged)) s"
     note="$note (merged $(date -u -d "@$merged" +%Y-%m-%dT%H:%M:%SZ), result $(date -u -d "@$now" +%Y-%m-%dT%H:%M:%SZ))"
     echo "$note"
-  fi
-  if [ -n "$(host_note "$line")" ]; then
-    echo "::notice title=deploy::$(host_note "$line")"
-    waiting_changes "$(field "$line" host_commit || true)"
-    note="$(host_note "$line")${note:+. $note}"
   fi
   if [ -n "$(page_note "$line")" ]; then
     echo "::warning title=deploy::$(page_note "$line")"

@@ -75,7 +75,7 @@ done << 'EOF'
 0|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok page=ok took_over=@S log=/x
 0|result=deployed sha=@S commit=@C live=@S reason=already_live watch=running log=/x
 5|result=rolled_back sha=@S commit=@C live=@S reason=watch:restart took_over=@S data=kept archive=ok old_health=ok old_watch=ok pulls=ok log=/x
-0|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no way=attach way_why=host_waits in_a_row=12 host_behind=41 host_waits=2026-01-02 held_ms=52 watch=ok pulls=ok page=ok log=/x
+0|result=deployed sha=@S commit=@C live=@S reason=ok oneway=no way=attach way_why=same_host in_a_row=12 held_ms=52 watch=ok pulls=ok page=ok log=/x
 0|result=superseded sha=@S commit=@C live=@S reason=newer_commit superseded_by=@C log=/x
 0|result=superseded sha=@S commit=@C live=@S reason=newer_commit superseded_by=- log=/x
 9|result=superseded sha=@S commit=@C live=@S reason=newer_commit log=/x
@@ -179,17 +179,13 @@ unreadable state/phase: set aside
 state/phase is 9001 s old and from this boot: set aside as phase.stale-20260102-030405-678, not acted on
 received the pair of commit @C: program @S, application @S, 1234 merges
 way=attach why=same_host: the program that runs stays, only its application is exchanged
-way=attach why=host_waits: the program that runs takes this application and stays; the newer program waits
 way=stop why=first_app: the program that runs has no application of its own yet
 way=stop why=host_needed: the program that runs does not take this application (version)
-way=stop why=host_now: the release says that its program must not wait
-way=stop why=host_waited: a newer program waited for the morning
+way=stop why=host_now: a newer program came, and it goes in at once
 another deploy runs: this one waits on the server and goes in after it, unless a newer one comes
 its turn
 ended while it waited for its turn: it is started again
 an earlier run was cut off and is put right: this one begins again
-the newer program does not go in: the application is sent to the one that runs
-the running program is 41 merges behind; a newer one waits since 2026-01-02
   the exchange in the rehearsal: asked=812 unanswered=0 pressed=60 lost=0 doubled=0, held for 52 ms, back 48 ms, again unknown ms
 asked from outside during the exchange, every 100 ms: 0 of 26 without an answer
 the program has answered nobody for 21 s
@@ -237,7 +233,7 @@ live application @S, before it -
 result=status sha=@S commit=@C prev=@S active=active held=no pair=on app=@S
 result=refused sha=@S commit=@C live=@S reason=app_refused takes_not=room log=/x/20260102-030405-678-pair.log
 result=superseded sha=@S commit=@C live=@S reason=newer_commit superseded_by=@C log=/x/20260102-030405-678-pair.log
-result=deployed sha=@S commit=@C live=@S reason=ok oneway=no way=attach way_why=host_waits in_a_row=12 host_behind=41 host_waits=2026-01-02 held_ms=52 watch=ok pulls=ok page=ok log=/x/20260102-030405-678-pair.log
+result=deployed sha=@S commit=@C live=@S reason=ok oneway=no way=attach way_why=same_host in_a_row=12 held_ms=52 watch=ok pulls=ok page=ok log=/x/20260102-030405-678-pair.log
   the work image is still attached: left for the next run or boot
   the work image work.20260102-030405-678 is still in use: left alone
   the work area of run 20260102-030405-678 is still in use: left alone
@@ -253,7 +249,7 @@ sudo: unable to resolve host made-up-host: Name or service not known
 /made/up/helper: line 12: /made/up/file: No such file or directory
 bash: line 1: made-up-host: command not found
 way=stop why=host_now: made up host
-way=attach why=host_now: the release says that its program must not wait
+way=attach why=host_now: a newer program came, and it goes in at once
 Connection closed by 192.0.2.7 port 1022
 Connection closed by 2001:db8::7 port 1022
 ssh: connect to host made-up-host.example port 1022: Connection refused

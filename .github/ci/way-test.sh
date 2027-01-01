@@ -9,7 +9,7 @@
 set -euo pipefail
 shopt -s inherit_errexit nullglob dotglob
 export LC_ALL=C
-cases=1016
+cases=998
 ci="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 for tool in git jq awk sha256sum; do command -v "$tool" > /dev/null || { echo "way-test: no $tool here"; exit 1; }; done
 work="$(mktemp -d)"
@@ -411,7 +411,7 @@ printf -v old %040x 1
 printf -v a %040x 10
 printf -v b %040x 11
 printf -v c %040x 12
-app=(club.so club_host host-now.txt)
+app=(club.so club_host)
 declare -A sum=()
 for name in clubd other "${app[@]}"; do sum[$name]="$(printf %s "$name" | sha256sum | cut -c 1-64)"; done
 passed=("ci green=success" reproducible=success)
@@ -511,9 +511,9 @@ promoted() { # `have`: how promote.sh ends and what it says after the turn (this
   if [ -e "$own/clubd/clubd" ]; then have+=" and clubd"; else have+=" and no clubd"; fi
 }
 two="club.so club.so.sha256 club_host club_host.sha256"
-all="0 found=true app=true mark=true: $two host-now.txt host-now.txt.sha256 and clubd"
+all="0 found=true app=true: $two and clubd"
 alone="0 found=true app=false:  and clubd"
-wrong_file() { # wrong_file NAME: each thing that can be wrong with one of the three
+wrong_file() { # wrong_file NAME: each thing that can be wrong with one of the two
   local name="$1" what end text file
   while IFS='|' read -r what end text; do
     application "${app[@]}"
@@ -540,9 +540,7 @@ signing() { # signing STATUS: the jobs of a run whose club-app has no conclusion
 }
 applications() {
   application "${app[@]}"
-  promoted; same "club.so, club_host and host-now.txt of the queue" "$all" "$have"
-  application club.so club_host
-  promoted; same "a commit without host-now.txt" "0 found=true app=true: $two and clubd" "$have"
+  promoted; same "club.so and club_host of the queue" "$all" "$have"
   stand
   promoted; same "a queue run without them: clubd alone" "$alone" "$have"
   application "${app[@]}"
@@ -595,31 +593,27 @@ judged() { # judged SUMS: what the step says to the folder when release built fi
   case "$code" in 0) have="signed $(< "$home/output")" ;; 1) have=refused ;; *) have="broken: $code" ;; esac
 }
 signs() {
-  local three="${sum[club.so]} ${sum[club_host]} ${sum[host-now.txt]}" name words of link one rest alias
-  lay "${app[@]}"; judged "$three"; same "what release built, with host-now.txt: signed" "signed mark=true" "$have"
-  lay club.so club_host; judged "${three% *}"; same "what release built, without host-now.txt: signed" "signed " "$have"
+  local both="${sum[club.so]} ${sum[club_host]}" name words of link one rest alias
+  lay "${app[@]}"; judged "$both"; same "what release built: signed" "signed " "$have"
   for name in "${app[@]}"; do
     while IFS='|' read -r words of link; do
       lay "${app[@]}"
       lay_file "$name" other "${of:-$name}"
       [ -z "$link" ] || { mv "$files/$name" "$home/other"; ln -s ../other "$files/$name"; }
-      judged "$three"; same "another $name with $words: refused" refused "$have"
+      judged "$both"; same "another $name with $words: refused" refused "$have"
     done <<< $'the sum of the right one||\nits own sum|other|\na link and the sum of the right one||link\na link and its own sum|other|link'
     rest=()
     for one in "${app[@]}"; do [ "$one" = "$name" ] || rest+=("$one"); done
-    lay "${rest[@]}"; judged "$three"; same "$name is missing: refused" refused "$have"
-    lay "${app[@]}"; rm "${files:?}/${name:?}.sha256"; judged "$three"; same "$name without a sum: refused" refused "$have"
+    lay "${rest[@]}"; judged "$both"; same "$name is missing: refused" refused "$have"
+    lay "${app[@]}"; rm "${files:?}/${name:?}.sha256"; judged "$both"; same "$name without a sum: refused" refused "$have"
   done
   # The right files under other names, with their sums, and others without a sum under the names that are signed.
   lay
-  while read -r name alias; do printf %s other > "$files/$name"; lay_file "$alias" "$name" "$name"; done <<< $'club.so aa\nclub_host ab\nhost-now.txt ac'
-  judged "$three"; same "other files under the signed names, the right ones beside them: refused" refused "$have"
-  lay club.so club_host; printf %s other > "$files/host-now.txt"
-  judged "${three% *}"; same "a host-now.txt without a sum that release never built: refused" refused "$have"
-  lay "${app[@]}"; judged "${three% *}"; same "a host-now.txt with a sum that release never built: refused" refused "$have"
-  lay "${app[@]}"; printf %s more > "$files/more"; judged "$three"; same "one file more: refused" refused "$have"
+  while read -r name alias; do printf %s other > "$files/$name"; lay_file "$alias" "$name" "$name"; done <<< $'club.so aa\nclub_host ab'
+  judged "$both"; same "other files under the signed names, the right ones beside them: refused" refused "$have"
+  lay "${app[@]}"; printf %s more > "$files/more"; judged "$both"; same "one file more: refused" refused "$have"
   lay "${app[@]}"; judged ""; same "release built nothing: refused" refused "$have"
-  lay "${app[@]}"; judged "${sum[club_host]} ${sum[club.so]} ${sum[host-now.txt]}"; same "the two files changed places: refused" refused "$have"
+  lay "${app[@]}"; judged "${sum[club_host]} ${sum[club.so]}"; same "the two files changed places: refused" refused "$have"
 }
 
 # The turn of a push: even or odd merges on main, whatever was committed on the branches; two after each other never share a group.
@@ -644,7 +638,7 @@ turns() {
 
 groups=(ways no_plan "plans selected pull_request" "plans selected merge_group" "plans quick pull_request" "plans queue pull_request" "plans everything merge_group"
   "plans everything push" "kinds on" "kinds off" jobs_that_run pushes "beside_green off" "beside_green on" applications "wrong_file club.so" "wrong_file club_host"
-  "wrong_file host-now.txt" groups_of_jobs signs turns)
+  groups_of_jobs signs turns)
 running=()
 for number in "${!groups[@]}"; do
   own="$work/$number"

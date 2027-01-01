@@ -55,8 +55,6 @@ case "$step:$command" in
   *-up:deploy* | *-up:pair*) cat > "$WORK/stdin"; echo "$command" > "$WORK/command"
     [ "${command%% *}" = deploy ] || result="sha=$APP commit=$COMMIT live=$SHA"
     echo "result=deployed $result reason=ok watch=ok pulls=ok" ;;
-  on-behind:pair*) cat > "$WORK/stdin"; echo "$command" > "$WORK/command"
-    echo "result=deployed sha=$APP commit=$COMMIT live=$SHA reason=ok watch=ok pulls=ok way=attach way_why=host_waits host_behind=41 host_waits=2026-01-02 host_commit=$RUNS log=/x" ;;
   over:pair*) cat > /dev/null; echo "another deploy runs: this one waits on the server and goes in after it, unless a newer one comes"
     echo "result=superseded sha=$APP commit=$COMMIT live=$SHA reason=newer_commit superseded_by=$LATER log=/x" ;;
   down:deploy*) cat > /dev/null; echo "result=refused $result reason=service_not_active log=/x"; exit 3 ;;
@@ -74,10 +72,6 @@ case "$*" in
     [ ! -s "$WORK/connections" ] || head="$HEAD_AFTER"
     [ "$head" != unread ] || exit 1
     echo "$head" ;;
-  "api --paginate repos/o/r/compare/$RUNS...$COMMIT"*) [ -z "${NO_LIST:-}" ] || exit 1; printf '%s\n' "$LATER" "$COMMIT" ;;
-  "api repos/o/r/commits?sha=$COMMIT&path=lib/io&"*) echo "$LATER The door closes::error::##[error]"; echo "$RUNS An older one" ;;
-  "api repos/o/r/commits?sha=$COMMIT&path=lib/rt&"*) echo "$LATER The door closes::error::##[error]" ;;
-  "api repos/o/r/commits?sha=$COMMIT&path="*) ;;
   "api repos/o/r/compare/"*) echo ahead ;;
   # club-app-main: JOBS has a word for each look, the status of that job (none: no such job), and `there` when its files are; the last one is repeated
   "api --paginate repos/o/r/actions/runs/77/jobs"*)
@@ -219,12 +213,12 @@ not_yet() { # not_yet NAME: the VM takes pairs and this commit has none that is 
 }
 not_yet "one clubd, a VM that takes the pair"
 mkdir "$work/clubd/app"
-for file in club_host club.so host-now.txt; do
+for file in club_host club.so; do
   echo "made-up $file" > "$work/clubd/app/$file"
   (cd "$work/clubd/app" && sha256sum "$file" > "$file.sha256" && printf '{"of":"%s"}\n' "$file" > "$file.sigstore.json")
 done
 APP="$(cut -d' ' -f1 "$work/clubd/app/club.so.sha256")"
-for gone in club.so club.so.sigstore.json club_host.sigstore.json host-now.txt; do
+for gone in club.so club.so.sigstore.json club_host.sigstore.json; do
   mv "$work/clubd/app/$gone" "$work/gone"
   not_yet "$gone is not there, a VM that takes the pair"
   as_ever "$gone is not there, a VM that does not know the pair" "up"
@@ -235,25 +229,17 @@ as_ever "two parts, a VM that knows the pair and does not take it yet" "off-up"
 pairs() { # pairs NAME STEPS WANT
   try "$1" yes "$2" "$3"
   : > "$work/list"
-  for part in host:app/club_host app:app/club.so reader:clubd mark:app/host-now.txt; do
+  for part in host:app/club_host app:app/club.so reader:clubd; do
     file="$work/clubd/${part#*:}"
     echo "${part%%:*} $(sha256sum "$file" | cut -d' ' -f1) $(stat -c %s "$file") $(stat -c %s "$file.sigstore.json")"
   done | sed '1i number 1234' > "$work/list"
   a="$work/clubd/app"
   [ "$(cat "$work/command" 2> /dev/null)" = "pair $commit $(sha256sum "$work/list" | cut -d' ' -f1) $(stat -c %s "$work/list")" ] &&
     cat "$work/list" "$a/club_host.sigstore.json" "$a/club_host" "$a/club.so.sigstore.json" "$a/club.so" "$work/clubd/clubd.sigstore.json" \
-      "$work/clubd/clubd" "$a/host-now.txt.sigstore.json" "$a/host-now.txt" | cmp -s - "$work/stdin" ||
+      "$work/clubd/clubd" | cmp -s - "$work/stdin" ||
     { bad=1; echo "deploy-test: $1: not the pair: $(cat "$work/command")"; }
 }
 pairs "two parts, a VM that takes the pair" "on-up" "0, 1, 0, 0"
-! grep -q "the host waits" "$work/said" "$work/summary" || { bad=1; echo "deploy-test: a program that is not behind is called waiting"; }
-pairs "the application is live, the program under it waits" "on-behind" "0, 1, 0, 0"
-grep -q "^::notice title=deploy::live, the host waits: 41 changes$" "$work/said" && grep -q "^live, the host waits: 41 changes" "$work/summary" ||
-  { bad=1; echo "deploy-test: nothing says how many changes of the program are not live"; }
-grep -qx "deploy: merged under the program and not live yet: 1" "$work/said" && grep -qxF "  ${later:0:9} The door closes: :error: :## [error]" "$work/said" && ! grep -q "An older one" "$work/said" ||
-  { bad=1; echo "deploy-test: the changes that wait are not listed, each once and none that is live"; }
-NO_LIST=1 pairs "the list of the changes that wait cannot be read" "on-behind" "0, 1, 0, 0"
-grep -qx "deploy: the list of the changes that wait could not be read" "$work/said" || { bad=1; echo "deploy-test: nothing says that the list is missing"; }
 [ "$(wc -c < "$work/command")" -le 161 ] || { bad=1; echo "deploy-test: the order of a pair is longer than the 160 characters that the VM reads"; }
 FETCH_FAILS=2 pairs "the merges are counted at the third try" "on-up" "0, 1, 0, 0"
 FETCH_FAILS=3 try "the merges cannot be counted" yes "on-up" "1, 0, 1, 0"

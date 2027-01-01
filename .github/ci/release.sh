@@ -3,12 +3,12 @@
 # there (.github/ci/local.buckconfig: no build cache), and copy it to OUT/clubd with OUT/clubd.sha256 ("<sha256>  clubd"). Run inside
 # the worker image (in-image.sh).
 # With APP the same call also builds the club's application as one shared file and the program that loads it, into APP: club.so and club_host, each
-# with its .sha256, and apps/club/host/host-now.txt beside them when the repository has it. When they do not build, clubd is built alone and APP holds only `why`, one line that says what to do: it is `reproducible` that
+# with its .sha256. When they do not build, clubd is built alone and APP holds only `why`, one line that says what to do: it is `reproducible` that
 # then stops a merge group with this line.
 # PAIR gets file_test, a test that tools/pair runs with the built file. Nobody attests or delivers it.
 set -euo pipefail
 out="$1" app="${2:-}" pair="${3:-}"
-clubd=simple//apps/club/clubd:clubd club_so=simple//apps/club/clubd:club_so club_host=simple//apps/club/host:club_host mark=apps/club/host/host-now.txt
+clubd=simple//apps/club/clubd:clubd club_so=simple//apps/club/clubd:club_so club_host=simple//apps/club/host:club_host
 file_test=simple//apps/club/clubd:file_test
 mkdir -p "$out"
 flags=(--config-file .github/ci/local.buckconfig --target-platforms toolchains//:linux_release --console simple)
@@ -50,7 +50,6 @@ if [ -n "$app" ] && [ -f "$(place "$club_so")" ] && [ -f "$(place "$club_host")"
   cp "$(place "$club_so")" "$app/club.so"
   cp "$(place "$club_host")" "$app/club_host"
   (cd "$app" && sha256sum club.so > club.so.sha256 && sha256sum club_host > club_host.sha256)
-  [ ! -f "$mark" ] || (cp "$mark" "$app/host-now.txt" && cd "$app" && sha256sum host-now.txt | tee host-now.txt.sha256)
   [ -z "$pair" ] || { mkdir -p "$pair" && cp "$(place "$file_test")" "$pair/file_test"; }
   cat "$app/club.so.sha256" "$app/club_host.sha256"
 fi
