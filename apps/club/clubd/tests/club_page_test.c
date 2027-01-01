@@ -387,6 +387,7 @@ static void t_the_page_is_dark_on_every_device(ctest_t *test) {
     core_str_t start = club_body(club_js(), "async function start()");
     core_str_t wide = {.ptr = (const char *)clubd_club_style_wide, .len = clubd_club_style_wide_len};
     CHECK_EQ_U64(test, club_count(club_html(), "<meta name=\"color-scheme\" content=\"dark\">"), 1);
+    CHECK_EQ_U64(test, club_count(club_html(), "<meta http-equiv=\"Cross-Origin-Embedder-Policy\" content=\"require-corp\">"), 1);
     CHECK_EQ_U64(test, club_count(club_css(), "color-scheme: dark;"), 1);
     CHECK_EQ_U64(test, club_count(wide, "color-scheme: dark;"), 1);
     CHECK_EQ_U64(test, club_count(start, "theme: \"work\", scheme: \"dark\","), 1);
