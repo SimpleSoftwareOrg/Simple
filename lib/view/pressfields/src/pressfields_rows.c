@@ -119,7 +119,8 @@ static bool rows_value_empty(const json_value_t *value) {
     return pressfields_is_empty(value) || (json_get_str(value, &text) && text.len == 0);
 }
 
-static form_rc rows_parse(const pressfields_field *cell, const json_value_t *value, core_buf_t *trial, core_buf_t *clean, form_sentence *said) {
+__attribute__((noinline)) static form_rc rows_parse(const pressfields_field *cell, const json_value_t *value, core_buf_t *trial, core_buf_t *clean,
+                                                    form_sentence *said) {
     pressfields_typed typed;
     json_writer_t writer;
     pressfields_typed_of(cell, value, &typed);
@@ -173,7 +174,8 @@ typedef struct rows_ctx {
     uint8_t reserved[3];
 } rows_ctx;
 
-static bool rows_matches_sent(const pressfields_field *cell, const json_value_t *sent_val, core_str_t trial_str, pressfields_work *work) {
+__attribute__((noinline)) static bool rows_matches_sent(const pressfields_field *cell, const json_value_t *sent_val, core_str_t trial_str,
+                                                      pressfields_work *work) {
     core_buf_t sent_trial;
     core_buf_t sent_clean;
     if (sent_val == NULL || rows_value_empty(sent_val)) return false;
