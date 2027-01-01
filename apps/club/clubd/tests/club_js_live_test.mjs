@@ -1588,6 +1588,51 @@ async function check41_dataAloneAsksForALineAgainAsAWholePageDoes() {
   }
 }
 
+// No data answer ever fits: the second in a row ends the asking for it, so each change costs one look and not two.
+async function check42_dataThatNeverFitsCostsOneLookMoreAndNotOneEachTime() {
+  const { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b"] }), from = server.aheads.length;
+  const asked = () => server.aheads.slice(from).map((one) => (one.holds ? "data" : "whole")).join(" "), sale = async () => { server.change("/b", "liveOnly"); await clock.advance(20000); };
+  server.spoil = (at, text, rec) => (rec.holds ? text.slice(0, -1) : text);
+  for (let round = 0; round < 6; round++) await sale();
+  assert.equal(asked(), "data whole data whole whole whole whole whole");
+  assert.deepEqual(await pageAsKept(tab, "/b"), pageAsWhole(server, "/b"));
+  tab.close();
+}
+
+async function check43_oneThatFitsForgetsTheOneThatDidNot() {
+  const { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b"] }), from = server.aheads.length;
+  for (let round = 0; round < 6; round++) {
+    server.spoil = round % 2 ? null : (at, text, rec) => (rec.holds ? text.slice(0, -1) : text);
+    server.change("/b", "liveOnly"); await clock.advance(20000);
+  }
+  assert.equal(server.aheads.slice(from).map((one) => (one.holds ? "data" : "whole")).join(" "), Array(3).fill("data whole data").join(" "));
+  tab.close();
+}
+
+async function check44_aMergedPageCountsWithAllItsBytes() {
+  const { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b"] }), rng = makeRng(3), from = server.aheads.length;
+  server.pages["/b"].custom = randomPage(rng, null); server.change("/b", "stamp"); await clock.advance(5000);
+  const room = async () => (await tab.workerAsk("stats", {})).bytes, before = await room();
+  server.pages["/b"].custom = { ...server.pages["/b"].custom, isNew: false, dataModel: { ...server.pages["/b"].custom.dataModel, page: { about: "x".repeat(20000), rows: [] } } };
+  server.change("/b", "liveOnly"); await clock.advance(5000);
+  assert.equal(server.aheads.at(-1).how, "stay");
+  assert.ok(server.aheads.length - from >= 2);
+  const lines = (await tab.workerAsk("getPage", { at: "/b", layout: LAYOUT })).page.lines, bytes = lines.reduce((sum, line) => sum + Buffer.byteLength(line), 0);
+  assert.ok(bytes > 20000 && (await room()) - before >= 19000 && (await room()) >= bytes, "the head, the old page and the new data");
+  tab.close();
+}
+
+async function check45_aNamedPageWhoseDataDoesNotFitIsFetchedWholeAtOnce() {
+  const { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/n1"], next: ["/n1"] });
+  await clock.advance(3000);
+  const from = server.aheads.length, asked = () => server.aheads.slice(from).map((one) => Boolean(one.holds));
+  server.spoil = (at, text, rec) => (rec.holds ? text.slice(0, -1) : text);
+  for (let round = 0; round < 90 && asked().length === 0; round++) { server.change("/n1", "liveOnly"); await clock.advance(10000); }
+  assert.deepEqual(asked(), [true, false]);
+  assert.deepEqual(await pageAsKept(tab, "/n1"), pageAsWhole(server, "/n1"));
+  tab.close();
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -1631,6 +1676,10 @@ const checks = [
   check39_aTurnedPhoneTellsOfNoPageOfTheOtherLayout,
   check40_aPageReplacedMeanwhileIsNotMergedInto,
   check41_dataAloneAsksForALineAgainAsAWholePageDoes,
+  check42_dataThatNeverFitsCostsOneLookMoreAndNotOneEachTime,
+  check43_oneThatFitsForgetsTheOneThatDidNot,
+  check44_aMergedPageCountsWithAllItsBytes,
+  check45_aNamedPageWhoseDataDoesNotFitIsFetchedWholeAtOnce,
 ];
 
 const only = process.env.ONLY;

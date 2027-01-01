@@ -240,7 +240,7 @@ function extractMenu(lines) {
 
 function makePagesCore(onEvent, lineEnv) {
   const kept = new Map(), blocked = new Set(), formPages = new Set(), openedAt = new Map(), inFlight = new Map(), prefetched = new Set();
-  const changedSince = new Map(), nextAsked = new Set(), wholeOnly = new Set();
+  const changedSince = new Map(), nextAsked = new Set(), wholeOnly = new Set(), misfits = new Set();
   const flags = { hidden: false, down: false, pressing: false, saveData: false, userLook: false, stopped: false };
   let keptBytes = 0, currentMe = null, generation = 0, aheadOk = true, aheadPaused = false, serverPause = 0, tempPause = 0;
   let prefetching = false, prefetchStop = null, prefetchAt = "", prefetchIsChanged = false, prefetchTimer = 0, pauseTimer = 0, releaseGap = null, bgActive = 0;
@@ -580,6 +580,7 @@ function makePagesCore(onEvent, lineEnv) {
     prefetched.clear();
     nextAsked.clear();
     wholeOnly.clear();
+    misfits.clear();
     changedSince.clear();
     keptBytes = 0;
     queue = [];
@@ -1013,8 +1014,8 @@ function makePagesCore(onEvent, lineEnv) {
             dropPageAll(at);
             changedSince.delete(at);
           } else if ((!isNext || makePlace(key, merged?.bytes ?? byteLength(answer.text))) && store()) {
-            wholeOnly.delete(key);
-            if (merged) startLine(merged.page.live);
+            if (merged) { misfits.delete(key); startLine(merged.page.live); }
+            else if (wholeOnly.has(key) && !misfits.has(key)) { misfits.add(key); wholeOnly.delete(key); } // The second in a row: whole from now on.
             if (isNext && kept.has(key)) kept.get(key).behind = true;
             if (changedSince.has(at) && !isUnopened(at)) {
               if (!changedQueue.includes(at)) changedQueue.push(at);
