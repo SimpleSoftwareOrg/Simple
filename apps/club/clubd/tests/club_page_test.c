@@ -182,10 +182,10 @@ static const char *const club_asks[] = {"`/look?at=${goal.at}${holding()}&${layo
                                         "{ signs: 1, unsent: 2, left: 3, other: 4, refused: 5, lost: 6, broken: 7, package: 8 }",
                                         "document.querySelector(\"meta[name=\\\"jui\\\"]\").content"};
 
-static const char *const club_pages_asks[] = {"\"X-Requested-With\": \"XMLHttpRequest\"", "\"XMLHttpRequest\", ...felt }",
+static const char *const club_pages_asks[] = {"\"X-Requested-With\": \"XMLHttpRequest\"", "(felt ? { Felt: felt, ...links } : {})",
                                               "redirect: \"manual\"", "cache: \"no-store\""};
 
-static const char *const club_js_asks[] = {"\"X-Requested-With\": \"XMLHttpRequest\"", "...(feltVal || {}) }",
+static const char *const club_js_asks[] = {"\"X-Requested-With\": \"XMLHttpRequest\"", "(said ? { Felt: said, ...later.links?.(said) } : {})",
                                            "redirect: \"manual\"", "cache: full ? \"default\" : \"no-store\""};
 
 static void t_the_script_asks_as_the_server_reads(ctest_t *test) {

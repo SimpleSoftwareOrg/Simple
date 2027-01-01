@@ -2352,10 +2352,12 @@ async function theWorkerTellsWhatWasFelt() {
     told.push([init.headers.Felt, init.headers["Felt-Links"], init.headers["X-Requested-With"]]);
     return lookResponse("/posts", "p1", "1111111111111111", "12:00", { me: ME });
   }, () => 1000, { workers: [] });
-  const ask = (felt) => w.ask("request", { target: `/look?at=/posts&${LAYOUT}`, parse: true, at: "/posts", layout: LAYOUT, felt });
-  await ask({ Felt: "1.0.12.15.140.0.0.171.1.2.0", "Felt-Links": "4200.2.3.9.10.1014" });
+  const ask = (felt, links) => w.ask("request", { target: `/look?at=/posts&${LAYOUT}`, parse: true, at: "/posts", layout: LAYOUT, felt, links });
+  await ask("1.0.12.15.140.0.0.171.1.2.0", { "Felt-Links": "4200.2.3.9.10.1014" });
   await ask(undefined);
-  assert.deepEqual(told, [["1.0.12.15.140.0.0.171.1.2.0", "4200.2.3.9.10.1014", "XMLHttpRequest"], [undefined, undefined, "XMLHttpRequest"]]);
+  await ask("1.0.12.15.140.0.0.171.1.2.0");
+  assert.deepEqual(told.splice(0), [["1.0.12.15.140.0.0.171.1.2.0", "4200.2.3.9.10.1014", "XMLHttpRequest"], [undefined, undefined, "XMLHttpRequest"],
+    ["1.0.12.15.140.0.0.171.1.2.0", undefined, "XMLHttpRequest"]], "a page from before gives no links");
 }
 
 async function R7_F4_workerReportsPersonAndNeverHandsOnWrongPage() {

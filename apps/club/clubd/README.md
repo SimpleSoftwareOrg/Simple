@@ -68,10 +68,12 @@ Pages with a form are never kept or fetched ahead, and `/press`, forms, and `/re
 `club.js` asks the server itself, keeps no page, and fetches nothing ahead. `page/pages.js` is a worker script only (no exports) and imports `page/line.js` (`club_line`, loaded by the worker only, no `modulepreload`) to hold the optional `/live` WebSocket once a `/look` head carries a valid decimal u64 `"live"` mark; without one no socket opens and requests stay as before. `club.js` talks to
 `later.js` through five functions:
 
-- `open(host)`: starts `later.js` after the first picture and returns the four functions below.
+- `open(host)`: starts `later.js` after the first picture and returns the functions below.
 - `kept(at)`: asks the worker for a kept page at `at` and returns it with its age banner text, or `null`.
 - `ask(args, stop)`: sends a page GET request through the worker with watchdog and abort, or returns `null` so `club.js` fetches directly.
 - `state(kind, data)`: passes flags (`flags`), opened pages (`opened`), delayed kept-page renewals (`renew`), changed-button handling (`changed`), completed looks (`taken`), a renewal that is not drawn (`behind`), cache/queue drops (`clear`, with status/Retry-After), and menu clearing (`menu`).
+- `links(told)`: gives the header `Felt-Links` that belongs to what `felt("told")` gave last. `Felt` is a text in every version and the links go beside it: the page and its worker can be of two versions after a
+  deploy, and the one that knows no links passes them over.
 - `judge(x)`: checks a waiting press against a fresh page answer (foreground when that page is on top and sought, background in `pages.js` otherwise, paused behind no `ahead=1` prefetch).
 - `felt(step, ...given)`: runs one step of `tapWatch`; the first error ends measuring for this page (`tests/club_js_emoji_test.mjs`, `tests/club_js_pages_test.mjs`, in node).
 
@@ -110,7 +112,8 @@ measured. The last number of a tap holds two things: how many taps before it wer
 
 **Where a tap waited.** Beside `Felt` goes `Felt-Links`: six times for each of its taps, in the same order. The rest since the last finger was lifted; from the browser's own time of the
 finger until this script heard of it, down and up; from the lift until JUI took it, until it gave the action on, and until this script heard the action. A tap by key has no finger, and one
-that was not drawn none of the six: 0. `Felt` stays as it was, so an older server counts every tap of this page, and this one every tap of a page from before: no order of the two costs a report.
+that was not drawn none of the six: 0. So has a rest that is not known: another finger was still down, or its lift was never heard.
+`Felt` stays as it was, so an older server counts every tap of this page, and this one every tap of a page from before: no order of the two costs a report.
 
 The server's half is `clubd_page.c` (who asks, which page, its words) and `plan/clubd_page_reads.c` (the reads). `/` shows the first page,
 `page/first.json`: the own shift that runs or comes next in one sentence, the nights of this day with their hour under "Tonight", ten coming nights, fourteen own shifts and the

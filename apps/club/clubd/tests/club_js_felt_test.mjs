@@ -6,6 +6,7 @@ import { deferred, lookResponse, makeHarness, makePressAction, okResponse } from
 
 const SOURCE = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/club.js"), "utf8");
 const LATER_SOURCE = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/later.js"), "utf8");
+const CLUB_SOURCE = fs.readFileSync(path.resolve(process.cwd(), "apps/club/clubd/page/club.js"), "utf8");
 const ORIGIN = 1800000000000;
 const FIRST = 1800000000000001;
 const RAW = (input) => `0123456789abcdef-${input}`;
@@ -443,13 +444,13 @@ async function eightWaitTheRestIsCountedAndFourGoAtOnce() {
   assert.ok(page.asked.every(({ felt }) => felt === undefined), "nothing is told before JUI has shown that it measures");
   page.drawn(12);
   page.clock.now += 24_000; // eleven pages at once used up the room for refreshes
-  const looks = [await page.nextLook(), await page.nextLook()].map((text) => text.split(","));
-  assert.deepEqual(looks.map((taps) => taps.length), [4, 4]);
-  assert.deepEqual(page.asked.slice(-2).map((one) => one.links.split(",").length), [4, 4]);
-  assert.ok(looks.flat().every((one) => /^(?:\d+\.){10}0$/.test(one)));
+  await page.nextLook();
   const now = page.clock.now;
   finger(page, now + 20, 3, now + 90, 4);
   await page.tap("_go./nights", 13);
+  const looks = page.asked.slice(-2);
+  assert.deepEqual(looks.map((one) => [one.felt.split(",").length, one.links.split(",").length]), [[4, 4], [4, 4]]);
+  assert.ok(looks.every((one) => one.felt.split(",").every((tap) => /^(?:\d+\.){10}0$/.test(tap))));
   links(page, 13, [now + 20, now + 90, now + 95, now + 96]);
   assert.match(await page.nextLook(), /\.1\.2\.3$/, "three were left out");
   assert.match(page.asked.at(-1).links, /^\d+\.3\.4\.5\.6\.4$/, "and the next one has links of its own");
@@ -505,7 +506,7 @@ async function aTapFromBeforeTheFirstNumberIsNotTold() {
 function finger(page, down, heardDown, up, heardUp, end = "pointerup") {
   for (const [type, timeStamp, late] of [["pointerdown", down, heardDown], [end, up, heardUp]]) {
     page.clock.now = timeStamp + late;
-    page.onDocument(type, { type, timeStamp });
+    page.onDocument(type, { type, timeStamp, pointerId: 0, isPrimary: true });
   }
 }
 
@@ -563,6 +564,68 @@ async function aTapWithoutAFingerOrWithAnOlderJuiSaysSo() {
   links(page, 19, [101900, 101950, 101952, 101953]);
   await page.nextLook();
   assert.ok(page.asked.at(-1).links.split(",").slice(0, 3).every((one) => one === "0.0.0.0.0.0"), "a tap that was not drawn has no place to count from");
+}
+
+// Two fingers: each tap has its own, and what is not a rest is not told as one.
+async function aSecondFingerIsNoRestAndTakesNoLift() {
+  const page = await open(), hand = (type, pointerId, timeStamp, late, isPrimary = true) => {
+    page.clock.now = timeStamp + late;
+    page.onDocument(type, { type, pointerId, timeStamp, isPrimary });
+  };
+  finger(page, 3000, 1, 3050, 2);
+  hand("pointerdown", 1, 9000, 3); hand("pointerdown", 2, 9040, 4, false); hand("pointerup", 1, 9080, 5);
+  await page.tap("_go./nights", 7);
+  links(page, 7, [9000, 9080, 9087, 9088]);
+  hand("pointerup", 2, 9500, 6);
+  await page.tap("_go./bar", 8);
+  links(page, 8, [9040, 9500, 9507, 9508]);
+  hand("pointerdown", 3, 20000, 7); hand("pointerdown", 4, 30000, 8); hand("pointerup", 4, 30050, 9);
+  await page.tap("_go./menu", 9);
+  links(page, 9, [30000, 30050, 30060, 30061]);
+  await page.nextLook();
+  hand("pointerdown", 5, 40000, 1); hand("pointerdown", 6, 40010, 1, false); hand("pointerup", 6, 40020, 1);
+  hand("pointerdown", 7, 40900, 2, false); hand("pointerup", 7, 40950, 3);
+  await page.tap("_go./posts", 10);
+  links(page, 10, [40900, 40950, 40960, 40961]);
+  hand("pointerup", 5, 44000, 1); finger(page, 44100, 1, 44150, 2);
+  await page.tap("_go./notes", 11);
+  links(page, 11, [44100, 44150, 44160, 44161]);
+  await page.nextLook();
+  const told = page.asked.flatMap((one) => one.links?.split(",") ?? []).map((one) => one.split(".").slice(0, 3).join("."));
+  assert.deepEqual(told, ["5950.3.5", "0.4.6", "0.8.9", "0.2.3", "100.1.2"],
+    "no rest while a finger stays down or after a lift that was lost; then from the last lift of any finger");
+}
+
+// After a deploy the scripts of the page and its worker can be of two versions. Those of before hand on a text, and nothing beside it.
+async function scriptsOfTwoVersionsLoseNoReport() {
+  const before = (source, now) => { assert.equal(source.split(now).length, 2, now); return source.replace(now, () => ""); };
+  const clubBefore = before(CLUB_SOURCE, ", ...later.links?.(said)");
+  const laterBefore = before(before(LATER_SOURCE, ', links: (told) => felt("links", told)'), '    if (a.felt) a.links = felt("links", a.felt);\n');
+  for (const given of [{}, { source: clubBefore }, { laterSource: laterBefore }]) {
+    const page = await open(given);
+    for (const input of [2, 3]) { await page.tap(`_go./p/a${input}`, input); page.drawn(input); }
+    await page.nextLook();
+    page.hide(true);
+    await page.flush();
+    const told = page.asked.filter(({ headers }) => Object.keys(headers).length > 1);
+    assert.equal(told.reduce((sum, { headers }) => sum + olderServerCounts(headers), 0), 2, "each tap is told once");
+    const known = /^(?:Content-Type|X-Requested-With|Felt|Felt-Links)$/;
+    assert.ok(page.asked.every(({ headers }) => Object.keys(headers).every((name) => known.test(name))));
+    if (given.laterSource) assert.ok(told.every(({ headers }) => headers["Felt-Links"] === undefined));
+  }
+}
+
+// The worker dies under a look, and before the page asks by itself another look has told: the links of that one are not for the first.
+async function linksGoOnlyWithTheirOwnReport() {
+  const call = "if (dead || !spawnWorker()) return null;";
+  assert.equal(LATER_SOURCE.split(call).length, 2);
+  for (const [between, want] of [["", true], ["felt(\"told\"); ", false]]) {
+    const page = await open({ laterSource: LATER_SOURCE.replace(call, `if (a.felt || dead || !spawnWorker()) { ${between}return null; }`) });
+    for (let input = 2; input < 8; input++) await page.tap(`_go./p/a${input}`, input);
+    page.drawn(7);
+    await page.nextLook();
+    assert.deepEqual([Boolean(page.asked.at(-1).felt), "Felt-Links" in page.asked.at(-1).headers], [true, want]);
+  }
 }
 
 // What the server of before the links does with a header: the taps of Felt, each of eleven numbers, all or none. It knows no Felt-Links.
@@ -663,6 +726,9 @@ const checks = [
   aTapHasTheTimesOfItsOwnFinger,
   aTapWithoutAFingerOrWithAnOlderJuiSaysSo,
   noReportIsLostWithAnOlderServer,
+  aSecondFingerIsNoRestAndTakesNoLift,
+  scriptsOfTwoVersionsLoseNoReport,
+  linksGoOnlyWithTheirOwnReport,
   aReceiptThatFailsIsNotHeard,
   anErrorInTheMeasuringCostsNothing,
 ];
