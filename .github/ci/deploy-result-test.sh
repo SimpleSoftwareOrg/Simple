@@ -96,7 +96,7 @@ interrupted run waiting for recovery: none
 last: none
 last: result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok page=ok log=/x/20260102-030405-678-deploy.log
 last: result=rolled_back sha=@S live=@S reason=interrupted_by_reboot swapped=yes unverified=yes why=prev_cannot_open:code=20
-result=status sha=@S commit=@C prev=@S active=active held=no
+result=status sha=@S commit=@C prev=@S active=active
 result=status sha=@S commit=@C prev=@S active=active
 received 7860856 bytes, sha256 matches, commit @C
 scripts: clubd-deploy-root @S, sandbox.sh @S
@@ -150,7 +150,6 @@ watch ok: the event file grew; pulls unchecked
 WARNING: the service needs more memory than is good for it; the figures are in the log on the server
 WARNING: the new binary in the rehearsal needs more memory than is good for it; the figures are in the log on the server
 result=deployed sha=@S commit=@C live=@S reason=ok oneway=no watch=ok pulls=ok skipped=viva,website page=unchecked memory=warn log=/x/20260102-030405-678-deploy.log
-result=refused sha=@S commit=@C reason=held
 result=refused sha=@S commit=@C live=@S reason=config missing_config log=/x/20260102-030405-678-deploy.log
 result=refused sha=@S commit=@C live=@S reason=config key=PULL_SYSTEMS log=/x/20260102-030405-678-deploy.log
 result=refused sha=@S commit=@C live=@S reason=pull_check_unavailable status=yes/failed:form log=/x/20260102-030405-678-deploy.log
@@ -230,7 +229,7 @@ the new application was taken for good before the run was cut off: it stays, not
 the deploy that waited cannot go on: given up
 the deploy that waited could not be started again; the next run or boot does it
 live application @S, before it -
-result=status sha=@S commit=@C prev=@S active=active held=no pair=on app=@S
+result=status sha=@S commit=@C prev=@S active=active pair=on app=@S
 result=refused sha=@S commit=@C live=@S reason=app_refused takes_not=room log=/x/20260102-030405-678-pair.log
 result=superseded sha=@S commit=@C live=@S reason=newer_commit superseded_by=@C log=/x/20260102-030405-678-pair.log
 result=deployed sha=@S commit=@C live=@S reason=ok oneway=no way=attach way_why=same_host in_a_row=12 held_ms=52 watch=ok pulls=ok page=ok log=/x/20260102-030405-678-pair.log
