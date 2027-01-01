@@ -2496,13 +2496,13 @@ async function R7_F7_ageBannerFollowsTopPageAndBack() {
     if (url.endsWith("/js/signs.js")) return okResponse(404, "");
     const at = new URLSearchParams(url.slice(6)).get("at");
     if (hold3 && !url.includes("ahead=1")) return new Promise(() => {});
-    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/shifts", "/nights", "/posts"]) });
+    return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: navComponents(["/shifts", "/money", "/posts"]) });
   }, { Date: { now: () => clock3.now }, nowFn: () => clock3.now, marks: [1] });
   await p3.flush(); await drawFirst(p3);
   p3.sendAction({ name: "_go./shifts", context: {} });
   await p3.flush(4);
   clock3.now += 1500000;
-  p3.sendAction({ name: "_go./nights", context: {} });
+  p3.sendAction({ name: "_go./money", context: {} });
   await p3.flush(4);
   fireRenew(p3);
   await p3.flush(4);
@@ -2512,7 +2512,7 @@ async function R7_F7_ageBannerFollowsTopPageAndBack() {
   p3.sendAction({ name: "_go./shifts", context: {} });
   await p3.flush(3);
   assert.match(p3.elements.get("notice-text").textContent, /From 25 minutes ago\. Updating\./);
-  p3.sendAction({ name: "_go./nights", context: {} });
+  p3.sendAction({ name: "_go./money", context: {} });
   await p3.flush(3);
   assert.equal(p3.elements.get("notice-text").textContent, "", "R7_F7: fresh kept page clears stale banner");
 }
@@ -2654,13 +2654,13 @@ function nextWorker({ next = { "/": NEXT }, menu = ["/nights", "/shifts"], answe
   return { w, clock, aheads, asked, look, open, rest, held };
 }
 
-async function next_pagesBehindRowsComeAfterTheMenuOneByOne() {
+async function next_pagesBehindRowsComeAfterTheListsOneByOne() {
   const { aheads, asked, open, rest, held, clock } = nextWorker();
   await open("/");
   await tick();
   assert.deepEqual(aheads, ["/nights"], "one at a time");
   await rest();
-  assert.deepEqual(aheads, ["/nights", "/shifts", ...NEXT], "the menu first, then the named pages in their order");
+  assert.deepEqual(aheads, ["/nights", ...NEXT, "/shifts"], "the list first, then the named pages in their order, then the rest of the menu");
   await rest();
   assert.equal(aheads.length, 6, "each is asked for once");
   asked.length = 0;
@@ -2699,8 +2699,29 @@ async function next_besideAnotherPageTheNightsAreHeldWhereverThePersonStarts() {
     await rest(100);
     const missing = [];
     for (const one of NEXT) if (one !== at && !(await held(one))) missing.push(one);
-    assert.deepEqual(missing, at === OLDER ? NEXT.slice(3) : [], `${at}: ten seconds later the nights are held; asked for ${aheads}`);
+    assert.deepEqual(missing, NEXT.slice({ [OLDER]: 2, "/shifts": 3 }[at] ?? 4), `${at}: ten seconds later the nights are held; asked for ${aheads}`);
   }
+}
+
+// Wherever the lists stand in the menu, they go first: an early tap on them finds them.
+async function next_theOrderForEachStart() {
+  const lists = ["/", "/nights"], others = ["/money", "/menu"], [money, sold] = MONEY[OLDER];
+  const starts = { "/": ["/nights", ...NEXT, ...others], "/nights": ["/", ...NEXT, ...others], [OLDER]: [money, ...lists, ...NEXT, sold], "/money": [...lists, ...NEXT, "/menu"] };
+  for (const [at, wanted] of Object.entries(starts)) {
+    const { aheads, open, rest } = nextWorker({ menu: [others[0], lists[0], others[1], lists[1]], next: MONEY });
+    await open(at);
+    await rest(20);
+    assert.deepEqual(aheads.slice(0, wanted.length), wanted, at);
+  }
+}
+
+// A full store: what is fetched of the menu takes no place of a night.
+async function next_theRestOfTheMenuPushesOutNoNight() {
+  const menu = ["/nights", ...Array.from({ length: 5 }, (_, i) => `/m${i}`)], { look, open, rest, held } = nextWorker({ menu });
+  for (const at of ["/u1", "/u2", "/u3", "/u4"]) await look(at);
+  await open("/");
+  await rest(40);
+  for (const at of NEXT) assert.ok(await held(at), `${at} stays`);
 }
 
 // A night of last month: its money is the next tap, so it goes before all others.
@@ -2708,7 +2729,7 @@ async function next_theMoneyOfTheNightOnTheScreenComesFirst() {
   const alone = nextWorker({ menu: ["/", "/nights", "/money"], next: MONEY });
   await alone.open(OLDER);
   await alone.rest();
-  assert.deepEqual(alone.aheads, [MONEY[OLDER][0], "/", ...NEXT, MONEY[OLDER][1], "/nights", "/money"]);
+  assert.deepEqual(alone.aheads, [MONEY[OLDER][0], "/", "/nights", ...NEXT, MONEY[OLDER][1], "/money"]);
   const tapped = nextWorker({ menu: ["/", "/nights", "/money"], next: MONEY });
   await tapped.open("/");
   await tapped.open(OLDER);
@@ -2759,7 +2780,44 @@ async function next_theMoneyOfALeftNightIsNoLongerNamed() {
   aheads.length = 0;
   await open("/");
   await rest();
-  assert.deepEqual(aheads, [...NEXT, "/nights"]);
+  assert.deepEqual(aheads, ["/nights", ...NEXT]);
+}
+
+// A press that waits is checked against a page that nobody looks at: its money is not the next tap.
+async function next_aPageThatIsOnlyCheckedNamesNone() {
+  const { w, aheads, open, rest } = nextWorker({ menu: ["/", "/nights"], next: MONEY });
+  await open("/");
+  await rest();
+  aheads.length = 0;
+  assert.equal((await w.ask("judge", { at: OLDER, layout: LAYOUT })).status, 200);
+  await rest();
+  assert.deepEqual(aheads, []);
+}
+
+async function next_theNextPersonHasAWholeShare() {
+  let isFull = true, me = ME;
+  const menu = ["/nights", ...Array.from({ length: 11 }, (_, i) => `/menu/${i}`)];
+  const { w, aheads, open, rest, clock } = nextWorker({ menu, answer: (url, at) => (isFull && url.includes("&ahead=1") ? refusal() : lookResponse(at, "p1", "1111111111111111", "12:00", { me })) });
+  await open("/");
+  await rest(900);
+  await w.ask("clear");
+  clock.advance(1000);
+  aheads.length = 0;
+  isFull = false;
+  me = "another";
+  await open("/");
+  await rest(40);
+  assert.equal(aheads.length, 10);
+  isFull = true;
+  await rest(660);
+  assert.equal(aheads.length, 12, "refused when the minute is over, and asked again after the short wait");
+  await w.ask("clear");
+  clock.advance(1000);
+  me = ME;
+  aheads.length = 0;
+  await open("/");
+  await rest(105);
+  assert.equal(aheads.length, 2, "nor does the next one inherit a long wait");
 }
 
 async function next_aBrokenNightHoldsBackNoOtherPage() {
@@ -2789,10 +2847,10 @@ async function next_onlyTenLooksInAMinuteAndTheRestFollows() {
   const menu = Array.from({ length: 7 }, (_, i) => `/m${i}`), { aheads, open, rest, clock } = nextWorker({ menu });
   await open("/");
   await rest(40);
-  assert.deepEqual(aheads, [...menu, ...NEXT.slice(0, 3)], "ten looks in a minute");
+  assert.deepEqual(aheads, [...NEXT, ...menu.slice(0, 6)], "ten looks in a minute");
   clock.advance(60000);
   await rest(8);
-  assert.deepEqual(aheads, [...menu, ...NEXT], "the rest follows when there is room again");
+  assert.deepEqual(aheads, [...NEXT, ...menu], "the rest follows when there is room again");
 }
 
 async function next_aTapGoesFirstAndTheCutPageFollows() {
@@ -4046,11 +4104,15 @@ async function review11_smallOnesAndWaitMax60s() {
 }
 
 const checks = [
-  next_pagesBehindRowsComeAfterTheMenuOneByOne,
+  next_pagesBehindRowsComeAfterTheListsOneByOne,
   next_besideAnotherPageTheNightsAreHeldWhereverThePersonStarts,
+  next_theOrderForEachStart,
+  next_theRestOfTheMenuPushesOutNoNight,
   next_theMoneyOfTheNightOnTheScreenComesFirst,
   next_aRefusedLookGoesOnByItself,
   next_theMoneyOfALeftNightIsNoLongerNamed,
+  next_aPageThatIsOnlyCheckedNamesNone,
+  next_theNextPersonHasAWholeShare,
   next_aBrokenNightHoldsBackNoOtherPage,
   next_aServerThatAlwaysRefusesIsAskedSeldom,
   next_dataSavingAsksForNone,

@@ -1662,6 +1662,32 @@ async function check47_aMisfitARefusalAndABrokenAnswerEachGoTheirWay() {
   }
 }
 
+// Two open pages of one person share the ten: each keeps a share, and few looks are refused.
+async function check48_twoOpenPagesShareTheTenWithFewRefusals() {
+  const { clock, server, tab } = await openLiveTab({ enforceRate: true });
+  const other = spawnLiveTab("/a", clock, null, server), pages = ["/b", "/c", "/d"];
+  await clock.advance(60000);
+  const from = server.aheads.length;
+  for (let turn = 0; turn < 120; turn++) {
+    for (const at of pages) server.change(at, "liveOnly");
+    await clock.advance(15000);
+  }
+  const asked = server.aheads.slice(from), refused = asked.filter((one) => one.status === 429).length;
+  assert.ok(asked.length - refused >= 225, `of 300 in half an hour ${asked.length - refused} are answered`);
+  assert.ok(refused <= 45, `${refused} refused`);
+  await clock.advance(180000);
+  for (const one of [tab, other]) for (const at of pages) assert.deepEqual(await pageAsKept(one, at), pageAsWhole(server, at), `${at} is current in both pages`);
+  other.close();
+  const alone = server.aheads.length;
+  for (let turn = 0; turn < 60; turn++) {
+    for (const at of pages) server.change(at, "liveOnly");
+    await clock.advance(15000);
+  }
+  const last = server.aheads.slice(alone).filter((one) => clock.now - one.t <= 300000);
+  assert.deepEqual([last.length, last.filter((one) => one.status === 429).length], [50, 0], "left alone it has all ten again");
+  tab.close();
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -1711,6 +1737,7 @@ const checks = [
   check45_aNamedPageWhoseDataDoesNotFitIsFetchedWholeAtOnce,
   check46_theFirstPageNamesItsOwnPages,
   check47_aMisfitARefusalAndABrokenAnswerEachGoTheirWay,
+  check48_twoOpenPagesShareTheTenWithFewRefusals,
 ];
 
 const only = process.env.ONLY;
