@@ -533,9 +533,11 @@ async function workerDeathMidPressDoesNotAffectDirectPress() {
 
 async function withoutWorkerWorksAsLaneBaseNoCacheOrPrefetch() {
   const looks = [];
+  let tries = 0;
   const jui = makeFakeJui();
   const page = makeHarness(undefined, {
-    withLater: true, Worker: undefined, OffscreenCanvas: Canvas, localStorage: makeStorage(),
+    withLater: true, Worker: class { constructor() { tries++; throw new Error("no worker"); } }, pagesUrl: "/app/000000000000/pages.js",
+    OffscreenCanvas: Canvas, localStorage: makeStorage(),
     onFeed: (line) => jui.feed(line),
     fetch: async (target) => {
       const url = String(target);
@@ -559,6 +561,7 @@ async function withoutWorkerWorksAsLaneBaseNoCacheOrPrefetch() {
   page.sendAction({ name: "_go./nights", context: {} });
   await page.flush();
   assert.equal(looks.length, 1, "nothing cached without worker");
+  assert.equal(tries, 1, "a worker that cannot be made is asked for once");
 }
 
 async function F1a_revokedPageDroppedAfterNoPageAnd403And404AndEnded() {
