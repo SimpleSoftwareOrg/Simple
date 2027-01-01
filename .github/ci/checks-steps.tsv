@@ -24,6 +24,10 @@ checks	untested	.github/ci/width-test.sh
 checks	untested	sh tools/librarysheet/tests/librarysheet_test.sh
 checks	untested	timeout 120 tools/testtime/tests/until_test.sh
 checks	reads	timeout 300 apps/factory/launch/tests/launch_test.sh
+checks	reads	timeout 300 apps/factory/image/tests/downloads_test.sh
+checks	reads	timeout 300 apps/factory/image/tests/keep_compiler_test.sh
+checks	reads	apps/factory/leaks/tests/rules_test.sh
+checks	reads	timeout 300 tools/farcopy/tests/farcopy_test.sh
 checks	untested	timeout 300 apps/factory/clone_rows/tests/sparse_test.sh
 checks	untested	timeout 300 apps/factory/clone_rows/tests/follow_git_test.sh
 checks	untested	for name in press was emoji; do timeout 60 node "apps/club/clubd/tests/club_js_${name}_test.mjs"; done
@@ -48,6 +52,7 @@ checks-debt	reads	-- .github/ci/debt-tests.sh
 checks	untested	tools/wave5-check.sh "$BASE" rest
 checks-git	itself	tools/realgit/run.sh "$BASE"
 checks-debt	reads	echo needed=true
+checks	untested	.github/ci/yaml-test.sh
 checks	untested	.github/ci/when-test.sh
 checks-debt	reads	-- .github/ci/main-red-test.sh
 checks	untested	.github/ci/checks-steps-test.sh

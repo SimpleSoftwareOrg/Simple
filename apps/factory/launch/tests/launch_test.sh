@@ -20,7 +20,7 @@ fi
 [[ " ${parts[*]} ${real_parts[*]} " == *" $part "* ]] || { echo "launch_test: no part is called $part" >&2; exit 2; }
 real=0
 [[ " ${real_parts[*]} " != *" $part "* ]] || real=1
-needs=(/usr/bin/python3)
+needs=()
 [ "$real" = 0 ] || needs+=(/usr/bin/jq)
 [ "$part" != mirrors ] || needs+=(/usr/bin/git)
 for need in "${needs[@]}"; do
@@ -46,6 +46,11 @@ printf '#!/bin/sh\necho "Mem: 64000 30000 1000 100 9000 30000"\n' > "$work/bin/f
 chmod 755 "$work"/bin/*
 export PATH="$work/bin:$PATH" STAND_IN="$work" STAND_IN_FORMS=""
 if [ "$real" = 1 ]; then STAND_IN_FORMS="$here/../../leaks/factory-scan"; else cp "$here/stand_in" "$work/bin/jq"; fi
+export STAND_IN_SOCKET="$here/stand_in.sock"
+if [ ! -S "$STAND_IN_SOCKET" ]; then
+  STAND_IN_SOCKET="$work/stand_in.sock"
+  (cd "$work" && umask 177 && node -e 'require("net").createServer().listen("stand_in.sock", () => process.exit(0))')
+fi
 printf '%s\n' planted-model-key-0123456789 > "$work/key"
 chmod 600 "$work/key"
 digest="sha256:$(printf 'a%.0s' {1..64})"

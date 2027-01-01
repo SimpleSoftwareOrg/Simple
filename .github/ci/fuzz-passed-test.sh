@@ -31,10 +31,16 @@ echo "#!/bin/sh" > "$work/fx/fuzz.sh"
 echo "seed-a" > "$work/corp/a"
 echo "seed-b" > "$work/corp/b"
 : > "$work/fx/unnamed"
+other() { # other FILE OLD NEW: the first OLD of the file becomes NEW
+  local text
+  text="$(cat "$1"; echo x)" && text="${text%x}"
+  [[ "$text" == *"$2"* ]] || { fail "'$2' does not stand in $1"; return; }
+  printf '%s' "${text%%"$2"*}$3${text#*"$2"}" > "$1"
+}
 make_given() {
   local out="$1" runs="$2" tier="$3" secs="$4"
   shift 4
-  python3 -I -c 'import sys; open(sys.argv[1], "w").write("".join(w + "\0" for w in sys.argv[2:]))' "$out" "$runs" "$tier" "$secs" "$@"
+  printf '%s\0' "$runs" "$tier" "$secs" "$@" > "$out"
 }
 make_given "$work/fx/given" 15000 200000 3300 "$work/corp/a" "$work/corp/b"
 make_given "$work/fx/given-rev" 15000 200000 3300 "$work/corp/b" "$work/corp/a"
@@ -162,7 +168,7 @@ DT
 chmod +x "$work/bin/date"
 export PATH="$work/bin:$PATH" GITHUB_REPOSITORY=o/r HUB="$work/hub" TO_LOG="$work/to.log"
 : > "$TO_LOG"
-zip_list() { python3 -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w").writestr("fuzz-passed.tsv", open(sys.argv[2]).read())' "$work/hub/$1" "$2"; }
+zip_list() { "$here/zip-one.sh" "$work/hub/$1" fuzz-passed.tsv < "$2"; }
 iso_now="$(date -u -d "@$now" +%Y-%m-%dT%H:%M:%SZ)"
 iso_old="$(date -u -d "@$old_stamp" +%Y-%m-%dT%H:%M:%SZ)"
 art() { printf '{"name":"%s","expired":%s,"created_at":"%s","archive_download_url":%s,"workflow_run":{"id":%s,"head_branch":"%s","head_sha":"%s","repository_id":%s,"head_repository_id":%s}}\n' "${9:-fuzz-passed}" "$1" "$2" "$([ "$3" = null ] && echo null || printf '"https://zip/%s"' "$3")" "$4" "$5" "$6" "$7" "${8:-$7}"; }
@@ -277,14 +283,8 @@ is "artifact at position 15 is found" 30 "$("$here/fuzz-passed.sh" lookup "$work
 is "artifact at position 21 is past scan cap of 20" 0 "$(wc -c < "$work/pos21.tsv")"
 # Test 90s overall cap (scaled to 2s in temp copy)
 cp "$here/fuzz-passed.sh" "$work/fp-short.sh" && chmod +x "$work/fp-short.sh"
-python3 -I -c '
-import sys
-p = sys.argv[1]
-s = open(p).read()
-assert "90 - SECONDS" in s and "[ \"$SECONDS\" -ge 90 ]" in s
-s = s.replace("90 - SECONDS", "2 - SECONDS", 1).replace("[ \"$SECONDS\" -ge 90 ]", "[ \"$SECONDS\" -ge 2 ]", 1)
-open(p, "w").write(s)
-' "$work/fp-short.sh"
+other "$work/fp-short.sh" "90 - SECONDS" "2 - SECONDS"
+other "$work/fp-short.sh" '[ "$SECONDS" -ge 90 ]' '[ "$SECONDS" -ge 2 ]'
 {
   art false "$iso_now" good 30 "main" "aaa" 1 1
   art false "$iso_now" good 31 "main" "aaa" 1 1
@@ -378,7 +378,7 @@ ATTR
 }
 fe="$work/fenv"
 make_fuzz_env "$fe"
-python3 -I -c 'import sys; open(sys.argv[1], "w").write("".join(w + "\0" for w in sys.argv[2:]))' "$fe/pgiven" 15000 200000 600 "$fe/seeds/a"
+printf '%s\0' 15000 200000 600 "$fe/seeds/a" > "$fe/pgiven"
 : > "$fe/punnamed"
 pass_key="$(key_with "$here/fuzz-passed.sh" "$fe/pass_t/bin" "$fe/pass_t/run.sh" "$fe/pgiven" "$fe/punnamed" "$fe/buck-out/v2/art/toolchains/t/__llvm__/tree/bin/llvm-symbolizer" "$img" ordinary 1 15000 "$fe/.github/ci/fuzz-seccomp.json" "$here/fuzz.sh")"
 chg_key="$(key_with "$here/fuzz-passed.sh" "$fe/chg_t/bin" "$fe/chg_t/run.sh" "$fe/pgiven" "$fe/punnamed" "$fe/buck-out/v2/art/toolchains/t/__llvm__/tree/bin/llvm-symbolizer" "$img" ordinary 1 15000 "$fe/.github/ci/fuzz-seccomp.json" "$here/fuzz.sh")"
@@ -416,7 +416,9 @@ is "the same seed with all tries runs" "0 0 1" "$(shares 1)"
 cp "$fe/cut_t/run.sh" "$fe/cut_t/run.whole"
 made_up() { # made_up OLD NEW: cut_t with 5000 tries and OLD replaced by NEW in its script: exit code, passes, lines for the list, times it ran
   local made_code=0
-  python3 -I -c 'import sys; a, b = sys.argv[3:5]; s = open(sys.argv[1]).read(); assert s.count(a) == 1, a; open(sys.argv[2], "w").write(s.replace(a, b))' "$fe/cut_t/run.whole" "$fe/cut_t/run.sh" "$1" "$2"
+  [ "$(grep -cF -- "$1" "$fe/cut_t/run.whole")" = 1 ] || fail "'$1' does not stand once in the script of cut_t"
+  cp "$fe/cut_t/run.whole" "$fe/cut_t/run.sh"
+  other "$fe/cut_t/run.sh" "$1" "$2"
   : > "$fe/cut_t/ran"
   (cd "$fe" && FUZZ_RUNS=15000 FUZZ_PASSED="$fe/passed.tsv" GITHUB_RUN_ID=602 "$here/fuzz.sh" "$fe/made" simple//made/up:cut_t=1@5000) > "$fe/made.log" 2>&1 || made_code=$?
   cp "$fe/cut_t/run.whole" "$fe/cut_t/run.sh"
@@ -612,72 +614,65 @@ rm -f "$work/nhub/no-create"
 fnum="$(grep -l 'fuzz:nightly' "$work/nhub"/label-* | head -n 1 | sed 's/.*-//')"
 
 # --- workflow assertions
-python3 - "$here/../workflows/ci.yml" << 'PY' || fail "ci.yml invariants failed"
-import pathlib, re, sys, yaml
-ci = yaml.safe_load(pathlib.Path(sys.argv[1]).read_text())
-jobs = ci["jobs"]
-def eval_expr(expr, ctx):
-    py = expr.strip()
-    if py.startswith("${{") and py.endswith("}}"): py = py[3:-2].strip()
-    py = py.replace("&&", " and ").replace("||", " or ")
-    py = re.sub(r"!(?!=)", " not ", py)
-    py = re.sub(r"needs\.([a-z-]+)\.result", lambda m: repr(ctx["needs"][m[1]]), py)
-    py = py.replace("cancelled()", repr(ctx.get("cancelled", False)))
-    py = py.replace("github.event_name", repr(ctx["event"]))
-    py = py.replace("github.ref", repr(ctx["ref"]))
-    py = py.replace("inputs.full", repr(ctx.get("full", "")))
-    py = py.replace("inputs.nightly", repr(ctx.get("nightly", "")))
-    return eval(py, {"__builtins__": {}})
-fp = jobs["fuzz-passed"]
-assert [k for k, v in jobs.items() if v.get("name") == "fuzz passed"] == ["fuzz-passed"]
-assert fp["permissions"] == {"contents": "read", "actions": "read"}, fp["permissions"]
-assert "fuzz-passed" not in jobs["ci-green"]["needs"]
-assert "ci-green" in fp["needs"] and "fuzz" in fp["needs"]
-fp_if = fp["if"]
-assert re.search(r"needs\.ci-green\.result\s*==\s*'success'", fp_if), fp_if
-assert re.search(r"needs\.fuzz\.result\s*==\s*'success'", fp_if), fp_if
-assert "!inputs.nightly" in fp_if, fp_if
-base_ctx = {"needs": {"ci-green": "success", "fuzz": "success"}}
-for case_ctx, want in (
-    ({**base_ctx, "event": "merge_group", "ref": "refs/heads/gh-readonly-queue/main/pr-1-aaa"}, True),
-    ({**base_ctx, "event": "push", "ref": "refs/heads/main"}, True),
-    ({**base_ctx, "event": "push", "ref": "refs/heads/other"}, False),
-    ({**base_ctx, "event": "workflow_dispatch", "ref": "refs/heads/main", "full": "true"}, True),
-    ({**base_ctx, "event": "workflow_dispatch", "ref": "refs/heads/other", "full": "true"}, False),
-    ({**base_ctx, "event": "workflow_dispatch", "ref": "refs/heads/main", "full": "true", "nightly": "true"}, False),
-    ({**base_ctx, "event": "workflow_dispatch", "ref": "refs/heads/main", "full": ""}, False),
-    ({**base_ctx, "event": "schedule", "ref": "refs/heads/main"}, False),
-):
-    got = bool(eval_expr(fp_if, case_ctx))
-    assert got is want, (case_ctx, got, want)
-assert "prod-release-twin-" in fp["concurrency"]["group"] and "prod-ci-green" not in fp["concurrency"]["group"], fp["concurrency"]
-assert fp["timeout-minutes"] == 5, fp["timeout-minutes"]
-assert not any("fuzz.sh" in s.get("run", "") or "in-image.sh" in s.get("run", "") for s in fp["steps"])
-fp_up = next(s for s in fp["steps"] if "upload-artifact@" in s.get("uses", ""))
-assert fp_up["with"]["name"] == "fuzz-passed" and fp_up["with"]["retention-days"] == 14, fp_up
-assert jobs["fuzz-plan"]["permissions"] == {"contents": "read", "actions": "read"}
-fp_fetch = next(s for s in jobs["fuzz-plan"]["steps"] if "fuzz-passed.sh fetch" in s.get("run", ""))
-assert fp_fetch.get("if") == "github.event_name != 'schedule' && !inputs.nightly", fp_fetch.get("if")
-fp_read_up = next(s for s in jobs["fuzz-plan"]["steps"] if "upload-artifact@" in s.get("uses", "") and s["with"]["name"] == "fuzz-passed-read")
-assert fp_read_up["with"]["retention-days"] == 1 and fp_read_up.get("continue-on-error") is True and fp_read_up.get("timeout-minutes") == 5, fp_read_up
-assert fp_read_up.get("if") == "github.event_name != 'schedule' && !inputs.nightly", fp_read_up.get("if")
-assert jobs["fuzz"]["permissions"] == {"contents": "read"}, jobs["fuzz"]["permissions"]
-assert "GH_TOKEN" not in str(jobs["fuzz"]), "GH_TOKEN must stay out of fuzz job"
-assert "fuzz-plan" in jobs["fuzz"]["needs"] and "if" not in jobs["fuzz"]
-assert not any("fuzz-passed.sh fetch" in s.get("run", "") for s in jobs["fuzz"]["steps"])
-fp_read_dl = next(s for s in jobs["fuzz"]["steps"] if "download-artifact@" in s.get("uses", "") and s["with"]["name"] == "fuzz-passed-read")
-assert fp_read_dl.get("continue-on-error") is True and fp_read_dl.get("timeout-minutes") == 5 and fp_read_dl["with"]["path"] == "${{ runner.temp }}", fp_read_dl
-fuzz_step = next(s for s in jobs["fuzz"]["steps"] if s.get("name", "").startswith("Fuzz smoke"))
-assert "schedule" in fuzz_step["env"]["FUZZ_PASSED"] and "''" in fuzz_step["env"]["FUZZ_PASSED"]
-rf_expr = fuzz_step["env"]["REPORT_FULL"]
-for ev, full, want in (("schedule", "", "1"), ("workflow_dispatch", "true", "1"), ("merge_group", "", ""), ("push", "", ""), ("pull_request", "", "")):
-    assert eval_expr(rf_expr, {"event": ev, "ref": "refs/heads/main", "full": full}) == want, (ev, full, rf_expr)
-assert '[ -z "$REPORT_FULL" ]' in fuzz_step["run"]
-rep_up = next(s for s in jobs["fuzz"]["steps"] if "upload-artifact@" in s.get("uses", "") and s["with"]["name"].startswith("report-fuzz-"))
-assert rep_up["with"]["retention-days"] == "${{ (github.event_name == 'schedule' || inputs.full) && 30 || 3 }}", rep_up["with"]
-writers = {k for k, v in jobs.items() if (v.get("permissions") or {}).get("issues") == "write"}
-assert writers == {"main-red", "deploy", "deploy-again", "deploy-fallback"}, writers
-PY
+awk -f "$here/yaml.awk" "$here/../workflows/ci.yml" > "$work/ci.json" || fail "ci.yml cannot be read"
+truth() { # truth EXPRESSION EVENT REF FULL NIGHTLY: yes or no, what GitHub makes of the condition when both jobs before it are green
+  local said="$1"
+  said="${said#"\${{"}" said="${said%"}}"}"
+  said="$(sed -E "s/needs[.][a-z-]+[.]result/'success'/g; s/cancelled[(][)]/0/g; s/github[.]event_name/'$2'/g; s#github[.]ref#'$3'#g; s/inputs[.]full/'$4'/g; s/inputs[.]nightly/'$5'/g; s/'/\"/g" <<< "$said")"
+  [[ ! "$(sed 's/"[^"]*"//g' <<< "$said")" =~ [a-zA-Z] ]] || { echo "not read: $said"; return; }
+  awk "BEGIN { print ($said) ? \"yes\" : \"no\" }" 2>&1
+}
+passed_if="$(jq -r '.jobs["fuzz-passed"].if' "$work/ci.json")" main=refs/heads/main
+is "the list is written after a merge group" yes "$(truth "$passed_if" merge_group refs/heads/gh-readonly-queue/main/pr-1-aaa "" "")"
+is "and after a push to main" yes "$(truth "$passed_if" push $main "" "")"
+is "but to no other branch" no "$(truth "$passed_if" push refs/heads/other "" "")"
+is "and after a full run of main" yes "$(truth "$passed_if" workflow_dispatch $main true "")"
+is "but of no other branch" no "$(truth "$passed_if" workflow_dispatch refs/heads/other true "")"
+is "and not after one like the nightly" no "$(truth "$passed_if" workflow_dispatch $main true true)"
+is "nor after a run by hand that is not full" no "$(truth "$passed_if" workflow_dispatch $main "" "")"
+is "nor after the nightly" no "$(truth "$passed_if" schedule $main "" "")"
+report_full="$(jq -r '.jobs.fuzz.steps[] | select(.name // "" | startswith("Fuzz smoke")) | .env.REPORT_FULL' "$work/ci.json")"
+is "the full report is asked for by a 1, else by nothing" yes "$([[ "$report_full" == *") && '1' || '' }}" ]] && echo yes)"
+for row in "schedule  yes" "workflow_dispatch true yes" "merge_group  no" "push  no" "pull_request  no"; do
+  IFS=' ' read -r event full want <<< "${row/  / - }"
+  is "the full report in $row" "$want" "$(truth "$report_full" "$event" $main "${full#-}" "")"
+done
+cat > "$work/rules.jq" << 'JQ'
+def there: if . == null then error("a part of the workflow is missing") else . end;
+def want($right; $words): if $right then empty else $words end;
+def step($words): [.steps[] | select(.run // "" | contains($words))];
+def action($words; $name): [.steps[] | select((.uses // "" | contains($words)) and .with.name == $name)][0] // {};
+def by_day: "github.event_name != 'schedule' && !inputs.nightly";
+.jobs as $jobs | $jobs["fuzz-passed"] as $passed | $jobs["fuzz-plan"] as $plan | $jobs.fuzz as $fuzz |
+want([$jobs | to_entries[] | select(.value.name == "fuzz passed") | .key] == ["fuzz-passed"]; "one job has the name fuzz passed"),
+want($passed.permissions == {contents: "read", actions: "read"}; "fuzz passed may read and nothing else"),
+want($jobs["ci-green"].needs | there | index("fuzz-passed") | not; "ci green must not wait for fuzz passed"),
+want(($passed.needs | index("ci-green")) and ($passed.needs | index("fuzz")); "fuzz passed must need ci green and fuzz"),
+want(($passed.if | test("needs\\.ci-green\\.result\\s*==\\s*'success'")) and ($passed.if | test("needs\\.fuzz\\.result\\s*==\\s*'success'")) and ($passed.if | contains("!inputs.nightly"));
+  "fuzz passed must ask for both results, and for no nightly"),
+want(($passed.concurrency.group | contains("prod-release-twin-")) and ($passed.concurrency.group | contains("prod-ci-green") | not); "the place of fuzz passed: \($passed.concurrency)"),
+want($passed["timeout-minutes"] == 5; "fuzz passed must end after 5 minutes"),
+want($passed | (step("fuzz.sh") + step("in-image.sh")) == []; "fuzz passed must not run a fuzz"),
+([$passed.steps[] | select(.uses // "" | contains("upload-artifact@"))][0] // {} | want(.with.name == "fuzz-passed" and .with["retention-days"] == 14; "the list is kept 14 days as fuzz-passed")),
+want($plan.permissions == {contents: "read", actions: "read"}; "fuzz-plan may read and nothing else"),
+want(($plan | step("fuzz-passed.sh fetch")[0] // {} | .if) == by_day; "fuzz-plan fetches the list by day only"),
+($plan | action("upload-artifact@"; "fuzz-passed-read") | want(.with["retention-days"] == 1 and .["continue-on-error"] == true and .["timeout-minutes"] == 5 and .if == by_day;
+  "fuzz-plan hands the list on for a day, by day, and may fail in it")),
+want($fuzz.permissions == {contents: "read"}; "fuzz may read the code and nothing else"),
+want($fuzz | tostring | contains("GH_TOKEN") | not; "GH_TOKEN must stay out of the fuzz job"),
+want(($fuzz.needs | index("fuzz-plan")) and ($fuzz | has("if") | not); "fuzz needs fuzz-plan and has no condition"),
+want($fuzz | step("fuzz-passed.sh fetch") == []; "fuzz must not fetch the list itself"),
+($fuzz | action("download-artifact@"; "fuzz-passed-read") | want(.["continue-on-error"] == true and .["timeout-minutes"] == 5 and .with.path == "${{ runner.temp }}";
+  "fuzz takes the list from fuzz-plan and may fail in it")),
+([$fuzz.steps[] | select(.name // "" | startswith("Fuzz smoke"))][0] // {}
+  | want((.env.FUZZ_PASSED // "" | contains("schedule") and contains("''")) and (.run // "" | contains("[ -z \"$REPORT_FULL\" ]")); "the fuzz step takes no list at night, and asks REPORT_FULL")),
+want([$fuzz.steps[] | select((.uses // "" | contains("upload-artifact@")) and (.with.name // "" | startswith("report-fuzz-")))][0].with["retention-days"]
+  == "${{ (github.event_name == 'schedule' || inputs.full) && 30 || 3 }}"; "the reports of fuzz are kept 30 days or 3"),
+([$jobs | to_entries[] | select((.value.permissions // {}).issues == "write") | .key] | sort
+  | want(. == ["deploy", "deploy-again", "deploy-fallback", "main-red"]; "these jobs may write issues: \(.)"))
+JQ
+jq -r -f "$work/rules.jq" "$work/ci.json" > "$work/wrong" || fail "the rules for ci.yml cannot be asked"
+while IFS= read -r line; do fail "$line"; done < "$work/wrong"
 ok
 # timings job keeps previous fuzz-seconds.tsv when only fuzz-*.reused exist (kills m40)
 mkdir -p "$work/tm/report" "$work/tm/timings" "$work/tm/bin"
@@ -688,12 +683,7 @@ cat > "$work/tm/bin/fs" << 'FS'
 exit 0
 FS
 chmod +x "$work/tm/bin/fs"
-tm_script="$(python3 - "$here/../workflows/ci.yml" << 'PY'
-import pathlib, sys, yaml
-jobs = yaml.safe_load(pathlib.Path(sys.argv[1]).read_text())["jobs"]
-print(next(s["run"] for s in jobs["timings"]["steps"] if "fuzz-seconds.sh join" in s.get("run", "")))
-PY
-)"
+tm_script="$(jq -r '[.jobs.timings.steps[].run // "" | select(contains("fuzz-seconds.sh join"))][0] // error("no step joins")' "$work/ci.json")"
 tm_root="$work/tm/repo"
 mkdir -p "$tm_root/.github/ci"
 ln -sf "$work/tm/bin/fs" "$tm_root/.github/ci/fuzz-seconds.sh"
@@ -712,7 +702,7 @@ is "timings runs join when neither seconds nor reused exist" 1 "$([ -f "$work/tm
 plant() {
   local name="$1" src="$2" pat="$3" rep="$4"
   cp "$src" "$work/mutant.sh" && chmod +x "$work/mutant.sh"
-  python3 -I -c 'import sys; p, a, b = sys.argv[1:4]; s = open(p).read(); assert a in s, a; open(p, "w").write(s.replace(a, b, 1))' "$work/mutant.sh" "$pat" "$rep"
+  other "$work/mutant.sh" "$pat" "$rep"
 }
 plant "drop-bin" "$here/fuzz-passed.sh" 'bin_h="$(sha_of "$bin")"' 'bin_h="FIXED"'
 mbase="$(key_with "$work/mutant.sh" "$work/fx/bin" "$work/fx/script" "$work/fx/given" "$work/fx/unnamed" "$work/fx/sym" "$img" ordinary 1 15000 "$work/fx/seccomp")"
@@ -747,13 +737,7 @@ printf '# fuzz-passed v1 run=555 created=%s\n%s\tsimple//made/up:pass_t\t%s\t555
 is "planted fault: nightly skips via fuzz-passed" 1 "$(grep -c 'passed before' "$fe/mnight.verdicts" || true)"
 ln -sf "$work/bin/gh-red" "$work/bin/gh"
 plant "night-close" "$here/main-red.sh" 'echo "main-red: closed issue #$number"' 'echo "main-red: closed issue #$number"'
-python3 -I -c '
-import sys
-p = sys.argv[1]
-s = open(p).read()
-s = s.replace("if [ \"$verdict\" = green ]; then", "if [ \"$verdict\" = green ]; then rm -f \"$NHUB\"/open-*;", 1)
-open(p, "w").write(s)
-' "$work/mutant.sh"
+other "$work/mutant.sh" 'if [ "$verdict" = green ]; then' 'if [ "$verdict" = green ]; then rm -f "$NHUB"/open-*;'
 ln -sf "$here/full-runs.sh" "$work/mutbin/"
 cp "$work/mutant.sh" "$work/mutbin/main-red.sh" && chmod +x "$work/mutbin/main-red.sh"
 (cd "$work/repo" && NHUB="$work/nhub" NREP="$work/nrep" GREEN=success EVENT=schedule REF=refs/heads/main SHA="$sha1" RUN=104 ATTEMPT=1 RED_WAIT=0 GITHUB_SERVER_URL=https://hub \

@@ -442,6 +442,15 @@ jobs:
       - name: The factory launcher and factory-call, with stand-ins and the real git (apps/factory/launch/tests/launch_test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/when.sh launch-test apps/factory/launch apps/factory/leaks tools/testtime -- timeout 300 apps/factory/launch/tests/launch_test.sh
+      - name: The programs that lay the gate's downloads and its compiler into a box, and the patterns of a login (apps/factory/image/tests, leaks/tests)
+        if: env.TESTED != 'true'
+        run: |
+          .github/ci/when.sh factory-downloads apps/factory/image -- timeout 300 apps/factory/image/tests/downloads_test.sh
+          .github/ci/when.sh factory-compiler apps/factory/image -- timeout 300 apps/factory/image/tests/keep_compiler_test.sh
+          .github/ci/when.sh factory-leaks apps/factory/leaks -- apps/factory/leaks/tests/rules_test.sh
+      - name: The copy outside, locked by a key on paper, with a stand-in for restic (tools/farcopy/tests/farcopy_test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/when.sh farcopy tools/farcopy tools/testtime -- timeout 300 tools/farcopy/tests/farcopy_test.sh
       - name: What a run's clone hides from the agent, with the real git (apps/factory/clone_rows/tests/sparse_test.sh)
         if: env.TESTED != 'true'
         run: timeout 300 apps/factory/clone_rows/tests/sparse_test.sh
@@ -496,9 +505,10 @@ jobs:
       - name: The files of checks-only.txt are read by no target and no other job (.github/ci/checks-only-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/checks-only-test.sh
-      - name: When a slow check may be left out, and where each check stands (.github/ci/when-test.sh, .github/ci/checks-steps-test.sh)
+      - name: When a slow check may be left out, and where each check stands (.github/ci/when-test.sh, .github/ci/checks-steps-test.sh), and the reader of the workflow files they ask (.github/ci/yaml-test.sh)
         if: env.TESTED != 'true'
         run: |
+          .github/ci/yaml-test.sh
           .github/ci/when-test.sh
           .github/ci/checks-steps-test.sh
       - name: tools/wave5-check.sh without its ratchet and the locks (borders, places and tags of C files, the shape of an application)
@@ -580,7 +590,7 @@ jobs:
       - name: When a full run of main starts, and what its issue main:red says (.github/ci/main-red-test.sh, when it or what it tests changed)
         if: env.TESTED != 'true'
         run: |
-          .github/ci/when.sh main-red-test .github/ci/main-red-test.sh .github/ci/main-red.sh .github/ci/main-red-reach.sh .github/ci/full-run.sh .github/ci/full-runs.sh \
+          .github/ci/when.sh main-red-test .github/ci/main-red-test.sh .github/ci/yaml.awk .github/ci/zip-one.sh .github/ci/main-red.sh .github/ci/main-red-reach.sh .github/ci/full-run.sh .github/ci/full-runs.sh \
             .github/ci/fuzz-report.sh .github/ci/fuzz-seconds.sh .github/workflows -- .github/ci/main-red-test.sh
 
   checks-git:

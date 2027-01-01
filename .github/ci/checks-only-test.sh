@@ -4,7 +4,7 @@
 # tools/tests names one (checks-only-named.sh) or, for a pattern, the folder of one; and no job of ci.yml but the `checks` jobs reads one, by the job's
 # steps or by any script of .github/ci they run, followed through the scripts those run. The test and fuzz legs take the files away before
 # they build (checks-only-away.sh), so a reader that no search finds fails there. First the two scripts themselves, on a small repository.
-# Run from Simple's root after setup.sh. Needs bash, git, jq and python3 (yaml).
+# Run from Simple's root after setup.sh. Needs bash, git and jq.
 set -euo pipefail
 list=.github/ci/checks-only.txt bad=0 here="$PWD/.github/ci"
 work="$(mktemp -d)"
@@ -64,45 +64,45 @@ GIT_DIR=/nonexistent-for-buck2-identity gate/tools/buck2 uquery --config-file .g
 [ "$(jq length "$work/owners")" = "${#files[@]}" ] || fail "Buck2 answered for $(jq length "$work/owners") of ${#files[@]} files"
 owned="$(jq -r 'to_entries[] | select(.value | length > 0) | "\(.key) (\(.value[0]))"' "$work/owners")"
 [ -z "$owned" ] || fail "a target reads $(tr '\n' ' ' <<< "$owned")"
-python3 - "$work/files" "$work/folders" << 'PY' || bad=1
-import pathlib, re, sys, yaml
-files, folders = (pathlib.Path(name).read_text().split("\n")[:-1] for name in sys.argv[1:])
-jobs = yaml.safe_load(open(".github/workflows/ci.yml"))["jobs"]
-script = re.compile(r"\.github/ci/[\w.-]+\.sh|\$(?:here|\{here\})/([\w.-]+\.sh)")
-bad = 0
-def short(file):
-    """What a script in the file's own folder would call it: its name, or with its folder when the name is a plain word."""
-    path = pathlib.Path(file)
-    return path.name if "." in path.name else "/".join(path.parts[-2:])
-for name, job in jobs.items():
-    if name.split("-")[0] == "checks":
-        continue
-    texts, todo, seen = {f"job {name}": yaml.safe_dump(job, width=10**6)}, [yaml.safe_dump(job, width=10**6)], set()
-    while todo:
-        for found in script.finditer(todo.pop()):
-            path = ".github/ci/" + pathlib.Path(found.group(0)).name
-            if path not in seen and pathlib.Path(path).is_file():
-                seen.add(path)
-                text = pathlib.Path(path).read_text().replace("':!tools/tests'", "")  # git leaves this folder out: no reader
-                texts[path] = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
-                todo.append(texts[path])
-    for where, text in texts.items():
-        for file in files:
-            if file in text or re.search(rf"(?<![\w.-]){re.escape(short(file))}(?![\w-])", text):
-                print(f"checks-only: {file} is read by {where}, which job {name} runs", file=sys.stderr)
-                bad = 1
-        for folder in folders:
-            if re.search(rf"(?<![\w.-]){re.escape(folder)}(?![\w-])", text):
-                print(f"checks-only: the folder {folder} is named by {where}, which job {name} runs", file=sys.stderr)
-                bad = 1
-for name in ("test", "fuzz"):
-    steps = [step.get("run", "") for step in jobs[name]["steps"]]
-    away = [at for at, step in enumerate(jobs[name]["steps"]) if step.get("run") == ".github/ci/checks-only-away.sh" and "if" not in step]
-    builds = [at for at, run in enumerate(steps) if ".github/ci/in-image.sh" in run]
-    if len(away) != 1 or not builds or away[0] > builds[0]:
-        print(f"checks-only: job {name} must take the files away (.github/ci/checks-only-away.sh, on every run) before it builds", file=sys.stderr)
-        bad = 1
-sys.exit(bad)
-PY
+# Who else reads one: the steps of the other jobs, and the scripts of .github/ci they run. A file is named by its path, or as a script in its own folder
+# would call it: by its name, or with its folder when the name is a plain word.
+awk -f .github/ci/yaml.awk .github/workflows/ci.yml > "$work/ci.json" || fail "ci.yml cannot be read"
+awk -F/ '{ word = $NF; if (word !~ /[.]/ && NF > 1) word = $(NF - 1) "/" word; print word "\t" $0 }' "$work/files" > "$work/short"
+whole_word() { sed -E 's/[][().*+?{}|^$\\]/\\&/g; s/.*/(^|[^A-Za-z0-9_.-])&([^A-Za-z0-9_-]|$)/' "$@"; } # one that stands by itself
+cut -f1 "$work/short" | whole_word > "$work/short.whole"
+whole_word "$work/folders" > "$work/folders.whole"
+readers() { # readers TEXT WHERE JOB: finds what this text names
+  local file folder short
+  if grep -qF -f "$work/files" "$1" || grep -qE -f "$work/short.whole" "$1"; then
+    while IFS=$'\t' read -r short file; do
+      if grep -qF -- "$file" "$1" || grep -qE -- "$(whole_word <<< "$short")" "$1"; then fail "$file is read by $2, which job $3 runs"; fi
+    done < "$work/short"
+  fi
+  if [ -s "$work/folders" ] && grep -qE -f "$work/folders.whole" "$1"; then
+    while IFS= read -r folder; do ! grep -qE -- "$(whole_word <<< "$folder")" "$1" || fail "the folder $folder is named by $2, which job $3 runs"; done < "$work/folders"
+  fi
+}
+while IFS= read -r job; do
+  jq -r --arg job "$job" '.jobs[$job] | .. | if type == "object" then keys[] elif type == "array" then empty else tostring end' "$work/ci.json" > "$work/text"
+  readers "$work/text" "job $job" "$job"
+  todo=("$work/text") seen=" "
+  while [ "${#todo[@]}" -gt 0 ]; do
+    text="${todo[0]}" todo=("${todo[@]:1}")
+    while IFS= read -r script; do
+      [ -f ".github/ci/$script" ] && [[ "$seen" != *" $script "* ]] || continue
+      seen+="$script "
+      grep -vE '^[[:space:]]*#' ".github/ci/$script" | sed "s#':!tools/tests'##g" > "$work/text.$script" || true # git leaves this folder out: no reader
+      readers "$work/text.$script" ".github/ci/$script" "$job"
+      todo+=("$work/text.$script")
+    done < <(grep -oE '([.]github/ci|[$]here|[$][{]here[}])/[A-Za-z0-9_.-]+[.]sh' "$text" | sed 's#.*/##' | sort -u)
+  done
+done < <(jq -r '.jobs | keys[] | select(split("-")[0] != "checks")' "$work/ci.json")
+for name in test fuzz; do
+  jq -e --arg name "$name" '.jobs[$name].steps
+    | [to_entries[] | select(.value.run == ".github/ci/checks-only-away.sh" and (.value | has("if") | not)) | .key] as $away
+    | [to_entries[] | select(.value.run // "" | contains(".github/ci/in-image.sh")) | .key] as $builds
+    | ($away | length) == 1 and ($builds | length) > 0 and $away[0] < $builds[0]' "$work/ci.json" > /dev/null ||
+    fail "job $name must take the files away (.github/ci/checks-only-away.sh, on every run) before it builds"
+done
 [ "$bad" = 0 ] && echo "checks-only: ${#lines[@]} lines, ${#files[@]} files, read by no target and by no CI job but checks"
 exit "$bad"

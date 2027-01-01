@@ -115,7 +115,7 @@ made() { echo "${tries[$1]:-$FUZZ_RUNS}"; } # made KEY: the tries it is to make 
 reproduce() { # reproduce TARGET KIND SEED TRIES
   echo "reproduce, from Simple's root inside the worker image, whose container needs --security-opt seccomp=.github/ci/fuzz-seccomp.json: FUZZ_RUNS=$FUZZ_RUNS .github/ci/fuzz.sh \"\$(mktemp -d)/out\" $1=$3@$4+$2"
 }
-kept_name() { # collision-free encoding matching arguments() and gate-record: keep [A-Za-z0-9], encode every other byte as _xx
+kept_name() { # collision-free encoding, as in gate-record: keep [A-Za-z0-9], encode every other byte as _xx
   local text="$1" encoded="" idx ch
   local LC_ALL=C
   for ((idx = 0; idx < ${#text}; idx++)); do
@@ -194,15 +194,61 @@ arguments() { # the other arguments of each target's fuzz_run, from its attribut
   mkdir -p "$out.d/given"
   gate/tools/buck2 uquery --config-file .github/ci/local.buckconfig -c rigor.fuzz_tier=nightly -c "rigor.fuzz_runs=$FUZZ_RUNS" --json \
     --output-attribute '^(corpus|runs|seconds|tier_runs|unnamed_seeds)$' "set(${all_targets[*]})" > "$out.attributes" || return 1
-  python3 -I -c '
-import json, sys
-for target, has in json.load(open(sys.argv[1])).items():
-    encoded = "".join(chr(byte) if (48 <= byte <= 57 or 65 <= byte <= 90 or 97 <= byte <= 122) else f"_{byte:02x}" for byte in target.encode("utf-8"))
-    place = sys.argv[2] + "/" + encoded
-    words = [str(has[name]) for name in ("runs", "tier_runs", "seconds")] + [path.split("//", 1)[1] for path in has["corpus"]]
-    open(place + ".unnamed", "w").write("\n".join(has["unnamed_seeds"]))
-    open(place, "w").write("".join(word + "\0" for word in words))
-' "$out.attributes" "$out.d/given"
+  attribute_lines "$out.attributes" > "$out.attributes.lines" || return 1
+  local target name value place="" tab=$'\t'
+  while IFS="$tab" read -r target name value; do
+    case "$name" in
+      target) place="$out.d/given/$(kept_name "$target")"; : > "$place"; : > "$place.unnamed" ;;
+      word) printf '%s\0' "$value" >> "$place" ;;
+      unnamed) [ ! -s "$place.unnamed" ] || echo >> "$place.unnamed"; printf '%s' "$value" >> "$place.unnamed" ;;
+    esac
+  done < "$out.attributes.lines"
+  for target in "${all_targets[@]}"; do
+    [ -s "$out.d/given/$(kept_name "$target")" ] || { echo "fuzz: $target: Buck2 gave no attributes" >&2; return 1; }
+  done
+}
+attribute_lines() { # attribute_lines JSON: TARGET, then `target`, `word` or `unnamed`, and a value, in the order that arguments() writes; the worker image has no jq
+  LC_ALL=C awk '
+    function stop(why) { print "fuzz: the attributes of the targets: " why > "/dev/stderr"; bad = 1; exit 1 }
+    function next_is(wanted) { if (token[++at] != wanted) stop("\"" token[at] "\" in place of " wanted) }
+    function text(    value) { value = token[++at]; if (value !~ /^"[^"\\\t]*"$/) stop(value " is no plain text"); return substr(value, 2, length(value) - 2) }
+    function number() { if (token[++at] !~ /^[0-9]+$/) stop(token[at] " is no number"); return token[at] }
+    function list(name,    size) {
+      next_is("[")
+      if (token[at + 1] == "]") { at++; return 0 }
+      do held[name, ++size] = text(); while (token[++at] == ",")
+      if (token[at] != "]") stop("a list that does not end")
+      return size
+    }
+    function a_target(    target, name, seen, size, count, index_of, path) {
+      target = text(); next_is(":"); next_is("{")
+      do { name = text(); next_is(":"); seen[name] = 1
+        if (name == "corpus" || name == "unnamed_seeds") size[name] = list(name); else held[name] = number()
+      } while (token[++at] == ",")
+      if (token[at] != "}") stop("a target that does not end")
+      for (name in wanted) if (!(name in seen)) stop(target " has no " name)
+      print target "\ttarget\t"
+      print target "\tword\t" held["runs"]; print target "\tword\t" held["tier_runs"]; print target "\tword\t" held["seconds"]
+      for (count = 1; count <= size["corpus"]; count++) {
+        path = held["corpus", count]; index_of = index(path, "//")
+        if (!index_of) stop(path " is no label")
+        print target "\tword\t" substr(path, index_of + 2)
+      }
+      for (count = 1; count <= size["unnamed_seeds"]; count++) print target "\tunnamed\t" held["unnamed_seeds", count]
+    }
+    BEGIN { split("runs tier_runs seconds corpus unnamed_seeds", names, " "); for (at in names) wanted[names[at]] = 1; at = 0 }
+    { rest = $0
+      while (match(rest, /^[ \t\r]*("([^"\\]|\\.)*"|[^ \t\r"]|$)/) && rest != "") {
+        part = substr(rest, 1, RLENGTH); gsub(/^[ \t\r]+/, "", part); rest = substr(rest, RLENGTH + 1)
+        if (part ~ /^[0-9]$/ && match(rest, /^[0-9]+/)) { part = part substr(rest, 1, RLENGTH); rest = substr(rest, RLENGTH + 1) }
+        if (part != "") token[++tokens] = part
+      }
+      if (rest != "") stop("cannot read " rest)
+    }
+    END { if (bad) exit 1
+      at = 0; next_is("{")
+      if (token[at + 1] == "}") at++; else { do a_target(); while (token[++at] == ","); if (token[at] != "}") stop("no end") }
+      if (at != tokens) stop("more after the end") }' "$1"
 }
 declare -A report=()
 symbolizer=""

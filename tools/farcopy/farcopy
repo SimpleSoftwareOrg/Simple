@@ -1,329 +1,253 @@
-#!/usr/bin/env python3
-"""farcopy key FILE | begin SETTINGS | send SETTINGS | fetch SETTINGS FOLDER
+#!/usr/bin/env bash
+# farcopy key FILE | begin SETTINGS | send SETTINGS | fetch SETTINGS FOLDER
+# Brings a proven copy of `eventcopy` to a storage outside, locked by restic with a key that stands on paper, and brings it back on any
+# machine that reaches the storage, with the key typed from the paper. The key is never a word of a command.
+set -uo pipefail
+shopt -s nullglob dotglob
+umask 077
+LC_ALL=C
+letters=0123456789ABCDEFGHJKMNPQRSTVWXYZ
+longest=3000 lock_longest=600 scan_longest=120
+no_store=10 bad_key=12
+declare -A most=([copy]=1 [store]=1 [key]=1 [state]=1 [check]=1 [restic]=1 [also]=99 [scan]=99) count=() one=()
+also=() scans=() split=()
+fault="" typed="" line=""
 
-Brings a proven copy of `eventcopy` to a storage outside, locked by restic with a key that stands on paper, and brings it
-back on any machine that reaches the storage, with the key typed from the paper.
-"""
+wrong() { fault="$*"; return 1; }
+stop() { echo "farcopy: ${1:-$fault}" >&2; exit 2; }
 
-import argparse
-import calendar
-import contextlib
-import fcntl
-import getpass
-import hashlib
-import os
-import pathlib
-import re
-import secrets
-import shlex
-import shutil
-import signal
-import subprocess
-import sys
-import time
+read_settings() {
+  local name value
+  [ -f "$1" ] && [ -r "$1" ] || stop "$1 cannot be read"
+  while IFS=$' \t\r' read -r name value || [ -n "$name" ]; do
+    case "$name" in "" | "#"*) continue ;; esac
+    count[$name]=$((${count[$name]:-0} + 1))
+    if [ -z "$value" ] || [ "${count[$name]}" -gt "${most[$name]:-0}" ]; then stop "$1: the line $name is not known, is empty or comes too often"; fi
+    case "$name" in also) also+=("$value") ;; scan) scans+=("$value") ;; *) one[$name]="$value" ;; esac
+  done < "$1"
+  for name in copy store key state check; do [ -n "${one[$name]:-}" ] || stop "$1: no line $name"; done
+  home="${one[copy]}" state="${one[state]}"
+  [[ "$state" == /* ]] || state="$PWD/$state"
+}
 
-DONE, FAILED, USAGE = 0, 1, 2
-LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-KEY_SIZE, KEY_GROUP, KEY_TRIES = 32, 4, 3
-CLEAR = "\033[2J\033[3J\033[H"
-SECONDS = 3000
-LOCK_SECONDS = 600
-SCAN_SECONDS = 120
-NO_STORE, BAD_KEY = 10, 12
-STAMP = "%Y-%m-%dT%H:%M:%SZ"
-KEYS = {"copy": 1, "store": 1, "key": 1, "state": 1, "check": 1, "restic": 1, "also": 99, "scan": 99}
-NEEDED = ("copy", "store", "key", "state", "check")
+split_words() { # split_words COMMAND: its words, with quotes as in a shell, into `split`
+  local text
+  text="$(printf '%s\n' "$1" | xargs printf '%s\n' 2> /dev/null)" || { wrong "the command $1 cannot be read"; return 1; }
+  mapfile -t split <<< "$text"
+}
 
-
-class FarError(Exception):
-    pass
-
-
-class Settings:
-    def __init__(self, path):
-        self.values = {}
-        for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines():
-            name, _, value = line.strip().partition(" ")
-            if not name or name.startswith("#"):
-                continue
-            self.values.setdefault(name, []).append(value.strip())
-            if len(self.values[name]) > KEYS.get(name, 0) or not value.strip():
-                raise FarError(f"{path}: the line {name} is not known, is empty or comes too often")
-        missing = [name for name in NEEDED if name not in self.values]
-        if missing:
-            raise FarError(f"{path}: no line {' '.join(missing)}")
-        self.home, self.state = pathlib.Path(self.one("copy")), pathlib.Path(self.one("state"))
-
-    def one(self, name, other=None):
-        return self.values.get(name, [other])[0]
-
-    def all(self, name):
-        return self.values.get(name, [])
-
-
-def now():
-    return time.strftime(STAMP, time.gmtime())
-
-
-def file_digest(path):
-    with open(path, "rb") as file:
-        return hashlib.file_digest(file, "sha256").hexdigest()
-
+figure() { # figure LINE NAME: the word behind NAME= in it
+  local form="(^| )$2=([^[:space:]]+)"
+  if [[ "$1" =~ $form ]]; then printf '%s' "${BASH_REMATCH[2]}"; fi
+}
+now() { date -u +%Y-%m-%dT%H:%M:%SZ; }
+names_in() { find "$1" -mindepth 1 -maxdepth 1 -printf x | wc -c; }
 
 # ---- the key
 
+plain_key() { # what a person typed from paper: small letters, spaces and lines do not matter, and O, I and L are read as digits
+  typed="${1^^}"
+  typed="${typed//[^0-9A-Z]/}"
+  typed="${typed//O/0}"
+  typed="${typed//[IL]/1}"
+}
 
-def plain_key(text):
-    """What a person typed from paper: small letters, spaces and lines do not matter, and O, I and L are read as digits."""
-    return re.sub(r"[^0-9A-Z]", "", text.upper()).translate(str.maketrans("OIL", "011"))
+ask_key() { # ask_key QUESTION: asked in the terminal, and what is typed does not show
+  local before text=""
+  before="$(stty -g)" || return 1
+  # shellcheck disable=SC2064
+  trap "stty '$before'" EXIT
+  stty -echo
+  printf '%s' "$1" >&2
+  read -r text
+  stty "$before"
+  trap - EXIT
+  echo >&2
+  plain_key "$text"
+}
 
+key_command() {
+  local key="" number at shown=""
+  [ -t 0 ] && [ -t 1 ] || stop "a key is shown only in a terminal"
+  [ ! -e "$1" ] || stop "$1 is there already"
+  for number in $(od -An -v -N32 -tu1 /dev/urandom); do key+="${letters:number % 32:1}"; done
+  [ "${#key}" = 32 ] || stop "this machine gives no random numbers"
+  for ((at = 0; at < 32; at += 4)); do shown+="${shown:+-}${key:at:4}"; done
+  printf 'Write this on paper, twice, for two places:\n\n  %s\n\nThen press Enter. It is not shown again. ' "$shown"
+  read -r _ || true
+  printf '\033[2J\033[3J\033[H'
+  for number in 1 2 3; do
+    ask_key "Type it from the paper: " || stop "the terminal cannot hide what is typed"
+    if [ "$typed" = "$key" ]; then
+      (set -C && printf '%s\n' "$key" > "$1") 2> /dev/null || stop "$1 cannot be written"
+      echo "Right. The machine's own copy is in $1"
+      return 0
+    fi
+    echo "That is another key."
+  done
+  echo "Nothing was kept. Destroy the paper and begin again."
+  return 1
+}
 
-def key_command(options):
-    path = pathlib.Path(options.file)
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        raise FarError("a key is shown only in a terminal")
-    if path.exists():
-        raise FarError(f"{path} is there already")
-    key = "".join(secrets.choice(LETTERS) for _ in range(KEY_SIZE))
-    print("Write this on paper, twice, for two places:\n")
-    print("  " + "-".join(key[at:at + KEY_GROUP] for at in range(0, KEY_SIZE, KEY_GROUP)))
-    with contextlib.suppress(EOFError):
-        input("\nThen press Enter. It is not shown again. ")
-    print(CLEAR, end="")
-    for _ in range(KEY_TRIES):
-        if plain_key(getpass.getpass("Type it from the paper: ")) == key:
-            with open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="ascii") as file:
-                file.write(key + "\n")
-            print(f"Right. The machine's own copy is in {path}")
-            return DONE
-        print("That is another key.")
-    print("Nothing was kept. Destroy the paper and begin again.")
-    return FAILED
-
+kept_key() {
+  local mode
+  mode="$(stat -c %a -- "${one[key]}" 2> /dev/null)" || { wrong "there is no key ${one[key]}"; return 1; }
+  [ $((8#$mode & 8#077)) = 0 ] || { wrong "others may read ${one[key]}"; return 1; }
+  [ -r "${one[key]}" ] || { wrong "the key ${one[key]} cannot be read"; return 1; }
+  plain_key "$(< "${one[key]}")"
+}
 
 # ---- restic
 
+restic() { # restic FOLDER WORD...: in FOLDER, with the key in `typed`; it is asked to end when this program is, so that it takes its lock away
+  local folder="$1" child="" asked=0 again code last
+  shift
+  split_words "${one[restic]:-restic}" || return 1
+  trap 'asked=1 again=1; [ -z "$child" ] || kill -TERM "$child" 2> /dev/null' TERM INT
+  (cd "$folder" && export RESTIC_REPOSITORY="${one[store]}" RESTIC_PASSWORD="$typed" &&
+    exec timeout "$longest" "${split[@]}" --cache-dir "$state/cache" "$@") < /dev/null > "$state/.said" 2>&1 9>&- &
+  child=$!
+  [ "$asked" = 0 ] || kill -TERM "$child" 2> /dev/null
+  again=1
+  while [ "$again" = 1 ]; do
+    again=0 code=0
+    wait "$child" || code=$?
+  done
+  trap - TERM INT
+  last="$(tr '\r' '\n' < "$state/.said" | awk 'NF { last = $0 } END { print last == "" ? "no word" : substr(last, 1, 300) }')"
+  case "$code" in
+    0) return 0 ;;
+    "$no_store") wrong "there is no store yet: farcopy begin" ;;
+    "$bad_key") wrong "the key does not open the store" ;;
+    126 | 127) wrong "restic does not start: $last" ;;
+    *) wrong "restic $1 ended with $code: $last" ;;
+  esac
+}
 
-def restic(settings, key, words, folder=None):
-    """Runs restic and returns its exit code and its last words. It is asked to end, so that it takes its lock away."""
-    command = [*shlex.split(settings.one("restic", "restic")), "--cache-dir", str(settings.state.absolute() / "cache"), *words]
-    try:
-        child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
-                                 cwd=folder, env={**os.environ, "RESTIC_REPOSITORY": settings.one("store"), "RESTIC_PASSWORD": key})
-    except OSError as error:
-        raise FarError(f"restic does not start: {error.strerror}") from error
-    signal.signal(signal.SIGTERM, lambda *_: child.terminate())
-    try:
-        said, _ = child.communicate(timeout=SECONDS)
-    except subprocess.TimeoutExpired:
-        child.terminate()
-        said, _ = child.communicate()
-    last = said.strip().splitlines()[-1:] or ["no word"]
-    return child.returncode, last[0][:300]
-
-
-def must(settings, key, words, folder=None):
-    code, last = restic(settings, key, words, folder)
-    if code == NO_STORE:
-        raise FarError("there is no store yet: farcopy begin")
-    if code == BAD_KEY:
-        raise FarError("the key does not open the store")
-    if code != 0:
-        raise FarError(f"restic {words[0]} ended with {code}: {last}")
-
-
-def kept_key(settings):
-    path = pathlib.Path(settings.one("key"))
-    if path.stat().st_mode & 0o077:
-        raise FarError(f"others may read {path}")
-    return plain_key(path.read_text(encoding="utf-8", errors="replace"))
-
-
-def begin_command(options):
-    settings = Settings(options.settings)
-    settings.state.mkdir(mode=0o700, parents=True, exist_ok=True)
-    must(settings, kept_key(settings), ["init"])
-    print("the store is there, and it is empty")
-    return DONE
-
+begin_command() {
+  read_settings "$1"
+  mkdir -p -- "$state" || stop "$state cannot be made"
+  kept_key && restic . init || stop
+  echo "the store is there, and it is empty"
+}
 
 # ---- the proof, the same one before the way out and after the way back
 
-
-def figure(line, name):
-    found = re.search(rf"(?:^| ){name}=(\S+)", line)
-    return found.group(1) if found else ""
-
-
-def fault_in(settings, home, line):
-    """What is wrong with the copy in the folder HOME, whose STATUS is LINE; nothing when all of it is proven."""
-    short = figure(line, "digest")
-    if not line.startswith("ok ") or not re.fullmatch("[0-9a-f]{16,64}", short):
-        return "it was never proven"
-    if str((home / "events.raw").stat().st_size) != figure(line, "events"):
-        return "the events have another size than its STATUS says"
-    blobs = list((home / "blobs").iterdir())
-    if str(len(blobs)) != figure(line, "blobs"):
-        return f"{len(blobs)} blobs, and its STATUS says {figure(line, 'blobs')}"
-    bad = [blob.name for blob in blobs if file_digest(blob) != blob.name]
-    if bad:
-        return f"{len(bad)} blobs are not what their names say"
-    words = [str(home) if word == "{folder}" else word for word in shlex.split(settings.one("check"))]
-    ran = subprocess.run(words, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=SECONDS, check=False)
-    found = figure(ran.stdout.strip(), "digest")
-    return "" if ran.returncode == 0 and found.startswith(short) else "the proof gives another digest"
-
+proven() { # proven HOME LINE: the copy in the folder HOME is what LINE, its STATUS, says; else `fault` names what is wrong
+  local short blobs right answer code=0 at
+  short="$(figure "$2" digest)"
+  [[ "$2" == "ok "* && "$short" =~ ^[0-9a-f]{16,64}$ ]] || { wrong "it was never proven"; return 1; }
+  [ "$(stat -c %s -- "$1/events.raw" 2> /dev/null)" = "$(figure "$2" events)" ] || { wrong "the events have another size than its STATUS says"; return 1; }
+  blobs="$(names_in "$1/blobs")" || { wrong "its blobs cannot be read"; return 1; }
+  [ "$blobs" = "$(figure "$2" blobs)" ] || { wrong "$blobs blobs, and its STATUS says $(figure "$2" blobs)"; return 1; }
+  right="$(cd "$1/blobs" && find . -mindepth 1 -maxdepth 1 -type f -printf '%f\0' | xargs -0 -r sha256sum -b -- 2> /dev/null |
+    awk 'length($1) == 64 && substr($0, 67) == $1 { right++ } END { print right + 0 }')"
+  [ "$right" = "$blobs" ] || { wrong "$((blobs - right)) blobs are not what their names say"; return 1; }
+  split_words "${one[check]}" || return 1
+  for at in "${!split[@]}"; do [ "${split[at]}" != "{folder}" ] || split[at]="$1"; done
+  answer="$(timeout "$longest" "${split[@]}" < /dev/null 2> /dev/null 9>&-)" || code=$?
+  case "$code" in 126 | 127) wrong "the proof does not run"; return 1 ;; esac
+  [ "$code" = 0 ] && [[ "$(figure "$answer" digest)" == "$short"* ]] || wrong "the proof gives another digest"
+}
 
 # ---- the way out
 
+scanned() { # a settings file leaves the house only when every scan has read it and found no login
+  local command code
+  for command in "${scans[@]}"; do
+    split_words "$command" || return 1
+    code=0
+    timeout "$scan_longest" "${split[@]}" "$1" < /dev/null > /dev/null 2>&1 9>&- || code=$?
+    case "$code" in
+      0) ;;
+      124 | 126 | 127) wrong "a scan does not run"; return 1 ;;
+      *) wrong "${1##*/} holds what must not leave"; return 1 ;;
+    esac
+  done
+}
 
-@contextlib.contextmanager
-def still(home):
-    """Holds the lock of eventcopy for the moment in which the set is made."""
-    with open(home / "lock", "a", encoding="ascii") as lock:
-        end = time.monotonic() + LOCK_SECONDS
-        while True:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.monotonic() > end:
-                    raise FarError("the copy is written all the time") from None
-                time.sleep(0.2)
-        yield
+take_settings() { # take_settings FOLDER: the files of the lines `also`, each behind its number
+  local at target
+  [ "${#also[@]}" = 0 ] || [ "${#scans[@]}" != 0 ] || { wrong "a line also needs a line scan"; return 1; }
+  rm -rf -- "$1" && mkdir -- "$1" || { wrong "$1 cannot be made"; return 1; }
+  for at in "${!also[@]}"; do
+    target="$1/$at-${also[at]##*/}"
+    cat < "${also[at]}" > "$target" || { wrong "${also[at]} cannot be copied"; return 1; }
+    scanned "$target" || return 1
+  done 2> /dev/null
+}
 
+link_blobs() { # TARGET gets the same files as SOURCE, also when one was healed there; the others stay, so that restic knows them
+  local old blob new=()
+  for old in "$2"/*; do [ "$old" -ef "$1/${old##*/}" ] || rm -f -- "$old" || return 1; done
+  for blob in "$1"/*; do [ -e "$2/${blob##*/}" ] || new+=("$blob"); done
+  [ "${#new[@]}" = 0 ] || printf '%s\0' "${new[@]}" | xargs -0 ln -t "$2" --
+}
 
-def scanned(settings, path):
-    """A settings file leaves the house only when every scan has read it and found no login."""
-    for command in settings.all("scan"):
-        try:
-            ran = subprocess.run([*shlex.split(command), str(path)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                 timeout=SCAN_SECONDS, check=False)
-        except (OSError, subprocess.TimeoutExpired) as error:
-            raise FarError("a scan does not run") from error
-        if ran.returncode != 0:
-            raise FarError(f"{path.name} holds what must not leave")
+make_set() { # the folder that is sent: the events, links to the blobs, the settings, and the line that says what a proof must give
+  local folder="$state/set" said there copied=0
+  mkdir -p -- "$folder/blobs" || { wrong "$folder cannot be made"; return 1; }
+  take_settings "$folder/settings" || return 1
+  { exec 8>> "$home/lock"; } 2> /dev/null || { wrong "there is no copy in $home"; return 1; }
+  flock -w "$lock_longest" 8 || { exec 8>&-; wrong "the copy is written all the time"; return 1; }
+  line="$(cat -- "$home/STATUS" 2> /dev/null)" && cat < "$home/events.raw" > "$folder/events.raw" && [ -d "$home/blobs" ] && link_blobs "$home/blobs" "$folder/blobs" && copied=1
+  exec 8>&-
+  [ "$copied" = 1 ] || { wrong "the copy in $home cannot be read"; return 1; }
+  said="$(figure "$line" blobs)" there="$(names_in "$folder/blobs")"
+  [[ "$said" =~ ^[0-9]{1,9}$ ]] && [ "$there" -ge "$((10#$said))" ] || { wrong "the copy is not good: $there blobs, and its STATUS says ${said:-nothing}"; return 1; }
+  line="${line/ blobs=$said/ blobs=$there}"
+  proven "$folder" "$line" || { wrong "the copy is not good: $fault"; return 1; }
+  printf '%s\n' "$line" > "$folder/STATUS" || wrong "$folder/STATUS cannot be written"
+}
 
+say() {
+  printf '%s\n' "$1" > "$state/.STATUS" && mv -f -- "$state/.STATUS" "$state/STATUS" && printf '%s\n' "$1" >> "$state/log" || stop "$state cannot be written"
+  printf '%s\n' "$1"
+}
 
-def take_settings(settings, folder):
-    if settings.all("also") and not settings.all("scan"):
-        raise FarError("a line also needs a line scan")
-    shutil.rmtree(folder, ignore_errors=True)
-    folder.mkdir(mode=0o700)
-    for number, source in enumerate(settings.all("also")):
-        target = folder / f"{number}-{pathlib.Path(source).name}"
-        shutil.copyfile(source, target)
-        scanned(settings, target)
-
-
-def link_blobs(source, target):
-    """TARGET gets the same files as SOURCE, also when one was healed there; the others stay, so that restic knows them."""
-    names = {blob.name for blob in source.iterdir()}
-    for old in target.iterdir():
-        if old.name not in names or not old.samefile(source / old.name):
-            old.unlink()
-    for name in names - {old.name for old in target.iterdir()}:
-        os.link(source / name, target / name)
-
-
-def make_set(settings):
-    """The folder that is sent: the events, links to the blobs, the settings, and the line that says what a proof must give."""
-    home, folder = settings.home, settings.state / "set"
-    (folder / "blobs").mkdir(mode=0o700, parents=True, exist_ok=True)
-    take_settings(settings, folder / "settings")
-    with still(home):
-        line = (home / "STATUS").read_text(encoding="utf-8").strip()
-        shutil.copyfile(home / "events.raw", folder / "events.raw")
-        link_blobs(home / "blobs", folder / "blobs")
-    said, there = figure(line, "blobs"), len(list((folder / "blobs").iterdir()))
-    if not said.isdigit() or there < int(said):
-        raise FarError(f"the copy is not good: {there} blobs, and its STATUS says {said or 'nothing'}")
-    line = line.replace(f" blobs={said}", f" blobs={there}")
-    fault = fault_in(settings, folder, line)
-    if fault:
-        raise FarError(f"the copy is not good: {fault}")
-    (folder / "STATUS").write_text(line + "\n", encoding="utf-8")
-    return folder, line
-
-
-def say(settings, line):
-    beside = settings.state / ".STATUS"
-    beside.write_text(line + "\n", encoding="utf-8")
-    os.replace(beside, settings.state / "STATUS")
-    with open(settings.state / "log", "a", encoding="utf-8") as log:
-        log.write(line + "\n")
-    print(line)
-
-
-def send_command(options):
-    settings = Settings(options.settings)
-    settings.state.mkdir(mode=0o700, parents=True, exist_ok=True)
-    before = settings.state / "STATUS"
-    good = figure(before.read_text(encoding="utf-8"), "good") if before.exists() else "never"
-    with open(settings.state / "lock", "a", encoding="ascii") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            print("another run is at work")
-            return DONE
-        try:
-            folder, line = make_set(settings)
-            must(settings, kept_key(settings), ["backup", "--tag", "farcopy", "."], folder)
-        except (FarError, OSError, ValueError, subprocess.TimeoutExpired) as error:
-            say(settings, f"FAIL good={good} at={now()} {error}")
-            return FAILED
-        say(settings, f"ok good={figure(line, 'good')} at={now()} events={figure(line, 'events')} digest={figure(line, 'digest')}")
-    return DONE
-
+send_command() {
+  local good=never
+  read_settings "$1"
+  mkdir -p -- "$state" || stop "$state cannot be made"
+  [ ! -f "$state/STATUS" ] || good="$(figure "$(< "$state/STATUS")" good)"
+  exec 9>> "$state/lock" || stop "$state/lock cannot be opened"
+  flock -n 9 || { echo "another run is at work"; return 0; }
+  if make_set && kept_key && restic "$state/set" backup --tag farcopy .; then
+    say "ok good=$(figure "$line" good) at=$(now) events=$(figure "$line" events) digest=$(figure "$line" digest)"
+    return 0
+  fi
+  say "FAIL good=$good at=$(now) $fault"
+  return 1
+}
 
 # ---- the way back
 
+fetch_command() {
+  local target="$2" text="" found=() word=ok good age
+  read_settings "$1"
+  [[ "$target" == /* ]] || target="$PWD/$target"
+  [ ! -e "$target" ] || stop "$target is there already"
+  if [ -t 0 ]; then
+    ask_key "The key from the paper: " || stop "the terminal cannot hide what is typed"
+  else
+    read -r text
+    plain_key "$text"
+  fi
+  mkdir -p -- "$state" "$target" || stop "$target cannot be made"
+  restic . restore latest --tag farcopy --target "$target" || { rmdir -- "$target" 2> /dev/null; stop; }
+  mapfile -d '' -t found < <(find "$target" -name events.raw -print0)
+  [ "${#found[@]}" = 1 ] || stop "${#found[@]} event files came back"
+  home="${found[0]%/*}"
+  line="$(cat -- "$home/STATUS" 2> /dev/null)" || stop "no STATUS came back"
+  proven "$home" "$line" || word=FAIL
+  good="$(figure "$line" good)"
+  [[ "$good" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] && good="$(date -u -d "$good" +%s 2> /dev/null)" || stop "its STATUS has no time"
+  age=$((EPOCHSECONDS - good))
+  echo "$word folder=$home age=$age digest=$(figure "$line" digest)${fault:+ $fault}"
+  [ "$word" = ok ]
+}
 
-def fetch_command(options):
-    settings, target = Settings(options.settings), pathlib.Path(options.folder).absolute()
-    if target.exists():
-        raise FarError(f"{target} is there already")
-    key = plain_key(getpass.getpass("The key from the paper: ") if sys.stdin.isatty() else sys.stdin.readline())
-    settings.state.mkdir(mode=0o700, parents=True, exist_ok=True)
-    target.mkdir(mode=0o700, parents=True)
-    try:
-        must(settings, key, ["restore", "latest", "--tag", "farcopy", "--target", str(target)])
-    except FarError:
-        with contextlib.suppress(OSError):
-            target.rmdir()
-        raise
-    found = list(target.rglob("events.raw"))
-    if len(found) != 1:
-        raise FarError(f"{len(found)} event files came back")
-    home = found[0].parent
-    line = (home / "STATUS").read_text(encoding="utf-8")
-    fault = fault_in(settings, home, line)
-    age = calendar.timegm(time.gmtime()) - calendar.timegm(time.strptime(figure(line, "good"), STAMP))
-    print(f"{'FAIL' if fault else 'ok'} folder={home} age={age} digest={figure(line, 'digest')} {fault}".rstrip())
-    return FAILED if fault else DONE
-
-
-def parse(words):
-    parser = argparse.ArgumentParser(prog="farcopy", description=__doc__.split("\n\n")[1])
-    commands = parser.add_subparsers(dest="command", required=True)
-    for name, run, places in (("key", key_command, ["file"]), ("begin", begin_command, ["settings"]), ("send", send_command, ["settings"]),
-                              ("fetch", fetch_command, ["settings", "folder"])):
-        one = commands.add_parser(name)
-        for place in places:
-            one.add_argument(place)
-        one.set_defaults(run=run)
-    return parser.parse_args(words)
-
-
-def main(words):
-    os.umask(0o077)
-    options = parse(words)
-    try:
-        return options.run(options)
-    except (FarError, OSError, ValueError, subprocess.TimeoutExpired) as error:
-        print(f"farcopy: {error}", file=sys.stderr)
-        return USAGE
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+case "$#:${1:-}" in
+  2:key | 2:begin | 2:send | 3:fetch) "$1_command" "${@:2}" ;;
+  *) sed -n '2,4s/^# //p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+esac

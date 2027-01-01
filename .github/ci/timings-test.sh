@@ -29,7 +29,7 @@ listed() { # listed NAME BRANCH...: the artifacts, newest first
   while [ $# -gt 0 ]; do all+=("{\"expired\": false, \"archive_download_url\": \"https://zip/$1\", \"workflow_run\": {\"head_branch\": \"$2\"}}"); shift 2; done
   (IFS=,; echo "{\"artifacts\": [${all[*]}]}") > "$LIST"
 }
-zipped() { python3 -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1], "w").writestr("timings.tsv", sys.stdin.read())' "$ZIPS/$1"; }
+zipped() { "$here/zip-one.sh" "$ZIPS/$1" timings.tsv; }
 fetched() { "$here/timings-fetch.sh" "$work/out" > "$work/said"; cat "$work/out"; }
 
 row san seed 1 > .github/ci/timings.tsv

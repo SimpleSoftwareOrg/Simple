@@ -1,21 +1,12 @@
-#!/usr/bin/env python3
-import hashlib
-import os
-import pathlib
-import re
-import shutil
-import socket
-import subprocess
-import sys
-import time
-
-PORT = 8792
-FIELD = re.compile(r'^\s*(overlay_)?(url|sha256) = "([^"]*)",\s*$')
-SUM = re.compile(r"[0-9a-f]{64}")
-USAGE = "usage: factory-downloads serve GATE STORE | factory-downloads archives GATE STORE | factory-downloads fetch GATE STORE | factory-downloads name GATE"
-COMPILER = "llvm"
-NAMED_BY = (f"{COMPILER}.manifest", "BUCK", "fetch.bzl")
-STORED = """load(":fetch.bzl", "TreeLibs")
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C
+port=8792
+usage="usage: factory-downloads serve GATE STORE | factory-downloads archives GATE STORE | factory-downloads fetch GATE STORE | factory-downloads name GATE"
+named_by=(llvm.manifest BUCK fetch.bzl)
+head=$'fetched_tree(\n    name = "llvm",'
+mine=$'stored_tree(\n    name = "llvm",'
+stored='load(":fetch.bzl", "TreeLibs")
 
 def _stored_tree_impl(ctx: AnalysisContext) -> list[Provider]:
     libs = [ctx.attrs.tree.project(member.removeprefix("./")) for member in ctx.attrs.libs]
@@ -28,171 +19,132 @@ _stored_tree = rule(
 
 def stored_tree(name, tree, overlay_members = [], visibility = [], **_download):
     _stored_tree(name = name, tree = tree, libs = overlay_members, visibility = visibility)
-"""
-
-
-def pins(lines):
-    waiting = {}
-    for index, line in enumerate(lines):
-        field = FIELD.match(line)
-        if not field:
-            continue
-        kind, name, value = field.group(1), field.group(2), field.group(3)
-        if name == "url":
-            waiting[kind] = (index, value)
-        elif kind in waiting and SUM.fullmatch(value):
-            place, url = waiting.pop(kind)
-            yield place, url, value
-
-
-def build_files(gate):
-    for folder, inner, names in os.walk(gate):
-        inner[:] = sorted(name for name in inner if name not in (".git", "prefetched"))
-        if "BUCK" in names:
-            yield pathlib.Path(folder) / "BUCK"
-
-
-def stored(store, url, total):
-    return store / total / url.rsplit("/", 1)[-1]
-
-
-def offer(gate, store):
-    changed = 0
-    for path in build_files(gate):
-        lines = path.read_text().splitlines(keepends=True)
-        before = list(lines)
-        for place, url, total in pins(before):
-            if url.startswith("https://") and stored(store, url, total).is_file():
-                name = stored(store, url, total).name
-                lines[place] = lines[place].replace(f'"{url}"', f'"http://127.0.0.1:{PORT}/{total}/{name}"')
-        if lines != before:
-            path.write_text("".join(lines))
-            changed += 1
-    return changed
-
-
-def place_of(gate):
-    totals = "".join(total_of(gate / "toolchains" / name) + "\n" for name in NAMED_BY)
-    return pathlib.Path("trees", hashlib.sha256(totals.encode()).hexdigest())
-
-
-def name(gate):
-    text = (gate / "toolchains" / "BUCK").read_text()
-    if f'fetched_tree(\n    name = "{COMPILER}",' not in text or not all((gate / "toolchains" / part).is_file() for part in NAMED_BY):
-        return 66
-    print(place_of(gate))
-    return 0
-
-
-def whole(gate, tree):
-    script, manifest = gate / "toolchains" / "tree_manifest.sh", gate / "toolchains" / f"{COMPILER}.manifest"
-    if tree.is_symlink() or not tree.is_dir():
-        return False
-    words = ["bash", str(script), str(tree), str(manifest)]
-    return subprocess.run(words, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=False).returncode == 0
-
-
-def refuse(why):
-    print(f"factory-downloads: {why}", file=sys.stderr)
-    return False
-
-
-def point(gate):
-    tools = gate / "toolchains"
-    build = tools / "BUCK"
-    if not build.is_file():
-        return True
-    before = build.read_text()
-    head, mine = (f'{kind}_tree(\n    name = "{COMPILER}",' for kind in ("fetched", "stored"))
-    if mine in before:
-        return True
-    if head not in before:
-        return refuse(f"the gate names its compiler in another way than {head!r}")
-    if not all((tools / name).is_file() for name in NAMED_BY):
-        return refuse(f"the gate has not all of {', '.join(NAMED_BY)}")
-    place = place_of(gate)
-    if not whole(gate, tools / "prefetched" / place):
-        return refuse(f"the unpacked compiler {place} is missing in gate/toolchains/prefetched or is not the one of this gate")
-    (tools / "stored.bzl").write_text(STORED)
-    after = before.replace(head, f'{mine}\n    tree = "prefetched/{place}",')
-    build.write_text(f'load(":stored.bzl", "stored_tree")\n{after}')
-    return True
-
-
-def answers():
-    try:
-        socket.create_connection(("127.0.0.1", PORT), timeout=1).close()
-        return True
-    except OSError:
-        return False
-
-
-def holds(store):
-    return any(SUM.fullmatch(item.name) for item in store.glob("*"))
-
-
-def serve(gate, store):
-    if holds(store) and not point(gate):
-        return 66
-    return archives(gate, store)
-
-
-def archives(gate, store):
-    if not holds(store):
-        return 0
-    changed = offer(gate, store)
-    quiet = ["git", "-C", str(gate.parent), "config", "submodule.gate.ignore", "dirty"]
-    if subprocess.run(quiet, stdin=subprocess.DEVNULL, check=False).returncode != 0:
-        print("factory-downloads: git keeps showing the gate as changed", file=sys.stderr)
-        return 70
-    if not answers():
-        words = [sys.executable, "-I", "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", str(store)]
-        subprocess.Popen(words, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    for _ in range(100):
-        if answers():
-            print(f"factory-downloads: {changed} files of the gate name the downloads of this box", file=sys.stderr)
-            return 0
-        time.sleep(0.1)
-    print("factory-downloads: the downloads are not offered", file=sys.stderr)
-    return 70
-
-
-def total_of(path):
-    with open(path, "rb") as held:
-        return hashlib.file_digest(held, "sha256").hexdigest()
-
-
-def fetch(gate, store):
-    wanted = {}
-    for path in build_files(gate):
-        for _, url, total in pins(path.read_text().splitlines(keepends=True)):
-            wanted[stored(store, url, total)] = (url, total)
-    for path, (url, total) in sorted(wanted.items()):
-        if path.is_file() and total_of(path) == total:
-            continue
-        path.parent.mkdir(parents=True, exist_ok=True)
-        part = path.with_name(path.name + ".part")
-        words = ["curl", "-q", "-fsSL", "--proto", "=https", "--retry", "3", "--max-time", "1800", "-o", str(part), url]
-        if subprocess.run(words, stdin=subprocess.DEVNULL, check=False).returncode != 0 or total_of(part) != total:
-            part.unlink(missing_ok=True)
-            if not any(path.parent.iterdir()):
-                path.parent.rmdir()
-            print(f"factory-downloads: {url} is not there or has another sum", file=sys.stderr)
-            return 1
-        part.replace(path)
-    print(f"factory-downloads: {len(wanted)} downloads are in the store")
-    return 0
-
-
-def main(words):
-    if words[:1] == ["name"] and len(words) == 2:
-        return name(pathlib.Path(words[1]))
-    known = {"serve": serve, "archives": archives, "fetch": fetch}
-    if len(words) != 3 or words[0] not in known or not pathlib.Path(words[1]).is_dir():
-        print(USAGE, file=sys.stderr)
-        return 64
-    return known[words[0]](pathlib.Path(words[1]), pathlib.Path(words[2]))
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+'
+# shellcheck disable=SC2016 # words of node
+server='
+const { createReadStream, statSync } = require("fs"), { pipeline } = require("stream"), [port, store] = process.argv.slice(1);
+require("http").createServer((asked, answer) => {
+  let file = null, name = "";
+  try {
+    name = decodeURIComponent(/^\/([0-9a-f]{64}\/[^\/?#]+)$/.exec(asked.url)[1]);
+    if (name.split("/").length === 2) file = statSync(`${store}/${name}`);
+  } catch {}
+  if (!file || !file.isFile() || !["GET", "HEAD"].includes(asked.method)) return answer.writeHead(404, { "Content-Length": 0 }).end();
+  answer.writeHead(200, { "Content-Length": file.size, "Content-Type": "application/octet-stream" });
+  if (asked.method === "HEAD") return answer.end();
+  pipeline(createReadStream(`${store}/${name}`), answer, () => {});
+}).listen(Number(port), "127.0.0.1");
+process.on("uncaughtException", () => {});
+'
+say() { echo "factory-downloads: $1" >&2; }
+total_of() { sha256sum < "$1" | cut -d ' ' -f 1; }
+text_of() { # text_of FILE: its text in $text, with the lines at its end
+  text="$(cat "$1" && echo x)" && text="${text%x}"
+}
+pins() { # pins FILE: a line for each download that has its sum: the line of its address, the address, the sum
+  awk '
+    !match($0, /^[[:space:]]*(overlay_)?(url|sha256) = "[^"]*",[[:space:]]*$/) { next }
+    {
+      kind = $0 ~ /^[[:space:]]*overlay_/; split($0, part, "\""); value = part[2]
+      if ($0 ~ /^[[:space:]]*(overlay_)?url /) { place[kind] = NR; url[kind] = value }
+      else if (kind in place && length(value) == 64 && value !~ /[^0-9a-f]/) { print place[kind] "\t" url[kind] "\t" value; delete place[kind] }
+    }' "$1"
+}
+build_files() { find "$1/" -mindepth 1 -type d \( -name .git -o -name prefetched \) -prune -o -name BUCK ! -type d -print; }
+offer() { # offer GATE STORE: names the stored downloads in the gate, and says in $changed how many files that changed
+  local path place url total files found
+  changed=0
+  files="$(build_files "$1")" || return 1
+  [ -z "$files" ] || while IFS= read -r path; do
+    found="$(pins "$path" | while IFS=$'\t' read -r place url total; do
+      [[ "$url" != https://* ]] || [ ! -f "$2/$total/${url##*/}" ] || printf '%s\t"%s"\t"http://127.0.0.1:%s/%s/%s"\n' "$place" "$url" "$port" "$total" "${url##*/}"
+    done)" || return 1
+    [ -n "$found" ] || continue
+    awk -F '\t' 'NR == FNR { old[$1] = $2; new[$1] = $3; next }
+      FNR in old { at = index($0, old[FNR]); $0 = substr($0, 1, at - 1) new[FNR] substr($0, at + length(old[FNR])) }
+      { print }' <(echo "$found") "$path" > "$path.offered" &&
+      { [ -z "$(tail -c 1 "$path")" ] || truncate -s -1 "$path.offered"; } &&
+      cat "$path.offered" > "$path" && rm -f "$path.offered" || return 1
+    changed=$((changed + 1))
+  done <<< "$files"
+}
+all_there() { # all_there GATE: the files that name the compiler
+  local name
+  for name in "${named_by[@]}"; do [ -f "$1/toolchains/$name" ] || return 1; done
+}
+place_of() { # place_of GATE: where the store keeps this gate's compiler
+  local name total totals=""
+  for name in "${named_by[@]}"; do total="$(total_of "$1/toolchains/$name")" && totals+="$total"$'\n' || return 1; done
+  total="$(printf %s "$totals" | sha256sum)"
+  echo "trees/${total%% *}"
+}
+name() {
+  local text
+  text_of "$1/toolchains/BUCK" || return 1
+  [[ "$text" == *"$head"* ]] && all_there "$1" || return 66
+  place_of "$1"
+}
+whole() { # whole GATE TREE
+  [ ! -L "$2" ] && [ -d "$2" ] && bash "$1/toolchains/tree_manifest.sh" "$2" "$1/toolchains/llvm.manifest" < /dev/null > /dev/null
+}
+point() { # point GATE: the gate takes its compiler as it lies in the store
+  local tools="$1/toolchains" text place
+  [ -f "$tools/BUCK" ] || return 0
+  text_of "$tools/BUCK" || return 1
+  [[ "$text" != *"$mine"* ]] || return 0
+  [[ "$text" == *"$head"* ]] || { say "the gate names its compiler in another way than ${head@Q}"; return 66; }
+  all_there "$1" || { say "the gate has not all of $(printf '%s, ' "${named_by[@]}" | sed 's/, $//')"; return 66; }
+  place="$(place_of "$1")" || return 1
+  whole "$1" "$tools/prefetched/$place" ||
+    { say "the unpacked compiler $place is missing in gate/toolchains/prefetched or is not the one of this gate"; return 66; }
+  printf %s "$stored" > "$tools/stored.bzl" || return 1
+  printf 'load(":stored.bzl", "stored_tree")\n%s' "${text//"$head"/"$mine"$'\n'"    tree = \"prefetched/$place\","}" > "$tools/BUCK"
+}
+answers() { (exec 3<> "/dev/tcp/127.0.0.1/$port") 2> /dev/null; }
+holds() { # holds STORE: whether it keeps downloads
+  local item
+  for item in "$1"/*; do [[ ! "${item##*/}" =~ ^[0-9a-f]{64}$ ]] || return 0; done
+  return 1
+}
+archives() {
+  local changed
+  holds "$2" || return 0
+  offer "$1" "$2" || return 1
+  git -C "$(dirname "$1")" config submodule.gate.ignore dirty < /dev/null || { say "git keeps showing the gate as changed"; return 70; }
+  answers || { setsid node -e "$server" "$port" "$2" < /dev/null > /dev/null 2>&1 & }
+  for _ in {1..100}; do
+    ! answers || { say "$changed files of the gate name the downloads of this box"; return 0; }
+    sleep 0.1
+  done
+  say "the downloads are not offered"
+  return 70
+}
+serve() {
+  local code=0
+  ! holds "$2" || point "$1" || code=$?
+  [ "$code" = 0 ] || return "$code"
+  archives "$1" "$2"
+}
+fetch() {
+  local path url total count=0 wanted folder
+  wanted="$(build_files "$1" | while IFS= read -r path; do pins "$path" || exit 1; done | awk -F '\t' -v OFS='\t' '
+    { name = $2; sub(/.*\//, "", name); url[$3 "/" name] = $2 } END { for (place in url) print place, url[place] }' | sort)" || return 1
+  [ -z "$wanted" ] || while IFS=$'\t' read -r path url; do
+    [ "${path##*/}" != "" ] || { say "$url names no file"; return 1; }
+    count=$((count + 1)) total="${path%%/*}" folder="$2/${path%%/*}" path="$2/$path"
+    if [ -f "$path" ] && [ "$(total_of "$path")" = "$total" ]; then continue; fi
+    mkdir -p "$folder" || return 1
+    if curl -q -fsSL --proto =https --retry 3 --max-time 1800 -o "$path.part" "$url" < /dev/null && [ "$(total_of "$path.part")" = "$total" ]; then
+      mv -fT "$path.part" "$path" || return 1
+    else
+      rm -f "$path.part"
+      rmdir "$folder" 2> /dev/null || true
+      say "$url is not there or has another sum"
+      return 1
+    fi
+  done <<< "$wanted"
+  echo "factory-downloads: $count downloads are in the store"
+}
+if [ "$#" = 2 ] && [ "$1" = name ]; then name "$2"; exit; fi
+[ "$#" = 3 ] && [ -d "$2" ] || { echo "$usage" >&2; exit 64; }
+case "$1" in serve | archives | fetch) "$1" "$2" "$3" ;; *) echo "$usage" >&2; exit 64 ;; esac

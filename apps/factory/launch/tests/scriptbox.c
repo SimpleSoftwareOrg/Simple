@@ -1,6 +1,8 @@
 #include "apps/factory/launch/tests/scriptbox.h"
 
+#include <fcntl.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -8,9 +10,12 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "lib/base/core/narrow.h"
+#include "lib/io/posix_unix/posix_unix.h"
 #include "tools/testtime/until.h"
 
-enum { SCRIPTBOX_PATH = 512, SCRIPTBOX_ENV = 544, SCRIPTBOX_NAME = 64, SCRIPTBOX_OWNER = 0700, SCRIPTBOX_WORDS = 7, SCRIPTBOX_NO_SHELL = 127 };
+enum { SCRIPTBOX_PATH = 512, SCRIPTBOX_ENV = 544, SCRIPTBOX_NAME = 64, SCRIPTBOX_WORDS = 7, SCRIPTBOX_NO_SHELL = 127 };
+enum { SCRIPTBOX_OWNER = 0700, SCRIPTBOX_DOOR = 0600 };
 
 static char scriptbox_top[SCRIPTBOX_PATH];
 static char scriptbox_path[SCRIPTBOX_PATH];
@@ -30,6 +35,28 @@ static bool scriptbox_lay_file(const scriptbox_file *from) {
     return fclose(file) == 0 && whole && chmod(scriptbox_path, SCRIPTBOX_OWNER) == 0;
 }
 
+static bool scriptbox_socket_name(const char *folder) {
+    int size = snprintf(scriptbox_path, sizeof scriptbox_path, "%s/%s/stand_in.sock", scriptbox_top, folder);
+    return size > 0 && size < SCRIPTBOX_PATH;
+}
+
+static bool scriptbox_bind(int folder) {
+    char short_name[SCRIPTBOX_NAME];
+    int size = snprintf(short_name, sizeof short_name, "/proc/self/fd/%d/stand_in.sock", folder);
+    int64_t door = size > 0 && size < SCRIPTBOX_NAME ? punix_sys_libc.socket(NULL) : -1;
+    int32_t handle = -1;
+    if (door < 0 || !core_narrow_i32(door, &handle)) return false;
+    const bool bound = punix_sys_libc.bind(NULL, handle, short_name) == 0;
+    return punix_sys_libc.close(NULL, handle) == 0 && bound;
+}
+
+static bool scriptbox_lay_socket(const char *name) {
+    int folder = scriptbox_name(name) ? open(scriptbox_path, O_RDONLY) : -1;
+    if (folder < 0) return false;
+    const bool bound = scriptbox_bind(folder);
+    return close(folder) == 0 && bound && scriptbox_socket_name(name) && chmod(scriptbox_path, SCRIPTBOX_DOOR) == 0;
+}
+
 static bool scriptbox_begin(void) {
     const char *base = getenv("TMPDIR");
     int size = snprintf(scriptbox_top, sizeof scriptbox_top, "%s/scriptbox_%ld", base != NULL && base[0] == '/' ? base : "/tmp", (long)getpid());
@@ -47,6 +74,7 @@ static bool scriptbox_lay(const scriptbox *box) {
         if (!scriptbox_name(box->folders[index]) || mkdir(scriptbox_path, SCRIPTBOX_OWNER) != 0) return false;
     }
     if (!scriptbox_lay_file(&helper)) return false;
+    if (box->socket_folder != NULL && !scriptbox_lay_socket(box->socket_folder)) return false;
     for (size_t index = 0; index < box->file_count; index++) {
         if (!scriptbox_lay_file(&box->files[index])) return false;
     }
@@ -70,12 +98,25 @@ static scriptbox_end scriptbox_start(const char *part) {
     return WEXITSTATUS(status) == 0 ? SCRIPTBOX_PASSED : SCRIPTBOX_SAID_NO;
 }
 
+static bool scriptbox_drop_file(const char *name) {
+    return scriptbox_name(name) && unlink(scriptbox_path) == 0;
+}
+
+static bool scriptbox_drop_socket(const char *folder) {
+    return folder == NULL || (scriptbox_socket_name(folder) && unlink(scriptbox_path) == 0);
+}
+
+static bool scriptbox_drop_folder(const char *name) {
+    return scriptbox_name(name) && rmdir(scriptbox_path) == 0;
+}
+
 static bool scriptbox_drop(const scriptbox *box) {
-    bool gone = true;
-    for (size_t index = 0; index < box->file_count; index++) gone = scriptbox_name(box->files[index].name) && unlink(scriptbox_path) == 0 && gone;
-    gone = scriptbox_name("until.sh") && unlink(scriptbox_path) == 0 && gone;
-    for (size_t index = box->folder_count; index > 0; index--) gone = scriptbox_name(box->folders[index - 1u]) && rmdir(scriptbox_path) == 0 && gone;
-    return rmdir(scriptbox_top) == 0 && gone;
+    size_t left = 0;
+    for (size_t index = 0; index < box->file_count; index++) left += scriptbox_drop_file(box->files[index].name) ? 0u : 1u;
+    left += scriptbox_drop_file("until.sh") ? 0u : 1u;
+    left += scriptbox_drop_socket(box->socket_folder) ? 0u : 1u;
+    for (size_t index = box->folder_count; index > 0; index--) left += scriptbox_drop_folder(box->folders[index - 1u]) ? 0u : 1u;
+    return rmdir(scriptbox_top) == 0 && left == 0;
 }
 
 scriptbox_end scriptbox_run(const scriptbox *box, const char *part) {

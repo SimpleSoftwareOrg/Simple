@@ -31,8 +31,11 @@ stop_watch() {
   kill "$watcher" 2> /dev/null || true
   wait "$watcher" 2> /dev/null || true
 }
-exec {told}> >(exec dd bs=64k status=none)
-copier=$!
+exec {shown}>&1
+coproc COPY { exec dd bs=64k status=none >&"$shown" {shown}>&-; }
+copier=$COPY_PID
+first=${COPY[1]} heard=${COPY[0]}
+exec {told}>&"$first" {first}>&- {heard}<&- {shown}>&-
 env --default-signal=INT,QUIT -- "$@" >&"$told" {told}>&- &
 agent=$!
 exec {told}>&-

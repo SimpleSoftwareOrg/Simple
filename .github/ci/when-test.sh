@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .github/ci/when-test.sh: when.sh in a throwaway repository, then every check that ci.yml starts with it: a change of each thing it reads starts
 # it, a change of something else does not, and a commit that git does not know starts it. The PATHs are those of ci.yml, so a new conditional check is
-# tested here by itself. Then the same of the condition of the gate-debt ratchet, which has a job's step of its own. Needs bash, git, python3 (yaml).
+# tested here by itself. Then the same of the condition of the gate-debt ratchet, which has a job's step of its own. Needs bash, git and jq.
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 work="$(mktemp -d)"
@@ -54,16 +54,11 @@ git reset -q --hard "$start" && git rm -q a/deep/two && git commit -qm change
 is "a file that is gone" ran "$(when x a -- "${mark[@]}")"
 
 # Each check of ci.yml, by its own words, in a repository with one file for each PATH.
-python3 - "$root/.github/workflows/ci.yml" > "$work/checks" << 'PY'
-import shlex, sys, yaml
-for name, job in yaml.safe_load(open(sys.argv[1]))["jobs"].items():
-    for step in job["steps"]:
-        for line in step.get("run", "").replace("\\\n", " ").splitlines():
-            words = shlex.split(line) if ".github/ci/when.sh" in line else []
-            if words:
-                words = words[words.index(".github/ci/when.sh") + 1:]
-                print("\t".join(words[: words.index("--")]))
-PY
+awk -f "$root/.github/ci/yaml.awk" "$root/.github/workflows/ci.yml" | jq -r '.jobs[].steps[].run // empty | gsub("\\\\\n"; " ") | split("\n")[]' |
+  grep -F .github/ci/when.sh > "$work/calls"
+while IFS= read -r line; do # the words between when.sh and --, with a tab between
+  xargs printf '%s\n' <<< "$line" | awk '$0 == "--" { exit } asked { printf "%s%s", between, $0; between = "\t" } /^[.]github\/ci\/when[.]sh$/ { asked = 1 } END { print "" }'
+done < "$work/calls" > "$work/checks"
 checks=0
 while IFS=$'\t' read -r -a words; do
   checks=$((checks + 1)) flag=()

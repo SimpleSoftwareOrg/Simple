@@ -1,19 +1,6 @@
 # kind	file	count
-calls	.github/ci/checks-only-test.sh	1
-calls	.github/ci/deploy-test.sh	1
-calls	.github/ci/fuzz-passed-test.sh	9
-calls	.github/ci/fuzz-test.sh	1
-calls	.github/ci/fuzz.sh	1
-calls	.github/ci/main-red-test.sh	2
-calls	.github/ci/timings-test.sh	1
 calls	.github/ci/tool-tests.sh	1
-calls	.github/ci/when-test.sh	1
-calls	.github/ci/width-test.sh	1
 calls	apps/factory/agent_replay/tests/data/recorded.jsonl	12
-calls	apps/factory/image/tests/image_test.sh	1
-calls	apps/factory/image/tests/simple_test.sh	1
-calls	apps/factory/launch/tests/stand_in	1
-calls	apps/factory/out/tests/out_test.sh	8
 calls	tools/desk/filter/test.sh	1
 calls	tools/desk/guest/init.sh	1
 calls	tools/desk/guest/session.sh	1
@@ -23,16 +10,7 @@ calls	tools/lake/command/kind/tests/command_kind_test.c	12
 calls	tools/lake/command/kind/tests/command_private_test.c	2
 calls	tools/lake/parquet/lake.sh	1
 calls	tools/lake/straywork/tests/straylook_test.c	1
-calls	tools/landfit/tests/real_git.sh	3
 calls	tools/mcp-conformance.sh	1
-lines	apps/factory/image/factory-downloads	198
-lines	apps/factory/image/tests/stub_way.py	29
-lines	apps/factory/image/tests/test_downloads.py	218
-lines	apps/factory/image/tests/test_image_files.py	113
-lines	apps/factory/image/tests/test_keep_compiler.py	232
-lines	apps/factory/leaks/tests/test_rules.py	49
-lines	apps/factory/out/tests/far_side.py	81
-lines	apps/factory/out/tests/flood.py	31
 lines	tools/desk/filter/refusals.py	195
 lines	tools/desk/guest/power.py	44
 lines	tools/desk/guest/reader.py	710
@@ -44,10 +22,7 @@ lines	tools/desk/test/site.py	189
 lines	tools/desk/test/stopped.py	47
 lines	tools/desk/viewer/test/check.py	524
 lines	tools/desk/viewer/viewer.py	489
-lines	tools/farcopy/farcopy	329
-lines	tools/farcopy/tests/test_farcopy.py	281
 lines	tools/lake/figures/figures.py	142
 lines	tools/lake/figures/tests/test_figures.py	295
 lines	tools/lake/parquet/merge.py	119
 lines	tools/lake/parquet/tests/test_lake.py	337
-lines	tools/lake/print/tests/test_rdeps.py	67

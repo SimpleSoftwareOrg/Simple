@@ -284,7 +284,7 @@ write_order "$TMPDIR/o_tb_miss" "$l2" taking-back 0 999
 [ -n "$(field "$TMPDIR/r_tb_miss" why)" ] || fail "missing landing expected non-empty why"
 
 # oversized order file (> 262144 bytes) exits 1
-python3 -c 'import sys; open(sys.argv[1], "wb").write(b"bad" + b"x" * 270000)' "$TMPDIR/o_huge"
+{ printf bad; head -c 270000 /dev/zero | tr '\0' x; } > "$TMPDIR/o_huge"
 if "$tool" "$TMPDIR/o_huge" > "$TMPDIR/r_huge" 2> "$TMPDIR/e_huge"; then
   fail "oversized order file must exit non-zero"
 fi
@@ -318,28 +318,22 @@ tb_made="$(field "$TMPDIR/r_tb_commit" made)"
 git --git-dir="$repo" cat-file commit "$tb_made" | grep -qx 'Take back landing 21' || fail "wrong taking-back commit message"
 
 # repository path > 1000 bytes is refused instead of truncated
-python3 - "$TMPDIR" "$tool" "$latest" "$c_fit" "$qhex" <<'PY'
-import os, subprocess, sys
-tmp, tool, latest, c_fit, qhex = sys.argv[1:6]
-cur = os.path.join(tmp, "rlen")
-os.makedirs(cur, exist_ok=True)
-while len(cur) + 1 + 200 < 996:
-    cur = os.path.join(cur, "d" * 200)
-rem = 1000 - len(cur) - 1 - len(".git")
-valid_repo = os.path.join(cur, "p" * rem + ".git")
-assert len(valid_repo) == 1000, len(valid_repo)
-os.makedirs(valid_repo, exist_ok=True)
-subprocess.check_call(["git", "init", "-q", "--bare", valid_repo])
-subprocess.check_call(["git", "--git-dir=" + valid_repo, "fetch", "-q", os.path.join(tmp, "repo.git"), latest, c_fit])
-long_repo = valid_repo + "_more"
-assert len(long_repo) == 1005 and not os.path.exists(long_repo)
-order_path = os.path.join(tmp, "o_long_repo")
-with open(order_path, "w") as out:
-    out.write(f"landorder fit 1\nrepository {long_repo}\nlatest {latest}\nmake trees\nlanding 41\ntime 1700000000\nquestion {qhex}\nundoes 0\nchanges 1\nchange 1.1\ncommit {c_fit}\nauthor \nmessage 0\n\nend\n")
-res = subprocess.run([tool, order_path], capture_output=True, text=True, check=True)
-if "result refused" not in res.stdout:
-    raise SystemExit("expected refused for 1005-byte repo path, got:\n" + res.stdout)
-PY
+seg="$(printf 'd%.0s' {1..200})"
+deep="$TMPDIR/rlen"
+while [ $((${#deep} + 1 + 200)) -lt 996 ]; do deep="$deep/$seg"; done
+printf -v name '%*s' $((1000 - ${#deep} - 1 - 4)) ''
+deep="$deep/${name// /p}.git"
+[ "${#deep}" = 1000 ] || fail "the deep repository path has ${#deep} bytes, not 1000"
+mkdir -p "$deep"
+git init -q --bare "$deep"
+git --git-dir="$deep" fetch -q "$repo" "$latest" "$c_fit"
+[ ! -e "${deep}_more" ] || fail "the longer path must not exist"
+write_order "$TMPDIR/o_long_repo" "$latest" trees 41 0 "$c_fit"
+order="$(cat "$TMPDIR/o_long_repo")"
+printf '%s\n' "${order/"repository $repo"/"repository ${deep}_more"}" > "$TMPDIR/o_long_repo"
+grep -qxF "repository ${deep}_more" "$TMPDIR/o_long_repo" || fail "the order does not name the longer path"
+"$tool" "$TMPDIR/o_long_repo" > "$TMPDIR/r_long_repo"
+[ "$(field "$TMPDIR/r_long_repo" result)" = "refused" ] || fail "expected refused for a repository path of 1005 bytes: $(cat "$TMPDIR/r_long_repo")"
 
 # take-back with 33 packages keeps uncollapsed built-on classification
 export GIT_INDEX_FILE="$TMPDIR/idx_33"
@@ -379,49 +373,34 @@ write_order "$TMPDIR/o_33_same" "$c_33_same" trees 0 10
 [ "$(field "$TMPDIR/r_33_same" built-on)" = "same-folders" ] || fail "33-pkg same folder expected same-folders: $(cat "$TMPDIR/r_33_same")"
 
 # 100 conflicting paths of 2618 bytes trim and report why
-python3 - "$TMPDIR" "$repo" "$tool" "$qhex" <<'PY'
-import os, subprocess, sys
-tmp, repo, tool, qhex = sys.argv[1:5]
-env = os.environ.copy()
-idx = os.path.join(tmp, "idx_trim")
-env["GIT_INDEX_FILE"] = idx
-def git(*args, data=None):
-    return subprocess.check_output(["git", "--git-dir=" + repo, *args], input=data, env=env).decode().strip()
-def mk(parent, val, msg, long_files=True):
-    if os.path.exists(idx):
-        os.unlink(idx)
-    blob = git("hash-object", "-w", "--stdin", data=val.encode())
-    lines = []
-    if long_files:
-        for i in range(100):
-            seg = "d" * 199
-            path = "/".join([f"{i:03d}" + seg[3:]] + [seg] * 12) + f"/file_{i:03d}_zzzzzzzzz"
-            assert len(path) == 2618, len(path)
-            lines.append(f"100644 {blob}\t{path}\0")
-    else:
-        lines.append(f"100644 {blob}\tk\0")
-    subprocess.run(["git", "--git-dir=" + repo, "update-index", "-z", "--index-info"],
-                   input="".join(lines).encode(), env=env, check=True)
-    tree = git("write-tree")
-    args = ["-c", "user.name=A", "-c", "user.email=a@example.invalid", "commit-tree", tree, "-m", msg]
-    if parent:
-        args += ["-p", parent]
-    return git(*args)
-c0 = mk("", "base\n", "c0", long_files=False)
-c1 = mk(c0, "left\n", "c1", long_files=True)
-c2 = mk(c0, "right\n", "c2", long_files=True)
-order = os.path.join(tmp, "o_trim")
-with open(order, "w") as out:
-    out.write(f"landorder fit 1\nrepository {repo}\nlatest {c0}\nmake trees\nlanding 50\ntime 1700000000\nquestion {qhex}\nundoes 0\nchanges 2\nchange 1.1\ncommit {c1}\nauthor \nmessage 0\n\nchange 2.1\ncommit {c2}\nauthor \nmessage 0\n\nend\n")
-res = subprocess.run([tool, order], capture_output=True, text=True, check=True)
-fields = {}
-for line in res.stdout.splitlines():
-    k, _, v = line.partition(" ")
-    if k not in fields:
-        fields[k] = v
-if fields.get("found") != "100" or int(fields.get("paths", "999")) >= 100 or not fields.get("why"):
-    raise SystemExit(f"trim check failed: found={fields.get('found')} paths={fields.get('paths')} why={fields.get('why')!r}")
-PY
+trim_commit() {
+  local parent="$1" val="$2" msg="$3" blob tree seg rest i path
+  blob="$(printf '%s\n' "$val" | git --git-dir="$repo" hash-object -w --stdin)"
+  export GIT_INDEX_FILE="$TMPDIR/idx_trim"
+  rm -f "$GIT_INDEX_FILE"
+  if [ -z "$parent" ]; then
+    printf '100644 %s\tk\0' "$blob"
+  else
+    seg="$(printf 'd%.0s' {1..199})"
+    rest="$(printf "/$seg%.0s" {1..12})"
+    for i in {000..099}; do
+      path="$i${seg:3}$rest/file_${i}_zzzzzzzzz"
+      [ "${#path}" = 2618 ] || fail "a long path has ${#path} bytes, not 2618"
+      printf '100644 %s\t%s\0' "$blob" "$path"
+    done
+  fi | git --git-dir="$repo" update-index -z --index-info
+  tree="$(git --git-dir="$repo" write-tree)"
+  unset GIT_INDEX_FILE
+  git -c user.name=A -c user.email=a@example.invalid --git-dir="$repo" commit-tree "$tree" -m "$msg" ${parent:+-p "$parent"}
+}
+trim_base="$(trim_commit "" base c0)"
+trim_left="$(trim_commit "$trim_base" left c1)"
+trim_right="$(trim_commit "$trim_base" right c2)"
+write_order "$TMPDIR/o_trim" "$trim_base" trees 50 0 "$trim_left" "$trim_right"
+"$tool" "$TMPDIR/o_trim" > "$TMPDIR/r_trim"
+paths="$(field "$TMPDIR/r_trim" paths)"
+[ "$(field "$TMPDIR/r_trim" found)" = 100 ] && [ "${paths:-999}" -lt 100 ] && [ -n "$(field "$TMPDIR/r_trim" why)" ] ||
+  fail "100 long paths: found $(field "$TMPDIR/r_trim" found), paths $paths, why $(field "$TMPDIR/r_trim" why)"
 
 # more than 512 packages are ordinary: unrelated later work is nothing
 export GIT_INDEX_FILE="$TMPDIR/idx_600"

@@ -21,6 +21,9 @@ fi
 STUB
 chmod 755 "$work/gate/tools/buck2"
 echo '{}' > "$work/attributes"
+mkdir "$work/image" # the worker image has no jq, no node and no python3: a call of one of them in fuzz.sh must be red here too
+for name in jq node python3; do printf '#!/usr/bin/env bash\necho "%s is not in the worker image" >&2\nexit 127\n' "$name" > "$work/image/$name"; done
+chmod 755 "$work"/image/*
 target_() { # target_ NAME VERDICT [DONE]: a target of 20000 runs whose action left VERDICT after DONE runs
   mkdir -p "$work/$1"
   [ -z "$2" ] || echo "$2" > "$work/$1/verdict"
@@ -87,8 +90,9 @@ longest="$(grep -a '^  | x' "$work/log" | awk '{ print length($0) }')"
 [ "$longest" = 304 ] || { echo "fuzz-test: a 400 byte line was printed as '$longest' bytes, want 4 and 300"; fail=1; }
 : > "$work/listing"
 target_ good pass
-(cd "$work" && FUZZ_RUNS=20000 "$here/fuzz.sh" "$work/clean" simple//made/up:good) > "$work/log" || { echo "fuzz-test: a clean run failed"; fail=1; }
+(cd "$work" && PATH="$work/image:$PATH" FUZZ_RUNS=20000 "$here/fuzz.sh" "$work/clean" simple//made/up:good) > "$work/log" || { echo "fuzz-test: a clean run failed"; fail=1; }
 if grep -q '^reproduce' "$work/log"; then echo "fuzz-test: a clean run printed a failure"; fail=1; fi
+given_ good
 seeded_ three 3
 seeded_ none 9
 target_ old pass
@@ -97,7 +101,7 @@ echo '"$bin" -other=1' > "$work/old/run.sh"
 { echo "simple//made/up:old__bin $work/old/run.sh"; echo "simple//made/up:old[script] $work/old/run.sh"; } >> "$work/listing"
 given_ old
 code=0
-run_() { (cd "$work" && FUZZ_RUNS=20000 "$here/fuzz.sh" "$@") > "$work/log" 2>&1; }
+run_() { (cd "$work" && PATH="$work/image:$PATH" FUZZ_RUNS=20000 "$here/fuzz.sh" "$@") > "$work/log" 2>&1; }
 run_ "$work/seeds" simple//made/up:good simple//made/up:three=1,2,3,4,5 simple//made/up:none=1,2,3,4,5 || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: a seed that fails gave exit $code, want 1"; fail=1; }
 [ "$(cat "$work/asked")" = 20000 ] || { echo "fuzz-test: seed 1 made $(cat "$work/asked") tries, want 20000"; fail=1; }
@@ -372,6 +376,22 @@ code=0
 run_ "$work/longold" simple//made/up:old=1@2000+long || code=$?
 [ "$code" = 1 ] || { echo "fuzz-test: long run without script seeds gave exit $code, want 1"; fail=1; }
 want_ "long run without script seeds stops" '^fuzz: simple//made/up:old: long seed 1 tries 2000: fail no script$'
+cp "$work/attributes" "$work/attributes.whole"
+refused_() { # refused_ WHAT WORDS: a run after Buck2's answer in `attributes` ends red and says why, though each program passes
+  code=0
+  run_ "$work/refused" simple//made/up:none=1,2 || code=$?
+  [ "$code" = 1 ] || { echo "fuzz-test: $1 gave exit $code, want 1"; fail=1; }
+  want_ "$1 is named" "$2"
+  cp "$work/attributes.whole" "$work/attributes"
+}
+: > "$work/attributes"
+refused_ "an empty answer about the attributes" '^fuzz: the attributes of the targets: '
+echo '{}' > "$work/attributes"
+refused_ "an answer without the target" '^fuzz: simple//made/up:none: Buck2 gave no attributes$'
+head -c 300 "$work/attributes.whole" > "$work/attributes"
+refused_ "a cut answer about the attributes" '^fuzz: the attributes of the targets: '
+sed 's/"seconds": 600, //' "$work/attributes.whole" > "$work/attributes"
+refused_ "an answer without the seconds" '^fuzz: the attributes of the targets: .* has no seconds$'
 target_ once pass
 echo "quiet" > "$work/once/report.txt"
 echo '"$bin" -seed=1 -runs="$runs" # only once' > "$work/once/run.sh"
@@ -401,15 +421,10 @@ want_ "the fuzz step gets the profile of the repository" " --security-opt seccom
 want_ "a fuzz step that sets the variable to nothing gets it too" " --security-opt seccomp=$work/.github/ci/fuzz-seccomp.json "
 (cd "$work" && unset FUZZ_NAMES_ONLY && PATH="$work:$PATH" RUNNER_TEMP="$work" BUCK2_BIN=/made/up SIMPLE_IMAGE=made-up "$here/in-image.sh" true) > "$work/log" || fail=1
 if grep -q -e seccomp -e 'security-opt' "$work/log"; then echo "fuzz-test: a container outside the fuzz step does not have Docker's own profile"; fail=1; fi
-python3 -I - "$here/fuzz-seccomp.json" << 'PROFILE' || { echo "fuzz-test: fuzz-seccomp.json is not Docker's default profile with personality 0x40000 alone"; fail=1; }
-import hashlib, json, sys
-profile = json.load(open(sys.argv[1]))
-added = {"names": ["personality"], "action": "SCMP_ACT_ALLOW", "args": [{"index": 0, "value": 0x40000, "op": "SCMP_CMP_EQ"}]}
-rules = [{name: value for name, value in rule.items() if name != "comment"} for rule in profile["syscalls"]]
-if rules.count(added) != 1: sys.exit(1)
-profile["syscalls"] = [rule for rule in rules if rule != added]
-sys.exit(hashlib.sha256(json.dumps(profile, sort_keys=True).encode()).hexdigest() != "53f76c4d7eb7bf5478f53826b01d4a54889f6863d0a1cdb45b58b662b93acc49")
-PROFILE
+profile="$(jq -S -c '{names: ["personality"], action: "SCMP_ACT_ALLOW", args: [{index: 0, value: 262144, op: "SCMP_CMP_EQ"}]} as $added
+  | .syscalls |= map(del(.comment)) | if [.syscalls[] | select(. == $added)] | length != 1 then error("not one rule for personality") else .syscalls |= map(select(. != $added)) end' \
+  "$here/fuzz-seccomp.json" | sha256sum)"
+[ "${profile%% *}" = 999af581d4d37890285afb9c0c9155ad3919889a774e4f431638287f5e75af09 ] || { echo "fuzz-test: fuzz-seccomp.json is not Docker's default profile with personality 0x40000 alone"; fail=1; }
 
 printf 'a\t10\nb\t20\nc\t130\nd\t400\n' > "$work/times"
 for name in a b c d e f g h i j k l m n o p q r s t; do echo "$name"; done > "$work/all"

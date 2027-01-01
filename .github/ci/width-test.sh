@@ -231,16 +231,15 @@ printf '#!/usr/bin/env bash\nexec "$@"\n' > "$work/tree/.github/ci/in-image.sh"
 printf '#!/usr/bin/env bash\n' > "$work/tree/.github/ci/results.sh"
 # shellcheck disable=SC2016 # the stand-in's own words
 printf '#!/usr/bin/env bash\nwhile [ "$1" != --scope ]; do shift; done\nprintf %%s "$2" > scope\n' > "$work/tree/.github/ci/gate-record"
-python3 - "$here/../workflows/ci.yml" "$work" << 'PY'
-import sys, yaml
-steps = yaml.safe_load(open(sys.argv[1]))["jobs"]["test"]["steps"]
-listed = open(sys.argv[2] + "/packed").read()
-for name, mark in (("build", ".github/ci/test.sh \"$MODE\""), ("report", ".github/ci/timings.sh ")):
-    step, = [step for step in steps if mark in step.get("run", "")]
-    words = [key for key, value in step["env"].items() if "matrix.packages" in str(value)]
-    assert not words, f"the list of a test job stands in the environment: {words}"
-    open(f"{sys.argv[2]}/{name}.sh", "w").write(step["run"].replace("${{ matrix.packages }}", listed))
-PY
+awk -f "$here/yaml.awk" "$here/../workflows/ci.yml" | jq '.jobs.test.steps' > "$work/steps"
+step_of() { # step_of NAME WORDS: the one step with these words, as the program NAME.sh with the list in its place
+  jq -j --arg words "$2" --rawfile listed "$work/packed" '[.[] | select((.run // "") | contains($words))]
+    | if length != 1 then error("not one step has \($words)") else .[0] end
+    | if [.env[] | tostring | contains("matrix.packages")] | any then error("the list of a test job stands in the environment") else . end
+    | .run | split("${{ matrix.packages }}") | join($listed)' "$work/steps" > "$work/$1.sh"
+}
+step_of build '.github/ci/test.sh "$MODE"'
+step_of report '.github/ci/timings.sh '
 step() { # step NAME: runs it as ci.yml's shell does
   (cd "$work/tree" && QUERY=good BUILD=good EVENTS="$work/actions" RUNNER_TEMP="$work/temp" MODE=san SHARD=3 TEST_REPORTS=off TEST_JOBS=2 VERDICT=success BASE=x \
     bash --noprofile --norc -euo pipefail "$work/$1.sh" > "$work/said" 2>&1; echo "exit $?")

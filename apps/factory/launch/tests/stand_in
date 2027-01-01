@@ -78,16 +78,10 @@ case "${0##*/}" in
       shift
     done
     sleep 0.3
-    exec python3 -I -c '
-import os, signal, socket, sys
-os.umask(0o177)
-os.chdir(sys.argv[1])
-server = socket.socket(socket.AF_UNIX)
-signal.signal(signal.SIGTERM, lambda *given: sys.exit(0))
-server.bind("ui.sock")
-while True:
-    signal.pause()
-' "$dir"
+    trap 'kill "$!"; exit 0' TERM
+    cp -a "$STAND_IN_SOCKET" "$dir/ui.sock"
+    sleep 300 &
+    wait
     ;;
   jui)
     printf '%s\n' "$*" > "$STAND_IN/jui.words"
