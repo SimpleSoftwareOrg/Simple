@@ -2715,13 +2715,24 @@ async function next_theOrderForEachStart() {
   }
 }
 
-// A full store: what is fetched of the menu takes no place of a night.
+// Ten pages that somebody opened, and two nights that nobody did: the next one takes the place of a night.
+async function next_aNightThatNobodyOpenedGoesBeforeAUsedPage() {
+  const used = Array.from({ length: 9 }, (_, i) => `/u${i}`), { look, open, rest, held } = nextWorker({ menu: [] });
+  for (const at of used) await look(at);
+  await open("/");
+  await rest(40);
+  await look("/u9");
+  assert.equal(await held(NEXT[0]), null);
+  for (const at of ["/", ...used, NEXT[1]]) assert.ok(await held(at), `${at} stays`);
+}
+
+// A full store: what is fetched of the menu takes no place of a night, nor of the list that names them.
 async function next_theRestOfTheMenuPushesOutNoNight() {
   const menu = ["/nights", ...Array.from({ length: 5 }, (_, i) => `/m${i}`)], { look, open, rest, held } = nextWorker({ menu });
   for (const at of ["/u1", "/u2", "/u3", "/u4"]) await look(at);
   await open("/");
   await rest(40);
-  for (const at of NEXT) assert.ok(await held(at), `${at} stays`);
+  for (const at of ["/nights", ...NEXT]) assert.ok(await held(at), `${at} stays`);
 }
 
 // A night of last month: its money is the next tap, so it goes before all others.
@@ -4107,6 +4118,7 @@ const checks = [
   next_pagesBehindRowsComeAfterTheListsOneByOne,
   next_besideAnotherPageTheNightsAreHeldWhereverThePersonStarts,
   next_theOrderForEachStart,
+  next_aNightThatNobodyOpenedGoesBeforeAUsedPage,
   next_theRestOfTheMenuPushesOutNoNight,
   next_theMoneyOfTheNightOnTheScreenComesFirst,
   next_aRefusedLookGoesOnByItself,

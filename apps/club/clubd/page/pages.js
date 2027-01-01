@@ -531,12 +531,12 @@ function makePagesCore(onEvent, lineEnv) {
   // Nobody used it, and the server no longer names it.
   const isPast = (entry) => entry.behind && !entry.used && !nextList.includes(entry.at);
 
-  // The order of dropping: a past page, then one of the menu that was only fetched ahead, then one behind a row, then a used one; among equals the one that lay longest.
+  // The order of dropping: a past page, then one of the menu that was only fetched ahead, then a list or one behind a row, then a used one; among equals the one that lay longest.
   function firstToGo() {
     let unused, behind;
     for (const [key, entry] of kept) {
       if (isPast(entry)) return key;
-      if (!entry.used && entry.behind) behind ??= key;
+      if (!entry.used && (entry.behind || NIGHT_LISTS.has(entry.at))) behind ??= key;
       else if (!entry.used) unused ??= key;
     }
     return unused ?? behind ?? kept.keys().next().value;
