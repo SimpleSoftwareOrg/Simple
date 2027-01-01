@@ -20,10 +20,12 @@ below() { # below ONE OTHER: whole numbers of up to 20 digits, which bash cannot
 finish() { # a merge that was stopped: the old files go if the new one is there, else the half one goes
   local words=() folder made name
   [ -e "$journal" ] || return 0
+  [[ $(tail -n 1 -- "$journal") == *']}' ]] || stop 1 "$journal cannot be read"
   mapfile -t words < <(grep -oE '"[^"]*"' "$journal" | tr -d '"')
   [ "${words[0]:-}" = folder ] && [ "${words[2]:-}" = made ] && [ "${words[4]:-}" = old ] || stop 1 "$journal cannot be read"
   [[ ${words[1]} =~ ^[0-9]+/[0-9]+/[0-9a-z-]+$ ]] || stop 1 "$journal names another folder"
   for name in "${words[3]}" "${words[@]:5}"; do [[ $name =~ $part ]] || stop 1 "$journal names another file"; done
+  for name in "${words[@]:5}"; do [ "$name" != "${words[3]}" ] || stop 1 "$journal names $name as old and as new"; done
   folder=$lake/${words[1]} made=${words[3]}
   if [ -e "$folder/$made" ]; then
     for name in "${words[@]:5}"; do rm -f -- "${folder:?}/${name:?}"; done
@@ -72,21 +74,31 @@ replace_folder() { # replace_folder FOLDER MADE PART...: the written file takes 
 duckdb_there
 finish
 shopt -s nullglob
-folders=() names=() olds=() sql=$(duckdb_limits "$lake/.merge-spill")
+merge_group() { # merges $folders with one start of DuckDB
+  local sql at counted parts made
+  local names=()
+  sql=$(duckdb_limits "$lake/.merge-spill")
+  for at in "${!folders[@]}"; do
+    read -r -a parts <<< "${olds[at]}"
+    made_name "${folders[at]}" "${parts[@]}"
+    names+=("$made") sql+=$'\n'$(write_folder "${folders[at]}" "${parts[@]}")
+  done
+  counted=$(duckdb_run -noheader <<< "$sql")
+  mapfile -t counted <<< "$counted"
+  for at in "${!folders[@]}"; do
+    [ "${counted[at]:-}" = true ] || stop 3 "the merged file of ${folders[at]} has another number of rows"
+    read -r -a parts <<< "${olds[at]}"
+    replace_folder "${folders[at]}" "${names[at]}" "${parts[@]}"
+  done
+}
+
+folders=() olds=() group=40
 for folder in "$lake"/[0-9]*/[0-9]*/*; do
   [ "${folder##*/}" != "$today" ] || continue
-  parts=() made=""
+  parts=()
   for path in "$folder"/part-*.parquet; do [[ ${path##*/} =~ $part ]] && parts+=("${path##*/}"); done
   [ "${#parts[@]}" -gt 1 ] || continue
-  made_name "$folder" "${parts[@]}"
-  folders+=("$folder") names+=("$made") olds+=("${parts[*]}")
-  sql+=$'\n'$(write_folder "$folder" "${parts[@]}")
+  folders+=("$folder") olds+=("${parts[*]}")
+  [ "${#folders[@]}" -lt "$group" ] || { merge_group; folders=() olds=(); }
 done
-[ "${#folders[@]}" -gt 0 ] || exit 0
-counted=$(duckdb_run -noheader <<< "$sql")
-mapfile -t counted <<< "$counted"
-for at in "${!folders[@]}"; do
-  [ "${counted[at]:-}" = true ] || stop 3 "the merged file of ${folders[at]} has another number of rows"
-  read -r -a parts <<< "${olds[at]}"
-  replace_folder "${folders[at]}" "${names[at]}" "${parts[@]}"
-done
+[ "${#folders[@]}" = 0 ] || merge_group

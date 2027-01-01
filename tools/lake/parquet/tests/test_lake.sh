@@ -173,7 +173,12 @@ for names in "../../../raw/events" "part-1-2.parquet/../../x"; do
   journal part-0-0.parquet "$names"; merged another-day; same "$code $(cat "$room/said")" "1 merge.sh: $lake/.merge names another file"
 done
 place=../raw; journal part-0-0.parquet part-1-1.parquet; merged another-day; same "$code $(cat "$room/said")" "1 merge.sh: $lake/.merge names another folder"
-echo half > "$lake/.merge"; merged another-day; same "$code $(cat "$room/said")" "1 merge.sh: $lake/.merge cannot be read"
+place=${folder#"$lake"/}; journal "${parts[0]}" "${parts[@]}"; merged another-day
+same "$code $(cat "$room/said")" "1 merge.sh: $lake/.merge names ${parts[0]} as old and as new"
+journal part-0-0.parquet "${parts[@]}"; whole=$(cat "$lake/.merge")
+for cut in "${whole%\}}" "${whole%, *}" half; do
+  printf %s "$cut" > "$lake/.merge"; merged another-day; same "$code $(cat "$room/said")" "1 merge.sh: $lake/.merge cannot be read"
+done
 rm "$lake/.merge"; same "$(rows)" "$before"
 mkdir -p "$room/lap/1/2/2026-01-01"; : > "$room/lap/marks"; lake=$room/lap
 for span in 18446744073709551614-18446744073709551615 7-18446744073709551614; do cp "$folder/${parts[0]}" "$lake/1/2/2026-01-01/part-$span.parquet"; done

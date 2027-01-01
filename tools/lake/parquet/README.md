@@ -107,7 +107,7 @@ every day except today (UTC). A lake that grows every hour has thousands of smal
 the same lake.
 
 The new file is named by the lowest and highest `seq` of the old ones, holds their rows in `seq` order and is counted
-against them before it takes their place. A file `.merge` in the lake names what is being replaced: a run that was
+against them before it takes their place. DuckDB is started once for 40 folders, so a run needs room for these a second time. A file `.merge` in the lake names what is being replaced: a run that was
 stopped is finished or undone by the next one, so no row is lost or left twice. A question asked between the rename
 and the removal of the old files of one folder sees those rows twice. `LAKE_MEMORY` holds here too. Exit codes: 0 done,
 1 usage or a step failed, 2 the directory is no lake, 3 the files of a folder overlap or the counts differ, and nothing of it is removed.

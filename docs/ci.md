@@ -87,7 +87,7 @@ began. Change the grouping of the queue only with the switch off and the queue e
 To give only ready pull requests their `checks` jobs back: `gh variable set CI_READY --body quick`; `--body selected` also tests there what they reach. Without the
 variable they leave all of it to the queue. No commit is needed for either, and `CI_READY` says nothing while the switch is off.
 
-**The tests of the tools.** `.github/ci/tool-tests.sh` in `checks-tools` also runs every `tests/test_*.sh` and `tests/test_*.py` below the folders that
+**The tests of the tools.** `.github/ci/tool-tests.sh` in `checks-tools` also runs every `tests/test_*.sh` below the folders that
 its line `folders` names, when something below them changed or a file that a test names in its line `# reads:`. A test that cannot run there
 stands with the reason in `.github/ci/tool-tests-not-run.txt` and is printed as "not run"; a file in which no test ran is red.
 
