@@ -14,7 +14,6 @@ extern int32_t symlink(const char *target_path, const char *link_path);
 
 enum { LINK_PATH_MOST = 256, LINK_TEXT_MOST = 1024 };
 
-static const char link_address[] = "https://form.test.example/event/show/one";
 static const char link_old[] = "the page before\n";
 
 static desk_pages_plan link_loaded;
