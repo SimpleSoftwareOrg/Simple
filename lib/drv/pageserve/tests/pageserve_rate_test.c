@@ -53,7 +53,7 @@ static void pageserve_nobody_eats_from_another(ctest_t *test) {
 static void pageserve_a_hundred_and_twenty_looks_leave_the_other_counters_free(ctest_t *test) {
     CHECK(test, pageserve_kit_start());
     CHECK_EQ_U64(test, pageserve_rate_looks(130), 120);
-    CHECK_EQ_U64(test, pageserve_rate_filled(1, PAGESERVE_KIND_AHEAD), 10);
+    CHECK_EQ_U64(test, pageserve_rate_filled(1, PAGESERVE_KIND_AHEAD), 30);
     CHECK_EQ_U64(test, pageserve_rate_filled(1, PAGESERVE_KIND_CHANGE), 90);
     CHECK_EQ_U64(test, pageserve_rate_filled(1, PAGESERVE_KIND_RECEIPT), 60);
     CHECK_EQ_U64(test, pageserve_rate_filled(1, PAGESERVE_KIND_PICTURE), 200);
@@ -89,12 +89,12 @@ static void pageserve_thirty_two_persons_are_counted_at_once(ctest_t *test) {
     CHECK_EQ_U64(test, pageserve_kit_told_target(LOOK), 200);
 }
 
-static void pageserve_ahead_has_its_own_ten_count(ctest_t *test) {
+static void pageserve_ahead_has_a_count_of_its_own(ctest_t *test) {
     static const char AHEAD[] = "/look?at=/&wide=412&line=38&ahead=1";
     uint32_t ahead_ok = 0;
     uint32_t real_ok = 0;
     CHECK(test, pageserve_kit_start());
-    while (ahead_ok < 20 && pageserve_kit_told_target(AHEAD) == 200) ahead_ok++;
+    while (ahead_ok <= PAGESERVE_AHEAD && pageserve_kit_told_target(AHEAD) == 200) ahead_ok++;
     CHECK_EQ_U64(test, ahead_ok, PAGESERVE_AHEAD);
     CHECK_EQ_U64(test, pageserve_kit_told_target(AHEAD), 429);
     while (real_ok < 130 && pageserve_kit_told_target(LOOK) == 200) real_ok++;
@@ -108,7 +108,7 @@ static void pageserve_ahead_has_its_own_ten_count(ctest_t *test) {
 }
 
 CTEST_SUITE("pageserve_rate", {"a_hundred_and_twenty_looks_a_minute_for_one_person", pageserve_a_hundred_and_twenty_looks_a_minute_for_one_person},
-            {"ahead_has_its_own_ten_count", pageserve_ahead_has_its_own_ten_count},
+            {"ahead_has_a_count_of_its_own", pageserve_ahead_has_a_count_of_its_own},
             {"a_look_counts_for_sixty_seconds", pageserve_a_look_counts_for_sixty_seconds},
             {"nobody_eats_from_another", pageserve_nobody_eats_from_another},
             {"a_hundred_and_twenty_looks_leave_the_other_counters_free", pageserve_a_hundred_and_twenty_looks_leave_the_other_counters_free},
