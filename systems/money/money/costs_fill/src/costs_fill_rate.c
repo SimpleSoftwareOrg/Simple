@@ -32,28 +32,27 @@ static int32_t block_after(const costs_book *book, const money_costs_rate_set *r
     return limit;
 }
 
+static bool day_matches_rate(const money_costs_rate_set *rate, int32_t day, int32_t target, int32_t *best_day,
+                             int64_t *dist) {
+    uint32_t bit = 1u << (costs_weekday(day) % MONEY_COSTS_WEEKDAYS);
+    if ((rate->amount_days & bit) == 0u) return false;
+    *best_day = day;
+    *dist = day >= target ? (int64_t)day - target : (int64_t)target - day;
+    return true;
+}
+
 static bool closest_day_of(const money_costs_rate_set *rate, int32_t target, int32_t limit, int32_t *best_day,
                            int64_t *dist) {
     int32_t anchor = rate->since_day > target ? rate->since_day : (limit <= target ? limit - 1 : target);
     if (anchor < rate->since_day) return false;
     for (int32_t delta = 0; delta < COSTS_FILL_WEEK; delta++) {
-        int32_t fwd = anchor + delta;
-        if (fwd < limit || rate->since_day > target) {
-            uint32_t fbit = 1u << (costs_weekday(fwd) % MONEY_COSTS_WEEKDAYS);
-            if ((rate->amount_days & fbit) != 0u) {
-                *best_day = fwd;
-                *dist = fwd >= target ? (int64_t)fwd - target : (int64_t)target - fwd;
-                return true;
-            }
+        if ((anchor + delta < limit || rate->since_day > target) &&
+            day_matches_rate(rate, anchor + delta, target, best_day, dist)) {
+            return true;
         }
-        if (delta > 0 && anchor - delta >= rate->since_day) {
-            int32_t back = anchor - delta;
-            uint32_t bbit = 1u << (costs_weekday(back) % MONEY_COSTS_WEEKDAYS);
-            if ((rate->amount_days & bbit) != 0u) {
-                *best_day = back;
-                *dist = back >= target ? (int64_t)back - target : (int64_t)target - back;
-                return true;
-            }
+        if (delta > 0 && anchor - delta >= rate->since_day &&
+            day_matches_rate(rate, anchor - delta, target, best_day, dist)) {
+            return true;
         }
     }
     return false;
@@ -125,21 +124,10 @@ static void first_series(costs_enter_call *sub, uint8_t series[MONEY_COSTS_ID_BY
     }
 }
 
-static bool pick_rate_for_number(costs_fill_call *call, uint32_t index, costs_enter_call *sub, costs_fill_rate *used) {
+static bool nearest_rate_for(costs_fill_call *call, uint32_t index, costs_enter_call *sub, costs_fill_rate *used) {
     costs_fill_row *row = &call->state->rows[index];
-    costs_enter_rate_search today = costs_enter_rate_of_night(sub);
     uint8_t series[MONEY_COSTS_ID_BYTES];
     nearest_pick pick = {0};
-    if (today.two) {
-        costs_fill_refuse_row(call, index, row->line, "has two rates on this night; give amount.");
-        return false;
-    }
-    if (today.rate.kind == COSTS_RATE_AMOUNT) {
-        *used = (costs_fill_rate){.amount = today.rate.amount, .since_day = today.rate.since_day, .fact = today.rate.fact,
-                                  .vat = today.rate.vat, .paid = paid_of_fact(call->work.input->book, today.rate.fact),
-                                  .kind = today.rate.kind};
-        return true;
-    }
     first_series(sub, series);
     if (!nearest_pass(call->work.input->book, row, series, &pick)) {
         costs_fill_refuse_row(call, index, row->line, "has no rate; give amount.");
@@ -148,6 +136,19 @@ static bool pick_rate_for_number(costs_fill_call *call, uint32_t index, costs_en
     *used = pick.rate;
     row->rate_nearest = true;
     row->nearest_day = pick.rate.since_day;
+    return true;
+}
+
+static bool pick_rate_for_number(costs_fill_call *call, uint32_t index, costs_enter_call *sub, costs_fill_rate *used) {
+    costs_enter_rate_search today = costs_enter_rate_of_night(sub);
+    if (today.two) {
+        costs_fill_refuse_row(call, index, call->state->rows[index].line, "has two rates on this night; give amount.");
+        return false;
+    }
+    if (today.rate.kind != COSTS_RATE_AMOUNT) return nearest_rate_for(call, index, sub, used);
+    *used = (costs_fill_rate){.amount = today.rate.amount, .since_day = today.rate.since_day, .fact = today.rate.fact,
+                              .vat = today.rate.vat, .paid = paid_of_fact(call->work.input->book, today.rate.fact),
+                              .kind = today.rate.kind};
     return true;
 }
 
@@ -172,7 +173,7 @@ static bool resolve_by_number(costs_fill_call *call, uint32_t index, costs_enter
 }
 
 static bool resolve_by_amount(costs_fill_call *call, uint32_t index, costs_enter_call *sub) {
-    costs_fill_row *row = &call->state->rows[index];
+    const costs_book *book = call->work.input->book;
     costs_enter_rate_search today;
     if (sub->old != NULL) {
         sub->said.vat = sub->old->said.vat;
@@ -182,15 +183,12 @@ static bool resolve_by_amount(costs_fill_call *call, uint32_t index, costs_enter
     today = costs_enter_rate_of_night(sub);
     if (!today.two && !today.two_vat && today.rate.kind == COSTS_RATE_AMOUNT) {
         sub->said.vat = today.rate.vat;
-        sub->said.paid = paid_of_fact(call->work.input->book, today.rate.fact);
+        sub->said.paid = paid_of_fact(book, today.rate.fact);
         return true;
     }
-    if (!today.two && !today.two_vat && all_rates_zero_vat(call->work.input->book, row->line)) {
-        sub->said.vat = 0u;
-        sub->said.paid = MONEY_COSTS_PAID_UNSAID;
-        return true;
-    }
-    costs_fill_refuse_row(call, index, row->line, "vat is not known for this line; use set_cost to give vat.");
+    if (!today.two && !today.two_vat && all_rates_zero_vat(book, call->state->rows[index].line)) return true;
+    costs_fill_refuse_row(call, index, call->state->rows[index].line,
+                          "vat is not known for this line; use set_cost to give vat.");
     return false;
 }
 

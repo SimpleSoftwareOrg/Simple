@@ -37,20 +37,10 @@ static bool read_row_date(costs_fill_call *call, uint32_t index, costs_enter_cal
     return true;
 }
 
-static bool read_row_value(costs_fill_call *call, uint32_t index, costs_enter_call *sub, costs_fill_row *row) {
-    args_field amount = {.name = "amount", .wrong = "amount: euro with at most two decimals, up to 10000000.",
-                         .low = -MONEY_COSTS_CENTS_MAX, .high = MONEY_COSTS_CENTS_MAX};
+static bool read_row_number(costs_enter_call *sub, costs_fill_row *row) {
+    int64_t high = (int64_t)(MONEY_COSTS_NUMBER_MAX / MONEY_COSTS_QUARTERS) * COSTS_FILL_HUNDREDTHS;
     int64_t hundredths = 0;
-    row->has_amount = args_value(sub->work.input->reader, "amount") != NULL;
-    row->has_number = args_value(sub->work.input->reader, "number") != NULL;
-    if (row->has_amount == row->has_number) {
-        costs_fill_refuse_row(call, index, sub->line, "give exactly one of amount or number.");
-        return false;
-    }
-    if (row->has_amount) return argnum_amount_12(sub->work.input->reader, &amount, &row->said.amount_cents) == ARGS_GIVEN;
-    if (!costs_ask_hundredths(&sub->work, "number",
-                              (int64_t)(MONEY_COSTS_NUMBER_MAX / MONEY_COSTS_QUARTERS) * COSTS_FILL_HUNDREDTHS, &hundredths))
-        return false;
+    if (!costs_ask_hundredths(&sub->work, "number", high, &hundredths)) return false;
     if (hundredths % COSTS_FILL_PER_QUARTER != 0) {
         args_fail(sub->work.input->reader, "number: whole quarters, such as 2.5.");
         return false;
@@ -58,6 +48,19 @@ static bool read_row_value(costs_fill_call *call, uint32_t index, costs_enter_ca
     row->said.number = core_at_most_u32((uint64_t)(hundredths / COSTS_FILL_PER_QUARTER), MONEY_COSTS_NUMBER_MAX);
     row->said.has_number = 1;
     return true;
+}
+
+static bool read_row_value(costs_fill_call *call, uint32_t index, costs_enter_call *sub, costs_fill_row *row) {
+    args_field amount = {.name = "amount", .wrong = "amount: euro with at most two decimals, up to 10000000.",
+                         .low = -MONEY_COSTS_CENTS_MAX, .high = MONEY_COSTS_CENTS_MAX};
+    row->has_amount = args_value(sub->work.input->reader, "amount") != NULL;
+    row->has_number = args_value(sub->work.input->reader, "number") != NULL;
+    if (row->has_amount == row->has_number) {
+        costs_fill_refuse_row(call, index, sub->line, "give exactly one of amount or number.");
+        return false;
+    }
+    if (row->has_amount) return argnum_amount_12(sub->work.input->reader, &amount, &row->said.amount_cents) == ARGS_GIVEN;
+    return read_row_number(sub, row);
 }
 
 static void begin_row(costs_fill_call *call, const json_value_t *element) {
@@ -118,6 +121,18 @@ bool costs_fill_read_rows(costs_fill_call *call) {
     return true;
 }
 
+static bool pick_stored_event(costs_fill_call *call, uint32_t index, costs_enter_call *sub) {
+    costs_enter_found stored = costs_enter_search(sub, sub->night);
+    if (stored.count == 1u) {
+        memcpy(sub->said.event, stored.found->said.event, MONEY_COSTS_ID_BYTES);
+        return true;
+    }
+    costs_fill_refuse_row(call, index, sub->line,
+                          stored.count == 0u ? "has no event on that night; use set_cost for it."
+                                             : "has more than one fitting event; use set_cost for it.");
+    return false;
+}
+
 static bool pick_event(costs_fill_call *call, uint32_t index, costs_enter_call *sub) {
     costs_enter_fitting found;
     uint32_t count;
@@ -128,17 +143,7 @@ static bool pick_event(costs_fill_call *call, uint32_t index, costs_enter_call *
         costs_fill_refuse_row(call, index, sub->line, "has more than one fitting event; use set_cost for it.");
         return false;
     }
-    if (count == 0u) {
-        costs_enter_found stored = costs_enter_search(sub, sub->night);
-        if (stored.count == 1u) {
-            memcpy(sub->said.event, stored.found->said.event, MONEY_COSTS_ID_BYTES);
-            return true;
-        }
-        costs_fill_refuse_row(call, index, sub->line,
-                              stored.count == 0u ? "has no event on that night; use set_cost for it."
-                                                 : "has more than one fitting event; use set_cost for it.");
-        return false;
-    }
+    if (count == 0u) return pick_stored_event(call, index, sub);
     memcpy(sub->said.event, found.n_live != 0u ? found.live : found.cancelled, MONEY_COSTS_ID_BYTES);
     return true;
 }
@@ -173,15 +178,7 @@ static bool accept_entry(costs_fill_call *call, uint32_t index, costs_enter_call
     return true;
 }
 
-static bool settle_one(costs_fill_call *call, uint32_t index) {
-    const costs_book *book = call->work.input->book;
-    costs_fill_row *row = &call->state->rows[index];
-    costs_enter_call *sub = &call->state->scratch_call;
-    uint32_t holder;
-    if (duplicate_row(call, index, row->line, row->day)) {
-        costs_fill_refuse_row(call, index, row->line, "is named twice on that night.");
-        return false;
-    }
+static void prepare_entry(costs_fill_call *call, costs_fill_row *row, costs_enter_call *sub) {
     row->said.line = row->line;
     row->said.day = row->day;
     row->said.person = call->work.input->person;
@@ -190,10 +187,21 @@ static bool settle_one(costs_fill_call *call, uint32_t index) {
     *sub = (costs_enter_call){.work = call->work, .room = &call->state->work.enter, .said = row->said,
                               .reason = call->reason, .night = row->day, .line = row->line, .how = row->how,
                               .has_amount = row->has_amount};
+}
+
+static bool settle_one(costs_fill_call *call, uint32_t index) {
+    costs_fill_row *row = &call->state->rows[index];
+    costs_enter_call *sub = &call->state->scratch_call;
+    uint32_t holder;
+    if (duplicate_row(call, index, row->line, row->day)) {
+        costs_fill_refuse_row(call, index, row->line, "is named twice on that night.");
+        return false;
+    }
+    prepare_entry(call, row, sub);
     if (!pick_event(call, index, sub)) return false;
     holder = costs_enter_holder_there(sub);
     if (holder != 0u) {
-        sub->old = costs_entry_living(book, sub->line, holder);
+        sub->old = costs_entry_living(call->work.input->book, sub->line, holder);
         sub->said.replaces = holder;
     }
     if (!costs_fill_resolve_figures(call, index, sub) || !accept_entry(call, index, sub, row)) return false;

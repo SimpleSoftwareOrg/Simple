@@ -353,7 +353,7 @@ __attribute__((noinline)) static void model_run(int32_t tonight, costs_gaps *out
     for (uint32_t i = 0; i < out->count; i++) out->gap[i] = fuzz_list[i];
 }
 
-static void fuzz_op(feed *from, uint8_t op, uint32_t line) {
+static void fuzz_op_rule(feed *from, uint8_t op, uint32_t line) {
     if (op == 0 && gaps_book.n_lines < FUZZ_LINES) {
         (void)gaps_line((uint8_t)(take(from) % 6 + 1), (uint8_t)(take(from) % 4 + 1), take_day(from));
     } else if (op == 1 && gaps_book.n_lines != 0 && gaps_book.n_rates < 16) {
@@ -362,8 +362,13 @@ static void fuzz_op(feed *from, uint8_t op, uint32_t line) {
         if (take(from) % 3 == 0) gaps_rate_est(fact, (uint16_t)(take(from) * 10u));
         if (take(from) % 7 == 0) gaps_rate_state(fact, MONEY_COSTS_RATE_IS_ENDED);
     } else if (op == 2 && gaps_book.n_lines != 0 && gaps_book.n_usual < 16) {
-        uint32_t fact = gaps_usual_from(line, take_day(from), take(from) % 40u, take(from) & 127u);
-        gaps_usual_series(fact, take(from) % 4);
+        gaps_usual_series(gaps_usual_from(line, take_day(from), take(from) % 40u, take(from) & 127u), take(from) % 4);
+    }
+}
+
+static void fuzz_op(feed *from, uint8_t op, uint32_t line) {
+    if (op < 3) {
+        fuzz_op_rule(from, op, line);
     } else if (op == 3 && gaps_book.n_lines != 0 && gaps_book.n_positions < 12) {
         (void)gaps_position(line, (uint8_t)(take(from) % 4 + 1), take_day(from));
     } else if (op == 4 && gaps_book.n_lines != 0 && gaps_book.n_entries < 20) {
@@ -376,26 +381,28 @@ static void fuzz_op(feed *from, uint8_t op, uint32_t line) {
     }
 }
 
+static int32_t seed_fuzz(feed *from) {
+    int32_t tonight = take_day(from);
+    uint8_t events = take(from) % FUZZ_EVENTS;
+    for (uint8_t e = 1; e <= events; e++) {
+        gaps_event(e, GAPS_JAN + (int32_t)(take(from) % 31), take(from) % 4);
+        if (take(from) % 5 == 0) gaps_cancel(e);
+    }
+    return tonight;
+}
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     static costs_gaps want;
     feed from = {.bytes = data, .left = size};
     int32_t tonight;
-    uint8_t events;
-    const costs_gaps *got;
     gaps_kit_reset();
-    tonight = take_day(&from);
-    events = take(&from) % FUZZ_EVENTS;
-    for (uint8_t e = 1; e <= events; e++) {
-        gaps_event(e, GAPS_JAN + (int32_t)(take(&from) % 31), take(&from) % 4);
-        if (take(&from) % 5 == 0) gaps_cancel(e);
-    }
+    tonight = seed_fuzz(&from);
     while (from.left != 0) {
         uint8_t op = take(&from) % 7;
         uint32_t line = gaps_book.n_lines != 0 ? (uint32_t)(take(&from) % gaps_book.n_lines) + 1u : 1u;
         fuzz_op(&from, op, line);
     }
-    got = gaps_run(GAPS_JAN, tonight);
     model_run(tonight, &want);
-    require(memcmp(got, &want, sizeof want) == 0);
+    require(memcmp(gaps_run(GAPS_JAN, tonight), &want, sizeof want) == 0);
     return 0;
 }

@@ -126,21 +126,25 @@ static int64_t seen_of(const costs_book *book) {
     return (int64_t)book->last_fact + costs_entry_last(book);
 }
 
-static void write_entries(costs_fill_call *call) {
-    costs_ask_plan *plan = call->work.plan;
+static uint32_t copy_changed(const costs_fill_call *call, uint32_t *first) {
     uint32_t written = 0u;
-    uint32_t first = 0u;
+    *first = 0u;
     for (uint32_t index = 0; index < call->count; index++) {
         const costs_fill_row *row = &call->state->rows[index];
         if (row->unchanged) continue;
-        if (written == 0u) first = row->said.fact;
-        plan->entries[written] = row->said;
-        written++;
+        if (written == 0u) *first = row->said.fact;
+        call->work.plan->entries[written++] = row->said;
     }
-    plan->outcome = MONEY_OUTCOME_CHANGED;
-    plan->kind = MONEY_COSTS_ENTRY_SET;
-    plan->count = written;
-    plan->tail = call->reason;
+    return written;
+}
+
+static void write_entries(costs_fill_call *call) {
+    uint32_t first = 0u;
+    uint32_t written = copy_changed(call, &first);
+    call->work.plan->outcome = MONEY_OUTCOME_CHANGED;
+    call->work.plan->kind = MONEY_COSTS_ENTRY_SET;
+    call->work.plan->count = written;
+    call->work.plan->tail = call->reason;
     costs_words_text(call->work.text, written == 1u ? "\nDone: entry " : "\nDone: entries ");
     costs_words_number(call->work.text, first);
     if (written > 1u) {
