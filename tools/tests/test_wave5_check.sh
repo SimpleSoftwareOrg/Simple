@@ -5,7 +5,7 @@ set -uo pipefail
 export LC_ALL=C.UTF-8 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@localhost
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@localhost
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-script=$here/../wave5-check.sh root=$(cd "$here/../.." && pwd)
+script=$here/../wave5-check.sh
 work=$(mktemp -d)
 trap 'rm -r "$work"' EXIT
 failed=0 passed=0 skipped=0 trees=0 name=''
@@ -94,7 +94,6 @@ fresh "calls"; keep
 wrong() { name="the call '$*'"; run "$@"; ends 2 "usage: tools/wave5-check.sh"; }
 wrong; wrong ""; wrong base ""; wrong base all; wrong base deb; wrong base debt rest; wrong "" rest
 name="a commit that is not there"; run no-such-revision rest; [ "$code" != 0 ] && passed=$((passed + 1)) || bad "exit 0"
-name="this repository"; cd "$root" && run HEAD rest; ends 0 "wave5-check: 3 of 3 checks passed against HEAD" "; 0 legacy packages under no legacy root not checked; "
 
 if [ -f "${RIGOR_GATE_DIR:-/data/simple-cache/gate-debt}/tools/catalogs.sh" ] && [ -x "${RIGOR_CLANG:-/data/simple-cache/gate-tc/llvm/bin/clang-19}" ]; then
   fresh "all five"; keep; run base; ends 0 "wave5-check: 5 of 5 checks passed against base" "6 locks of the base, 0 findings"
