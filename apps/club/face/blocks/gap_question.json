@@ -1,0 +1,1595 @@
+{
+  "name": "gap_question",
+  "title": "What is missing",
+  "says": "Asks one missing question of the month at a time.",
+  "family": "money",
+  "need": [
+    "owner"
+  ],
+  "pages": [
+    "money_gaps"
+  ],
+  "needs_place": "",
+  "self_titled": true,
+  "quiet": false,
+  "card": false,
+  "icon": "edit",
+  "settings": [],
+  "sources": [
+    {
+      "name": "gaps",
+      "read": "money.month_gaps",
+      "arguments": {
+        "month": {
+          "param": "month"
+        },
+        "part": 1
+      },
+      "rows": 1,
+      "words": {
+        "name": "What is missing",
+        "area": "the money",
+        "calm": "Nothing is missing.",
+        "one": "question",
+        "many": "questions"
+      }
+    }
+  ],
+  "weight": [
+    143,
+    24576,
+    143
+  ],
+  "document": [
+    {
+      "id": "root",
+      "component": "Column",
+      "children": [
+        "calm",
+        "gaps",
+        "form"
+      ]
+    },
+    {
+      "id": "calm",
+      "component": "Column",
+      "children": {
+        "path": "/gaps/none",
+        "componentId": "calm_words"
+      }
+    },
+    {
+      "id": "calm_words",
+      "component": "Text",
+      "juiVerbatim": true,
+      "text": {
+        "@path": "text"
+      }
+    },
+    {
+      "id": "gaps",
+      "component": "Column",
+      "children": {
+        "path": "/gaps/rows",
+        "componentId": "card"
+      }
+    },
+    {
+      "id": "card",
+      "component": "Card",
+      "child": "all",
+      "@accessibility": {
+        "label": "What is missing"
+      }
+    },
+    {
+      "id": "all",
+      "component": "Column",
+      "children": [
+        "progress",
+        "ask_crew",
+        "ask_line",
+        "ask_bill",
+        "about",
+        "about_bill",
+        "about_usual",
+        "labels",
+        "suggest",
+        "save",
+        "later"
+      ]
+    },
+    {
+      "id": "progress",
+      "component": "Text",
+      "juiVerbatim": true,
+      "juiTone": "quiet",
+      "text": {
+        "@call": "formatString",
+        "args": {
+          "value": "${formatNumber(value: place)} of ${formatNumber(value: of_count)}"
+        }
+      }
+    },
+    {
+      "id": "ask_crew",
+      "component": "Column",
+      "juiShown": {
+        "@call": "juiEqual",
+        "args": {
+          "a": {
+            "@path": "kind"
+          },
+          "b": "crew"
+        }
+      },
+      "children": [
+        "ask_crew_t"
+      ]
+    },
+    {
+      "id": "ask_crew_t",
+      "component": "Text",
+      "juiVerbatim": true,
+      "juiSize": "title",
+      "juiStrong": true,
+      "text": {
+        "@call": "juiChoose",
+        "args": {
+          "if": {
+            "@call": "juiEqual",
+            "args": {
+              "a": {
+                "@path": "nights_count"
+              },
+              "b": 1
+            }
+          },
+          "then": {
+            "@call": "formatString",
+            "args": {
+              "value": "Who worked on ${formatDate(value: first_day, format: 'EEEE d MMMM')}?"
+            }
+          },
+          "else": {
+            "@call": "juiChoose",
+            "args": {
+              "if": {
+                "@path": "same_days"
+              },
+              "then": {
+                "@call": "formatString",
+                "args": {
+                  "value": "Who worked on each of the ${formatNumber(value: nights_count)} nights from ${formatDate(value: first_day, format: 'd')} to ${formatDate(value: last_day, format: 'd MMMM')}?"
+                }
+              },
+              "else": {
+                "@call": "formatString",
+                "args": {
+                  "value": "Who worked on the ${formatNumber(value: nights_count)} nights between ${formatDate(value: first_day, format: 'd')} and ${formatDate(value: last_day, format: 'd MMMM')}?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "ask_line",
+      "component": "Column",
+      "juiShown": {
+        "@call": "juiEqual",
+        "args": {
+          "a": {
+            "@path": "kind"
+          },
+          "b": "line"
+        }
+      },
+      "children": [
+        "ask_line_t"
+      ]
+    },
+    {
+      "id": "ask_line_t",
+      "component": "Text",
+      "juiVerbatim": true,
+      "juiSize": "title",
+      "juiStrong": true,
+      "text": {
+        "@call": "juiChoose",
+        "args": {
+          "if": {
+            "@call": "juiEqual",
+            "args": {
+              "a": {
+                "@path": "nights_count"
+              },
+              "b": 1
+            }
+          },
+          "then": {
+            "@call": "juiChoose",
+            "args": {
+              "if": {
+                "@call": "juiEqual",
+                "args": {
+                  "a": {
+                    "@path": "unit"
+                  },
+                  "b": "none"
+                }
+              },
+              "then": {
+                "@call": "formatString",
+                "args": {
+                  "value": "What did ${juiKnown(value: name, otherwise: 'this cost')} cost on ${formatDate(value: first_day, format: 'EEEE d MMMM')}?"
+                }
+              },
+              "else": {
+                "@call": "formatString",
+                "args": {
+                  "value": "How many ${juiChoose(if: juiEqual(a: unit, b: 'hours'), then: 'hours', else: juiChoose(if: juiEqual(a: unit, b: 'people'), then: 'people', else: 'units'))} on ${formatDate(value: first_day, format: 'EEEE d MMMM')}?"
+                }
+              }
+            }
+          },
+          "else": {
+            "@call": "juiChoose",
+            "args": {
+              "if": {
+                "@path": "same_days"
+              },
+              "then": {
+                "@call": "formatString",
+                "args": {
+                  "value": "How many ${juiChoose(if: juiEqual(a: unit, b: 'hours'), then: 'hours', else: juiChoose(if: juiEqual(a: unit, b: 'people'), then: 'people', else: 'units'))} on each of the ${formatNumber(value: nights_count)} nights from ${formatDate(value: first_day, format: 'd')} to ${formatDate(value: last_day, format: 'd MMMM')}?"
+                }
+              },
+              "else": {
+                "@call": "formatString",
+                "args": {
+                  "value": "How many ${juiChoose(if: juiEqual(a: unit, b: 'hours'), then: 'hours', else: juiChoose(if: juiEqual(a: unit, b: 'people'), then: 'people', else: 'units'))} on the ${formatNumber(value: nights_count)} nights between ${formatDate(value: first_day, format: 'd')} and ${formatDate(value: last_day, format: 'd MMMM')}?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "ask_bill",
+      "component": "Column",
+      "juiShown": {
+        "@call": "juiEqual",
+        "args": {
+          "a": {
+            "@path": "kind"
+          },
+          "b": "bill"
+        }
+      },
+      "children": [
+        "ask_bill_t"
+      ]
+    },
+    {
+      "id": "ask_bill_t",
+      "component": "Text",
+      "juiSize": "title",
+      "juiStrong": true,
+      "text": "What does the bill say?"
+    },
+    {
+      "id": "about",
+      "component": "Text",
+      "juiVerbatim": true,
+      "juiTone": "quiet",
+      "text": {
+        "@call": "juiKnown",
+        "args": {
+          "value": {
+            "@path": "name"
+          },
+          "otherwise": ""
+        }
+      }
+    },
+    {
+      "id": "about_bill",
+      "component": "Column",
+      "juiShown": {
+        "@call": "and",
+        "args": {
+          "values": [
+            {
+              "@call": "juiEqual",
+              "args": {
+                "a": {
+                  "@path": "kind"
+                },
+                "b": "bill"
+              }
+            },
+            {
+              "@call": "required",
+              "args": {
+                "value": {
+                  "@path": "each_cents"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "children": [
+        "about_bill_t"
+      ]
+    },
+    {
+      "id": "about_bill_t",
+      "component": "Text",
+      "juiVerbatim": true,
+      "juiTone": "quiet",
+      "text": {
+        "@call": "formatString",
+        "args": {
+          "value": "Until the bill is here, ${juiMoney(value: each_cents, currency: 'EUR')} is counted."
+        }
+      }
+    },
+    {
+      "id": "about_usual",
+      "component": "Column",
+      "juiShown": {
+        "@path": "suggested"
+      },
+      "children": [
+        "about_usual_t"
+      ]
+    },
+    {
+      "id": "about_usual_t",
+      "component": "Text",
+      "juiVerbatim": true,
+      "juiTone": "quiet",
+      "text": {
+        "@call": "formatString",
+        "args": {
+          "value": "${juiKnown(value: juiMoney(value: each_cents, currency: 'EUR'), otherwise: '')}${juiChoose(if: required(value: each_hundredths), then: ', ', else: '')}${juiKnown(value: formatNumber(value: juiDivide(a: each_hundredths, b: 100, decimals: 2)), otherwise: '')}${juiChoose(if: required(value: each_hundredths), then: juiChoose(if: juiEqual(a: unit, b: 'hours'), then: ' hours', else: juiChoose(if: juiEqual(a: unit, b: 'people'), then: ' people', else: '')), else: '')}${juiChoose(if: required(value: since_day), then: ', since ', else: '')}${juiKnown(value: formatDate(value: since_day, format: 'd MMMM'), otherwise: '')}"
+        }
+      }
+    },
+    {
+      "id": "labels",
+      "component": "Column",
+      "juiShown": {
+        "@call": "juiEqual",
+        "args": {
+          "a": {
+            "@path": "kind"
+          },
+          "b": "crew"
+        }
+      },
+      "children": [
+        "lb1",
+        "lb2",
+        "lb3",
+        "lb4",
+        "lb5",
+        "lb6",
+        "lb7",
+        "lb8"
+      ]
+    },
+    {
+      "id": "lb1",
+      "component": "Column",
+      "juiShown": {
+        "@call": "required",
+        "args": {
+          "value": {
+            "@path": "label_1"
+          }
+        }
+      },
+      "children": [
+        "lt1"
+      ]
+    },
+    {
+      "id": "lt1",
+      "component": "Text",
+      "juiVerbatim": true,
+      "juiTone": "quiet",
+      "text": {
+        "@call": "formatString",
+        "args": {
+          "value": "Line 1: ${label_1}"
+        }
+      }
+    },
+    {
+      "id": "lb2",
+      "component": "Column",
+      "juiShown": {
+        "@call": "required",
+        "args": {
+          "value": {
+            "@path": "label_2"
+          }
+        }
+      },
+      "children": [
+        "lt2"
+      ]
+    },
+    {
+      "id": "lt2",
+      "component": "Text",
+      "juiVerbatim": true,
+      "juiTone": "quiet",
+      "text": {
+        "@call": "formatString",
+        "args": {
+          "value": "Line 2: ${label_2}"
+        }
+      }
+    },
+    {
+      "id": "lb3",
+      "component": "Column",
+      "juiShown": {
+        "@call": "required",
+        "args": {
+          "value": {
+            "@path": "label_3"
+          }
+        }
+      },
+      "children": [
+        "lt3"
+      ]
+    },
+    {
+      "id": "lt3",
+      "component": "Text",
+      "juiVerbatim": true,
+      "juiTone": "quiet",
+      "text": {
+        "@call": "formatString",
+        "args": {
+          "value": "Line 3: ${label_3}"
+        }
+      }
+    },
+    {
+      "id": "lb4",
+      "component": "Column",
+      "juiShown": {
+        "@call": "required",
+        "args": {
+          "value": {
+            "@path": "label_4"
+          }
+        }
+      },
+      "children": [
+        "lt4"
+      ]
+    },
+    {
+      "id": "lt4",
+      "component": "Text",
+      "juiVerbatim": true,
+      "juiTone": "quiet",
+      "text": {
+        "@call": "formatString",
+        "args": {
+          "value": "Line 4: ${label_4}"
+        }
+      }
+    },
+    {
+      "id": "lb5",
+      "component": "Column",
+      "juiShown": {
+        "@call": "required",
+        "args": {
+          "value": {
+            "@path": "label_5"
+          }
+        }
+      },
+      "children": [
+        "lt5"
+      ]
+    },
+    {
+      "id": "lt5",
+      "component": "Text",
+      "juiVerbatim": true,
+      "juiTone": "quiet",
+      "text": {
+        "@call": "formatString",
+        "args": {
+          "value": "Line 5: ${label_5}"
+        }
+      }
+    },
+    {
+      "id": "lb6",
+      "component": "Column",
+      "juiShown": {
+        "@call": "required",
+        "args": {
+          "value": {
+            "@path": "label_6"
+          }
+        }
+      },
+      "children": [
+        "lt6"
+      ]
+    },
+    {
+      "id": "lt6",
+      "component": "Text",
+      "juiVerbatim": true,
+      "juiTone": "quiet",
+      "text": {
+        "@call": "formatString",
+        "args": {
+          "value": "Line 6: ${label_6}"
+        }
+      }
+    },
+    {
+      "id": "lb7",
+      "component": "Column",
+      "juiShown": {
+        "@call": "required",
+        "args": {
+          "value": {
+            "@path": "label_7"
+          }
+        }
+      },
+      "children": [
+        "lt7"
+      ]
+    },
+    {
+      "id": "lt7",
+      "component": "Text",
+      "juiVerbatim": true,
+      "juiTone": "quiet",
+      "text": {
+        "@call": "formatString",
+        "args": {
+          "value": "Line 7: ${label_7}"
+        }
+      }
+    },
+    {
+      "id": "lb8",
+      "component": "Column",
+      "juiShown": {
+        "@call": "required",
+        "args": {
+          "value": {
+            "@path": "label_8"
+          }
+        }
+      },
+      "children": [
+        "lt8"
+      ]
+    },
+    {
+      "id": "lt8",
+      "component": "Text",
+      "juiVerbatim": true,
+      "juiTone": "quiet",
+      "text": {
+        "@call": "formatString",
+        "args": {
+          "value": "Line 8: ${label_8}"
+        }
+      }
+    },
+    {
+      "id": "suggest",
+      "component": "Column",
+      "juiShown": {
+        "@path": "suggested"
+      },
+      "children": [
+        "suggest_b"
+      ]
+    },
+    {
+      "id": "suggest_b",
+      "component": "Button",
+      "variant": "primary",
+      "child": "suggest_t",
+      "action": {
+        "event": {
+          "name": "money.answer_gap",
+          "context": {
+            "month": {
+              "@path": "first_day"
+            },
+            "gap": {
+              "@path": "id"
+            },
+            "usual": true
+          }
+        }
+      }
+    },
+    {
+      "id": "suggest_t",
+      "component": "Text",
+      "juiVerbatim": true,
+      "text": {
+        "@call": "juiKnown",
+        "args": {
+          "value": {
+            "@call": "juiMoney",
+            "args": {
+              "value": {
+                "@call": "juiChoose",
+                "args": {
+                  "if": {
+                    "@call": "required",
+                    "args": {
+                      "value": {
+                        "@path": "together_cents"
+                      }
+                    }
+                  },
+                  "then": {
+                    "@path": "together_cents"
+                  },
+                  "else": {
+                    "@path": "each_cents"
+                  }
+                }
+              },
+              "currency": "EUR"
+            }
+          },
+          "otherwise": "Use the usual figure"
+        }
+      }
+    },
+    {
+      "id": "save",
+      "component": "Button",
+      "child": "save_t",
+      "action": {
+        "event": {
+          "name": "money.answer_gap",
+          "context": {
+            "month": {
+              "@path": "first_day"
+            },
+            "gap": {
+              "@path": "id"
+            },
+            "usual": false,
+            "number": {
+              "@path": "/form/number"
+            },
+            "amount": {
+              "@path": "/form/amount"
+            },
+            "people_1": {
+              "@path": "/form/people_1"
+            },
+            "people_2": {
+              "@path": "/form/people_2"
+            },
+            "people_3": {
+              "@path": "/form/people_3"
+            },
+            "people_4": {
+              "@path": "/form/people_4"
+            },
+            "people_5": {
+              "@path": "/form/people_5"
+            },
+            "people_6": {
+              "@path": "/form/people_6"
+            },
+            "people_7": {
+              "@path": "/form/people_7"
+            },
+            "people_8": {
+              "@path": "/form/people_8"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "save_t",
+      "component": "Text",
+      "text": "Save the answer"
+    },
+    {
+      "id": "later",
+      "component": "Button",
+      "variant": "borderless",
+      "child": "later_t",
+      "action": {
+        "event": {
+          "name": "_next"
+        }
+      }
+    },
+    {
+      "id": "later_t",
+      "component": "Text",
+      "text": "Later"
+    },
+    {
+      "id": "form",
+      "component": "Form",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "layout": "vertical",
+      "children": [
+        "number_f",
+        "amount_f",
+        "p1_f",
+        "p2_f",
+        "p3_f",
+        "p4_f",
+        "p5_f",
+        "p6_f",
+        "p7_f",
+        "p8_f"
+      ]
+    },
+    {
+      "id": "number_f",
+      "component": "FormItem",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "How many",
+      "error": {
+        "@path": "/form/faults/number"
+      },
+      "child": "number_in"
+    },
+    {
+      "id": "number_in",
+      "component": "TextField",
+      "label": "How many",
+      "variant": "number",
+      "value": {
+        "@path": "/form/number"
+      }
+    },
+    {
+      "id": "amount_f",
+      "component": "FormItem",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "Amount on the bill",
+      "error": {
+        "@path": "/form/faults/amount"
+      },
+      "child": "amount_in"
+    },
+    {
+      "id": "amount_in",
+      "component": "MoneyInput",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "currency": "EUR",
+      "value": {
+        "@path": "/form/amount"
+      }
+    },
+    {
+      "id": "p1_f",
+      "component": "FormItem",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "Line 1",
+      "error": {
+        "@path": "/form/faults/people_1"
+      },
+      "child": "p1_in"
+    },
+    {
+      "id": "p1_in",
+      "component": "Select",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "value": {
+        "@path": "/form/people_1"
+      },
+      "children": [
+        "p1_0",
+        "p1_1",
+        "p1_2",
+        "p1_3",
+        "p1_4",
+        "p1_5",
+        "p1_6",
+        "p1_7",
+        "p1_8",
+        "p1_9"
+      ]
+    },
+    {
+      "id": "p1_0",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "0",
+      "value": "0"
+    },
+    {
+      "id": "p1_1",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "1",
+      "value": "1"
+    },
+    {
+      "id": "p1_2",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "2",
+      "value": "2"
+    },
+    {
+      "id": "p1_3",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "3",
+      "value": "3"
+    },
+    {
+      "id": "p1_4",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "4",
+      "value": "4"
+    },
+    {
+      "id": "p1_5",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "5",
+      "value": "5"
+    },
+    {
+      "id": "p1_6",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "6",
+      "value": "6"
+    },
+    {
+      "id": "p1_7",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "7",
+      "value": "7"
+    },
+    {
+      "id": "p1_8",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "8",
+      "value": "8"
+    },
+    {
+      "id": "p1_9",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "9",
+      "value": "9"
+    },
+    {
+      "id": "p2_f",
+      "component": "FormItem",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "Line 2",
+      "error": {
+        "@path": "/form/faults/people_2"
+      },
+      "child": "p2_in"
+    },
+    {
+      "id": "p2_in",
+      "component": "Select",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "value": {
+        "@path": "/form/people_2"
+      },
+      "children": [
+        "p2_0",
+        "p2_1",
+        "p2_2",
+        "p2_3",
+        "p2_4",
+        "p2_5",
+        "p2_6",
+        "p2_7",
+        "p2_8",
+        "p2_9"
+      ]
+    },
+    {
+      "id": "p2_0",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "0",
+      "value": "0"
+    },
+    {
+      "id": "p2_1",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "1",
+      "value": "1"
+    },
+    {
+      "id": "p2_2",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "2",
+      "value": "2"
+    },
+    {
+      "id": "p2_3",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "3",
+      "value": "3"
+    },
+    {
+      "id": "p2_4",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "4",
+      "value": "4"
+    },
+    {
+      "id": "p2_5",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "5",
+      "value": "5"
+    },
+    {
+      "id": "p2_6",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "6",
+      "value": "6"
+    },
+    {
+      "id": "p2_7",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "7",
+      "value": "7"
+    },
+    {
+      "id": "p2_8",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "8",
+      "value": "8"
+    },
+    {
+      "id": "p2_9",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "9",
+      "value": "9"
+    },
+    {
+      "id": "p3_f",
+      "component": "FormItem",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "Line 3",
+      "error": {
+        "@path": "/form/faults/people_3"
+      },
+      "child": "p3_in"
+    },
+    {
+      "id": "p3_in",
+      "component": "Select",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "value": {
+        "@path": "/form/people_3"
+      },
+      "children": [
+        "p3_0",
+        "p3_1",
+        "p3_2",
+        "p3_3",
+        "p3_4",
+        "p3_5",
+        "p3_6",
+        "p3_7",
+        "p3_8",
+        "p3_9"
+      ]
+    },
+    {
+      "id": "p3_0",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "0",
+      "value": "0"
+    },
+    {
+      "id": "p3_1",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "1",
+      "value": "1"
+    },
+    {
+      "id": "p3_2",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "2",
+      "value": "2"
+    },
+    {
+      "id": "p3_3",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "3",
+      "value": "3"
+    },
+    {
+      "id": "p3_4",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "4",
+      "value": "4"
+    },
+    {
+      "id": "p3_5",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "5",
+      "value": "5"
+    },
+    {
+      "id": "p3_6",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "6",
+      "value": "6"
+    },
+    {
+      "id": "p3_7",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "7",
+      "value": "7"
+    },
+    {
+      "id": "p3_8",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "8",
+      "value": "8"
+    },
+    {
+      "id": "p3_9",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "9",
+      "value": "9"
+    },
+    {
+      "id": "p4_f",
+      "component": "FormItem",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "Line 4",
+      "error": {
+        "@path": "/form/faults/people_4"
+      },
+      "child": "p4_in"
+    },
+    {
+      "id": "p4_in",
+      "component": "Select",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "value": {
+        "@path": "/form/people_4"
+      },
+      "children": [
+        "p4_0",
+        "p4_1",
+        "p4_2",
+        "p4_3",
+        "p4_4",
+        "p4_5",
+        "p4_6",
+        "p4_7",
+        "p4_8",
+        "p4_9"
+      ]
+    },
+    {
+      "id": "p4_0",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "0",
+      "value": "0"
+    },
+    {
+      "id": "p4_1",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "1",
+      "value": "1"
+    },
+    {
+      "id": "p4_2",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "2",
+      "value": "2"
+    },
+    {
+      "id": "p4_3",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "3",
+      "value": "3"
+    },
+    {
+      "id": "p4_4",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "4",
+      "value": "4"
+    },
+    {
+      "id": "p4_5",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "5",
+      "value": "5"
+    },
+    {
+      "id": "p4_6",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "6",
+      "value": "6"
+    },
+    {
+      "id": "p4_7",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "7",
+      "value": "7"
+    },
+    {
+      "id": "p4_8",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "8",
+      "value": "8"
+    },
+    {
+      "id": "p4_9",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "9",
+      "value": "9"
+    },
+    {
+      "id": "p5_f",
+      "component": "FormItem",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "Line 5",
+      "error": {
+        "@path": "/form/faults/people_5"
+      },
+      "child": "p5_in"
+    },
+    {
+      "id": "p5_in",
+      "component": "Select",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "value": {
+        "@path": "/form/people_5"
+      },
+      "children": [
+        "p5_0",
+        "p5_1",
+        "p5_2",
+        "p5_3",
+        "p5_4",
+        "p5_5",
+        "p5_6",
+        "p5_7",
+        "p5_8",
+        "p5_9"
+      ]
+    },
+    {
+      "id": "p5_0",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "0",
+      "value": "0"
+    },
+    {
+      "id": "p5_1",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "1",
+      "value": "1"
+    },
+    {
+      "id": "p5_2",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "2",
+      "value": "2"
+    },
+    {
+      "id": "p5_3",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "3",
+      "value": "3"
+    },
+    {
+      "id": "p5_4",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "4",
+      "value": "4"
+    },
+    {
+      "id": "p5_5",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "5",
+      "value": "5"
+    },
+    {
+      "id": "p5_6",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "6",
+      "value": "6"
+    },
+    {
+      "id": "p5_7",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "7",
+      "value": "7"
+    },
+    {
+      "id": "p5_8",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "8",
+      "value": "8"
+    },
+    {
+      "id": "p5_9",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "9",
+      "value": "9"
+    },
+    {
+      "id": "p6_f",
+      "component": "FormItem",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "Line 6",
+      "error": {
+        "@path": "/form/faults/people_6"
+      },
+      "child": "p6_in"
+    },
+    {
+      "id": "p6_in",
+      "component": "Select",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "value": {
+        "@path": "/form/people_6"
+      },
+      "children": [
+        "p6_0",
+        "p6_1",
+        "p6_2",
+        "p6_3",
+        "p6_4",
+        "p6_5",
+        "p6_6",
+        "p6_7",
+        "p6_8",
+        "p6_9"
+      ]
+    },
+    {
+      "id": "p6_0",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "0",
+      "value": "0"
+    },
+    {
+      "id": "p6_1",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "1",
+      "value": "1"
+    },
+    {
+      "id": "p6_2",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "2",
+      "value": "2"
+    },
+    {
+      "id": "p6_3",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "3",
+      "value": "3"
+    },
+    {
+      "id": "p6_4",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "4",
+      "value": "4"
+    },
+    {
+      "id": "p6_5",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "5",
+      "value": "5"
+    },
+    {
+      "id": "p6_6",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "6",
+      "value": "6"
+    },
+    {
+      "id": "p6_7",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "7",
+      "value": "7"
+    },
+    {
+      "id": "p6_8",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "8",
+      "value": "8"
+    },
+    {
+      "id": "p6_9",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "9",
+      "value": "9"
+    },
+    {
+      "id": "p7_f",
+      "component": "FormItem",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "Line 7",
+      "error": {
+        "@path": "/form/faults/people_7"
+      },
+      "child": "p7_in"
+    },
+    {
+      "id": "p7_in",
+      "component": "Select",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "value": {
+        "@path": "/form/people_7"
+      },
+      "children": [
+        "p7_0",
+        "p7_1",
+        "p7_2",
+        "p7_3",
+        "p7_4",
+        "p7_5",
+        "p7_6",
+        "p7_7",
+        "p7_8",
+        "p7_9"
+      ]
+    },
+    {
+      "id": "p7_0",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "0",
+      "value": "0"
+    },
+    {
+      "id": "p7_1",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "1",
+      "value": "1"
+    },
+    {
+      "id": "p7_2",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "2",
+      "value": "2"
+    },
+    {
+      "id": "p7_3",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "3",
+      "value": "3"
+    },
+    {
+      "id": "p7_4",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "4",
+      "value": "4"
+    },
+    {
+      "id": "p7_5",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "5",
+      "value": "5"
+    },
+    {
+      "id": "p7_6",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "6",
+      "value": "6"
+    },
+    {
+      "id": "p7_7",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "7",
+      "value": "7"
+    },
+    {
+      "id": "p7_8",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "8",
+      "value": "8"
+    },
+    {
+      "id": "p7_9",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "9",
+      "value": "9"
+    },
+    {
+      "id": "p8_f",
+      "component": "FormItem",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "Line 8",
+      "error": {
+        "@path": "/form/faults/people_8"
+      },
+      "child": "p8_in"
+    },
+    {
+      "id": "p8_in",
+      "component": "Select",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "value": {
+        "@path": "/form/people_8"
+      },
+      "children": [
+        "p8_0",
+        "p8_1",
+        "p8_2",
+        "p8_3",
+        "p8_4",
+        "p8_5",
+        "p8_6",
+        "p8_7",
+        "p8_8",
+        "p8_9"
+      ]
+    },
+    {
+      "id": "p8_0",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "0",
+      "value": "0"
+    },
+    {
+      "id": "p8_1",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "1",
+      "value": "1"
+    },
+    {
+      "id": "p8_2",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "2",
+      "value": "2"
+    },
+    {
+      "id": "p8_3",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "3",
+      "value": "3"
+    },
+    {
+      "id": "p8_4",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "4",
+      "value": "4"
+    },
+    {
+      "id": "p8_5",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "5",
+      "value": "5"
+    },
+    {
+      "id": "p8_6",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "6",
+      "value": "6"
+    },
+    {
+      "id": "p8_7",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "7",
+      "value": "7"
+    },
+    {
+      "id": "p8_8",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "8",
+      "value": "8"
+    },
+    {
+      "id": "p8_9",
+      "component": "SelectOption",
+      "@catalogId": "io.github.simplesoftwareorg.jui.form.v1",
+      "label": "9",
+      "value": "9"
+    }
+  ]
+}
