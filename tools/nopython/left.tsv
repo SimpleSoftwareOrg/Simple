@@ -1,5 +1,5 @@
 # kind	file	count
-calls	.github/ci/tool-tests.sh	2
+calls	.github/ci/tool-tests.sh	1
 calls	apps/factory/agent_replay/tests/data/recorded.jsonl	12
 calls	tools/desk/filter/test.sh	1
 calls	tools/desk/guest/init.sh	1
