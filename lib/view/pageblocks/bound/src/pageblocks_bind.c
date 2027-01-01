@@ -153,11 +153,19 @@ static bool bind_field_place(const screendoc_press *press, core_str_t name, uint
     return false;
 }
 
+static bool bind_row_kind_fits(const screendoc_press *press, uint32_t field, uint8_t kind) {
+    uint32_t bit = UINT32_C(1) << field;
+    uint32_t used = (press->money & bit ? 1u : 0u) + (press->days & bit ? 1u : 0u) + (press->ids & bit ? 1u : 0u);
+    if (used != 1u) return false;
+    if (kind == ROWS_COLUMN_DAY) return (press->days & bit) != 0;
+    if (kind == ROWS_COLUMN_IDENTITY) return (press->ids & bit) != 0;
+    return false;
+}
+
 static bool bind_row_field(bind_form *form, uint32_t field, core_str_t path) {
     const rows_field *column = rows_table_column(form->table, form->shape, path);
     if (field >= BIND_PRESS_BITS || column == NULL || column->rank != ROWS_RANK_ALWAYS) return false;
-    if (column->class == ROWS_CLASS_SIGNIN || column->kind != ROWS_COLUMN_DAY) return false;
-    if ((form->press->days >> field & 1u) == 0 || (form->press->money >> field & 1u) != 0) return false;
+    if (column->class == ROWS_CLASS_SIGNIN || !bind_row_kind_fits(form->press, field, column->kind)) return false;
     form->classes |= UINT32_C(1) << column->class;
     return true;
 }

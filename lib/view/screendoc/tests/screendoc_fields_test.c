@@ -139,9 +139,27 @@ static void t_out_of_range_bits_and_non_form_bits_are_refused(ctest_t *test) {
     press = (screendoc_press){.name = "till.open", .takes = fields_takes, .shown = "date", .take_count = 1, .days = 1};
     CHECK(test, !fields_press_sound(press));
     press.days = 0;
+    press.ids = 1;
+    CHECK(test, !fields_press_sound(press));
+    press.ids = 0;
     press.money = 1;
     CHECK(test, !fields_press_sound(press));
     press.money = 0;
+    CHECK(test, fields_press_sound(press));
+}
+
+static void t_ids_bits_and_overlaps_are_refused(ctest_t *test) {
+    screendoc_press press = fields_presses[0];
+    press.ids = UINT32_C(1) << FIELDS_BOUND;
+    CHECK(test, !fields_press_sound(press));
+    press.ids = UINT32_C(1) << 2;
+    CHECK(test, fields_press_sound(press));
+    press.ids = press.money;
+    CHECK(test, !fields_press_sound(press));
+    press.ids = press.days;
+    CHECK(test, !fields_press_sound(press));
+    press = (screendoc_press){.name = "till.count", .takes = fields_full, .word = "Save the count", .take_count = 1, .may_count = FIELDS_LAST,
+                              .ids = UINT32_C(1) << FIELDS_LAST, .fields = true};
     CHECK(test, fields_press_sound(press));
 }
 
@@ -167,4 +185,5 @@ CTEST_SUITE("screendoc_fields",
             {"a_source_is_not_called_form", t_a_source_is_not_called_form},
             {"a_table_of_an_action_is_sound", t_a_table_of_an_action_is_sound},
             {"out_of_range_bits_and_non_form_bits_are_refused", t_out_of_range_bits_and_non_form_bits_are_refused},
+            {"ids_bits_and_overlaps_are_refused", t_ids_bits_and_overlaps_are_refused},
             {"duplicate_takes_and_last_field_bit_are_checked", t_duplicate_takes_and_last_field_bit_are_checked})

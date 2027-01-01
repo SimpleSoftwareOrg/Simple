@@ -102,8 +102,9 @@ typedef struct screendoc_press {
     uint8_t may_count;
     uint32_t money;
     uint32_t days;
+    uint32_t ids;
     bool fields;
-    uint8_t reserved[3];
+    uint8_t reserved[7];
 } screendoc_press;
 
 typedef struct screendoc_rules {
