@@ -39,6 +39,7 @@ const char pageserve_kit_origin[] = "https://pages.example.org";
 
 static const unsigned char SHELL[] = "<!doctype html><title>Club</title><link rel=stylesheet href=/app/000000000000/club.css>"
                                      "<script type=module src=/app/000000000000/club.js></script>";
+static pageserve_text shell = {.bytes = SHELL, .len = sizeof SHELL - 1u};
 static const unsigned char SCRIPT[] = "export const club = 1;";
 static const unsigned char STYLE[] = "body{margin:0}";
 static const pageserve_file FILES[] = {
@@ -172,7 +173,7 @@ pageserve_config pageserve_kit_config(void) {
     static const pageserve_sink_ops kit_sink_ops = {.say = pageserve_kit_say};
     config.asks = pageserve_kit_asks();
     config.sink.ops = &kit_sink_ops;
-    config.shell = (pageserve_text){.bytes = SHELL, .len = sizeof SHELL - 1u};
+    config.shell = shell;
     return config;
 }
 
@@ -192,7 +193,8 @@ static bool pageserve_kit_open(void) {
     return true;
 }
 
-bool pageserve_kit_start(void) {
+bool pageserve_kit_start_shell(pageserve_text own) {
+    shell = own;
     pageserve_kit_low_space = false;
     if (!simfs_init(&disk, (simfs_storage){disk_storage, sizeof disk_storage}, KIT_FILES, KIT_DATA)) return false;
     simclock_init(&ticks, KIT_CLOCK_START_MS);
@@ -204,6 +206,10 @@ bool pageserve_kit_start(void) {
     pageserve_kit_asks_reset();
     pageserve_kit_net_reset();
     return pageserve_kit_keys_load() && pageserve_kit_open();
+}
+
+bool pageserve_kit_start(void) {
+    return pageserve_kit_start_shell((pageserve_text){.bytes = SHELL, .len = sizeof SHELL - 1u});
 }
 
 bool pageserve_kit_restart(void) {

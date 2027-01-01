@@ -69,6 +69,8 @@ _DEPS = [
     ":pageserve_kit",
 ]
 
+c_test(name = "pageserve_alone_test", srcs = ["tests/pageserve_alone_test.c"], deps = _DEPS)
+
 c_test(name = "pageserve_over_test", srcs = ["tests/pageserve_over_test.c"], deps = _DEPS)
 
 c_test(name = "pageserve_drop_test", srcs = ["tests/pageserve_drop_test.c"], deps = _DEPS)

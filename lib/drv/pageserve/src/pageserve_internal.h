@@ -45,6 +45,7 @@ typedef struct pageserve_place {
 typedef struct pageserve_reply {
     uint16_t status;
     bool kept;
+    bool alone;
     const char *status_line;
     const char *type;
     const void *bytes;

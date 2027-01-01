@@ -137,7 +137,7 @@ typedef struct press_expect {
 
 static void press_test_check_off(ctest_t *test, const pageserve_kit_ask *ask, const press_expect *want) {
     const char *cache = strcmp(want->line, "HTTP/1.1 200 OK\r\n") == 0 && strcmp(want->type, "text/javascript; charset=utf-8") == 0
-                            ? "Cache-Control: private, max-age=31536000, immutable\r\n"
+                            ? "Cache-Control: private, max-age=31536000, immutable\r\nCross-Origin-Embedder-Policy: require-corp\r\n"
                             : "Cache-Control: no-store\r\n";
     size_t want_len = press_test_wire(want->line, want->type, cache, want->body);
     pageserve_kit_client *client = pageserve_kit_send(ask);

@@ -205,7 +205,7 @@ static void pbref_prepare_rules(void) {
         .classes = pbref_classes,
         .class_words = pbref_class_words,
         .letters = &pbref_one.letters,
-        .drawn = drawnsigns_of(core_str_from_cstr("f67cb54089f3")),
+        .drawn = drawnsigns_of(core_str_from_cstr("01e92499b53c")),
         .base_offset_s = 7200,
     };
 }
@@ -353,7 +353,7 @@ static bool pbref_run_compose(core_str_t input, bool use_drawn, bool *lost) {
     pbref_reset_outputs();
     pbref_prepare_rules();
     pbref_one.rules.letters = &pbref_compose_face;
-    pbref_one.rules.drawn = use_drawn ? drawnsigns_of(core_str_from_cstr("f67cb54089f3")) : NULL;
+    pbref_one.rules.drawn = use_drawn ? drawnsigns_of(core_str_from_cstr("01e92499b53c")) : NULL;
     pageblocks_ask ask = {.asking = &pbref_one.asking, .address = core_str_from_cstr("/"), .now_utc = PBREF_NOW, .wide = 900};
     pageblocks_asks asks = {.context = &pbref_one, .ops = &pbref_asks_ops, .rules = &pbref_one.rules};
     memset(pbref_lines, 0, sizeof pbref_lines);

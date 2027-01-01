@@ -284,7 +284,21 @@ static void t_two_hundred_looks_leave_every_system_as_it_was(ctest_t *test) {
     CHECK_EQ_U64(test, keys_kit_found("caller06") + keys_kit_found("wide=412") + keys_kit_found("/night/2027-01-16"), 0);
 }
 
-CTEST_SUITE("clubd_page_flow", {"a_worker_walks_through_the_pages_and_back", t_a_worker_walks_through_the_pages_and_back},
+static void t_the_page_and_its_files_stand_alone(ctest_t *test) {
+    static const char *const targets[] = {"/", "/night/2027-01-15", "/app/000000000000/pages.js"};
+    static const char *const lines[] = {"Cross-Origin-Embedder-Policy: require-corp\r\n", "Cross-Origin-Opener-Policy: same-origin\r\n",
+                                        "Cross-Origin-Resource-Policy: same-origin\r\n"};
+    CHECK(test, flow_ready(""));
+    for (uint32_t index = 0; index < sizeof targets / sizeof targets[0]; index++) {
+        const uint32_t client = page_kit_ask(targets[index], "page01");
+        CHECK(test, client != 0 && page_kit_wait());
+        CHECK_EQ_U64(test, page_kit_status(client), 200);
+        for (uint32_t line = 0; line < sizeof lines / sizeof lines[0]; line++) CHECK(test, page_kit_sent(client, lines[line]));
+    }
+}
+
+CTEST_SUITE("clubd_page_flow", {"the_page_and_its_files_stand_alone", t_the_page_and_its_files_stand_alone},
+            {"a_worker_walks_through_the_pages_and_back", t_a_worker_walks_through_the_pages_and_back},
             {"each_button_of_the_menu_reaches_its_page_and_back_returns", t_each_button_of_the_menu_reaches_its_page_and_back_returns},
             {"a_phone_that_holds_the_heaviest_pages_is_answered", t_a_phone_that_holds_the_heaviest_pages_is_answered},
             {"who_is_not_known_walks_nowhere", t_who_is_not_known_walks_nowhere},
