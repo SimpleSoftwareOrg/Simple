@@ -18,6 +18,7 @@ const PASS_MS = 250;
 const AHEAD_ROOM = 10;
 const AHEAD_WINDOW_MS = 60000;
 const NEXT_MOST = 4;
+const DATA_ONLY = true; // A held page is asked for ahead as data alone. False: whole, as every other.
 const NEXT_ADDRESS = /^(?:\/[\w.-]{1,40}){1,4}$/;
 const ROOM_ALL = [512, 2047, 32768, 81920];
 // Components of an open page that no longer belong to it: JUI keeps them, so they are few and empty until the page is built anew.
@@ -32,6 +33,8 @@ const NOT_ALLOWED = /"name":"(?:no_page|unknown)"|There is no such page for you\
 const SURFACE_KEYS = ["createSurface", "updateComponents", "updateDataModel", "deleteSurface"];
 const FLAGS = ["hidden", "down", "pressing", "saveData", "userLook", "stopped"];
 const FORM_TYPES = new Set(["Form", "FormItem", "TextField", "CheckBox", "DateTimeInput", "MoneyInput", "Select"]);
+const CREATE_HEAD = '{"version":"1.0","createSurface":';
+const DATA_HEAD = /^\{"version":"1\.0","updateDataModel":\{"surfaceId":"[^"\\]*","path":"([^"\\]+)"/;
 const EMPTY = { status: 0, text: "", after: 0, requestNumber: 0 };
 const encoder = typeof TextEncoder === "function" ? new TextEncoder() : null;
 
@@ -103,14 +106,16 @@ function orderDeletesFirst(lines) {
   return [...dels, ...rest];
 }
 
+// The path stands at the head of a line: only a line of another form is parsed.
 function mergeStayLines(baseLines, stayLines) {
-  const create = (baseLines ?? []).find((line) => tryJson(line)?.createSurface);
+  const create = (baseLines ?? []).find((line) => line.startsWith(CREATE_HEAD) || tryJson(line)?.createSurface);
   if (!create) return null;
   const byPath = new Map(), comps = [];
   const put = (line) => {
-    const m = tryJson(line);
+    if (line === create) return;
+    const fast = DATA_HEAD.exec(line)?.[1], m = fast ? null : tryJson(line);
     if (m?.updateComponents) { comps.push(line); return; }
-    const p = m?.updateDataModel ? (typeof m.updateDataModel.path === "string" ? m.updateDataModel.path : "/") : null;
+    const p = fast ?? (m?.updateDataModel ? (typeof m.updateDataModel.path === "string" ? m.updateDataModel.path : "/") : null);
     if (p === null) return;
     for (const old of [...byPath.keys()]) {
       if (old === p || p === "/" || p === "" || old.startsWith(`${p}/`)) byPath.delete(old);
@@ -235,7 +240,7 @@ function extractMenu(lines) {
 
 function makePagesCore(onEvent, lineEnv) {
   const kept = new Map(), blocked = new Set(), formPages = new Set(), openedAt = new Map(), inFlight = new Map(), prefetched = new Set();
-  const changedSince = new Map(), nextAsked = new Set();
+  const changedSince = new Map(), nextAsked = new Set(), wholeOnly = new Set();
   const flags = { hidden: false, down: false, pressing: false, saveData: false, userLook: false, stopped: false };
   let keptBytes = 0, currentMe = null, generation = 0, aheadOk = true, aheadPaused = false, serverPause = 0, tempPause = 0;
   let prefetching = false, prefetchStop = null, prefetchAt = "", prefetchIsChanged = false, prefetchTimer = 0, pauseTimer = 0, releaseGap = null, bgActive = 0;
@@ -571,6 +576,7 @@ function makePagesCore(onEvent, lineEnv) {
     kept.clear();
     prefetched.clear();
     nextAsked.clear();
+    wholeOnly.clear();
     changedSince.clear();
     keptBytes = 0;
     queue = [];
@@ -632,9 +638,9 @@ function makePagesCore(onEvent, lineEnv) {
   function storePage(at, layout, page, bytes, gen, reqMark, began = Date.now(), bg = false, isStay = false) {
     if (flags.stopped || gen !== generation || blocked.has(at) || formPages.has(at) || !page?.stamp || page.ended || page.how !== "new" || !hasMe(page) || reqMark === undefined) return false;
     if (bg && currentMe === null) return false;
-    const clean = stripDeletes(page.lines);
-    if (!clean.some((line) => tryJson(line)?.createSurface)) return false;
-    if (hasForm(clean)) {
+    const clean = isStay ? page.lines : stripDeletes(page.lines); // What was merged into a kept page was looked at when that one came.
+    if (!isStay && !clean.some((line) => tryJson(line)?.createSurface)) return false;
+    if (!isStay && hasForm(clean)) {
       formPages.add(at);
       changedSince.delete(at);
       changedQueue = changedQueue.filter((item) => item !== at);
@@ -703,38 +709,47 @@ function makePagesCore(onEvent, lineEnv) {
     return { at: entry.at, page, fetchedAt: entry.fetchedAt, ageMs, stale, oldMark, mark: entry.mark, freshLive };
   }
 
+  // The kept page with the data of this answer and its head. The kept one stays as it is; null: nothing was made.
+  function mergeKept(entry, page, text) {
+    const { surface, title, clock, weight } = entry.page, lines = mergeStayLines(entry.page.lines, renameSurface(page.lines, page.surface, surface));
+    const bytes = lines ? byteLength(text.slice(0, text.indexOf("\n") + 1)) + linesBytes(lines) : 0;
+    if (!lines || bytes > MAX_BYTES) return null;
+    const live = isLineMark(page.live) ? page.live : null;
+    return { bytes, page: { ...page, how: "new", drop: [], surface, lines, live, clock: page.clock || clock, title: page.title || title, weight: page.weight ?? weight } };
+  }
+
+  // An answer of data alone to a look ahead. Null: it is not for the kept page, older than it, or not whole.
+  function mergeAhead(entry, text) {
+    try {
+      const page = readPage(text), { stamp, surface } = entry.page;
+      const isFor = page.how === "stay" && page.stamp === stamp && page.surface === surface && isLineMark(page.live);
+      const isOlder = page.live !== NO_MARK && entry.live && isOlderMark(page.live, entry.live);
+      const isWhole = text.endsWith("\n") && page.lines.length > 0 && page.lines.every((line) => {
+        const data = JSON.parse(line).updateDataModel;
+        return data.surfaceId === surface && typeof data.path === "string";
+      });
+      return isFor && !isOlder && isWhole ? mergeKept(entry, page, text) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // The held page that a look ahead may be told of; none after an answer that did not fit it.
+  const baseOf = (key) => (DATA_ONLY && !wholeOnly.has(key) && kept.get(key)?.live && Array.isArray(kept.get(key).page.weight) ? kept.get(key) : null);
+  const holdsOf = ({ at, page }) => `&from=${at}&holds=${[page.surface, page.stamp, ...page.weight].join(".")}`;
+
   function keepStay(at, layout, page, text, reqMark, began) {
     const key = makeKey(at, layout), entry = kept.get(key);
     if (!entry) return null;
     if (entry.page.stamp !== page.stamp) { dropPageAll(at); return null; }
-    const stayLines = renameSurface(page.lines, page.surface, entry.page.surface);
-    const merged = mergeStayLines(entry.page.lines, stayLines);
-    if (!merged) {
+    const next = mergeKept(entry, page, text);
+    if (!next) {
       delKey(key);
       holdPages();
       return null;
     }
-    const nl = text.indexOf("\n");
-    const headBytes = nl >= 0 ? byteLength(text.slice(0, nl + 1)) : 0;
-    const totalBytes = headBytes + linesBytes(merged);
-    if (totalBytes > MAX_BYTES) {
-      delKey(key);
-      holdPages();
-      return null;
-    }
-    const next = {
-      ...entry.page,
-      ...page,
-      how: "new",
-      drop: [],
-      surface: entry.page.surface,
-      lines: merged,
-      clock: page.clock || entry.page.clock,
-      title: page.title || entry.page.title,
-      live: isLineMark(page.live) ? page.live : null,
-    };
-    storePage(at, layout, next, totalBytes, generation, reqMark, began, false, true);
-    return { surface: entry.page.surface, lines: merged };
+    storePage(at, layout, next.page, next.bytes, generation, reqMark, began, false, true);
+    return { surface: entry.page.surface, lines: next.page.lines };
   }
 
   function placeLive(outPage, held, usedIds, at) {
@@ -939,12 +954,12 @@ function makePagesCore(onEvent, lineEnv) {
         const layout = layoutQuery, key = makeKey(at, layout);
         const skip = isChanged ? !changedSince.has(at) || !isKept(at) : !isNext && prefetched.has(key);
         if (blocked.has(at) || formPages.has(at) || at === activeAt || skip) continue;
-        const gen = generation, reqMark = activeMark, reqMe = currentMe, stop = prefetchStop = new AbortController();
+        const gen = generation, reqMark = activeMark, reqMe = currentMe, stop = prefetchStop = new AbortController(), base = baseOf(key);
         prefetchAt = at;
         prefetchIsChanged = isChanged;
         prefetchIsNext = isNext;
         if (isNext) nextAsked.add(at);
-        const answer = await doRequest({ target: `/look?at=${at}&${layout}&ahead=1`, timeoutMs: READ_MS, stop, ahead: true });
+        const answer = await doRequest({ target: `/look?at=${at}&${layout}${base ? holdsOf(base) : ""}&ahead=1`, timeoutMs: READ_MS, stop, ahead: true });
         const mine = prefetchStop === stop, st = answer.status;
         if (mine) {
           prefetchStop = null;
@@ -984,12 +999,19 @@ function makePagesCore(onEvent, lineEnv) {
           }
           break;
         } else {
-          const head = parsedHead(answer.text);
+          const head = parsedHead(answer.text), isData = base && head?.how !== "new" && !head?.ended, merged = isData ? mergeAhead(base, answer.text) : null;
+          const store = () => (merged ? storePage(at, layout, merged.page, merged.bytes, gen, reqMark, answer.began, at === shownAt, true) : keepText(at, layout, answer.text, gen, reqMark, answer.began));
           if (!nextList.length) learnNext(head);
-          if (head?.ended || head?.how === "over") {
+          if (isData && !merged) {
+            wholeOnly.add(key);
+            if (isNext) nextAsked.delete(at);
+            else (isChanged ? changedQueue : queue).unshift(at);
+          } else if (head?.ended || head?.how === "over") {
             dropPageAll(at);
             changedSince.delete(at);
-          } else if ((!isNext || makePlace(key, byteLength(answer.text))) && keepText(at, layout, answer.text, gen, reqMark, answer.began)) {
+          } else if ((!isNext || makePlace(key, merged?.bytes ?? byteLength(answer.text))) && store()) {
+            wholeOnly.delete(key);
+            if (merged) startLine(merged.page.live);
             if (isNext && kept.has(key)) kept.get(key).behind = true;
             if (changedSince.has(at) && !isUnopened(at)) {
               if (!changedQueue.includes(at)) changedQueue.push(at);
