@@ -22,11 +22,19 @@ awk '
     line = $0; sub(/\].*/, "", line)
     while (match(line, /"[^"]+"/)) { print target "\t" substr(line, RSTART + 1, RLENGTH - 2); line = substr(line, RSTART + RLENGTH) }
   }' "$here/policy.toml" | sort > "$work/named"
-# The same file could switch rules off: a trusted target is not judged, allow_extensions opens the attributes. It is there for permissions alone.
-awk '/^trusted = \["gate\/\/ctest:ctest"\]( |$)/ || /^(exports = \[\]|third_party = \[.*\])( |$)/ { next }
-  /^\[global\]$/ { global = 1; next }
-  /^\[module\."/ { global = 0; next }
-  /^\[/ || /^trusted/ || (!global && /^[^# ]/) { print "line " NR ": " $0 }' "$here/policy.toml" > "$work/other"
+# The same file could switch rules off, so a line has one of these shapes or the policy is red. In [global] stand only the list of what nobody may call
+# and the gate's own test library; below a module only `exports = []` and the libraries that it may use, each with a comment behind it or none.
+awk '
+  function other() { print "line " NR ": " $0 }
+  { line = $0; sub(/^ +/, "", line) }
+  line ~ /^(#|$)/ { next }
+  listed { if ($0 == "]") listed = 0; else if ($0 !~ /^    "[a-z0-9_]+"(, "[a-z0-9_]+")*,( +#.*)?$/) other(); next }
+  $0 == "[global]" { if (NR > 1 && (global || target)) other(); global = 1; next }
+  /^\[module\."[^"]+"\]$/ { global = 0; target = 1; next }
+  global && $0 == "deny = [" { listed = 1; next }
+  global && /^trusted = \["gate\/\/ctest:ctest"\]( +#.*)?$/ { next }
+  !global && target && /^(exports = \[\]|third_party = \["[^"]+"(, "[^"]+")*\])( +#.*)?$/ { next }
+  { other() }' "$here/policy.toml" > "$work/other"
 if [ -s "$work/other" ]; then sed 's/^/FAIL policy.toml holds permissions for libraries of others and nothing that switches a rule off: /' "$work/other"; exit 1; fi
 [ -s "$work/named" ] || { echo "links: policy.toml names nobody"; exit 2; }
 comm -23 "$work/used" "$work/named" | sed 's/$/\tno line in tools\/facts_rules\/policy.toml permits it: call the module that has one, or add a line with the reason/' > "$work/bad"

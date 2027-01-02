@@ -525,6 +525,12 @@ jobs:
       - name: Only the modules that tools/facts_rules/policy.toml names use a library of others (tools/facts_rules/links.sh)
         if: env.TESTED != 'true'
         run: tools/facts_rules/links.sh
+      - name: The build files call only the macros of the gate (gate/docs/buildfiles.md; exceptions in tools/facts_rules/build_files.tsv)
+        if: env.TESTED != 'true'
+        run: BUILDFILES_ALLOW=tools/facts_rules/build_files.tsv gate/tools/buildfiles.sh .
+      - name: The build files name what the sources use, and nothing else (gate/docs/links.md)
+        if: env.TESTED != 'true'
+        run: LINKS_CONFIG=.github/ci/local.buckconfig gate/tools/links.sh .
       - name: When a slow check may be left out, and where each check stands (.github/ci/when-test.sh, .github/ci/checks-steps-test.sh), and the reader of the workflow files they ask (.github/ci/yaml-test.sh)
         if: env.TESTED != 'true'
         run: |

@@ -36,7 +36,7 @@ output counts for nothing.
 
 ## `files.tsv`
 
-Path, tab, how to compare, options; `lib/ds/guardfiles` has the words. At most 256 lines, 202 now. A line more asks two readers, a line less or a
+Path, tab, how to compare, options; `lib/ds/guardfiles` has the words. At most 256 lines; `wc -l` says how many there are. A line more asks two readers, a line less or a
 changed one the owner.
 
 | What | How |

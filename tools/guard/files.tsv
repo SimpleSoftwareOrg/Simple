@@ -15,6 +15,7 @@ tools/facts_rules/plants	sealed
 tools/facts_rules/tests	sealed
 tools/facts_rules/blocks.tsv	lines_shut words=4
 tools/facts_rules/allowed.tsv	lines_open words=3
+tools/facts_rules/build_files.tsv	sealed
 tools/nopython/left.tsv	lines_open numbers=3
 tools/realgit	sealed
 tools/guard/files.tsv	lines_shut

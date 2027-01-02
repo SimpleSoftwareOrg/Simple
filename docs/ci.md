@@ -99,6 +99,9 @@ Beside it, `tools/nopython/check.sh --base` treats `tools/nopython/left.tsv` (be
 the gate itself judges the C tests. `tools/testtime/allowed.tsv` names the tests whose subject is a real wait, with the number of places; it may only get shorter. A listed test
 that moves or gets another name counts as new, so its waits have to go first.
 
+`gate/tools/links.sh` holds the build files to the sources: a target names what it includes and calls, and nothing else (`gate/docs/links.md`).
+`gate/tools/buildfiles.sh` lets a build file call only the macros of the gate (`gate/docs/buildfiles.md`); `tools/facts_rules/build_files.tsv` names the exceptions.
+
 **Tests with the real git.** The image has no git, so `tools/realgit/run.sh` in `checks-git` builds the programs that such tests name,
 in the image, and runs the `tests/real_git.sh` of the repository outside of it, four side by side. `tools/realgit/README.md` says how one is written.
 
