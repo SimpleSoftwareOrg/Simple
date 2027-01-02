@@ -9,6 +9,21 @@ typedef struct night_fill {
     bool full;
 } night_fill;
 
+static bool any_event_has_later_usual(const costs_gaps_span *span, uint32_t line, int32_t day) {
+    costs_fit_ask ask = {.book = span->input->book, .venue = span->input->venue,
+                         .line = line, .day = day, .month_last = span->last};
+    costs_night_cursor cursor = {.step = 0u};
+    costs_night_event met;
+    while (costs_night_next_event(span->input->venue, day, &cursor, &met)) {
+        costs_fit_result one;
+        if (met.cancelled || costs_gaps_place_filled(span->input->book, line, day, met.held.identity)) continue;
+        ask.only_event = met.held.identity;
+        one = costs_gaps_fit(&ask);
+        if (one.usual.from == COSTS_FIT_FROM_LATER && one.usual.number > 0u) return true;
+    }
+    return false;
+}
+
 static bool line_missing_other(const costs_gaps_span *span, uint32_t line, int32_t day) {
     const costs_book *book = span->input->book;
     const costs_night_row *row = costs_gaps_row_of(&span->scratch->reckoned, line);
@@ -19,7 +34,10 @@ static bool line_missing_other(const costs_gaps_span *span, uint32_t line, int32
         span->scratch->gathered.n_live == 0u) return false;
     if (row != NULL) return costs_gaps_row_missing(row);
     fit = costs_gaps_fit(&ask);
-    return fit.rate.from == COSTS_FIT_FROM_LATER || fit.usual.from == COSTS_FIT_FROM_LATER;
+    if (fit.rate.from == COSTS_FIT_FROM_LATER) return true;
+    if (fit.usual.from != COSTS_FIT_FROM_LATER) return false;
+    if (fit.usual.said) return fit.usual.number > 0u;
+    return any_event_has_later_usual(span, line, day);
 }
 
 bool costs_gaps_scan_day(const costs_gaps_span *span, int32_t day, costs_gaps_day_masks *masks) {

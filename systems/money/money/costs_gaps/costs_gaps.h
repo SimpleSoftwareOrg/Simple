@@ -83,5 +83,8 @@ __attribute__((warn_unused_result)) costs_fit_suggestion costs_gaps_suggest(cons
 __attribute__((warn_unused_result)) bool costs_gaps_priced(const costs_fit_ask *ask);
 __attribute__((warn_unused_result)) bool costs_gaps_all_rates_zero_vat(const costs_book *book, uint32_t line);
 __attribute__((warn_unused_result)) bool costs_gaps_vat_of(const costs_fit_ask *ask, uint16_t *vat, uint8_t *paid);
+__attribute__((warn_unused_result)) bool costs_gaps_event_missing(const costs_night_input *input,
+                                                                  costs_month_scratch *scratch,
+                                                                  uint32_t line);
 
 #endif

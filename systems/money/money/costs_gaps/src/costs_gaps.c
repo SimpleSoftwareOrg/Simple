@@ -94,13 +94,25 @@ static size_t format_number(char digits[COSTS_GAP_KEY_BYTES], uint32_t number, b
     return count;
 }
 
+bool costs_gaps_event_missing(const costs_night_input *input, costs_month_scratch *scratch, uint32_t line) {
+    const costs_night_row *row;
+    if (input == NULL || scratch == NULL || input->book == NULL) return false;
+    costs_night_reckon(input, &scratch->gathered, &scratch->reckoned);
+    row = costs_gaps_row_of(&scratch->reckoned, line);
+    return row == NULL || costs_gaps_row_missing(row);
+}
+
 uint32_t costs_gaps_line_cost(const costs_gaps_span *span, uint32_t line, int32_t day) {
     costs_night_cursor cursor = {.step = 0};
     costs_night_event met;
     uint32_t count = 0u;
     if (span->input->book->line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) return 1u;
     while (costs_night_next_event(span->input->venue, day, &cursor, &met)) {
-        if (!met.cancelled && !costs_gaps_place_filled(span->input->book, line, day, met.held.identity)) count++;
+        costs_night_input one = {.book = span->input->book, .venue = span->input->venue,
+                                 .sales = span->input->sales, .picked = &span->scratch->picked,
+                                 .day = day, .only_event = met.held.identity};
+        if (met.cancelled || !costs_gaps_event_missing(&one, span->scratch, line)) continue;
+        count++;
     }
     return count != 0u ? count : 1u;
 }

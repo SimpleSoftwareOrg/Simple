@@ -336,7 +336,10 @@ static void t_ended_or_overridden_prior_price_never_suggested(ctest_t *test) {
     CHECK(test, !gaps_get(gaps_run(GAPS_JAN, GAPS_JAN + 2), "line-1")->suggested);
     ask = gaps_seed_zero_override_usual();
     fit = costs_gaps_fit(&ask);
-    CHECK_EQ_U64(test, fit.usual.from, COSTS_FIT_FROM_NONE);
+    CHECK_EQ_U64(test, fit.usual.from, COSTS_FIT_FROM_STANDING);
+    CHECK(test, fit.usual.said && fit.usual.number == 0u);
+    CHECK(test, !costs_gaps_suggest(&ask).known);
+    CHECK(test, gaps_get(gaps_run(GAPS_JAN, GAPS_JAN + 2), "line-1") == NULL);
 }
 
 static void t_event_order_with_none_rate_gives_same_fit(ctest_t *test) {
@@ -356,6 +359,75 @@ static void t_event_order_with_none_rate_gives_same_fit(ctest_t *test) {
     CHECK_EQ_U64(test, right_fit.rate.paid, MONEY_COSTS_PAID_UNSAID);
     CHECK_EQ_U64(test, gaps->count, 1u);
     CHECK_EQ_U64(test, gaps->gap[0].nights, (1u << 1) | (1u << 2));
+}
+
+static void t_per_event_billed_event_keeps_other_priced(ctest_t *test) {
+    uint32_t line;
+    uint32_t first_rate;
+    uint32_t second_rate;
+    const costs_gap *gap;
+    costs_fit_ask ask;
+    gaps_kit_reset();
+    line = gaps_line(MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    first_rate = gaps_rate_from(line, GAPS_JAN, 4000, MONEY_COSTS_WEEKDAYS_ALL);
+    gaps_rate_series(first_rate, 1u);
+    gaps_book.rate[0].said.vat = 2000u;
+    second_rate = gaps_rate_from(line, GAPS_JAN, 6000, MONEY_COSTS_WEEKDAYS_ALL);
+    gaps_rate_series(second_rate, 2u);
+    gaps_event(1u, GAPS_JAN + 1, 1u);
+    gaps_event(2u, GAPS_JAN + 1, 2u);
+    (void)gaps_bill((gaps_said){.line = line, .day = GAPS_JAN + 1, .event = 1u, .cents = 4000});
+    ask = (costs_fit_ask){.book = &gaps_book, .venue = &gaps_venue, .line = line,
+                          .day = GAPS_JAN + 1, .month_last = GAPS_LAST_JAN};
+    CHECK(test, costs_gaps_priced(&ask));
+    gap = gaps_get(gaps_run(GAPS_JAN, GAPS_FEB), "line-1");
+    CHECK(test, gap != NULL && gap->priced && gap->vat_known && gap->entries == 1u);
+}
+
+static void check_standing_zero_beats_later_usual(ctest_t *test) {
+    uint32_t line;
+    costs_fit_ask ask;
+    costs_fit_result fit;
+    gaps_kit_reset();
+    line = gaps_line(MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    (void)gaps_rate_from(line, GAPS_JAN, 5000, MONEY_COSTS_WEEKDAYS_ALL);
+    (void)gaps_usual_from(line, GAPS_SINCE, 4u, MONEY_COSTS_WEEKDAYS_ALL);
+    (void)gaps_usual_from(line, GAPS_JAN + 15, 6u, MONEY_COSTS_WEEKDAYS_ALL);
+    gaps_usual_series(gaps_usual_from(line, GAPS_JAN, 0u, MONEY_COSTS_WEEKDAYS_ALL), 1u);
+    gaps_event(1u, GAPS_JAN + 2, 1u);
+    ask = (costs_fit_ask){.book = &gaps_book, .venue = &gaps_venue, .line = line,
+                          .day = GAPS_JAN + 2, .month_last = GAPS_LAST_JAN};
+    fit = costs_gaps_fit(&ask);
+    CHECK(test, fit.usual.said && fit.usual.number == 0u);
+    CHECK_EQ_U64(test, fit.usual.from, COSTS_FIT_FROM_STANDING);
+    CHECK_EQ_I64(test, fit.usual.since_day, GAPS_JAN);
+    CHECK(test, !costs_gaps_suggest(&ask).known);
+}
+
+static void check_later_zero_beats_later_other_series(ctest_t *test) {
+    uint32_t line;
+    costs_fit_ask ask;
+    costs_fit_result fit;
+    const costs_gap *gap;
+    gaps_kit_reset();
+    line = gaps_line(MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    (void)gaps_rate_from(line, GAPS_JAN + 10, 5000, MONEY_COSTS_WEEKDAYS_ALL);
+    gaps_usual_series(gaps_usual_from(line, GAPS_JAN + 10, 0u, MONEY_COSTS_WEEKDAYS_ALL), 1u);
+    (void)gaps_usual_from(line, GAPS_JAN + 15, 6u, MONEY_COSTS_WEEKDAYS_ALL);
+    gaps_event(1u, GAPS_JAN + 2, 1u);
+    ask = (costs_fit_ask){.book = &gaps_book, .venue = &gaps_venue, .line = line,
+                          .day = GAPS_JAN + 2, .month_last = GAPS_LAST_JAN};
+    fit = costs_gaps_fit(&ask);
+    CHECK(test, fit.usual.said && fit.usual.number == 0u);
+    CHECK_EQ_U64(test, fit.usual.from, COSTS_FIT_FROM_LATER);
+    CHECK_EQ_I64(test, fit.usual.since_day, GAPS_JAN + 10);
+    gap = gaps_get(gaps_run(GAPS_JAN, GAPS_JAN + 20), "line-1");
+    CHECK(test, gap != NULL && !gap->suggested);
+}
+
+static void t_series_usual_zero_holds_against_other_series_and_later_day(ctest_t *test) {
+    check_standing_zero_beats_later_usual(test);
+    check_later_zero_beats_later_other_series(test);
 }
 
 CTEST_SUITE("costs_gaps_line",
@@ -381,4 +453,7 @@ CTEST_SUITE("costs_gaps_line",
             {"vat_known_later_non_ended_and_two_paid", t_vat_known_later_non_ended_and_two_paid},
             {"ended_or_overridden_prior_price_never_suggested",
              t_ended_or_overridden_prior_price_never_suggested},
-            {"event_order_with_none_rate_gives_same_fit", t_event_order_with_none_rate_gives_same_fit})
+            {"event_order_with_none_rate_gives_same_fit", t_event_order_with_none_rate_gives_same_fit},
+            {"per_event_billed_event_keeps_other_priced", t_per_event_billed_event_keeps_other_priced},
+            {"series_usual_zero_holds_against_other_series_and_later_day",
+             t_series_usual_zero_holds_against_other_series_and_later_day})
