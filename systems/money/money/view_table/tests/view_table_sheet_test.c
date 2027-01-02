@@ -80,10 +80,11 @@ static void check_one_table(ctest_t *test, const rows_table *table) {
     CHECK(test, rows_table_facts(table));
     CHECK(test, rows_table_ids(table, table->shape));
     for (uint32_t index = 0; index < table->column_count; index++) {
-        CHECK_EQ_U64(test, table->columns[index].class, ROWS_CLASS_PAY);
+        bool is_id = strcmp(table->columns[index].name, "id") == 0;
+        CHECK_EQ_U64(test, table->columns[index].class, is_id ? ROWS_CLASS_OPEN : ROWS_CLASS_PAY);
     }
     const rows_field *identity = rows_table_column(table, table->shape, core_str_from_cstr("id"));
-    CHECK(test, identity != NULL && identity->rank == ROWS_RANK_ALWAYS && identity->class == ROWS_CLASS_PAY);
+    CHECK(test, identity != NULL && identity->rank == ROWS_RANK_ALWAYS && identity->class == ROWS_CLASS_OPEN);
 }
 
 static void t_every_table_is_facts_about_pay(ctest_t *test) {

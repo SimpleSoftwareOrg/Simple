@@ -4,7 +4,7 @@
 
 static const rows_field view_table_nights_columns[] = {
     {.name = "id", .shape = VIEW_TABLE_SHAPE_NIGHTS, .key = VIEW_TABLE_KEY_ID,
-     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Night",
+     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Night",
      .fact = "The date key of the night"},
     {.name = "day", .shape = VIEW_TABLE_SHAPE_NIGHTS, .key = VIEW_TABLE_KEY_DAY,
      .kind = ROWS_COLUMN_DAY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Day",
@@ -79,7 +79,7 @@ static const rows_field view_table_nights_columns[] = {
 
 static const rows_field view_table_head_columns[] = {
     {.name = "id", .shape = VIEW_TABLE_SHAPE_HEAD, .key = VIEW_TABLE_KEY_ID,
-     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Column",
+     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Column",
      .fact = "The key of the column"},
     {.name = "place", .shape = VIEW_TABLE_SHAPE_HEAD, .key = VIEW_TABLE_KEY_PLACE,
      .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Place",
@@ -126,7 +126,7 @@ static const rows_field view_table_head_columns[] = {
 
 static const rows_field view_table_bills_columns[] = {
     {.name = "id", .shape = VIEW_TABLE_SHAPE_BILLS, .key = VIEW_TABLE_KEY_ID,
-     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Bill",
+     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Bill",
      .fact = "The key of the monthly bill"},
     {.name = "name", .shape = VIEW_TABLE_SHAPE_BILLS, .key = VIEW_TABLE_KEY_NAME,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Name",

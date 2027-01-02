@@ -9,7 +9,7 @@ What each night and bill costs comes from `money.costs_night` and `money.costs_m
 
 - Part 1 (`VIEW_TABLE_PART_NIGHTS`, `view_table_nights_table`): at most 20 nights at once before `tonight`; all nights when they fit, by
   day ascending, else nights with a gap first by day ascending and remaining nights after, paginated with `after` and `rows_rest`. Columns:
-  `id` (`YYYY-MM-DD`, `ROWS_RANK_ALWAYS`, `ROWS_CLASS_PAY`), `day`, `name` (live event name or names joined with `", "`, cut cleanly at 128
+  `id` (`YYYY-MM-DD`, `ROWS_RANK_ALWAYS`, `ROWS_CLASS_OPEN`), `day`, `name` (live event name or names joined with `", "`, cut cleanly at 128
   bytes with ellipsis), `came_in_cents` (net cents when sales and VAT are known, left out otherwise), and for columns 1 to 6: `cost_N_cents`
   (left out when unknown), `missing_N`, and `number_N` (`ROWS_COLUMN_NUMBER`, `ROWS_FIELD_NUMBER`, always empty from the server).
 - Part 2 (`VIEW_TABLE_PART_HEAD`, `view_table_head_table`): one row per shown column (up to 6): `id` (`col-N`), `place` (1 to 6), `name`,
@@ -22,7 +22,7 @@ What each night and bill costs comes from `money.costs_night` and `money.costs_m
 
 Columns are ordered with missing lines first (most missing nights first), then remaining lines by total known cost descending, then line
 number ascending. A line with something missing is never left out while a complete line is shown. All `id` columns use `ROWS_RANK_ALWAYS`
-and `ROWS_CLASS_PAY` like `view_gaps`.
+and `ROWS_CLASS_OPEN` because they carry only a place number or day; every other column stays `ROWS_CLASS_PAY`, and the reads stay owners-only.
 
 Amounts outside `[-9007199254740991, 9007199254740991]` cents are left out and arrive as unknown. Caller supplies `view_table_scratch`
 so stack frames stay within 512 bytes. The module reads, handles, and stores nothing.
