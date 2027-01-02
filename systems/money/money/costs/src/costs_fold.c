@@ -218,10 +218,11 @@ static uint32_t day_slot(const costs_book *book, uint32_t offset) {
     return count;
 }
 
-void costs_book_on_day_set(costs_book *book, const money_costs_day_set *said) {
+void costs_book_on_day_set(costs_book *book, const ev_head *head, const money_costs_day_set *said) {
     uint32_t offset;
     uint32_t slot;
     uint32_t packed;
+    (void)head;
     if (!numbered(book, said->fact) || !day_fact_holds(said)) {
         refuse(book);
         return;

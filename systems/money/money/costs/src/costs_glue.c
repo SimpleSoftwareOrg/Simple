@@ -61,9 +61,8 @@ static void costs_book_thunk_entry_set(void *state, const ev_head *head, const u
 
 static void costs_book_thunk_day_set(void *state, const ev_head *head, const unsigned char *payload) {
     money_costs_day_set event;
-    (void)head;
     memcpy(&event, payload, sizeof event);
-    costs_book_on_day_set(state, &event);
+    costs_book_on_day_set(state, head, &event);
 }
 
 static const ev_fold costs_book_folds[] = {
