@@ -103,17 +103,13 @@ static bool sum_night_row(const json_value_t *row, uint32_t cols, int64_t *sum, 
     char key[24];
     *sum = 0;
     for (uint32_t col = 0; col < cols; col++) {
-        bool known = false;
         bool missing = false;
         int64_t cents = 0;
-        (void)snprintf(key, sizeof key, "known_%u", col + 1u);
-        if (!json_get_bool(json_obj_get(row, core_str_from_cstr(key)), &known)) return false;
         (void)snprintf(key, sizeof key, "missing_%u", col + 1u);
         if (!json_get_bool(json_obj_get(row, core_str_from_cstr(key)), &missing)) return false;
         if (missing) missing_tally[col]++;
-        if (!known) continue;
         (void)snprintf(key, sizeof key, "cost_%u_cents", col + 1u);
-        if (!json_get_i64(json_obj_get(row, core_str_from_cstr(key)), &cents)) return false;
+        if (!json_get_i64(json_obj_get(row, core_str_from_cstr(key)), &cents)) continue;
         *sum += cents;
     }
     return true;
@@ -160,16 +156,36 @@ static bool check_one_bill(const json_value_t *row, const costs_night_row *month
     return true;
 }
 
+static const costs_night_row *find_bill_row(core_str_t id) {
+    uint32_t line = 0u;
+    if (id.len < 6u || memcmp(id.ptr, "bill-", 5u) != 0) return NULL;
+    for (size_t idx = 5u; idx < id.len; idx++) {
+        if (id.ptr[idx] < '0' || id.ptr[idx] > '9') return NULL;
+        line = line * 10u + (uint32_t)(id.ptr[idx] - '0');
+    }
+    for (uint32_t idx = 0u; idx < table_test_month.n_rows; idx++) {
+        if (!table_test_month.row[idx].below && table_test_month.row[idx].line == line) return &table_test_month.row[idx];
+    }
+    return NULL;
+}
+
 static bool check_bills(const json_value_t *bills, int64_t *sum) {
     uint32_t count = (uint32_t)json_len(bills);
     uint32_t expected = 0u;
+    bool saw_present = false;
     *sum = 0;
     for (uint32_t index = 0; index < table_test_month.n_rows; index++) {
         if (!table_test_month.row[index].below) expected++;
     }
     if (count != expected) return false;
     for (uint32_t index = 0; index < count; index++) {
-        if (!check_one_bill(json_at(bills, index), &table_test_month.row[index], sum)) return false;
+        const json_value_t *row = json_at(bills, index);
+        core_str_t id = {0};
+        if (!json_get_str(json_obj_get(row, core_str_from_cstr("id")), &id)) return false;
+        const costs_night_row *month_row = find_bill_row(id);
+        if (month_row == NULL || !check_one_bill(row, month_row, sum)) return false;
+        if (!has_bill_gap(month_row->line)) saw_present = true;
+        else if (saw_present) return false;
     }
     return true;
 }
@@ -210,7 +226,7 @@ static void check_small_month(ctest_t *test, uint64_t *seed) {
     int64_t total_bills = 0;
     bool saw_complete = false;
     CHECK(test, core_arena_init(&arena, rec_arena_bytes, sizeof rec_arena_bytes));
-    build_random_month(seed, 1u + (uint32_t)(next_rand(seed) % 9u), (uint32_t)(next_rand(seed) % 6u));
+    build_random_month(seed, 1u + (uint32_t)(next_rand(seed) % VIEW_TABLE_COLUMNS_MAX), (uint32_t)(next_rand(seed) % 6u));
     const json_value_t *nights = parse_part(VIEW_TABLE_PART_NIGHTS, &arena);
     const json_value_t *head = parse_part(VIEW_TABLE_PART_HEAD, &arena);
     const json_value_t *bills = parse_part(VIEW_TABLE_PART_BILLS, &arena);
@@ -235,7 +251,7 @@ static void t_random_wide_months_never_drop_missing(ctest_t *test) {
         int64_t total_bills = 0;
         bool saw_complete = false;
         CHECK(test, core_arena_init(&arena, rec_arena_bytes, sizeof rec_arena_bytes));
-        build_random_month(&seed, 11u + (uint32_t)(next_rand(&seed) % 10u), 2u + (uint32_t)(next_rand(&seed) % 5u));
+        build_random_month(&seed, VIEW_TABLE_COLUMNS_MAX + 1u + (uint32_t)(next_rand(&seed) % 10u), 2u + (uint32_t)(next_rand(&seed) % 5u));
         const json_value_t *nights = parse_part(VIEW_TABLE_PART_NIGHTS, &arena);
         const json_value_t *head = parse_part(VIEW_TABLE_PART_HEAD, &arena);
         const json_value_t *bills = parse_part(VIEW_TABLE_PART_BILLS, &arena);

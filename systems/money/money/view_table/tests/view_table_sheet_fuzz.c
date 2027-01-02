@@ -133,7 +133,13 @@ static core_str_t fuzz_shown(void *context, uint8_t kind, core_str_t text) {
     return text;
 }
 
-static core_str_t render_rows_json(uint32_t bytes, core_buf_t *out) {
+static const rows_table *fuzz_table(uint32_t part) {
+    if (part == VIEW_TABLE_PART_HEAD) return &view_table_head_table;
+    if (part == VIEW_TABLE_PART_BILLS) return &view_table_bills_table;
+    return &view_table_nights_table;
+}
+
+static core_str_t render_rows_json(uint32_t bytes, uint32_t part, core_buf_t *out) {
     rows_data data;
     rows_place loose = {0};
     rows_place row = {0};
@@ -141,7 +147,7 @@ static core_str_t render_rows_json(uint32_t bytes, core_buf_t *out) {
     const rows_words words = {.place = fuzz_json, .capacity = sizeof fuzz_json - 1u, .shown = fuzz_shown,
                               .context = &fuzz_words, .told = face_words_told, .broken = core_str_from_cstr("BROKEN")};
     uint32_t count = 0u;
-    require(rows_data_open(&data, fuzz_reply, bytes, &view_table_sheet_table));
+    require(rows_data_open(&data, fuzz_reply, bytes, fuzz_table(part)));
     require(!rows_data_unnamed(&data, &loose) && !rows_data_idless(&data, &loose));
     core_buf_put_char(out, '[');
     while (rows_data_next(&data, &row)) {
@@ -163,7 +169,7 @@ static const json_value_t *collect_json(const costs_month_input *input, uint32_t
     require(view_table_sheet_collect(&read, fuzz_reply, sizeof fuzz_reply, &bytes));
     if (bytes == 0u) return NULL;
     require(core_buf_init(&out, fuzz_json, sizeof fuzz_json - 1u));
-    require(json_parse(arena, render_rows_json(bytes, &out), &limits, (json_output_t){&root, NULL}) == JSON_OK);
+    require(json_parse(arena, render_rows_json(bytes, part, &out), &limits, (json_output_t){&root, NULL}) == JSON_OK);
     return root;
 }
 
@@ -171,13 +177,9 @@ static int64_t sum_fuzz_night(const json_value_t *row, uint32_t cols) {
     char key[24];
     int64_t row_sum = 0;
     for (uint32_t col = 0u; col < cols; col++) {
-        bool known = false;
         int64_t cents = 0;
-        (void)snprintf(key, sizeof key, "known_%u", col + 1u);
-        require(json_get_bool(json_obj_get(row, core_str_from_cstr(key)), &known));
-        if (!known) continue;
         (void)snprintf(key, sizeof key, "cost_%u_cents", col + 1u);
-        require(json_get_i64(json_obj_get(row, core_str_from_cstr(key)), &cents));
+        if (!json_get_i64(json_obj_get(row, core_str_from_cstr(key)), &cents)) continue;
         row_sum += cents;
     }
     return row_sum;

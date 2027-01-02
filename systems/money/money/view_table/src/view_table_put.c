@@ -44,7 +44,7 @@ void view_table_put_line_name(rows *builder, const costs_book *book, uint32_t li
     rows_text(builder, VIEW_TABLE_KEY_NAME, (core_str_t){said->name, written});
 }
 
-const char *view_table_unit_word(const costs_book *book, uint32_t line) {
+const char *view_table_unit(const costs_book *book, uint32_t line) {
     if (line == 0 || line > view_table_stored_lines(book)) return "money";
     uint8_t how = book->line[line - 1u].how;
     if (how == MONEY_COSTS_PER_HOUR) return "hours";
