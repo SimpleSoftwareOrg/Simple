@@ -121,40 +121,48 @@ static void t_a_request_delivered_again_is_never_sent(ctest_t *test) {
     CHECK(test, !https_fx_port().ops->busy(&fx_driver));
 }
 
-static void t_a_full_queue_answers_busy_at_once_with_nothing_sent(ctest_t *test) {
-    drv port;
-    CHECK(test, https_fx_start());
-    port = https_fx_port();
+static void enqueue_full_plus_one(ctest_t *test) {
     for (uint32_t index = 0; index < HTTPS_QUEUE + 1u; index++) {
         fx_call call = fx_get("alpha.example", 100 + index);
         CHECK(test, fx_take(FIRST_REQUEST, &call, false));
     }
+}
+
+static void step_gap_and_check_busy(ctest_t *test, drv port) {
+    CHECK(test, !port.ops->busy(port.self));
+    https_fx_turn();
+    CHECK(test, !port.ops->busy(port.self));
+    https_fx_turn();
     CHECK(test, port.ops->busy(port.self));
-    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 0);
-    CHECK(test, https_fx_run());
-    CHECK(test, fx_answer_is(FIRST, HTTPS_BUSY, 0));
-    CHECK_EQ_U64(test, https_fx_answer(FIRST)->go_seq, 100 + HTTPS_QUEUE);
+}
+
+static void drain_full_queue(ctest_t *test, drv port) {
     fx_next = fx_ok(204, "");
     for (uint32_t index = 0; index < HTTPS_QUEUE; index++) {
         https_fx_turn();
         CHECK(test, https_fx_run());
         CHECK_EQ_U64(test, https_fx_answer(FIRST)->go_seq, 100 + index);
-        if (index + 1u < HTTPS_QUEUE) {
-            CHECK(test, !port.ops->busy(port.self));
-            https_fx_turn();
-            CHECK(test, !port.ops->busy(port.self));
-            https_fx_turn();
-            CHECK(test, port.ops->busy(port.self));
-        }
+        if (index + 1u < HTTPS_QUEUE) step_gap_and_check_busy(test, port);
     }
+}
+
+static void t_a_full_queue_answers_busy_at_once_with_nothing_sent(ctest_t *test) {
+    drv port;
+    CHECK(test, https_fx_start());
+    port = https_fx_port();
+    enqueue_full_plus_one(test);
+    CHECK(test, port.ops->busy(port.self));
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), 0);
+    CHECK(test, https_fx_run());
+    CHECK(test, fx_answer_is(FIRST, HTTPS_BUSY, 0));
+    CHECK_EQ_U64(test, https_fx_answer(FIRST)->go_seq, 100 + HTTPS_QUEUE);
+    drain_full_queue(test, port);
     CHECK_EQ_U64(test, fx_wire.exchanges, HTTPS_QUEUE);
     CHECK(test, !port.ops->busy(port.self));
     CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
 }
 
-static void t_a_held_answer_goes_first_and_holds_every_exchange(ctest_t *test) {
-    CHECK(test, https_fx_start());
-    fx_next = fx_ok(204, "");
+static void fill_until_held(ctest_t *test) {
     for (uint32_t index = 0; index < FX_INBOX_INPUTS + 2u; index++) {
         fx_call call = fx_get("alpha.example", 200 + index);
         CHECK(test, fx_take(FIRST_REQUEST, &call, false));
@@ -171,18 +179,24 @@ static void t_a_held_answer_goes_first_and_holds_every_exchange(ctest_t *test) {
     CHECK(test, https_fx_port().ops->busy(&fx_driver));
     CHECK(test, https_fx_run());
     CHECK_EQ_U64(test, fx_books[FIRST].answered, FX_INBOX_INPUTS);
+}
+
+static void release_held_and_drain(ctest_t *test) {
     https_fx_turn();
     CHECK(test, !drv_inlet_holding(&fx_driver.inlet));
-    CHECK(test, !https_fx_port().ops->busy(&fx_driver));
-    https_fx_turn();
-    CHECK(test, !https_fx_port().ops->busy(&fx_driver));
-    https_fx_turn();
-    CHECK(test, https_fx_port().ops->busy(&fx_driver));
+    step_gap_and_check_busy(test, https_fx_port());
     https_fx_turn();
     CHECK(test, https_fx_run());
     CHECK_EQ_U64(test, fx_wire.exchanges, FX_INBOX_INPUTS + 2u);
     CHECK_EQ_U64(test, fx_books[FIRST].answered, FX_INBOX_INPUTS + 2u);
     CHECK_EQ_U64(test, https_fx_answer(FIRST)->go_seq, 200 + FX_INBOX_INPUTS + 1u);
+}
+
+static void t_a_held_answer_goes_first_and_holds_every_exchange(ctest_t *test) {
+    CHECK(test, https_fx_start());
+    fx_next = fx_ok(204, "");
+    fill_until_held(test);
+    release_held_and_drain(test);
 }
 
 CTEST_SUITE("https_exchanged",
