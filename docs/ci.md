@@ -37,6 +37,12 @@ from nothing, including the toolchain archives (checked against the sha256 in `g
 tried again, a build that fails is not: `.github/ci/downloads.sh` starts Buck2 anew, and a git download that is silent for 30 s ends (ci.yml, `env`). No job reads or writes the Actions
 cache (owner decision 2026-12-15).
 
+**Builds outside CI.** Without that file a build runs every action on remote workers: the gate's platform has no local action. The address of the workers is
+no part of the repository (`.buckconfig` says where it goes). `gate/tools/buck2 build //...` then needs no further flag, and a machine without workers, or with workers that
+are away, gets an error ("No engine address", "Failed to query capabilities of remote"), never a silent local build. Such a machine builds with CI's file. The image of the workers
+is part of every remote action; `.github/ci/worker-pin.sh` holds the one in `.buckconfig` to the one that the gate pins, so that a new image reaches the gate and
+Simple in one change.
+
 **No reports in a run that selects.** Every module of the gate's macros has targets that only write down what the compiler saw (`<name>_facts`, `<name>_facts_san`,
 `<name>_structure`: a preprocessed and a parsed copy of each source). No test reads them, and they were more than half of what a wide test job built. With the
 switch on, the test jobs of merge groups and pull requests leave them out (`TEST_REPORTS=off`, `.github/ci/test.sh`). A changed package is scanned

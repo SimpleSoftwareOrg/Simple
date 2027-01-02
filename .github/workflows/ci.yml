@@ -503,6 +503,11 @@ jobs:
       - name: Gate
         if: env.TESTED != 'true'
         run: .github/ci/setup.sh
+      - name: The image that Simple's builds ask remote workers for is the one the gate pins (.github/ci/worker-pin.sh)
+        if: env.TESTED != 'true'
+        run: |
+          .github/ci/worker-pin-test.sh
+          .github/ci/worker-pin.sh
       - name: The tables of the checks, and no corner lost its number or path (tools/checks/known.sh)
         if: env.TESTED != 'true'
         run: |
