@@ -36,13 +36,13 @@ static void t_the_picture_writes_every_kind(ctest_t *test) {
                                           "\"first_day\":\"2027-01-03\",\"last_day\":\"2027-01-05\",\"same_days\":true,"
                                           "\"suggested\":true,\"unit\":\"hours\",\"each_cents\":15000,\"each_hundredths\":600,"
                                           "\"together_cents\":45000,\"since_day\":\"2026-12-13\",\"month_day\":\"2027-01-01\","
-                                          "\"place\":1,\"of_count\":3,\"to_month\":\"money_month:2027-01\",\"vat_known\":true,"));
+                                          "\"place\":1,\"of_count\":3,\"to_month\":\"money_month:2027-01\",\"vat_known\":true,\"per\":\"night\",\"entries_count\":3,"));
     CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"Barman\",\"unit\":\"hours\",\"asks_vat\":false,"
                                           "\"number\":null,\"amount\":null,\"vat\":null}]"));
     CHECK(test, view_gaps_test_says(json, "{\"id\":\"crew-05\",\"kind\":\"crew\",\"name\":\"Friday Pulse\",\"nights_count\":1,"
                                           "\"first_day\":\"2027-01-05\",\"last_day\":\"2027-01-05\",\"same_days\":true,"
                                           "\"suggested\":false,\"unit\":\"none\",\"month_day\":\"2027-01-01\","
-                                          "\"place\":2,\"of_count\":3,\"to_month\":\"money_month:2027-01\",\"vat_known\":false,"));
+                                          "\"place\":2,\"of_count\":3,\"to_month\":\"money_month:2027-01\",\"vat_known\":false,\"per\":\"night\","));
     CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"Barman\",\"unit\":\"hours\",\"asks_vat\":true,"
                                           "\"number\":null,\"amount\":null,\"vat\":null},{\"id\":2,\"label\":\"Host\",\"unit\":\"people\","
                                           "\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null}]"));
@@ -50,6 +50,7 @@ static void t_the_picture_writes_every_kind(ctest_t *test) {
                                           "\"same_days\":false,\"suggested\":false,\"unit\":\"none\",\"each_cents\":62000,"
                                           "\"month_day\":\"2027-01-01\",\"place\":3,\"of_count\":3,"
                                           "\"to_month\":\"money_month:2027-01\",\"to_gaps\":\"money_gaps:2027-01\",\"vat_known\":false,"));
+    CHECK(test, view_gaps_test_says(json, "\"per\":null,\"entries_count\":null"));
     CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"Power\",\"unit\":\"money\",\"asks_vat\":true,"
                                           "\"number\":null,\"amount\":null,\"vat\":null}]"));
     CHECK(test, view_gaps_test_says(json, "\"first_day\":null"));

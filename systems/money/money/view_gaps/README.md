@@ -5,7 +5,7 @@ and no amount as text: those stand in `apps/club/face/blocks/month_missing.json`
 suggested come from `money.costs_gaps`; nothing here decides a gap or a figure.
 
 Part 1 (`VIEW_GAPS_PART_QUESTIONS`) emits one row per question (or one row after `after` when `limit` is set, with `rows_rest` counting remaining reachable questions without `left_out`),
-carrying `month_day`, `of_count` (including `left_out`), `to_month`, `to_gaps` on the last row when more than one question is missing, `vat_known`, and the `fields` list (up to 8 rows: `id` 1..8,
+carrying `month_day`, `of_count` (including `left_out`), `to_month`, `to_gaps` on the last row when more than one question is missing, `vat_known`, `per` (`night` or `event`, omitted for bills and `done`), `entries_count` (omitted for bills and `done`), and the `fields` list (up to 8 rows: `id` 1..8,
 `label`, `unit` of `people`, `hours` or `money`, `asks_vat`, and empty editable columns `number`, `amount` and `vat`, a picked 0, 9 or 20). After the last question, or after one that is answered by now, the first
 question comes again, so the skipped ones are never lost. When nothing is missing it emits one `kind = "done"` row with `month_day` and `to_month`. `view_gaps_sheet_has` still returns `false` when nothing is missing.
 Part 2 (`VIEW_GAPS_PART_SUM`) emits one row with `missing_count` (including `left_out`), `to_gaps`, and the first three questions in `first`, or no row at all when
