@@ -1,13 +1,22 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/words/words.h"
 #include "systems/money/money/view_gaps/src/view_gaps_part.h"
 
 enum { VIEW_GAPS_SHORTEST_MONTH = 28 };
 
 static uint32_t view_gaps_month_mask(const costs_gap *gap) {
-    return gap->kind == COSTS_GAP_BILL ? 0u : (gap->nights & UINT32_C(0x7FFFFFFF));
+    return gap->kind == COSTS_GAP_BILL ? 0u : (gap->nights & ((UINT32_C(1) << VIEW_GAPS_MONTH_BITS) - 1u));
+}
+
+static bool view_gaps_night_in_mask(uint32_t mask, int32_t day, int32_t first) {
+    int64_t offset = (int64_t)day - (int64_t)first;
+    uint32_t bit = 0u;
+    if (offset < 0 || offset >= VIEW_GAPS_MONTH_BITS) return false;
+    if (!core_narrow_u32((uint64_t)offset, &bit)) return false;
+    return ((mask >> bit) & 1u) != 0u;
 }
 
 static bool view_gaps_same_days(const costs_month *month, int32_t first, uint32_t mask, const view_gaps_span *span) {
@@ -16,8 +25,7 @@ static bool view_gaps_same_days(const costs_month *month, int32_t first, uint32_
     for (uint32_t index = 0; index < nights; index++) {
         const costs_month_night *night = &month->night[index];
         if (!night->took_place || night->day <= span->first_day || night->day >= span->last_day) continue;
-        int64_t offset = (int64_t)night->day - (int64_t)first;
-        if (offset < 0 || offset >= VIEW_GAPS_MONTH_BITS || ((mask >> (uint32_t)offset) & 1u) == 0u) return false;
+        if (!view_gaps_night_in_mask(mask, night->day, first)) return false;
     }
     return true;
 }
@@ -264,12 +272,19 @@ static void view_gaps_fill(rows *builder, const void *subject) {
     else view_gaps_fill_questions(builder, read);
 }
 
+static bool view_gaps_pointers_present(const view_gaps_sheet_read *read) {
+    return read != NULL && read->book != NULL && read->venue != NULL && read->month != NULL && read->gaps != NULL;
+}
+
+static bool view_gaps_read_valid(const view_gaps_sheet_read *read) {
+    if (!view_gaps_pointers_present(read)) return false;
+    if (read->first < VIEW_GAPS_SHEET_NIGHT_MIN || read->first > VIEW_GAPS_SHEET_NIGHT_MAX) return false;
+    return read->part == VIEW_GAPS_PART_QUESTIONS || read->part == VIEW_GAPS_PART_SUM;
+}
+
 bool view_gaps_sheet_collect(const view_gaps_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {
     rows_reply reply = {.fill = view_gaps_fill, .subject = read};
     if (bytes != NULL) *bytes = 0;
-    if (read == NULL || read->book == NULL || read->venue == NULL || read->month == NULL || read->gaps == NULL) return false;
-    if (read->first < VIEW_GAPS_SHEET_NIGHT_MIN || read->first > VIEW_GAPS_SHEET_NIGHT_MAX) return false;
-    if (read->part != VIEW_GAPS_PART_QUESTIONS && read->part != VIEW_GAPS_PART_SUM) return false;
-    if (place == NULL || bytes == NULL) return false;
+    if (!view_gaps_read_valid(read) || place == NULL || bytes == NULL) return false;
     return rows_collect(&reply, place, capacity, bytes);
 }

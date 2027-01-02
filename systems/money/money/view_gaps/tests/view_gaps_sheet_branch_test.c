@@ -14,10 +14,14 @@ static void t_units_match_how_the_line_is_counted(ctest_t *test) {
     uint32_t per_event = view_gaps_test_line("Host", MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST);
     uint32_t flat = view_gaps_test_line("DJ", MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
     costs_gaps *gaps = view_gaps_test_gaps();
-    gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {hours}, .n_lines = 1, .nights = 1u, .each_number = 6, .suggested = true, .priced = true, .key = "h"};
-    gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {per_night}, .n_lines = 1, .nights = 1u, .each_number = 8, .suggested = true, .priced = true, .key = "n"};
-    gaps->gap[2] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {per_event}, .n_lines = 1, .nights = 1u, .each_number = 4, .suggested = true, .priced = true, .key = "e"};
-    gaps->gap[3] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {flat}, .n_lines = 1, .nights = 1u, .entries = 1u, .each_number = 4, .suggested = true, .key = "f"};
+    gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {hours}, .n_lines = 1, .nights = 1u, .each_number = 6,
+                               .suggested = true, .priced = true, .key = "h"};
+    gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {per_night}, .n_lines = 1, .nights = 1u, .each_number = 8,
+                               .suggested = true, .priced = true, .key = "n"};
+    gaps->gap[2] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {per_event}, .n_lines = 1, .nights = 1u, .each_number = 4,
+                               .suggested = true, .priced = true, .key = "e"};
+    gaps->gap[3] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {flat}, .n_lines = 1, .nights = 1u, .entries = 1u,
+                               .each_number = 4, .suggested = true, .key = "f"};
     gaps->count = 4;
     const char *json = view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS);
     CHECK(test, view_gaps_test_says(json, "\"id\":\"h\",\"kind\":\"line\",\"name\":\"Hours\",\"nights_count\":1,\"first_day\":\"2027-01-01\","
@@ -69,7 +73,8 @@ static void t_crew_picks_earliest_active_event_and_eight_labels(ctest_t *test) {
     view_gaps_test_gaps()->count = 1;
     const char *json = view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS);
     CHECK(test, view_gaps_test_says(json, "\"name\":\"First\","));
-    CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"L1\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
+    CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"L1\",\"unit\":\"people\",\"asks_vat\":true,"
+                                          "\"number\":null,\"amount\":null,\"vat\":null},"
                                           "{\"id\":2,\"label\":\"L2\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
                                           "{\"id\":3,\"label\":\"L3\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
                                           "{\"id\":4,\"label\":\"L4\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"

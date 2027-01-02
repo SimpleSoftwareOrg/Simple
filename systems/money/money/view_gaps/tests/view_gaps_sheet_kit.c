@@ -77,8 +77,8 @@ void view_gaps_test_event_cancel(uint8_t number) {
 
 static uint32_t view_gaps_test_run(const view_gaps_sheet_read *read, bool *accepted) {
     uint32_t bytes = 0;
-    bool ok = view_gaps_sheet_collect(read, view_gaps_test_reply, sizeof view_gaps_test_reply, &bytes);
-    if (accepted != NULL) *accepted = ok;
+    bool collected = view_gaps_sheet_collect(read, view_gaps_test_reply, sizeof view_gaps_test_reply, &bytes);
+    if (accepted != NULL) *accepted = collected;
     return bytes;
 }
 

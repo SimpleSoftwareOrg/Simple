@@ -13,7 +13,6 @@ enum {
 };
 
 static const int64_t view_gaps_cents_most = 9007199254740991;
-static const uint64_t view_gaps_quarters_most = 9007199254740991u / VIEW_GAPS_HUNDREDTHS_PER_QUARTER;
 
 void view_gaps_put_words(rows *builder, uint8_t key, const char *words) {
     rows_text(builder, key, core_str_from_cstr(words));
@@ -25,7 +24,8 @@ void view_gaps_put_cents(rows *builder, uint8_t key, int64_t cents) {
 }
 
 void view_gaps_put_hundredths(rows *builder, uint8_t key, uint64_t quarters) {
-    if (quarters > view_gaps_quarters_most) return;
+    uint64_t quarters_most = (uint64_t)view_gaps_cents_most / VIEW_GAPS_HUNDREDTHS_PER_QUARTER;
+    if (quarters > quarters_most) return;
     rows_unsigned(builder, key, quarters * VIEW_GAPS_HUNDREDTHS_PER_QUARTER);
 }
 
