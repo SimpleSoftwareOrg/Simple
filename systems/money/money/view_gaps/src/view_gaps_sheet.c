@@ -310,18 +310,9 @@ static uint32_t view_gaps_put_open_first(rows *builder, const view_gaps_sheet_re
     return shown;
 }
 
-static void view_gaps_fill_sum(rows *builder, const view_gaps_sheet_read *read) {
+static void view_gaps_put_gap_first(rows *builder, const view_gaps_sheet_read *read, uint32_t open_shown) {
     uint32_t count = view_gaps_count(read->gaps);
-    uint32_t open_count = view_gaps_open_count(read);
-    uint32_t open_shown = 0u;
-    uint32_t shown = 0u;
-    if (count == 0u && open_count == 0u) return;
-    rows_begin(builder, VIEW_GAPS_SHAPE_ROOT);
-    view_gaps_put_words(builder, VIEW_GAPS_KEY_ID, "missing");
-    rows_unsigned(builder, VIEW_GAPS_KEY_MISSING, view_gaps_sum_total(read));
-    view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_GAPS, read->first, "money_gaps:");
-    open_shown = view_gaps_put_open_first(builder, read);
-    shown = count < VIEW_GAPS_FIRST_MAX - open_shown ? count : VIEW_GAPS_FIRST_MAX - open_shown;
+    uint32_t shown = count < VIEW_GAPS_FIRST_MAX - open_shown ? count : VIEW_GAPS_FIRST_MAX - open_shown;
     for (uint32_t index = 0u; index < shown; index++) {
         const costs_gap *gap = &read->gaps->gap[index];
         view_gaps_span span = view_gaps_measure(read, gap);
@@ -330,6 +321,17 @@ static void view_gaps_fill_sum(rows *builder, const view_gaps_sheet_read *read) 
         rows_unsigned(builder, VIEW_GAPS_KEY_NIGHTS, span.count);
         if (gap->kind == COSTS_GAP_NIGHT && span.count > 0u) rows_signed(builder, VIEW_GAPS_KEY_FIRST_DAY, span.first_day);
     }
+}
+
+static void view_gaps_fill_sum(rows *builder, const view_gaps_sheet_read *read) {
+    uint32_t open_shown = 0u;
+    if (view_gaps_count(read->gaps) == 0u && view_gaps_open_count(read) == 0u) return;
+    rows_begin(builder, VIEW_GAPS_SHAPE_ROOT);
+    view_gaps_put_words(builder, VIEW_GAPS_KEY_ID, "missing");
+    rows_unsigned(builder, VIEW_GAPS_KEY_MISSING, view_gaps_sum_total(read));
+    view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_GAPS, read->first, "money_gaps:");
+    open_shown = view_gaps_put_open_first(builder, read);
+    view_gaps_put_gap_first(builder, read, open_shown);
 }
 
 static void view_gaps_fill(rows *builder, const void *subject) {

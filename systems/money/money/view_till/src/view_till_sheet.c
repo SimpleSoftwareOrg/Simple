@@ -43,17 +43,24 @@ static bool view_till_is_marked_till(const costs_night_input *input, const costs
     return costs_day_said(input->book, input->day) == MONEY_COSTS_DAY_IS_TILL;
 }
 
-static void view_till_scan_open(const costs_month_input *input, costs_month_scratch *scratch, int32_t upto,
-                                view_till_days *out, uint32_t *till_mask) {
-    for (int32_t day = input->first; day <= upto; day++) {
-        costs_night_input one = {.book = input->book, .venue = input->venue, .sales = input->sales,
-                                 .picked = &scratch->picked, .day = day};
-        const money_sales_shared_night *sales = money_sales_shared_night_of(input->sales, day);
-        costs_night_gather(&one, &scratch->gathered);
-        if (costs_night_day_open(&one, &scratch->gathered) && sales != NULL) {
-            view_till_push(out, sales, day, VIEW_TILL_STATE_OPEN);
-        } else if (view_till_is_marked_till(&one, &scratch->gathered, sales)) {
-            *till_mask |= UINT32_C(1) << (uint32_t)(day - input->first);
+typedef struct view_till_scan {
+    const costs_month_input *input;
+    costs_month_scratch *scratch;
+    view_till_days *out;
+    int32_t upto;
+    uint32_t till_mask;
+} view_till_scan;
+
+static void view_till_scan_open(view_till_scan *scan) {
+    for (int32_t day = scan->input->first; day <= scan->upto; day++) {
+        costs_night_input one = {.book = scan->input->book, .venue = scan->input->venue, .sales = scan->input->sales,
+                                 .picked = &scan->scratch->picked, .day = day};
+        const money_sales_shared_night *sales = money_sales_shared_night_of(scan->input->sales, day);
+        costs_night_gather(&one, &scan->scratch->gathered);
+        if (costs_night_day_open(&one, &scan->scratch->gathered) && sales != NULL) {
+            view_till_push(scan->out, sales, day, VIEW_TILL_STATE_OPEN);
+        } else if (view_till_is_marked_till(&one, &scan->scratch->gathered, sales)) {
+            scan->till_mask |= UINT32_C(1) << (uint32_t)(day - scan->input->first);
         }
     }
 }
@@ -76,16 +83,16 @@ static bool view_till_input_valid(const costs_month_input *input, const costs_mo
 
 void view_till_find(const costs_month_input *input, costs_month_scratch *scratch, view_till_days *out) {
     int32_t last;
-    int32_t upto;
-    uint32_t till_mask = 0u;
+    view_till_scan scan;
     if (out == NULL) return;
     memset(out, 0, sizeof *out);
     if (!view_till_input_valid(input, scratch)) return;
     last = view_till_month_last(input->first);
-    upto = input->tonight - 1 < last ? input->tonight - 1 : last;
+    scan = (view_till_scan){.input = input, .scratch = scratch, .out = out,
+                            .upto = input->tonight - 1 < last ? input->tonight - 1 : last};
     costs_pick(input->book, input->first, last, &scratch->picked);
-    view_till_scan_open(input, scratch, upto, out, &till_mask);
-    view_till_append_till(input, till_mask, out);
+    view_till_scan_open(&scan);
+    view_till_append_till(input, scan.till_mask, out);
 }
 
 bool view_till_sheet_has(const view_till_days *days, uint32_t part) {

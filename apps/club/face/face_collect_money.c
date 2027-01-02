@@ -173,6 +173,13 @@ static bool money_month_gaps_collect(const face_day_from *from, const face_day_a
     return view_gaps_sheet_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
+static void money_prepare_gaps(const face_day_from *from, const costs_month_input *input) {
+    costs_month_reckon(input, &from->scratch->month_scratch, &from->scratch->month);
+    costs_gaps_find_nights(input, &from->scratch->month_scratch, &from->scratch->gaps);
+    view_till_find(input, &from->scratch->month_scratch, &from->scratch->till);
+    money_fill_open_days(&from->scratch->till, &from->scratch->gaps_open);
+}
+
 static bool money_month_gaps(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     uint32_t part_id = 0;
     costs_month_input input;
@@ -182,10 +189,7 @@ static bool money_month_gaps(const face_day_from *from, const face_day_ask *ask,
         answer->bytes = 0;
         return true;
     }
-    costs_month_reckon(&input, &from->scratch->month_scratch, &from->scratch->month);
-    costs_gaps_find_nights(&input, &from->scratch->month_scratch, &from->scratch->gaps);
-    view_till_find(&input, &from->scratch->month_scratch, &from->scratch->till);
-    money_fill_open_days(&from->scratch->till, &from->scratch->gaps_open);
+    money_prepare_gaps(from, &input);
     if (part_id == VIEW_GAPS_PART_SUM && !view_gaps_sheet_has(&from->scratch->gaps, part_id) &&
         from->scratch->gaps_open.count == 0u) {
         answer->bytes = 0;

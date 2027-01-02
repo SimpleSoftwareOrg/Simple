@@ -854,6 +854,20 @@ c_test(
 )
 
 c_test(
+    name = "page_press_till_test",
+    srcs = ["tests/page_press_till_test.c"],
+    deps = [
+        ":month_kit",
+        ":page_kit",
+        ":page_press_ask_kit",
+        "//apps/club/app:app",
+        "//apps/club/app:head",
+        "//lib/fmt/eutime:eutime",
+        "//systems/money/money/costs_rules:costs_rules",
+    ],
+)
+
+c_test(
     name = "page_press_table_test",
     srcs = ["tests/page_press_table_test.c"],
     deps = [
