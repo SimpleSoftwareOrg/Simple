@@ -29,10 +29,8 @@ static uint16_t row_vat_of(const costs_fill_call *call, uint32_t index) {
     return row->has_vat ? row->vat : call->vat;
 }
 
-static bool check_given_vat(costs_fill_call *call, uint32_t index, uint16_t known_vat, bool force_check) {
-    const costs_fill_row *row = &call->state->rows[index];
-    if (!row_has_vat(call, index) || row_vat_of(call, index) == known_vat) return true;
-    if (!force_check && !row->has_vat && call->is_gap && !call->gap_vat_known) {
+static bool defer_vat_mismatch(costs_fill_call *call, uint32_t index, uint16_t known_vat, bool row_vat) {
+    if (!row_vat) {
         if (!call->vat_mismatch) {
             call->vat_mismatch = true;
             call->vat_mismatch_row = index;
@@ -40,12 +38,35 @@ static bool check_given_vat(costs_fill_call *call, uint32_t index, uint16_t know
         }
         return true;
     }
+    if (!call->gap_is_line) return false;
+    if (!call->row_vat_mismatch) {
+        call->row_vat_mismatch = true;
+        call->row_vat_mismatch_row = index;
+        call->row_vat_mismatch_known = known_vat;
+    }
+    return true;
+}
+
+static bool check_given_vat(costs_fill_call *call, uint32_t index, uint16_t known_vat, bool force_check) {
+    const costs_fill_row *row = &call->state->rows[index];
+    if (!row_has_vat(call, index) || row_vat_of(call, index) == known_vat) return true;
+    if (!force_check && call->is_gap && !call->gap_vat_known) {
+        if (defer_vat_mismatch(call, index, known_vat, row->has_vat)) return true;
+    }
     return refuse_different_vat(call, index, known_vat);
 }
 
 bool costs_fill_check_unused_vat(costs_fill_call *call) {
-    if (!call->has_vat || !call->vat_mismatch || call->vat_used) return true;
-    return refuse_different_vat(call, call->vat_mismatch_row, call->vat_mismatch_known);
+    if (call->row_vat_mismatch && !call->row_vat_used) {
+        return refuse_different_vat(call, call->row_vat_mismatch_row, call->row_vat_mismatch_known);
+    }
+    if (!call->has_vat || call->vat_used) return true;
+    if (call->vat_mismatch) return refuse_different_vat(call, call->vat_mismatch_row, call->vat_mismatch_known);
+    if (call->is_gap && call->has_any_row_vat) {
+        costs_ask_refuse(&call->work, "give the VAT once, at the top or in the rows. Nothing changed.");
+        return false;
+    }
+    return true;
 }
 
 static bool refuse_rate_conflict(costs_fill_call *call, uint32_t index, const costs_fit_rate *rate, bool has_old) {
@@ -55,11 +76,11 @@ static bool refuse_rate_conflict(costs_fill_call *call, uint32_t index, const co
         return true;
     }
     if (!has_old && rate->two_vat) {
-        costs_fill_refuse_row(call, index, line, "has two rates with different VAT on this night; use set_cost.");
+        costs_fill_refuse_row(call, index, line, "has two rates with different VAT on this night; give amount and vat.");
         return true;
     }
     if (!has_old && rate->two_paid) {
-        costs_fill_refuse_row(call, index, line, "has two rates with different payment ways on this night; use set_cost.");
+        costs_fill_refuse_row(call, index, line, "has two rates with different payment ways on this night; give amount.");
         return true;
     }
     return false;
@@ -68,7 +89,7 @@ static bool refuse_rate_conflict(costs_fill_call *call, uint32_t index, const co
 static costs_fit_ask ask_for_row(const costs_fill_call *call, const costs_fill_row *row) {
     return (costs_fit_ask){.book = call->work.input->book,
                            .venue = call->work.input->venue,
-                           .only_event = !row->from_gap_usual && row->has_event ? row->said.event : NULL,
+                           .only_event = row->has_event ? row->said.event : NULL,
                            .line = row->line,
                            .day = row->day,
                            .month_last = call->last};
@@ -166,7 +187,8 @@ static bool resolve_by_amount(costs_fill_call *call, uint32_t index, costs_enter
     }
     if (row_has_vat(call, index)) {
         sub->said.vat = row_vat_of(call, index);
-        call->vat_used = call->vat_used || !call->state->rows[index].has_vat;
+        if (call->state->rows[index].has_vat) call->row_vat_used = true;
+        else call->vat_used = true;
         return true;
     }
     return refuse_unknown_vat(call, index, &ask);

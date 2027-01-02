@@ -99,6 +99,7 @@ static bool read_answers(costs_fill_call *call, costs_fill_gap_answer *answer) {
     }
     for (size_t index = 0; index < len; index++) {
         if (!read_item(call, answer, json_at(list, index))) return false;
+        if (answer->items[answer->item_count].has_vat) call->has_any_row_vat = true;
         answer->item_count++;
     }
     return true;
@@ -345,6 +346,7 @@ bool costs_fill_expand_gap(costs_fill_call *call, const costs_fill_gap_answer *a
     }
     copy = *found;
     call->is_gap = true;
+    call->gap_is_line = copy.kind == COSTS_GAP_LINE;
     if (!answer_fits_gap(call, &copy, answer)) return false;
     call->gap_vat_known = copy.vat_known;
     if (copy.kind == COSTS_GAP_CREW) return expand_crew(call, &copy, answer);

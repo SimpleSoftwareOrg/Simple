@@ -285,6 +285,143 @@ static void t_unknown_line_name_appears_once_in_refusal(ctest_t *test) {
     CHECK(test, first != NULL && strstr(first + 5, "Ghost") == NULL);
 }
 
+static void t_per_event_different_event_fits_suggest_nothing_and_price_each(ctest_t *test) {
+    const char *by_num = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"answers\":[{\"place\":1,\"number\":2}]";
+    const char *by_usual = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"usual\":true";
+    int32_t jan = ask_money_bench_night("2027-01-01");
+    money_costs_usual_set usual = {.fact = 0u, .line = 1u, .since_day = ask_money_bench_night("2027-01-10"),
+                                   .number = 8u, .days = MONEY_COSTS_WEEKDAYS_ALL, .state = MONEY_COSTS_USUAL_IS_SET};
+    costs_month_input in;
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, ask_money_bench_event(night_1, "2027-01-02", 20, 2) && ask_money_bench_draft(night_1, "Early"));
+    CHECK(test, ask_money_bench_event(night_2, "2027-01-02", 23, 2) && ask_money_bench_draft(night_2, "Late"));
+    CHECK(test, link_series(night_1, 1u) && link_series(night_2, 2u));
+    CHECK(test, done_tool(ADD, "\"name\":\"Ushers\",\"how\":\"per_person_event\""));
+    CHECK(test, fold_rate(1u, ask_money_bench_night("2027-01-10"), 2000u, MONEY_COSTS_PAID_CASH, 1u));
+    CHECK(test, fold_rate(1u, ask_money_bench_night("2027-01-15"), 0u, MONEY_COSTS_PAID_BANK, 2u));
+    usual.fact = ask_money_bench_costs()->last_fact + 1u;
+    CHECK(test, ask_money_bench_fold(MONEY_COSTS_USUAL_SET, &usual, sizeof usual, true) == EVTEST_OK);
+    in = (costs_month_input){.book = ask_money_bench_costs(), .venue = ask_money_bench_venue(), .sales = &empty_sales,
+                             .first = jan, .tonight = eutime_night(call_time_us / 1000000, MONEY_VENUE_UTC_OFFSET_S)};
+    costs_gaps_find(&in, &cure_scratch, &cure_gaps);
+    CHECK(test, cure_gaps.count == 1u && !cure_gaps.gap[0].suggested);
+    CHECK(test, answers(ANS, by_usual, MONEY_OUTCOME_REFUSED, "no usual suggestion"));
+    CHECK(test, done_tool(ANS, by_num));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000u);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 0u);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_CASH);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.paid, MONEY_COSTS_PAID_BANK);
+}
+
+static void t_unused_top_vat_refused_for_line_bill_and_crew(ctest_t *test) {
+    int32_t jan = ask_money_bench_night("2027-01-01");
+    const char *want = "give the VAT once, at the top or in the rows.";
+    staff_position p1 = {.position = 1u, .pay_cents = 4000, .name = "Bar"};
+    staff_position p2 = {.position = 2u, .pay_cents = 4000, .name = "Light"};
+    CHECK(test, ask_money_bench_reset() && ask_money_bench_event(night_1, "2027-01-02", 20, 2) &&
+                ask_money_bench_draft(night_1, "E1") && ask_money_bench_event(night_2, "2027-01-02", 23, 2) &&
+                ask_money_bench_draft(night_2, "E2") && link_series(night_1, 1u) && link_series(night_2, 2u));
+    CHECK(test, done_tool(ADD, "\"name\":\"Power\",\"how\":\"per_night\""));
+    CHECK(test, fold_rate(1u, jan, 2000u, MONEY_COSTS_PAID_CASH, 1u) && fold_rate(1u, jan, 900u, MONEY_COSTS_PAID_CASH, 2u));
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"line-1\",\"vat\":9,\"answers\":[{\"place\":1,\"amount\":100,\"vat\":20}]",
+                        MONEY_OUTCOME_REFUSED, want));
+    CHECK(test, ask_money_bench_reset() && ask_money_bench_event(night_1, "2027-01-02", 23, 6) &&
+                ask_money_bench_draft(night_1, "Sat") && done_tool(ADD, "\"name\":\"Power\",\"how\":\"per_night\""));
+    CHECK(test, fold_rate(1u, ask_money_bench_night("2027-01-10"), 2000u, MONEY_COSTS_PAID_CASH, 0u));
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"line-1\",\"vat\":9,\"answers\":[{\"place\":1,\"amount\":100,\"vat\":20}]",
+                        MONEY_OUTCOME_REFUSED, want));
+    CHECK(test, ask_money_bench_reset() && done_tool(ADD, "\"name\":\"Gas\",\"how\":\"per_month\""));
+    CHECK(test, answers(ANS, "\"month\":\"2027-02\",\"gap\":\"bill-1\",\"vat\":20,\"answers\":[{\"place\":1,\"amount\":100,\"vat\":9}]",
+                        MONEY_OUTCOME_REFUSED, want));
+    CHECK(test, ask_money_bench_reset() && ask_money_bench_event(night_1, "2027-01-02", 23, 6) &&
+                ask_money_bench_draft(night_1, "Sat"));
+    CHECK(test, ask_money_bench_fold(MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET, &p1, sizeof p1, true) == EVTEST_OK &&
+                ask_money_bench_fold(MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET, &p2, sizeof p2, true) == EVTEST_OK);
+    CHECK(test, done_tool(ADD, "\"name\":\"Bar\",\"how\":\"per_person_night\"") &&
+                done_tool(ADD, "\"name\":\"Light\",\"how\":\"per_person_night\""));
+    CHECK(test, done_tool(POS, "\"line\":\"Bar\",\"position\":\"Bar\",\"from\":\"2027-01-01\"") &&
+                done_tool(POS, "\"line\":\"Light\",\"position\":\"Light\",\"from\":\"2027-01-01\"") &&
+                done_tool(RATE, "\"line\":\"Bar\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":20,\"paid\":\"cash\"") &&
+                done_tool(RATE, "\"line\":\"Light\",\"from\":\"2027-01-01\",\"amount\":40,\"vat\":9,\"paid\":\"cash\""));
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"vat\":0,\"answers\":[{\"place\":1,\"number\":2,\"vat\":20},{\"place\":2,\"number\":0,\"vat\":9}]",
+                        MONEY_OUTCOME_REFUSED, want));
+}
+
+static void t_crew_with_unpriced_splits_into_crew_and_line_amount(ctest_t *test) {
+    staff_position p1 = {.position = 1u, .pay_cents = 4000, .name = "Bar"};
+    staff_position p2 = {.position = 2u, .pay_cents = 4000, .name = "Light"};
+    int32_t jan = ask_money_bench_night("2027-01-01");
+    costs_month_input in;
+    const costs_gap *crew;
+    const costs_gap *light;
+    CHECK(test, ask_money_bench_reset() && ask_money_bench_event(night_1, "2027-01-02", 23, 6) &&
+                ask_money_bench_draft(night_1, "Sat"));
+    CHECK(test, ask_money_bench_fold(MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET, &p1, sizeof p1, true) == EVTEST_OK &&
+                ask_money_bench_fold(MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET, &p2, sizeof p2, true) == EVTEST_OK);
+    CHECK(test, done_tool(ADD, "\"name\":\"Bar\",\"how\":\"per_person_night\"") &&
+                done_tool(ADD, "\"name\":\"Light\",\"how\":\"per_person_night\""));
+    CHECK(test, done_tool(POS, "\"line\":\"Bar\",\"position\":\"Bar\",\"from\":\"2027-01-01\"") &&
+                done_tool(POS, "\"line\":\"Light\",\"position\":\"Light\",\"from\":\"2027-01-01\"") &&
+                done_tool(RATE, "\"line\":\"Bar\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":20,\"paid\":\"cash\""));
+    in = (costs_month_input){.book = ask_money_bench_costs(), .venue = ask_money_bench_venue(), .sales = &empty_sales,
+                             .first = jan, .tonight = eutime_night(call_time_us / 1000000, MONEY_VENUE_UTC_OFFSET_S)};
+    costs_gaps_find(&in, &cure_scratch, &cure_gaps);
+    crew = costs_gaps_named(&cure_gaps, core_str_from_cstr("crew-02"));
+    light = costs_gaps_named(&cure_gaps, core_str_from_cstr("line-2"));
+    CHECK(test, cure_gaps.count == 2u && crew != NULL && crew->priced && crew->n_lines == 1u && crew->line[0] == 1u);
+    CHECK(test, light != NULL && !light->priced && !light->vat_known);
+    CHECK(test, done_tool(ANS, "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":2}]"));
+    CHECK(test, done_tool(ANS, "\"month\":\"2027-01\",\"gap\":\"line-2\",\"answers\":[{\"place\":1,\"amount\":50,\"vat\":9}]"));
+    costs_gaps_find(&in, &cure_scratch, &cure_gaps);
+    CHECK_EQ_U64(test, cure_gaps.count, 0u);
+}
+
+static void t_unpriced_hours_and_two_prices_equal_or_diff_vat(ctest_t *test) {
+    int32_t jan = ask_money_bench_night("2027-01-01");
+    costs_month_input in;
+    CHECK(test, ask_money_bench_reset() && ask_money_bench_event(night_1, "2027-01-02", 20, 2) &&
+                ask_money_bench_draft(night_1, "E1") && ask_money_bench_event(night_2, "2027-01-02", 23, 2) &&
+                ask_money_bench_draft(night_2, "E2") && link_series(night_1, 1u) && link_series(night_2, 2u));
+    CHECK(test, done_tool(ADD, "\"name\":\"Clean\",\"how\":\"per_hour\""));
+    CHECK(test, done_tool(ADD, "\"name\":\"EqualVat\",\"how\":\"per_person_night\""));
+    CHECK(test, done_tool(ADD, "\"name\":\"DiffVat\",\"how\":\"per_person_night\""));
+    CHECK(test, fold_rate(2u, jan, 2000u, MONEY_COSTS_PAID_CASH, 1u) && fold_rate(2u, jan, 2000u, MONEY_COSTS_PAID_BANK, 2u));
+    CHECK(test, fold_rate(3u, jan, 2000u, MONEY_COSTS_PAID_CASH, 1u) && fold_rate(3u, jan, 900u, MONEY_COSTS_PAID_CASH, 2u));
+    in = (costs_month_input){.book = ask_money_bench_costs(), .venue = ask_money_bench_venue(), .sales = &empty_sales,
+                             .first = jan, .tonight = eutime_night(call_time_us / 1000000, MONEY_VENUE_UTC_OFFSET_S)};
+    costs_gaps_find(&in, &cure_scratch, &cure_gaps);
+    CHECK(test, !costs_gaps_named(&cure_gaps, core_str_from_cstr("line-2"))->priced &&
+                costs_gaps_named(&cure_gaps, core_str_from_cstr("line-2"))->vat_known);
+    CHECK(test, !costs_gaps_named(&cure_gaps, core_str_from_cstr("line-3"))->priced &&
+                !costs_gaps_named(&cure_gaps, core_str_from_cstr("line-3"))->vat_known);
+    CHECK(test, done_tool(ANS, "\"month\":\"2027-01\",\"gap\":\"line-2\",\"answers\":[{\"place\":1,\"amount\":100}]"));
+    CHECK(test, done_tool(ANS, "\"month\":\"2027-01\",\"gap\":\"line-3\",\"answers\":[{\"place\":1,\"amount\":100,\"vat\":9}]"));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000u);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_UNSAID);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 900u);
+}
+
+static void t_per_event_mixed_known_and_unknown_vat_accepts_row_vat(ctest_t *test) {
+    int32_t jan = ask_money_bench_night("2027-01-01");
+    costs_month_input in;
+    CHECK(test, ask_money_bench_reset() && ask_money_bench_event(night_1, "2027-01-02", 20, 2) &&
+                ask_money_bench_draft(night_1, "E1") && ask_money_bench_event(night_2, "2027-01-02", 23, 2) &&
+                ask_money_bench_draft(night_2, "E2") && ask_money_bench_event("33333333-3333-4333-8333-333333333333", "2027-01-09", 23, 2) &&
+                ask_money_bench_draft("33333333-3333-4333-8333-333333333333", "E3"));
+    CHECK(test, link_series(night_1, 1u) && link_series(night_2, 2u) &&
+                link_series("33333333-3333-4333-8333-333333333333", 3u));
+    CHECK(test, done_tool(ADD, "\"name\":\"Stage\",\"how\":\"per_person_event\""));
+    CHECK(test, fold_rate(1u, jan, 2000u, MONEY_COSTS_PAID_CASH, 1u) && fold_rate(1u, jan, 900u, MONEY_COSTS_PAID_BANK, 3u));
+    in = (costs_month_input){.book = ask_money_bench_costs(), .venue = ask_money_bench_venue(), .sales = &empty_sales,
+                             .first = jan, .tonight = eutime_night(call_time_us / 1000000, MONEY_VENUE_UTC_OFFSET_S)};
+    costs_gaps_find(&in, &cure_scratch, &cure_gaps);
+    CHECK(test, !costs_gaps_named(&cure_gaps, core_str_from_cstr("line-1"))->priced &&
+                !costs_gaps_named(&cure_gaps, core_str_from_cstr("line-1"))->vat_known);
+    CHECK(test, done_tool(ANS, "\"month\":\"2027-01\",\"gap\":\"line-1\",\"answers\":[{\"place\":1,\"amount\":50,\"vat\":9}]"));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000u);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 900u);
+}
+
 CTEST_SUITE("ask_money_gap_cure",
             {"answer_gap_number_never_ignores_given_vat", t_answer_gap_number_never_ignores_given_vat},
             {"correcting_entry_by_number_keeps_old_vat_and_paid", t_correcting_entry_by_number_keeps_old_vat_and_paid},
@@ -301,4 +438,14 @@ CTEST_SUITE("ask_money_gap_cure",
             {"over_24_events_on_one_night_says_use_set_cost",
              t_over_24_events_on_one_night_says_use_set_cost},
             {"unknown_line_name_appears_once_in_refusal",
-             t_unknown_line_name_appears_once_in_refusal})
+             t_unknown_line_name_appears_once_in_refusal},
+            {"per_event_different_event_fits_suggest_nothing_and_price_each",
+             t_per_event_different_event_fits_suggest_nothing_and_price_each},
+            {"unused_top_vat_refused_for_line_bill_and_crew",
+             t_unused_top_vat_refused_for_line_bill_and_crew},
+            {"crew_with_unpriced_splits_into_crew_and_line_amount",
+             t_crew_with_unpriced_splits_into_crew_and_line_amount},
+            {"unpriced_hours_and_two_prices_equal_or_diff_vat",
+             t_unpriced_hours_and_two_prices_equal_or_diff_vat},
+            {"per_event_mixed_known_and_unknown_vat_accepts_row_vat",
+             t_per_event_mixed_known_and_unknown_vat_accepts_row_vat})

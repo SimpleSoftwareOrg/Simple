@@ -13,6 +13,8 @@ static void t_missing_positions_on_one_night_make_one_crew_gap(ctest_t *test) {
     door = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
     (void)gaps_position(bar, 1, GAPS_SINCE);
     (void)gaps_position(door, 2, GAPS_SINCE);
+    (void)gaps_rate_from(bar, GAPS_SINCE, 5000, MONEY_COSTS_WEEKDAYS_ALL);
+    (void)gaps_rate_from(door, GAPS_SINCE, 4000, MONEY_COSTS_WEEKDAYS_ALL);
     gaps_event(1, GAPS_JAN + 13, 1);
     gaps = gaps_run(GAPS_JAN, GAPS_JAN + 20);
     gap = gaps_get(gaps, "crew-14");
@@ -36,6 +38,8 @@ static void t_same_series_and_lines_merge_different_do_not(ctest_t *test) {
     door = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
     (void)gaps_position(bar, 1, GAPS_SINCE);
     (void)gaps_position(door, 2, GAPS_SINCE);
+    (void)gaps_rate_from(bar, GAPS_SINCE, 5000, MONEY_COSTS_WEEKDAYS_ALL);
+    (void)gaps_rate_from(door, GAPS_SINCE, 4000, MONEY_COSTS_WEEKDAYS_ALL);
     gaps_event(1, GAPS_JAN + 1, 1);
     gaps_event(2, GAPS_JAN + 8, 1);
     gaps_event(3, GAPS_JAN + 2, 2);
@@ -100,6 +104,7 @@ static void t_sales_only_night_uses_zero_series_and_caps_eight_lines(ctest_t *te
     for (uint8_t pos = 1; pos <= 9; pos++) {
         uint32_t line = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
         (void)gaps_position(line, pos, GAPS_SINCE);
+        (void)gaps_rate_from(line, GAPS_SINCE, 5000, MONEY_COSTS_WEEKDAYS_ALL);
     }
     gaps_sale(GAPS_JAN, 1000);
     gaps_sale(GAPS_JAN + 3, 2000);
@@ -118,6 +123,7 @@ static void t_nine_nights_of_eight_crew_lines_split_into_three_parts(ctest_t *te
     for (uint8_t pos = 1; pos <= COSTS_GAP_LINES_MAX; pos++) {
         uint32_t line = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
         (void)gaps_position(line, pos, GAPS_SINCE);
+        (void)gaps_rate_from(line, GAPS_SINCE, 5000, MONEY_COSTS_WEEKDAYS_ALL);
     }
     for (uint8_t day = 0; day < 9; day++) gaps_event((uint8_t)(day + 1u), GAPS_JAN + day, 1);
     gaps = gaps_run(GAPS_JAN, GAPS_JAN + 20);
@@ -146,9 +152,11 @@ static void t_crew_event_line_counts_live_events_per_night(ctest_t *test) {
     for (uint8_t pos = 1; pos <= 7; pos++) {
         line = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
         (void)gaps_position(line, pos, GAPS_SINCE);
+        (void)gaps_rate_from(line, GAPS_SINCE, 5000, MONEY_COSTS_WEEKDAYS_ALL);
     }
     line = gaps_line(MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST, GAPS_SINCE);
     (void)gaps_position(line, 8, GAPS_SINCE);
+    (void)gaps_rate_from(line, GAPS_SINCE, 5000, MONEY_COSTS_WEEKDAYS_ALL);
     for (uint8_t day = 0; day < 3; day++) {
         gaps_event((uint8_t)(day * 3u + 1u), GAPS_JAN + day, 1);
         gaps_event((uint8_t)(day * 3u + 2u), GAPS_JAN + day, 1);

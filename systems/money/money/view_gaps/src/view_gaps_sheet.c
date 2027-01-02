@@ -164,10 +164,25 @@ static void view_gaps_put_days(rows *builder, const view_gaps_span *span) {
     view_gaps_put_switch(builder, VIEW_GAPS_KEY_SAME_DAYS, span->same_days);
 }
 
+static bool view_gaps_is_event_line(const costs_book *book, uint32_t line) {
+    return line > 0u && line <= view_gaps_line_limit(book) && book->line[line - 1u].how == MONEY_COSTS_PER_PERSON_EVENT;
+}
+
+static const char *view_gaps_per_word(const costs_book *book, const costs_gap *gap) {
+    uint32_t count = gap->n_lines < COSTS_GAP_LINES_MAX ? gap->n_lines : COSTS_GAP_LINES_MAX;
+    if (gap->kind == COSTS_GAP_BILL) return NULL;
+    if (count == 0u) return "night";
+    for (uint32_t slot = 0u; slot < count; slot++) {
+        if (!view_gaps_is_event_line(book, gap->line[slot])) return "night";
+    }
+    return "event";
+}
+
 static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *read, uint32_t index, uint32_t count) {
     const costs_gap *gap = &read->gaps->gap[index];
     view_gaps_span span = view_gaps_measure(read, gap);
     uint8_t unit = view_gaps_unit_of(read->book, gap);
+    const char *per = view_gaps_per_word(read->book, gap);
     rows_begin(builder, VIEW_GAPS_SHAPE_ROOT);
     rows_text(builder, VIEW_GAPS_KEY_ID, view_gaps_key(gap));
     view_gaps_put_words(builder, VIEW_GAPS_KEY_KIND, view_gaps_kind_word(gap->kind));
@@ -182,6 +197,10 @@ static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *re
     view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_MONTH, read->first, "money_month:");
     if (index + 1u == view_gaps_count(read->gaps) && count > 1u) view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_GAPS, read->first, "money_gaps:");
     view_gaps_put_switch(builder, VIEW_GAPS_KEY_VAT_KNOWN, gap->vat_known);
+    if (per != NULL) {
+        view_gaps_put_words(builder, VIEW_GAPS_KEY_PER, per);
+        rows_unsigned(builder, VIEW_GAPS_KEY_ENTRIES, gap->entries);
+    }
     view_gaps_put_fields(builder, read, gap, unit);
 }
 
@@ -210,7 +229,7 @@ static void view_gaps_fill_questions(rows *builder, const view_gaps_sheet_read *
     }
     if (read->limit > 0 && read->limit < count - start) end = start + read->limit;
     for (uint32_t index = start; index < end; index++) view_gaps_put_question(builder, read, index, total);
-    if (end < total) rows_rest(builder, VIEW_GAPS_SHAPE_ROOT, total - end);
+    if (end < count) rows_rest(builder, VIEW_GAPS_SHAPE_ROOT, count - end);
 }
 
 static void view_gaps_fill_sum(rows *builder, const view_gaps_sheet_read *read) {

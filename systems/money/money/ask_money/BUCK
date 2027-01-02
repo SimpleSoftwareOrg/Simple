@@ -134,11 +134,29 @@ c_test(
     deps = [":bench", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest", "//systems/money/money/costs_gaps:costs_gaps"],
 )
 
+c_library(
+    name = "gaps_view_kit",
+    srcs = ["tests/ask_money_gaps_view_kit.c"],
+    headers = ["tests/ask_money_gaps_view_kit.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+        "//lib/view/rows:rows",
+        "//systems/money/money/view_gaps:view_gaps",
+    ],
+    exported_deps = [
+        "//systems/money/money/costs_gaps:costs_gaps",
+        "//systems/money/money/costs_month:costs_month",
+    ],
+)
+
 c_test(
     name = "ask_money_gaps_books_test",
     srcs = ["tests/ask_money_gaps_books_test.c"],
     deps = [
         ":ask_money",
+        ":gaps_view_kit",
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/view/args:args",

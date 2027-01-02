@@ -14,6 +14,8 @@ static void t_order_most_nights_then_crew_by_day_then_line_then_bills(ctest_t *t
     crew_b = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
     (void)gaps_position(crew_a, 1, GAPS_SINCE);
     (void)gaps_position(crew_b, 2, GAPS_SINCE);
+    (void)gaps_rate_from(crew_a, GAPS_SINCE, 5000, MONEY_COSTS_WEEKDAYS_ALL);
+    (void)gaps_rate_from(crew_b, GAPS_SINCE, 4000, MONEY_COSTS_WEEKDAYS_ALL);
     line_a = gaps_line(MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST, GAPS_SINCE);
     (void)gaps_rate_from(line_a, GAPS_SINCE, 1000, MONEY_COSTS_WEEKDAYS_ALL);
     bill_a = gaps_line(MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST, GAPS_SINCE);
@@ -39,7 +41,7 @@ static void t_more_than_64_gaps_counts_left_out(ctest_t *test) {
     for (uint32_t index = 0; index < 20; index++) {
         uint32_t line = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
         if (index == 0) (void)gaps_position(line, 1, GAPS_SINCE);
-        else (void)gaps_rate_from(line, GAPS_SINCE, 1000, MONEY_COSTS_WEEKDAYS_ALL);
+        (void)gaps_rate_from(line, GAPS_SINCE, 1000, MONEY_COSTS_WEEKDAYS_ALL);
     }
     for (uint32_t index = 20; index < COSTS_LINES_CAP; index++) {
         (void)gaps_line(MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST, GAPS_SINCE);

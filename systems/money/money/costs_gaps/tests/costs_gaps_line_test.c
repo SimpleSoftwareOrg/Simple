@@ -430,6 +430,38 @@ static void t_ended_or_overridden_prior_price_never_suggested(ctest_t *test) {
     CHECK_EQ_U64(test, fit.usual.from, COSTS_FIT_FROM_NONE);
 }
 
+static void t_event_order_with_none_rate_gives_same_fit(ctest_t *test) {
+    uint32_t line;
+    costs_fit_ask left;
+    costs_fit_ask right;
+    costs_fit_result lf;
+    costs_fit_result rf;
+    const costs_gaps *gaps;
+    gaps_kit_reset();
+    line = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    gaps_rate_series(gaps_rate_from(line, GAPS_JAN, 10000, MONEY_COSTS_WEEKDAYS_ALL), 1u);
+    gaps_book.rate[0].said.vat = 2000u;
+    gaps_book.rate[0].said.paid = MONEY_COSTS_PAID_CASH;
+    gaps_rate_series(gaps_rate_from(line, GAPS_JAN, 0, 0), 2u);
+    gaps_book.rate[1].said.none_days = MONEY_COSTS_WEEKDAYS_ALL;
+    gaps_event(1u, GAPS_JAN + 1, 1u);
+    gaps_event(2u, GAPS_JAN + 1, 2u);
+    gaps_event(3u, GAPS_JAN + 2, 2u);
+    gaps_event(4u, GAPS_JAN + 2, 1u);
+    left = (costs_fit_ask){.book = &gaps_book, .venue = &gaps_venue, .line = line,
+                           .day = GAPS_JAN + 1, .month_last = GAPS_LAST_JAN};
+    right = left;
+    right.day = GAPS_JAN + 2;
+    lf = costs_gaps_fit(&left);
+    rf = costs_gaps_fit(&right);
+    gaps = gaps_run(GAPS_JAN, GAPS_FEB);
+    CHECK(test, lf.rate.two_paid && rf.rate.two_paid);
+    CHECK_EQ_U64(test, lf.rate.paid, MONEY_COSTS_PAID_UNSAID);
+    CHECK_EQ_U64(test, rf.rate.paid, MONEY_COSTS_PAID_UNSAID);
+    CHECK_EQ_U64(test, gaps->count, 1u);
+    CHECK_EQ_U64(test, gaps->gap[0].nights, (1u << 1) | (1u << 2));
+}
+
 CTEST_SUITE("costs_gaps_line",
             {"silent_early_nights_before_first_rate_and_usual_are_a_gap",
              t_silent_early_nights_before_first_rate_and_usual_are_a_gap},
@@ -452,4 +484,5 @@ CTEST_SUITE("costs_gaps_line",
              t_different_weekday_or_series_fits_split_line_gaps},
             {"vat_known_later_non_ended_and_two_paid", t_vat_known_later_non_ended_and_two_paid},
             {"ended_or_overridden_prior_price_never_suggested",
-             t_ended_or_overridden_prior_price_never_suggested})
+             t_ended_or_overridden_prior_price_never_suggested},
+            {"event_order_with_none_rate_gives_same_fit", t_event_order_with_none_rate_gives_same_fit})

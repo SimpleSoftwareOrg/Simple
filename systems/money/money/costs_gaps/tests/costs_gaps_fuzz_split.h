@@ -21,5 +21,11 @@ __attribute__((warn_unused_result)) bool model_gap_vat_known(const costs_gap *ga
 __attribute__((warn_unused_result)) bool model_same_fit(const costs_fit_result *left, const costs_fit_result *right);
 __attribute__((warn_unused_result)) bool model_same_crew_fit(uint64_t mask, int32_t first_day, int32_t other_day);
 __attribute__((warn_unused_result)) uint32_t model_line_group(uint32_t line, uint32_t remaining, uint32_t start);
+__attribute__((warn_unused_result)) bool model_events_agree(uint32_t line, int32_t day,
+                                                              const uint8_t series[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES],
+                                                              uint32_t n_series);
+__attribute__((warn_unused_result)) bool model_day_priced(uint32_t line, int32_t day,
+                                                          const uint8_t series[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES],
+                                                          uint32_t n_series);
 
 #endif

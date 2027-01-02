@@ -63,7 +63,8 @@ static void fill_head(rows *builder, const view_table_sheet_read *read) {
         view_table_put_prefixed(builder, "col-", column + 1u);
         rows_unsigned(builder, VIEW_TABLE_KEY_PLACE, column + 1u);
         view_table_put_line_name(builder, read->input->book, line);
-        view_table_put_words(builder, VIEW_TABLE_KEY_UNIT, view_table_unit_word(read->input->book, line));
+        const char *unit = view_table_line_priced(read->gaps, line) ? view_table_unit_word(read->input->book, line) : "money";
+        view_table_put_words(builder, VIEW_TABLE_KEY_UNIT, unit);
         rows_unsigned(builder, VIEW_TABLE_KEY_MISSING_COUNT, scratch->line_missing[line - 1u]);
         rows_unsigned(builder, VIEW_TABLE_KEY_LEFT_OUT, scratch->left_out_count);
         if (gap_slot > 0u) put_suggestion(builder, &read->gaps->gap[gap_slot - 1u]);
