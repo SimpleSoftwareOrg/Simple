@@ -124,16 +124,32 @@ static uint32_t sort_bills(const view_table_sheet_read *read, uint32_t order[COS
     return kept;
 }
 
+static bool bill_estimate_gross(const view_table_sheet_read *read, const costs_night_row *row, int64_t *gross) {
+    uint32_t count = read->gaps->count < COSTS_GAPS_MAX ? read->gaps->count : COSTS_GAPS_MAX;
+    for (uint32_t index = 0u; index < count; index++) {
+        const costs_gap *gap = &read->gaps->gap[index];
+        if (gap->kind == COSTS_GAP_BILL && gap->n_lines > 0u && gap->line[0] == row->line && gap->each_cents != 0) {
+            *gross = gap->each_cents;
+            return true;
+        }
+    }
+    return !__builtin_add_overflow(row->cents, row->vat_cents, gross);
+}
+
 static void fill_bills(rows *builder, const view_table_sheet_read *read) {
     uint32_t order[COSTS_LINES_CAP];
     uint32_t kept = sort_bills(read, order);
     for (uint32_t slot = 0; slot < kept; slot++) {
         const costs_night_row *row = &read->month->row[order[slot]];
+        int64_t gross = 0;
         rows_begin(builder, VIEW_TABLE_SHAPE_BILLS);
         view_table_put_prefixed(builder, "bill-", row->line);
         view_table_put_line_name(builder, read->input->book, row->line);
         view_table_put_switch(builder, VIEW_TABLE_KEY_KNOWN, row->known);
-        if (row->known) view_table_put_cents(builder, VIEW_TABLE_KEY_COST, row->cents);
+        if (row->known) {
+            view_table_put_cents(builder, VIEW_TABLE_KEY_COST, row->cents);
+            if (row->estimated && bill_estimate_gross(read, row, &gross)) view_table_put_cents(builder, VIEW_TABLE_KEY_EACH, gross);
+        }
         view_table_put_switch(builder, VIEW_TABLE_KEY_MISSING, view_table_bill_missing(read->gaps, row->line));
         view_table_put_switch(builder, VIEW_TABLE_KEY_ESTIMATED, row->estimated);
         view_table_put_switch(builder, VIEW_TABLE_KEY_VAT_KNOWN, view_table_bill_vat_known(read, row->line));

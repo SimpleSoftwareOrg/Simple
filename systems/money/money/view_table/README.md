@@ -17,7 +17,8 @@ What each night and bill costs comes from `money.costs_night` and `money.costs_m
   (nightly lines beyond 5), `more_miss` (missing nights beyond the first page of 12), `name_1`..`name_5`, `unit_1`..`unit_5` (`people`, `hours`,
   or `money`, chosen by `view_table_unit`), `vat_known_1`..`vat_known_5`, `vat_1`..`vat_5` (`ROWS_FIELD_NUMBER`), and `missing_1`..`missing_5`.
 - Part 3 (`VIEW_TABLE_PART_BILLS`, `view_table_bills_table`): one row per non-investment monthly line in `costs_month->row`, missing ones
-  first then line number ascending: `id` (`bill-N`), `name`, `known`, `cost_cents` (only when known), `missing`, `estimated`, `vat_known`,
+  first then line number ascending: `id` (`bill-N`), `name`, `known`, `cost_cents` (only when known), `each_cents` (estimated bill with VAT,
+  matching `gap_question`), `missing`, `estimated`, `vat_known`,
   `amount` (`ROWS_FIELD_MONEY`), and `vat` (`ROWS_FIELD_NUMBER`).
 - Part 4 (`VIEW_TABLE_PART_SUGS`, `view_table_sugs_table`): up to 5 rows carrying suggested `COSTS_GAP_LINE` gaps beside the head:
   `id` (`col-N`, `ROWS_CLASS_OPEN`), `name`, `month_day`, `gap`, `each_cents`, `together_cents` (`each_cents * gap->entries`), and `nights_count`.

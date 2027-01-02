@@ -74,10 +74,10 @@ static void t_picture_writes_bills_missing_first(ctest_t *test) {
     CHECK(test, power != NULL && water != NULL && rent != NULL && power < water && water < rent);
     CHECK(test, table_test_says(bills, "\"id\":\"bill-4\",\"name\":\"Power\",\"known\":false,\"missing\":true,\"estimated\":false,"
                                        "\"vat_known\":false"));
-    CHECK(test, table_test_says(bills, "\"id\":\"bill-6\",\"name\":\"Water\",\"known\":true,\"cost_cents\":30000,"
+    CHECK(test, table_test_says(bills, "\"id\":\"bill-6\",\"name\":\"Water\",\"known\":true,\"cost_cents\":30000,\"each_cents\":30000,"
                                        "\"missing\":true,\"estimated\":true,\"vat_known\":true"));
     CHECK(test, table_test_says(bills, "\"id\":\"bill-5\",\"name\":\"Rent\",\"known\":true,\"cost_cents\":150000,"
-                                       "\"missing\":false,\"estimated\":false,\"vat_known\":true,\"amount\":null,\"vat\":null"));
+                                       "\"missing\":false,\"estimated\":false,\"vat_known\":true,\"each_cents\":null,\"amount\":null,\"vat\":null"));
 }
 
 static void check_one_table(ctest_t *test, const rows_table *table) {
@@ -184,11 +184,23 @@ static void t_came_in_shows_gross_without_sales_vat(ctest_t *test) {
     CHECK(test, table_test_says(nights, "\"name\":\"Empty\",\"came_in_cents\":null"));
 }
 
+static void t_estimated_bill_reports_gross_with_vat(ctest_t *test) {
+    table_test_reset();
+    uint32_t rent = table_test_line("Gas", MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST);
+    table_test_rate(rent, TABLE_TEST_SINCE, 45000, true);
+    table_test_book.rate[table_test_book.n_rates - 1u].said.vat = 2000u;
+    table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32);
+    const char *bills = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_BILLS);
+    CHECK(test, table_test_says(bills, "\"id\":\"bill-1\",\"name\":\"Gas\",\"known\":true,\"cost_cents\":37500,\"each_cents\":45000,"
+                                       "\"missing\":true,\"estimated\":true,\"vat_known\":true"));
+}
+
 CTEST_SUITE("view_table_sheet",
             {"picture_writes_nights_oldest_first", t_picture_writes_nights_oldest_first},
             {"picture_writes_head_with_suggestion", t_picture_writes_head_with_suggestion},
             {"picture_writes_bills_missing_first", t_picture_writes_bills_missing_first},
             {"came_in_shows_gross_without_sales_vat", t_came_in_shows_gross_without_sales_vat},
+            {"estimated_bill_reports_gross_with_vat", t_estimated_bill_reports_gross_with_vat},
             {"every_table_is_facts_about_pay", t_every_table_is_facts_about_pay},
             {"module_reads_handles_and_stores_nothing", t_module_reads_handles_and_stores_nothing},
             {"refused_reads_and_edge_days", t_refused_reads_and_edge_days},
