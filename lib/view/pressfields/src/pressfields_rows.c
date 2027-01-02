@@ -7,6 +7,8 @@ static const form_sentence ROWS_KIND = {"This cannot stand here."};
 static const form_sentence ROWS_MANY = {"Too many rows."};
 static const form_sentence ROWS_FEW = {"Too few rows."};
 static const form_sentence ROWS_TWICE = {"This row stands twice."};
+static const form_sentence ROWS_GONE = {"This row is not on the page any more."};
+static const form_sentence ROWS_LONG = {"This value is too long."};
 
 static const json_value_t *rows_get(const json_value_t *value, const char *key) {
     return json_obj_get(value, core_str_from_cstr(key));
@@ -162,18 +164,40 @@ static const json_value_t *rows_id_value(const pressfields_cells *cells, const j
     return value != NULL ? value : json_obj_get(row, cells->id.name);
 }
 
+static bool rows_number_kind(uint8_t kind) {
+    return kind == PRESSFIELDS_NUMBER || kind == PRESSFIELDS_DECIMAL || kind == PRESSFIELDS_MONEY;
+}
+
+static bool rows_typed_number_bad(const pressfields_field *cell, const json_value_t *value) {
+    bool single = cell->kind == PRESSFIELDS_CHOICE && json_type(value) == JSON_ARRAY && json_len(value) == 1;
+    const json_value_t *one = single ? json_at(value, 0) : value;
+    return json_type(one) == JSON_NUMBER && !rows_number_kind(cell->kind);
+}
+
+static void rows_note_row_said(pressfields_faults *faults, pressfields_row_spot spot, form_sentence *said) {
+    if (core_str_eq(core_str_from_cstr(said->text), core_str_from_cstr(ROWS_LONG.text))) {
+        pressfields_row_say(said, spot.row, "This value is too long for row ");
+    }
+    pressfields_note_at(faults, spot, said);
+}
+
 __attribute__((noinline)) static form_rc rows_parse(const pressfields_field *cell, const json_value_t *value, core_buf_t *trial, core_buf_t *clean,
                                                     form_sentence *said) {
     pressfields_typed typed;
     json_writer_t writer;
-    pressfields_typed_of(cell, value, &typed);
     *said = ROWS_KIND;
+    if (rows_typed_number_bad(cell, value)) return FORM_FAULT;
+    pressfields_typed_of(cell, value, &typed);
     if (!typed.sound) return FORM_FAULT;
     json_w_start(&writer, trial);
     said->text[0] = '\0';
     pressfields_put put = {.writer = &writer, .clean = clean, .said = said};
     form_rc rc = typed.text.len == 0 && !cell->required ? FORM_EMPTY : pressfields_value(cell, typed.text, &put);
-    if (rc == FORM_READ && !json_w_done(&writer)) return FORM_FAULT;
+    if (rc == FORM_READ && !json_w_done(&writer)) {
+        *said = ROWS_LONG;
+        return FORM_FAULT;
+    }
+    if (rc == FORM_FAULT && said->text[0] == '\0') *said = ROWS_KIND;
     return rc;
 }
 
@@ -250,7 +274,7 @@ __attribute__((noinline)) static void rows_cell_one(rows_ctx *ctx, const pressfi
     form_rc rc = rows_parse(cell, val, &trial, &clean, &work->said);
     if (rc == FORM_EMPTY) return;
     if (rc != FORM_READ) {
-        pressfields_note_at(ctx->faults, spot, &work->said);
+        rows_note_row_said(ctx->faults, spot, &work->said);
         ctx->ok = false;
         return;
     }
@@ -266,7 +290,7 @@ static bool rows_id_prepare(rows_ctx *ctx, uint32_t *seen_ids) {
     pressfields_row_spot spot = {.field = ctx->field->name, .cell = ctx->field->cells->id.name, .row = ctx->row_index, .has_row = true};
     core_buf_start(&clean, work->clean, sizeof work->clean);
     if (!rows_parse_id(&ctx->field->cells->id, rows_id_value(ctx->field->cells, ctx->row), work->row_id, sizeof work->row_id, &clean, &work->said)) {
-        pressfields_note_at(ctx->faults, spot, &work->said);
+        rows_note_row_said(ctx->faults, spot, &work->said);
         return false;
     }
     core_str_t id_str = core_str_from_cstr(work->row_id);
@@ -288,6 +312,11 @@ __attribute__((noinline)) static void rows_one(rows_ctx *ctx, const json_value_t
     if (!rows_id_prepare(ctx, seen_ids)) return;
     core_str_t id_str = core_str_from_cstr(work->row_id);
     ctx->sent_row = sent == NULL ? NULL : rows_find_sent(ctx->field, sent, id_str, work);
+    if (sent != NULL && ctx->sent_row == NULL) {
+        pressfields_row_spot spot = {.field = ctx->field->name, .cell = ctx->field->cells->id.name, .row = ctx->row_index, .has_row = true};
+        pressfields_note_at(ctx->faults, spot, &ROWS_GONE);
+        return;
+    }
     size_t mark = core_buf_len(ctx->arguments);
     if (*emitted > 0) core_buf_put_char(ctx->arguments, ',');
     core_buf_put_char(ctx->arguments, '{');
@@ -304,26 +333,36 @@ __attribute__((noinline)) static void rows_one(rows_ctx *ctx, const json_value_t
     (*emitted)++;
 }
 
-static bool rows_empty_check(const pressfields_field *field, const json_value_t *value, pressfields_faults *faults, bool *done) {
-    *done = true;
-    if (rows_value_empty(value)) {
-        if (field->required) pressfields_note_at(faults, (pressfields_row_spot){.field = field->name}, &ROWS_FILL);
+static bool rows_count_check(const pressfields_field *field, size_t count, pressfields_faults *faults, bool *done) {
+    pressfields_row_spot spot = {.field = field->name};
+    if (count == 0 && field->cells->min_rows == 0) {
+        if (field->required) pressfields_note_at(faults, spot, &ROWS_FILL);
         return !field->required;
     }
-    if (json_type(value) != JSON_ARRAY) {
-        pressfields_note_at(faults, (pressfields_row_spot){.field = field->name}, &ROWS_KIND);
+    if (count > field->cells->row_limit) {
+        pressfields_note_at(faults, spot, &ROWS_MANY);
         return false;
     }
-    if (json_len(value) > field->cells->row_limit) {
-        pressfields_note_at(faults, (pressfields_row_spot){.field = field->name}, &ROWS_MANY);
-        return false;
-    }
-    if (json_len(value) < field->cells->min_rows) {
-        pressfields_note_at(faults, (pressfields_row_spot){.field = field->name}, &ROWS_FEW);
+    if (count < field->cells->min_rows) {
+        pressfields_note_at(faults, spot, &ROWS_FEW);
         return false;
     }
     *done = false;
     return true;
+}
+
+static bool rows_empty_check(const pressfields_field *field, const json_value_t *value, pressfields_faults *faults, bool *done) {
+    pressfields_row_spot spot = {.field = field->name};
+    *done = true;
+    if (value == NULL || json_type(value) == JSON_NULL) {
+        if (field->required) pressfields_note_at(faults, spot, &ROWS_FILL);
+        return !field->required;
+    }
+    if (json_type(value) != JSON_ARRAY) {
+        pressfields_note_at(faults, spot, &ROWS_KIND);
+        return false;
+    }
+    return rows_count_check(field, json_len(value), faults, done);
 }
 
 void pressfields_rows_read(const pressfields_field *field, const pressfields_given *given, core_buf_t *arguments, pressfields_faults *faults) {

@@ -30,6 +30,7 @@ typedef struct pressfields_row_spot {
 __attribute__((warn_unused_result)) form_rc pressfields_value(const pressfields_field *field, core_str_t typed, const pressfields_put *put);
 __attribute__((warn_unused_result)) bool pressfields_is_empty(const json_value_t *value);
 void pressfields_typed_of(const pressfields_field *field, const json_value_t *value, pressfields_typed *typed);
+void pressfields_row_say(form_sentence *said, uint32_t row, const char *lead);
 void pressfields_note_at(pressfields_faults *faults, pressfields_row_spot spot, const form_sentence *said);
 __attribute__((warn_unused_result)) bool pressfields_describe_one(pressfields_field *field, const json_value_t *property,
                                                                    const pressfields_hint *hint);

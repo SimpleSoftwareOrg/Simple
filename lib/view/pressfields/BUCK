@@ -30,4 +30,4 @@ c_test(name = "pressfields_rows_test", srcs = ["tests/pressfields_rows_test.c"],
 
 c_fuzz(name = "pressfields_fuzz", srcs = ["tests/pressfields_fuzz.c"], deps = [":pressfields"])
 
-c_fuzz(name = "pressfields_rows_fuzz", srcs = ["tests/pressfields_rows_fuzz.c"], deps = [":pressfields"])
+c_fuzz(name = "pressfields_rows_fuzz", srcs = ["tests/pressfields_rows_fuzz.c"], corpus = glob(["tests/seeds/**"]), deps = [":pressfields"])

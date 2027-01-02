@@ -353,6 +353,8 @@ __attribute__((warn_unused_result)) uint32_t screendoc_list_rows_most(const rows
 __attribute__((warn_unused_result)) uint64_t screendoc_shape_payload_bytes(const rows_table *table, const screendoc_row_cap *cap);
 __attribute__((warn_unused_result)) uint64_t screendoc_row_payload_bytes(const rows_table *table, const uint64_t *columns, uint32_t column_words,
                                                                          uint32_t rows_most);
+__attribute__((warn_unused_result)) uint64_t screendoc_context_extra_bytes(const screendoc *doc, const screendoc_part *button,
+                                                                           const json_value_t *context, const screendoc_press *press);
 void screendoc_row_field_judge(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_list_take_judge(const screendoc_spot *spot, const json_value_t *given);
 void screendoc_row_forms_judge(screendoc_judge *judge);

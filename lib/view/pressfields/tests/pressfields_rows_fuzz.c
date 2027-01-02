@@ -49,7 +49,7 @@ static void fuzz_run_one(core_arena_t *arena, const json_value_t *root, const js
     core_buf_start(&arguments, fuzz_arguments, sizeof fuzz_arguments);
     pressfields_rc found = pressfields_read(&fuzz_fields, &(pressfields_given){.fields = root, .sent = sent}, &arguments, &fuzz_faults);
     if (found == PRESSFIELDS_READ) fuzz_check(arena, core_buf_str(&arguments));
-    if (found == PRESSFIELDS_STRANGE && core_buf_len(&arguments) != 0) abort();
+    if (found != PRESSFIELDS_READ && core_buf_len(&arguments) != 0) abort();
     if ((found == PRESSFIELDS_FAULTS) != (fuzz_faults.count > 0)) abort();
     for (uint32_t index = 0; index < fuzz_faults.count && index < PRESSFIELDS_FAULTS_MAX; index++) {
         if (fuzz_faults.rows[index].has_row && fuzz_faults.rows[index].row >= PRESSFIELDS_ROWS_MAX) abort();

@@ -135,6 +135,7 @@ typedef struct bind_form {
     const uint64_t *columns;
     uint32_t shape;
     uint32_t classes;
+    uint64_t list_bytes;
 } bind_form;
 
 static bool bind_row_field(bind_form *form, uint32_t field, core_str_t path) {
@@ -154,7 +155,12 @@ static bool bind_form_entry(bind_form *form, core_str_t key, const json_value_t 
     if (core_str_starts_with(path, core_str_from_cstr("/form/"))) return true;
     if (field >= BIND_PRESS_BITS || (form->press->lists & (UINT32_C(1) << field)) == 0) return bind_row_field(form, field, path);
     pageblocks_row_list info = {.table = form->table, .columns = form->columns, .shape = form->shape, .classes = form->classes};
-    if (((form->press->money | form->press->days | form->press->ids) & (UINT32_C(1) << field)) != 0 || !pageblocks_row_list_ok(&info, path)) return false;
+    uint64_t bytes = 0;
+    if (((form->press->money | form->press->days | form->press->ids) & (UINT32_C(1) << field)) != 0 || !pageblocks_row_list_ok(&info, path, &bytes)) {
+        return false;
+    }
+    uint64_t add = bytes > SCREENDOC_PAYLOAD_MAX ? SCREENDOC_PAYLOAD_MAX + 1u : bytes + key.len + 4u;
+    form->list_bytes = form->list_bytes > SCREENDOC_PAYLOAD_MAX ? form->list_bytes : form->list_bytes + add;
     form->classes = info.classes;
     return true;
 }
@@ -170,12 +176,14 @@ static bool bind_asked_form(bind_work *work, uint32_t place, const screendoc_par
     for (size_t index = 0; index < json_len(context); index++) {
         if (!bind_form_entry(&form, json_key_at(context, index), json_at(context, index))) return false;
     }
+    if (press->lists != 0 && pageblocks_row_context_total(work->doc, part, press, form.list_bytes) > SCREENDOC_PAYLOAD_MAX) return false;
     work->bound->sources[place].classes |= form.classes;
     return true;
 }
 
 static bool bind_row_button(bind_work *work, uint32_t place, const screendoc_part *part) {
     if (pageblocks_row_button_lists(&work->documents, part) && !bind_asked_form(work, place, part)) return false;
+    if (!pageblocks_row_button_no_signin(&work->documents, pageblocks_table(work->bound, place), part)) return false;
     if (bind_sends_ids(work, place, part->shape)) {
         work->bound->sources[place].pressed = true;
         return true;
@@ -188,6 +196,7 @@ static bool bind_buttons(bind_work *work, uint32_t place) {
         const screendoc_part *part = &work->doc->parts[index];
         if (part->source != place || part->scope != SCREENDOC_ROW) continue;
         if (screendoc_row_input_kind(part->value)) {
+            if (!pageblocks_row_input_ok(work->doc, part, work->bound->sources[place].columns)) return false;
             if (bind_sends_ids(work, place, part->shape)) work->bound->sources[place].pressed = true;
             else if (!pageblocks_nested_input_bound(work->doc, &work->documents, part, work->bound->sources[place].columns)) return false;
             continue;
@@ -203,7 +212,7 @@ static uint32_t bind_source_named(const screendoc *doc, core_str_t name) {
     return place;
 }
 
-static bool bind_list_source(bind_work *work, core_str_t path) {
+static bool bind_list_source(bind_work *work, core_str_t path, uint64_t *bytes) {
     core_str_t name = {0};
     core_str_t list = {0};
     if (path.len == 0 || path.ptr[0] != '/') return false;
@@ -214,7 +223,9 @@ static bool bind_list_source(bind_work *work, core_str_t path) {
     if (!bind_sends_ids(work, place, table->shape)) return false;
     work->bound->sources[place].pressed = true;
     uint32_t rows_most = screendoc_source_rows_most(&work->doc->sources[place]);
-    return screendoc_row_payload_bytes(table, work->bound->sources[place].columns, ROWS_BOUND_WORDS, rows_most) <= SCREENDOC_PAYLOAD_MAX;
+    uint64_t total = screendoc_row_payload_bytes(table, work->bound->sources[place].columns, ROWS_BOUND_WORDS, rows_most);
+    *bytes = total > SCREENDOC_PAYLOAD_ENVELOPE ? total - SCREENDOC_PAYLOAD_ENVELOPE : 0u;
+    return total <= SCREENDOC_PAYLOAD_MAX;
 }
 
 static bool bind_list_button(bind_work *work, const screendoc_part *part) {
@@ -226,12 +237,18 @@ static bool bind_list_button(bind_work *work, const screendoc_part *part) {
     const screendoc_press *press = pageblocks_press_named(&work->documents, name);
     if (press == NULL || !press->fields || press->lists == 0) return true;
     uint32_t count = (uint32_t)press->take_count + press->may_count;
+    uint64_t lists_bytes = 0u;
     for (uint32_t bit = 0; bit < count && bit < BIND_PRESS_BITS; bit++) {
         if ((press->lists >> bit & 1u) == 0) continue;
-        if (!json_get_str(json_obj_get(json_obj_get(context, core_str_from_cstr(press->takes[bit])), core_str_from_cstr("@path")), &path)) return false;
-        if (!bind_list_source(work, path)) return false;
+        core_str_t key = core_str_from_cstr(press->takes[bit]);
+        const json_value_t *given = json_obj_get(context, key);
+        if (given == NULL && bit >= press->take_count) continue;
+        uint64_t bytes = 0u;
+        if (!json_get_str(json_obj_get(given, core_str_from_cstr("@path")), &path) || !bind_list_source(work, path, &bytes)) return false;
+        uint64_t add = bytes > SCREENDOC_PAYLOAD_MAX ? SCREENDOC_PAYLOAD_MAX + 1u : bytes + key.len + 4u;
+        lists_bytes = lists_bytes > SCREENDOC_PAYLOAD_MAX ? lists_bytes : lists_bytes + add;
     }
-    return true;
+    return pageblocks_row_context_total(work->doc, part, press, lists_bytes) <= SCREENDOC_PAYLOAD_MAX;
 }
 
 static bool bind_list_buttons(bind_work *work) {

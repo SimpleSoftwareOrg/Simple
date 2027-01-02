@@ -206,9 +206,118 @@ static void t_row_id_mapping_display_cells_and_blank_rows(ctest_t *test) {
                  PRESSFIELDS_STRANGE);
 }
 
+static void rows_fill_repeated(core_buf_t *out, const char *head, const char *piece, uint32_t count) {
+    core_buf_start(out, test_sent, sizeof test_sent);
+    core_buf_put_str(out, core_str_from_cstr(head));
+    for (uint32_t index = 0; index < count; index++) core_buf_put_str(out, core_str_from_cstr(piece));
+}
+
+static void t_oversized_values_have_words_and_name_row_place(ctest_t *test) {
+    static const char long_schema[] =
+        "{\"type\":\"object\",\"properties\":{\"rows\":{\"type\":\"array\",\"maxItems\":64,\"items\":{\"type\":\"object\","
+        "\"properties\":{\"id\":{\"type\":\"string\"},\"note\":{\"type\":\"string\",\"maxLength\":600}},\"required\":[\"id\"]}}},\"required\":[\"rows\"]}";
+    static const pressfields_action long_action = {.schema = long_schema, .hints = full_hints, .hint_count = 1};
+    core_buf_t input;
+    core_buf_t out;
+    rows_fill_repeated(&input, "{\"rows\":[{\"id\":\"", "\\\"", 64);
+    core_buf_put_str(&input, core_str_from_cstr("\",\"note\":\"hi\"}]}"));
+    CHECK_EQ_U64(test, core_buf_len(&input), 160);
+    CHECK_EQ_U64(test, rows_run(&rows_action, core_buf_cstr(&input), NULL, &out), PRESSFIELDS_FAULTS);
+    CHECK_EQ_U64(test, core_buf_len(&out), 0);
+    CHECK(test, test_faults.count == 1 && test_faults.rows[0].said.text[0] != '\0');
+    CHECK(test, strstr(test_faults.rows[0].said.text, "row 1") != NULL);
+    rows_fill_repeated(&input, "{\"rows\":[{\"id\":\"a1\"},{\"id\":\"a2\"},{\"id\":\"", "a", 70);
+    core_buf_put_str(&input, core_str_from_cstr("\",\"note\":\"hi\"}]}"));
+    CHECK_EQ_U64(test, rows_run(&long_action, core_buf_cstr(&input), NULL, &out), PRESSFIELDS_FAULTS);
+    CHECK(test, test_faults.count == 1 && strstr(test_faults.rows[0].said.text, "row 3") != NULL);
+    rows_fill_repeated(&input, "{\"rows\":[{\"id\":\"a1\",\"note\":\"", "\\\"", 600);
+    core_buf_put_str(&input, core_str_from_cstr("\"}]}"));
+    CHECK_EQ_U64(test, rows_run(&long_action, core_buf_cstr(&input), NULL, &out), PRESSFIELDS_FAULTS);
+    CHECK(test, test_faults.count == 1 && test_faults.rows[0].said.text[0] != '\0');
+    CHECK(test, strstr(test_faults.rows[0].said.text, "row 1") != NULL);
+}
+
+static void t_faults_and_overflow_leave_arguments_empty(ctest_t *test) {
+    static const char two_schema[] =
+        "{\"type\":\"object\",\"properties\":{\"head\":{\"type\":\"string\",\"maxLength\":5},"
+        "\"rows\":{\"type\":\"array\",\"maxItems\":64,\"items\":{\"type\":\"object\","
+        "\"properties\":{\"id\":{\"type\":\"string\"},\"note\":{\"type\":\"string\",\"maxLength\":20}},\"required\":[\"id\"]}}},"
+        "\"required\":[\"head\",\"rows\"]}";
+    static const pressfields_action two_action = {.schema = two_schema, .hints = full_hints, .hint_count = 1};
+    core_arena_t arena;
+    const json_value_t *root = NULL;
+    char small[20];
+    core_buf_t out;
+    CHECK_EQ_U64(test, rows_run(&two_action, "{\"head\":\"toolong\",\"rows\":[{\"id\":\"a1\",\"note\":\"ok\"}]}", NULL, &out), PRESSFIELDS_FAULTS);
+    CHECK_EQ_U64(test, core_buf_len(&out), 0);
+    CHECK_EQ_U64(test, rows_run(&rows_action, "{\"rows\":[{\"id\":\"a1\",\"amount\":100},{\"id\":\"a1\",\"amount\":100}]}", NULL, &out),
+                 PRESSFIELDS_FAULTS);
+    CHECK_EQ_U64(test, core_buf_len(&out), 0);
+    CHECK(test, rows_desc(&rows_action, &arena));
+    CHECK_EQ_U64(test, json_parse(&arena, core_str_from_cstr("{\"rows\":[{\"id\":\"a1\",\"amount\":100},{\"id\":\"a2\",\"amount\":-1}]}"), NULL,
+                                  (json_output_t){&root, NULL}),
+                 JSON_OK);
+    core_buf_start(&out, small, sizeof small);
+    CHECK_EQ_U64(test, pressfields_read(&test_fields, &(pressfields_given){.fields = root}, &out, &test_faults), PRESSFIELDS_FAULTS);
+    CHECK_EQ_U64(test, core_buf_len(&out), 0);
+}
+
+static void t_unsent_row_id_with_baseline_is_fault(ctest_t *test) {
+    static const char base[] = "{\"rows\":[{\"id\":\"a1\",\"note\":\"real\",\"amount\":500}]}";
+    static const char sent[] = "{\"rows\":[{\"id\":\"a1\",\"note\":\"ok\",\"amount\":500},{\"id\":\"ghost\",\"note\":\"x\",\"amount\":100}]}";
+    core_buf_t out;
+    CHECK_EQ_U64(test, rows_run(&rows_action, sent, base, &out), PRESSFIELDS_FAULTS);
+    CHECK_EQ_U64(test, core_buf_len(&out), 0);
+    CHECK_EQ_U64(test, test_faults.count, 1);
+    CHECK(test, test_faults.rows[0].has_row && test_faults.rows[0].row == 1);
+    CHECK_EQ_STR(test, test_faults.rows[0].said.text, "This row is not on the page any more.");
+}
+
+static void t_singleton_lists_and_numbers_for_words_are_refused(ctest_t *test) {
+    static const char *const bad_inputs[] = {
+        "{\"rows\":[{\"id\":\"a1\",\"note\":[\"hello\"],\"amount\":100}]}",
+        "{\"rows\":[{\"id\":\"a1\",\"note\":[\"\"],\"amount\":100}]}",
+        "{\"rows\":[{\"id\":[\"a1\"],\"note\":\"hi\",\"amount\":100}]}",
+        "{\"rows\":[{\"id\":\"a1\",\"amount\":[500]}]}",
+        "{\"rows\":[{\"id\":\"a1\",\"paid\":[true],\"amount\":100}]}",
+        "{\"rows\":[{\"id\":\"a1\",\"count\":[7],\"amount\":100}]}",
+        "{\"rows\":[{\"id\":\"a1\",\"note\":1e400,\"amount\":100}]}",
+        "{\"rows\":[{\"id\":1e400,\"note\":\"x\",\"amount\":100}]}",
+        "{\"rows\":[{\"id\":\"a1\",\"kind\":123,\"amount\":100}]}",
+    };
+    core_buf_t out;
+    for (size_t index = 0; index < sizeof bad_inputs / sizeof bad_inputs[0]; index++) {
+        CHECK_EQ_U64(test, rows_run(&rows_action, bad_inputs[index], NULL, &out), PRESSFIELDS_FAULTS);
+        CHECK_EQ_U64(test, core_buf_len(&out), 0);
+    }
+    CHECK_EQ_U64(test, rows_run(&rows_action, "{\"rows\":[{\"id\":\"a1\",\"kind\":[\"cash\"],\"amount\":100}]}", NULL, &out), PRESSFIELDS_READ);
+    CHECK_EQ_STR(test, core_buf_cstr(&out), "{\"rows\":[{\"id\":\"a1\",\"amount\":1.00,\"kind\":\"cash\"}]}");
+}
+
+static void t_optional_rows_enforce_min_items_when_given(ctest_t *test) {
+    static const char opt_schema[] =
+        "{\"type\":\"object\",\"properties\":{\"rows\":{\"type\":\"array\",\"minItems\":2,\"maxItems\":4,\"items\":{\"type\":\"object\","
+        "\"properties\":{\"id\":{\"type\":\"string\"},\"n\":{\"type\":\"integer\"}}}}}}";
+    static const pressfields_action opt_action = {.schema = opt_schema, .hints = full_hints, .hint_count = 1};
+    core_buf_t out;
+    CHECK_EQ_U64(test, rows_run(&opt_action, "{}", NULL, &out), PRESSFIELDS_READ);
+    CHECK_EQ_STR(test, core_buf_cstr(&out), "{}");
+    CHECK_EQ_U64(test, rows_run(&opt_action, "{\"rows\":[]}", NULL, &out), PRESSFIELDS_FAULTS);
+    CHECK_EQ_U64(test, core_buf_len(&out), 0);
+    CHECK_EQ_STR(test, test_faults.rows[0].said.text, "Too few rows.");
+    CHECK_EQ_U64(test, rows_run(&opt_action, "{\"rows\":[{\"id\":\"a1\",\"n\":1}]}", NULL, &out), PRESSFIELDS_FAULTS);
+    CHECK_EQ_STR(test, test_faults.rows[0].said.text, "Too few rows.");
+    CHECK_EQ_U64(test, rows_run(&opt_action, "{\"rows\":[{\"id\":\"a1\",\"n\":1},{\"id\":\"a2\",\"n\":2}]}", NULL, &out), PRESSFIELDS_READ);
+}
+
 CTEST_SUITE("pressfields_rows",
             {"describe_checks_row_and_cell_limits", t_describe_checks_row_and_cell_limits},
             {"changed_cells_are_kept_and_sent_values_are_not_given", t_changed_cells_are_kept_and_sent_values_are_not_given},
             {"unknown_cell_is_strange_and_faults_name_row_and_cell", t_unknown_cell_is_strange_and_faults_name_row_and_cell},
             {"sixty_four_rows_by_twelve_cells_and_sixty_five_refused", t_sixty_four_rows_by_twelve_cells_and_sixty_five_refused},
-            {"row_id_mapping_display_cells_and_blank_rows", t_row_id_mapping_display_cells_and_blank_rows})
+            {"row_id_mapping_display_cells_and_blank_rows", t_row_id_mapping_display_cells_and_blank_rows},
+            {"oversized_values_have_words_and_name_row_place", t_oversized_values_have_words_and_name_row_place},
+            {"faults_and_overflow_leave_arguments_empty", t_faults_and_overflow_leave_arguments_empty},
+            {"unsent_row_id_with_baseline_is_fault", t_unsent_row_id_with_baseline_is_fault},
+            {"singleton_lists_and_numbers_for_words_are_refused", t_singleton_lists_and_numbers_for_words_are_refused},
+            {"optional_rows_enforce_min_items_when_given", t_optional_rows_enforce_min_items_when_given})
