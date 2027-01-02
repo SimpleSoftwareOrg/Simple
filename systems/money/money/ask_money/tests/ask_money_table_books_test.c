@@ -42,6 +42,8 @@ static _Alignas(16) unsigned char table_arena_buf[TABLE_ARENA_BYTES];
 static table_pick table_picks[ASK_MONEY_SHEET_SAVE_MAX];
 static args_reader table_reader;
 static core_arena_t table_arena;
+static _Alignas(16) unsigned char table_yes_buf[ASK_MONEY_ARENA_BYTES / 2];
+static core_arena_t table_yes_arena;
 static table_views table_cur_views;
 static ask_money_sheet_gap table_looked;
 static char table_word_name[MONEY_COSTS_NAME_MAX + 1u];
@@ -171,11 +173,12 @@ static bool table_look_batch(core_arena_t *arena) {
     return true;
 }
 
-static bool table_plan_batch(core_arena_t *arena) {
+static bool table_plan_batch(void) {
     core_buf_t text;
+    CORE_ARENA_START(&table_yes_arena, table_yes_buf);
     if (!table_write_request(true, table_looked.seen)) return false;
     CORE_BUF_START(&text, table_text);
-    if (!args_open(&table_reader, arena, core_str_from_cstr(table_req), &text)) return false;
+    if (!args_open(&table_reader, &table_yes_arena, core_str_from_cstr(table_req), &text)) return false;
     costs_ask_in input = {.reader = &table_reader, .book = &table_book, .venue = &table_venue, .sales = &table_sales,
                           .shifts = table_shifts, .person = 1u, .today = TABLE_TONIGHT, .tool = MONEY_TOOL_FILL_COSTS};
     costs_fill_plan_tool(&input, &table_plan);
@@ -197,7 +200,7 @@ static void table_apply_batch(ctest_t *test, uint32_t old_count) {
 static bool table_commit_batch(ctest_t *test, core_arena_t *arena) {
     uint32_t old_count = table_book.n_entries;
     if (old_count > 0u) memcpy(table_before, table_book.entry, old_count * sizeof table_before[0]);
-    if (!table_look_batch(arena) || !table_plan_batch(arena)) return false;
+    if (!table_look_batch(arena) || !table_plan_batch()) return false;
     table_apply_batch(test, old_count);
     return true;
 }

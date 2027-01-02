@@ -142,7 +142,7 @@ static void t_six_suggestions_across_columns_cap_at_five(ctest_t *test) {
     CHECK_EQ_U64(test, count, VIEW_TABLE_SUGS_MAX);
 }
 
-static void t_more_miss_drops_to_zero_on_last_page(ctest_t *test) {
+static void t_miss_nights_say_the_whole_month_on_every_page(ctest_t *test) {
     char cursor[VIEW_TABLE_HEAD_ID_BYTES];
     table_test_reset();
     uint32_t clean = table_test_line("Cleaning", MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST);
@@ -150,12 +150,12 @@ static void t_more_miss_drops_to_zero_on_last_page(ctest_t *test) {
     for (int32_t day = 0; day < 14; day++) table_test_event((uint8_t)(day + 1), TABLE_TEST_FIRST + day, "Gig", 0u);
     table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 15);
     const char *head_one = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 15, VIEW_TABLE_PART_HEAD);
-    CHECK(test, table_test_says(head_one, "\"more_miss\":2"));
+    CHECK(test, table_test_says(head_one, "\"miss_nights\":14"));
     const char *page_one = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 15, VIEW_TABLE_PART_NIGHTS);
     copy_id_from_json(page_one, "\"id\":\"2027-01-12-", cursor);
     const char *head_two = table_test_written_after(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 15, VIEW_TABLE_PART_HEAD,
                                                     core_str_from_cstr(cursor));
-    CHECK(test, table_test_says(head_two, "\"more_miss\":0"));
+    CHECK(test, table_test_says(head_two, "\"miss_nights\":14"));
 }
 
 CTEST_SUITE("view_table_sheet_cure",
@@ -166,4 +166,4 @@ CTEST_SUITE("view_table_sheet_cure",
             {"two_events_suggestion_reports_per_event_and_entries", t_two_events_suggestion_reports_per_event_and_entries},
             {"multiple_suggestions_per_line_and_cap_five", t_multiple_suggestions_per_line_and_cap_five},
             {"six_suggestions_across_columns_cap_at_five", t_six_suggestions_across_columns_cap_at_five},
-            {"more_miss_drops_to_zero_on_last_page", t_more_miss_drops_to_zero_on_last_page})
+            {"miss_nights_say_the_whole_month_on_every_page", t_miss_nights_say_the_whole_month_on_every_page})

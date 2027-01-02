@@ -92,7 +92,7 @@ static const pressfields_hint press_fill_hints[] = {
     {.argument = "lines", .kind = PRESSFIELDS_ROWS, .flags = PRESSFIELDS_HINT_KEEP_ROW},
     {.argument = "lines", .cell = "month_day", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "left_out_count", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
-    {.argument = "lines", .cell = "more_miss", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "lines", .cell = "miss_nights", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "more_bills", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "name_1", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "name_2", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},

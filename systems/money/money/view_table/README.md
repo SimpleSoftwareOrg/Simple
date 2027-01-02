@@ -14,7 +14,7 @@ What each night and bill costs comes from `money.costs_night` and `money.costs_m
   (left out when unknown), `missing_N`, and `number_N` (`ROWS_COLUMN_NUMBER`, `ROWS_FIELD_NUMBER`, always empty from the server).
 - Part 2 (`VIEW_TABLE_PART_HEAD`, `view_table_head_table`): one row for the whole header when at least one column is shown: `id`
   (`YYYY-MM-DD-<16hex>`, `ROWS_CLASS_OPEN`, hashing the month and ordered line numbers, units, and names), `month_day`, `left_out_count`
-  (nightly lines beyond 5), `more_miss` (missing nights beyond the first page of 12), `name_1`..`name_5`, `unit_1`..`unit_5` (`people`, `hours`,
+  (nightly lines beyond 5), `miss_nights` (all nights that miss something, when they are more than one page of 12; else 0), `name_1`..`name_5`, `unit_1`..`unit_5` (`people`, `hours`,
   or `money`, chosen by `view_table_sheet_unit`; `money` whenever a missing gap of the line is not `priced`), `vat_known_1`..`vat_known_5`, `vat_1`..`vat_5` (`ROWS_FIELD_NUMBER`), and `missing_1`..`missing_5`.
 - Part 3 (`VIEW_TABLE_PART_BILLS`, `view_table_bills_table`): one row per non-investment monthly line in `costs_month->row`, missing ones
   first then line number ascending: `id` (`bill-N`), `name`, `known`, `cost_cents` (only when known), `each_cents` (estimated bill with VAT,

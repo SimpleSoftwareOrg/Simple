@@ -205,7 +205,7 @@ static void order_nights(const view_table_sheet_read *read) {
     int32_t ordered[COSTS_MONTH_NIGHTS_CAP];
     uint32_t placed = 0u;
     scratch->gap_night_count = count_gap_nights(read);
-    if (scratch->gap_night_count > VIEW_TABLE_NIGHTS_PAGE_MAX) scratch->more_miss = scratch->gap_night_count - VIEW_TABLE_NIGHTS_PAGE_MAX;
+    if (scratch->gap_night_count > VIEW_TABLE_NIGHTS_PAGE_MAX) scratch->miss_nights = scratch->gap_night_count;
     if (scratch->night_count <= VIEW_TABLE_NIGHTS_PAGE_MAX) return;
     for (uint32_t pass = 0u; pass < VIEW_TABLE_ORDER_PASSES; pass++) {
         bool want_gap = pass == 0u;

@@ -50,7 +50,7 @@ static const clubd_screens_place clubd_screens_places[] = {
     {.name = "night_set_free", .line_bytes = 1389, .text_bytes = 1364, .number = 56, .kind = SCREENBOOK_BLOCK},
     {.name = "gap_question", .line_bytes = 11321, .text_bytes = 11298, .number = 57, .kind = SCREENBOOK_BLOCK},
     {.name = "month_missing", .line_bytes = 1792, .text_bytes = 1768, .number = 58, .kind = SCREENBOOK_BLOCK},
-    {.name = "gap_table", .line_bytes = 17304, .text_bytes = 17284, .number = 59, .kind = SCREENBOOK_BLOCK},
+    {.name = "gap_table", .line_bytes = 17247, .text_bytes = 17227, .number = 59, .kind = SCREENBOOK_BLOCK},
     {.name = "posts_waiting", .line_bytes = 10895, .text_bytes = 10871, .number = 81, .kind = SCREENBOOK_BLOCK},
     {.name = "posts_planned", .line_bytes = 6999, .text_bytes = 6975, .number = 82, .kind = SCREENBOOK_BLOCK},
     {.name = "post", .line_bytes = 26148, .text_bytes = 26133, .number = 83, .kind = SCREENBOOK_BLOCK},

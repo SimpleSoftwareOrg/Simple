@@ -40,7 +40,7 @@ typedef struct view_table_scratch {
     uint32_t left_out_count;
     uint32_t night_count;
     uint32_t gap_night_count;
-    uint32_t more_miss;
+    uint32_t miss_nights;
     uint32_t more_bills;
 } view_table_scratch;
 
