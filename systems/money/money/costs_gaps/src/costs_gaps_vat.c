@@ -28,16 +28,24 @@ static bool rate_not_ended(const costs_book *book, const money_costs_rate_set *r
     return true;
 }
 
+static bool valid_line_book(const costs_book *book, uint32_t line) {
+    return book != NULL && line != 0u && line <= book->n_lines && line <= COSTS_LINES_CAP;
+}
+
+static bool active_amount_rate(const costs_book *book, uint32_t line, const money_costs_rate_set *rate) {
+    if (rate->line != line || rate->state != MONEY_COSTS_RATE_IS_SET || rate->amount_days == 0u) return false;
+    return rate_not_ended(book, rate);
+}
+
 static bool all_rates_agree_vat(const costs_book *book, uint32_t line, uint16_t *vat) {
     bool found = false;
     uint16_t agreed = 0u;
     uint32_t count;
-    if (book == NULL || line == 0u || line > book->n_lines || line > COSTS_LINES_CAP) return false;
+    if (!valid_line_book(book, line)) return false;
     count = costs_gaps_stored_rates(book);
     for (uint32_t index = 0; index < count; index++) {
         const money_costs_rate_set *rate = &book->rate[index].said;
-        if (rate->line != line || rate->state != MONEY_COSTS_RATE_IS_SET || rate->amount_days == 0u) continue;
-        if (!rate_not_ended(book, rate)) continue;
+        if (!active_amount_rate(book, line, rate)) continue;
         if (found && rate->vat != agreed) return false;
         agreed = rate->vat;
         found = true;
@@ -111,14 +119,26 @@ __attribute__((noinline)) static bool day_line_vat_known(const costs_gaps_span *
     return checked ? true : costs_gaps_vat_of(&ask, NULL, NULL);
 }
 
-static bool same_rate_fit(const costs_fit_rate *left, const costs_fit_rate *right) {
-    if (left->from != right->from) return false;
-    if (left->from == COSTS_FIT_FROM_NONE) return true;
-    if (left->two_amount != right->two_amount || left->two_vat != right->two_vat || left->two_paid != right->two_paid) return false;
+static bool same_rate_flags(const costs_fit_rate *left, const costs_fit_rate *right) {
+    return left->two_amount == right->two_amount && left->two_vat == right->two_vat &&
+           left->two_paid == right->two_paid;
+}
+
+static bool rate_has_conflict(const costs_fit_rate *rate) {
+    return rate->two_amount || rate->two_vat || rate->two_paid;
+}
+
+static bool same_rate_values(const costs_fit_rate *left, const costs_fit_rate *right) {
     if (!left->two_amount && left->amount != right->amount) return false;
     if (!left->two_vat && left->vat != right->vat) return false;
     if (!left->two_paid && left->paid != right->paid) return false;
-    return (left->two_amount || left->two_vat || left->two_paid) || left->since_day == right->since_day;
+    return rate_has_conflict(left) || left->since_day == right->since_day;
+}
+
+static bool same_rate_fit(const costs_fit_rate *left, const costs_fit_rate *right) {
+    if (left->from != right->from) return false;
+    if (left->from == COSTS_FIT_FROM_NONE) return true;
+    return same_rate_flags(left, right) && same_rate_values(left, right);
 }
 
 bool costs_gaps_same_usual(const costs_fit_usual *left, const costs_fit_usual *right) {

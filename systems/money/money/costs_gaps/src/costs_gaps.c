@@ -81,16 +81,26 @@ uint32_t costs_gaps_series_match(const costs_night_scratch *gathered, const uint
     return 0u;
 }
 
+static const char decimal_digits[] = "0123456789";
+
 static size_t format_number(char digits[COSTS_GAP_KEY_BYTES], uint32_t number, bool two_digits) {
-    char rev[COSTS_GAP_KEY_BYTES];
-    size_t pos = 0;
+    char reversed[COSTS_GAP_KEY_BYTES];
+    size_t written = 0;
     size_t count = 0;
-    if (two_digits && number < COSTS_GAPS_BASE) digits[count++] = '0';
+    if (two_digits && number < COSTS_GAPS_BASE) {
+        digits[count] = '0';
+        count++;
+    }
     do {
-        rev[pos++] = (char)('0' + (number % COSTS_GAPS_BASE));
+        reversed[written] = decimal_digits[number % COSTS_GAPS_BASE];
+        written++;
         number /= COSTS_GAPS_BASE;
-    } while (number != 0u && pos < sizeof rev);
-    while (pos != 0u && count < COSTS_GAP_KEY_BYTES) digits[count++] = rev[--pos];
+    } while (number != 0u && written < sizeof reversed);
+    while (written != 0u && count < COSTS_GAP_KEY_BYTES) {
+        written--;
+        digits[count] = reversed[written];
+        count++;
+    }
     return count;
 }
 
@@ -139,9 +149,9 @@ static uint32_t night_count(uint32_t nights) {
 }
 
 static bool gap_before(const costs_gap *left, const costs_gap *right) {
-    uint32_t ln = night_count(left->nights);
-    uint32_t rn = night_count(right->nights);
-    if (ln != rn) return ln > rn;
+    uint32_t left_nights = night_count(left->nights);
+    uint32_t right_nights = night_count(right->nights);
+    if (left_nights != right_nights) return left_nights > right_nights;
     if (left->kind != right->kind) return left->kind < right->kind;
     if (left->kind == COSTS_GAP_CREW) return costs_gaps_first_day(left->nights) < costs_gaps_first_day(right->nights);
     if (left->line[0] != right->line[0]) return left->line[0] < right->line[0];
