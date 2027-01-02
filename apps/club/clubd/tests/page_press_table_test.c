@@ -238,6 +238,29 @@ static void t_over_twenty_four_cells_and_no_owner_save_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, page_ask_in_log(MCP_PRESS_ASKED), 0u);
 }
 
+static void table_format_one(const char *day, const char *typed, const char *number_hex) {
+    (void)snprintf(table_body, sizeof table_body,
+                   "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"%s\",\"number_1\":\"%s\"}],"
+                   "\"lines\":%s,\"bills\":[]},\"number\":\"%s\"}",
+                   day, typed, table_lines, number_hex);
+}
+
+static void t_comma_decimal_hours_and_wrong_text_refused(ctest_t *test) {
+    CHECK(test, table_stage());
+    if (table_book() == NULL) return;
+    table_format_one("2026-06-07", "abc", "88888888888888888888888888888888");
+    CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
+    CHECK(test, page_kit_says("\"outcome\":\"faults\"") && page_kit_says("\"Row 1, number_1\""));
+    table_format_one("2026-06-07", "4.3", "99999999999999999999999999999999");
+    CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
+    CHECK(test, page_kit_says("not_done") && page_kit_says("row 1") && page_kit_says("Cleaning"));
+    CHECK_EQ_U64(test, table_book()->n_entries, 0u);
+    table_format_one("2026-06-06", "4,5", "77777777777777777777777777777777");
+    CHECK(test, table_press_confirm(test, table_body, "Cleaning"));
+    const costs_entry *clean = costs_entered(table_book(), &(costs_place){.line = TABLE_CLEAN, .day = TABLE_NIGHT_1});
+    CHECK(test, clean != NULL && clean->said.amount_cents == 4500 && table_book()->n_entries == 1u);
+}
+
 static void t_wide_and_narrow_windows_pick_one_block_each(ctest_t *test) {
     CHECK(test, table_stage());
     CHECK_EQ_U64(test, page_kit_get(TABLE_NARROW, "page01"), 200);
@@ -251,4 +274,5 @@ CTEST_SUITE("page_press_table",
             {"wrong_cell_empty_and_columns_changed_save_nothing", t_wrong_cell_empty_and_columns_changed_save_nothing},
             {"night_filled_meanwhile_is_refused", t_night_filled_meanwhile_is_refused},
             {"over_twenty_four_cells_and_no_owner_save_nothing", t_over_twenty_four_cells_and_no_owner_save_nothing},
+            {"comma_decimal_hours_and_wrong_text_refused", t_comma_decimal_hours_and_wrong_text_refused},
             {"wide_and_narrow_windows_pick_one_block_each", t_wide_and_narrow_windows_pick_one_block_each})
