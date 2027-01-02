@@ -437,6 +437,9 @@ jobs:
       - name: A results file that is missing, empty or cut short is red, and a model that is proved is not (.github/ci/results-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/results-test.sh
+      - name: What the nightly's memory check runs, leaves out and calls green (.github/ci/memory-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/memory-test.sh
       - name: The times the shards are cut by, and what stands in for a missing or broken table (.github/ci/timings-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/timings-test.sh
@@ -1070,7 +1073,7 @@ jobs:
     concurrency:
       group: rb-pr-checks-2
       queue: max
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: read
       actions: read
@@ -1095,6 +1098,9 @@ jobs:
       - name: The tests with threads, under ThreadSanitizer
         if: ${{ !cancelled() }}
         run: .github/ci/facts.sh threads "$RUNNER_TEMP/threads"
+      - name: One part of 23 of all tests, under MemorySanitizer
+        if: ${{ !cancelled() }}
+        run: .github/ci/facts.sh memory "$RUNNER_TEMP/memory"
 
   # The signing of club.so and club_host stands in two jobs of its own that ci green does not wait for: a wrong or not reproducible file is red in
   # release-twin and reproducible, only the signing is outside, so that it never holds up clubd.
