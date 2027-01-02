@@ -32,10 +32,10 @@ const notes = {}, troubles = new Set(), told = new Set(), feeding = new Map(), t
 const defer = [], stuck = new Set();
 let ready, pages = [], goal, shown, asking, leaving, fresh, again, clock = "", slow = [], failed = 0, tries = 0, retry = 0, hidden = 0, tags = 0, busy = 0, me = null;
 let emoji = null, quietSince = 0, quietTimer = 0;
-let older, nag = 0, mark, behind, trial, navSeq = 0, keptSeq = 0, down, numbered, gone = 0, charts = "&charts=1", later, askTag, pressTag, pressFrom = "", live = 0, markAt = 0, filling = 0, ownPresses = 0, laterLost = 0, counted;
+let older, nag = 0, mark, behind, trial, navSeq = 0, keptSeq = 0, down, numbered, gone = 0, charts = "&charts=1", later, askTag, pressTag, pressFrom = "", live = 0, markAt = 0, filling = 0, ownPresses = 0, agreed, laterLost = 0, counted;
 
 const byId = (n) => document.getElementById(n), coarse = () => matchMedia("(pointer:coarse)").matches, reload = () => location.reload();
-const top = () => pages.at(-1), pressing = () => !!(busy || filling), under = () => (pressing() || pages.at(-2)?.past ? null : pages.at(-2)), plain = (at) => at.split("?")[0], known = (at) => at.length <= AT_BYTES && ADDRESS.test(at);
+const top = () => pages.at(-1), pressing = () => !!(busy || filling || agreed), under = () => (pressing() || pages.at(-2)?.past ? null : pages.at(-2)), plain = (at) => at.split("?")[0], known = (at) => at.length <= AT_BYTES && ADDRESS.test(at);
 const own = (at = location.pathname + location.search) => (known(at) ? at : location.pathname), place = (at) => history.replaceState(history.state, "", at);
 const mode = (at) => /[?,](try=[\w.]+)/.exec(at)?.[1], untried = (at) => at.replace(/([?,])try=[\w.]+(,?)/, (_, s, m) => (m ? s : ""));
 const seen = () => (clock ? ` You see how it was at ${clock}.` : ""), felt = (step, ...given) => (gone ? null : later?.felt(step, ...given) ?? null);
@@ -476,7 +476,7 @@ const pressLine = makePressLine({
   setBusy: (n) => { busy = n; flags({ pressing: !!n }); }, lost: () => afterPress("own"),
   send: async ({ id, sent, here, tag }, last) => {
     const going = request("/press", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag);
-    withPair((pair) => last && !(asking || older || goal.turn || trial || mode(goal.at)) && pair.ask(id, tag, plainLook(), wanted(), ownPresses + 1));
+    if (last) goWith(id, tag);
     const answer = await going;
     if (parsed(answer.text)?.outcome !== "done") withPair((pair) => (answer.status ? pair.refused() : pair.drop()));
     return answer;
@@ -502,10 +502,15 @@ function withPair(use) { try { return later?.pair ? use(later.pair) : null; } ca
 // Its own answer and a look may both tell it: it counts once.
 const pressDone = (id) => { if (!id || counted !== id) { counted = id; afterPress("pressed"); } };
 const afterPress = (how) => { ownPresses++; clear(how); }; // What was asked for before is not drawn.
+const goWith = (id, tag) => withPair((pair) => !(asking || older || goal.turn || trial || mode(goal.at)) && pair.ask(id, tag, plainLook(), wanted(), ownPresses + 1));
+// Each form asks first: only a yes has a page that follows. Until it is asked for nothing is renewed.
 async function sendForm(...given) {
   filling++;
   try {
-    const answer = await request(...given), { status } = answer, end = parsed(answer.text)?.outcome;
+    const going = request(...given), id = parsed(given[3])?.yes;
+    if (id) { agreed = id; goWith(id); }
+    const answer = await going, { status } = answer, end = parsed(answer.text)?.outcome;
+    if (id && end !== "done") { agreed = 0; withPair((pair) => (end && end !== "early" ? pair.refused() : pair.drop())); }
     if (end === "done") afterPress("pressed"); else if (end === "unknown" || (!end && (status < 400 || status >= 500))) afterPress("own");
     return answer;
   } finally { filling--; }
@@ -515,7 +520,7 @@ async function filled(action) {
   const here = top(), { fill } = await import("./form.js");
   if (gone) return;
   const put = (ls2) => feed(ls("remap", { ls: ls2, h: here, s: action.surfaceId }) ?? ls2);
-  fill(action, { request: sendForm, feed: put, noted, hex, over: refused, here, clear: (a) => ls("clearRows", { a, here }), look: (at = goal.at) => look({ at }) });
+  await fill(action, { request: sendForm, feed: put, noted, hex, over: refused, here, clear: (a) => ls("clearRows", { a, here }), look: (at = goal.at) => (withPair((pair) => pair.due(agreed)), look({ at })) }).finally(() => filling || (agreed = 0));
 }
 
 function acted({ action, error }) {
@@ -554,7 +559,7 @@ async function loadLater(isOver) {
       net: request, rate, layout: layoutQuery, pages: () => pages, showAge, release, noted, keep, forget, press: pressLine,
       renew: (at, auto) => { if (keptSeq === navSeq) return; if (goal?.at !== at) { navSeq++; dropAskTag("left"); } look({ at, revalidate: true, auto }); },
       emoji: () => emoji, setEmoji: (told) => { if (emoji === null) emoji = told; },
-      snap: () => ({ down, hidden: hid(), pressing: !!busy, userLook: !!asking, goalAt: goal?.at, stopped: !!(notes.over || notes.cannot),
+      snap: () => ({ down, hidden: hid(), pressing: !!(busy || agreed), userLook: !!asking, goalAt: goal?.at, stopped: !!(notes.over || notes.cannot),
         me: me || null, activeMark: mark, numbered, shown }),
       event: (n, v) => {
         if (n === "unauthorized") notes.over || refused(401);

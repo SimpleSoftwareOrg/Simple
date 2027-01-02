@@ -553,7 +553,8 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
   let cachedForm = null;
   const loadForm = () => {
     const fCode = (opts.formSource ?? formSource).replace("export async function fill(", "async function fill(");
-    return (cachedForm ??= vm.runInContext(`(() => {\nconst document = { createElement: () => ({ children: [], heard: {}, append(...c) { this.children.push(...c); }, addEventListener(n, f) { this.heard[n] = f; }, remove() {}, showModal() {} }), body: { append() {} } };\n${fCode}\nreturn { fill };\n})()`, ctx, { filename: "form.js" }));
+    ctx.formAsks = opts.formAsks;
+    return (cachedForm ??= vm.runInContext(`(() => {\nconst document = { createElement: () => ({ children: [], heard: {}, append(...c) { this.children.push(...c); }, addEventListener(n, f) { this.heard[n] = f; }, remove() {}, showModal() { globalThis.formAsks?.(this); } }), body: { append() {} } };\n${fCode}\nreturn { fill };\n})()`, ctx, { filename: "form.js" }));
   };
   const clubCode = sources.club
     .replace('import { makeNotes, makeRate } from "./notes.js";', `const { makeNotes, makeRate } = (() => {\n${notesCode}\nreturn { makeNotes, makeRate };\n})();`)
@@ -3033,6 +3034,82 @@ async function check105_theNextQuestionOfOneAddressHasNothingOfTheLast() {
   }
 }
 
+// A form asks first, and the person says yes. `ends` holds what each yes is answered with.
+async function openForms(opts = {}) {
+  const ends = [], sent = [], all = await openNights({ formAsks: (box) => { const [no, yes] = box.children.slice(2); (all.says === "no" ? no : yes).heard.click(); }, ...opts }), { server } = all, { handleFetch } = server;
+  let asked = 0;
+  server.handleFetch = (target, init) => {
+    if (target !== "/press") return handleFetch(target, init);
+    const body = JSON.parse(init.body);
+    sent.push(body);
+    if (body.no) return Promise.resolve(responseOf(200, '{"outcome":"closed"}'));
+    if (!body.yes) return Promise.resolve(responseOf(200, JSON.stringify({ outcome: "ask", number: (++asked).toString(16).padStart(32, "0"), title: "Save?" })));
+    const end = ends.shift() ?? "done";
+    server.pressText = end === "lost" ? null : JSON.stringify({ outcome: end, words: "" });
+    server.forcePress = end === "lost" ? { status: 500 } : null;
+    return handleFetch(target, { ...init, body: JSON.stringify({ ...body, number: body.yes }) });
+  };
+  return Object.assign(all, { ends, sent });
+}
+
+async function check106_theYesToAFormBringsItsPageAlong() {
+  const [one, two] = NIGHTS;
+  for (const stays of [true, false]) {
+    const all = await openForms({ checkMs: 60 }), { clock, server, tab, show, model, open, type, save, sent } = all;
+    await open(one); type();
+    Object.assign(server, { stays, pressMs: 40, lookMs: 60, pairMs: 2, onPress: () => { show(one, { says: "after" }, "liveOnly"); return [one]; } });
+    const looks = server.looks.length, began = clock.now;
+    save(); await clock.advance(55);
+    const [look] = server.looks.slice(looks), [press] = server.presses;
+    assert.deepEqual([pairOf(server.looks.slice(looks)), look.t, sent.length, sent[1]], ["with", press.t, 2, { yes: press.number, who: "alice" }], "the look goes with the yes, not with the question");
+    assert.ok(look.target.includes(`was=${press.number}`) && clock.now - began <= 60);
+    assert.deepEqual([model().b3.says, model().b3.form], ["after", {}], "drawn with the answer, and the fields are empty");
+    await clock.advance(3000);
+    assert.equal(pairOf(server.looks.slice(looks)), "with", "no other look");
+    assert.equal(await open(two), 0, "the other nights are held as after any press");
+    isOnly(all, two, "the next night");
+    tab.close();
+  }
+}
+
+async function check107_aFormThatIsNotDoneBringsNoPage() {
+  for (const [ends, looks, sends] of [[["refused", "refused", "done", "done"], "with look with", 8], [["unknown", "done"], "with look", 4], [["lost", "done"], "with with", 4], [["early", "done"], "with with", 3], [["no"], "", 2]]) {
+    const all = await openForms(), { clock, server, tab, open, type, model, save, sent } = all, [one] = NIGHTS, isNo = ends[0] === "no";
+    all.ends.push(...ends); all.says = ends[0];
+    Object.assign(server, { pressMs: 10, pairMs: 2, lookMs: 5 });
+    await open(one);
+    const from = server.looks.length;
+    while (sent.length < sends) {
+      const end = all.ends[0], isKept = end !== "done" && end !== "early";
+      type(); save(); await clock.advance(1000);
+      assert.deepEqual(model().b3.form?.amount, isKept ? TYPED.amount : undefined, `${ends}: ${end}`);
+    }
+    assert.deepEqual([sent.length, isNo ? pairOf(server.looks.slice(from)) : pairOf(server.looks.slice(from).filter((look) => look.withPress || !ends.includes("lost")))], [sends, looks], ends.join());
+    tab.close();
+  }
+}
+
+// The page of a yes is the next question: never the one before, also when the server could not wait for the end.
+async function check108_theYesToAQuestionBringsTheNextOne() {
+  const at = "/money/2026-12/gaps", question = (day, number, name = "Night") => ({ ...gapsPage([gapRow(`night-${day}`, [fieldRow("1", "Bar", { number })], { name })]), head: {} });
+  for (const [pressMs, looks] of [[10, "with"], [200, "with look"]]) for (const kind of ["liveOnly", "stamp"]) {
+    const all = await openForms({ addrs: ["/a", "/nights", at, ...NIGHTS], checkMs: 60 }), { clock, server, tab, model, open, sent } = all;
+    server.pages[at].custom = question("04", "3");
+    await open(at); tab.touch();
+    model().b3.gaps.rows[0].fields[0].number = "97";
+    Object.assign(server, { pressMs, pairMs: 2, onPress: () => [] });
+    const from = server.looks.length, fed = tab.events.fed.length;
+    clock.setTimeout(() => { server.pages[at].custom = question("04", "3", "before the yes"); }, 1); // Read by a look that was not held long enough.
+    clock.setTimeout(() => { server.pages[at].custom = question("05", "5"); server.change(at, kind); }, pressMs - 1);
+    tab.sendAction({ name: "money.answer_cost_gap", surfaceId: tab.dbg().top.surface, sourceComponentId: "b3__save", context: { gap: "night-04", answers: [{ id: "1", number: "97" }] } });
+    await clock.advance(1500);
+    const rows = model().b3.gaps.rows.filter((row) => row.id);
+    assert.deepEqual([pairOf(server.looks.slice(from)), sent.length, rows.map((row) => [row.id, row.fields[0].number])], [looks, 2, [["night-05", "5"]]], `${pressMs} ms, ${kind}`);
+    assert.ok(!tab.events.fed.slice(fed).flat().some((line) => line.includes("night-04") || line.includes("before the yes")), "the question before is not drawn again");
+    tab.close();
+  }
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -3140,6 +3217,9 @@ const checks = [
   check103_theWorkerHoldsNoTypedWord,
   check104_aValueOfTheServerInAFieldIsNeverThatOfBefore,
   check105_theNextQuestionOfOneAddressHasNothingOfTheLast,
+  check106_theYesToAFormBringsItsPageAlong,
+  check107_aFormThatIsNotDoneBringsNoPage,
+  check108_theYesToAQuestionBringsTheNextOne,
 ];
 
 const only = process.env.ONLY;
