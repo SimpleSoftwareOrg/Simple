@@ -18,6 +18,7 @@ enum {
     PRESSFIELDS_ARENA_BYTES = 65536,
     PRESSFIELDS_ROWS_MAX = 64,
     PRESSFIELDS_CELLS_MAX = 12,
+    PRESSFIELDS_IGNORED_MAX = 24,
     PRESSFIELDS_FAULTS_MAX = 64,
     PRESSFIELDS_ID_BYTES = 68,
     PRESSFIELDS_PAYLOAD_MAX = 16384
@@ -42,7 +43,7 @@ typedef enum {
 
 typedef enum { PRESSFIELDS_PERSON = 0, PRESSFIELDS_THING = 1, PRESSFIELDS_SEEN = 2, PRESSFIELDS_SERVER = 3 } pressfields_filled;
 
-enum { PRESSFIELDS_HINT_ROW_ID = 1, PRESSFIELDS_HINT_DISPLAY = 2 };
+enum { PRESSFIELDS_HINT_ROW_ID = 1, PRESSFIELDS_HINT_DISPLAY = 2, PRESSFIELDS_HINT_KEEP_ROW = 4 };
 
 typedef struct pressfields_hint {
     const char *argument;
@@ -82,11 +83,13 @@ typedef struct pressfields_field {
 struct pressfields_cells {
     pressfields_field row_id;
     pressfields_field items[PRESSFIELDS_CELLS_MAX];
-    core_str_t ignored[PRESSFIELDS_CELLS_MAX];
+    core_str_t ignored[PRESSFIELDS_IGNORED_MAX];
     uint32_t count;
     uint32_t ignored_count;
     uint32_t row_limit;
     uint32_t min_rows;
+    bool keep_row;
+    uint8_t reserved[7];
 };
 
 typedef struct pressfields {

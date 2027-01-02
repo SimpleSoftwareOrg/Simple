@@ -16,7 +16,7 @@ bool press_form_merge(const press_form_looking *looking, press_form_command *com
     if (given.len > 0 && json_parse(&looking->room->arena, given, NULL, (json_output_t){&sets, NULL}) != JSON_OK) return false;
     core_buf_start(&out, command->args, sizeof command->args);
     core_buf_put_char(&out, '{');
-    for (size_t index = 0; index < json_len(looking->args); index++) {
+    for (size_t index = 0; !looking->room->sets_replaces && index < json_len(looking->args); index++) {
         core_str_t key = json_key_at(looking->args, index);
         if (json_obj_get(sets, key) == NULL && !merge_put(&out, key, json_at(looking->args, index))) return false;
     }

@@ -14,7 +14,10 @@ c_library(
         "//systems/money/money/costs_ask:costs_ask",
         "//systems/money/money/costs_enter:costs_enter",
         "//systems/money/money/costs_fill:costs_fill",
+        "//systems/money/money/costs_gaps:costs_gaps",
+        "//systems/money/money/costs_month:costs_month",
         "//systems/money/money/costs_words:costs_words",
+        "//systems/money/money/view_table:view_table",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -122,6 +125,56 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "ask_money_fill_replace_test",
+    srcs = ["tests/ask_money_fill_replace_test.c"],
+    deps = [
+        ":ask_money",
+        "//lib/base/core:core",
+        "//lib/view/args:args",
+        "//systems/money/money/costs_fill:costs_fill",
+        "//systems/money/money/costs_rules:costs_rules",
+    ],
+)
+
+c_library(
+    name = "table_books_kit",
+    srcs = ["tests/ask_money_table_books_kit.c"],
+    headers = ["tests/ask_money_table_books_kit.h"],
+    deps = [
+        "//lib/view/rows:rows",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jw:jw",
+        "//lib/view/face:face",
+        "//lib/view/words:words",
+    ],
+    exported_deps = [
+        ":ask_money",
+        "//lib/fmt/jdom:jdom",
+        "//systems/money/money/costs_gaps:costs_gaps",
+        "//systems/money/money/costs_month:costs_month",
+        "//systems/money/money/view_table:view_table",
+    ],
+)
+
+c_test(
+    name = "ask_money_table_books_test",
+    srcs = ["tests/ask_money_table_books_test.c"],
+    deps = [
+        ":ask_money",
+        ":table_books_kit",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//lib/view/args:args",
+        "//lib/view/words:words",
+        "//systems/money/money/costs_fill:costs_fill",
+        "//systems/money/money/costs_gaps:costs_gaps",
+        "//systems/money/money/costs_month:costs_month",
+    ],
+)
+
 c_library(
     name = "gap_kit",
     srcs = ["tests/ask_money_gap_kit.c"],
@@ -158,16 +211,30 @@ c_library(
     ],
 )
 
-c_test(
-    name = "ask_money_gaps_books_test",
-    srcs = ["tests/ask_money_gaps_books_test.c"],
+c_library(
+    name = "gaps_books_kit",
+    srcs = ["tests/ask_money_gaps_books_kit.c"],
+    headers = ["tests/ask_money_gaps_books_kit.h"],
     deps = [
-        ":ask_money",
         ":gaps_view_kit",
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/view/args:args",
+    ],
+    exported_deps = [
+        ":ask_money",
         "//systems/money/money/costs_fill:costs_fill",
+        "//systems/money/money/costs_gaps:costs_gaps",
+        "//systems/money/money/costs_month:costs_month",
+    ],
+)
+
+c_test(
+    name = "ask_money_gaps_books_test",
+    srcs = ["tests/ask_money_gaps_books_test.c"],
+    deps = [
+        ":gaps_books_kit",
+        "//lib/base/core:core",
         "//systems/money/money/costs_gaps:costs_gaps",
         "//systems/money/money/costs_month:costs_month",
         "//systems/money/money/costs_words:costs_words",

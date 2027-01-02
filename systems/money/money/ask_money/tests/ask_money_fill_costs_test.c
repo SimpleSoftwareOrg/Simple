@@ -423,7 +423,7 @@ static void check_block_series_and_weekday(ctest_t *test, const char *fri_num) {
     CHECK(test, fold_rate(&other_series));
     CHECK(test, fold_rate(&tue_none));
     CHECK(test, fold_rate(&tue_later));
-    CHECK(test, answers(FILL, fri_num, MONEY_OUTCOME_READ, "100.00 EUR each"));
+    CHECK(test, answers(FILL, fri_num, MONEY_OUTCOME_READ, " 100.00 EUR, VAT"));
 }
 
 static void check_block_none_and_future_end(ctest_t *test, const char *fri_num) {
@@ -434,7 +434,7 @@ static void check_block_none_and_future_end(ctest_t *test, const char *fri_num) 
     CHECK(test, setup_base());
     CHECK(test, fold_rate(&all_none));
     CHECK(test, fold_rate(&fri_only));
-    CHECK(test, answers(FILL, fri_num, MONEY_OUTCOME_READ, "100.00 EUR each"));
+    CHECK(test, answers(FILL, fri_num, MONEY_OUTCOME_READ, " 100.00 EUR, VAT"));
     CHECK(test, setup_base());
     CHECK(test, fold_rate(&future_set));
     CHECK(test, fold_rate(&future_end));

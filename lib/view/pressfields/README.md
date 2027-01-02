@@ -15,12 +15,12 @@ An action with a required field of a kind that no form has (a plain list without
 ## Rows (`PRESSFIELDS_ROWS`)
 
 A hint with `kind = PRESSFIELDS_ROWS` marks a JSON Schema `array` of `object` items as editable rows; hints with `cell` set configure individual cells of that array.
-Limits: `maxItems` in `1..64` (default `PRESSFIELDS_ROWS_MAX = 64`), at most `PRESSFIELDS_CELLS_MAX = 12` non-`id` cells per row, required `id` cell (words or number), no nested `PRESSFIELDS_ROWS`, and no server-filled cells.
+Limits: `maxItems` in `1..64` (default `PRESSFIELDS_ROWS_MAX = 64`), at most `PRESSFIELDS_CELLS_MAX = 12` non-`id` cells per row (and `PRESSFIELDS_IGNORED_MAX = 24` ignored display columns), required `id` cell (words or number), no nested `PRESSFIELDS_ROWS`, and no server-filled cells.
 
 - Unknown cell names in any row return `PRESSFIELDS_STRANGE`; nothing is ignored silently.
 - Missing, invalid, or duplicate row `id`s and cell violations are reported in `pressfields_faults` with `has_row`, `row`, and `cell`.
 - `minItems` is enforced when the list is given, including optional row fields; an omitted or `null` optional list stays omitted.
-- Optional `given->sent` holds baseline rows as the server sent them, matched by canonical `id`. A row whose `id` was not in `given->sent` is a fault of that row (`"This row is not on the page any more."`). Empty values and cells matching what the server sent are treated as "not given" and omitted; rows with no changed cells are omitted.
+- Optional `given->sent` holds baseline rows as the server sent them, matched by canonical `id`. A row whose `id` was not in `given->sent` is a fault of that row (`"This row is not on the page any more."`). Empty values and cells matching what the server sent are treated as "not given" and omitted; rows with no changed cells are omitted unless the list hint sets `PRESSFIELDS_HINT_KEEP_ROW`.
 
 ## Browser 16 KB payload limit
 

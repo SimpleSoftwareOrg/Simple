@@ -279,8 +279,8 @@ static void t_usual_true_writes_exact_gap_figures(ctest_t *test) {
     CHECK_EQ_I64(test, sat != NULL ? sat->each_cents : -1, 4000);
     CHECK(test, sun != NULL && sun->suggested);
     CHECK_EQ_I64(test, sun != NULL ? sun->each_cents : -1, 10000);
-    check_usual_gap_figures(test, "line-1", "\"month\":\"2027-01\",\"gap\":\"line-1\",\"usual\":true", "40.00 EUR each, 40.00 EUR together");
-    check_usual_gap_figures(test, "line-1-03", "\"month\":\"2027-01\",\"gap\":\"line-1-03\",\"usual\":true", "100.00 EUR each, 100.00 EUR together");
+    check_usual_gap_figures(test, "line-1", "\"month\":\"2027-01\",\"gap\":\"line-1\",\"usual\":true", "1 night: 4 hours, 40.00 EUR, VAT");
+    check_usual_gap_figures(test, "line-1-03", "\"month\":\"2027-01\",\"gap\":\"line-1-03\",\"usual\":true", "1 night: 4 hours, 100.00 EUR, VAT");
     CHECK_EQ_I64(test, ask_money_bench_costs()->entry[0].said.amount_cents, 4000);
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000);
     CHECK_EQ_I64(test, ask_money_bench_costs()->entry[1].said.amount_cents, 10000);

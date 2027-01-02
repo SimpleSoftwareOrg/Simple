@@ -8,7 +8,7 @@
 static const char page_keys[] = "name title short_title family address parent thing says need any menu blocks";
 static const char page_menu_keys[] = "place icon with";
 static const char page_with_keys[] = "page place";
-static const char page_entry_keys[] = "block title width settings self_titled counts";
+static const char page_entry_keys[] = "block title width settings self_titled counts when";
 
 static void page_address(screenfile_work *work, const json_value_t *root, screenfile_page *page) {
     pageaddress_row *row = &page->address;
@@ -79,6 +79,20 @@ static void page_values(screenfile_work *work, const json_value_t *given, screen
     }
 }
 
+static uint8_t page_when(screenfile_work *work, const json_value_t *given) {
+    static const char *const whens[] = {
+        [SCREENFILE_WHEN_WIDE] = "wide", [SCREENFILE_WHEN_NARROW] = "narrow",
+        [SCREENFILE_WHEN_BROAD] = "broad", [SCREENFILE_WHEN_NOT_BROAD] = "not_broad"};
+    const json_value_t *value = screenfile_get(given, "when");
+    core_str_t text = screenfile_text(value);
+    if (value == NULL) return SCREENFILE_WHEN_ALWAYS;
+    for (uint8_t index = SCREENFILE_WHEN_WIDE; index <= SCREENFILE_WHEN_NOT_BROAD; index++) {
+        if (core_str_eq(text, core_str_from_cstr(whens[index]))) return index;
+    }
+    screenfile_say(work, "when", "is wide, narrow, broad or not_broad.");
+    return SCREENFILE_WHEN_ALWAYS;
+}
+
 static void page_entry(screenfile_work *work, const json_value_t *given, screenfile_entry *entry) {
     screenfile_keys(work, given, page_entry_keys);
     entry->block = screenfile_word(work, given, (screenfile_field){.key = "block", .most = SCREENFILE_NAME_BYTES, .needed = true});
@@ -87,6 +101,7 @@ static void page_entry(screenfile_work *work, const json_value_t *given, screenf
     entry->self_titled = screenfile_flag(work, given, "self_titled");
     entry->counts = screenfile_flag(work, given, "counts");
     entry->width = page_width(work, given);
+    entry->when = page_when(work, given);
     page_values(work, given, entry);
 }
 

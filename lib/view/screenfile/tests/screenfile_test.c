@@ -320,6 +320,18 @@ static void t_a_block_number_above_limits_is_refused(ctest_t *test) {
     CHECK(test, strstr(file_kit_said(), "number: is a whole number inside its limits.") != NULL);
 }
 
+static void t_page_when_accepts_broad_and_refuses_unknown(ctest_t *test) {
+    static const char *const valid[] = {"\"when\":\"wide\"", "\"when\":\"narrow\"", "\"when\":\"broad\"", "\"when\":\"not_broad\""};
+    for (size_t index = 0; index < sizeof valid / sizeof valid[0]; index++) {
+        char part[64];
+        (void)snprintf(part, sizeof part, "\"block\":\"days\",%s", valid[index]);
+        core_str_t text = file_kit_changed(file_kit_page, "\"block\":\"days\"", part);
+        CHECK_EQ_STR(test, file_kit_page_check("shelf", text), "");
+    }
+    core_str_t bad = file_kit_changed(file_kit_page, "\"block\":\"days\"", "\"block\":\"days\",\"when\":\"huge\"");
+    CHECK(test, strstr(file_kit_page_check("shelf", bad), "blocks[1].when: is wide, narrow, broad or not_broad.") != NULL);
+}
+
 CTEST_SUITE("screenfile", {"a_block_is_read_whole", t_a_block_is_read_whole},
             {"a_narrow_form_draws_only_the_parts_it_needs", t_a_narrow_form_draws_only_the_parts_it_needs},
             {"what_a_block_may_say", t_what_a_block_may_say},
@@ -334,5 +346,6 @@ CTEST_SUITE("screenfile", {"a_block_is_read_whole", t_a_block_is_read_whole},
             {"without_room_a_block_is_no_block", t_without_room_a_block_is_no_block},
             {"a_page_is_read_whole", t_a_page_is_read_whole},
             {"what_a_page_may_not_say", t_what_a_page_may_not_say},
+            {"page_when_accepts_broad_and_refuses_unknown", t_page_when_accepts_broad_and_refuses_unknown},
             {"a_glance_says_what_a_block_reads", t_a_glance_says_what_a_block_reads},
             {"a_block_number_above_limits_is_refused", t_a_block_number_above_limits_is_refused})

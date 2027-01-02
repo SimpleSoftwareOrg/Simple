@@ -40,7 +40,9 @@ async function run(answers, presses, action = ACTION, lines, clearFn) {
     request: async (target, stop, full, body) => {
       seen.sent.push(JSON.parse(body));
       const answer = answers.shift();
-      return typeof answer === "number" ? { status: answer, text: "" } : { status: 200, text: JSON.stringify(answer) };
+      if (typeof answer === "number") return { status: answer, text: "" };
+      if (answer && "rawStatus" in answer) return { status: answer.rawStatus, text: answer.rawText };
+      return { status: 200, text: JSON.stringify(answer) };
     },
     feed: async (lines) => seen.fed.push(...lines.map((line) => JSON.parse(line).updateDataModel)),
     noted: (kind, words) => seen.said.push(kind === "left" ? `stays: ${words}` : words),
@@ -188,4 +190,13 @@ for (const refusedAns of [{ outcome: "refused", words: "No." }, { outcome: "faul
   const refusedRun = await run([refusedAns], [], NIGHTS_ACTION, undefined, () => clearOut);
   assert.equal(refusedRun.cleared.length, 0, `refused ${JSON.stringify(refusedAns)} never clears`);
 }
+const silent400 = await run([{ rawStatus: 400, rawText: "{}" }], [], NIGHTS_ACTION, undefined, () => clearOut);
+assert.deepEqual(silent400.said, ["The server could not read this. Nothing changed. Load the page again."]);
+assert.equal(silent400.cleared.length, 0, "silent 400 keeps typed values");
+const silent500 = await run([{ rawStatus: 500, rawText: "{}" }], [], NIGHTS_ACTION, undefined, () => clearOut);
+assert.deepEqual(silent500.said, ["Nothing changed. Try again."]);
+assert.equal(silent500.cleared.length, 0, "silent 500 keeps typed values");
+const silentRefused = await run([{ outcome: "refused" }], [], NIGHTS_ACTION, undefined, () => clearOut);
+assert.deepEqual(silentRefused.said, ["Nothing changed. Try again."]);
+assert.equal(silentRefused.cleared.length, 0, "silent refused keeps typed values");
 console.log("club_js_form_test: all checks passed");

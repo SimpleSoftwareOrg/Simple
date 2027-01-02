@@ -4,7 +4,7 @@ c_library(
     name = "view_table",
     srcs = glob(["src/*.c"]),
     headers = ["view_table_sheet.h"] + glob(["src/*.h"]),
-    deps = ["//lib/base/core:core", "//lib/view/words:words"],
+    deps = ["//lib/base/core:core", "//lib/fmt/sha256:sha256", "//lib/view/words:words"],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//lib/view/rows:rows",
@@ -44,6 +44,12 @@ c_test(
     name = "view_table_sheet_reconcile_test",
     srcs = ["tests/view_table_sheet_reconcile_test.c"],
     deps = [":kit", "//lib/fmt/jdom:jdom"],
+)
+
+c_test(
+    name = "view_table_sheet_cure_test",
+    srcs = ["tests/view_table_sheet_cure_test.c"],
+    deps = [":kit"],
 )
 
 c_fuzz(

@@ -27,6 +27,13 @@ enum {
 };
 
 enum { SCREENFILE_WIDE = 0, SCREENFILE_NARROW = 1, SCREENFILE_PRESSED = 2 };
+enum {
+    SCREENFILE_WHEN_ALWAYS = 0,
+    SCREENFILE_WHEN_WIDE = 1,
+    SCREENFILE_WHEN_NARROW = 2,
+    SCREENFILE_WHEN_BROAD = 3,
+    SCREENFILE_WHEN_NOT_BROAD = 4
+};
 
 typedef enum { SCREENFILE_OWN = 0, SCREENFILE_FULL, SCREENFILE_HALF, SCREENFILE_THIRD, SCREENFILE_BROAD } screenfile_width;
 
@@ -124,7 +131,7 @@ typedef struct screenfile_entry {
     uint8_t width;
     bool self_titled;
     bool counts;
-    uint8_t reserved;
+    uint8_t when;
 } screenfile_entry;
 
 typedef struct screenfile_page {

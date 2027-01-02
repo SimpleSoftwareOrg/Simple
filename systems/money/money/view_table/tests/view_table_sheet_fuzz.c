@@ -143,7 +143,14 @@ static core_str_t fuzz_shown(void *context, uint8_t kind, core_str_t text) {
     return text;
 }
 
-static core_str_t render_rows_json(uint32_t bytes, core_buf_t *out) {
+static const rows_table *fuzz_table(uint32_t part) {
+    if (part == VIEW_TABLE_PART_HEAD) return &view_table_head_table;
+    if (part == VIEW_TABLE_PART_BILLS) return &view_table_bills_table;
+    if (part == VIEW_TABLE_PART_SUGS) return &view_table_sugs_table;
+    return &view_table_nights_table;
+}
+
+static core_str_t render_rows_json(uint32_t bytes, uint32_t part, core_buf_t *out) {
     rows_data data;
     rows_place loose = {0};
     rows_place row = {0};
@@ -151,7 +158,7 @@ static core_str_t render_rows_json(uint32_t bytes, core_buf_t *out) {
     const rows_words words = {.place = fuzz_json, .capacity = sizeof fuzz_json - 1u, .shown = fuzz_shown,
                               .context = &fuzz_words, .told = face_words_told, .broken = core_str_from_cstr("BROKEN")};
     uint32_t count = 0u;
-    require(rows_data_open(&data, fuzz_reply, bytes, &view_table_sheet_table));
+    require(rows_data_open(&data, fuzz_reply, bytes, fuzz_table(part)));
     require(!rows_data_unnamed(&data, &loose) && !rows_data_idless(&data, &loose));
     core_buf_put_char(out, '[');
     while (rows_data_next(&data, &row)) {
@@ -173,7 +180,7 @@ static const json_value_t *collect_json(const costs_month_input *input, uint32_t
     require(view_table_sheet_collect(&read, fuzz_reply, sizeof fuzz_reply, &bytes));
     if (bytes == 0u) return NULL;
     require(core_buf_init(&out, fuzz_json, sizeof fuzz_json - 1u));
-    require(json_parse(arena, render_rows_json(bytes, &out), &limits, (json_output_t){&root, NULL}) == JSON_OK);
+    require(json_parse(arena, render_rows_json(bytes, part, &out), &limits, (json_output_t){&root, NULL}) == JSON_OK);
     return root;
 }
 
@@ -181,20 +188,29 @@ static int64_t sum_fuzz_night(const json_value_t *row, uint32_t cols) {
     char key[24];
     int64_t row_sum = 0;
     for (uint32_t col = 0u; col < cols; col++) {
-        bool known = false;
         int64_t cents = 0;
-        (void)snprintf(key, sizeof key, "known_%u", col + 1u);
-        require(json_get_bool(json_obj_get(row, core_str_from_cstr(key)), &known));
-        if (!known) continue;
         (void)snprintf(key, sizeof key, "cost_%u_cents", col + 1u);
-        require(json_get_i64(json_obj_get(row, core_str_from_cstr(key)), &cents));
+        if (!json_get_i64(json_obj_get(row, core_str_from_cstr(key)), &cents)) continue;
         row_sum += cents;
     }
     return row_sum;
 }
 
+static uint32_t head_col_count(const json_value_t *head) {
+    char key[16];
+    core_str_t name = {0};
+    if (json_len(head) != 1u) return 0u;
+    uint32_t cols = 0u;
+    while (cols < VIEW_TABLE_COLUMNS_MAX) {
+        (void)snprintf(key, sizeof key, "name_%u", cols + 1u);
+        if (!json_get_str(json_obj_get(json_at(head, 0u), core_str_from_cstr(key)), &name)) break;
+        cols++;
+    }
+    return cols;
+}
+
 static void check_reconcile(const json_value_t *nights, const json_value_t *head, const json_value_t *bills, uint32_t nightly) {
-    uint32_t cols = (uint32_t)json_len(head);
+    uint32_t cols = head_col_count(head);
     int64_t nights_sum = 0;
     int64_t bills_sum = 0;
     for (size_t idx = 0u; idx < json_len(nights); idx++) {

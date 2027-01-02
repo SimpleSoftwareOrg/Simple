@@ -54,6 +54,7 @@ c_library(
         "//systems/money/money/view_costs:view_costs",
         "//systems/money/money/view_gaps:view_gaps",
         "//systems/money/money/view_month:view_month",
+        "//systems/money/money/view_table:view_table",
         "//systems/money/money/view_money:view_money",
         "//systems/money/pos/view_categories:view_categories",
         "//systems/money/pos/view_products:view_products",
@@ -82,6 +83,7 @@ c_library(
         "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
         "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/shifts:shifts",
+        "//systems/money/money/view_month:view_month",
     ],
     exported_deps = [
         "//apps/club/face/goods:goods",
@@ -90,7 +92,7 @@ c_library(
         "//systems/money/bank/view_card:view_card",
         "//systems/money/money/view_costs:view_costs",
         "//systems/money/money/view_gaps:view_gaps",
-        "//systems/money/money/view_month:view_month",
+        "//systems/money/money/view_table:view_table",
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_views:mix_views",
         "//lib/base/core:core",
@@ -136,6 +138,23 @@ c_test(
 )
 
 c_test(
+    name = "face_gap_table_measure_test",
+    srcs = ["tests/face_gap_table_measure_test.c"],
+    deps = [
+        "//apps/club/screens:screens",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+        "//lib/view/face:face",
+        "//lib/view/rows:rows",
+        "//lib/view/screenframe:screenframe",
+        "//lib/view/screenweight:screenweight",
+        "//systems/money/money/view_table:view_table",
+    ],
+)
+
+c_test(
     name = "face_collect_system_test",
     srcs = ["tests/face_collect_system_test.c"],
     deps = [":collect_day", ":looks", "//lib/base/core:core", "//systems/front/system:needs"],
@@ -154,6 +173,7 @@ c_library(
         "//systems/money/money/view_costs:view_costs",
         "//systems/money/money/view_gaps:view_gaps",
         "//systems/money/money/view_month:view_month",
+        "//systems/money/money/view_table:view_table",
         "//apps/club/face/month:month",
         "//apps/club/face/night:night",
         "//apps/club/face/presses:presses",

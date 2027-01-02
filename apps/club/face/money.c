@@ -4,6 +4,7 @@
 #include "systems/money/money/view_gaps/view_gaps_sheet.h"
 #include "systems/money/money/view_money/view_money_night_sheet.h"
 #include "systems/money/money/view_month/view_month_sheet.h"
+#include "systems/money/money/view_table/view_table_sheet.h"
 #include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
 #include "systems/trade/mix/mix_views/mix_views_sheets.h"
 
@@ -78,6 +79,46 @@ const face_look club_look_money_month_gaps = {
     .thing = &view_gaps_sheet_table,
     .arguments = money_month_gaps_arguments,
     .argument_count = 2,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
+static const face_argument money_month_table_arguments[] = {
+    {.name = "month", .kind = FACE_ARGUMENT_MONTH, .required = true},
+};
+
+const face_look club_look_money_month_table = {
+    .read = "money.month_table",
+    .thing = &view_table_nights_table,
+    .arguments = money_month_table_arguments,
+    .argument_count = 1,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
+const face_look club_look_money_month_table_head = {
+    .read = "money.month_table_head",
+    .thing = &view_table_head_table,
+    .arguments = money_month_table_arguments,
+    .argument_count = 1,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
+const face_look club_look_money_month_table_bills = {
+    .read = "money.month_table_bills",
+    .thing = &view_table_bills_table,
+    .arguments = money_month_table_arguments,
+    .argument_count = 1,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
+const face_look club_look_money_month_table_sugs = {
+    .read = "money.month_table_sugs",
+    .thing = &view_table_sugs_table,
+    .arguments = money_month_table_arguments,
+    .argument_count = 1,
     .way = FACE_COLLECT,
     .class = FACE_QUIET,
 };

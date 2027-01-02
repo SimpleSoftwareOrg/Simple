@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/press_form.c",
         "src/press_form_card.c",
+        "src/press_form_fill_costs.c",
         "src/press_form_known.c",
         "src/press_form_looks.c",
         "src/press_form_merge.c",
@@ -29,6 +30,7 @@ c_library(
         "//lib/view/face:deed",
         "//lib/view/may:may",
         "//lib/view/screenblock:screenblock",
+        "//lib/view/words:words",
         "//systems/front/system:needs",
         "//systems/money/money/ask_money:ask_money",
         "//systems/money/shared/money_sales_shared:money_sales_shared",

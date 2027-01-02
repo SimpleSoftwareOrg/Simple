@@ -2,6 +2,9 @@
 #include <string.h>
 
 #include "lib/base/core/buf.h"
+#include "lib/base/core/bytes.h"
+#include "lib/fmt/sha256/sha256.h"
+#include "lib/view/words/words.h"
 #include "systems/money/money/view_table/src/view_table_part.h"
 
 enum {
@@ -9,7 +12,17 @@ enum {
     VIEW_TABLE_EVENT_CANCELLED = 3,
     VIEW_TABLE_UTF8_MASK = 0xC0,
     VIEW_TABLE_UTF8_NEXT = 0x80,
-    VIEW_TABLE_ELLIPSIS_BYTES = 3
+    VIEW_TABLE_ELLIPSIS_BYTES = 3,
+    VIEW_TABLE_MIX_META_BYTES = 8,
+    VIEW_TABLE_MIX_UNIT_AT = 4,
+    VIEW_TABLE_MIX_VAT_AT = 5,
+    VIEW_TABLE_MIX_LEN_AT = 6,
+    VIEW_TABLE_HEAD_HEX_BYTES = 8,
+    VIEW_TABLE_HEX_PAIR = 2,
+    VIEW_TABLE_NIBBLE_BITS = 4,
+    VIEW_TABLE_NIBBLE_MASK = 0x0F,
+    VIEW_TABLE_SEED_BYTES = 8,
+    VIEW_TABLE_SEED_COUNT_AT = 4
 };
 
 static const int64_t view_table_cents_most = 9007199254740991;
@@ -36,15 +49,73 @@ void view_table_put_prefixed(rows *builder, const char *prefix, uint32_t number)
     rows_text(builder, VIEW_TABLE_KEY_ID, core_buf_str(&out));
 }
 
-void view_table_put_line_name(rows *builder, const costs_book *book, uint32_t line) {
+void view_table_put_line_name_at(rows *builder, uint8_t key, const costs_book *book, uint32_t line) {
     if (line == 0 || line > view_table_stored_lines(book)) return;
     const costs_line *said = &book->line[line - 1u];
     uint16_t written = said->name_bytes < MONEY_COSTS_NAME_MAX ? said->name_bytes : MONEY_COSTS_NAME_MAX;
     if (written == 0) return;
-    rows_text(builder, VIEW_TABLE_KEY_NAME, (core_str_t){said->name, written});
+    rows_text(builder, key, (core_str_t){said->name, written});
 }
 
-const char *view_table_unit_word(const costs_book *book, uint32_t line) {
+void view_table_put_line_name(rows *builder, const costs_book *book, uint32_t line) {
+    view_table_put_line_name_at(builder, VIEW_TABLE_KEY_NAME, book, line);
+}
+
+static bool head_id_mix_line(const costs_book *book, const costs_gaps *gaps, uint32_t line, uint8_t digest[SHA256_BYTES]) {
+    unsigned char chunk[SHA256_BYTES + VIEW_TABLE_MIX_META_BYTES + MONEY_COSTS_NAME_MAX];
+    const costs_line *said = line > 0u && line <= view_table_stored_lines(book) ? &book->line[line - 1u] : NULL;
+    if (said == NULL) return false;
+    bool vat_known = gaps == NULL || view_table_line_vat_known(gaps, line);
+    uint16_t written = said->name_bytes < MONEY_COSTS_NAME_MAX ? said->name_bytes : MONEY_COSTS_NAME_MAX;
+    memcpy(chunk, digest, SHA256_BYTES);
+    core_store_le32(chunk + SHA256_BYTES, line);
+    chunk[SHA256_BYTES + VIEW_TABLE_MIX_UNIT_AT] = (unsigned char)view_table_sheet_unit(book, gaps, line)[0];
+    chunk[SHA256_BYTES + VIEW_TABLE_MIX_VAT_AT] = vat_known ? 1u : 0u;
+    core_store_le16(chunk + SHA256_BYTES + VIEW_TABLE_MIX_LEN_AT, written);
+    if (written > 0u) memcpy(chunk + SHA256_BYTES + VIEW_TABLE_MIX_META_BYTES, said->name, written);
+    return sha256_of(chunk, SHA256_BYTES + VIEW_TABLE_MIX_META_BYTES + written, digest);
+}
+
+static void head_id_hex(const uint8_t digest[SHA256_BYTES], char out[VIEW_TABLE_HEAD_ID_BYTES]) {
+    static const char digits[] = "0123456789abcdef";
+    out[WORDS_DATE_BYTES] = '-';
+    for (size_t index = 0u; index < VIEW_TABLE_HEAD_HEX_BYTES; index++) {
+        size_t slot = WORDS_DATE_BYTES + 1u + index * VIEW_TABLE_HEX_PAIR;
+        out[slot] = digits[(digest[index] >> VIEW_TABLE_NIBBLE_BITS) & VIEW_TABLE_NIBBLE_MASK];
+        out[slot + 1u] = digits[digest[index] & VIEW_TABLE_NIBBLE_MASK];
+    }
+    out[VIEW_TABLE_HEAD_ID_BYTES - 1u] = '\0';
+}
+
+size_t view_table_night_id(int32_t day, const char head_id[VIEW_TABLE_HEAD_ID_BYTES], char out[VIEW_TABLE_HEAD_ID_BYTES]) {
+    if (words_date_text(day, out, WORDS_DATE_BYTES) != WORDS_DATE_BYTES) return 0u;
+    memcpy(out + WORDS_DATE_BYTES, head_id + WORDS_DATE_BYTES, VIEW_TABLE_HEAD_ID_BYTES - WORDS_DATE_BYTES);
+    return VIEW_TABLE_HEAD_ID_BYTES - 1u;
+}
+
+static bool head_id_inputs_ok(const costs_book *book, const view_table_columns *columns, const char *out) {
+    if (book == NULL || columns == NULL || out == NULL || columns->count > VIEW_TABLE_COLUMNS_MAX) return false;
+    return columns->count == 0u || columns->line != NULL;
+}
+
+bool view_table_sheet_head_id(const costs_book *book, const view_table_columns *columns, char out[VIEW_TABLE_HEAD_ID_BYTES]) {
+    uint8_t digest[SHA256_BYTES];
+    unsigned char seed[VIEW_TABLE_SEED_BYTES];
+    uint32_t day_bits = 0u;
+    if (!head_id_inputs_ok(book, columns, out)) return false;
+    if (words_date_text(columns->first, out, WORDS_DATE_BYTES) != WORDS_DATE_BYTES) return false;
+    memcpy(&day_bits, &columns->first, sizeof day_bits);
+    core_store_le32(seed, day_bits);
+    core_store_le32(seed + VIEW_TABLE_SEED_COUNT_AT, columns->count);
+    if (!sha256_of(seed, sizeof seed, digest)) return false;
+    for (uint32_t col = 0u; col < columns->count; col++) {
+        if (!head_id_mix_line(book, columns->gaps, columns->line[col], digest)) return false;
+    }
+    head_id_hex(digest, out);
+    return true;
+}
+
+const char *view_table_unit(const costs_book *book, uint32_t line) {
     if (line == 0 || line > view_table_stored_lines(book)) return "money";
     uint8_t how = book->line[line - 1u].how;
     if (how == MONEY_COSTS_PER_HOUR) return "hours";

@@ -174,15 +174,20 @@ void table_test_reckon(int32_t first, int32_t tonight) {
     costs_gaps_find(&input, &table_test_scratch.month_work, &table_test_gaps);
 }
 
-uint32_t table_test_collect(int32_t first, int32_t tonight, uint32_t part, bool *accepted) {
+uint32_t table_test_collect_after(const table_test_ask *ask, bool *accepted) {
     costs_month_input input = {.book = &table_test_book, .venue = &table_test_venue, .sales = &table_test_sales,
-                               .first = first, .tonight = tonight};
+                               .first = ask->first, .tonight = ask->tonight};
     view_table_sheet_read read = {.input = &input, .month = &table_test_month, .gaps = &table_test_gaps,
-                                  .scratch = &table_test_scratch, .part = part};
+                                  .scratch = &table_test_scratch, .after = ask->after, .part = ask->part};
     uint32_t bytes = 0;
     bool collected = view_table_sheet_collect(&read, table_test_reply, sizeof table_test_reply, &bytes);
     if (accepted != NULL) *accepted = collected;
     return bytes;
+}
+
+uint32_t table_test_collect(int32_t first, int32_t tonight, uint32_t part, bool *accepted) {
+    const table_test_ask ask = {.first = first, .tonight = tonight, .part = part};
+    return table_test_collect_after(&ask, accepted);
 }
 
 static core_str_t test_shown(void *context, uint8_t kind, core_str_t text) {
@@ -207,7 +212,14 @@ static const char *write_rows(rows_data *data, const rows_words *words, core_buf
     return NULL;
 }
 
-static const char *render_reply(uint32_t bytes) {
+static const rows_table *table_for_part(uint32_t part) {
+    if (part == VIEW_TABLE_PART_HEAD) return &view_table_head_table;
+    if (part == VIEW_TABLE_PART_BILLS) return &view_table_bills_table;
+    if (part == VIEW_TABLE_PART_SUGS) return &view_table_sugs_table;
+    return &view_table_nights_table;
+}
+
+static const char *render_reply(uint32_t bytes, uint32_t part) {
     static face_words told = {.base_offset_s = TABLE_TEST_OFFSET_S};
     const rows_words words = {.place = table_test_json, .capacity = sizeof table_test_json - 1u,
                               .shown = test_shown, .context = &told, .told = face_words_told,
@@ -217,17 +229,22 @@ static const char *render_reply(uint32_t bytes) {
     core_buf_t out;
     const char *fault;
     if (bytes == 0u) return "[]";
-    if (!rows_data_open(&data, table_test_reply, bytes, &view_table_sheet_table)) return "bad data";
+    if (!rows_data_open(&data, table_test_reply, bytes, table_for_part(part))) return "bad data";
     if (rows_data_unnamed(&data, &loose) || rows_data_idless(&data, &loose)) return "bad ids";
     if (!core_buf_init(&out, table_test_json, sizeof table_test_json - 1u)) return "no room";
     fault = write_rows(&data, &words, &out);
     return fault != NULL ? fault : table_test_json;
 }
 
-const char *table_test_written(int32_t first, int32_t tonight, uint32_t part) {
+const char *table_test_written_after(int32_t first, int32_t tonight, uint32_t part, core_str_t after) {
     bool accepted = false;
-    uint32_t bytes = table_test_collect(first, tonight, part, &accepted);
-    return accepted ? render_reply(bytes) : "refused";
+    const table_test_ask ask = {.first = first, .tonight = tonight, .part = part, .after = after};
+    uint32_t bytes = table_test_collect_after(&ask, &accepted);
+    return accepted ? render_reply(bytes, part) : "refused";
+}
+
+const char *table_test_written(int32_t first, int32_t tonight, uint32_t part) {
+    return table_test_written_after(first, tonight, part, (core_str_t){0});
 }
 
 bool table_test_says(const char *json, const char *words) {
