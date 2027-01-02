@@ -209,7 +209,7 @@ row 02.1 tool 0019 set_salaried_person 2 414deeff765637de
 row 02.1 tool 0020 set_cost 2 da045da06201b93b
 row 02.1 tool 0021 set_night_costs 2 f01fb73057975e82
 row 02.1 tool 0022 fill_costs 2 c0f74d8d28f7f641
-row 02.1 tool 0023 answer_cost_gap 2 04dc05495add0886
+row 02.1 tool 0023 answer_cost_gap 2 352da809315f109c
 row 02.2 tool 0000 list_products 2 bb1b1ec62fa6e553
 row 02.2 tool 0001 list_categories 2 b94db11513791839
 row 02.2 tool 0002 add_product 2 d1497be5ce962d81
