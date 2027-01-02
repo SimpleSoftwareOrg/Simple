@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -30,7 +31,8 @@ enum {
     TOOLS = 13,
     TOOL_AGENT = 2,
     LONG_AGENT_MS = 60000,
-    PATH_BYTES = 128,
+    PATH_BYTES = 320,
+    BASE_MOST = 72,
     SETTINGS_BYTES = 2048,
     CALL_BYTES = 256,
     BLOB_DATA_BYTES = 67108864,
@@ -114,7 +116,9 @@ static bool scan_made(void) {
 }
 
 static bool login_made(mode_t mode) {
-    (void)snprintf(folder, sizeof folder, "/tmp/factory-agy-%lld", (long long)getpid());
+    const char *base = getenv("TMPDIR");
+    if (base == NULL || strlen(base) > BASE_MOST) base = "/tmp";
+    (void)snprintf(folder, sizeof folder, "%s/factory-agy-%lld", base, (long long)getpid());
     (void)snprintf(inner, sizeof inner, "%s/antigravity-cli", folder);
     (void)snprintf(file, sizeof file, "%s/antigravity-oauth-token-unified", inner);
     (void)snprintf(login_word, sizeof login_word, "--volume=%s:/run/factory/agy-login:ro", folder);

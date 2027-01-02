@@ -10,7 +10,7 @@
 #include "apps/factory/scan/scan_files.h"
 #include "ctest/ctest.h"
 
-enum { ROOT_BYTES = 40, PATH_BYTES = 64, FILES = 7, WORDS = 5 };
+enum { ROOT_BYTES = 256, PATH_BYTES = 320, FILES = 7, WORDS = 5 };
 enum { KEY = 0, TEXT = 1, REPORT = 2, PATCH = 3, TEXT_BAD = 4, REPORT_BAD = 5, PATCH_BAD = 6 };
 
 extern char *mkdtemp(char *template_name);
@@ -35,7 +35,8 @@ static bool make_file(uint32_t index) {
 }
 
 static bool make_files(void) {
-    (void)snprintf(root, sizeof root, "%s", "/tmp/scan-files-real-XXXXXX");
+    const char *base = getenv("TMPDIR");
+    (void)snprintf(root, sizeof root, "%s/scan-files-real-XXXXXX", base != NULL ? base : "/tmp");
     if (mkdtemp(root) == NULL) return false;
     for (uint32_t index = 0; index < FILES; index++) {
         if (!make_file(index)) return false;

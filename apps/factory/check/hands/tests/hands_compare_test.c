@@ -4,6 +4,8 @@
 #include "apps/factory/check/hands/tests/hands_kit.h"
 #include "ctest/ctest.h"
 
+extern FILE *fmemopen(void *room, size_t bytes, const char *mode);
+
 static hands_list old_list;
 static hands_list new_list;
 static hands_compare_work cmp_work;
@@ -11,7 +13,7 @@ static char out_text[HANDS_KIT_TEXT_BUF];
 static char ser_text[HANDS_KIT_TEXT_BUF];
 
 static uint32_t run_cmp(ctest_t *test, size_t *out_len) {
-    FILE *file = tmpfile();
+    FILE *file = fmemopen(NULL, sizeof out_text, "w+");
     uint32_t diffs;
     CHECK(test, file != NULL);
     diffs = hands_compare(&old_list, &new_list, &cmp_work, file);

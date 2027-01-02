@@ -14,7 +14,7 @@
 
 extern char *mkdtemp(char *template_name);
 
-enum { WAIT_MS = 8000, TURN_MS = 5, FOLDER_MOST = 60, SCRIPT = 1024 };
+enum { WAIT_MS = 8000, TURN_MS = 5, FOLDER_MOST = 72, SCRIPT = 1024 };
 
 starterkit starterkit_bench;
 

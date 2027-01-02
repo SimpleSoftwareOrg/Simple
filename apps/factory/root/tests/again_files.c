@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -13,7 +14,7 @@
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
 
-enum { SETTINGS_BYTES = 2048 };
+enum { SETTINGS_BYTES = 2048, BASE_MOST = 72 };
 
 static const char LOGIN[] = "{\"refresh_token\":\"1//0made-up-for-this-test\"}\n";
 static const char MODEL_KEY[] = "made-up-model-key-for-this-test\n";
@@ -37,7 +38,9 @@ static bool file_made(const char *path, const void *bytes, size_t len) {
 }
 
 static void name_files(void) {
-    (void)snprintf(folder, sizeof folder, "/tmp/factory-again-%lld", (long long)getpid());
+    const char *base = getenv("TMPDIR");
+    if (base == NULL || strlen(base) > BASE_MOST) base = "/tmp";
+    (void)snprintf(folder, sizeof folder, "%s/factory-again-%lld", base, (long long)getpid());
     (void)snprintf(inner, sizeof inner, "%s/antigravity-cli", folder);
     (void)snprintf(login_file, sizeof login_file, "%s/antigravity-oauth-token-unified", inner);
     (void)snprintf(key_file, sizeof key_file, "%s/model.key", folder);

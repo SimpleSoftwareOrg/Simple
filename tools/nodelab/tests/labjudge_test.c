@@ -6,6 +6,8 @@
 #include "tools/nodelab/labdigest.h"
 #include "tools/nodelab/labjudge.h"
 
+extern FILE *fmemopen(void *room, size_t bytes, const char *mode);
+
 typedef struct plant {
     const char *witness[2];
     const char *list[2];
@@ -98,7 +100,7 @@ static const char *with_digests(const char *text) {
 static labverdict judge_texts(ctest_t *test, const char *witness, const char *list) {
     labverdict verdict;
     size_t len;
-    judge.log = tmpfile();
+    judge.log = fmemopen(NULL, sizeof said, "w+");
     CHECK(test, judge.log != NULL);
     verdict = labjudge_texts(&judge, core_str_from_cstr(witness), core_str_from_cstr(with_digests(list)));
     rewind(judge.log);

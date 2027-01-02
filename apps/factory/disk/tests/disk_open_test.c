@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -11,7 +12,7 @@
 #include "apps/factory/disk/disk_walk.h"
 #include "ctest/ctest.h"
 
-enum { OPEN_PATH_MAX = 128, OPEN_AT_FDCWD = -100, OPEN_AT_NOFOLLOW = 0x100, OPEN_SECOND = 1700000000, OPEN_NO_FD = -7 };
+enum { OPEN_PATH_MAX = 256, OPEN_AT_FDCWD = -100, OPEN_AT_NOFOLLOW = 0x100, OPEN_SECOND = 1700000000, OPEN_NO_FD = -7 };
 
 extern char *mkdtemp(char *template_name);
 extern int lstat(const char *path, struct stat *buf);
@@ -29,7 +30,8 @@ static const char *open_at(const char *name) {
 }
 
 static bool open_start(void) {
-    int wrote = snprintf(open_root, sizeof open_root, "%s", "/tmp/disk-open-XXXXXX");
+    const char *base = getenv("TMPDIR");
+    int wrote = snprintf(open_root, sizeof open_root, "%s/disk-open-XXXXXX", base != NULL ? base : "/tmp");
     return wrote > 0 && mkdtemp(open_root) != NULL && mkdir(open_at("seen"), (mode_t)0700) == 0 &&
            mkdir(open_at("other"), (mode_t)0700) == 0 && lstat(open_at("seen"), &open_seen) == 0;
 }

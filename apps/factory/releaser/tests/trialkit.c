@@ -1,6 +1,7 @@
 #include "apps/factory/releaser/tests/trialkit.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
@@ -10,7 +11,7 @@
 #include "apps/factory/starter/starter.h"
 #include "tools/testtime/until.h"
 
-enum { PATH_ROOM = 256, ENV_ROOM = 288, NOTHING_RUN = 127, SCRIPT_MODE = 0700, SAID = 4000 };
+enum { PATH_ROOM = 256, ENV_ROOM = 288, NOTHING_RUN = 127, SCRIPT_MODE = 0700, SAID = 4000, BASE_MOST = 68 };
 
 extern char *mkdtemp(char *template_name);
 extern char **environ;
@@ -30,7 +31,7 @@ int32_t trialkit_starter(int32_t count, char **words) {
 }
 
 static bool put_script(const char *folder, const trialkit_script *script) {
-    char path[PATH_ROOM];
+    static char path[PATH_ROOM];
     FILE *file;
     bool good;
     (void)snprintf(path, sizeof path, "%s/%s", folder, script->name);
@@ -63,7 +64,7 @@ static void become_trial(const char *folder, const trialkit_trial *trial, const 
 }
 
 static bool run_trial(const char *folder, const trialkit_trial *trial, const trialkit_part *part) {
-    char self[PATH_ROOM];
+    static char self[PATH_ROOM];
     int32_t status = -1;
     int32_t child;
     (void)snprintf(self, sizeof self, "/proc/%ld/exe", (long)getpid());
@@ -73,7 +74,7 @@ static bool run_trial(const char *folder, const trialkit_trial *trial, const tri
 }
 
 static const char *read_end(const char *folder) {
-    char path[PATH_ROOM];
+    static char path[PATH_ROOM];
     size_t used = 0;
     FILE *file;
     (void)snprintf(path, sizeof path, "%s/said", folder);
@@ -88,7 +89,7 @@ static const char *read_end(const char *folder) {
 
 static bool put_scripts(const char *folder, const trialkit_trial *trial) {
     const trialkit_script helper = {"until.sh", testtime_until_script, &testtime_until_script_len};
-    char tests[PATH_ROOM];
+    static char tests[PATH_ROOM];
     (void)snprintf(tests, sizeof tests, "%s/tests", folder);
     return mkdir(tests, SCRIPT_MODE) == 0 && put_script(folder, &helper) && put_script(folder, &trial->program)
         && put_script(folder, &trial->trial);
@@ -103,8 +104,11 @@ static void tell_failure(const char *folder, const trialkit_trial *trial, const 
 }
 
 const char *trialkit_run(const trialkit_trial *trial, const trialkit_part *part) {
-    char folder[] = "/tmp/factory-trial-XXXXXX";
+    const char *base = getenv("TMPDIR");
+    static char folder[PATH_ROOM];
     const char *said = "ok";
+    if (base == NULL || strlen(base) > BASE_MOST) base = "/tmp";
+    (void)snprintf(folder, sizeof folder, "%s/t-XXXXXX", base);
     if (mkdtemp(folder) == NULL || !put_scripts(folder, trial)) return "the scripts cannot be written";
     if (!run_trial(folder, trial, part)) {
         said = read_end(folder);

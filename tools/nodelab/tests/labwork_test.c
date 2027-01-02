@@ -13,6 +13,7 @@
 #include "tools/nodelab/labjudge.h"
 #include "tools/nodelab/labwork.h"
 
+extern FILE *fmemopen(void *room, size_t bytes, const char *mode);
 extern int32_t kill(pid_t process, int32_t number);
 extern pid_t wait4(pid_t process, int32_t *status, int32_t options, struct rusage *usage);
 
@@ -58,7 +59,7 @@ static uint32_t count_of(const char *word) {
 }
 
 static void check_judged(ctest_t *test, const char *list, labverdict verdict) {
-    judge.log = tmpfile();
+    judge.log = fmemopen(NULL, sizeof noted, "w+");
     CHECK(test, judge.log != NULL);
     CHECK_EQ_I64(test, labjudge_texts(&judge, core_str_from_cstr(noted), core_str_from_cstr(list)), verdict);
     CHECK_EQ_I64(test, fclose(judge.log), 0);

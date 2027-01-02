@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -72,7 +73,8 @@ static uint32_t tag_clock_pressure(void *ctx) {
 static const disk_walk_sys_t tag_test_sys = {tag_clock_now, tag_clock_rest, tag_clock_pressure};
 
 static bool tag_make_root(char *dest, size_t cap) {
-    int wrote = snprintf(dest, cap, "%s", "/tmp/disk-tag-real-XXXXXX");
+    const char *base = getenv("TMPDIR");
+    int wrote = snprintf(dest, cap, "%s/disk-tag-real-XXXXXX", base != NULL ? base : "/tmp");
     return wrote > 0 && (size_t)wrote < cap && mkdtemp(dest) != NULL;
 }
 

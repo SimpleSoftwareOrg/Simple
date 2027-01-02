@@ -2,6 +2,7 @@
 
 #include <errno.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "apps/factory/app/factory_app.h"
@@ -254,7 +255,8 @@ bool check_plant_cut(const check_plant *plant, uint32_t bytes) {
 }
 
 bool check_plant_begin(check_plant *plant) {
-    (void)snprintf(plant->folder, sizeof plant->folder, "%s", "/tmp/factory-check-XXXXXX");
+    const char *base = getenv("TMPDIR");
+    (void)snprintf(plant->folder, sizeof plant->folder, "%s/factory-check-XXXXXX", base != NULL ? base : "/tmp");
     if (mkdtemp(plant->folder) == NULL) return false;
     return snprintf(plant->blobs, sizeof plant->blobs, "%s/blobs", plant->folder) > 0;
 }

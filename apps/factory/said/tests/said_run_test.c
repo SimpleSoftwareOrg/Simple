@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -12,7 +13,7 @@
 
 extern char *mkdtemp(char *template_name);
 
-enum { PATH_BYTES = 160, DIR_BYTES = 32 };
+enum { PATH_BYTES = 352, DIR_BYTES = 256 };
 
 static const char fake[] = "fake-model-key-0123456789>?";
 static const char half_one[] = "{\"type\":\"text\",\"part\":{\"text\":\"The key is fake-model";
@@ -70,8 +71,8 @@ static bool put_chunk(char *path, const char *bytes, size_t len) {
 }
 
 static bool open_store(void) {
-    static const char pattern[] = "/tmp/said.XXXXXX";
-    memcpy(dir, pattern, sizeof pattern);
+    const char *base = getenv("TMPDIR");
+    (void)snprintf(dir, sizeof dir, "%s/said.XXXXXX", base != NULL ? base : "/tmp");
     if (mkdtemp(dir) == NULL) return false;
     join(key_path, "key");
     join(list_path, "list");

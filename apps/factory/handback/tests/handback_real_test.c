@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -16,7 +17,7 @@
 
 extern char *mkdtemp(char *template_name);
 
-enum { REAL_PATH = 96, REAL_DIR_MODE = 448, REAL_LINES = 2, REAL_SHORT_MS = 500, REAL_LINK = 2 };
+enum { REAL_PATH = 256, REAL_DIR_MODE = 448, REAL_LINES = 2, REAL_SHORT_MS = 500, REAL_LINK = 2 };
 
 typedef struct real_place {
     char recorded[REAL_PATH];
@@ -72,10 +73,11 @@ static uint64_t file_bytes(void) {
 }
 
 static bool make_place(void) {
+    const char *base = getenv("TMPDIR");
     memset(&place, 0, sizeof place);
     memset(&report, 0, sizeof report);
-    (void)snprintf(place.recorded, sizeof place.recorded, "%s", "/tmp/handback-old-XXXXXX");
-    (void)snprintf(place.work, sizeof place.work, "%s", "/tmp/handback-new-XXXXXX");
+    (void)snprintf(place.recorded, sizeof place.recorded, "%s/handback-old-XXXXXX", base != NULL ? base : "/tmp");
+    (void)snprintf(place.work, sizeof place.work, "%s/handback-new-XXXXXX", base != NULL ? base : "/tmp");
     if (mkdtemp(place.recorded) == NULL || mkdtemp(place.work) == NULL) return false;
     if (posix_fs_open(&seed_files, &posix_fs_sys_libc, NULL, (posix_fs_dir_t){place.recorded, REAL_DIR_MODE}) != PORTS_KFS_OK) return false;
     if (!handback_side_init(&seed, &factory_host) || !seed_file()) return false;
@@ -90,7 +92,7 @@ static evhandback_verdict check_with(const char *old_program, uint64_t least_rec
 }
 
 static bool mark_work(const char *name) {
-    char path[REAL_PATH + REAL_PATH];
+    static char path[REAL_PATH + REAL_PATH];
     FILE *file;
     (void)snprintf(path, sizeof path, "%s/%s", place.work, name);
     file = fopen(path, "w");
@@ -268,7 +270,7 @@ static void no_old_program(ctest_t *test) {
 }
 
 static void no_folder_twice(ctest_t *test) {
-    char same[REAL_PATH + REAL_LINK];
+    static char same[REAL_PATH + REAL_LINK];
     handback_paths paths = {.old_program = old_words, .source = place.recorded, .work = same, .least_records = REAL_LINES};
     CHECK(test, make_place());
     plan = handback_today;
@@ -367,7 +369,7 @@ static const ctest_case_t cases[] = {
 };
 
 static bool marked(const char *work, const char *name) {
-    char path[REAL_PATH + REAL_PATH];
+    static char path[REAL_PATH + REAL_PATH];
     (void)snprintf(path, sizeof path, "%s/%s", work, name);
     return access(path, F_OK) == 0;
 }

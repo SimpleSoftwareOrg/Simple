@@ -6,7 +6,7 @@
 
 enum { AGAIN_OPENCODE = 0, AGAIN_AGY = 1 };
 
-enum { AGAIN_PATH_BYTES = 128 };
+enum { AGAIN_PATH_BYTES = 320 };
 
 extern char again_scan_file[AGAIN_PATH_BYTES];
 

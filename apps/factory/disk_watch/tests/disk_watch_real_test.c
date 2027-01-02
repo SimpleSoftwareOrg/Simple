@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -124,11 +125,16 @@ static bool real_setup_subdirs(void) {
            real_make_file(real_root_a, "alpha/CACHEDIR.TAG", real_tag);
 }
 
+static const char *real_base(void) {
+    const char *base = getenv("TMPDIR");
+    return base != NULL && chdir(base) == 0 ? "/proc/self/cwd" : "/tmp";
+}
+
 static bool real_make_roots(void) {
-    if (snprintf(real_root_a, sizeof real_root_a, "/tmp/dw-a-XXXXXX") <= 0 || mkdtemp(real_root_a) == NULL) {
+    if (snprintf(real_root_a, sizeof real_root_a, "%s/dw-a-XXXXXX", real_base()) <= 0 || mkdtemp(real_root_a) == NULL) {
         return false;
     }
-    if (snprintf(real_ext, sizeof real_ext, "/tmp/dw-e-XXXXXX") <= 0 || mkdtemp(real_ext) == NULL) {
+    if (snprintf(real_ext, sizeof real_ext, "%s/dw-e-XXXXXX", real_base()) <= 0 || mkdtemp(real_ext) == NULL) {
         return false;
     }
     return snprintf(real_root_b, sizeof real_root_b, "%s/nested_root", real_root_a) > 0 && mkdir(real_root_b, (mode_t)0700) == 0;
@@ -259,7 +265,7 @@ static void t_real_privacy_and_gone(ctest_t *test) {
 }
 
 static bool real_single_start(void) {
-    if (snprintf(real_single, sizeof real_single, "/tmp/dw-s-XXXXXX") <= 0 || mkdtemp(real_single) == NULL) {
+    if (snprintf(real_single, sizeof real_single, "%s/dw-s-XXXXXX", real_base()) <= 0 || mkdtemp(real_single) == NULL) {
         return false;
     }
     return real_make_dir(real_single, "child", (mode_t)0700) && real_make_file(real_single, "child/one", "1") &&

@@ -1,6 +1,7 @@
 #include "apps/factory/check/hands/tests/hands_kit.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 extern char *mkdtemp(char *template_name);
@@ -160,7 +161,8 @@ bool hands_kit_log_finish(hands_kit_log *log) {
 }
 
 bool hands_kit_make_temp_dir(char *out, size_t cap) {
-    if (snprintf(out, cap, "%s", "/tmp/factory-hands-XXXXXX") <= 0) return false;
+    const char *base = getenv("TMPDIR");
+    if (snprintf(out, cap, "%s/factory-hands-XXXXXX", base != NULL ? base : "/tmp") <= 0) return false;
     return mkdtemp(out) != NULL;
 }
 

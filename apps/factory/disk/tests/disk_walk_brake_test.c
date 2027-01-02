@@ -3,12 +3,13 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <unistd.h>
 
 #include "apps/factory/disk/disk_walk.h"
 #include "ctest/ctest.h"
 
-enum { BRAKE_PATH_MAX = 128, BRAKE_FILES = 400, BRAKE_STEP_MS = 5, BRAKE_LIMIT_MS = 600000, BRAKE_LONG_REST_MS = 2000 };
+enum { BRAKE_PATH_MAX = 256, BRAKE_FILES = 400, BRAKE_STEP_MS = 5, BRAKE_LIMIT_MS = 600000, BRAKE_LONG_REST_MS = 2000 };
 
 typedef struct brake_clock_t {
     uint64_t now_ms;
@@ -72,7 +73,8 @@ static bool brake_files(bool make) {
 static void brake_walk(ctest_t *test, brake_clock_t *clock) {
     disk_result_t result;
     disk_walk_cfg_t cfg = {&brake_room, &brake_sys, clock, BRAKE_LIMIT_MS};
-    int wrote = snprintf(brake_root, sizeof brake_root, "%s", "/tmp/disk-brake-XXXXXX");
+    const char *base = getenv("TMPDIR");
+    int wrote = snprintf(brake_root, sizeof brake_root, "%s/disk-brake-XXXXXX", base != NULL ? base : "/tmp");
     CHECK(test, wrote > 0 && mkdtemp(brake_root) != NULL);
     CHECK(test, brake_files(true));
     disk_walk_measure(&cfg, brake_root, &result);

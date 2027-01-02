@@ -13,7 +13,7 @@
 #include "ctest/ctest.h"
 #include "lib/io/posix_proc/posix_proc.h"
 
-enum { ROOT_BYTES = 40, PATH_BYTES = 256, TEXT_BYTES = 320, WAIT_ROUNDS = 100, WAIT_MS = 20, START_ROUNDS = 1000, DRAIN_BYTES = 1024 };
+enum { ROOT_BYTES = 256, PATH_BYTES = 320, TEXT_BYTES = 384, WAIT_ROUNDS = 100, WAIT_MS = 20, START_ROUNDS = 1000, DRAIN_BYTES = 1024 };
 
 extern char *mkdtemp(char *template_name);
 extern int symlink(const char *target, const char *path);
@@ -44,8 +44,9 @@ static bool make_file(const char *name) {
 }
 
 static bool make_tree(void) {
+    const char *base = getenv("TMPDIR");
     char target[PATH_BYTES];
-    (void)snprintf(root, sizeof root, "%s", "/tmp/discard-real-XXXXXX");
+    (void)snprintf(root, sizeof root, "%s/discard-real-XXXXXX", base != NULL ? base : "/tmp");
     if (mkdtemp(root) == NULL) return false;
     for (size_t index = 0; index < sizeof made_dirs / sizeof made_dirs[0]; index++) {
         if (mkdir(under(made_dirs[index]), 0755) != 0) return false;

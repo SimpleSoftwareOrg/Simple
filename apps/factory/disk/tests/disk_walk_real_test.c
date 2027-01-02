@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -61,7 +62,8 @@ static uint32_t disk_test_clock_pressure(void *ctx) {
 static const disk_walk_sys_t disk_test_sys = {disk_test_clock_now, disk_test_clock_rest, disk_test_clock_pressure};
 
 static bool disk_test_make_root(char *dest, size_t cap) {
-    int wrote = snprintf(dest, cap, "%s", "/tmp/disk-walk-real-XXXXXX");
+    const char *base = getenv("TMPDIR");
+    int wrote = snprintf(dest, cap, "%s/disk-walk-real-XXXXXX", base != NULL ? base : "/tmp");
     return wrote > 0 && (size_t)wrote < cap && mkdtemp(dest) != NULL;
 }
 
