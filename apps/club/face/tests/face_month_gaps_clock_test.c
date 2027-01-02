@@ -72,7 +72,7 @@ static void setup_clock_state(int32_t jan, int32_t jan31) {
     memcpy(event->name, "Close", 5u);
 }
 
-static void check_gaps_noon_row(ctest_t *test, size_t bytes) {
+static void check_gaps_noon_row(ctest_t *test, uint32_t bytes) {
     rows_data data;
     rows_place row = {0};
     int64_t missing = 0;
