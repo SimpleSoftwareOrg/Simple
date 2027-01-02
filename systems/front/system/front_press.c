@@ -28,6 +28,17 @@ static const pressfields_hint press_keep_hints[] = {{.argument = "reason", .fill
 static const pressfields_hint press_free_hints[] = {{.argument = "date", .kind = PRESSFIELDS_DAY},
                                                     {.argument = "reason", .byte_limit = PRESS_REASON_BYTES}};
 
+static const pressfields_hint press_gap_hints[] = {
+    {.argument = "month", .kind = PRESSFIELDS_MONTH},
+    {.argument = "answers", .kind = PRESSFIELDS_ROWS},
+    {.argument = "answers", .cell = "place", .flags = PRESSFIELDS_HINT_ROW_ID},
+    {.argument = "answers", .cell = "amount", .kind = PRESSFIELDS_MONEY},
+    {.argument = "answers", .cell = "label", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "answers", .cell = "unit", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "reason", .byte_limit = PRESS_REASON_BYTES},
+    {.argument = "confirm", .filled = PRESSFIELDS_SERVER},
+    {.argument = "seen", .filled = PRESSFIELDS_SERVER}};
+
 const front_press_name front_press_names[FRONT_PRESS_RULES] = {
     {.family = FRONT_PRESS_KNOWHOW, .action = FRONT_PRESS_KNOWHOW_READ, .deed = "knowhow.read", .tool = "mark_knowhow_read",
      .opened = FRONT_PRESS_AT_ONCE, .hints = press_read_hints, .hint_count = 2,
@@ -55,7 +66,11 @@ const front_press_name front_press_names[FRONT_PRESS_RULES] = {
     {.family = FRONT_PRESS_SALES, .action = FRONT_PRESS_SALES_SET_FREE, .deed = "sales.set_free", .tool = "set_free_entrances",
      .opened = FRONT_PRESS_ASKED, .says_why = true, .hints = press_free_hints,
      .hint_count = sizeof press_free_hints / sizeof press_free_hints[0],
-     .why = "Only changes how visitors are counted, and entering it again corrects it."}};
+     .why = "Only changes how visitors are counted, and entering it again corrects it."},
+    {.family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_ANSWER_COST_GAP, .deed = "money.answer_cost_gap", .tool = "answer_cost_gap",
+     .opened = FRONT_PRESS_ASKED, .says_why = true, .hints = press_gap_hints,
+     .hint_count = sizeof press_gap_hints / sizeof press_gap_hints[0],
+     .why = "Only owners, it stays in this system, and answering corrects the missing cost entries of that month."}};
 
 const press_state front_press_initial = {
     .settings = {.row_count = FRONT_PRESS_RULES, .book_cap = FRONT_PRESS_BOOK, .open_cap = FRONT_PRESS_OPEN,
@@ -77,5 +92,7 @@ const press_state front_press_initial = {
                           {.address = {PRESS_AT_SCREENS, 1}, .family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_DROP,
                            .tool = 7},
                           {.address = {PRESS_AT_TRADE, 1}, .family = FRONT_PRESS_SALES, .action = FRONT_PRESS_SALES_SET_FREE,
-                           .tool = 11}}},
+                           .tool = 11},
+                          {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_ANSWER_COST_GAP,
+                           .tool = 23}}},
     .book = {.book_cap = FRONT_PRESS_BOOK, .open_cap = FRONT_PRESS_OPEN, .timeout_s = PRESS_DEFAULT_TIMEOUT_S}};

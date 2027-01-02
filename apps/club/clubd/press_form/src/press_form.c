@@ -5,6 +5,8 @@
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
 #include "lib/fmt/sha256/sha256.h"
 
+_Static_assert(PRESSBODY_FIELDS_MAX >= PRESSFIELDS_PAYLOAD_MAX, "pressbody holds the full pressfields payload");
+
 enum { FORM_BYTE_BITS = 8, FORM_SEEN_BYTES = 4, FORM_NOWHERE = SCREENASKS_OPEN_MAX };
 
 static const char FORM_NO_BUTTON[] = "This button does not work here. Load the page again.";

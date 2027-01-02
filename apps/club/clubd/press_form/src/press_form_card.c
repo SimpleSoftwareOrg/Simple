@@ -32,6 +32,24 @@ bool press_form_refusal(core_str_t words, press_ask_ready *ready) {
     return card_end(&writer, &buffer, ready);
 }
 
+static void card_fault_key(json_writer_t *writer, const pressfields_fault *fault) {
+    char key[128];
+    core_buf_t out;
+    if (!fault->has_row) {
+        json_w_key(writer, fault->name);
+        return;
+    }
+    CORE_BUF_START(&out, key);
+    core_buf_put_str(&out, fault->name);
+    core_buf_put_str(&out, core_str_from_cstr(" row "));
+    core_buf_put_u64(&out, (uint64_t)fault->row + 1u);
+    if (fault->cell.len > 0) {
+        core_buf_put_str(&out, core_str_from_cstr(", "));
+        core_buf_put_str(&out, fault->cell);
+    }
+    json_w_key(writer, core_buf_overflow(&out) ? fault->name : core_buf_str(&out));
+}
+
 bool press_form_faults(const pressfields_faults *faults, press_ask_ready *ready) {
     json_writer_t writer;
     core_buf_t buffer;
@@ -39,10 +57,11 @@ bool press_form_faults(const pressfields_faults *faults, press_ask_ready *ready)
     card_member(&writer, "words", core_str_from_cstr("Nothing changed yet. Look at the marked fields."));
     json_w_key(&writer, core_str_from_cstr("faults"));
     json_w_begin_object(&writer);
-    for (uint32_t index = 0; index < faults->count && index < PRESSFIELDS_MAX; index++) {
-        json_w_key(&writer, faults->rows[index].name);
+    for (uint32_t index = 0; index < faults->count && index < PRESSFIELDS_FAULTS_MAX; index++) {
+        card_fault_key(&writer, &faults->rows[index]);
         json_w_string(&writer, core_str_from_cstr(faults->rows[index].said.text));
     }
+    if (faults->more > 0) card_member(&writer, "more", core_str_from_cstr("More faults were left out."));
     json_w_end_object(&writer);
     return card_end(&writer, &buffer, ready);
 }
@@ -80,7 +99,7 @@ static void card_given(json_writer_t *writer, const press_form_looking *looking)
         const pressfields_field *field = &room->fields.rows[index];
         const json_value_t *value = json_obj_get(looking->args, field->name);
         core_buf_t line;
-        if (value == NULL) continue;
+        if (value == NULL || field->kind == PRESSFIELDS_ROWS) continue;
         core_buf_start(&line, room->line_bytes, sizeof room->line_bytes);
         card_label(&line, field->name);
         card_value(&line, field, value);
