@@ -196,6 +196,7 @@ async function aFrameWithAValueInItIsNotStored() {
     "a sum": () => [{ id: "x", text: "Income 1,234.50" }],
     "a field with a value": () => [{ id: "x", component: "TextField", value: "a value" }],
     "a field in a row": () => [{ id: "x", component: "MoneyInput", value: { "@path": "amount" } }],
+    "a part that is not known": () => [{ id: "x", component: "Slider", value: { "@path": "/b1/form/amount" } }],
     "the reason of a try": () => [{ id: "_try__why", component: "Text", text: "Somebody asked for it" }],
   };
   for (const [name, spoil] of Object.entries(spoils)) {

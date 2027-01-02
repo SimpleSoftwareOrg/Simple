@@ -3110,6 +3110,70 @@ async function check108_theYesToAQuestionBringsTheNextOne() {
   }
 }
 
+// The form of `openForms` with another step after the yes is done and before the look.
+const afterDone = (step) => { const clears = "const c=await tools.clear?.(sent);"; assert.ok(formSource.includes(clears)); return { formSource: formSource.replace(clears, step(clears)) }; };
+
+async function check109_aFormThatFailsAfterItsEndIsLookedAtOnce() {
+  const [one, two] = NIGHTS, fails = 'throw new Error("no way on");', lost = [], note = (error) => lost.push(error.message);
+  process.on("unhandledRejection", note);
+  for (const [name, step] of [["clear", () => fails], ["the next line", (clears) => `${clears}${fails}`]]) for (const pressMs of [10, 200]) {
+    const all = await openForms({ checkMs: 60, ...afterDone(step) }), { clock, server, tab, show, model, open, type, save } = all;
+    await open(one); type();
+    Object.assign(server, { pressMs, pairMs: 2, lookMs: 5, onPress: () => { show(one, { says: "after" }); return []; } }); // No news of it comes by the line.
+    const from = server.looks.length;
+    save(); await clock.advance(pressMs + 50); await new Promise((go) => setImmediate(go));
+    assert.deepEqual([pairOf(server.looks.slice(from)), model().b3.says, lost], ["with look", "after", []], `${name}, ${pressMs} ms`);
+    await clock.advance(1000);
+    assert.equal(await open(two), 0, `${name}: and a tap is answered as before`);
+    tab.close();
+  }
+  process.off("unhandledRejection", note);
+}
+
+// From the look on nothing waits for the form any more.
+async function check110_aTapWhileThePageOfTheYesIsOnItsWayIsAnswered() {
+  const [one, two] = NIGHTS;
+  for (const [name, go, at] of [["another night", ({ tab }) => tab.tapGo(two), two], ["Back", ({ tab }) => tab.tapBack(), "/nights"]]) {
+    const all = await openForms({ checkMs: 20 }), { clock, server, tab, open, type, save } = all;
+    await open(one); type();
+    Object.assign(server, { pressMs: 10, pairMs: 2000, lookMs: 2000, onPress: () => [one] });
+    save(); await clock.advance(200);
+    const from = server.looks.length, drawn = tab.events.drawn.length;
+    go(all); await clock.advance(20);
+    assert.deepEqual([server.looks.length - from, tab.events.drawn.slice(drawn).some((page) => page.at === at)], [0, true], `${name}: drawn at once`);
+    tab.close();
+  }
+}
+
+async function check111_aSecondTapOnSaveTakesNothingFromTheFirst() {
+  const [one] = NIGHTS, all = await openForms({ checkMs: 60, ...afterDone((clears) => `await new Promise((go) => setTimeout(go, 20));${clears}`) }), { clock, server, tab, show, model, open, type, save, sent } = all;
+  await open(one); type();
+  Object.assign(server, { pressMs: 10, pairMs: 2, lookMs: 5, onPress: () => { show(one, { says: "after" }, "liveOnly"); return [one]; } });
+  const from = server.looks.length;
+  save(); await clock.advance(20);
+  assert.equal(server.presses.length, 1, "done, and the look is not asked for yet");
+  save(); await clock.advance(3000);
+  assert.deepEqual([pairOf(server.looks.slice(from)), sent.length, model().b3.says], ["with", 2, "after"]);
+  tab.close();
+}
+
+// What is at "/" is another night tomorrow. So a form there is read from the server each time, and no word of before is in it.
+async function check112_aFormOnAPageOfTheDayIsNotHeld() {
+  for (const at of ["/", "/nights/all", "/money/2026-12"]) {
+    const all = await openNights({ addrs: ["/a", "/nights", at, ...NIGHTS] }), { clock, server, tab, kept, open, type, sends } = all, night = (day) => ({ ...nightPage(`/night/${day}`), head: {} });
+    server.pages[at].custom = night("2026-12-04");
+    server.pages["/nights"].custom.head.next = [at, ...NIGHTS]; server.change("/nights", "liveOnly"); await clock.advance(9000);
+    assert.equal(await open(at), 1, at);
+    type(); tab.tapBack(); await clock.advance(500);
+    assert.equal(await kept(at), undefined, `${at}: not held`);
+    server.slots.at(-1).sock.serverClose(1006); // No word of the change comes.
+    server.pages[at].custom = night("2026-12-05"); server.change(at, "liveOnly");
+    assert.equal(await open(at), 1, at);
+    assert.deepEqual(sends(), { date: "2026-12-05" }, at);
+    tab.close();
+  }
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -3220,6 +3284,10 @@ const checks = [
   check106_theYesToAFormBringsItsPageAlong,
   check107_aFormThatIsNotDoneBringsNoPage,
   check108_theYesToAQuestionBringsTheNextOne,
+  check109_aFormThatFailsAfterItsEndIsLookedAtOnce,
+  check110_aTapWhileThePageOfTheYesIsOnItsWayIsAnswered,
+  check111_aSecondTapOnSaveTakesNothingFromTheFirst,
+  check112_aFormOnAPageOfTheDayIsNotHeld,
 ];
 
 const only = process.env.ONLY;

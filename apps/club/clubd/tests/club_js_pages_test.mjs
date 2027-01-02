@@ -1137,8 +1137,22 @@ async function pageOfAPressHasTheMarkOfItsTime() {
 }
 
 // A page is held only when no field of it has a value of the server: a renewal leaves a field as it stands, so a held value would stay from before.
+const FORM_HEAD = { title: "Form", surface: "p1", stamp: "1111111111111111", weight: [9, 9, 99, 99], drop: [], me: ME };
+// A page with a form, as the server sends it. `isLater`: the values come with the data alone.
+function formWorker({ at, kind, value, form = {}, more = [], isLater = false, written = (text) => text }) {
+  const asks = { count: 0 }, components = [{ id: "form", component: "Form", children: ["item"] }, { id: "item", component: "FormItem", child: "f" }, { id: "f", component: kind, value }, ...more];
+  const w = makeDirectWorker(async () => {
+    asks.count++;
+    const isData = isLater && asks.count > 1, model = { _: { as_of: "12:00" }, b3: { form: isLater && !isData ? {} : form } };
+    const body = isData ? { updateDataModel: { surfaceId: "p1", path: "/b3/form", value: form } } : { createSurface: { surfaceId: "p1", components, dataModel: model } };
+    return okResponse(200, `${JSON.stringify({ ...FORM_HEAD, at, how: isData ? "stay" : "new" })}\n${written(JSON.stringify({ version: "1.0", ...body }))}\n`);
+  });
+  const look = () => w.ask("request", { target: `/look?at=${at}&${LAYOUT}`, parse: true, at, layout: LAYOUT, held: isLater && asks.count ? [{ at, surface: "p1", stamp: "1111111111111111", weight: [9, 9, 99, 99] }] : [] });
+  return { asks, look, isHeld: async () => Boolean(await w.ask("getPage", { at, layout: LAYOUT })), ahead: async () => { await w.ask("schedulePrefetch", { at: "/", addresses: [at], layout: LAYOUT, mark: "1" }); await tick(4); } };
+}
+
 async function R2_F2_onlyEmptyFieldsAreKept() {
-  const at = "/form", path = { "@path": "/b3/form/sum" }, row = [{ id: "list", component: "List", children: { path: "/b3/rows", componentId: "f" } }];
+  const at = "/night/2026-12-04", path = { "@path": "/b3/form/sum" }, row = [{ id: "list", component: "List", children: { path: "/b3/rows", componentId: "f" } }];
   const ways = [
     ["nothing in it", path, {}, true], ["null", path, { sum: null }, true], ["empty text", path, { sum: "" }, true], ["another name has one", path, { other: "5" }, true],
     ["text", path, { sum: "5" }, false], ["nothing owed", path, { sum: 0 }, false], ["not ticked", path, { sum: false }, false], ["nothing chosen", path, { sum: [] }, false],
@@ -1146,24 +1160,34 @@ async function R2_F2_onlyEmptyFieldsAreKept() {
     ["in a row", { "@path": "amount" }, {}, false, row], ["a name that is not plain", { "@path": "/b3/form/s~1m" }, {}, false], ["the whole form", { "@path": "/b3/form" }, {}, false],
   ];
   for (const kind of ["TextField", "CheckBox", "DateTimeInput", "MoneyInput", "Select"]) for (const [name, value, form, isHeld, more = []] of ways) for (const isLater of [false, true]) {
-    let calls = 0;
-    const fields = [{ id: "form", component: "Form", children: ["item"] }, { id: "item", component: "FormItem", child: "f" }, { id: "f", component: kind, value }, ...more];
-    const w = makeDirectWorker(async () => {
-      calls++;
-      const isData = isLater && calls > 1, model = { _: { as_of: "12:00" }, b3: { form: isLater && !isData ? {} : form } };
-      const head = { at, title: "Form", how: isData ? "stay" : "new", surface: "p1", stamp: "1111111111111111", weight: [9, 9, 99, 99], drop: [], me: ME };
-      const body = isData ? { updateDataModel: { surfaceId: "p1", path: "/b3/form", value: form } } : { createSurface: { surfaceId: "p1", components: fields, dataModel: model } };
-      return okResponse(200, `${JSON.stringify(head)}\n${JSON.stringify({ version: "1.0", ...body })}\n`);
-    });
-    const look = () => w.ask("request", { target: `/look?at=${at}&${LAYOUT}`, parse: true, at, layout: LAYOUT, held: isLater && calls ? [{ at, surface: "p1", stamp: "1111111111111111", weight: [9, 9, 99, 99] }] : [] });
-    await look();
-    if (isLater) await look();
+    const page = formWorker({ at, kind, value, form, more, isLater });
+    await page.look();
+    if (isLater) await page.look();
     const says = `R2_F2: ${kind}, ${name}${isLater ? ", with the data alone" : ""}`;
-    assert.equal(Boolean(await w.ask("getPage", { at, layout: LAYOUT })), isHeld, says);
-    const before = calls;
-    await w.ask("schedulePrefetch", { at: "/", addresses: [at], layout: LAYOUT, mark: "1" });
-    await tick(4);
-    if (!isHeld) assert.equal(calls, before, `${says}: not fetched ahead`);
+    assert.equal(await page.isHeld(), isHeld, says);
+    const before = page.asks.count;
+    await page.ahead();
+    if (!isHeld) assert.equal(page.asks.count, before, `${says}: not fetched ahead`);
+  }
+}
+
+// An empty form is held only at an address that names its own night, and only when every part of the page is one that is known.
+async function R2_F2_everyOtherFormIsNotKept() {
+  const value = { "@path": "/b3/form/sum" }, night = "/night/2026-12-04", spaced = (text) => text.replaceAll('"component":', '"component" :  '), escaped = (text) => text.replaceAll('"component"', String.raw`"\u0063omponent"`);
+  for (const at of ["/", "/nights", "/money", "/money/2026-12", "/money/2026-12/gaps", "/night", `${night}/money`, "/posts/1", "/form"]) {
+    const page = formWorker({ at, kind: "TextField", value });
+    await page.look();
+    assert.equal(await page.isHeld(), false, `R2_F2: a form at ${at}`);
+  }
+  for (const kind of ["Slider", "ChoicePicker", "AutoComplete", "DateRangePicker", "Keypad", "textfield", { TextField: {} }, null]) for (const form of [{}, { sum: "5" }]) {
+    const page = formWorker({ at: night, kind, value, form });
+    await page.look();
+    assert.equal(await page.isHeld(), false, `R2_F2: a part that is not known, ${JSON.stringify(kind)}`);
+  }
+  for (const written of [spaced, escaped]) for (const [form, isHeld] of [[{}, true], [{ sum: "5" }, false]]) {
+    const page = formWorker({ at: night, kind: "MoneyInput", value, form, written });
+    await page.look();
+    assert.equal(await page.isHeld(), isHeld, "R2_F2: the way it is written says nothing");
   }
 }
 
@@ -4334,6 +4358,7 @@ const checks = [
   R2_F1_revokedPageNotRecachedAndUnblocksOnOpen,
   pageOfAPressHasTheMarkOfItsTime,
   R2_F2_onlyEmptyFieldsAreKept,
+  R2_F2_everyOtherFormIsNotKept,
   R2_F2_personSwitchRefusesPress,
   R2_F3_ownPressFormAndTryEndEmptyWholeStore,
   R2_F4_markChangeShowsOldMarkPageWithAgeAndRenews,

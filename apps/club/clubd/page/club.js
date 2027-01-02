@@ -504,23 +504,30 @@ const pressDone = (id) => { if (!id || counted !== id) { counted = id; afterPres
 const afterPress = (how) => { ownPresses++; clear(how); }; // What was asked for before is not drawn.
 const goWith = (id, tag) => withPair((pair) => !(asking || older || goal.turn || trial || mode(goal.at)) && pair.ask(id, tag, plainLook(), wanted(), ownPresses + 1));
 // Each form asks first: only a yes has a page that follows. Until it is asked for nothing is renewed.
-async function sendForm(...given) {
+async function sendForm(mine, ...given) {
   filling++;
   try {
     const going = request(...given), id = parsed(given[3])?.yes;
-    if (id) { agreed = id; goWith(id); }
+    if (id) { agreed = mine.id = id; goWith(id); }
     const answer = await going, { status } = answer, end = parsed(answer.text)?.outcome;
-    if (id && end !== "done") { agreed = 0; withPair((pair) => (end && end !== "early" ? pair.refused() : pair.drop())); }
+    if (id && end !== "done") { over(mine); withPair((pair) => (end && end !== "early" ? pair.refused() : pair.drop())); }
     if (end === "done") afterPress("pressed"); else if (end === "unknown" || (!end && (status < 400 || status >= 500))) afterPress("own");
     return answer;
   } finally { filling--; }
 }
-
+const over = (mine) => { if (agreed === mine.id) agreed = 0; };
+// The look takes the page of the yes at once. What fails before it leaves no page to wait for: then the server is asked.
 async function filled(action) {
-  const here = top(), { fill } = await import("./form.js");
+  const here = top(), { fill } = await import("./form.js"), mine = { id: 0 };
   if (gone) return;
   const put = (ls2) => feed(ls("remap", { ls: ls2, h: here, s: action.surfaceId }) ?? ls2);
-  await fill(action, { request: sendForm, feed: put, noted, hex, over: refused, here, clear: (a) => ls("clearRows", { a, here }), look: (at = goal.at) => (withPair((pair) => pair.due(agreed)), look({ at })) }).finally(() => filling || (agreed = 0));
+  const show = (at = goal.at) => { mine.shown = 1; withPair((pair) => pair.due(mine.id)); const going = look({ at }); over(mine); return going; };
+  try {
+    await fill(action, { request: (...given) => sendForm(mine, ...given), feed: put, noted, hex, over: refused, here, clear: (a) => ls("clearRows", { a, here }), look: show });
+  } catch {
+    over(mine);
+    if (!mine.shown) { withPair((pair) => pair.drop()); await look({ at: goal.at }); }
+  } finally { over(mine); }
 }
 
 function acted({ action, error }) {
