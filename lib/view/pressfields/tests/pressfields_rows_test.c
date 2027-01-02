@@ -55,48 +55,49 @@ static pressfields_rc rows_run(const pressfields_action *action, const char *sen
     return pressfields_read(&test_fields, &(pressfields_given){.fields = root, .sent = base}, out, &test_faults);
 }
 
+static const char limit_over_rows[] =
+    "{\"type\":\"object\",\"properties\":{\"rows\":{\"type\":\"array\",\"maxItems\":65,\"items\":{\"type\":\"object\","
+    "\"properties\":{\"id\":{\"type\":\"string\"}}}}}}";
+static const char limit_zero_rows[] =
+    "{\"type\":\"object\",\"properties\":{\"rows\":{\"type\":\"array\",\"maxItems\":0,\"items\":{\"type\":\"object\","
+    "\"properties\":{\"id\":{\"type\":\"string\"}}}}}}";
+static const char limit_no_id[] =
+    "{\"type\":\"object\",\"properties\":{\"rows\":{\"type\":\"array\",\"items\":{\"type\":\"object\","
+    "\"properties\":{\"note\":{\"type\":\"string\"}}}}}}";
+static const char limit_thirteen[] =
+    "{\"type\":\"object\",\"properties\":{\"rows\":{\"type\":\"array\",\"items\":{\"type\":\"object\","
+    "\"properties\":{\"id\":{\"type\":\"string\"},\"c0\":{\"type\":\"boolean\"},\"c1\":{\"type\":\"boolean\"},\"c2\":{\"type\":\"boolean\"},"
+    "\"c3\":{\"type\":\"boolean\"},\"c4\":{\"type\":\"boolean\"},\"c5\":{\"type\":\"boolean\"},\"c6\":{\"type\":\"boolean\"},"
+    "\"c7\":{\"type\":\"boolean\"},\"c8\":{\"type\":\"boolean\"},\"c9\":{\"type\":\"boolean\"},\"c10\":{\"type\":\"boolean\"},"
+    "\"c11\":{\"type\":\"boolean\"},\"c12\":{\"type\":\"boolean\"}}}}}}";
+static const char limit_nested[] =
+    "{\"type\":\"object\",\"properties\":{\"rows\":{\"type\":\"array\",\"items\":{\"type\":\"object\","
+    "\"properties\":{\"id\":{\"type\":\"string\"},\"sub\":{\"type\":\"array\",\"items\":{\"type\":\"object\","
+    "\"properties\":{\"id\":{\"type\":\"string\"}}}}}}}}}";
+static const pressfields_hint limit_nested_hints[] = {
+    {.argument = "rows", .kind = PRESSFIELDS_ROWS},
+    {.argument = "rows", .cell = "sub", .kind = PRESSFIELDS_ROWS},
+};
+static const pressfields_hint limit_bad_cell_hints[] = {
+    {.argument = "rows", .kind = PRESSFIELDS_ROWS},
+    {.argument = "rows", .cell = "missing", .kind = PRESSFIELDS_MONEY},
+};
+static const pressfields_hint limit_server_cell_hints[] = {
+    {.argument = "rows", .kind = PRESSFIELDS_ROWS},
+    {.argument = "rows", .cell = "note", .filled = PRESSFIELDS_SERVER},
+};
+
 static void t_describe_checks_row_and_cell_limits(ctest_t *test) {
-    static const char over_rows[] =
-        "{\"type\":\"object\",\"properties\":{\"rows\":{\"type\":\"array\",\"maxItems\":65,\"items\":{\"type\":\"object\","
-        "\"properties\":{\"id\":{\"type\":\"string\"}}}}}}";
-    static const char zero_rows[] =
-        "{\"type\":\"object\",\"properties\":{\"rows\":{\"type\":\"array\",\"maxItems\":0,\"items\":{\"type\":\"object\","
-        "\"properties\":{\"id\":{\"type\":\"string\"}}}}}}";
-    static const char no_id[] =
-        "{\"type\":\"object\",\"properties\":{\"rows\":{\"type\":\"array\",\"items\":{\"type\":\"object\","
-        "\"properties\":{\"note\":{\"type\":\"string\"}}}}}}";
-    static const char thirteen[] =
-        "{\"type\":\"object\",\"properties\":{\"rows\":{\"type\":\"array\",\"items\":{\"type\":\"object\","
-        "\"properties\":{\"id\":{\"type\":\"string\"},\"c0\":{\"type\":\"boolean\"},\"c1\":{\"type\":\"boolean\"},\"c2\":{\"type\":\"boolean\"},"
-        "\"c3\":{\"type\":\"boolean\"},\"c4\":{\"type\":\"boolean\"},\"c5\":{\"type\":\"boolean\"},\"c6\":{\"type\":\"boolean\"},"
-        "\"c7\":{\"type\":\"boolean\"},\"c8\":{\"type\":\"boolean\"},\"c9\":{\"type\":\"boolean\"},\"c10\":{\"type\":\"boolean\"},"
-        "\"c11\":{\"type\":\"boolean\"},\"c12\":{\"type\":\"boolean\"}}}}}}";
-    static const char nested[] =
-        "{\"type\":\"object\",\"properties\":{\"rows\":{\"type\":\"array\",\"items\":{\"type\":\"object\","
-        "\"properties\":{\"id\":{\"type\":\"string\"},\"sub\":{\"type\":\"array\",\"items\":{\"type\":\"object\","
-        "\"properties\":{\"id\":{\"type\":\"string\"}}}}}}}}}";
-    static const pressfields_hint nested_hints[] = {
-        {.argument = "rows", .kind = PRESSFIELDS_ROWS},
-        {.argument = "rows", .cell = "sub", .kind = PRESSFIELDS_ROWS},
-    };
-    static const pressfields_hint bad_cell_hints[] = {
-        {.argument = "rows", .kind = PRESSFIELDS_ROWS},
-        {.argument = "rows", .cell = "missing", .kind = PRESSFIELDS_MONEY},
-    };
-    static const pressfields_hint server_cell_hints[] = {
-        {.argument = "rows", .kind = PRESSFIELDS_ROWS},
-        {.argument = "rows", .cell = "note", .filled = PRESSFIELDS_SERVER},
-    };
     core_arena_t arena;
     CHECK(test, rows_desc(&rows_action, &arena));
     CHECK_EQ_STR(test, pressfields_kind_word(PRESSFIELDS_ROWS), "rows");
-    CHECK(test, !rows_desc(&(pressfields_action){.schema = over_rows, .hints = full_hints, .hint_count = 1}, &arena));
-    CHECK(test, !rows_desc(&(pressfields_action){.schema = zero_rows, .hints = full_hints, .hint_count = 1}, &arena));
-    CHECK(test, !rows_desc(&(pressfields_action){.schema = no_id, .hints = full_hints, .hint_count = 1}, &arena));
-    CHECK(test, !rows_desc(&(pressfields_action){.schema = thirteen, .hints = full_hints, .hint_count = 1}, &arena));
-    CHECK(test, !rows_desc(&(pressfields_action){.schema = nested, .hints = nested_hints, .hint_count = 2}, &arena));
-    CHECK(test, !rows_desc(&(pressfields_action){.schema = rows_schema, .hints = bad_cell_hints, .hint_count = 2}, &arena));
-    CHECK(test, !rows_desc(&(pressfields_action){.schema = rows_schema, .hints = server_cell_hints, .hint_count = 2}, &arena));
+    CHECK(test, !rows_desc(&(pressfields_action){.schema = limit_over_rows, .hints = full_hints, .hint_count = 1}, &arena));
+    CHECK(test, !rows_desc(&(pressfields_action){.schema = limit_zero_rows, .hints = full_hints, .hint_count = 1}, &arena));
+    CHECK(test, !rows_desc(&(pressfields_action){.schema = limit_no_id, .hints = full_hints, .hint_count = 1}, &arena));
+    CHECK(test, !rows_desc(&(pressfields_action){.schema = limit_thirteen, .hints = full_hints, .hint_count = 1}, &arena));
+    CHECK(test, !rows_desc(&(pressfields_action){.schema = limit_nested, .hints = limit_nested_hints, .hint_count = 2}, &arena));
+    CHECK(test, !rows_desc(&(pressfields_action){.schema = rows_schema, .hints = limit_bad_cell_hints, .hint_count = 2}, &arena));
+    CHECK(test, !rows_desc(&(pressfields_action){.schema = rows_schema, .hints = limit_server_cell_hints, .hint_count = 2}, &arena));
     CHECK(test, !rows_desc(&(pressfields_action){.schema = rows_schema, .hints = NULL, .hint_count = 0}, &arena));
 }
 
@@ -119,6 +120,18 @@ static void t_changed_cells_are_kept_and_sent_values_are_not_given(ctest_t *test
     CHECK_EQ_STR(test, core_buf_cstr(&out), "{\"rows\":[{\"id\":\"a1\",\"amount\":5.00}]}");
 }
 
+typedef struct expected_fault {
+    uint32_t row;
+    const char *cell;
+} expected_fault;
+
+static void check_fault_at(ctest_t *test, const pressfields_fault *fault, const expected_fault *expected) {
+    CHECK(test, fault->has_row);
+    CHECK_EQ_U64(test, fault->row, expected->row);
+    CHECK_EQ_U64(test, fault->cell.len, strlen(expected->cell));
+    CHECK(test, core_str_eq(fault->cell, core_str_from_cstr(expected->cell)));
+}
+
 static void t_unknown_cell_is_strange_and_faults_name_row_and_cell(ctest_t *test) {
     static const char strange[] = "{\"rows\":[{\"id\":\"a1\",\"amount\":100,\"extra\":true}]}";
     static const char bad[] =
@@ -126,17 +139,17 @@ static void t_unknown_cell_is_strange_and_faults_name_row_and_cell(ctest_t *test
         "{\"id\":\"a1\",\"amount\":100},"
         "{\"id\":\"a3\",\"kind\":\"gold\",\"amount\":\"\"},"
         "123]}";
+    static const expected_fault expected[] = {
+        {0, "amount"}, {0, "count"}, {1, "id"}, {2, "amount"}, {2, "kind"}, {3, ""},
+    };
     core_buf_t out;
     CHECK_EQ_U64(test, rows_run(&rows_action, strange, NULL, &out), PRESSFIELDS_STRANGE);
     CHECK_EQ_U64(test, core_buf_len(&out), 0);
     CHECK_EQ_U64(test, rows_run(&rows_action, bad, NULL, &out), PRESSFIELDS_FAULTS);
-    CHECK_EQ_U64(test, test_faults.count, 6);
-    CHECK(test, test_faults.rows[0].has_row && test_faults.rows[0].row == 0 && core_str_eq(test_faults.rows[0].cell, core_str_from_cstr("amount")));
-    CHECK(test, test_faults.rows[1].has_row && test_faults.rows[1].row == 0 && core_str_eq(test_faults.rows[1].cell, core_str_from_cstr("count")));
-    CHECK(test, test_faults.rows[2].has_row && test_faults.rows[2].row == 1 && core_str_eq(test_faults.rows[2].cell, core_str_from_cstr("id")));
-    CHECK(test, test_faults.rows[3].has_row && test_faults.rows[3].row == 2 && core_str_eq(test_faults.rows[3].cell, core_str_from_cstr("amount")));
-    CHECK(test, test_faults.rows[4].has_row && test_faults.rows[4].row == 2 && core_str_eq(test_faults.rows[4].cell, core_str_from_cstr("kind")));
-    CHECK(test, test_faults.rows[5].has_row && test_faults.rows[5].row == 3 && test_faults.rows[5].cell.len == 0);
+    CHECK_EQ_U64(test, test_faults.count, sizeof expected / sizeof expected[0]);
+    for (size_t index = 0; index < sizeof expected / sizeof expected[0]; index++) {
+        check_fault_at(test, &test_faults.rows[index], &expected[index]);
+    }
 }
 
 static void build_grid(core_buf_t *out, uint32_t row_count, bool val) {
@@ -173,34 +186,35 @@ static void t_sixty_four_rows_by_twelve_cells_and_sixty_five_refused(ctest_t *te
     CHECK_EQ_U64(test, rows_run(&rows_action, "{\"rows\":[]}", NULL, &out), PRESSFIELDS_FAULTS);
 }
 
+static const char map_row_schema[] =
+    "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\"},"
+    "\"answers\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":8,\"items\":{\"type\":\"object\","
+    "\"properties\":{\"place\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"
+    "\"number\":{\"type\":\"number\",\"minimum\":0},\"amount\":{\"type\":\"number\"}},"
+    "\"required\":[\"place\"],\"additionalProperties\":false}}},\"required\":[\"month\"]}";
+static const pressfields_hint map_row_hints[] = {
+    {.argument = "month", .kind = PRESSFIELDS_MONTH},
+    {.argument = "answers", .kind = PRESSFIELDS_ROWS},
+    {.argument = "answers", .cell = "place", .flags = PRESSFIELDS_HINT_ROW_ID},
+    {.argument = "answers", .cell = "amount", .kind = PRESSFIELDS_MONEY},
+    {.argument = "answers", .cell = "label", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "answers", .cell = "unit", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+};
+static const pressfields_action map_row_action = {.schema = map_row_schema, .hints = map_row_hints, .hint_count = 6};
+
 static void t_row_id_mapping_display_cells_and_blank_rows(ctest_t *test) {
-    static const char map_schema[] =
-        "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\"},"
-        "\"answers\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":8,\"items\":{\"type\":\"object\","
-        "\"properties\":{\"place\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"
-        "\"number\":{\"type\":\"number\",\"minimum\":0},\"amount\":{\"type\":\"number\"}},"
-        "\"required\":[\"place\"],\"additionalProperties\":false}}},\"required\":[\"month\"]}";
-    static const pressfields_hint map_hints[] = {
-        {.argument = "month", .kind = PRESSFIELDS_MONTH},
-        {.argument = "answers", .kind = PRESSFIELDS_ROWS},
-        {.argument = "answers", .cell = "place", .flags = PRESSFIELDS_HINT_ROW_ID},
-        {.argument = "answers", .cell = "amount", .kind = PRESSFIELDS_MONEY},
-        {.argument = "answers", .cell = "label", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
-        {.argument = "answers", .cell = "unit", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
-    };
-    static const pressfields_action map_action = {.schema = map_schema, .hints = map_hints, .hint_count = 6};
     core_buf_t out;
-    CHECK_EQ_U64(test, rows_run(&map_action,
+    CHECK_EQ_U64(test, rows_run(&map_row_action,
                                 "{\"month\":\"2027-06-01\",\"answers\":[{\"id\":1,\"label\":\"Bar\",\"unit\":\"people\",\"number\":[\"2\"],\"amount\":null},"
                                 "{\"id\":2,\"label\":\"Door\",\"unit\":\"people\",\"number\":[],\"amount\":null}]}",
                                 NULL, &out),
                  PRESSFIELDS_READ);
     CHECK_EQ_STR(test, core_buf_cstr(&out), "{\"month\":\"2027-06\",\"answers\":[{\"place\":1,\"number\":2.00}]}");
-    CHECK_EQ_U64(test, rows_run(&map_action,
+    CHECK_EQ_U64(test, rows_run(&map_row_action,
                                 "{\"month\":\"2027-06-01\",\"answers\":[{\"id\":1,\"label\":\"Bar\",\"unit\":\"people\",\"number\":[\"\"],\"amount\":null}]}",
                                 NULL, &out),
                  PRESSFIELDS_FAULTS);
-    CHECK_EQ_U64(test, rows_run(&map_action,
+    CHECK_EQ_U64(test, rows_run(&map_row_action,
                                 "{\"month\":\"2027-06-01\",\"answers\":[{\"id\":1,\"extra\":true,\"number\":[\"2\"]}]}",
                                 NULL, &out),
                  PRESSFIELDS_STRANGE);

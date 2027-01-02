@@ -44,9 +44,14 @@ static bool rows_field_edit_sound(const rows_field *column) {
     return column->field_bytes == 0;
 }
 
+static bool rows_field_link_sound(const rows_field *column) {
+    if (column->thing == NULL) return true;
+    return column->kind == ROWS_COLUMN_LINK && rows_name_sound(core_str_from_cstr(column->thing));
+}
+
 bool rows_field_sound(const rows_field *column) {
     if (!rows_field_whole_sound(column) || !rows_field_edit_sound(column) || !rows_fact_sound(column)) return false;
-    if (column->thing != NULL && (column->kind != ROWS_COLUMN_LINK || !rows_name_sound(core_str_from_cstr(column->thing)))) return false;
+    if (!rows_field_link_sound(column)) return false;
     if (column->kind < ROWS_COLUMN_WORDS || column->kind > ROWS_COLUMN_LINK) return false;
     if (rows_field_told(column)) return true;
     return column->kind <= ROWS_COLUMN_SWITCH && rows_field_untold(column);

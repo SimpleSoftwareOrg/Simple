@@ -112,10 +112,10 @@ static bool gaps_press_confirm(ctest_t *test, const char *body, const char *expe
 static uint32_t gaps_count_literal(const char *text, const char *needle) {
     uint32_t count = 0;
     size_t len = strlen(needle);
-    const char *at = text;
-    while ((at = strstr(at, needle)) != NULL) {
+    const char *cursor = text;
+    while ((cursor = strstr(cursor, needle)) != NULL) {
         count++;
-        at += len;
+        cursor += len;
     }
     return count;
 }
@@ -136,23 +136,53 @@ static void gaps_fill_crew_for(ctest_t *test, const char *gap_key, const char *n
     CHECK(test, gaps_press_confirm(test, gaps_body, "Sound on 3 nights: 2 people, 100.00 EUR each"));
 }
 
-static void t_document_draws_fields_suggestion_later_and_done(ctest_t *test) {
+typedef struct gaps_text_expect {
+    const char *text;
+    bool present;
+} gaps_text_expect;
+
+static void check_gap_document(ctest_t *test) {
+    static const gaps_text_expect keys[] = {
+        {"\"money.answer_cost_gap\"", true}, {"\"fields/id\"", true}, {"\"more\":\"Later\"", true},
+        {"\"line_top\",\"ask_t\",\"when_t\",\"since_t\",\"about_bill\",\"suggest\",\"other_t\",\"fields\",\"save\",\"later_first\"", true},
+        {"\"field_label\"", false}, {"\"suggest_t\"", false}, {"\"text\":\"Save\"", true},
+    };
     core_str_t block = {0};
     core_arena_t arena;
     const json_value_t *root = NULL;
     CHECK(test, clubd_screens_standard(SCREENBOOK_BLOCK, core_str_from_cstr("gap_question"), &block));
     CORE_ARENA_START(&arena, gaps_arena);
     CHECK(test, json_parse(&arena, block, NULL, (json_output_t){&root, NULL}) == JSON_OK);
-    CHECK(test, gaps_has_key("\"money.answer_cost_gap\"") && gaps_has_key("\"fields/id\"") && gaps_has_key("\"more\":\"Later\""));
-    CHECK(test, gaps_has_key("\"line_top\",\"ask_t\",\"when_t\",\"since_t\",\"about_bill\",\"suggest\",\"other_t\",\"fields\",\"save\",\"later_first\""));
-    CHECK(test, !gaps_has_key("\"field_label\"") && !gaps_has_key("\"suggest_t\"") && gaps_has_key("\"text\":\"Save\""));
+    for (size_t index = 0; index < sizeof keys / sizeof keys[0]; index++) {
+        CHECK_EQ_U64(test, gaps_has_key(keys[index].text), keys[index].present);
+    }
+}
+
+static void check_gap_look(ctest_t *test) {
+    static const gaps_text_expect replies[] = {
+        {"\"money.answer_cost_gap\"", true}, {"\"month_day\":\"2026-06-01\"", true}, {"\"label\":\"Sound\",\"unit\":\"people\"", true},
+        {"\"next\":[{\"id\":\"press\"", true}, {"\"note\":[]", true}, {"\"words\":\"Later\"", true},
+        {"\"to_gaps\":\"/money/2026-06/gaps\"", false},
+    };
+    for (size_t index = 0; index < sizeof replies / sizeof replies[0]; index++) {
+        CHECK_EQ_U64(test, page_kit_says(replies[index].text), replies[index].present);
+    }
+    CHECK_EQ_U64(test, gaps_count_literal(page_kit_reply, "\"next\":[{\"id\":\"press\""), 1);
+}
+
+static void t_document_draws_fields_suggestion_later_and_done(ctest_t *test) {
+    check_gap_document(test);
     CHECK(test, gaps_stage());
     CHECK_EQ_U64(test, page_kit_get(GAPS_LOOK, "page01"), 200);
-    CHECK(test, page_kit_says("\"money.answer_cost_gap\"") && page_kit_says("\"month_day\":\"2026-06-01\""));
-    CHECK(test, page_kit_says("\"label\":\"Sound\",\"unit\":\"people\"") && page_kit_says("\"next\":[{\"id\":\"press\""));
-    CHECK(test, page_kit_says("\"note\":[]") && page_kit_says("\"words\":\"Later\""));
-    CHECK_EQ_U64(test, gaps_count_literal(page_kit_reply, "\"next\":[{\"id\":\"press\""), 1);
-    CHECK(test, !page_kit_says("\"to_gaps\":\"/money/2026-06/gaps\""));
+    check_gap_look(test);
+}
+
+static void check_clean_entry(ctest_t *test, int32_t day, int64_t cents, int64_t number) {
+    const costs_entry *entry = costs_entered(gaps_book(), &(costs_place){.line = GAPS_CLEAN_LINE, .day = day});
+    CHECK(test, entry != NULL);
+    if (entry == NULL) return;
+    CHECK_EQ_I64(test, entry->said.amount_cents, cents);
+    CHECK_EQ_I64(test, entry->said.number, number);
 }
 
 static void t_line_suggestion_and_hours_are_asked_and_saved(ctest_t *test) {
@@ -165,12 +195,24 @@ static void t_line_suggestion_and_hours_are_asked_and_saved(ctest_t *test) {
         "\"number\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}";
     CHECK(test, gaps_stage());
     CHECK(test, gaps_press_confirm(test, usual_body, "Cleaning on 3 nights: 6 hours, 60.00 EUR each, 180.00 EUR together"));
-    const costs_entry *entry = costs_entered(gaps_book(), &(costs_place){.line = GAPS_CLEAN_LINE, .day = GAPS_NIGHT_1});
-    CHECK(test, entry != NULL && entry->said.amount_cents == 6000 && entry->said.number == 24);
+    check_clean_entry(test, GAPS_NIGHT_1, 6000, 24);
     CHECK(test, gaps_stage());
     CHECK(test, gaps_press_confirm(test, hours_body, "Cleaning on 3 nights: 3.5 hours, 35.00 EUR each, 105.00 EUR together"));
-    entry = costs_entered(gaps_book(), &(costs_place){.line = GAPS_CLEAN_LINE, .day = GAPS_NIGHT_2});
-    CHECK(test, entry != NULL && entry->said.amount_cents == 3500 && entry->said.number == 14);
+    check_clean_entry(test, GAPS_NIGHT_2, 3500, 14);
+}
+
+static void check_crew_entries(ctest_t *test) {
+    const costs_entry *bar = costs_entered(gaps_book(), &(costs_place){.line = GAPS_BAR_LINE, .day = GAPS_NIGHT_1});
+    const costs_entry *door = costs_entered(gaps_book(), &(costs_place){.line = GAPS_DOOR_LINE, .day = GAPS_NIGHT_1});
+    CHECK(test, bar != NULL && bar->said.amount_cents == 10000);
+    CHECK(test, door != NULL && door->said.amount_cents == 0);
+}
+
+static void check_bill_entry(ctest_t *test) {
+    const costs_entry *bill = costs_entered(gaps_book(), &(costs_place){.line = GAPS_POWER_LINE, .day = GAPS_MONTH_FIRST});
+    CHECK(test, bill != NULL && bill->said.amount_cents == 61540);
+    CHECK_EQ_U64(test, page_kit_get(GAPS_LOOK, "page01"), 200);
+    CHECK(test, page_kit_says("\"kind\":\"done\"") && page_kit_says("\"to_month\":\"/money/2026-06\""));
 }
 
 static void t_crew_bill_last_later_and_done_page_work_end_to_end(ctest_t *test) {
@@ -183,17 +225,12 @@ static void t_crew_bill_last_later_and_done_page_work_end_to_end(ctest_t *test) 
         "\"number\":\"22222222222222222222222222222222\"}";
     CHECK(test, gaps_stage());
     gaps_fill_crew_for(test, "crew-06", "33333333333333333333333333333333");
-    const costs_entry *bar = costs_entered(gaps_book(), &(costs_place){.line = GAPS_BAR_LINE, .day = GAPS_NIGHT_1});
-    const costs_entry *door = costs_entered(gaps_book(), &(costs_place){.line = GAPS_DOOR_LINE, .day = GAPS_NIGHT_1});
-    CHECK(test, bar != NULL && bar->said.amount_cents == 10000 && door != NULL && door->said.amount_cents == 0);
+    check_crew_entries(test);
     CHECK(test, gaps_press_confirm(test, usual_line, "180.00 EUR together"));
     CHECK_EQ_U64(test, page_kit_get(GAPS_LOOK, "page01"), 200);
     CHECK(test, page_kit_says("\"kind\":\"bill\"") && !page_kit_says("\"to_gaps\":\"/money/2026-06/gaps\""));
     CHECK(test, gaps_press_confirm(test, bill_body, "Power for 2026-06: 615.40 EUR"));
-    const costs_entry *bill = costs_entered(gaps_book(), &(costs_place){.line = GAPS_POWER_LINE, .day = GAPS_MONTH_FIRST});
-    CHECK(test, bill != NULL && bill->said.amount_cents == 61540);
-    CHECK_EQ_U64(test, page_kit_get(GAPS_LOOK, "page01"), 200);
-    CHECK(test, page_kit_says("\"kind\":\"done\"") && page_kit_says("\"to_month\":\"/money/2026-06\""));
+    check_bill_entry(test);
 }
 
 static int64_t gaps_read_seen(void) {
@@ -295,14 +332,19 @@ static bool gaps_step_url(char out[128]) {
     return written > 0 && (size_t)written < 128;
 }
 
+static void check_next_gap_step(ctest_t *test, const char *url, const char *id_text, char step_url[128]) {
+    CHECK_EQ_U64(test, page_kit_get(url, "page01"), 200);
+    CHECK(test, page_kit_says(id_text));
+    CHECK(test, page_kit_says("\"next\":[{\"id\":\"press\""));
+    CHECK(test, gaps_step_url(step_url));
+}
+
 static void t_last_question_shows_to_gaps_link_without_next_button(ctest_t *test) {
     char step_url[128];
     CHECK(test, gaps_stage());
-    CHECK_EQ_U64(test, page_kit_get(GAPS_LOOK, "page01"), 200);
-    CHECK(test, page_kit_says("\"id\":\"crew-06\"") && page_kit_says("\"next\":[{\"id\":\"press\""));
-    CHECK(test, gaps_step_url(step_url) && page_kit_get(step_url, "page01") == 200);
-    CHECK(test, page_kit_says("\"id\":\"line-1\"") && page_kit_says("\"next\":[{\"id\":\"press\""));
-    CHECK(test, gaps_step_url(step_url) && page_kit_get(step_url, "page01") == 200);
+    check_next_gap_step(test, GAPS_LOOK, "\"id\":\"crew-06\"", step_url);
+    check_next_gap_step(test, step_url, "\"id\":\"line-1\"", step_url);
+    CHECK_EQ_U64(test, page_kit_get(step_url, "page01"), 200);
     CHECK(test, page_kit_says("\"id\":\"bill-2\"") && page_kit_says("\"more\":[]"));
     CHECK(test, page_kit_says("\"to_gaps\":\"/money/2026-06/gaps\""));
 }
@@ -318,9 +360,16 @@ static bool gaps_stage_mixed_vat(void) {
     if (!keys_kit_call("caller01", "shifts", "\"action\":\"set_position\",\"name\":\"Light\"")) return false;
     return gaps_call("\"action\":\"add_cost_line\",\"name\":\"Sound\",\"how\":\"per_person_night\",\"confirm\":true,\"seen\":0") &&
            gaps_call("\"action\":\"add_cost_line\",\"name\":\"Light\",\"how\":\"per_person_night\",\"confirm\":true,\"seen\":1") &&
-           gaps_call("\"action\":\"set_cost_rate\",\"line\":\"Sound\",\"from\":\"2026-06-01\",\"amount\":50,\"vat\":20,\"paid\":\"cash\",\"confirm\":true,\"seen\":1") &&
+           gaps_call("\"action\":\"set_cost_rate\",\"line\":\"Sound\",\"from\":\"2026-06-01\",\"amount\":50,\"vat\":20,"
+                     "\"paid\":\"cash\",\"confirm\":true,\"seen\":1") &&
            gaps_call("\"action\":\"set_cost_position\",\"line\":\"Sound\",\"position\":\"Sound\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":3") &&
            gaps_call("\"action\":\"set_cost_position\",\"line\":\"Light\",\"position\":\"Light\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":2");
+}
+
+static void check_vat_entry(ctest_t *test, uint32_t line, int32_t expected_vat) {
+    const costs_entry *entry = costs_entered(gaps_book(), &(costs_place){.line = line, .day = GAPS_NIGHT_1});
+    CHECK(test, entry != NULL);
+    if (entry != NULL) CHECK_EQ_I64(test, entry->said.vat, expected_vat);
 }
 
 static void t_row_vat_reaches_entry_and_asks_vat_per_crew_line(ctest_t *test) {
@@ -335,9 +384,8 @@ static void t_row_vat_reaches_entry_and_asks_vat_per_crew_line(ctest_t *test) {
     CHECK(test, page_kit_says("\"label\":\"Light\",\"unit\":\"people\",\"asks_vat\":true"));
     CHECK(test, page_kit_says("\"@path\":\"vat\"") && !page_kit_says("/form/vat"));
     CHECK(test, gaps_press_confirm(test, crew_row_vat, "VAT 9.00 %"));
-    const costs_entry *sound = costs_entered(gaps_book(), &(costs_place){.line = 1, .day = GAPS_NIGHT_1});
-    const costs_entry *light = costs_entered(gaps_book(), &(costs_place){.line = 2, .day = GAPS_NIGHT_1});
-    CHECK(test, sound != NULL && sound->said.vat == 2000 && light != NULL && light->said.vat == 900);
+    check_vat_entry(test, 1, 2000);
+    check_vat_entry(test, 2, 900);
 }
 
 CTEST_SUITE("page_press_gaps",

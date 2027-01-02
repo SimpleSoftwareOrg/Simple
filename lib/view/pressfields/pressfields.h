@@ -80,7 +80,7 @@ typedef struct pressfields_field {
 } pressfields_field;
 
 struct pressfields_cells {
-    pressfields_field id;
+    pressfields_field row_id;
     pressfields_field items[PRESSFIELDS_CELLS_MAX];
     core_str_t ignored[PRESSFIELDS_CELLS_MAX];
     uint32_t count;
