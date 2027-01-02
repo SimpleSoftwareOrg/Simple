@@ -112,7 +112,7 @@ bool costs_fill_read_gap(costs_fill_call *call, costs_fill_gap_answer *answer) {
 
 static bool add_row(costs_fill_call *call, const costs_fill_row *row) {
     if (call->count >= COSTS_ASK_FILL_MAX) {
-        costs_ask_refuse(&call->work, "this gap needs more than 64 rows; enter the nights with fill_costs. Nothing changed.");
+        costs_ask_refuse(&call->work, "this gap needs more than 24 rows; enter the nights with fill_costs. Nothing changed.");
         return false;
     }
     call->state->rows[call->count] = *row;

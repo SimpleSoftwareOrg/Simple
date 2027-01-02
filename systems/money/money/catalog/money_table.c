@@ -407,7 +407,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "fill_costs",
      .title = "Fill costs of a month",
-     .description = "Enters or corrects 1 to 64 cost rows of one month: line, date (leave out for a line per month), "
+     .description = "Enters or corrects 1 to 24 cost rows of one month: line, date (leave out for a line per month), "
                     "and amount (euro, VAT included; 0.00 allowed) or number (people or hours times that day's rate, "
                     "or the nearest rate of the line when none holds there). VAT and way of paying come from that "
                     "rate or an existing entry there; otherwise VAT is 0 only when every rate of the line says 0. "
@@ -415,7 +415,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                     "when refused: no names of people, nothing about health. Two steps: without confirm it writes "
                     "nothing, summarizes the entries and names seen; then call with confirm true and seen.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"description\":\"YYYY-MM.\"},"
-               "\"costs\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":64,\"items\":{\"type\":\"object\","
+               "\"costs\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":24,\"items\":{\"type\":\"object\","
                "\"properties\":{\"line\":{\"type\":\"string\"},\"date\":{\"type\":\"string\"},\"amount\":{\"type\":"
                "\"number\"},\"number\":{\"type\":\"number\",\"minimum\":0}},\"required\":[\"line\"],"
                "\"additionalProperties\":false}},\"reason\":{\"type\":\"string\",\"description\":\"Why, for all rows; "

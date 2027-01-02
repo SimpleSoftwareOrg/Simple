@@ -131,11 +131,11 @@ bool costs_fill_read_rows(costs_fill_call *call) {
     const json_value_t *costs = args_value(call->work.input->reader, "costs");
     size_t len = json_type(costs) == JSON_ARRAY ? json_len(costs) : 0u;
     if (len == 0u) {
-        args_fail(call->work.input->reader, "costs: a list of 1 to 64 rows.");
+        args_fail(call->work.input->reader, "costs: a list of 1 to 24 rows.");
         return false;
     }
     if (len > COSTS_ASK_FILL_MAX) {
-        args_fail(call->work.input->reader, "costs: at most 64 rows in one call.");
+        args_fail(call->work.input->reader, "At most 24 at once: save some first.");
         return false;
     }
     for (size_t index = 0; index < len; index++) {

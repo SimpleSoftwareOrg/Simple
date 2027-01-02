@@ -12,7 +12,7 @@ enum {
     COST = MONEY_TOOL_SET_COST,
     FILL = MONEY_TOOL_FILL_COSTS,
     ARGUMENTS_MAX = 8192,
-    SIXTY_FOUR = 64,
+    TWENTY_FOUR = 24,
     DIRECT_BUF = 4200
 };
 
@@ -189,9 +189,9 @@ static size_t build_fill(char *buf, size_t cap, uint32_t count) {
     return used + (size_t)snprintf(buf + used, cap - used, "]");
 }
 
-static void t_sixty_four_rows_fit_and_sixty_five_refused(ctest_t *test) {
-    static char sixty_four[ARGUMENTS_MAX];
-    static char sixty_five[ARGUMENTS_MAX];
+static void t_twenty_four_rows_fit_and_twenty_five_refused(ctest_t *test) {
+    static char twenty_four[ARGUMENTS_MAX];
+    static char twenty_five[ARGUMENTS_MAX];
     char add[128];
     CHECK(test, ask_money_bench_reset());
     for (uint32_t i = 1; i <= 4; i++) {
@@ -202,14 +202,15 @@ static void t_sixty_four_rows_fit_and_sixty_five_refused(ctest_t *test) {
         (void)snprintf(add, sizeof add, "\"line\":\"Line %02u\",\"from\":\"2027-01-01\",\"amount\":10,\"vat\":0", i);
         CHECK(test, done(RATE, add, i));
     }
-    (void)build_fill(sixty_four, sizeof sixty_four, SIXTY_FOUR);
-    (void)build_fill(sixty_five, sizeof sixty_five, SIXTY_FOUR + 1u);
-    CHECK(test, answers(FILL, sixty_four, MONEY_OUTCOME_READ, "seen "));
+    (void)build_fill(twenty_four, sizeof twenty_four, TWENTY_FOUR);
+    (void)build_fill(twenty_five, sizeof twenty_five, TWENTY_FOUR + 1u);
+    CHECK(test, answers(FILL, twenty_four, MONEY_OUTCOME_READ, "seen "));
     CHECK(test, strlen(said) <= ASK_MONEY_TEXT_BYTES);
-    CHECK(test, done_seen(FILL, sixty_four, read_seen_value()));
-    CHECK_EQ_U64(test, facts, SIXTY_FOUR);
-    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, SIXTY_FOUR);
-    CHECK(test, answers(FILL, sixty_five, MONEY_OUTCOME_BAD_ARGUMENTS, "at most 64 rows"));
+    CHECK(test, done_seen(FILL, twenty_four, read_seen_value()));
+    CHECK_EQ_U64(test, facts, TWENTY_FOUR);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, TWENTY_FOUR);
+    CHECK(test, answers(FILL, twenty_five, MONEY_OUTCOME_BAD_ARGUMENTS, "At most 24 at once: save some first."));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, TWENTY_FOUR);
 }
 
 static unsigned char *cap_reserve(ev_out *out, uint16_t kind, uint32_t len) {
@@ -359,7 +360,7 @@ CTEST_SUITE("ask_money_fill_costs",
             {"any_change_in_costs_refuses_old_seen", t_any_change_in_costs_refuses_old_seen},
             {"vat_and_paid_precedence_and_refusal", t_vat_and_paid_precedence_and_refusal},
             {"refused_middle_row_writes_nothing", t_refused_middle_row_writes_nothing},
-            {"sixty_four_rows_fit_and_sixty_five_refused", t_sixty_four_rows_fit_and_sixty_five_refused},
+            {"twenty_four_rows_fit_and_twenty_five_refused", t_twenty_four_rows_fit_and_twenty_five_refused},
             {"full_book_refuses_and_writes_nothing", t_full_book_refuses_and_writes_nothing},
             {"two_rates_vat_or_paid_refuse", t_two_rates_vat_or_paid_refuse},
             {"block_series_weekday_same_day_and_future_end", t_block_series_weekday_same_day_and_future_end},
