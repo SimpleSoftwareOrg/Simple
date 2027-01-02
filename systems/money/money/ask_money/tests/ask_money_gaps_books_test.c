@@ -207,14 +207,20 @@ static bool check_month_total(ctest_t *test, const costs_gap *gap, uint32_t coun
     return total.gross == want.gross && total.number == want.number;
 }
 
-__attribute__((noinline)) static bool check_look_and_store(ctest_t *test, const costs_gap *gap, char *each_words) {
+static bool read_gap_look(const costs_gap *gap, const char *each_words, int64_t *seen_out) {
     char req[256];
-    int64_t look_seen;
-    uint32_t before = book_state.n_entries;
     (void)snprintf(req, sizeof req, "{\"month\":\"2027-01\",\"gap\":\"%s\",\"usual\":true}", gap->key);
     if (!call_fill(MONEY_TOOL_ANSWER_COST_GAP, req) || book_plan.outcome != MONEY_OUTCOME_READ) return false;
     if (strstr(book_text, each_words) == NULL || !book_plan.look.stands) return false;
-    look_seen = book_plan.look.seen;
+    *seen_out = book_plan.look.seen;
+    return true;
+}
+
+__attribute__((noinline)) static bool check_look_and_store(ctest_t *test, const costs_gap *gap, char *each_words) {
+    char req[256];
+    int64_t look_seen = 0;
+    uint32_t before = book_state.n_entries;
+    if (!read_gap_look(gap, each_words, &look_seen)) return false;
     (void)snprintf(req, sizeof req, "{\"month\":\"2027-01\",\"gap\":\"%s\",\"usual\":true,\"confirm\":true,\"seen\":%lld}",
                    gap->key, (long long)look_seen);
     if (!call_fill(MONEY_TOOL_ANSWER_COST_GAP, req) || book_plan.outcome != MONEY_OUTCOME_CHANGED) return false;
@@ -268,7 +274,7 @@ static void add_fixed_rate(uint32_t line, int32_t since, uint16_t vat, uint8_t e
     rate->state = MONEY_COSTS_RATE_IS_SET;
     rate->amount_days = MONEY_COSTS_WEEKDAYS_ALL;
     rate->estimated = estimated;
-    for (uint32_t wd = 0; wd < MONEY_COSTS_WEEKDAYS; wd++) rate->amounts[wd] = 1500;
+    for (uint32_t weekday = 0; weekday < MONEY_COSTS_WEEKDAYS; weekday++) rate->amounts[weekday] = 1500;
 }
 
 static void add_fixed_usual(uint32_t line, int32_t since, uint32_t number) {
@@ -331,7 +337,7 @@ __attribute__((noinline)) static void build_answerable_book(uint64_t seed) {
     add_answerable_lines(&rng, heavy_crew);
     for (uint32_t off = 0; off < nights; off++) {
         uint32_t per_night = (uint32_t)(rng_next(&rng) % 2u) + 1u;
-        for (uint32_t ev = 0; ev < per_night; ev++) add_day_event(BOOK_JAN + (int32_t)off, tag++);
+        for (uint32_t event = 0; event < per_night; event++) add_day_event(BOOK_JAN + (int32_t)off, tag++);
     }
 }
 
