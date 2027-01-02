@@ -229,6 +229,18 @@ static bool table_offered(uint32_t night, uint32_t col) {
     return night != TABLE_DOOR_KNOWN_NIGHT || col + 1u != TABLE_DOOR;
 }
 
+static void t_nobody_at_the_door_is_an_answer(ctest_t *test) {
+    char night_one[40];
+    CHECK(test, table_stage());
+    (void)snprintf(table_body, sizeof table_body,
+                   "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"%s\",\"number_5\":\"0\",\"missing_5\":true}],"
+                   "\"lines\":%s,\"bills\":[]},\"number\":\"77777777777777777777777777777777\"}",
+                   table_night_id("2026-06-06", night_one), table_lines);
+    if (table_book() == NULL) return;
+    CHECK(test, table_press_confirm(test, table_body, "0.00 EUR"));
+    CHECK(test, table_entry_cents(TABLE_DOOR, TABLE_NIGHT_1, 0));
+}
+
 static void table_put_night(core_buf_t *buf, uint32_t night, uint32_t cells, uint32_t *placed) {
     char night_id[40];
     if (night > 0u) core_buf_put_char(buf, ',');
@@ -472,6 +484,7 @@ CTEST_SUITE("page_press_table",
             {"several_nights_lines_and_bill_saved_together", t_several_nights_lines_and_bill_saved_together},
             {"wrong_cell_empty_and_columns_changed_save_nothing", t_wrong_cell_empty_and_columns_changed_save_nothing},
             {"night_filled_meanwhile_is_refused", t_night_filled_meanwhile_is_refused},
+            {"nobody_at_the_door_is_an_answer", t_nobody_at_the_door_is_an_answer},
             {"over_twenty_four_cells_and_no_owner_save_nothing", t_over_twenty_four_cells_and_no_owner_save_nothing},
             {"comma_decimal_hours_and_wrong_text_refused", t_comma_decimal_hours_and_wrong_text_refused},
             {"wide_and_narrow_windows_pick_one_block_each", t_wide_and_narrow_windows_pick_one_block_each},

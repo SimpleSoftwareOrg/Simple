@@ -282,7 +282,6 @@ static bool crew_item_fits(costs_fill_call *call, uint32_t index, uint32_t line,
 }
 
 static bool crew_answers_fit(costs_fill_call *call, const costs_gap *gap, const costs_fill_gap_answer *answer) {
-    bool any = false;
     for (uint32_t index = 0; index < answer->item_count; index++) {
         const costs_fill_gap_item *item = &answer->items[index];
         uint32_t line;
@@ -292,11 +291,6 @@ static bool crew_answers_fit(costs_fill_call *call, const costs_gap *gap, const 
         }
         line = gap->line[item->place - 1u];
         if (!crew_item_fits(call, index, line, item)) return false;
-        if (item->number > 0u) any = true;
-    }
-    if (!any) {
-        costs_ask_refuse(&call->work, "at least one line of the crew must have a number above 0. Nothing changed.");
-        return false;
     }
     return true;
 }
