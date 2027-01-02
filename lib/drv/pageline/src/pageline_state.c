@@ -86,7 +86,15 @@ static void pageline_send_hello(pageline *driver, uint32_t index, uint64_t mark)
     pageline_send_json(driver, index, &text);
 }
 
-static void pageline_send_alive(pageline *driver, uint32_t index) {
+static void pageline_put_checked(pageline *driver, pageline_record *record) {
+    record->owed_checked = false;
+    json_w_key(&driver->writer, core_str_from_cstr("checked"));
+    json_w_bool(&driver->writer, true);
+    json_w_key(&driver->writer, core_str_from_cstr("list"));
+    json_w_u64(&driver->writer, record->list_number);
+}
+
+static void pageline_send_alive(pageline *driver, uint32_t index, bool checked) {
     pageline_record *record = &driver->slots[index].record;
     core_buf_t text;
     uint64_t mark = pageline_ask_mark(&driver->config.asks);
@@ -97,20 +105,25 @@ static void pageline_send_alive(pageline *driver, uint32_t index) {
     record->owed_alive = false;
     json_w_key(&driver->writer, core_str_from_cstr("alive"));
     json_w_bool(&driver->writer, true);
+    if (checked) pageline_put_checked(driver, record);
     json_w_key(&driver->writer, core_str_from_cstr("mark"));
     pageline_put_mark(&driver->writer, mark);
     json_w_end_object(&driver->writer);
     pageline_send_json(driver, index, &text);
 }
 
-static void pageline_replace_held(pageline *driver, uint32_t index, uint16_t count) {
+static void pageline_replace_held(pageline *driver, uint32_t index, const pageline_message *message) {
     pageline_record *record = &driver->slots[index].record;
+    const uint16_t count = message->page_count;
     pageline_wipe(record->pages, sizeof record->pages);
     for (uint16_t item = 0; item < count; item++) record->pages[item] = driver->temp_pages[item];
     record->page_count = count;
     record->owed_changed = 0;
     record->owed_gone = 0;
     record->check_bits = core_at_most_u16(pageline_all_pages_mask(count), UINT16_MAX);
+    record->list_bits = record->check_bits;
+    record->list_number = message->list_number;
+    record->owed_checked = message->list_number != 0;
     record->next_page = 0;
 }
 
@@ -131,7 +144,7 @@ static void pageline_handle_greeting(pageline *driver, uint32_t index, const pag
     slot->record.greeted = true;
     slot->phase = PAGELINE_OPEN;
     slot->rights_due_ms = pageline_later(pageline_now(driver), PAGELINE_RIGHTS_MS);
-    if (message->has_hello_held) pageline_replace_held(driver, index, message->page_count);
+    if (message->has_hello_held) pageline_replace_held(driver, index, message);
     pageline_send_hello(driver, index, pageline_ask_mark(&driver->config.asks));
 }
 
@@ -141,30 +154,39 @@ void pageline_handle_message(pageline *driver, uint32_t index, const pageline_me
         pageline_handle_greeting(driver, index, message);
         return;
     }
-    if ((message->parts & PAGELINE_MSG_HELD) != 0) pageline_replace_held(driver, index, message->page_count);
-    if ((message->parts & PAGELINE_MSG_ASK) != 0 && message->ask_value) slot->record.owed_alive = true;
+    const bool named = (message->parts & PAGELINE_MSG_HELD) != 0;
+    if (named) pageline_replace_held(driver, index, message);
+    if ((message->parts & PAGELINE_MSG_ASK) != 0 && message->ask_value && !(named && slot->record.owed_checked)) slot->record.owed_alive = true;
 }
 
-static void pageline_remap_kept_bits(const pageline_record *record, uint16_t from_bit, uint16_t to_bit, uint16_t *masks) {
-    if ((record->owed_changed & from_bit) != 0) masks[0] |= to_bit;
-    if ((record->check_bits & from_bit) != 0) masks[1] |= to_bit;
+typedef struct pageline_bits {
+    uint16_t changed;
+    uint16_t check;
+    uint16_t list;
+} pageline_bits;
+
+static void pageline_remap_kept_bits(const pageline_record *record, uint16_t from_bit, uint16_t to_bit, pageline_bits *kept) {
+    if ((record->owed_changed & from_bit) != 0) kept->changed |= to_bit;
+    if ((record->check_bits & from_bit) != 0) kept->check |= to_bit;
+    if ((record->list_bits & from_bit) != 0) kept->list |= to_bit;
 }
 
 static void pageline_compact_gone(pageline_record *record, uint16_t removed_mask) {
     uint16_t kept = 0;
-    uint16_t masks[2] = {0, 0};
+    pageline_bits bits = {0};
     for (uint16_t item = 0; item < record->page_count; item++) {
         uint16_t bit = core_at_most_u16(1u << item, UINT16_MAX);
         if ((removed_mask & bit) != 0) continue;
         if (kept != item) record->pages[kept] = record->pages[item];
-        pageline_remap_kept_bits(record, bit, core_at_most_u16(1u << kept, UINT16_MAX), masks);
+        pageline_remap_kept_bits(record, bit, core_at_most_u16(1u << kept, UINT16_MAX), &bits);
         kept++;
     }
     if (kept < PAGELINE_PAGES_MAX) pageline_wipe(record->pages + kept, (PAGELINE_PAGES_MAX - kept) * sizeof record->pages[0]);
     record->page_count = kept;
-    record->owed_changed = masks[0];
+    record->owed_changed = bits.changed;
     record->owed_gone = 0;
-    record->check_bits = masks[1];
+    record->check_bits = bits.check;
+    record->list_bits = bits.list;
     record->next_page = 0;
 }
 
@@ -246,16 +268,34 @@ static void pageline_flush_pages(pageline *driver, uint32_t index, int64_t now_u
     }
 }
 
+static bool pageline_owes_pages(const pageline_record *record) {
+    return record->owed_gone != 0 || record->owed_changed != 0;
+}
+
+static bool pageline_can_flush(const pageline_slot *slot) {
+    return slot->phase == PAGELINE_OPEN && slot->record.greeted && !slot->record.over_queued && !pageline_send_pending(slot);
+}
+
+static void pageline_flush_list(pageline *driver, uint32_t index, int64_t now_utc, bool wall_known) {
+    pageline_slot *slot = &driver->slots[index];
+    while (pageline_can_flush(slot) && pageline_owes_pages(&slot->record)) pageline_flush_pages(driver, index, now_utc, wall_known);
+    if (pageline_can_flush(slot)) pageline_send_alive(driver, index, true);
+}
+
 void pageline_flush_owed(pageline *driver, uint32_t index, int64_t now_utc, bool wall_known) {
     pageline_slot *slot = &driver->slots[index];
     uint64_t now_ms;
-    if (slot->phase != PAGELINE_OPEN || !slot->record.greeted || slot->record.over_queued) return;
-    if (slot->record.check_bits == 0 && (slot->record.owed_gone != 0 || slot->record.owed_changed != 0)) {
+    if (!pageline_can_flush(slot)) return;
+    if (slot->record.owed_checked && slot->record.list_bits == 0) {
+        pageline_flush_list(driver, index, now_utc, wall_known);
+        return;
+    }
+    if (slot->record.check_bits == 0 && pageline_owes_pages(&slot->record)) {
         pageline_flush_pages(driver, index, now_utc, wall_known);
         return;
     }
     now_ms = pageline_now(driver);
-    if (slot->record.owed_alive || now_ms >= pageline_later(slot->last_sent_ms, PAGELINE_ALIVE_MS)) pageline_send_alive(driver, index);
+    if (slot->record.owed_alive || now_ms >= pageline_later(slot->last_sent_ms, PAGELINE_ALIVE_MS)) pageline_send_alive(driver, index, false);
 }
 
 bool pageline_scan_pending(const pageline *driver) {
@@ -296,6 +336,7 @@ static bool pageline_poll_one_page(pageline *driver, uint32_t index, uint64_t cu
         if ((record->check_bits & bit) == 0) continue;
         record->next_page = core_at_most_u8((page_index + 1u) % record->page_count, PAGELINE_PAGES_MAX);
         record->check_bits &= core_at_most_u16(UINT16_MAX ^ bit, UINT16_MAX);
+        record->list_bits &= core_at_most_u16(UINT16_MAX ^ bit, UINT16_MAX);
         state = pageline_ask_state(&driver->config.asks, record, &record->pages[page_index]);
         pageline_apply_page_state(record, bit, state, current_mark);
         return true;

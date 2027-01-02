@@ -112,7 +112,7 @@ function makeServer() {
     const query = new URLSearchParams(target.slice(target.indexOf("?") + 1)), at = query.get("at"), stamp = server.stamps[at] ?? server.stamps[kindOf(at)] ?? "1".repeat(16);
     const held = (query.get("holds") ?? "").split("."), isStay = query.get("from") === at && held[1] === stamp && !server.parts[kindOf(at)]?.isNew;
     const surface = isStay ? held[0] : "p1";
-    const head = { at, title: server.title[at] ?? `Title of ${at}`, how: isStay ? "stay" : "new", surface, stamp, live: "5", weight: [9, 9, 99, 99], drop: [], me: server.me, next: at === "/" ? ["/night/2027-01-16", "/night/2027-01-09"] : undefined };
+    const head = { at, title: server.title[at] ?? `Title of ${at}`, how: isStay ? "stay" : "new", surface, stamp, live: "5", late: false, weight: [9, 9, 99, 99], drop: [], me: server.me, next: at === "/" ? ["/night/2027-01-16", "/night/2027-01-09"] : undefined };
     const data = { _: { as_of: "12:00", title: head.title }, page: { today: at }, b1: { say: words(at) } };
     const lines = isStay
       ? Object.entries(data).map(([key, value]) => ({ version: "1.0", updateDataModel: { surfaceId: surface, path: `/${key}`, value } }))

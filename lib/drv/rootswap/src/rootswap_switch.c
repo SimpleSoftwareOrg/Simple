@@ -35,7 +35,6 @@ void rootswap_let_in(rootswap *swap) {
     root_memory *memory = swap->running.memory;
     memory->shut = false;
     drvloop_shut(&memory->loop, false);
-    drvloop_indoors(&memory->loop, false);
     drvloop_hurry(&memory->loop, true);
     swap->turns_open = 0;
     swap->until_ms = rootswap_now(swap) + ROOTSWAP_ANSWER_MS;

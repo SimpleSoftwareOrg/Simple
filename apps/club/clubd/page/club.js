@@ -32,10 +32,10 @@ const notes = {}, troubles = new Set(), told = new Set(), feeding = new Map(), t
 const defer = [], stuck = new Set();
 let ready, pages = [], goal, shown, asking, leaving, fresh, again, clock = "", slow = [], failed = 0, tries = 0, retry = 0, hidden = 0, tags = 0, busy = 0, me = null;
 let emoji = null, quietSince = 0, quietTimer = 0;
-let older, nag = 0, mark, behind, trial, navSeq = 0, keptSeq = 0, down, numbered, gone = 0, charts = "&charts=1", later, askTag, pressTag, pressFrom = "", live = 0, markAt = 0, laterLost = 0;
+let older, nag = 0, mark, behind, trial, navSeq = 0, keptSeq = 0, down, numbered, gone = 0, charts = "&charts=1", later, askTag, pressTag, pressFrom = "", live = 0, markAt = 0, filling = 0, ownPresses = 0, laterLost = 0;
 
 const byId = (n) => document.getElementById(n), coarse = () => matchMedia("(pointer:coarse)").matches, reload = () => location.reload();
-const top = () => pages.at(-1), plain = (at) => at.split("?")[0], known = (at) => at.length <= AT_BYTES && ADDRESS.test(at);
+const top = () => pages.at(-1), pressing = () => !!(busy || filling), under = () => (pressing() || pages.at(-2)?.past ? null : pages.at(-2)), plain = (at) => at.split("?")[0], known = (at) => at.length <= AT_BYTES && ADDRESS.test(at);
 const own = (at = location.pathname + location.search) => (known(at) ? at : location.pathname), place = (at) => history.replaceState(history.state, "", at);
 const mode = (at) => /[?,](try=[\w.]+)/.exec(at)?.[1], untried = (at) => at.replace(/([?,])try=[\w.]+(,?)/, (_, s, m) => (m ? s : ""));
 const seen = () => (clock ? ` You see how it was at ${clock}.` : ""), felt = (step, ...given) => (gone ? null : later?.felt(step, ...given) ?? null);
@@ -92,7 +92,7 @@ function learn(head) {
     if (!n) continue;
     things.set(w.number, w); vain.delete(w.number);
     if (["done", "refused", "waits"].includes(o)) {
-      if (o === "done" && n.o !== "done") clear("own");
+      if (o === "done" && n.o !== "done") afterPress("own");
       keep(w.number, { ...n, o, w: String(w.words).slice(0, 200) });
     } else if (o === "unknown" && !n.o && nowMs() - n.t > SURE_MS) keep(w.number, { ...n, o, w: UNSURE });
   }
@@ -217,7 +217,7 @@ function laid(p) {
   const c = top();
   if (p.how === "stay" && c) {
     const base = c.base ?? c.lines, nx = p.merged ?? [...base, ...p.lines], eq = nx.join() === c.lines.join();
-    pages = [...pages.slice(0, -1), { ...c, ...p, surface: c.surface, clock: p.clock || c.clock, lines: nx, base: p.merged ? undefined : base, stale: !!p.stale, old: false, live: p.live, behind: 0 }];
+    pages = [...pages.slice(0, -1), { ...c, ...p, surface: c.surface, clock: p.clock || c.clock, lines: nx, base: p.merged ? undefined : base, stale: !!p.stale, old: false, live: p.live, behind: 0, past: 0 }];
     return eq ? [] : p.lines;
   }
   if (p.put) {
@@ -332,10 +332,12 @@ async function look(next, tag) {
   const tools = mode(goal.at) && import("./try.js").then((all) => all.begin(top, feed), () => null);
   const sent = address(), began = nowMs();
   slow = goal.auto ? [] : [after(bar, LINE_MS, true), after(() => shown && say("wait", LONG), LONG_MS)];
+  const before = ownPresses;
   const answer = await request(sent, stop, 0, undefined, tag, { parse: true, at: goal.at, layout: sentLayout, trial: Boolean(goal.turn), open: open() });
   trial = await tools;
   if (seq !== navSeq || stop !== asking) return felt("ended", tag, "left");
   settled();
+  if (answer.status === 200 && before !== ownPresses) return look({ ...goal, revalidate: true }, tag);
   const asks = claimed || sent.includes("&was=");
   if (answer.status === 400 && (asks || charts)) {
     if (claimed) emoji = false;
@@ -373,16 +375,16 @@ async function go(text, tag, turn, noPush) {
   if (top() && !top().stamp) return void location.assign(at);
   ls("doubt");
   if (top()?.at === at) return look({ at }, tag);
-  if (pages.at(-2)?.at === at) return reveal(true, tag);
-  if (later && !turn) {
-    const seq = ++navSeq;
+  if (under()?.at === at) return reveal(true, tag);
+  if (later && !turn && !pressing()) {
+    const seq = ++navSeq, before = ownPresses;
     goal = { at, push: !noPush }; rate.drop(); stopNav(); askTag = tag || null; keptSeq = seq;
     const c = await later.kept(at);
     if (gone) return;
     if (seq === navSeq) keptSeq = 0;
     if (bad()) return dropAskTag("left");
     if (seq !== navSeq) return felt("ended", tag, "left");
-    if (c) {
+    if (c && before === ownPresses) {
       felt("turns", tag); settled(); rate.drop(); await take(c, "", 0, tag, "", seq);
       return !bad() && seq === navSeq && top()?.stale && !asking && ls("renew", top());
     }
@@ -392,7 +394,7 @@ async function go(text, tag, turn, noPush) {
 
 function goBack(to, tag) {
   hush("left");
-  const from = history.state?.from, below = pages.at(-2);
+  const from = history.state?.from, below = under();
   if (leaving) return answerTag(tag);
   if ((leaving = !!(from && (!to || plain(from) === to)))) { behind = tag; history.back(); }
   else if (below && plain(below.at) === to) reveal(true, tag);
@@ -406,7 +408,7 @@ function came() {
   leaving = false; behind = null; hush("left");
   if (top() && !top().stamp) return;
   place(at);
-  if (top()?.at !== at && pages.at(-2)?.at === at) reveal(false, tag);
+  if (top()?.at !== at && under()?.at === at) reveal(false, tag);
   else if (top()?.at !== at || goal.at !== at) go(at, tag, false, true);
   else answerTag(tag);
 }
@@ -467,10 +469,10 @@ const pressLine = makePressLine({
   keep, forget, hush, read, cached: (n) => stored().get(n) ?? null, mine, parsed, noted, fail, refused, tell, plan, release, bar, felt,
   look: (n, g) => ((pressTag = g), look(n, g)), top, goal: () => goal, me: () => me, asking: () => asking, cannot: () => gone || !!notes.cannot, signedOut: () => gone || !!notes.over,
   hidden: hid, unsure: (n) => things.get(n)?.outcome !== "open" && vain.add(n),
-  setBusy: (n) => { busy = n; flags({ pressing: !!n }); },
+  setBusy: (n) => { busy = n; flags({ pressing: !!n }); }, lost: () => afterPress("own"),
   send: ({ sent, here, tag }) => request("/press", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag),
   onDone: (note) => {
-    clear("own");
+    afterPress("pressed");
     if (note.s) for (const [n, old] of mine()) if (old.s === note.s && !old.q && (!old.o || old.o === "unknown")) forget(n);
   },
   judge: (x) => (later ? later.judge(x) : Promise.resolve({ st: 0 })), changed: (h, fg) => ls("changed", [h, fg]),
@@ -484,11 +486,21 @@ function press(sent, tag, { named, kind }) {
   pressLine.add(sent, tag, at, note, pressFrom, Boolean(h?.stale && later));
 }
 
+const afterPress = (how) => { ownPresses++; clear(how); }; // What was asked for before is not drawn.
+async function sendForm(...given) {
+  filling++;
+  try {
+    const answer = await request(...given), { status } = answer, end = parsed(answer.text)?.outcome;
+    if (end === "done") afterPress("pressed"); else if (end === "unknown" || (!end && (status < 400 || status >= 500))) afterPress("own");
+    return answer;
+  } finally { filling--; }
+}
+
 async function filled(action) {
   const here = top(), { fill } = await import("./form.js");
   if (gone) return;
   const put = (ls2) => feed(ls("remap", { ls: ls2, h: here, s: action.surfaceId }) ?? ls2);
-  fill(action, { request, feed: put, noted, hex, over: refused, here, clear: (a) => ls("clearRows", { a, here }), look: (at = goal.at) => { clear("own"); return look({ at }); } });
+  fill(action, { request: sendForm, feed: put, noted, hex, over: refused, here, clear: (a) => ls("clearRows", { a, here }), look: (at = goal.at) => look({ at }) });
 }
 
 function acted({ action, error }) {

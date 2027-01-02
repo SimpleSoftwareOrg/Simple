@@ -34,6 +34,8 @@ static void close_live(const pageblocks *look, json_writer_t *writer) {
     CORE_BUF_START(&text, digits);
     core_buf_put_u64(&text, look->own.ask.live);
     close_member(writer, "live", core_buf_str(&text));
+    json_w_key(writer, close_str("late"));
+    json_w_bool(writer, look->own.ask.late);
 }
 
 static void close_weight(const blockpage *page, json_writer_t *writer) {

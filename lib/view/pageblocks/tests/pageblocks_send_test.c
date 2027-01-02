@@ -121,7 +121,10 @@ static void t_every_answer_of_a_page_says_how_far_the_log_was_seen(ctest_t *test
     CHECK(test, !blocks_kit_says("\"live\""));
     kit->ask.live = UINT64_MAX;
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
-    CHECK(test, blocks_kit_says("\"how\":\"new\"") && blocks_kit_says("\",\"live\":\"18446744073709551615\",\"weight\":["));
+    CHECK(test, blocks_kit_says("\"how\":\"new\"") && blocks_kit_says("\",\"live\":\"18446744073709551615\",\"late\":false,\"weight\":["));
+    kit->ask.late = true;
+    CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);
+    CHECK(test, blocks_kit_says("\"live\":\"18446744073709551615\",\"late\":true,\"weight\":["));
     kit->ask.from = core_str_from_cstr("/");
     kit->ask.holds = send_held("p1", send_stamp(), "40.60.2000.900");
     CHECK_EQ_U64(test, blocks_kit_run(kit), PAGEBLOCKS_DONE);

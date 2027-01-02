@@ -523,12 +523,14 @@ async function aPressAnsweredElsewhereIsAnsweredOnTheWayBack() {
     await clock.advance(1000);
     server.healthy = false; server.forcePress = { status: 429, after: 5 }; server.forceLook = { status: 200, after: 0 };
     tab.tapPress();
-    const tag = [...tab.events.activeTags.keys()].at(-1);
+    const tag = [...tab.events.activeTags.keys()].at(-1), pressedOn = tab.dbg().pages.at(-1).surface;
     await clock.advance(700); tab.tapGo("/u1"); await clock.advance(2000);
     server.forcePress = { status, after: 0 }; await clock.advance(8000);
     assert.deepEqual([tab.dbg().topAt, server.presses.map((p) => p.status)], ["/u1", [429, status]], "the press is over while another page is shown");
     tab.tapBack(); await clock.advance(300);
-    assert.deepEqual([tab.dbg().topAt, tab.events.answered.get(tag)], ["/a", 1], `back on its page the press is answered once, status ${status}`);
+    const isAnew = tab.dbg().pages.at(-1).surface !== pressedOn;
+    assert.deepEqual([tab.dbg().topAt, isAnew, tab.events.answered.get(tag) ?? 0], ["/a", status === 200, status === 200 ? 0 : 1],
+      `back after status ${status}: a press that was done brings the page anew, another one is answered once on the page that waited`);
     tab.close();
   }
 }

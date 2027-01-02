@@ -32,6 +32,7 @@ typedef struct pageline_message {
     uint64_t hello_mark;
     uint64_t alive_number;
     uint32_t parts;
+    uint32_t list_number;
     uint16_t page_count;
     bool ask_value;
     bool has_version;

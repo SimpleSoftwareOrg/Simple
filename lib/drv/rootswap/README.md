@@ -24,6 +24,7 @@ No deep wipe remains inside `rootswap_turn` or `rootswap_switch`. The line `exch
 used (`stack N KiB`). When it was deeper than `POWN_STACK_MOST` one more line says so: then `POWN_WIPED_BYTES` has to be raised.
 
 Then the requests go on: a connection whose request was not taken yet keeps its bytes and is served by the new application, new ones waited in the queue of the listener.
+No outside call begins until the first of them is answered, or nobody waits (`no_call_goes_out_before_the_first_answer`): such a call stops the whole loop.
 
 **The way back.** The new application writes start records before it is open, and an older one may not be able to read them. So the place where the old one stopped
 is kept durably before the old one closes. On the way back everything behind the place is put aside into `<event file>.cut` (`evhost_put_back`), and the old one opens

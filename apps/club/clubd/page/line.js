@@ -53,6 +53,7 @@ export function makeLine({
   onOver = doNothing,
   onState = doNothing,
   onTold = doNothing,
+  onChecked = doNothing,
   isOther = doNothing,
 }) {
   const address = liveUrl(location);
@@ -61,6 +62,7 @@ export function makeLine({
   let socketNumber = 0, backoffStep = 0, nextSequence = 0;
   let mode = "idle", lastMark = "0", patienceMs = 0, askedAt = 0, quickWords = 0;
   let wantedHeld = [], serverHeld = new Map(), confirmed = serverHeld; // What was sent before the server last spoke.
+  let listNumber = 0, isProving = false, knowsLists = false;
 
   const isOpen = () => mode === "open", isDone = () => mode === "stop" || mode === "block";
 
@@ -122,6 +124,7 @@ export function makeLine({
     socketNumber++;
     lastSeenAt = greetedAt = dialedAt = lastHeldAt = null;
     nextSequence = 0;
+    isProving = knowsLists = false;
     mode = nextMode;
     for (const key in timers) clearTimer(key);
     detachSocket(oldSocket, code);
@@ -191,13 +194,14 @@ export function makeLine({
     if (isOpen() && !timers.ask && sendJson({ ask: true }, MAX_SENT_PER_MINUTE) === true) expectWord(ASK_TIMEOUT_MS, isWaking);
   }
 
-  function sendHeld() {
-    if (!isOpen() || heldMatchesServer()) return clearTimer("held");
+  function sendHeld(isForced) {
+    if (!isOpen() || (!isForced && heldMatchesServer())) return clearTimer("held");
     const time = now();
-    const heldWaitMs = lastHeldAt === null ? 0 : HELD_GAP_MS - (time - lastHeldAt);
+    const heldWaitMs = isForced || lastHeldAt === null ? 0 : HELD_GAP_MS - (time - lastHeldAt);
     const waitMs = Math.max(heldWaitMs, sendWaitMs(MAX_HELD_PER_MINUTE, time)); // Leave 9 slots under 59/min.
     if (waitMs > 0) return timers.held || setTimer("held", waitMs, sendHeld);
-    if (sendJson({ held: wantedHeld, ask: true }, MAX_HELD_PER_MINUTE) === true) {
+    clearTimer("held");
+    if (sendJson({ held: wantedHeld, ask: true, ...(isProving && { list: ++listNumber }) }, MAX_HELD_PER_MINUTE) === true) {
       lastHeldAt = time;
       serverHeld = mapHeld(wantedHeld);
       expectWord(GREET_TIMEOUT_MS);
@@ -230,7 +234,7 @@ export function makeLine({
     nextSequence = message.n + 1;
     lastSeenAt = time;
     setTimer("quiet", QUIET_TIMEOUT_MS, renewSocket);
-    if (hasAlive && !timers.ask) sendJson({ alive: message.n }, MAX_SENT_PER_MINUTE); // An answer that was asked for needs none.
+    if (hasAlive && !timers.ask && !message.checked) sendJson({ alive: message.n }, MAX_SENT_PER_MINUTE); // An answer that was asked for needs none.
     noteWord(time);
     const gone = hasGone ? [...new Set(message.gone)] : [];
     if (gone.length && isOpen()) {
@@ -242,6 +246,15 @@ export function makeLine({
       const hits = [...new Set(message.changed)].filter((changedAt) => held.has(changedAt) && !gone.includes(changedAt));
       if (hits.length) onChanged(hits, message.mark);
     }
+    if (hasAlive && isOpen()) readChecked(message);
+  }
+
+  // A server of before answers an ask at once and knows no lists: its word proves nothing.
+  function readChecked({ checked, list }) {
+    knowsLists ||= checked === true;
+    if (!isProving || (checked ? list !== listNumber : knowsLists)) return;
+    isProving = false;
+    onChecked(checked ? serverHeld : null);
   }
 
   function readMessage(raw) {
@@ -343,6 +356,15 @@ export function makeLine({
         wantedHeld = packHeld(list);
         sendHeld();
       }
+    },
+    // The list anew, at once: `onChecked` tells when the server has compared it since now. False: that word will not come.
+    prove(list, nextMark) {
+      setMark(nextMark);
+      wantedHeld = packHeld(list);
+      if (!isOpen() || sendWaitMs(MAX_HELD_PER_MINUTE, now())) return false;
+      isProving = true;
+      sendHeld(true);
+      return isOpen();
     },
     state: isOpen,
     told: (at, mark) => isOpen() && serverHeld.get(at) === mark,
