@@ -41,8 +41,16 @@ c_test(name = "costs_gaps_vat_test", srcs = ["tests/costs_gaps_vat_test.c"], dep
 
 c_library(
     name = "fuzz_split",
-    srcs = ["tests/costs_gaps_fuzz_split.c"],
-    headers = ["tests/costs_gaps_fuzz_split.h"],
+    srcs = [
+        "tests/costs_gaps_fuzz_events.c",
+        "tests/costs_gaps_fuzz_fit.c",
+        "tests/costs_gaps_fuzz_model.c",
+        "tests/costs_gaps_fuzz_split.c",
+    ],
+    headers = [
+        "tests/costs_gaps_fuzz_fit.h",
+        "tests/costs_gaps_fuzz_split.h",
+    ],
     exported_deps = [":kit"],
 )
 
