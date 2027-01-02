@@ -22,3 +22,14 @@ c_test(
         "//systems/factory_work/projects/catalog:catalog",
     ],
 )
+
+c_test(
+    name = "projects_shared_test",
+    srcs = ["tests/projects_shared_test.c"],
+    deps = [
+        ":projects_keep",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/projects/catalog:catalog",
+        "//systems/factory_work/shared/factory_projects:factory_projects",
+    ],
+)

@@ -7,6 +7,7 @@
 #include "lib/base/core/str.h"
 #include "systems/posting/editorial/posting_sheets/posting_sheets.h"
 #include "systems/posting/editorial/posting_view/posting_view.h"
+#include "systems/posting/editorial/yes_sheet/yes_sheet.h"
 
 typedef struct posting_view_sheet_ask {
     const posting_view_facts *facts;

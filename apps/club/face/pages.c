@@ -17,7 +17,6 @@
 #include "systems/money/pos/view_categories/view_categories.h"
 #include "systems/money/pos/view_products/view_products.h"
 #include "systems/posting/editorial/posting_view/posting_view_sheets.h"
-#include "systems/posting/editorial/yes_sheet/yes_sheet.h"
 #include "systems/trade/recipes/recipes_ask/recipes_ask.h"
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"

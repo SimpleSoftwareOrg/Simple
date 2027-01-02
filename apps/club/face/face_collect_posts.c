@@ -4,7 +4,7 @@
 
 #include "apps/club/face/looks.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
-#include "systems/posting/editorial/yes_sheet/yes_sheet.h"
+#include "systems/posting/editorial/posting_view/posting_view_sheets.h"
 #include "systems/posting/editorial/posting_view/posting_view_visit.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
