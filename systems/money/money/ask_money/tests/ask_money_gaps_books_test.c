@@ -79,26 +79,33 @@ __attribute__((noinline)) static bool check_look_and_store(ctest_t *test, const 
     return costs_gaps_named(&book_gaps, core_str_from_cstr(gap->key)) == NULL;
 }
 
-__attribute__((noinline)) static void check_fill_matches_gap(ctest_t *test, const costs_gap *gap, const char *each_words) {
+static int32_t first_gap_day(const costs_gap *gap) {
+    for (uint32_t off = 0; off < COSTS_MONTH_NIGHTS_CAP; off++) {
+        if ((gap->nights & (1u << off)) != 0u) return BOOK_JAN + (int32_t)off;
+    }
+    return BOOK_JAN;
+}
+
+static bool format_fill_request(const costs_gap *gap, char req[256]) {
     char date[16];
-    char req[256];
     char number_words[32];
     core_buf_t date_buf;
     core_buf_t num_buf;
-    int32_t first_day = BOOK_JAN;
-    if (book_state.line[gap->line[0] - 1u].how == MONEY_COSTS_PER_PERSON_EVENT) return;
-    for (uint32_t off = 0; off < COSTS_MONTH_NIGHTS_CAP; off++) {
-        if ((gap->nights & (1u << off)) != 0u) { first_day = BOOK_JAN + (int32_t)off; break; }
-    }
     CORE_BUF_START(&date_buf, date);
     CORE_BUF_START(&num_buf, number_words);
-    costs_words_day(&date_buf, first_day);
+    costs_words_day(&date_buf, first_gap_day(gap));
     costs_words_quarters(&num_buf, (uint32_t)gap->each_number);
     date[core_buf_len(&date_buf)] = '\0';
     number_words[core_buf_len(&num_buf)] = '\0';
-    CHECK(test, snprintf(req, sizeof req,
-                         "{\"month\":\"2027-01\",\"rows\":[{\"line\":\"Line%u\",\"date\":\"%s\",\"number\":%s}]}",
-                         gap->line[0], date, number_words) > 0);
+    return snprintf(req, 256u,
+                    "{\"month\":\"2027-01\",\"rows\":[{\"line\":\"Line%u\",\"date\":\"%s\",\"number\":%s}]}",
+                    gap->line[0], date, number_words) > 0;
+}
+
+__attribute__((noinline)) static void check_fill_matches_gap(ctest_t *test, const costs_gap *gap, const char *each_words) {
+    char req[256];
+    if (book_state.line[gap->line[0] - 1u].how == MONEY_COSTS_PER_PERSON_EVENT) return;
+    CHECK(test, format_fill_request(gap, req));
     CHECK(test, gaps_books_call_fill(MONEY_TOOL_FILL_COSTS, req));
     CHECK_EQ_U64(test, book_plan.outcome, MONEY_OUTCOME_READ);
     CHECK(test, gaps_books_says_each(each_words));
