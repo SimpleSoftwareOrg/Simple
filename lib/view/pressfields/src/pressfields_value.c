@@ -3,7 +3,8 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/pressfields/src/pressfields_internal.h"
 
-enum { VALUE_DECIMAL_BASE = 10, VALUE_HOUR_MINUTES = 60 };
+enum { VALUE_DECIMAL_BASE = 10, VALUE_HOUR_MINUTES = 60, VALUE_DAY_TEXT_BYTES = 10u, VALUE_YEAR_DASH_AT = 4u, VALUE_MONTH_DASH_AT = 7u,
+       VALUE_MONTH_TEXT_BYTES = 7u };
 
 static const char VALUE_SHORT[] = "Too short.";
 static const char VALUE_CHOOSE[] = "Please choose again.";
@@ -98,10 +99,10 @@ static form_rc value_month(const pressfields_field *field, core_str_t typed, con
     int32_t first = 0;
     core_str_t bare = core_str_trim(typed);
     if (bare.len == 0) return field->required ? value_fault(put->said, VALUE_FILL) : FORM_EMPTY;
-    if (bare.len == 10u && bare.ptr[4] == '-' && bare.ptr[7] == '-') {
+    if (bare.len == VALUE_DAY_TEXT_BYTES && bare.ptr[VALUE_YEAR_DASH_AT] == '-' && bare.ptr[VALUE_MONTH_DASH_AT] == '-') {
         int32_t day = 0;
         if (form_read_day(bare, field->required, &day, put->said) != FORM_READ) return value_fault(put->said, VALUE_MONTH);
-        bare.len = 7u;
+        bare.len = VALUE_MONTH_TEXT_BYTES;
     }
     if (!eutime_month_from_text(bare, &first)) return value_fault(put->said, VALUE_MONTH);
     json_w_string(put->writer, bare);
