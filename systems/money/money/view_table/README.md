@@ -2,8 +2,8 @@
 
 The facts of one month's costs as a table for a wide window: nights down, up to 6 nightly cost lines across, and the monthly bills below.
 No sentence and no amount as text. Each part has its own `rows_table` (`view_table_nights_table`, `view_table_head_table`,
-`view_table_bills_table`), registered as `money.month_table`, `money.month_table_head`, and `money.month_table_bills` (owners only, using
-`eutime_night` like `money.month_gaps`).
+`view_table_bills_table`, `view_table_sugs_table`), registered as `money.month_table`, `money.month_table_head`, `money.month_table_bills`,
+and `money.month_table_sugs` (owners only, using `eutime_night` like `money.month_gaps`).
 What each night and bill costs comes from `money.costs_night` and `money.costs_month`; what is missing and suggested comes from
 `money.costs_gaps`.
 
@@ -16,11 +16,11 @@ What each night and bill costs comes from `money.costs_night` and `money.costs_m
   (`YYYY-MM-DD-<16hex>`, `ROWS_CLASS_OPEN`, hashing the month and ordered line numbers, units, and names), `month_day`, `left_out_count`
   (nightly lines beyond 6), `more_miss` (missing nights beyond the first page of 12), `name_1`..`name_6`, `unit_1`..`unit_6` (`people`, `hours`,
   or `money`, chosen by `view_table_unit`), `vat_known_1`..`vat_known_6`, `vat_1`..`vat_6` (`ROWS_FIELD_NUMBER`), and `missing_1`..`missing_6`.
-  A nested `sugs` list (`VIEW_TABLE_SHAPE_SUGS`, up to 6 rows) carries suggested `COSTS_GAP_LINE` gaps: `id` (`col-N`, `ROWS_CLASS_OPEN`),
-  `name`, `month_day`, `gap`, `each_cents`, `together_cents` (`each_cents * gap->entries`), and `nights_count`.
 - Part 3 (`VIEW_TABLE_PART_BILLS`, `view_table_bills_table`): one row per non-investment monthly line in `costs_month->row`, missing ones
   first then line number ascending: `id` (`bill-N`), `name`, `known`, `cost_cents` (only when known), `missing`, `estimated`, `vat_known`,
   `amount` (`ROWS_FIELD_MONEY`), and `vat` (`ROWS_FIELD_NUMBER`).
+- Part 4 (`VIEW_TABLE_PART_SUGS`, `view_table_sugs_table`): up to 6 rows carrying suggested `COSTS_GAP_LINE` gaps beside the head:
+  `id` (`col-N`, `ROWS_CLASS_OPEN`), `name`, `month_day`, `gap`, `each_cents`, `together_cents` (`each_cents * gap->entries`), and `nights_count`.
 
 Columns are ordered with missing lines first (most missing nights first), then remaining lines by total known cost descending, then line
 number ascending. A line with something missing is never left out while a complete line is shown. All `id` columns use `ROWS_RANK_ALWAYS`

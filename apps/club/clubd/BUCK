@@ -843,6 +843,7 @@ c_test(
         "//apps/club/screens:screens",
         "//lib/base/core:core",
         "//lib/drv/pageserve:pageserve",
+        "//lib/fmt/jdom:jdom",
         "//lib/sim/testfit:testfit",
         "//systems/front/mcp/catalog:catalog",
         "//systems/money/money/costs_rules:costs_rules",

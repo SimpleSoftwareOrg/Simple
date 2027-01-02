@@ -34,6 +34,7 @@ static const may_need front_needs_money[] = {
     {.action = "money.month_table", .kind = MAY_OWNER},
     {.action = "money.month_table_head", .kind = MAY_OWNER},
     {.action = "money.month_table_bills", .kind = MAY_OWNER},
+    {.action = "money.month_table_sugs", .kind = MAY_OWNER},
 };
 
 static const front_why front_whys_money[] = {
@@ -63,6 +64,7 @@ static const front_why front_whys_money[] = {
     {.action = "money.month_table", .why = "The nights of one month's costs table."},
     {.action = "money.month_table_head", .why = "The columns of one month's costs table."},
     {.action = "money.month_table_bills", .why = "The monthly bills of one month's costs table."},
+    {.action = "money.month_table_sugs", .why = "The suggestions of one month's costs table."},
 };
 
 #endif

@@ -25,8 +25,16 @@
       "read": "money.month_table_head",
       "arguments": {"month": {"param": "month"}},
       "rows": 1,
-      "also": ["id", "sugs/id"],
+      "also": ["id"],
       "words": {"name": "Lines", "area": "the money", "calm": "No nightly lines.", "one": "line", "many": "lines", "more": "More lines"}
+    },
+    {
+      "name": "sugs",
+      "read": "money.month_table_sugs",
+      "arguments": {"month": {"param": "month"}},
+      "rows": 6,
+      "also": ["id"],
+      "words": {"name": "Suggestions", "area": "the money", "calm": "No suggestions.", "one": "suggestion", "many": "suggestions", "more": "More suggestions"}
     },
     {
       "name": "bills",
@@ -39,16 +47,16 @@
   ],
   "weight": [112, 32768, 500],
   "document": [
-    {"id": "root", "component": "Column", "children": ["calm", "head_list", "nights_list", "bills_list", "save"]},
+    {"id": "root", "component": "Column", "children": ["calm", "sug_list", "head_list", "nights_list", "bills_list", "save"]},
     {"id": "calm", "component": "Column", "children": {"path": "/nights/none", "componentId": "calm_t"}},
     {"id": "calm_t", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
     {"id": "head_list", "component": "Column", "children": {"path": "/head/rows", "componentId": "head_all"}},
-    {"id": "head_all", "component": "Column", "children": ["left_out", "more_miss", "sug_list", "head_row"]},
+    {"id": "head_all", "component": "Column", "children": ["left_out", "more_miss", "head_row"]},
     {"id": "left_out", "component": "Column", "juiShown": {"@call": "juiGreater", "args": {"a": {"@path": "left_out_count"}, "b": 0}}, "children": ["left_out_t"]},
     {"id": "left_out_t", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "formatString", "args": {"value": "${formatNumber(value: left_out_count)} more ${juiChoose(if: juiEqual(a: left_out_count, b: 1), then: 'line is', else: 'lines are')} not shown here."}}},
     {"id": "more_miss", "component": "Column", "juiShown": {"@call": "juiGreater", "args": {"a": {"@path": "more_miss"}, "b": 0}}, "children": ["more_miss_t"]},
     {"id": "more_miss_t", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "formatString", "args": {"value": "${formatNumber(value: more_miss)} more ${juiChoose(if: juiEqual(a: more_miss, b: 1), then: 'night misses', else: 'nights miss')} something."}}},
-    {"id": "sug_list", "component": "Column", "children": {"path": "sugs", "componentId": "sug_row"}},
+    {"id": "sug_list", "component": "Column", "children": {"path": "/sugs/rows", "componentId": "sug_row"}},
     {"id": "sug_row", "component": "Row", "children": ["sug_b", "sug_t"]},
     {"id": "sug_b", "component": "Button", "child": "sug_b_t", "action": {"event": {"name": "money.answer_cost_gap", "context": {"month": {"@path": "month_day"}, "gap": {"@path": "gap"}, "usual": true}}}},
     {"id": "sug_b_t", "component": "Text", "text": "Save"},

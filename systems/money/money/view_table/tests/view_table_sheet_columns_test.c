@@ -146,7 +146,8 @@ static void t_split_suggestion_reports_part_nights_and_sum(ctest_t *test) {
     const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 31, VIEW_TABLE_PART_HEAD);
     CHECK(test, table_test_says(head, "\"left_out_count\":0,\"more_miss\":18,"));
     CHECK(test, table_test_says(head, "\"missing_1\":30,"));
-    CHECK(test, table_test_says(head, "\"sugs\":[{\"id\":\"col-1\",\"name\":\"Cleaning\",\"month_day\":\"2027-01-01\","
+    const char *sugs = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 31, VIEW_TABLE_PART_SUGS);
+    CHECK(test, table_test_says(sugs, "[{\"id\":\"col-1\",\"name\":\"Cleaning\",\"month_day\":\"2027-01-01\","
                                       "\"gap\":\"line-1\",\"each_cents\":4000,\"together_cents\":96000,\"nights_count\":24}]"));
 }
 
@@ -158,8 +159,8 @@ static void t_together_cents_counts_entries_not_nights(ctest_t *test) {
     table_test_event(1u, TABLE_TEST_FIRST, "Early", 1u);
     table_test_event(2u, TABLE_TEST_FIRST, "Late", 1u);
     table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 2);
-    const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 2, VIEW_TABLE_PART_HEAD);
-    CHECK(test, table_test_says(head, "\"each_cents\":10000,\"together_cents\":20000,\"nights_count\":1"));
+    const char *sugs = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 2, VIEW_TABLE_PART_SUGS);
+    CHECK(test, table_test_says(sugs, "\"each_cents\":10000,\"together_cents\":20000,\"nights_count\":1"));
 }
 
 CTEST_SUITE("view_table_sheet_columns",

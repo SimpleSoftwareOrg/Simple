@@ -24,7 +24,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 39, PAGES_PARAMETERS = 6, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
+enum { PAGES_READS = 40, PAGES_PARAMETERS = 6, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
 
 static const screendoc_argument pages_upcoming_asks[] = {
     {.name = "limit", .least = 1, .most = CALENDAR_VIEW_LIMIT_MAX, .kind = SCREENDOC_ARGUMENT_NUMBER},
@@ -86,6 +86,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "money.month_table", .table = &view_table_nights_table, .arguments = pages_month_table_asks, .argument_count = 1},
     {.name = "money.month_table_head", .table = &view_table_head_table, .arguments = pages_month_table_asks, .argument_count = 1},
     {.name = "money.month_table_bills", .table = &view_table_bills_table, .arguments = pages_month_table_asks, .argument_count = 1},
+    {.name = "money.month_table_sugs", .table = &view_table_sugs_table, .arguments = pages_month_table_asks, .argument_count = 1},
     {.name = "bank.card_check", .table = &view_card_check_table, .says = "night_day", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "system.now", .table = &system_card_now_table},
     {.name = "system.requests", .table = &system_card_requests_table},

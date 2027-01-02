@@ -114,6 +114,15 @@ const face_look club_look_money_month_table_bills = {
     .class = FACE_QUIET,
 };
 
+const face_look club_look_money_month_table_sugs = {
+    .read = "money.month_table_sugs",
+    .thing = &view_table_sugs_table,
+    .arguments = money_month_table_arguments,
+    .argument_count = 1,
+    .way = FACE_COLLECT,
+    .class = FACE_QUIET,
+};
+
 const face_look club_look_bank_card_check = {
     .read = "bank.card_check",
     .thing = &view_card_check_table,

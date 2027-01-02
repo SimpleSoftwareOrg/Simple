@@ -92,7 +92,10 @@ static void fill_head(rows *builder, const view_table_sheet_read *read) {
     rows_unsigned(builder, VIEW_TABLE_KEY_LEFT_OUT, scratch->left_out_count);
     rows_unsigned(builder, VIEW_TABLE_KEY_MORE_MISS, scratch->more_miss);
     for (uint32_t column = 0u; column < scratch->column_count; column++) put_head_column(builder, read, column);
-    for (uint32_t column = 0u; column < scratch->column_count; column++) put_head_sug(builder, read, column);
+}
+
+static void fill_sugs(rows *builder, const view_table_sheet_read *read) {
+    for (uint32_t column = 0u; column < read->scratch->column_count; column++) put_head_sug(builder, read, column);
 }
 
 static bool bill_before(const view_table_sheet_read *read, uint32_t left_index, uint32_t right_index) {
@@ -145,6 +148,7 @@ static void view_table_fill(rows *builder, const void *subject) {
     }
     view_table_plan(read);
     if (read->part == VIEW_TABLE_PART_HEAD) fill_head(builder, read);
+    else if (read->part == VIEW_TABLE_PART_SUGS) fill_sugs(builder, read);
     else fill_nights(builder, read);
 }
 
@@ -153,7 +157,7 @@ static bool read_sound(const view_table_sheet_read *read) {
     if (read->input->book == NULL || read->input->venue == NULL || read->input->sales == NULL) return false;
     if (read->input->first < VIEW_TABLE_SHEET_NIGHT_MIN || read->input->first > VIEW_TABLE_SHEET_NIGHT_MAX) return false;
     if (!costs_month_start(read->input->first)) return false;
-    return read->part >= VIEW_TABLE_PART_NIGHTS && read->part <= VIEW_TABLE_PART_BILLS;
+    return read->part >= VIEW_TABLE_PART_NIGHTS && read->part <= VIEW_TABLE_PART_SUGS;
 }
 
 bool view_table_sheet_plan(const view_table_sheet_read *read) {

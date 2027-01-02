@@ -146,6 +146,7 @@ static core_str_t fuzz_shown(void *context, uint8_t kind, core_str_t text) {
 static const rows_table *fuzz_table(uint32_t part) {
     if (part == VIEW_TABLE_PART_HEAD) return &view_table_head_table;
     if (part == VIEW_TABLE_PART_BILLS) return &view_table_bills_table;
+    if (part == VIEW_TABLE_PART_SUGS) return &view_table_sugs_table;
     return &view_table_nights_table;
 }
 

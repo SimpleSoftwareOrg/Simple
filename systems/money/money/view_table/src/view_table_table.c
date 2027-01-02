@@ -180,6 +180,9 @@ static const rows_field view_table_head_columns[] = {
     {.name = "missing_6", .shape = VIEW_TABLE_SHAPE_HEAD, .key = VIEW_TABLE_KEY_MISS_6,
      .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Missing 6",
      .fact = "How many nights are missing for column 6"},
+};
+
+static const rows_field view_table_sugs_columns[] = {
     {.name = "id", .shape = VIEW_TABLE_SHAPE_SUGS, .key = VIEW_TABLE_KEY_ID,
      .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Column",
      .fact = "The key of the suggested column"},
@@ -201,10 +204,6 @@ static const rows_field view_table_head_columns[] = {
     {.name = "nights_count", .shape = VIEW_TABLE_SHAPE_SUGS, .key = VIEW_TABLE_KEY_GAP_NIGHTS,
      .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Suggested nights",
      .fact = "How many nights the suggested gap covers"},
-};
-
-static const rows_list view_table_head_lists[] = {
-    {.name = "sugs", .shape = VIEW_TABLE_SHAPE_SUGS, .parent = VIEW_TABLE_SHAPE_HEAD, .row_limit = VIEW_TABLE_COLUMNS_MAX},
 };
 
 static const rows_field view_table_bills_columns[] = {
@@ -247,10 +246,14 @@ const rows_table view_table_nights_table = {
 
 const rows_table view_table_head_table = {
     .columns = view_table_head_columns,
-    .lists = view_table_head_lists,
     .shape = VIEW_TABLE_SHAPE_HEAD,
     .column_count = sizeof view_table_head_columns / sizeof view_table_head_columns[0],
-    .list_count = sizeof view_table_head_lists / sizeof view_table_head_lists[0],
+};
+
+const rows_table view_table_sugs_table = {
+    .columns = view_table_sugs_columns,
+    .shape = VIEW_TABLE_SHAPE_SUGS,
+    .column_count = sizeof view_table_sugs_columns / sizeof view_table_sugs_columns[0],
 };
 
 const rows_table view_table_bills_table = {

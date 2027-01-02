@@ -178,7 +178,8 @@ static bool money_month_gaps(const face_day_from *from, const face_day_ask *ask,
 
 static uint32_t table_part_of(const face_look *look) {
     if (look == &club_look_money_month_table_head) return VIEW_TABLE_PART_HEAD;
-    return look == &club_look_money_month_table_bills ? VIEW_TABLE_PART_BILLS : VIEW_TABLE_PART_NIGHTS;
+    if (look == &club_look_money_month_table_bills) return VIEW_TABLE_PART_BILLS;
+    return look == &club_look_money_month_table_sugs ? VIEW_TABLE_PART_SUGS : VIEW_TABLE_PART_NIGHTS;
 }
 
 static bool money_month_table(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
@@ -206,6 +207,7 @@ bool face_is_money(const face_look *look) {
            look == &club_look_money_night_costs || look == &club_look_money_night_tips || look == &club_look_money_month ||
            look == &club_look_money_month_gaps || look == &club_look_money_month_table ||
            look == &club_look_money_month_table_head || look == &club_look_money_month_table_bills ||
+           look == &club_look_money_month_table_sugs ||
            look == &club_look_bank_card_check;
 }
 
@@ -216,7 +218,7 @@ bool face_collect_money(const face_day_from *from, const face_day_ask *ask, face
     if (ask->look == &club_look_money_month) return money_month(from, ask, answer);
     if (ask->look == &club_look_money_month_gaps) return money_month_gaps(from, ask, answer);
     if (ask->look == &club_look_money_month_table || ask->look == &club_look_money_month_table_head ||
-        ask->look == &club_look_money_month_table_bills) {
+        ask->look == &club_look_money_month_table_bills || ask->look == &club_look_money_month_table_sugs) {
         return money_month_table(from, ask, answer);
     }
     if (ask->look == &club_look_bank_card_check) return money_bank_card_check(from, ask, answer);

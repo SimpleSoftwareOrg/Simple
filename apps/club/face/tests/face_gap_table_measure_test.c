@@ -39,6 +39,7 @@ typedef struct meas_totals {
     uint64_t message;
     uint32_t nights_reply;
     uint32_t head_reply;
+    uint32_t sugs_reply;
     uint32_t bills_reply;
 } meas_totals;
 
@@ -215,14 +216,14 @@ static bool meas_fill_payload(meas_totals *out) {
 
 static void meas_print_totals(const meas_totals *out) {
     printf("measure parts=%llu/%u values=%llu/%u drawn=%llu/%u bytes=%llu/%u payload=%llu/%u message=%llu/%u "
-           "replies=%u,%u,%u\n",
+           "replies=%u,%u,%u,%u\n",
            (unsigned long long)out->parts, (unsigned)SCREENDOC_PARTS_MAX,
            (unsigned long long)out->values, (unsigned)SCREENFRAME_ROOM_VALUES,
            (unsigned long long)out->drawn, (unsigned)SCREENFRAME_ROOM_DRAWN,
            (unsigned long long)out->bytes, (unsigned)SCREENFRAME_ROOM_BYTES,
            (unsigned long long)out->payload, (unsigned)SCREENDOC_PAYLOAD_MAX,
            (unsigned long long)out->message, (unsigned)SCREENFRAME_ROOM_MESSAGE,
-           out->nights_reply, out->head_reply, out->bills_reply);
+           out->nights_reply, out->head_reply, out->sugs_reply, out->bills_reply);
 }
 
 static bool meas_build_data(core_buf_t *buf, meas_totals *out) {
@@ -231,6 +232,8 @@ static bool meas_build_data(core_buf_t *buf, meas_totals *out) {
     if (!meas_append_part("nights", &view_table_nights_table, VIEW_TABLE_PART_NIGHTS, buf, &out->nights_reply)) return false;
     core_buf_put_char(buf, ',');
     if (!meas_append_part("head", &view_table_head_table, VIEW_TABLE_PART_HEAD, buf, &out->head_reply)) return false;
+    core_buf_put_char(buf, ',');
+    if (!meas_append_part("sugs", &view_table_sugs_table, VIEW_TABLE_PART_SUGS, buf, &out->sugs_reply)) return false;
     core_buf_put_char(buf, ',');
     if (!meas_append_part("bills", &view_table_bills_table, VIEW_TABLE_PART_BILLS, buf, &out->bills_reply)) return false;
     core_buf_put_char(buf, '}');
@@ -280,7 +283,8 @@ static void t_measure_gap_table_twenty_by_six_and_eight_bills(ctest_t *test) {
     CHECK(test, totals.bytes <= SCREENFRAME_ROOM_BYTES);
     CHECK(test, totals.payload <= SCREENDOC_PAYLOAD_MAX);
     CHECK(test, totals.message <= SCREENFRAME_ROOM_MESSAGE);
-    CHECK(test, totals.nights_reply <= ROWS_TAIL_MAX && totals.head_reply <= ROWS_TAIL_MAX && totals.bills_reply <= ROWS_TAIL_MAX);
+    CHECK(test, totals.nights_reply <= ROWS_TAIL_MAX && totals.head_reply <= ROWS_TAIL_MAX &&
+                totals.sugs_reply <= ROWS_TAIL_MAX && totals.bills_reply <= ROWS_TAIL_MAX);
 }
 
 CTEST_SUITE("face_gap_table_measure",

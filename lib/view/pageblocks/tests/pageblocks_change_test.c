@@ -310,6 +310,7 @@ static void change_fill_blocks(pageblocks_plan *plan) {
     static char own_text[CHANGE_LONG + 1];
     static const pageblocks_words words[SCREENBLOCK_SOURCES] = {{own_text, own_text, own_text, own_text, own_text, NULL},
                                                                  {own_text, own_text, own_text, own_text, own_text, NULL},
+                                                                 {own_text, own_text, own_text, own_text, own_text, NULL},
                                                                  {own_text, own_text, own_text, own_text, own_text, NULL}};
     memset(own_text, 'v', CHANGE_LONG);
     for (uint32_t index = 0; index < plan->block_count; index++) {

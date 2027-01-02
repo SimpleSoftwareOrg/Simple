@@ -26,7 +26,7 @@
 #include "systems/front/system/front_needs_sync.h"
 #include "systems/venue/people/catalog/people_areas.h"
 
-enum { FRONT_NEED_FAMILIES = 24, FRONT_NEED_ARGUMENTS = 39, FRONT_NEED_VIEWER = 17 };
+enum { FRONT_NEED_FAMILIES = 24, FRONT_NEED_ARGUMENTS = 40, FRONT_NEED_VIEWER = 17 };
 
 static const may_need *const front_need_parts[FRONT_NEED_FAMILIES] = {
     front_needs_calendar,
@@ -176,6 +176,7 @@ static const may_argument_row front_need_arguments[FRONT_NEED_ARGUMENTS] = {
     {.action = "money.month_table", .argument = "month"},
     {.action = "money.month_table_head", .argument = "month"},
     {.action = "money.month_table_bills", .argument = "month"},
+    {.action = "money.month_table_sugs", .argument = "month"},
 };
 
 const char *const front_page_reads[FRONT_PAGE_READS] = {
@@ -185,7 +186,7 @@ const char *const front_page_reads[FRONT_PAGE_READS] = {
     "money.night",           "money.night_bar",       "money.night_door",
     "money.night_costs",     "money.night_tips",
     "money.month",           "money.month_gaps",      "money.month_table",     "money.month_table_head",
-    "money.month_table_bills", "bank.card_check",
+    "money.month_table_bills", "money.month_table_sugs", "bank.card_check",
     "system.now",            "system.requests",       "system.outside",        "system.room",           "system.slowest",
     "system.tables",
 };
@@ -199,7 +200,7 @@ const front_page_argument front_page_arguments[FRONT_PAGE_ARGUMENTS] = {
     {"money.night_bar", "night"},       {"money.night_door", "night"},     {"money.night_costs", "night"},
     {"money.night_tips", "night"},      {"money.month", "month"},          {"money.month", "card"},
     {"money.month_gaps", "month"},      {"money.month_gaps", "part"},      {"money.month_table", "month"},
-    {"money.month_table_head", "month"}, {"money.month_table_bills", "month"}, {"bank.card_check", "night"},
+    {"money.month_table_head", "month"}, {"money.month_table_bills", "month"}, {"money.month_table_sugs", "month"}, {"bank.card_check", "night"},
 };
 
 static const char *const front_need_viewer[FRONT_NEED_VIEWER] = {

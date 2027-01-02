@@ -59,8 +59,9 @@ static void t_picture_writes_head_with_suggestion(ctest_t *test) {
     CHECK(test, table_test_says(head, "\"unit_1\":\"people\"") && table_test_says(head, "\"unit_2\":\"hours\"") &&
                 table_test_says(head, "\"unit_3\":\"money\""));
     CHECK(test, table_test_says(head, "\"missing_1\":2") && table_test_says(head, "\"missing_2\":1") &&
-                table_test_says(head, "\"missing_3\":0"));
-    CHECK(test, table_test_says(head, "\"sugs\":[{\"id\":\"col-2\",\"name\":\"Barman\",\"month_day\":\"2027-01-01\","
+                table_test_says(head, "\"missing_3\":0") && !table_test_says(head, "\"sugs\""));
+    const char *sugs = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_SUGS);
+    CHECK(test, table_test_says(sugs, "[{\"id\":\"col-2\",\"name\":\"Barman\",\"month_day\":\"2027-01-01\","
                                       "\"gap\":\"line-2\",\"each_cents\":8000,\"together_cents\":8000,\"nights_count\":1}]"));
 }
 
@@ -94,6 +95,7 @@ static void t_every_table_is_facts_about_pay(ctest_t *test) {
     check_one_table(test, &view_table_nights_table);
     check_one_table(test, &view_table_head_table);
     check_one_table(test, &view_table_bills_table);
+    check_one_table(test, &view_table_sugs_table);
     const rows_field *input = rows_table_column(&view_table_nights_table, view_table_nights_table.shape, core_str_from_cstr("number_1"));
     const rows_field *amount = rows_table_column(&view_table_bills_table, view_table_bills_table.shape, core_str_from_cstr("amount"));
     CHECK(test, input != NULL && input->kind == ROWS_COLUMN_NUMBER && input->field == ROWS_FIELD_NUMBER);
@@ -118,7 +120,7 @@ static void t_refused_reads_and_edge_days(ctest_t *test) {
     view_table_sheet_read read = {.input = &input, .month = &table_test_month, .gaps = &table_test_gaps,
                                   .scratch = &table_test_scratch, .part = VIEW_TABLE_PART_NIGHTS};
     CHECK(test, !view_table_sheet_collect(NULL, place, sizeof place, &bytes) && bytes == 0u);
-    read.part = 4u;
+    read.part = 5u;
     bytes = 99u;
     CHECK(test, !view_table_sheet_collect(&read, place, sizeof place, &bytes) && bytes == 0u);
     read.part = VIEW_TABLE_PART_NIGHTS;

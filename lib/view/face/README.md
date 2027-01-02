@@ -50,7 +50,7 @@ stops the build with a fault and the name it stands for.
 
 ## Sources of a block
 
-A `face_source` is one read of a block, at most three in a block. `from` takes the value of an argument from the first row of an **earlier** source: its own
+A `face_source` is one read of a block, at most four in a block. `from` takes the value of an argument from the first row of an **earlier** source: its own
 or a later one is refused (`FACE_SOURCE_LATER`). `only` keeps the one row whose `id` stands in the address, so the thing must have an `id`. Both
 stand here and not on the look, because one read serves several blocks and has one row.
 `given` takes the value of an argument from a setting of the block or a value of the page, by its name, or a value that is always the same (`fixed`), one of the two. Only a joined block has it: the document of any

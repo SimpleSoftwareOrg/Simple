@@ -36,6 +36,7 @@ extern const face_look club_look_money_month_gaps;
 extern const face_look club_look_money_month_table;
 extern const face_look club_look_money_month_table_head;
 extern const face_look club_look_money_month_table_bills;
+extern const face_look club_look_money_month_table_sugs;
 extern const face_look club_look_bank_card_check;
 extern const face_look club_look_system_now;
 extern const face_look club_look_system_requests;

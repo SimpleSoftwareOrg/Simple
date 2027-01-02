@@ -159,7 +159,7 @@ Days, times and sums are written by `face_words` with `rules->base_offset_s` and
 
 | What | Most |
 |---|---|
-| blocks, sources of a block, open sources | 12, 3, 12 |
+| blocks, sources of a block, open sources | 12, 4, 12 |
 | document of a block | 32,768 bytes, 160 parts |
 | all that is bound for one look | 196,608 bytes |
 | arguments of a source, their fixed text | 8, 511 bytes |

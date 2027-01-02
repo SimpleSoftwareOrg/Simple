@@ -164,11 +164,11 @@ static uint32_t head_col_count(const json_value_t *head) {
     return cols;
 }
 
-static bool check_head_and_missing(const json_value_t *head, const uint32_t missing_tally[VIEW_TABLE_COLUMNS_MAX], bool *saw_complete) {
+static bool check_head_and_missing(const json_value_t *head, const json_value_t *sugs, const uint32_t missing_tally[VIEW_TABLE_COLUMNS_MAX],
+                                   bool *saw_complete) {
     uint32_t cols = head_col_count(head);
     char key[16];
     const json_value_t *row = json_at(head, 0u);
-    const json_value_t *sugs = json_obj_get(row, core_str_from_cstr("sugs"));
     *saw_complete = false;
     for (uint32_t col = 0; col < cols; col++) {
         int64_t missing_count = -1;
@@ -305,10 +305,11 @@ static void check_small_month(ctest_t *test, uint64_t *seed) {
     build_random_month(seed, 1u + (uint32_t)(next_rand(seed) % VIEW_TABLE_COLUMNS_MAX), (uint32_t)(next_rand(seed) % 6u));
     const json_value_t *nights = parse_part(VIEW_TABLE_PART_NIGHTS, &arena);
     const json_value_t *head = parse_part(VIEW_TABLE_PART_HEAD, &arena);
+    const json_value_t *sugs = parse_part(VIEW_TABLE_PART_SUGS, &arena);
     const json_value_t *bills = parse_part(VIEW_TABLE_PART_BILLS, &arena);
     CHECK(test, nights != NULL && head != NULL && bills != NULL);
     check_small_nights(test, nights, head_col_count(head), missing_tally, &arena);
-    CHECK(test, check_head_and_missing(head, missing_tally, &saw_complete));
+    CHECK(test, check_head_and_missing(head, sugs, missing_tally, &saw_complete));
     CHECK(test, check_bills(bills, &total_bills));
     CHECK_EQ_I64(test, total_bills, table_test_month.month_cents);
 }
@@ -330,13 +331,14 @@ static void t_random_wide_months_never_drop_missing(ctest_t *test) {
         build_random_month(&seed, VIEW_TABLE_COLUMNS_MAX + 1u + (uint32_t)(next_rand(&seed) % 10u), 2u + (uint32_t)(next_rand(&seed) % 5u));
         const json_value_t *nights = parse_part(VIEW_TABLE_PART_NIGHTS, &arena);
         const json_value_t *head = parse_part(VIEW_TABLE_PART_HEAD, &arena);
+        const json_value_t *sugs = parse_part(VIEW_TABLE_PART_SUGS, &arena);
         const json_value_t *bills = parse_part(VIEW_TABLE_PART_BILLS, &arena);
         CHECK(test, nights != NULL && head != NULL && bills != NULL);
         CHECK(test, check_missing_never_dropped());
         for (size_t idx = 0; idx < json_len(nights); idx++) {
             CHECK(test, sum_night_row(json_at(nights, idx), head_col_count(head), &row_sum, missing_tally));
         }
-        CHECK(test, check_head_and_missing(head, missing_tally, &saw_complete));
+        CHECK(test, check_head_and_missing(head, sugs, missing_tally, &saw_complete));
         CHECK(test, check_bills(bills, &total_bills));
     }
 }

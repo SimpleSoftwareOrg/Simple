@@ -8,12 +8,14 @@
 #include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
 #include "lib/drv/pageserve/pageserve.h"
+#include "lib/fmt/jdom/jdom.h"
 #include "lib/sim/testfit/testfit.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/money/money/costs_rules/costs_rules.h"
 
 enum {
     TABLE_EVENTS = 6,
+    TABLE_ARENA_BYTES = 262144,
     TABLE_SYNC_MS = 30000,
     TABLE_MONTH_FIRST = 20605,
     TABLE_NIGHT_1 = 20610,
@@ -37,6 +39,7 @@ static const char *const table_nights[TABLE_EVENTS] = {
 static char table_head_id[40];
 static char table_lines[96];
 static char table_body[PAGESERVE_PRESS_BODY_MAX];
+static unsigned char table_arena_bytes[TABLE_ARENA_BYTES];
 
 static bool table_call(const char *arguments) {
     return keys_kit_call("caller01", "money", arguments);
@@ -273,10 +276,137 @@ static void t_wide_and_narrow_windows_pick_one_block_each(ctest_t *test) {
     CHECK(test, !page_kit_says("\"b57__") && page_kit_says("\"b59__"));
 }
 
+static const json_value_t *table_dm_rows(const json_value_t *dm, core_str_t path) {
+    core_str_t rest = path;
+    if (rest.len > 0u && rest.ptr[0] == '/') {
+        rest.ptr++;
+        rest.len--;
+    }
+    const json_value_t *node = dm;
+    while (rest.len > 0u && node != NULL) {
+        core_str_t part = {0};
+        core_str_t tail = {0};
+        core_str_halve(rest, core_str_from_cstr("/"), &part, &tail);
+        node = json_obj_get(node, part);
+        rest = tail;
+    }
+    return node;
+}
+
+static const json_value_t *table_save_context(const json_value_t *components) {
+    for (size_t idx = 0u; idx < json_len(components); idx++) {
+        const json_value_t *comp = json_at(components, idx);
+        core_str_t id = {0};
+        if (json_get_str(json_obj_get(comp, core_str_from_cstr("id")), &id) && core_str_eq(id, core_str_from_cstr("b59__save"))) {
+            return json_obj_get(json_obj_get(json_obj_get(comp, core_str_from_cstr("action")), core_str_from_cstr("event")),
+                                core_str_from_cstr("context"));
+        }
+    }
+    return NULL;
+}
+
+static bool table_write_member(core_buf_t *out, const json_value_t *obj, size_t idx, bool put_cell) {
+    core_str_t key = json_key_at(obj, idx);
+    core_buf_put_char(out, '"');
+    core_buf_put_str(out, key);
+    core_buf_put_str(out, core_str_from_cstr("\":"));
+    if (put_cell) {
+        core_buf_put_str(out, core_str_from_cstr("\"2\""));
+        return !core_buf_overflow(out);
+    }
+    return json_write(out, json_at(obj, idx));
+}
+
+static bool table_write_row(core_buf_t *out, const json_value_t *row, const char *typed_key) {
+    core_buf_put_char(out, '{');
+    for (size_t idx = 0u; idx < json_len(row); idx++) {
+        if (idx > 0u) core_buf_put_char(out, ',');
+        bool put_cell = typed_key != NULL && core_str_eq(json_key_at(row, idx), core_str_from_cstr(typed_key));
+        if (!table_write_member(out, row, idx, put_cell)) return false;
+    }
+    core_buf_put_char(out, '}');
+    return !core_buf_overflow(out);
+}
+
+static bool table_write_rows(core_buf_t *out, const json_value_t *rows, bool is_nights) {
+    core_buf_put_char(out, '[');
+    for (size_t idx = 0u; idx < json_len(rows); idx++) {
+        const char *typed = NULL;
+        if (idx > 0u) core_buf_put_char(out, ',');
+        if (is_nights && idx == 0u) typed = "number_1";
+        if (is_nights && idx == 1u) typed = "number_2";
+        if (!table_write_row(out, json_at(rows, idx), typed)) return false;
+    }
+    core_buf_put_char(out, ']');
+    return !core_buf_overflow(out);
+}
+
+static bool table_write_ctx_field(core_buf_t *out, const json_value_t *dm, const json_value_t *ctx, size_t idx) {
+    core_str_t key = json_key_at(ctx, idx);
+    core_str_t path = {0};
+    if (!json_get_str(json_obj_get(json_at(ctx, idx), core_str_from_cstr("@path")), &path)) return false;
+    const json_value_t *rows = table_dm_rows(dm, path);
+    if (json_type(rows) != JSON_ARRAY) return false;
+    core_buf_put_char(out, '"');
+    core_buf_put_str(out, key);
+    core_buf_put_str(out, core_str_from_cstr("\":"));
+    return table_write_rows(out, rows, core_str_eq(key, core_str_from_cstr("nights")));
+}
+
+static bool table_build_from_look(const json_value_t *surface) {
+    const json_value_t *dm = json_obj_get(surface, core_str_from_cstr("dataModel"));
+    const json_value_t *ctx = table_save_context(json_obj_get(surface, core_str_from_cstr("components")));
+    core_buf_t out;
+    if (dm == NULL || ctx == NULL || !core_buf_init(&out, table_body, sizeof table_body - 1u)) return false;
+    core_buf_put_str(&out, core_str_from_cstr("{\"tap\":\"money.fill_costs\",\"fields\":{"));
+    for (size_t idx = 0u; idx < json_len(ctx); idx++) {
+        if (idx > 0u) core_buf_put_char(&out, ',');
+        if (!table_write_ctx_field(&out, dm, ctx, idx)) return false;
+    }
+    core_buf_put_str(&out, core_str_from_cstr("},\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"));
+    if (core_buf_overflow(&out)) return false;
+    table_body[core_buf_len(&out)] = '\0';
+    return true;
+}
+
+static bool table_look_has_sug(const json_value_t *surface) {
+    const json_value_t *b59 = json_obj_get(json_obj_get(surface, core_str_from_cstr("dataModel")), core_str_from_cstr("b59"));
+    const json_value_t *top = json_obj_get(json_obj_get(b59, core_str_from_cstr("sugs")), core_str_from_cstr("rows"));
+    if (json_len(top) > 0u) return true;
+    const json_value_t *head = json_obj_get(json_obj_get(b59, core_str_from_cstr("head")), core_str_from_cstr("rows"));
+    return json_len(head) > 0u && json_len(json_obj_get(json_at(head, 0u), core_str_from_cstr("sugs"))) > 0u;
+}
+
+static const json_value_t *table_parse_reply(core_arena_t *arena) {
+    const json_value_t *root = NULL;
+    core_str_t first = {0};
+    core_str_t rest = {0};
+    core_str_t second = {0};
+    json_limits_t limits = {.max_depth = 20, .max_input = PAGE_KIT_REPLY_BYTES, .max_string = 4096, .max_elements = 16384};
+    core_str_halve(core_str_from_cstr(page_kit_reply), core_str_from_cstr("\n"), &first, &rest);
+    core_str_halve(rest, core_str_from_cstr("\n"), &second, &rest);
+    if (second.len == 0u) return NULL;
+    if (json_parse(arena, second, &limits, (json_output_t){&root, NULL}) != JSON_OK) return NULL;
+    return json_obj_get(root, core_str_from_cstr("createSurface"));
+}
+
+static void t_page_shaped_press_with_suggestion_saves(ctest_t *test) {
+    core_arena_t arena;
+    CHECK(test, table_stage() && core_arena_init(&arena, table_arena_bytes, sizeof table_arena_bytes));
+    CHECK_EQ_U64(test, page_kit_get(TABLE_WIDE, "page01"), 200);
+    const json_value_t *surface = table_parse_reply(&arena);
+    CHECK(test, surface != NULL && table_look_has_sug(surface) && table_build_from_look(surface));
+    CHECK(test, table_book() != NULL && table_press_confirm(test, table_body, "Cleaning"));
+    const costs_entry *clean = costs_entered(table_book(), &(costs_place){.line = TABLE_CLEAN, .day = TABLE_NIGHT_1});
+    const costs_entry *sound = costs_entered(table_book(), &(costs_place){.line = TABLE_SOUND, .day = TABLE_NIGHT_2});
+    CHECK(test, clean != NULL && clean->said.amount_cents == 2000 && sound != NULL && sound->said.amount_cents == 10000);
+}
+
 CTEST_SUITE("page_press_table",
             {"several_nights_lines_and_bill_saved_together", t_several_nights_lines_and_bill_saved_together},
             {"wrong_cell_empty_and_columns_changed_save_nothing", t_wrong_cell_empty_and_columns_changed_save_nothing},
             {"night_filled_meanwhile_is_refused", t_night_filled_meanwhile_is_refused},
             {"over_twenty_four_cells_and_no_owner_save_nothing", t_over_twenty_four_cells_and_no_owner_save_nothing},
             {"comma_decimal_hours_and_wrong_text_refused", t_comma_decimal_hours_and_wrong_text_refused},
-            {"wide_and_narrow_windows_pick_one_block_each", t_wide_and_narrow_windows_pick_one_block_each})
+            {"wide_and_narrow_windows_pick_one_block_each", t_wide_and_narrow_windows_pick_one_block_each},
+            {"page_shaped_press_with_suggestion_saves", t_page_shaped_press_with_suggestion_saves})

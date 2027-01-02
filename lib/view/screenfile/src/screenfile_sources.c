@@ -152,7 +152,7 @@ void screenfile_sources(screenfile_work *work, const json_value_t *root, screenf
     const json_value_t *list = screenfile_list(work, root, "sources", SCREENBLOCK_SOURCES);
     const json_value_t *join = screenfile_get(root, "join");
     size_t count = json_len(list);
-    if (json_type(list) != JSON_ARRAY) screenfile_say(work, "sources", "is a list of at most three.");
+    if (json_type(list) != JSON_ARRAY) screenfile_say(work, "sources", "is a list of at most four.");
     face_source *sources = screenfile_room(work, SCREENBLOCK_SOURCES * sizeof *sources, _Alignof(face_source));
     if (sources == NULL) return;
     for (size_t index = 0; index < count; index++) {

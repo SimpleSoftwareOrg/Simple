@@ -21,7 +21,8 @@ enum {
 enum {
     VIEW_TABLE_PART_NIGHTS = 1,
     VIEW_TABLE_PART_HEAD = 2,
-    VIEW_TABLE_PART_BILLS = 3
+    VIEW_TABLE_PART_BILLS = 3,
+    VIEW_TABLE_PART_SUGS = 4
 };
 
 typedef struct view_table_scratch {
@@ -61,6 +62,7 @@ extern const ev_module view_table_module;
 extern const rows_table view_table_nights_table;
 extern const rows_table view_table_head_table;
 extern const rows_table view_table_bills_table;
+extern const rows_table view_table_sugs_table;
 
 __attribute__((warn_unused_result)) const char *view_table_unit(const costs_book *book, uint32_t line);
 __attribute__((warn_unused_result)) bool view_table_sheet_head_id(const costs_book *book, const view_table_columns *columns,
