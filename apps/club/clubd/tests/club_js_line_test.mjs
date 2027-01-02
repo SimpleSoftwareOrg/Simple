@@ -418,8 +418,10 @@ function rule4_wokeAndDoubtAndSingleAsk() {
   assert.equal(first.sent.length, 3);
   assert.deepEqual(JSON.parse(first.sent[2]), { ask: true });
   rig.clock.advance(1999);
-  assert.equal(rig.sockets.length, 1);
+  assert.equal(rig.line.state(), true);
   rig.clock.advance(1);
+  assert.equal(rig.line.state(), false);
+  rig.clock.advance(250);
   assert.equal(rig.sockets.length, 2);
 
   // woke() at 40,001 ms reconnects at once without sending ask.
@@ -584,7 +586,18 @@ function rule9_sureOnlyOfWhatTheServerConfirmed() {
   assert.deepEqual(says("/b", "2"), [true, false], "a silent line is not believed");
   rig.line.hold([{ at: "/b", mark: "3" }]);
   rig.clock.advance(5000);
-  assert.equal(rig.sockets.length, 2, "no answer in five seconds: a new line");
+  assert.equal(rig.line.state(), false, "no answer in five seconds: the line is closed");
+  rig.clock.advance(250);
+  assert.equal(rig.sockets.length, 2, "and a new one is asked for after the first wait");
+  const second = rig.connectAndGreet("3");
+  rig.line.hold([{ at: "/b", mark: "4" }]);
+  rig.clock.advance(14999);
+  second.fireJson({ n: 2, alive: true, mark: "4" });
+  rig.clock.advance(5000);
+  assert.deepEqual([rig.line.state(), rig.sockets.length], [true, 2], "the next may be slow, and a late answer proves it");
+  rig.line.hold([{ at: "/b", mark: "5" }]);
+  rig.clock.advance(15000);
+  assert.equal(rig.line.state(), false, "a dead one is still found");
   rig.line.stop();
 }
 

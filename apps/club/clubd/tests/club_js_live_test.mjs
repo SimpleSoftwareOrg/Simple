@@ -230,7 +230,7 @@ function makeLiveServer(clock, rng, opts = {}) {
       sock._onClientSend = (raw) => {
         if (slot.closed || slot.dead) return;
         if (server.blackhole) { slot.dead = true; return; }
-        const m = JSON.parse(raw);
+        const m = JSON.parse(raw), answerMs = server.answerMs?.() ?? (rng ? rng.range(5, 30) : 5);
         slot.lastHeard = clock.now;
         if (!slot.greeted && m.v === 1 && m.hello) {
           slot.greeted = true;
@@ -254,7 +254,7 @@ function makeLiveServer(clock, rng, opts = {}) {
             if (slot.closed || server.blackhole) return;
             slot.lastSent = clock.now;
             sock.serverJson({ n: ++slot.n, alive: true, mark: String(server.liveMark) });
-          }, rng ? rng.range(5, 30) : 5);
+          }, answerMs);
         }
       };
       sock._onClientClose = () => { slot.closed = true; };
@@ -1841,6 +1841,42 @@ async function check56_aWatchedPageStaysCurrent() {
   tab.close();
 }
 
+// The greeting is fast and the answers are slow: the line stays. One that is dead is found all the same.
+async function check57_aSlowLineIsNotClosedAgainAndAgain() {
+  const rng = makeRng(3);
+  for (const answerMs of [() => 6000, () => rng.range(0, 7000)]) {
+    const { clock, server, tab } = await openLiveTab({ enforceRate: true }), before = server.sockets.length;
+    server.answerMs = answerMs;
+    for (let tap = 0; tap < 60; tap++) {
+      const at = ["/b", "/c", "/u1", "/a", "/d", "/u2"][tap % 6];
+      server.change(at, "liveOnly");
+      tab.tapGo(at);
+      await clock.advance(10000);
+    }
+    assert.ok(server.sockets.length - before <= 3, `${server.sockets.length - before} new lines in ten minutes`);
+    server.blackhole = true;
+    tab.tapGo("/b");
+    await clock.advance(1000);
+    server.change("/b", "liveOnly");
+    await clock.advance(55000);
+    assert.equal(versionOfPage(tab.dbg().top), server.pages["/b"].version, "the dead line is found, and the page on the screen renewed");
+    tab.close();
+  }
+}
+
+// What the phone has only sent makes no page on the screen current: a press would not look first.
+async function check58_thePageOnTheScreenIsCurrentOnlyWhenConfirmed() {
+  const { clock, server, tab } = await openLiveTab();
+  tab.tapGo("/u1");
+  await clock.advance(1000);
+  assert.equal(tab.dbg().top.fresh, 1, "confirmed");
+  server.blackhole = true;
+  tab.tapGo("/u2");
+  await clock.advance(1000);
+  assert.deepEqual([tab.dbg().top.at, Boolean(tab.dbg().top.fresh)], ["/u2", false], "sent, and not confirmed");
+  tab.close();
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -1899,6 +1935,8 @@ const checks = [
   check54_aRowOnASilentLineIsAnOldOne,
   check55_thePageOnTheScreenIsRenewedWhenTheLineIsDead,
   check56_aWatchedPageStaysCurrent,
+  check57_aSlowLineIsNotClosedAgainAndAgain,
+  check58_thePageOnTheScreenIsCurrentOnlyWhenConfirmed,
 ];
 
 const only = process.env.ONLY;
