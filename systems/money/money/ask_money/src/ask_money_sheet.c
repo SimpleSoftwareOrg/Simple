@@ -17,6 +17,8 @@ _Static_assert((int)ASK_MONEY_SHEET_HEAD_ID_BYTES == (int)VIEW_TABLE_HEAD_ID_BYT
 _Static_assert((int)ASK_MONEY_SHEET_NIGHTS_MAX == (int)COSTS_MONTH_NIGHTS_CAP, "night count matches costs_month");
 _Static_assert((int)COSTS_LINES_CAP <= 64, "missing_bills holds every cost line");
 
+enum { ASK_MONEY_SHEET_SHORTEST_MONTH = 28 };
+
 ask_money_sheet_rc ask_money_sheet_set_cost(const ask_money_sheet_read *read, ask_money_sheet_cost *cost) {
     args_reader reader;
     costs_ask_in input = {.reader = &reader, .person = read->person, .tool = MONEY_TOOL_SET_COST, .book = read->book,
@@ -60,7 +62,7 @@ ask_money_sheet_rc ask_money_sheet_fill_costs(const ask_money_sheet_read *read, 
 }
 
 static int32_t sheet_month_last(int32_t first) {
-    int32_t next = first + 28;
+    int32_t next = first + ASK_MONEY_SHEET_SHORTEST_MONTH;
     while (next - first < COSTS_MONTH_NIGHTS_CAP && !costs_month_start(next)) next++;
     return next - 1;
 }
