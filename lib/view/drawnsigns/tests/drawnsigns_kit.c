@@ -95,7 +95,7 @@ const screenframe_letters *drawnsigns_kit_letters_with_symbols(void) {
 }
 
 const drawnsigns_bundle *drawnsigns_kit_bundle(void) {
-    return drawnsigns_of(core_str_from_cstr("542d5c7fcc2a"));
+    return drawnsigns_of(core_str_from_cstr("49bff6fcf78f"));
 }
 
 bool drawnsigns_kit_walk_one(core_str_t text, const screenframe_letters *letters, const drawnsigns_bundle *bundle, drawnsigns_sign *sign) {
