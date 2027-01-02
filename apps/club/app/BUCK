@@ -848,7 +848,7 @@ c_library(
     exported_deps = [":sim_kit"],
 )
 
-c_embed(name = "club_life_before_log", src = "tests/before/events.raw.z", symbol = "club_life_before_log", max_bytes = 1048576)
+c_embed(name = "club_life_before_log", src = "tests/before/events.raw.z", symbol = "club_life_before_log", max_bytes = 1048576, visibility = ["//apps/club/..."])
 
 c_embed(name = "club_life_before_notes", src = "tests/before/notes.txt", symbol = "club_life_before_notes", max_bytes = 4096)
 

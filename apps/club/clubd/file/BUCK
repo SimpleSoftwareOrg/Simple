@@ -1,19 +1,33 @@
 load("@gate//rules:c.bzl", "c_library")
 
 c_library(
-    name = "file",
-    srcs = ["clubd_file.c", "clubd_file_keys.c"],
+    name = "keys",
+    srcs = ["clubd_file_keys.c"],
     headers = ["clubd_file_keys.h"],
+    deps = [
+        "//apps/club/app:lists",
+        "//apps/club/clubd:keys",
+        "//apps/club/clubd:keys_page",
+        "//apps/club/clubd:keys_script",
+        "//apps/club/clubd:keys_shell",
+        "//apps/club/clubd:keys_style",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/system:file",
+        "//systems/posting/system:system",
+    ],
+    exported_deps = ["//lib/drv/rootsetup:rootsetup"],
+    visibility = ["//apps/club/..."],
+)
+
+c_library(
+    name = "file",
+    srcs = ["clubd_file.c"],
     deps = [
         "//apps/club/app:file",
         "//apps/club/app:lists",
         "//apps/club/app:wires",
         "//apps/club/clubd:kept",
         "//apps/club/clubd:keys",
-        "//apps/club/clubd:keys_page",
-        "//apps/club/clubd:keys_script",
-        "//apps/club/clubd:keys_shell",
-        "//apps/club/clubd:keys_style",
         "//apps/club/clubd:media_page",
         "//apps/club/clubd:media_script",
         "//apps/club/clubd:page",
@@ -24,10 +38,7 @@ c_library(
         "//systems/front/mcp/catalog:catalog",
         "//systems/house/system:file",
         "//systems/house/system:system",
-        "//systems/posting/channels/catalog:catalog",
-        "//systems/posting/system:file",
-        "//systems/posting/system:system",
     ],
-    exported_deps = ["//lib/drv/rootsetup:rootsetup"],
+    exported_deps = [":keys", "//lib/drv/rootsetup:rootsetup"],
     visibility = ["//apps/club/..."],
 )
