@@ -4,6 +4,7 @@
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
 #include "apps/club/face/deeds/deeds_all.h"
+#include "lib/base/core/narrow.h"
 #include "lib/mod/call/catalog/call_catalog.h"
 #include "lib/mod/declare/declare.h"
 #include "systems/front/system/front_needs.h"
@@ -122,10 +123,12 @@ static const pressfields_hint press_fill_hints[] = {
 
 bool press_form_describe(const front_press_name *name, pressfields *fields, core_arena_t *arena) {
     bool is_fill = name->family == FRONT_PRESS_MONEY && name->action == FRONT_PRESS_MONEY_FILL_COSTS;
+    uint32_t hint_count = name->hint_count;
+    if (is_fill && !core_narrow_u32(sizeof press_fill_hints / sizeof press_fill_hints[0], &hint_count)) return false;
     const pressfields_action action = {
         .schema = is_fill ? press_fill_schema : known_schema(name),
         .hints = is_fill ? press_fill_hints : name->hints,
-        .hint_count = is_fill ? (uint32_t)(sizeof press_fill_hints / sizeof press_fill_hints[0]) : name->hint_count};
+        .hint_count = hint_count};
     return pressfields_describe(fields, &action, arena);
 }
 

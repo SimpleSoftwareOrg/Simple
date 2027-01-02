@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 
 _Static_assert(PRESSBODY_FIELDS_MAX >= PRESSFIELDS_PAYLOAD_MAX, "pressbody holds the full pressfields payload");
@@ -184,19 +185,21 @@ static bool form_merge_fits(const press_form_looking *looking) {
 const char *press_form_keep(press_form_desk *desk, const press_form_looking *looking, const front_press_name *name, const screenasks_number *number) {
     screenasks_question *question = &desk->question;
     core_str_t args = core_buf_str(&looking->room->args);
+    uint32_t args_bytes = 0u;
     *question = (screenasks_question){.person = looking->person, .action = press_ask_action_of(name->family, name->action), .part = 1, .parts = 1,
                                       .offers_yes = true};
-    if (args.len > PRESS_FORM_ARGS_MAX || !form_merge_fits(looking) || !form_mark(looking->room, question->shown)) return FORM_UNABLE;
+    if (!core_narrow_u32(args.len, &args_bytes) || args_bytes > PRESS_FORM_ARGS_MAX) return FORM_UNABLE;
+    if (!form_merge_fits(looking) || !form_mark(looking->room, question->shown)) return FORM_UNABLE;
     uint32_t place = form_free_place(desk, looking->now_ms);
     if (place == FORM_NOWHERE) return FORM_UNABLE;
-    if (args.len > FORM_KEPT_BYTES - desk->kept_used) return FORM_FULL;
+    if (args_bytes > FORM_KEPT_BYTES - desk->kept_used) return FORM_FULL;
     screenasks_opened opened = screenasks_open(&desk->book, question, number, looking->now_ms);
     if (opened != SCREENASKS_OPENED) return opened == SCREENASKS_FULL ? FORM_FULL : FORM_UNABLE;
     uint32_t offset = desk->kept_used;
-    memcpy(desk->kept_args + offset, args.ptr, args.len);
-    desk->kept_used += (uint32_t)args.len;
+    memcpy(desk->kept_args + offset, args.ptr, args_bytes);
+    desk->kept_used += args_bytes;
     desk->kept[place] = (press_form_kept){.number = *number, .name = name, .person = looking->person,
-                                          .args_offset = offset, .args_bytes = (uint32_t)args.len};
+                                          .args_offset = offset, .args_bytes = args_bytes};
     return NULL;
 }
 

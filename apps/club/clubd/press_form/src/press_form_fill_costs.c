@@ -3,6 +3,7 @@
 #include "apps/club/clubd/plan/clubd_page_reads.h"
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
 #include "lib/base/core/narrow.h"
+#include "lib/base/core/parse.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/words/words.h"
 #include "systems/money/money/ask_money/ask_money_sheet.h"
@@ -17,6 +18,7 @@ enum {
     FILL_BILL_PREFIX_BYTES = 5,
     FILL_BILL_ID_MIN = 6,
     FILL_BILL_MAX = 1000,
+    FILL_BILL_ID_MAX = 10009,
     FILL_TEN = 10,
     FILL_HUNDRED = 100,
     FILL_MONTHS = 12,
@@ -68,11 +70,11 @@ static const char FILL_MIXED_VAT[] = "Save lines with different VAT one at a tim
 static const char FILL_UNREADABLE[] = "The costs cannot be read now. Nothing changed.";
 
 static bool fill_month_from_lines(const json_value_t *lines, int32_t *first) {
-    core_str_t id = {0};
+    core_str_t identity = {0};
     int32_t day = 0;
     if (json_len(lines) != 1u) return false;
-    if (!json_get_str(json_obj_get(json_at(lines, 0u), core_str_from_cstr("id")), &id)) return false;
-    if (id.len < FILL_DAY_BYTES || !eutime_day_from_text((core_str_t){id.ptr, FILL_DAY_BYTES}, &day)) return false;
+    if (!json_get_str(json_obj_get(json_at(lines, 0u), core_str_from_cstr("id")), &identity)) return false;
+    if (identity.len < FILL_DAY_BYTES || !eutime_day_from_text((core_str_t){identity.ptr, FILL_DAY_BYTES}, &day)) return false;
     if (!costs_month_start(day)) return false;
     *first = day;
     return true;
@@ -144,11 +146,11 @@ static bool fill_record_vat_col(const json_value_t *row, uint32_t col, fill_vat_
 
 static bool fill_check_columns(const json_value_t *args, fill_state *state) {
     const json_value_t *lines = json_obj_get(args, core_str_from_cstr("lines"));
-    core_str_t id = {0};
+    core_str_t identity = {0};
     if (json_len(lines) != 1u) return false;
     const json_value_t *row = json_at(lines, 0u);
-    if (!json_get_str(json_obj_get(row, core_str_from_cstr("id")), &id)) return false;
-    if (!core_str_eq(id, core_str_from_cstr(state->table.head_id))) return false;
+    if (!json_get_str(json_obj_get(row, core_str_from_cstr("id")), &identity)) return false;
+    if (!core_str_eq(identity, core_str_from_cstr(state->table.head_id))) return false;
     for (uint32_t col = 0u; col < ASK_MONEY_SHEET_COLUMNS_MAX; col++) {
         fill_vat_pick pick = {0};
         if (!fill_record_vat_col(row, col, &pick)) return false;
@@ -285,14 +287,11 @@ static bool fill_collect_nights(const press_form_looking *looking, fill_state *s
 }
 
 static bool fill_parse_bill_id(core_str_t identity, uint32_t *line) {
-    uint32_t value = 0u;
+    uint64_t value = 0u;
     if (identity.len < FILL_BILL_ID_MIN || memcmp(identity.ptr, "bill-", FILL_BILL_PREFIX_BYTES) != 0) return false;
-    for (size_t index = FILL_BILL_PREFIX_BYTES; index < identity.len; index++) {
-        if (identity.ptr[index] < '0' || identity.ptr[index] > '9' || value > FILL_BILL_MAX) return false;
-        value = value * FILL_TEN + (uint32_t)(identity.ptr[index] - '0');
-    }
-    *line = value;
-    return value > 0u;
+    core_str_t digits = {identity.ptr + FILL_BILL_PREFIX_BYTES, identity.len - FILL_BILL_PREFIX_BYTES};
+    if (!core_parse_u64(digits, &value) || value == 0u || value > FILL_BILL_ID_MAX) return false;
+    return core_narrow_u32(value, line);
 }
 
 static void fill_add_bill(fill_state *state, uint32_t line, const json_value_t *amount, const fill_vat_pick *pick) {
@@ -382,7 +381,7 @@ static void fill_write_tail(const press_form_looking *looking, const fill_state 
     json_w_u64(writer, (uint64_t)seen);
 }
 
-static bool fill_write_payload(const press_form_looking *looking, const fill_state *state, core_buf_t *out, bool confirm, int64_t seen) {
+static bool fill_write_payload(const press_form_looking *looking, const fill_state *state, core_buf_t *out, int64_t seen) {
     json_writer_t writer;
     json_w_start(&writer, out);
     json_w_begin_object(&writer);
@@ -394,7 +393,7 @@ static bool fill_write_payload(const press_form_looking *looking, const fill_sta
         if (!fill_write_row(&writer, state, &state->items[index])) return false;
     }
     json_w_end_array(&writer);
-    fill_write_tail(looking, state, &writer, confirm ? seen : -1);
+    fill_write_tail(looking, state, &writer, seen);
     json_w_end_object(&writer);
     return json_w_done(&writer);
 }
@@ -415,13 +414,19 @@ static bool fill_run_check(const press_form_looking *looking, fill_state *state)
     core_buf_t payload;
     ask_money_sheet_gap filled;
     core_buf_start(&payload, state->look_bytes, sizeof state->look_bytes);
-    if (!fill_write_payload(looking, state, &payload, false, 0)) return press_form_look_refuse(looking, FILL_UNREADABLE);
+    if (!fill_write_payload(looking, state, &payload, -1)) return press_form_look_refuse(looking, FILL_UNREADABLE);
     state->sheet.arguments = core_buf_str(&payload);
     ask_money_sheet_rc found = ask_money_sheet_fill_costs(&state->sheet, &filled);
     if (found == ASK_MONEY_SHEET_UNREADABLE) return press_form_look_refuse(looking, FILL_UNREADABLE);
     if (found != ASK_MONEY_SHEET_STANDS) return false;
     looking->room->sets_replaces = true;
-    return fill_write_payload(looking, state, &looking->room->sets, true, filled.seen);
+    return fill_write_payload(looking, state, &looking->room->sets, filled.seen);
+}
+
+static bool fill_prepare_table(const press_form_looking *looking, fill_state *state) {
+    if (!fill_find_month(looking->args, state)) return false;
+    if (!ask_money_sheet_table_columns(&state->sheet, state->first, &state->table)) return false;
+    return fill_check_columns(looking->args, state);
 }
 
 bool press_form_fill_costs_look(const press_form_looking *looking) {
@@ -429,10 +434,7 @@ bool press_form_fill_costs_look(const press_form_looking *looking) {
     if (state == NULL) return press_form_look_refuse(looking, FILL_UNREADABLE);
     memset(state, 0, sizeof *state);
     if (!fill_load_states(looking, state)) return press_form_look_refuse(looking, FILL_UNREADABLE);
-    if (!fill_find_month(looking->args, state) || !ask_money_sheet_table_columns(&state->sheet, state->first, &state->table) ||
-        !fill_check_columns(looking->args, state)) {
-        return press_form_look_refuse(looking, FILL_CHANGED);
-    }
+    if (!fill_prepare_table(looking, state)) return press_form_look_refuse(looking, FILL_CHANGED);
     if (!fill_collect_nights(looking, state) || !fill_collect_bills(looking, state)) return false;
     if (state->count == 0u) return press_form_look_refuse(looking, FILL_EMPTY);
     if (state->count > ASK_MONEY_SHEET_SAVE_MAX) return fill_refuse_too_many(looking, state->count);
