@@ -56,7 +56,7 @@ export function makePressLine(t) {
       until = Date.now() + ms;
     } else {
       if (Date.now() - x.note.t > sureMs) { giveUp(x); return false; }
-      x.unsure = true; drop(x); hold(x); notify();
+      x.unsure = true; safe(t.lost); drop(x); hold(x); notify();
       if (t.hidden?.()) { paused = true; return true; }
       ms = TRIES_MS[tries];
       if (tries < 3) tries++;
@@ -123,8 +123,11 @@ export function makePressLine(t) {
       if ([401, 409, 429, 503, 0].includes(ans.status)) return (held = backOff(x, ans.status, ans.after));
       const cur = read(x), base = cur === undefined ? cached(x) : cur;
       tries = bt = until = 0;
-      end = record(x, ans.status, ans.text, base); clear();
-      if (end === "done") { safe(t.onDone, x.note); waited.add(x.id); if (!dirty) { dirty = true; dirtyAt = Date.now(); } }
+      end = record(x, ans.status, ans.text, base);
+      if (!end) safe(t.lost);
+      if (end === "done") safe(t.onDone, x.note);
+      clear();
+      if (end === "done") { waited.add(x.id); if (!dirty) { dirty = true; dirtyAt = Date.now(); } }
       if (dirty && (!q.length || Date.now() - dirtyAt >= LOOK_MS)) {
         clearDirty(0);
         told = await timed(() => t.look(t.goal(), end === "done" && t.top()?.at === x.here.at ? x.tag : null), longMs);

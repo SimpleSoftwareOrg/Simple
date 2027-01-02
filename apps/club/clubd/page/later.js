@@ -164,7 +164,7 @@ const END = { cmd: "setState", args: { stopped: true } };
 export function open(host) {
   if (!host) return void new globalThis.Worker(pagesUrl, { type: "module" }).postMessage(END); // The sign-in was over before there was a page.
   const pending = new Map(), judgeCache = new Map(), judgeInFlight = new Map(), ws = { aheadOk: true, blocked: new Set(), opened: new Map() };
-  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, renewTimer = 0, lookWait = null, judgeGen = 0, doubts = 0, quietPage = null, calmAt = "", calmTimer = 0;
+  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, renewTimer = 0, lookWait = null, judgeGen = 0, presses = 0, doubts = 0, quietPage = null, calmAt = "", calmTimer = 0;
   const { snap: sn, rate: rt } = host;
   let taps = tapWatch(sn().numbered);
   const top = () => host.pages().at(-1), held = () => host.pages().map(({ at, surface, stamp, weight }) => ({ at, surface, stamp, weight }));
@@ -289,6 +289,7 @@ export function open(host) {
     else if (m.event === "aheadOff") ws.aheadOk = false;
     else if (m.event === "limited") rt.note(m.after, m.status);
     else if (m.event === "live") handleLiveEvent(m);
+    else if (m.event === "sure") { if (m.press === presses) for (const page of host.pages()) if (m.list.some(([at, live]) => at === page.at && live === page.live)) page.past = 0; }
     else if (m.event === "met") felt("met", m.met, m.tap);
     else if (m.event === "doubt") { doubt(1); scheduleRenew(top()); }
   }
@@ -395,7 +396,10 @@ export function open(host) {
       const [how, info] = Array.isArray(data) ? data : [data];
       if (how === "stop") { wipe(1); dead = 1; settleLook({ status: 401 }); host.press.dropChecks(); dropWorker(1); }
       else if (how === "over") { settleLook({ status: 401 }); host.press.dropChecks(); wipe(1); wSend("clear"); wSend("setState", { stopped: true }); }
-      else if (how === "own") { clearJudge(); wSend("dropStore"); }
+      else if (how === "own" || how === "pressed") { // None of what stands under the page is from after the press.
+        clearJudge(); presses++; for (const page of host.pages()) page.past = 1;
+        wSend(how === "own" ? "dropStore" : "pressed", { press: presses });
+      }
       else if (how === "nav") { stopRenew(); settleLook({ retryNow: true }); wSend("nav"); }
       else if (how === "failed") {
         const st = info?.status || 0;

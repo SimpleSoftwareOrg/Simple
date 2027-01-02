@@ -701,7 +701,7 @@ async function F2b_ownPressAndFormInvalidateOtherKeptPages() {
       return lookResponse(at, "p1", "1111111111111111", "12:00", {
         me: ME, components: [{ id: "v", component: "Text", text: `VER_${version}` }, ...navComponents(["/nights"])],
       });
-    }, { loadForm: async () => ({ fill: async (action, tools) => { version = 2; await tools.look(); } }) });
+    }, { loadForm: async () => ({ fill: async (action, tools) => { version = 2; await tools.request("/press", undefined, 0, "{}"); await tools.look(); } }) });
     await page.flush();
     await drawFirst(page);
     if (kind === "press") page.sendAction({ name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1", named: true } });
@@ -1178,7 +1178,7 @@ async function R2_F3_ownPressFormAndTryEndEmptyWholeStore() {
       return lookResponse(at, "p1", version === 1 ? "1111111111111111" : "2222222222222222", "12:00", {
         me: ME, components: [{ id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } } } }, { id: "v", component: "Text", text: `VER_${version}` }, ...navComponents(["/nights", "/other", "/third"])],
       });
-    }, { Date: { now: () => clock.now }, nowFn: () => clock.now, loadForm: async () => ({ fill: async (a, tools) => { version = 2; failNextLook = true; await tools.look(a.name.startsWith("screens.") ? "/nights" : undefined); } }) });
+    }, { Date: { now: () => clock.now }, nowFn: () => clock.now, loadForm: async () => ({ fill: async (a, tools) => { version = 2; failNextLook = true; await tools.request("/press", undefined, 0, "{}"); await tools.look(a.name.startsWith("screens.") ? "/nights" : undefined); } }) });
     await page.flush(); await drawFirst(page);
     page.sendAction({ name: "_go./nights", context: {} }); await page.flush(2);
     if (kind === "press") page.sendAction({ ...makePressAction(RAW(1)), sourceComponentId: "btn" });
@@ -3243,7 +3243,7 @@ async function R8_P1_pressDropsStoreAndFetchesOnlyFirstThreeMenuPages() {
   }, {
     controls, nowFn: clock.nowFn, Date: { now: clock.nowFn }, marks: [1],
     location: { pathname: "/", search: "", origin: "https://club.example.org", reload() {}, assign() {} },
-    loadForm: async () => ({ fill: async (a, tools) => { await tools.look("/"); } }),
+    loadForm: async () => ({ fill: async (a, tools) => { await tools.request("/press", undefined, 0, "{}"); await tools.look("/"); } }),
   });
   await page.flush(); await drawFirst(page); await page.flush();
   for (let i = 0; i < 10; i++) { clock.advance(400); await page.flush(4); }
