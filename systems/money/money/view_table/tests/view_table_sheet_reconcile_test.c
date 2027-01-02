@@ -226,27 +226,33 @@ static void t_random_small_months_agree_to_the_cent(ctest_t *test) {
     for (uint32_t run = 0; run < REC_SEEDS; run++) check_small_month(test, &seed);
 }
 
+static void check_wide_nights(ctest_t *test, const json_value_t *nights, uint32_t cols, uint32_t tally[VIEW_TABLE_COLUMNS_MAX]) {
+    for (size_t idx = 0; idx < json_len(nights); idx++) {
+        int64_t row_sum = 0;
+        CHECK(test, sum_night_row(json_at(nights, idx), cols, &row_sum, tally));
+    }
+}
+
+static void check_wide_month(ctest_t *test, uint64_t *seed) {
+    core_arena_t arena;
+    uint32_t missing_tally[VIEW_TABLE_COLUMNS_MAX] = {0};
+    int64_t total_bills = 0;
+    bool saw_complete = false;
+    CHECK(test, core_arena_init(&arena, rec_arena_bytes, sizeof rec_arena_bytes));
+    build_random_month(seed, 11u + (uint32_t)(next_rand(seed) % 10u), 2u + (uint32_t)(next_rand(seed) % 5u));
+    const json_value_t *nights = parse_part(VIEW_TABLE_PART_NIGHTS, &arena);
+    const json_value_t *head = parse_part(VIEW_TABLE_PART_HEAD, &arena);
+    const json_value_t *bills = parse_part(VIEW_TABLE_PART_BILLS, &arena);
+    CHECK(test, nights != NULL && head != NULL && bills != NULL);
+    CHECK(test, check_missing_never_dropped());
+    check_wide_nights(test, nights, (uint32_t)json_len(head), missing_tally);
+    CHECK(test, check_head_and_missing(head, missing_tally, &saw_complete));
+    CHECK(test, check_bills(bills, &total_bills));
+}
+
 static void t_random_wide_months_never_drop_missing(ctest_t *test) {
     uint64_t seed = UINT64_C(0x0FEDCBA987654321);
-    core_arena_t arena;
-    for (uint32_t run = 0; run < REC_SEEDS; run++) {
-        uint32_t missing_tally[VIEW_TABLE_COLUMNS_MAX] = {0};
-        int64_t row_sum = 0;
-        int64_t total_bills = 0;
-        bool saw_complete = false;
-        CHECK(test, core_arena_init(&arena, rec_arena_bytes, sizeof rec_arena_bytes));
-        build_random_month(&seed, 11u + (uint32_t)(next_rand(&seed) % 10u), 2u + (uint32_t)(next_rand(&seed) % 5u));
-        const json_value_t *nights = parse_part(VIEW_TABLE_PART_NIGHTS, &arena);
-        const json_value_t *head = parse_part(VIEW_TABLE_PART_HEAD, &arena);
-        const json_value_t *bills = parse_part(VIEW_TABLE_PART_BILLS, &arena);
-        CHECK(test, nights != NULL && head != NULL && bills != NULL);
-        CHECK(test, check_missing_never_dropped());
-        for (size_t idx = 0; idx < json_len(nights); idx++) {
-            CHECK(test, sum_night_row(json_at(nights, idx), (uint32_t)json_len(head), &row_sum, missing_tally));
-        }
-        CHECK(test, check_head_and_missing(head, missing_tally, &saw_complete));
-        CHECK(test, check_bills(bills, &total_bills));
-    }
+    for (uint32_t run = 0; run < REC_SEEDS; run++) check_wide_month(test, &seed);
 }
 
 CTEST_SUITE("view_table_sheet_reconcile",

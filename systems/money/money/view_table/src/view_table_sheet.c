@@ -1,5 +1,6 @@
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/words/words.h"
 #include "systems/money/money/view_table/src/view_table_part.h"
 
@@ -8,9 +9,15 @@ static void put_cell(rows *builder, const view_table_sheet_read *read, uint32_t 
     const costs_night_row *row = view_table_find_row(&read->scratch->month_work.reckoned, line);
     bool known = row != NULL && row->known;
     bool missing = view_table_cell_missing(read->gaps, offset, line);
-    view_table_put_switch(builder, (uint8_t)(VIEW_TABLE_KEY_KNOWN_1 + column), known);
-    if (known) view_table_put_cents(builder, (uint8_t)(VIEW_TABLE_KEY_COST_1 + column), row->cents);
-    view_table_put_switch(builder, (uint8_t)(VIEW_TABLE_KEY_MISSING_1 + column), missing);
+    uint8_t known_key = 0u;
+    uint8_t cost_key = 0u;
+    uint8_t missing_key = 0u;
+    if (!core_narrow_u8(VIEW_TABLE_KEY_KNOWN_1 + column, &known_key)) return;
+    if (!core_narrow_u8(VIEW_TABLE_KEY_COST_1 + column, &cost_key)) return;
+    if (!core_narrow_u8(VIEW_TABLE_KEY_MISSING_1 + column, &missing_key)) return;
+    view_table_put_switch(builder, known_key, known);
+    if (known) view_table_put_cents(builder, cost_key, row->cents);
+    view_table_put_switch(builder, missing_key, missing);
 }
 
 static void put_night(rows *builder, const view_table_sheet_read *read, int32_t day) {
@@ -100,9 +107,13 @@ static void view_table_fill(rows *builder, const void *subject) {
     else fill_nights(builder, read);
 }
 
-static bool read_sound(const view_table_sheet_read *read) {
+static bool pointers_sound(const view_table_sheet_read *read) {
     if (read == NULL || read->input == NULL || read->month == NULL || read->gaps == NULL || read->scratch == NULL) return false;
-    if (read->input->book == NULL || read->input->venue == NULL || read->input->sales == NULL) return false;
+    return read->input->book != NULL && read->input->venue != NULL && read->input->sales != NULL;
+}
+
+static bool read_sound(const view_table_sheet_read *read) {
+    if (!pointers_sound(read)) return false;
     if (read->input->first < VIEW_TABLE_SHEET_NIGHT_MIN || read->input->first > VIEW_TABLE_SHEET_NIGHT_MAX) return false;
     if (!costs_month_start(read->input->first)) return false;
     return read->part >= VIEW_TABLE_PART_NIGHTS && read->part <= VIEW_TABLE_PART_BILLS;

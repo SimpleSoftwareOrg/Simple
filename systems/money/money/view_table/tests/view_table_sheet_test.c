@@ -8,20 +8,20 @@
 #include "systems/money/money/view_table/tests/view_table_sheet_kit.h"
 #include "systems/money/money/view_table/view_table_sheet.h"
 
-static void picture_events(uint32_t dj) {
+static void picture_events(uint32_t deejay) {
     table_test_event(1u, TABLE_TEST_FIRST, "Friday Pulse", 1u);
     table_test_event(2u, TABLE_TEST_FIRST + 2, "Early Set", 1u);
     table_test_event(3u, TABLE_TEST_FIRST + 2, "Late Set", 1u);
     table_test_sales_add(TABLE_TEST_FIRST, 119000, 0);
     table_test_sales_add(TABLE_TEST_FIRST + 2, 238000, 0);
-    table_test_entry_add((table_test_entry){.line = dj, .day = TABLE_TEST_FIRST, .event = 0u, .cents = 40000});
-    table_test_entry_add((table_test_entry){.line = dj, .day = TABLE_TEST_FIRST + 2, .event = 0u, .cents = 50000});
-    table_test_entry_add((table_test_entry){.line = dj, .day = TABLE_TEST_FIRST + 2, .event = 0u, .cents = 25000});
+    table_test_entry_add((table_test_entry){.line = deejay, .day = TABLE_TEST_FIRST, .event = 0u, .cents = 40000});
+    table_test_entry_add((table_test_entry){.line = deejay, .day = TABLE_TEST_FIRST + 2, .event = 0u, .cents = 50000});
+    table_test_entry_add((table_test_entry){.line = deejay, .day = TABLE_TEST_FIRST + 2, .event = 0u, .cents = 25000});
 }
 
 static void picture_setup(void) {
     table_test_reset();
-    uint32_t dj = table_test_line("Deejay", MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    uint32_t deejay = table_test_line("Deejay", MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
     uint32_t barman = table_test_line("Barman", MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST);
     uint32_t host = table_test_line("Host", MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
     (void)table_test_line("Power", MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST);
@@ -33,7 +33,7 @@ static void picture_setup(void) {
     table_test_position(host, 1u);
     table_test_rate(rent, TABLE_TEST_SINCE, 150000, false);
     table_test_rate(water, TABLE_TEST_SINCE, 30000, true);
-    picture_events(dj);
+    picture_events(deejay);
     table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32);
 }
 

@@ -180,8 +180,8 @@ uint32_t table_test_collect(int32_t first, int32_t tonight, uint32_t part, bool 
     view_table_sheet_read read = {.input = &input, .month = &table_test_month, .gaps = &table_test_gaps,
                                   .scratch = &table_test_scratch, .part = part};
     uint32_t bytes = 0;
-    bool ok = view_table_sheet_collect(&read, table_test_reply, sizeof table_test_reply, &bytes);
-    if (accepted != NULL) *accepted = ok;
+    bool collected = view_table_sheet_collect(&read, table_test_reply, sizeof table_test_reply, &bytes);
+    if (accepted != NULL) *accepted = collected;
     return bytes;
 }
 
