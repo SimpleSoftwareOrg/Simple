@@ -1,0 +1,272 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "apps/club/screens/clubd_screens.h"
+#include "ctest/ctest.h"
+#include "lib/base/core/arena.h"
+#include "lib/base/core/buf.h"
+#include "lib/fmt/eutime/eutime.h"
+#include "lib/fmt/jdom/jdom.h"
+#include "lib/fmt/jw/jw.h"
+#include "lib/view/face/face_words.h"
+#include "lib/view/rows/rows.h"
+#include "lib/view/screendoc/judge/screendoc_judge.h"
+#include "lib/view/screenframe/screenframe.h"
+#include "lib/view/screenweight/screenweight.h"
+#include "systems/money/money/view_table/view_table_sheet.h"
+
+enum {
+    MEAS_FIRST = 20819,
+    MEAS_SINCE = 20800,
+    MEAS_NIGHTS = 20,
+    MEAS_LINES = 6,
+    MEAS_BILLS = 8,
+    MEAS_ARENA_BYTES = 524288,
+    MEAS_JSON_BYTES = 131072,
+    MEAS_EVENING_S = 36000,
+    MEAS_LENGTH_S = 21600,
+    MEAS_OFFSET_S = 7200
+};
+
+typedef struct meas_totals {
+    uint64_t parts;
+    uint64_t payload;
+    uint64_t drawn;
+    uint64_t values;
+    uint64_t bytes;
+    uint64_t message;
+    uint32_t nights_reply;
+    uint32_t head_reply;
+    uint32_t bills_reply;
+} meas_totals;
+
+static costs_book meas_book;
+static money_venue_venue meas_venue;
+static money_sales_shared_sales meas_sales;
+static costs_month meas_month;
+static costs_gaps meas_gaps;
+static view_table_scratch meas_scratch;
+static unsigned char meas_reply[ROWS_TAIL_MAX];
+static unsigned char meas_arena_bytes[MEAS_ARENA_BYTES];
+static char meas_json[MEAS_JSON_BYTES];
+
+static void meas_add_line(const char *name, uint8_t how, bool estimated, bool with_rate) {
+    costs_line *line = &meas_book.line[meas_book.n_lines++];
+    meas_book.last_fact++;
+    line->fact = meas_book.last_fact;
+    line->added_day = MEAS_SINCE;
+    line->how = how;
+    line->result = MONEY_COSTS_IS_COST;
+    line->name_bytes = (uint16_t)strlen(name);
+    memcpy(line->name, name, line->name_bytes);
+    if (!with_rate) return;
+    money_costs_rate_set *rate = &meas_book.rate[meas_book.n_rates++].said;
+    meas_book.last_fact++;
+    rate->fact = meas_book.last_fact;
+    rate->line = meas_book.n_lines;
+    rate->since_day = how == MONEY_COSTS_PER_MONTH ? MEAS_SINCE : MEAS_FIRST + MEAS_NIGHTS;
+    rate->amount_days = MONEY_COSTS_WEEKDAYS_ALL;
+    rate->state = MONEY_COSTS_RATE_IS_SET;
+    rate->estimated = estimated ? 1u : 0u;
+    for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) rate->amounts[day] = 2000;
+}
+
+static void meas_add_usual(uint32_t line) {
+    money_costs_usual_set *usual = &meas_book.usual[meas_book.n_usual++];
+    meas_book.last_fact++;
+    usual->fact = meas_book.last_fact;
+    usual->line = line;
+    usual->since_day = MEAS_FIRST + MEAS_NIGHTS;
+    usual->number = 8u;
+    usual->days = MONEY_COSTS_WEEKDAYS_ALL;
+    usual->state = MONEY_COSTS_USUAL_IS_SET;
+}
+
+static void meas_add_event(uint32_t offset) {
+    money_venue_event *event = &meas_venue.calendar.events[meas_venue.calendar.n_events++];
+    int64_t start = eutime_night_start_utc(MEAS_FIRST + (int32_t)offset, MONEY_VENUE_UTC_OFFSET_S) + MEAS_EVENING_S;
+    event->used = 1u;
+    event->core.brand = 1u;
+    event->core.start_utc = start;
+    event->core.end_utc = start + MEAS_LENGTH_S;
+    memset(event->core.event_id, (unsigned char)(offset + 1u), MONEY_VENUE_ID_BYTES);
+    event->series[0] = 1u;
+    memcpy(event->name, "Club Night", 10u);
+    money_sales_shared_night *night = &meas_sales.nights[meas_sales.n_nights++];
+    night->night = MEAS_FIRST + (int32_t)offset;
+    night->source = MONEY_SOURCE_TOTALS;
+    night->bar_cents = 119000;
+}
+
+static void meas_setup_month(void) {
+    char label[24];
+    memset(&meas_book, 0, sizeof meas_book);
+    memset(&meas_venue, 0, sizeof meas_venue);
+    memset(&meas_sales, 0, sizeof meas_sales);
+    meas_book.income[meas_book.n_income++] = (money_costs_income_vat_set){
+        .fact = ++meas_book.last_fact, .since_day = MEAS_SINCE, .bar_vat = 1900u, .door_vat = 700u,
+        .said = MONEY_COSTS_INCOME_BAR | MONEY_COSTS_INCOME_DOOR, .state = MONEY_COSTS_INCOME_VAT_IS_SET};
+    for (uint32_t col = 0; col < MEAS_LINES; col++) {
+        (void)snprintf(label, sizeof label, "Line %u", col + 1u);
+        meas_add_line(label, MONEY_COSTS_PER_HOUR, false, true);
+        meas_add_usual(meas_book.n_lines);
+    }
+    for (uint32_t bill = 0; bill < MEAS_BILLS; bill++) {
+        (void)snprintf(label, sizeof label, "Bill %u", bill + 1u);
+        meas_add_line(label, MONEY_COSTS_PER_MONTH, (bill % 2u) == 0u, (bill % 2u) == 0u);
+    }
+    for (uint32_t offset = 0; offset < MEAS_NIGHTS; offset++) meas_add_event(offset);
+    costs_month_input input = {.book = &meas_book, .venue = &meas_venue, .sales = &meas_sales,
+                               .first = MEAS_FIRST, .tonight = MEAS_FIRST + MEAS_NIGHTS};
+    costs_month_reckon(&input, &meas_scratch.month_work, &meas_month);
+    costs_gaps_find(&input, &meas_scratch.month_work, &meas_gaps);
+}
+
+static core_str_t meas_shown(void *context, uint8_t kind, core_str_t text) {
+    (void)context;
+    (void)kind;
+    return text;
+}
+
+static bool meas_append_part(const char *name, const rows_table *table, uint32_t part, core_buf_t *out, uint32_t *reply_bytes) {
+    static face_words told = {.base_offset_s = MEAS_OFFSET_S};
+    const rows_words words = {.place = meas_json, .capacity = sizeof meas_json - 1u, .shown = meas_shown,
+                              .context = &told, .told = face_words_told, .broken = core_str_from_cstr("BROKEN")};
+    costs_month_input input = {.book = &meas_book, .venue = &meas_venue, .sales = &meas_sales,
+                               .first = MEAS_FIRST, .tonight = MEAS_FIRST + MEAS_NIGHTS};
+    view_table_sheet_read read = {.input = &input, .month = &meas_month, .gaps = &meas_gaps, .scratch = &meas_scratch, .part = part};
+    rows_data data;
+    rows_place row = {0};
+    json_writer_t writer;
+    uint32_t count = 0;
+    if (!view_table_sheet_collect(&read, meas_reply, sizeof meas_reply, reply_bytes)) return false;
+    if (!rows_data_open(&data, meas_reply, *reply_bytes, table)) return false;
+    core_buf_put_str(out, core_str_from_cstr("\""));
+    core_buf_put_str(out, core_str_from_cstr(name));
+    core_buf_put_str(out, core_str_from_cstr("\":{\"rows\":["));
+    while (rows_data_next(&data, &row)) {
+        if (count++ > 0u) core_buf_put_char(out, ',');
+        if (!json_w_init(&writer, out) || !rows_data_write(&data, row, &words, &writer) || !json_w_done(&writer)) return false;
+    }
+    core_buf_put_str(out, core_str_from_cstr("]}"));
+    return !core_buf_overflow(out);
+}
+
+static bool meas_payload_of_table(const rows_table *table, uint32_t rows_most, uint64_t *bytes) {
+    uint64_t shown[2] = {0, 0};
+    for (uint32_t index = 0; index < table->column_count && index < 128u; index++) {
+        shown[index / 64u] |= UINT64_C(1) << (index % 64u);
+    }
+    *bytes = screendoc_row_payload_bytes(table, shown, 2u, rows_most);
+    return *bytes > SCREENDOC_PAYLOAD_ENVELOPE;
+}
+
+static uint64_t meas_count_drawn(void) {
+    uint64_t chrome = 1u + 1u + 1u + 1u + 1u + 2u + 2u;
+    uint64_t suggestions = MEAS_LINES * 7u;
+    uint64_t head = MEAS_LINES * 7u;
+    uint64_t nights = MEAS_NIGHTS * (1u + 3u + 1u + MEAS_LINES * 3u);
+    uint64_t bills = MEAS_BILLS * 1u + MEAS_BILLS * 1u + 12u + 12u + 16u + MEAS_BILLS * 5u;
+    return chrome + suggestions + head + nights + bills;
+}
+
+static bool meas_count_missing_cells(const json_value_t *nights, uint32_t *cells) {
+    char key[16];
+    *cells = 0u;
+    for (size_t row = 0; row < json_len(nights); row++) {
+        for (uint32_t col = 0; col < MEAS_LINES; col++) {
+            bool missing = false;
+            (void)snprintf(key, sizeof key, "missing_%u", col + 1u);
+            if (!json_get_bool(json_obj_get(json_at(nights, row), core_str_from_cstr(key)), &missing)) return false;
+            if (missing) (*cells)++;
+        }
+    }
+    return true;
+}
+
+static bool meas_fill_payload(meas_totals *out) {
+    uint64_t p_nights = 0;
+    uint64_t p_head = 0;
+    uint64_t p_bills = 0;
+    if (!meas_payload_of_table(&view_table_nights_table, MEAS_NIGHTS, &p_nights)) return false;
+    if (!meas_payload_of_table(&view_table_head_table, MEAS_LINES, &p_head)) return false;
+    if (!meas_payload_of_table(&view_table_bills_table, MEAS_BILLS, &p_bills)) return false;
+    out->payload = SCREENDOC_PAYLOAD_ENVELOPE + (p_nights - SCREENDOC_PAYLOAD_ENVELOPE) +
+                   (p_head - SCREENDOC_PAYLOAD_ENVELOPE) + (p_bills - SCREENDOC_PAYLOAD_ENVELOPE);
+    printf("measure payload_parts nights=%llu head=%llu bills=%llu\n",
+           (unsigned long long)(p_nights - SCREENDOC_PAYLOAD_ENVELOPE),
+           (unsigned long long)(p_head - SCREENDOC_PAYLOAD_ENVELOPE),
+           (unsigned long long)(p_bills - SCREENDOC_PAYLOAD_ENVELOPE));
+    return true;
+}
+
+static void meas_print_totals(const meas_totals *out) {
+    printf("measure parts=%llu/%u values=%llu/%u drawn=%llu/%u bytes=%llu/%u payload=%llu/%u message=%llu/%u "
+           "replies=%u,%u,%u\n",
+           (unsigned long long)out->parts, (unsigned)SCREENDOC_PARTS_MAX,
+           (unsigned long long)out->values, (unsigned)SCREENFRAME_ROOM_VALUES,
+           (unsigned long long)out->drawn, (unsigned)SCREENFRAME_ROOM_DRAWN,
+           (unsigned long long)out->bytes, (unsigned)SCREENFRAME_ROOM_BYTES,
+           (unsigned long long)out->payload, (unsigned)SCREENDOC_PAYLOAD_MAX,
+           (unsigned long long)out->message, (unsigned)SCREENFRAME_ROOM_MESSAGE,
+           out->nights_reply, out->head_reply, out->bills_reply);
+}
+
+static bool meas_build_data(core_buf_t *buf, meas_totals *out) {
+    CORE_BUF_START(buf, meas_json);
+    core_buf_put_char(buf, '{');
+    if (!meas_append_part("nights", &view_table_nights_table, VIEW_TABLE_PART_NIGHTS, buf, &out->nights_reply)) return false;
+    core_buf_put_char(buf, ',');
+    if (!meas_append_part("head", &view_table_head_table, VIEW_TABLE_PART_HEAD, buf, &out->head_reply)) return false;
+    core_buf_put_char(buf, ',');
+    if (!meas_append_part("bills", &view_table_bills_table, VIEW_TABLE_PART_BILLS, buf, &out->bills_reply)) return false;
+    core_buf_put_char(buf, '}');
+    return !core_buf_overflow(buf);
+}
+
+static bool meas_collect_all(ctest_t *test, meas_totals *out) {
+    core_str_t block = {0};
+    core_arena_t arena;
+    core_buf_t buf;
+    const json_value_t *doc = NULL;
+    const json_value_t *data = NULL;
+    screenweight_bulk bulk = {0};
+    uint32_t missing_cells = 0u;
+    memset(out, 0, sizeof *out);
+    if (!clubd_screens_standard(SCREENBOOK_BLOCK, core_str_from_cstr("gap_table"), &block)) return false;
+    CORE_ARENA_START(&arena, meas_arena_bytes);
+    if (json_parse(&arena, block, NULL, (json_output_t){&doc, NULL}) != JSON_OK) return false;
+    out->parts = json_len(json_obj_get(doc, core_str_from_cstr("document")));
+    if (!meas_build_data(&buf, out)) return false;
+    json_limits_t limits = {.max_depth = 16, .max_input = MEAS_JSON_BYTES, .max_string = 1024, .max_elements = 16384};
+    if (json_parse(&arena, core_buf_str(&buf), &limits, (json_output_t){&data, NULL}) != JSON_OK) return false;
+    const json_value_t *nights = json_obj_get(json_obj_get(data, core_str_from_cstr("nights")), core_str_from_cstr("rows"));
+    CHECK(test, meas_count_missing_cells(nights, &missing_cells));
+    printf("measure missing_cells=%u/%u\n", missing_cells, MEAS_NIGHTS * MEAS_LINES);
+    CHECK_EQ_U64(test, missing_cells, MEAS_NIGHTS * MEAS_LINES);
+    if (!screenweight_bulk_of(&bulk, data) || !meas_fill_payload(out)) return false;
+    out->values = bulk.values;
+    out->bytes = bulk.bytes;
+    out->message = bulk.written + block.len;
+    out->drawn = meas_count_drawn();
+    meas_print_totals(out);
+    return true;
+}
+
+static void t_measure_gap_table_twenty_by_six_and_eight_bills(ctest_t *test) {
+    meas_totals totals;
+    meas_setup_month();
+    CHECK(test, meas_collect_all(test, &totals));
+    CHECK(test, totals.parts <= SCREENDOC_PARTS_MAX);
+    CHECK(test, totals.values <= SCREENFRAME_ROOM_VALUES);
+    CHECK(test, totals.drawn <= SCREENFRAME_ROOM_DRAWN);
+    CHECK(test, totals.bytes <= SCREENFRAME_ROOM_BYTES);
+    CHECK(test, totals.payload <= SCREENDOC_PAYLOAD_MAX);
+    CHECK(test, totals.message <= SCREENFRAME_ROOM_MESSAGE);
+    CHECK(test, totals.nights_reply <= ROWS_TAIL_MAX && totals.head_reply <= ROWS_TAIL_MAX && totals.bills_reply <= ROWS_TAIL_MAX);
+}
+
+CTEST_SUITE("face_gap_table_measure",
+            {"measure_gap_table_twenty_by_six_and_eight_bills", t_measure_gap_table_twenty_by_six_and_eight_bills})
