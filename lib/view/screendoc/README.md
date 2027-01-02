@@ -65,7 +65,8 @@ text of `formatString`. `compute/src/screendoc_functions.c` is the table: what e
   a telephone number. The lists are not complete and cannot be: `evil dot com` passes.
 - **A button** holds a Text with something to read or an Icon, and no other button. `screendoc_press.word` names what the action does, such
   as "Approve". A button of this action needs a Text that says only this word, or shows the column `says` of the button's own row, where the
-  server writes it. The author's own words can stand beside it.
+  server writes it. The author's own words can stand beside it. An action whose switch turns its meaning round has `answer`: a button that sends
+  `flag` as true needs the words `yes`, one that sends false needs `no`, and one that takes the switch from elsewhere needs `word`.
 - **A button in rows** needs rows that keep their press: they, and every row around them, have a column `id` (`rows_table_ids`). The lists `none` and
   `may` need none: `none` has only the column `text` and `may` has no columns, so a button there can take nothing from a row. It can only open a
   screen by its written name, which is the same for every row. A `TextField` or a `DataGrid` is not in the table of parts; whoever adds one extends `screendoc_buttons`

@@ -18,6 +18,8 @@ static const char *const presses_till_day[] = {"date", "only_till"};
 static const screendoc_at_once presses_read_once = {
     .read = "knowhow.get", .list = "text", .words = "words", .state = "confirm", .done = "read", .done_word = "Done"};
 
+static const screendoc_answer presses_till_answer = {.flag = "only_till", .yes = "Only the till", .no = "It was a night"};
+
 const screendoc_press club_presses[CLUB_PRESSES] = {
     {.name = "knowhow.read", .takes = presses_read, .word = "I have read this", .at_once = &presses_read_once, .take_count = 2, .fields = true},
     {.name = "money.set_income", .takes = presses_income, .word = "Save the income", .take_count = INCOME_NEEDS, .may_count = INCOME_MAY,
@@ -30,5 +32,5 @@ const screendoc_press club_presses[CLUB_PRESSES] = {
      .days = GAP_DAYS, .ids = GAP_IDS, .lists = GAP_LISTS, .fields = true},
     {.name = "money.fill_costs", .takes = presses_fill, .word = "Save", .take_count = FILL_NEEDS, .may_count = FILL_MAY,
      .lists = FILL_LISTS, .fields = true},
-    {.name = "money.set_till_day", .takes = presses_till_day, .word = "Save the day", .take_count = TILL_DAY_NEEDS,
+    {.name = "money.set_till_day", .takes = presses_till_day, .answer = &presses_till_answer, .word = "Save the day", .take_count = TILL_DAY_NEEDS,
      .days = TILL_DAY_DAYS, .fields = true}};
