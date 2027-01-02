@@ -2841,6 +2841,28 @@ async function check97_refusedPressesLeaveRoomForNews() {
   tab.close();
 }
 
+// No line, and the first mark comes while the press is answered: the page of the press was read before a change that this mark counts.
+async function check98_theFirstMarkProvesNothingOfThePageOfAPress() {
+  for (const [name, change, changes] of [["somebody else changed it", 20, 1], ["nobody did", 0, 0]]) {
+    const clock = makeClock(), server = makeLiveServer(clock, null, { sendLive: false }), { handleFetch } = server;
+    let isLate = false;
+    server.handleFetch = (target, init) => {
+      if (target !== "/look?mark") return handleFetch(target, init);
+      if (!isLate) return Promise.resolve(responseOf(503, ""));
+      return new Promise((done) => clock.setTimeout(() => done(responseOf(200, JSON.stringify({ mark: server.mark }))), 30));
+    };
+    const tab = spawnLiveTab("/a", clock, null, server, { noWebSocket: true });
+    await clock.advance(9000);
+    Object.assign(server, { pressMs: 2, wordMs: 70 }); isLate = true;
+    await clock.advance(1005);
+    tab.tapPress(); await clock.advance(change);
+    if (changes) server.change("/a");
+    await clock.advance(25000);
+    assert.deepEqual([server.presses.length, versionOfPage(tab.dbg().top)], [1, 1 + changes], name);
+    tab.close();
+  }
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -2940,6 +2962,7 @@ const checks = [
   check95_newsWhileThePressIsAnsweredIsNotSettledByItsPage,
   check96_thePageOfAPressServesNoLaterLook,
   check97_refusedPressesLeaveRoomForNews,
+  check98_theFirstMarkProvesNothingOfThePageOfAPress,
 ];
 
 const only = process.env.ONLY;

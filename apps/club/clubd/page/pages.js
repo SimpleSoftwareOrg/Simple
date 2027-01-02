@@ -850,7 +850,7 @@ function makePagesCore(onEvent, lineEnv) {
     if (typeof target !== "string" || !target.startsWith("/look?at=")) return EMPTY;
     const waitMs = (ahead ? pausedUntil() : bg ? Math.max(serverPause, tempPause) : serverPause) - Date.now();
     if (waitMs > 0 && !early) return { ...EMPTY, status: 429, after: Math.ceil(waitMs / 1000) };
-    const stop = args.stop ?? new AbortController(), gen = generation, reqMark = activeMark, reqMe = currentMe, began = early?.began ?? Date.now();
+    const stop = args.stop ?? new AbortController(), gen = generation, reqMark = early ? early.mark : activeMark, reqMe = currentMe, began = early?.began ?? Date.now();
     if (id !== undefined) inFlight.set(id, stop);
     if (ahead) aheadTimes.push({ since: began, kind });
     if (bg) { bgActive++; cancelPrefetch(true); }

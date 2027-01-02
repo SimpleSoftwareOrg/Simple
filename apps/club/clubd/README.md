@@ -115,6 +115,7 @@ event (`live`) and says nothing about the line to anybody: a line that does not 
   mark) and with the number of the press first in `was`. The application keeps it until that press has ended, then begins it as any other look, with the rights and the clock of that moment.
   It is drawn only when its own head says `done` for that number, the press was answered `done` too, and address, layout and the count of own presses are still the same. Otherwise it is thrown away and the
   look follows as before. None goes out when another press waits behind this one, none after a press that was answered and not done until one is done again (each costs one of the looks a minute), and after two in a row that were of no use (a server of before) none until the page is loaded again.
+  Without the line none goes out before the first mark is known: that mark may count a change that the page of the press does not show yet.
   The server: `press_ends/README.md`, `page_press_with_test`; the page: `later.js` (`pairs`), `tests/club_js_live_test.mjs`.
 - A page that was true on the line until the line closed ages from that moment. When the line has not come back in 5 s, the page on the screen is renewed once, in silence. A renewal that fails for want of an answer is tried again in silence for 30 seconds.
 
