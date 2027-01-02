@@ -140,7 +140,7 @@ exec "$real_timeout" "\$@"
 TO
 cat > "$work/bin/unzip" << UZ
 #!/usr/bin/env bash
-[ -z "\${UNZIP_SLEEP:-}" ] || sleep "\$UNZIP_SLEEP"
+[ -z "\${UNZIP_TAKES:-}" ] || echo "\$UNZIP_TAKES" > "\$CLOCK"
 exec "$real_unzip" "\$@"
 UZ
 cat > "$work/bin/gh" << 'GH'
@@ -281,10 +281,11 @@ is "artifact at position 15 is found" 30 "$("$here/fuzz-passed.sh" lookup "$work
 } | jq -s '{artifacts: .}' > "$work/hub/artifacts"
 "$here/fuzz-passed.sh" fetch "$work/pos21.tsv" "$now" > /dev/null
 is "artifact at position 21 is past scan cap of 20" 0 "$(wc -c < "$work/pos21.tsv")"
-# Test 90s overall cap (scaled to 2s in temp copy)
+# The cap of 90 s over all calls. The copy reads its seconds from a file, so only the test moves its clock.
 cp "$here/fuzz-passed.sh" "$work/fp-short.sh" && chmod +x "$work/fp-short.sh"
-other "$work/fp-short.sh" "90 - SECONDS" "2 - SECONDS"
-other "$work/fp-short.sh" '[ "$SECONDS" -ge 90 ]' '[ "$SECONDS" -ge 2 ]'
+other "$work/fp-short.sh" '90 - SECONDS' '90 - $(cat "$CLOCK")'
+other "$work/fp-short.sh" '[ "$SECONDS" -ge 90 ]' '[ "$(cat "$CLOCK")" -ge 90 ]'
+export CLOCK="$work/clock"
 {
   art false "$iso_now" good 30 "main" "aaa" 1 1
   art false "$iso_now" good 31 "main" "aaa" 1 1
@@ -301,6 +302,7 @@ rm -f "$work/hub/gh-finished"
 : > "$TO_LOG"
 cp "$work/bin/gh" "$work/bin/gh-save"
 ln -sf "$work/bin/gh-slow" "$work/bin/gh"
+echo 88 > "$CLOCK"
 "$work/fp-short.sh" fetch "$work/fetched-to.tsv" "$now" > "$work/fetched-to.log"
 is "fetch stops on per-call timeout limit" 0 "$(wc -c < "$work/fetched-to.tsv")"
 is "timeout killed slow gh before it succeeded" 0 "$([ -f "$work/hub/gh-finished" ] && echo 1 || echo 0)"
@@ -308,7 +310,8 @@ is "per-call timeout capped at 2" 2 "$(head -n 1 "$TO_LOG")"
 mv "$work/bin/gh-save" "$work/bin/gh"
 # Test loop deadline keeps partial result and stops before artifact 2 (kills r08)
 : > "$work/gh-partial.log"
-GH_LOG="$work/gh-partial.log" UNZIP_SLEEP=2 "$work/fp-short.sh" fetch "$work/fetched-partial.tsv" "$now" > "$work/fetched-partial.log"
+echo 0 > "$CLOCK"
+GH_LOG="$work/gh-partial.log" UNZIP_TAKES=90 "$work/fp-short.sh" fetch "$work/fetched-partial.tsv" "$now" > "$work/fetched-partial.log"
 is "time limit keeps already fetched list" 100 "$("$here/fuzz-passed.sh" lookup "$work/fetched-partial.tsv" "$base_key" "$now")"
 is "time limit stops loop before second artifact" 0 "$(grep -c 'actions/runs/31' "$work/gh-partial.log" || true)"
 is "time limit logs partial count" 1 "$(grep -c 'time limit reached' "$work/fetched-partial.log" || true)"

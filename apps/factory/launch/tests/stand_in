@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+hang() {
+  . "$TESTTIME_UNTIL"
+  TESTTIME_UNTIL_TRIES="$1" testtime_until false || true
+}
 case "${0##*/}" in
   docker) [ "$1 ${2:-}" != "image inspect" ] || [ "$3" != "${STAND_IN_NO_IMAGE:-}" ] || exit 1 ;;
   stand_in)
@@ -47,7 +51,7 @@ case "${0##*/}" in
         esac
         if [ "$hang" = 1 ]; then
           echo "$$" > "$STAND_IN/fetch.pid"
-          sleep 60 &
+          hang 1200 &
           helper=$!
           echo "$helper" > "$STAND_IN/fetch.helper.pid"
           wait "$helper"
@@ -77,15 +81,14 @@ case "${0##*/}" in
       [ "$1" != --dir ] || dir="$2"
       shift
     done
-    sleep 0.3
     trap 'kill "$!"; exit 0' TERM
     cp -a "$STAND_IN_SOCKET" "$dir/ui.sock"
-    sleep 300 &
+    hang 6000 &
     wait
     ;;
   jui)
     printf '%s\n' "$*" > "$STAND_IN/jui.words"
     echo "$$" > "$STAND_IN/jui.pid"
-    exec sleep 60
+    hang 1200
     ;;
 esac
