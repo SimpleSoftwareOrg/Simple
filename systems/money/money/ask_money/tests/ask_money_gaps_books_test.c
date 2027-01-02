@@ -408,8 +408,66 @@ static void t_two_thousand_random_books_agree(ctest_t *test) {
     CHECK(test, answered > 100u);
 }
 
+static bool answer_original_gap(const costs_gap *gap, uint32_t *used_vat) {
+    if (gap->suggested) return try_gap_answer(gap->key, "\"usual\":true");
+    if (gap->kind == COSTS_GAP_BILL) {
+        if (!gap->vat_known) {
+            (*used_vat)++;
+            return try_gap_answer(gap->key, "\"vat\":9,\"answers\":[{\"place\":1,\"amount\":100}]");
+        }
+        return try_gap_answer(gap->key, "\"answers\":[{\"place\":1,\"amount\":100}]");
+    }
+    if (try_gap_answer(gap->key, "\"answers\":[{\"place\":1,\"number\":2}]")) return true;
+    if (!gap->vat_known) {
+        (*used_vat)++;
+        return try_gap_answer(gap->key, "\"vat\":9,\"answers\":[{\"place\":1,\"amount\":100}]");
+    }
+    return try_gap_answer(gap->key, "\"answers\":[{\"place\":1,\"amount\":100}]");
+}
+
+static void check_original_range(ctest_t *test, uint64_t first_seed, uint64_t last_seed) {
+    uint32_t answered = 0u;
+    uint32_t used_vat = 0u;
+    for (uint64_t seed = first_seed; seed <= last_seed; seed++) {
+        uint32_t steps = 0u;
+        build_book(seed);
+        find_gaps();
+        while (book_gaps.count > 0u && steps < 64u) {
+            book_picked_gap = book_gaps.gap[0];
+            CHECK(test, answer_original_gap(&book_picked_gap, &used_vat));
+            find_gaps();
+            CHECK(test, costs_gaps_named(&book_gaps, core_str_from_cstr(book_picked_gap.key)) == NULL);
+            answered++;
+            steps++;
+        }
+        CHECK_EQ_U64(test, book_gaps.count, 0u);
+        CHECK_EQ_U64(test, book_gaps.left_out, 0u);
+    }
+    CHECK(test, answered > 0u && used_vat > 0u);
+}
+
+static void t_original_books_1_to_500_clear_all_gaps(ctest_t *test) {
+    check_original_range(test, 1u, 500u);
+}
+
+static void t_original_books_501_to_1000_clear_all_gaps(ctest_t *test) {
+    check_original_range(test, 501u, 1000u);
+}
+
+static void t_original_books_1001_to_1500_clear_all_gaps(ctest_t *test) {
+    check_original_range(test, 1001u, 1500u);
+}
+
+static void t_original_books_1501_to_2000_clear_all_gaps(ctest_t *test) {
+    check_original_range(test, 1501u, 2000u);
+}
+
 CTEST_SUITE("ask_money_gaps_books",
             {"two_thousand_random_books_agree", t_two_thousand_random_books_agree},
+            {"original_books_1_to_500_clear_all_gaps", t_original_books_1_to_500_clear_all_gaps},
+            {"original_books_501_to_1000_clear_all_gaps", t_original_books_501_to_1000_clear_all_gaps},
+            {"original_books_1001_to_1500_clear_all_gaps", t_original_books_1001_to_1500_clear_all_gaps},
+            {"original_books_1501_to_2000_clear_all_gaps", t_original_books_1501_to_2000_clear_all_gaps},
             {"answerable_books_1_to_500_clear_all_gaps", t_answerable_books_1_to_500_clear_all_gaps},
             {"answerable_books_501_to_1000_clear_all_gaps", t_answerable_books_501_to_1000_clear_all_gaps},
             {"answerable_books_1001_to_1500_clear_all_gaps", t_answerable_books_1001_to_1500_clear_all_gaps},

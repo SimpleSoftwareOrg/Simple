@@ -299,6 +299,39 @@ static void t_two_rates_vat_or_paid_refuse(ctest_t *test) {
     CHECK(test, answers(FILL, by_number, MONEY_OUTCOME_REFUSED, "different payment"));
 }
 
+static void t_amount_ignores_rate_amount_diff_and_accepts_vat(ctest_t *test) {
+    static const char by_amt[] =
+        "\"month\":\"2027-01\",\"costs\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-15\",\"amount\":30}]";
+    static const char by_amt_vat9[] =
+        "\"month\":\"2027-01\",\"vat\":9,\"costs\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-15\",\"amount\":30}]";
+    static const char by_amt_vat20[] =
+        "\"month\":\"2027-01\",\"vat\":20,\"costs\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-15\",\"amount\":30}]";
+    static const char no_rate_vat9[] =
+        "\"month\":\"2027-01\",\"vat\":9,\"costs\":[{\"line\":\"DJ\",\"date\":\"2027-01-08\",\"amount\":80}]";
+    int32_t early = ask_money_bench_night("2027-01-01");
+    CHECK(test, setup_base() && link_series(early_uuid, 1) && link_series(late_uuid, 2));
+    CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, fold_rate(1, early, 127, 0, 2500, 2000, MONEY_COSTS_PAID_CASH, 2, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, answers(FILL, by_amt_vat9, MONEY_OUTCOME_REFUSED, "already known as 20.00 %"));
+    CHECK(test, done_fill(by_amt));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_CASH);
+    CHECK(test, setup_base() && link_series(early_uuid, 1) && link_series(late_uuid, 2));
+    CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, fold_rate(1, early, 127, 0, 1000, 0, MONEY_COSTS_PAID_CASH, 2, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, done_fill(by_amt_vat9));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 900);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_CASH);
+    CHECK(test, setup_base() && link_series(early_uuid, 1) && link_series(late_uuid, 2));
+    CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_BANK, 2, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, done_fill(by_amt_vat20));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_UNSAID);
+    CHECK(test, done_fill(no_rate_vat9));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 900);
+}
+
 static void t_block_series_weekday_same_day_and_future_end(ctest_t *test) {
     static const char fri_num[] =
         "\"month\":\"2027-01\",\"costs\":[{\"line\":\"DJ\",\"date\":\"2027-01-08\",\"number\":1}]";
@@ -363,6 +396,7 @@ CTEST_SUITE("ask_money_fill_costs",
             {"twenty_four_rows_fit_and_twenty_five_refused", t_twenty_four_rows_fit_and_twenty_five_refused},
             {"full_book_refuses_and_writes_nothing", t_full_book_refuses_and_writes_nothing},
             {"two_rates_vat_or_paid_refuse", t_two_rates_vat_or_paid_refuse},
+            {"amount_ignores_rate_amount_diff_and_accepts_vat", t_amount_ignores_rate_amount_diff_and_accepts_vat},
             {"block_series_weekday_same_day_and_future_end", t_block_series_weekday_same_day_and_future_end},
             {"row_parse_refusals_name_row_and_line", t_row_parse_refusals_name_row_and_line},
             {"seen_digest_rejects_counter_collision", t_seen_digest_rejects_counter_collision})

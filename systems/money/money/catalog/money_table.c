@@ -418,7 +418,8 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "\"costs\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":24,\"items\":{\"type\":\"object\","
                "\"properties\":{\"line\":{\"type\":\"string\"},\"date\":{\"type\":\"string\"},\"amount\":{\"type\":"
                "\"number\"},\"number\":{\"type\":\"number\",\"minimum\":0}},\"required\":[\"line\"],"
-               "\"additionalProperties\":false}},\"reason\":{\"type\":\"string\",\"description\":\"Why, for all rows; "
+               "\"additionalProperties\":false}},\"vat\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100,"
+               "\"description\":\"Percent inside the amount.\"},\"reason\":{\"type\":\"string\",\"description\":\"Why, for all rows; "
                "stays for ever.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write them; leave out "
                "to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave.\""
                "}},\"required\":[\"month\",\"costs\"]}",
@@ -437,6 +438,7 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "\"properties\":{\"place\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"
                "\"number\":{\"type\":\"number\",\"minimum\":0},\"amount\":{\"type\":\"number\"}},"
                "\"required\":[\"place\"],\"additionalProperties\":false}},"
+               "\"vat\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100,\"description\":\"Percent inside the amount.\"},"
                "\"reason\":{\"type\":\"string\",\"description\":\"Why; stays for ever.\"},"
                "\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write; leave out to look first.\"},"
                "\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave.\"}},"
