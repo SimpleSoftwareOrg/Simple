@@ -43,8 +43,8 @@ static void t_picture_writes_nights_oldest_first(ctest_t *test) {
     const char *first_pos = strstr(nights, "\"id\":\"2027-01-01\"");
     const char *second_pos = strstr(nights, "\"id\":\"2027-01-03\"");
     CHECK(test, first_pos != NULL && second_pos != NULL && first_pos < second_pos);
-    CHECK(test, table_test_says(nights, "\"name\":\"Friday Pulse\",\"came_in_cents\":100000,"));
-    CHECK(test, table_test_says(nights, "\"name\":\"Early Set, Late Set\",\"came_in_cents\":200000,"));
+    CHECK(test, table_test_says(nights, "\"name\":\"Friday Pulse\",\"came_in_cents\":119000,"));
+    CHECK(test, table_test_says(nights, "\"name\":\"Early Set, Late Set\",\"came_in_cents\":238000,"));
     CHECK(test, table_test_says(nights, "\"missing_1\":true,\"missing_2\":true,\"cost_3_cents\":40000,\"missing_3\":false"));
     CHECK(test, table_test_says(nights, "\"cost_1_cents\":null,\"cost_2_cents\":null,"));
 }
@@ -173,10 +173,22 @@ static void t_largest_reply_fits(ctest_t *test) {
     printf("largest table reply bytes nights=%u head=%u bills=%u\n", nights_bytes, head_bytes, bills_bytes);
 }
 
+static void t_came_in_shows_gross_without_sales_vat(ctest_t *test) {
+    table_test_reset();
+    table_test_event(1u, TABLE_TEST_FIRST, "NoVat", 0u);
+    table_test_event(2u, TABLE_TEST_FIRST + 1, "Empty", 0u);
+    table_test_sales_add(TABLE_TEST_FIRST, 50000, 12500);
+    table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 2);
+    const char *nights = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 2, VIEW_TABLE_PART_NIGHTS);
+    CHECK(test, table_test_says(nights, "\"name\":\"NoVat\",\"came_in_cents\":62500"));
+    CHECK(test, table_test_says(nights, "\"name\":\"Empty\",\"came_in_cents\":null"));
+}
+
 CTEST_SUITE("view_table_sheet",
             {"picture_writes_nights_oldest_first", t_picture_writes_nights_oldest_first},
             {"picture_writes_head_with_suggestion", t_picture_writes_head_with_suggestion},
             {"picture_writes_bills_missing_first", t_picture_writes_bills_missing_first},
+            {"came_in_shows_gross_without_sales_vat", t_came_in_shows_gross_without_sales_vat},
             {"every_table_is_facts_about_pay", t_every_table_is_facts_about_pay},
             {"module_reads_handles_and_stores_nothing", t_module_reads_handles_and_stores_nothing},
             {"refused_reads_and_edge_days", t_refused_reads_and_edge_days},

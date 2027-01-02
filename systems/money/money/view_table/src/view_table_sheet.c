@@ -21,8 +21,8 @@ static void put_night(rows *builder, const view_table_sheet_read *read, int32_t 
     rows_text(builder, VIEW_TABLE_KEY_ID, (core_str_t){date, length});
     rows_signed(builder, VIEW_TABLE_KEY_DAY, day);
     view_table_put_events(builder, read->input->venue, day);
-    if (scratch->month_work.reckoned.income.state == COSTS_NIGHT_SALES_KNOWN) {
-        view_table_put_cents(builder, VIEW_TABLE_KEY_CAME_IN, scratch->month_work.reckoned.income.net_cents);
+    if (scratch->month_work.reckoned.income.state != COSTS_NIGHT_SALES_ABSENT) {
+        view_table_put_cents(builder, VIEW_TABLE_KEY_CAME_IN, scratch->month_work.reckoned.income.gross_cents);
     }
     for (uint32_t column = 0; column < scratch->column_count; column++) put_cell(builder, read, offset, column);
 }

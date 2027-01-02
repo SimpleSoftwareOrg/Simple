@@ -64,7 +64,7 @@
     {"id": "sug_t", "component": "Text", "juiVerbatim": true, "text": {"@call": "formatString", "args": {"value": "${juiKnown(value: name, otherwise: '')}: ${juiMoney(value: each_cents, currency: 'EUR')} on ${formatNumber(value: nights_count)} ${juiChoose(if: juiEqual(a: nights_count, b: 1), then: 'night', else: 'nights')}, ${juiMoney(value: together_cents, currency: 'EUR')} together"}}},
     {"id": "head_row", "component": "Row", "children": ["h_night", "h_came", "h1", "h2", "h3", "h4", "h5"]},
     {"id": "h_night", "component": "Text", "weight": 2, "juiStrong": true, "text": "Night"},
-    {"id": "h_came", "component": "Text", "weight": 1, "juiStrong": true, "text": "Came in"},
+    {"id": "h_came", "component": "Text", "weight": 1, "juiStrong": true, "text": "Came in, with VAT"},
     {"id": "h1", "component": "Column", "weight": 1, "children": ["h1_t", "h1_vat"]},
     {"id": "h1_t", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@call": "juiChoose", "args": {"if": {"@call": "required", "args": {"value": {"@path": "name_1"}}}, "then": {"@call": "formatString", "args": {"value": "${juiKnown(value: name_1, otherwise: '')}, ${juiChoose(if: juiEqual(a: unit_1, b: 'hours'), then: 'hours', else: juiChoose(if: juiEqual(a: unit_1, b: 'people'), then: 'people', else: 'euro'))}"}}, "else": ""}}},
     {"id": "h1_vat", "component": "Column", "juiShown": {"@call": "and", "args": {"values": [{"@call": "required", "args": {"value": {"@path": "name_1"}}}, {"@call": "juiEqual", "args": {"a": {"@path": "vat_known_1"}, "b": false}}]}}, "children": ["h1_vat_in"]},

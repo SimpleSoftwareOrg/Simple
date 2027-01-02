@@ -10,7 +10,7 @@ What each night and bill costs comes from `money.costs_night` and `money.costs_m
 - Part 1 (`VIEW_TABLE_PART_NIGHTS`, `view_table_nights_table`): at most 12 nights at once before `tonight`; all nights when they fit, by
   day ascending, else nights with a gap first by day ascending and remaining nights after, paginated with `after` and `rows_rest`. Columns:
   `id` (`YYYY-MM-DD`, `ROWS_RANK_ALWAYS`, `ROWS_CLASS_OPEN`), `day`, `name` (live event name or names joined with `", "`, cut cleanly at 128
-  bytes with ellipsis), `came_in_cents` (net cents when sales and VAT are known, left out otherwise), and for columns 1 to 5: `cost_N_cents`
+  bytes with ellipsis), `came_in_cents` (gross cents with VAT when sales are known, left out only when absent), and for columns 1 to 5: `cost_N_cents`
   (left out when unknown), `missing_N`, and `number_N` (`ROWS_COLUMN_NUMBER`, `ROWS_FIELD_NUMBER`, always empty from the server).
 - Part 2 (`VIEW_TABLE_PART_HEAD`, `view_table_head_table`): one row for the whole header when at least one column is shown: `id`
   (`YYYY-MM-DD-<16hex>`, `ROWS_CLASS_OPEN`, hashing the month and ordered line numbers, units, and names), `month_day`, `left_out_count`
