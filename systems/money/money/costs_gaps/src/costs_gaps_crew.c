@@ -125,7 +125,7 @@ static uint32_t take_crew_part(const costs_gaps_span *span, const costs_gap *bas
     return part;
 }
 
-static void add_crew_gap(const costs_gaps_span *span, costs_gaps *out, uint32_t nights, uint64_t mask) {
+__attribute__((noinline)) static void add_crew_gap(const costs_gaps_span *span, costs_gaps *out, uint32_t nights, uint64_t mask) {
     costs_gap base = {.kind = COSTS_GAP_CREW};
     fill_lines(&base, mask);
     while (nights != 0u) {

@@ -320,22 +320,25 @@ static bool done_tool(uint16_t tool, const char *arguments) {
     return done_seen(tool, arguments, read_seen_value());
 }
 
-static bool seed_seventy_two_crew(void) {
+static bool seed_crew_events(uint32_t count) {
     char id[40];
     char day[16];
-    char arg[128];
-    if (!ask_money_bench_reset()) return false;
-    for (uint32_t idx = 1; idx <= 9; idx++) {
+    for (uint32_t idx = 1; idx <= count; idx++) {
         (void)snprintf(id, sizeof id, "11111111-1111-4111-8111-%012u", idx);
         (void)snprintf(day, sizeof day, "2027-01-%02u", idx);
         if (!ask_money_bench_event(id, day, 23, 6) || !ask_money_bench_draft(id, "Night")) return false;
     }
+    return true;
+}
+
+static bool seed_seventy_two_crew(void) {
+    char arg[128];
+    if (!ask_money_bench_reset() || !seed_crew_events(9)) return false;
     for (uint32_t idx = 1; idx <= 8; idx++) {
         char role[16];
         (void)snprintf(role, sizeof role, "Role%u", idx);
         (void)snprintf(arg, sizeof arg, "\"name\":\"Role%u\",\"how\":\"per_person_night\"", idx);
-        if (!done_tool(ADD, arg)) return false;
-        if (!fold_position((uint8_t)idx, role)) return false;
+        if (!done_tool(ADD, arg) || !fold_position((uint8_t)idx, role)) return false;
         (void)snprintf(arg, sizeof arg, "\"line\":\"Role%u\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":0", idx);
         if (!done_tool(RATE, arg)) return false;
     }
