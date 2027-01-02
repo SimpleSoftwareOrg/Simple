@@ -4,7 +4,7 @@
 #include "lib/view/blockpage/blockpage.h"
 #include "lib/view/pageblocks/bound/src/pageblocks_bound_internal.h"
 
-enum { BIND_WORD_BITS = 64, BIND_PRESS_BITS = 32 };
+enum { BIND_WORD_BITS = 64 };
 
 typedef struct bind_work {
     pageblocks_bound *bound;
@@ -129,52 +129,14 @@ static bool bind_only_leads(const screendoc_part *part) {
     return json_get_str(json_obj_get(event, core_str_from_cstr("name")), &name) && core_str_eq(name, core_str_from_cstr("_go"));
 }
 
-typedef struct bind_form {
-    const rows_table *table;
-    const screendoc_press *press;
-    const uint64_t *columns;
-    uint32_t shape;
-    uint32_t classes;
-    uint64_t list_bytes;
-} bind_form;
-
-static bool bind_row_field(bind_form *form, uint32_t field, core_str_t path) {
-    const rows_field *column = rows_table_column(form->table, form->shape, path);
-    if (field >= BIND_PRESS_BITS || column == NULL || column->rank != ROWS_RANK_ALWAYS) return false;
-    if (column->class == ROWS_CLASS_SIGNIN || !pageblocks_row_kind_fits(form->press, field, column->kind)) return false;
-    form->classes |= UINT32_C(1) << column->class;
-    return true;
-}
-
-static bool bind_form_entry(bind_form *form, core_str_t key, const json_value_t *given) {
-    uint32_t field = 0;
-    core_str_t path = {0};
-    if (!pageblocks_field_place(form->press, key, &field)) return false;
-    if (json_type(given) != JSON_OBJECT) return true;
-    if (json_len(given) != 1 || !json_get_str(json_obj_get(given, core_str_from_cstr("@path")), &path)) return false;
-    if (core_str_starts_with(path, core_str_from_cstr("/form/"))) return true;
-    if (field >= BIND_PRESS_BITS || (form->press->lists & (UINT32_C(1) << field)) == 0) return bind_row_field(form, field, path);
-    pageblocks_row_list info = {.table = form->table, .columns = form->columns, .shape = form->shape, .classes = form->classes};
-    uint64_t bytes = 0;
-    if (((form->press->money | form->press->days | form->press->ids) & (UINT32_C(1) << field)) != 0 || !pageblocks_row_list_ok(&info, path, &bytes)) {
-        return false;
-    }
-    uint64_t add = bytes > SCREENDOC_PAYLOAD_MAX ? SCREENDOC_PAYLOAD_MAX + 1u : bytes + key.len + 4u;
-    form->list_bytes = form->list_bytes > SCREENDOC_PAYLOAD_MAX ? form->list_bytes : form->list_bytes + add;
-    form->classes = info.classes;
-    return true;
-}
-
 static bool bind_asked_form(bind_work *work, uint32_t place, const screendoc_part *part) {
-    const json_value_t *event = json_obj_get(json_obj_get(part->value, core_str_from_cstr("action")), core_str_from_cstr("event"));
-    const json_value_t *context = json_obj_get(event, core_str_from_cstr("context"));
-    core_str_t name = {0};
-    if (!json_get_str(json_obj_get(event, core_str_from_cstr("name")), &name)) return false;
-    const screendoc_press *press = pageblocks_press_named(&work->documents, name);
-    if (press == NULL || !press->fields || press->at_once != NULL || (context != NULL && json_type(context) != JSON_OBJECT)) return false;
-    bind_form form = {.table = pageblocks_table(work->bound, place), .press = press, .columns = work->bound->sources[place].columns, .shape = part->shape};
+    const json_value_t *context = NULL;
+    const screendoc_press *press = pageblocks_asked_press(&work->documents, part, &context);
+    if (press == NULL) return false;
+    pageblocks_bind_form form = {.table = pageblocks_table(work->bound, place), .press = press, .columns = work->bound->sources[place].columns,
+                                 .shape = part->shape};
     for (size_t index = 0; index < json_len(context); index++) {
-        if (!bind_form_entry(&form, json_key_at(context, index), json_at(context, index))) return false;
+        if (!pageblocks_form_entry(&form, json_key_at(context, index), json_at(context, index))) return false;
     }
     if (press->lists != 0 && pageblocks_row_context_total(work->doc, part, press, form.list_bytes) > SCREENDOC_PAYLOAD_MAX) return false;
     work->bound->sources[place].classes |= form.classes;
@@ -237,7 +199,7 @@ static bool bind_press_lists(bind_work *work, const screendoc_press *press, cons
         if (given == NULL && bit >= press->take_count) continue;
         uint64_t bytes = 0u;
         if (!json_get_str(json_obj_get(given, core_str_from_cstr("@path")), &path) || !bind_list_source(work, path, &bytes)) return false;
-        *lists_bytes += bytes + key.len + 4u;
+        *lists_bytes += bytes + key.len + BIND_MEMBER_OVERHEAD;
     }
     return true;
 }
