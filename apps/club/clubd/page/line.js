@@ -172,7 +172,7 @@ export function makeLine({
   function expectWord(ms, isWaking) {
     if (timers.ask) return;
     askedAt = now();
-    setTimer("ask", Math.max(ms, patienceMs), () => {
+    setTimer("ask", isWaking ? ms : Math.max(ms, patienceMs), () => {
       if (isWaking) return renewSocket();
       patienceMs = PATIENT_MS;
       quickWords = 0;

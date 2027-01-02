@@ -1901,6 +1901,21 @@ async function check59_wakingWithADeadSocketOpensANewLineAtOnce() {
   }
 }
 
+async function check63_wakingIsNotPatient() {
+  const live = await openLiveTab({ enforceRate: true }), { clock, server, tab } = live, first = server.sockets.length;
+  server.answerMs = () => 6000;
+  await browse(live, 12);
+  assert.equal(server.sockets.length - first, 1, "one miss: patience is on");
+  tab.setHidden(true);
+  server.slots.at(-1).dead = true;
+  await clock.advance(15000);
+  const before = server.sockets.length;
+  tab.setHidden(false);
+  await clock.advance(3000);
+  assert.deepEqual([server.sockets.length - before, tab.dbg().live], [1, true], "a new line in three seconds");
+  tab.close();
+}
+
 async function check60_aLineThatIsFastAgainIsTrustedAsBefore() {
   const live = await openLiveTab({ enforceRate: true }), { clock, server, tab } = live;
   server.answerMs = () => 6000;
@@ -2008,6 +2023,7 @@ const checks = [
   check60_aLineThatIsFastAgainIsTrustedAsBefore,
   check61_theSecondOldPageIsAskedForAtOnce,
   check62_theMostLooksInAMinuteStay,
+  check63_wakingIsNotPatient,
 ];
 
 const only = process.env.ONLY;
