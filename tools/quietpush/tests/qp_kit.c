@@ -68,9 +68,9 @@ static void kit_serve_conn(const qp_kit_room *room, uint32_t conn) {
     if (rlen > 0) (void)plis_send(&kit_listener, conn, (plis_bytes_t){kit_reply, (size_t)rlen}, &sent);
 }
 
-_Noreturn void qp_kit_serve(qp_kit_room *room, int32_t write_fd) {
+int32_t qp_kit_serve(qp_kit_room *room, int32_t write_fd) {
     uint16_t port = 0;
-    if (!plis_init_real(&kit_listener) || plis_listen(&kit_listener, &port) != PLIS_OK) _exit(1);
+    if (!plis_init_real(&kit_listener) || plis_listen(&kit_listener, &port) != PLIS_OK) return 1;
     room->port = port;
     (void)write(write_fd, &port, sizeof port);
     (void)close(write_fd);
@@ -82,7 +82,7 @@ _Noreturn void qp_kit_serve(qp_kit_room *room, int32_t write_fd) {
         (void)plis_close_conn(&kit_listener, conn);
     }
     (void)plis_close(&kit_listener);
-    _exit(0);
+    return 0;
 }
 
 void qp_kit_write(const char *path, const char *text, size_t len) {
@@ -112,7 +112,7 @@ static void kit_start_server(qp_kit_room *room) {
     int32_t pipe_fds[2] = {-1, -1};
     if (pipe(pipe_fds) != 0) return;
     pid_t child = fork();
-    if (child == 0) { (void)close(pipe_fds[0]); qp_kit_serve(room, pipe_fds[1]); }
+    if (child == 0) { (void)close(pipe_fds[0]); _exit(qp_kit_serve(room, pipe_fds[1])); }
     (void)close(pipe_fds[1]);
     if (child > 0) { (void)read(pipe_fds[0], &room->port, sizeof room->port); room->server_pid = child; }
     (void)close(pipe_fds[0]);

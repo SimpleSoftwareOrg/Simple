@@ -326,6 +326,17 @@ jobs:
           path: ${{ runner.temp }}/report
           retention-days: 30
           if-no-files-found: ignore
+      - name: In a run of everything, the gate's facts of this shard for the job facts (.github/ci/facts.sh)
+        if: matrix.mode == 'release' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: .github/ci/facts.sh pack "$RUNNER_TEMP/out/release.listing" "$RUNNER_TEMP/facts"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.mode == 'release' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        with:
+          name: facts-${{ matrix.shard }}
+          path: ${{ runner.temp }}/facts/facts.tar.zst
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
       - name: Collect the failures
         if: failure()
         env:
@@ -508,6 +519,9 @@ jobs:
       - name: The files of checks-only.txt are read by no target and no other job (.github/ci/checks-only-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/checks-only-test.sh
+      - name: Only the modules that tools/facts_rules/policy.toml names use a library of others (tools/facts_rules/links.sh)
+        if: env.TESTED != 'true'
+        run: tools/facts_rules/links.sh
       - name: When a slow check may be left out, and where each check stands (.github/ci/when-test.sh, .github/ci/checks-steps-test.sh), and the reader of the workflow files they ask (.github/ci/yaml-test.sh)
         if: env.TESTED != 'true'
         run: |
@@ -1047,6 +1061,41 @@ jobs:
             if [ "$GITHUB_EVENT_NAME" = push ]; then echo "::warning::$why"; else echo "::error::$why"; exit 1; fi
           fi
 
+  # Two judgements of the gate over the facts of all modules at once (tools/facts_rules): what a module may not see by itself, as a library for tests that
+  # the product reaches. Only in a run of everything, whose test jobs build the facts of every module; a merge group builds no facts.
+  facts:
+    needs: test
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.test.result == 'success' }}
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-pr-checks-2
+      queue: max
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate, pinned Buck2, pinned worker image
+        run: |
+          .github/ci/setup.sh
+          .github/ci/image.sh
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: facts-*
+          path: ${{ runner.temp }}/facts
+      - name: The rules about all modules together (tools/facts_rules/check.sh)
+        run: .github/ci/facts.sh judge "$RUNNER_TEMP/facts" "$RUNNER_TEMP/judged"
+      - name: The tests with threads, under ThreadSanitizer
+        if: ${{ !cancelled() }}
+        run: .github/ci/facts.sh threads "$RUNNER_TEMP/threads"
+
   # The signing of club.so and club_host stands in two jobs of its own that ci green does not wait for: a wrong or not reproducible file is red in
   # release-twin and reproducible, only the signing is outside, so that it never holds up clubd.
   club-app:
@@ -1252,7 +1301,7 @@ jobs:
     # A pull request's run that a newer push cancelled ends without it: the new run waits until the old one has ended. It then reads
     # "cancelled", which is no pass. A merge group or push always gets its verdict.
     if: ${{ !cancelled() || github.event_name != 'pull_request' }}
-    needs: [plan, test, checks, checks-debt, checks-git, checks-tools, fuzz-plan, fuzz, release, release-twin, reproducible]
+    needs: [plan, test, checks, checks-debt, checks-git, checks-tools, fuzz-plan, fuzz, release, release-twin, reproducible, facts]
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-ci-green
@@ -1290,6 +1339,7 @@ jobs:
             release=${{ needs.release.result }}
             release-twin=${{ needs.release-twin.result }}
             reproducible=${{ needs.reproducible.result }}
+            facts=${{ needs.facts.result }}
           EVENT: ${{ github.event_name }}
           TESTED: ${{ needs.plan.outputs.tested }}
           UNREACHED: ${{ needs.plan.outputs.unreached }}
@@ -1441,6 +1491,15 @@ jobs:
   stop-reproducible:
     needs: reproducible
     if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.reproducible.result == 'failure' || needs.reproducible.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-facts:
+    needs: facts
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.facts.result == 'failure' || needs.facts.result == 'cancelled') }}
     runs-on: ubuntu-24.04
     concurrency: *stop-place
     timeout-minutes: 5

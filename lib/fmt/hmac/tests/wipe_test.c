@@ -27,12 +27,6 @@ static uint8_t DIGEST[32];
 static uint8_t NEEDLE[RUN];
 static mbedtls_sha256_context SHA;
 
-const char *__asan_default_options(void);
-
-const char *__asan_default_options(void) {
-    return "detect_stack_use_after_return=0";
-}
-
 static bool area_holds(const volatile uint8_t *area, const uint8_t *needle, size_t length) {
     for (size_t index = 0; index + length <= PROBE_BYTES; index++) {
         size_t matched = 0;

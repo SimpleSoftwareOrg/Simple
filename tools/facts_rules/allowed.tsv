@@ -1,0 +1,9 @@
+# What may stay although a rule of blocks.tsv finds it: rule, tab, target, tab, the reason. A line that nothing needs any more is red (check.sh).
+test-only-reached	//lib/sim/fleetsim:fleetsweep	a program for tests, which plays any range of seeds by hand (README.md); nothing ships it
+test-only-reached	//tools/e2e/app:same_bytes_print	a program for tests, which tools/e2e/same-bytes.sh runs at two commits; nothing ships it
+test-only-reached	//tools/lake/print:lakegen	a program for tests, which makes the raw files of tools/lake/parquet/tests/test_lake.sh; nothing ships it
+test-only-reached	//tools/landmove:landmove_sample	a program for tests, which prints the sample that the tests of landmove share; nothing ships it
+test-only-reached	//tools/quietpush:qp_answer	a program for tests, the server that tools/quietpush/tests/real_git.sh asks; nothing ships it
+threads-undeclared	//lib/io/osal:osal_least_stack_test	its threads have 16 KiB of stack, and ThreadSanitizer wants 128 KiB for itself; osal_real_test makes the same calls under it
+forbidden-attribute	//apps/club/clubd:page_nights_cost_test	weak lets the test ask whether AddressSanitizer is linked, because its limit of instructions holds for release alone
+forbidden-attribute	//systems/posting/editorial/posting_view:posting_view_page_cost_test	weak lets the test ask whether AddressSanitizer is linked, because its limit of instructions holds for release alone

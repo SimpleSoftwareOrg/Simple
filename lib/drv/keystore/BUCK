@@ -57,7 +57,7 @@ c_test(name = "keystore_fetch_test", srcs = ["tests/keystore_fetch_test.c"], dep
 
 c_test(name = "keystore_look_test", srcs = ["tests/keystore_look_test.c"], deps = [":keystore_kit"])
 
-c_test(name = "keystore_nothing_test", srcs = ["tests/keystore_nothing_test.c"], deps = [":keystore_kit"])
+c_test(name = "keystore_nothing_test", srcs = ["tests/keystore_nothing_test.c"], deps = [":keystore_kit"], real_stack = True)
 
 c_binary(
     name = "keystore_try",

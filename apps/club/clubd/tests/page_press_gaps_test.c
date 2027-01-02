@@ -372,20 +372,34 @@ static void check_vat_entry(ctest_t *test, uint32_t line, int32_t expected_vat) 
     if (entry != NULL) CHECK_EQ_I64(test, entry->said.vat, expected_vat);
 }
 
-static void t_row_vat_reaches_entry_and_asks_vat_per_crew_line(ctest_t *test) {
-    static const char crew_row_vat[] =
+static void check_crew_keeps_known_vat(ctest_t *test) {
+    static const char crew_press[] =
         "{\"tap\":\"money.answer_cost_gap\",\"fields\":{\"month\":\"2026-06-01\",\"gap\":\"crew-06\","
-        "\"answers\":[{\"id\":1,\"label\":\"Sound\",\"unit\":\"people\",\"asks_vat\":false,\"number\":\"2\",\"amount\":null,\"vat\":[]},"
-        "{\"id\":2,\"label\":\"Light\",\"unit\":\"people\",\"asks_vat\":true,\"number\":\"0\",\"amount\":null,\"vat\":[\"9\"]}]},"
+        "\"answers\":[{\"id\":1,\"label\":\"Sound\",\"unit\":\"people\",\"asks_vat\":false,\"number\":\"2\",\"amount\":null,\"vat\":[]}]},"
         "\"number\":\"ddddddddddddddddddddddddddddddd1\"}";
-    CHECK(test, gaps_stage_mixed_vat());
-    CHECK_EQ_U64(test, page_kit_get(GAPS_LOOK, "page01"), 200);
-    CHECK(test, page_kit_says("\"label\":\"Sound\",\"unit\":\"people\",\"asks_vat\":false"));
-    CHECK(test, page_kit_says("\"label\":\"Light\",\"unit\":\"people\",\"asks_vat\":true"));
-    CHECK(test, page_kit_says("\"@path\":\"vat\"") && !page_kit_says("/form/vat"));
-    CHECK(test, gaps_press_confirm(test, crew_row_vat, "VAT 9.00 %"));
+    CHECK(test, gaps_press_confirm(test, crew_press, "VAT 20.00 %"));
     check_vat_entry(test, 1, 2000);
+}
+
+static void check_line_without_price_takes_vat(ctest_t *test) {
+    static const char line_press[] =
+        "{\"tap\":\"money.answer_cost_gap\",\"fields\":{\"month\":\"2026-06-01\",\"gap\":\"line-2\","
+        "\"answers\":[{\"id\":1,\"label\":\"Light\",\"unit\":\"money\",\"asks_vat\":true,\"number\":null,\"amount\":4000,\"vat\":[\"9\"]}]},"
+        "\"number\":\"ddddddddddddddddddddddddddddddd2\"}";
+    CHECK(test, page_kit_says("\"id\":\"line-2\"") && page_kit_says("\"label\":\"Light\",\"unit\":\"money\",\"asks_vat\":true"));
+    CHECK(test, gaps_press_confirm(test, line_press, "VAT 9.00 %"));
     check_vat_entry(test, 2, 900);
+}
+
+static void t_row_vat_reaches_entry_and_a_line_without_price_asks(ctest_t *test) {
+    char step_url[128];
+    CHECK(test, gaps_stage_mixed_vat());
+    check_next_gap_step(test, GAPS_LOOK, "\"id\":\"crew-06\"", step_url);
+    CHECK(test, page_kit_says("\"label\":\"Sound\",\"unit\":\"people\",\"asks_vat\":false"));
+    CHECK(test, page_kit_says("\"@path\":\"vat\"") && !page_kit_says("/form/vat"));
+    CHECK_EQ_U64(test, page_kit_get(step_url, "page01"), 200);
+    check_line_without_price_takes_vat(test);
+    check_crew_keeps_known_vat(test);
 }
 
 CTEST_SUITE("page_press_gaps",
@@ -396,4 +410,4 @@ CTEST_SUITE("page_press_gaps",
             {"non_owner_and_unsigned_change_nothing", t_non_owner_and_unsigned_change_nothing},
             {"faults_all_zero_blank_and_oversized_press_are_refused", t_faults_all_zero_blank_and_oversized_press_are_refused},
             {"last_question_shows_to_gaps_link_without_next_button", t_last_question_shows_to_gaps_link_without_next_button},
-            {"row_vat_reaches_entry_and_asks_vat_per_crew_line", t_row_vat_reaches_entry_and_asks_vat_per_crew_line})
+            {"row_vat_reaches_entry_and_a_line_without_price_asks", t_row_vat_reaches_entry_and_a_line_without_price_asks})

@@ -50,7 +50,6 @@ c_library(
     ],
     headers = ["tests/keyserve_kit.h"],
     deps = [
-        "gate//third_party/mbedtls:mbedtls",
         "//lib/rt/evcat:evcat",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simrng:simrng",
