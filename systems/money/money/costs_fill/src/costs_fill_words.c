@@ -14,8 +14,13 @@ static const uint64_t costs_fill_seen_mask = UINT64_C(9007199254740991);
 static const char costs_fill_stale_head[] =
     "Refused: not the newest state. Something changed meanwhile. New look:\n";
 
+static bool row_replaces(const costs_fill_row *row) {
+    return row->said.replaces != 0u && row->old != NULL && !row->unchanged;
+}
+
 static bool same_group_key(const costs_fill_row *left, const costs_fill_row *right) {
     if (left->line != right->line || left->how == MONEY_COSTS_PER_MONTH || right->how == MONEY_COSTS_PER_MONTH) return false;
+    if (row_replaces(left) || row_replaces(right)) return false;
     return left->said.paid == right->said.paid && left->said.has_number == right->said.has_number && left->said.number == right->said.number;
 }
 
@@ -74,13 +79,25 @@ static const char *span_word(uint8_t how, uint32_t count) {
     return count == 1u ? " night: " : " nights: ";
 }
 
+static void put_replaced(core_buf_t *text, const costs_fill_row *row) {
+    if (!row_replaces(row)) return;
+    costs_words_text(text, " instead of ");
+    costs_enter_amount(text, row->old->said.amount_cents);
+    costs_words_text(text, " EUR");
+}
+
+static void put_monthly_body(core_buf_t *text, const costs_fill_call *call, const costs_fill_row *row) {
+    costs_words_text(text, " for ");
+    put_month(text, call->first);
+    costs_words_text(text, ": ");
+    costs_enter_amount(text, row->said.amount_cents);
+    costs_words_text(text, " EUR");
+    put_replaced(text, row);
+}
+
 static void put_group_body(core_buf_t *text, const costs_fill_call *call, const costs_fill_row *row, uint32_t count) {
     if (row->how == MONEY_COSTS_PER_MONTH) {
-        costs_words_text(text, " for ");
-        put_month(text, call->first);
-        costs_words_text(text, ": ");
-        costs_enter_amount(text, row->said.amount_cents);
-        costs_words_text(text, " EUR");
+        put_monthly_body(text, call, row);
         return;
     }
     costs_words_text(text, " on ");
@@ -92,6 +109,7 @@ static void put_group_body(core_buf_t *text, const costs_fill_call *call, const 
         costs_words_text(text, ", ");
     }
     put_together(text, row, count);
+    put_replaced(text, row);
 }
 
 static bool put_group(costs_fill_call *call, const costs_fill_row *row, uint32_t count) {
