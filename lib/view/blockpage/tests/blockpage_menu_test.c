@@ -190,6 +190,20 @@ static void t_a_number_stands_on_its_entry(ctest_t *test) {
     CHECK(test, blockpage_kit_shows(kit, "\"badge\":{\"@path\":\"/_/badge__1\"}"));
 }
 
+static void t_a_number_behind_more_stands_on_more(ctest_t *test) {
+    blockpage_kit *kit = menu_page(12, 390);
+    kit->entries[10].counts = true;
+    kit->entries[10].badge = 2;
+    kit->entries[11].counts = true;
+    kit->entries[11].badge = 1;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "_/badge__4"), "3");
+    kit->entries[10].badge = 0;
+    kit->entries[11].badge = 0;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK(test, blockpage_kit_at(kit, "_/badge__4") == NULL);
+}
+
 static void t_a_sign_the_menu_does_not_know_is_left_out(ctest_t *test) {
     blockpage_kit *kit = menu_page(3, 390);
     kit->entries[1].icon = menu_str("cocktail");
@@ -424,6 +438,7 @@ CTEST_SUITE("blockpage_menu", {"the_bar_has_room_for_the_width", t_the_bar_has_r
             {"a_page_outside_the_menu_lights_where_it_belongs", t_a_page_outside_the_menu_lights_where_it_belongs},
             {"an_entry_that_is_not_sound_is_left_out", t_an_entry_that_is_not_sound_is_left_out},
             {"one_entry_makes_no_menu", t_one_entry_makes_no_menu}, {"a_number_stands_on_its_entry", t_a_number_stands_on_its_entry},
+            {"a_number_behind_more_stands_on_more", t_a_number_behind_more_stands_on_more},
             {"a_sign_the_menu_does_not_know_is_left_out", t_a_sign_the_menu_does_not_know_is_left_out},
             {"an_address_has_two_hundred_letters_at_most", t_an_address_has_two_hundred_letters_at_most},
             {"a_page_without_ways_has_one_line_at_its_head", t_a_page_without_ways_has_one_line_at_its_head},

@@ -10,6 +10,7 @@
 #include "apps/club/face/reach/face_states.h"
 #include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
+#include "systems/front/shared/watchbook/watchbook.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 
 enum { PLAN_NARROW_BELOW = 360 };
@@ -274,6 +275,18 @@ static uint8_t plan_menu_mark(const clubd_plan_desk *desk, const clubd_try *trie
     return clubd_try_is(tried, SCREENBOOK_PAGE, core_str_from_cstr(row->name)) ? desk->now.marks.menu : 0;
 }
 
+static uint32_t plan_alarms(const clubd_plan_facts *facts, const char *page) {
+    if (!plan_named(page, "system")) return 0;
+    const watchbook_state *book = clubd_page_state(facts->ports, "notify.watch", sizeof(watchbook_state));
+    return book == NULL ? 0 : book->open_count;
+}
+
+static blockpage_entry plan_entry(const clubd_plan_facts *facts, const pageaddress_row *row, const char *icon, uint8_t mark) {
+    const uint32_t alarms = plan_alarms(facts, row->name);
+    return (blockpage_entry){.address = core_str_from_cstr(row->pattern), .title = core_str_from_cstr(row->title), .icon = core_str_from_cstr(icon),
+                             .says = row->says == NULL ? (core_str_t){0} : core_str_from_cstr(row->says), .badge = alarms, .counts = alarms > 0, .mark = mark};
+}
+
 static void plan_menu(clubd_plan_desk *desk, const clubd_plan_asked *asked, blockpage_page *page) {
     const may_asking *asking = asked->ask->asking;
     const clubd_pages *pages = plan_table(desk);
@@ -283,11 +296,7 @@ static void plan_menu(clubd_plan_desk *desk, const clubd_plan_asked *asked, bloc
         const pageaddress_row *row = &pages->rows[index];
         const clubd_page_about *about = &pages->about[index];
         if (clubd_plan_leads_in(desk, asking, row)) {
-            desk->now.entries[page->entry_count] = (blockpage_entry){.address = core_str_from_cstr(row->pattern),
-                                                                    .title = core_str_from_cstr(row->title),
-                                                                    .icon = core_str_from_cstr(about->icon),
-                                                                    .says = row->says == NULL ? (core_str_t){0} : core_str_from_cstr(row->says),
-                                                                    .mark = plan_menu_mark(desk, &asked->facts->tried, row)};
+            desk->now.entries[page->entry_count] = plan_entry(asked->facts, row, about->icon, plan_menu_mark(desk, &asked->facts->tried, row));
             page->entry_count++;
         }
         index = plan_menu_next(desk, asking, pages, plan_menu_rank(desk, asking, pages, index));

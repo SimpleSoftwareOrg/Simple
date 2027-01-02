@@ -14,8 +14,9 @@ typedef struct blockpage_pages_item {
     core_str_t address;
     core_str_t title;
     core_str_t says;
+    uint32_t badge;
     bool show_says;
-    uint8_t reserved[7];
+    uint8_t reserved[3];
 } blockpage_pages_item;
 
 void blockpage_pages_head(core_buf_t *out, uint32_t count);

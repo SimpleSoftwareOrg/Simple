@@ -930,7 +930,13 @@ c_test(
 c_test(
     name = "page_system_reads_test",
     srcs = ["tests/page_system_reads_test.c", "tests/page_screens_kit.c"],
-    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+    deps = [
+        ":page_press_ask_kit",
+        ":page_screens_kit",
+        "//apps/club/app:app",
+        "//lib/mod/screenbook/catalog:book",
+        "//systems/front/shared/watchbook:kit",
+    ],
 )
 
 c_test(

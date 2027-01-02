@@ -26,6 +26,7 @@ c_library(
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/sha256:sha256",
         "//lib/fmt/url:url",
+        "//lib/view/blockpage/badge:badge",
         "//lib/view/blockpage/body:body",
         "//lib/view/blockpage/columns:columns",
         "//lib/view/blockpage/head:head",

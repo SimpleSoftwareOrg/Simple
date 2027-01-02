@@ -54,6 +54,23 @@ static void t_blockpage_pages_row_with_and_without_line(ctest_t *test) {
     CHECK(test, strstr(hidden, "_page__1__s") == NULL && strstr(hidden, "@accessibility") == NULL);
 }
 
+static void t_a_number_stands_before_the_arrow(ctest_t *test) {
+    blockpage_pages_item item = {.address = core_str_from_cstr("/knowhow"),
+                                 .title = core_str_from_cstr("Know-how"),
+                                 .says = core_str_from_cstr("How we run the bar"),
+                                 .badge = 2,
+                                 .show_says = true};
+    const char *row = blockpage_pages_list_row(0, &item);
+    CHECK(test, strstr(row, "\"children\":[\"_page__0__text\",\"_page__0__n\",\"_page__0__go\"]") != NULL);
+    CHECK(test, strstr(row, "\"id\":\"_page__0__n\",\"component\":\"Text\",\"juiTone\":\"warning\",\"text\":\"2\"}") != NULL);
+    CHECK(test, strstr(row, "\"label\":\"Know-how, How we run the bar, 2\"") != NULL);
+    item.show_says = false;
+    row = blockpage_pages_list_row(0, &item);
+    CHECK(test, strstr(row, "\"children\":[\"_page__0__t\",\"_page__0__n\",\"_page__0__go\"]") != NULL);
+    item.badge = 0;
+    CHECK(test, strstr(blockpage_pages_list_row(0, &item), "_page__0__n") == NULL);
+}
+
 static void t_blockpage_pages_row_cleans_and_limits_long_line(ctest_t *test) {
     static char long_says[162];
     memset(long_says, 'x', 161);
@@ -71,4 +88,5 @@ static void t_blockpage_pages_row_cleans_and_limits_long_line(ctest_t *test) {
 CTEST_SUITE("blockpage_pages_list",
             {"head_wraps_card_and_caps_at_fifteen", t_blockpage_pages_head_wraps_card_and_caps_at_fifteen},
             {"row_with_and_without_line", t_blockpage_pages_row_with_and_without_line},
+            {"a_number_stands_before_the_arrow", t_a_number_stands_before_the_arrow},
             {"row_cleans_and_limits_long_line", t_blockpage_pages_row_cleans_and_limits_long_line})

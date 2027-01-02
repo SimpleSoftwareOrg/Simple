@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "badge",
+    srcs = ["src/blockpage_badge.c"],
+    headers = ["blockpage_badge.h"],
+    deps = ["//lib/view/screenframe:screenframe"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["//lib/view/blockpage/..."],
+)
+
+c_test(name = "blockpage_badge_test", srcs = ["tests/blockpage_badge_test.c"], deps = [":badge"])

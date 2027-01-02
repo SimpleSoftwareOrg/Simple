@@ -15,6 +15,7 @@ c_library(
         "//lib/view/words:words",
         "//lib/view/blockpage/words:words",
         "//lib/view/screendiff:screendiff",
+        "//systems/front/shared/watchbook:watchbook",
         "//systems/front/system:needs",
         "//lib/view/screendiff/book:screendiff_book",
         "//systems/venue/shared/venue_calendar:venue_calendar",
