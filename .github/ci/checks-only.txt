@@ -21,6 +21,9 @@ apps/factory/image/tests/downloads_test.sh
 apps/factory/image/tests/keep_compiler_test.sh
 apps/factory/leaks/tests/rules_test.sh
 tools/checks/corners.tsv
+tools/facts_rules/allowed.tsv
+tools/facts_rules/blocks.tsv
+tools/facts_rules/policy.toml
 tools/checks/known.tsv
 tools/checks/proofs/**
 tools/debt/baseline.tsv

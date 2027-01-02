@@ -6,7 +6,9 @@ of a full run does that every night and after merges (`docs/ci.md`).
 
 - `blocks.tsv`: the rules that make it red, each with the planted fault in `plants/` that the judge must find in the same run. Other findings are only counted.
 - `policy.toml`: which module may use a library of others, with the reason. A test may use them without a line.
-- `allowed.tsv`: the places that may stay although a rule finds them, with the reason. A line that nothing needs any more is red.
+  `links.sh` compares these lines with the build files in every pull request, so a missing one does not wait for the full run.
+- `allowed.tsv`: the targets that may stay although a rule finds them, with the reason. A line names the rule and the target, not what the target
+  reaches: it allows the next thing of that kind too. So it is for what nobody ships. A line that nothing needs any more is red.
 
 What to do about a finding stands in `gate/gate/rule-texts.toml` under its rule.
 

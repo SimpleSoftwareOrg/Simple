@@ -6,8 +6,6 @@ void lv_obj_delete(struct thing *thing);
 
 #define __PLANT_LIMIT 5
 
-#pragma clang diagnostic ignored "-Wunused"
-
 struct plant_box {
     lv_obj_t *label;
 };

@@ -23,18 +23,7 @@ enum {
 };
 
 extern int64_t syscall(int64_t number, ...);
-
-#if defined(__SANITIZE_ADDRESS__)
-static const bool is_release = false;
-#elif defined(__has_feature)
-#if __has_feature(address_sanitizer)
-static const bool is_release = false;
-#else
-static const bool is_release = true;
-#endif
-#else
-static const bool is_release = true;
-#endif
+extern void __asan_init(void) __attribute__((weak));
 
 static posting_view_bench page_cost_bench;
 static posting_view_scratch page_cost_scratch;
@@ -159,6 +148,7 @@ static uint32_t page_cost_rows(ctest_t *test) {
 }
 
 static void page_cost_check(ctest_t *test, uint32_t waiting, uint64_t most) {
+    const bool is_release = __asan_init == NULL;
     int32_t counter;
     uint64_t counted;
     page_cost_seed(test, waiting);

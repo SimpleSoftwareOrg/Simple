@@ -519,6 +519,9 @@ jobs:
       - name: The files of checks-only.txt are read by no target and no other job (.github/ci/checks-only-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/checks-only-test.sh
+      - name: Only the modules that tools/facts_rules/policy.toml names use a library of others (tools/facts_rules/links.sh)
+        if: env.TESTED != 'true'
+        run: tools/facts_rules/links.sh
       - name: When a slow check may be left out, and where each check stands (.github/ci/when-test.sh, .github/ci/checks-steps-test.sh), and the reader of the workflow files they ask (.github/ci/yaml-test.sh)
         if: env.TESTED != 'true'
         run: |
@@ -1087,7 +1090,7 @@ jobs:
         with:
           pattern: facts-*
           path: ${{ runner.temp }}/facts
-      - name: The rules about all modules together (tools/facts_rules/blocks.tsv)
+      - name: The rules about all modules together (tools/facts_rules/check.sh)
         run: .github/ci/facts.sh judge "$RUNNER_TEMP/facts" "$RUNNER_TEMP/judged"
       - name: The tests with threads, under ThreadSanitizer
         if: ${{ !cancelled() }}

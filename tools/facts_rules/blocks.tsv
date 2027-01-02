@@ -6,7 +6,7 @@ semantic-suppressions	goto	faults	goto
 semantic-suppressions	guarded-feature	faults	packed, aligned, cleanup and the like without a permission
 semantic-suppressions	inline-asm	faults	inline assembler
 semantic-suppressions	line-directive	faults	a #line that moves findings to another file
-semantic-suppressions	pragma	faults	#pragma, which can switch a warning off
+semantic-suppressions	pragma	borrower	#pragma, which can switch a warning off
 semantic-suppressions	pragma-operator	faults	__pragma and _Pragma
 semantic-suppressions	reserved-identifier	faults	a name that belongs to the gate or the compiler
 semantic-suppressions	reserved-macro	faults	a macro with such a name

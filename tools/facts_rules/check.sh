@@ -234,7 +234,8 @@ jq -c --arg fuz "${plants}fuzzer" --arg fdep "${plants}faults" \
       --arg bor "${plants}borrower" \
       --arg orp "${plants}orphan" --arg odep "${plants}nobody" '
   (. + {kind: "c_fuzz", deps: [$fdep], label: $fuz}),
-  (. + {deps: ["gate//third_party/tls_peer:tls_peer"], label: $bor}),
+  (. + {deps: ["gate//third_party/tls_peer:tls_peer"], label: $bor} # no source of ours may hold a #pragma (tools/evborders.sh), so the facts say it
+    | .units[0].pragmas = [{file: "tools/facts_rules/plants/reaches.c", line: 1, text: "clang diagnostic ignored \"-Wunused\""}]),
   (. + {deps: [$odep], label: $orp})
 ' "$reaches_path" > "$work/made.jsonl" || fail_red 'cannot make derived plant facts'
 sed -n '1p' "$work/made.jsonl" > "$work/fuzzer.json"
