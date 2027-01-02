@@ -6,6 +6,7 @@
 #include "lib/base/core/arena.h"
 #include "lib/base/core/buf.h"
 #include "lib/base/core/hash.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/args/args.h"
@@ -27,6 +28,14 @@ static uint64_t rng_next(uint64_t *state) {
     return core_mix64(*state);
 }
 
+static uint32_t rng_u32(uint64_t *state, uint32_t limit) {
+    return core_at_most_u32(rng_next(state) % limit, limit);
+}
+
+static int32_t bound_i32(uint64_t value, uint32_t limit) {
+    return core_clamp_i32(core_at_most_u32(value, limit));
+}
+
 static void put_id(uint8_t out[MONEY_COSTS_ID_BYTES], uint8_t tag) {
     memset(out, 0, MONEY_COSTS_ID_BYTES);
     out[0] = tag;
@@ -40,18 +49,22 @@ static void reset_book(void) {
 
 static uint32_t add_line(uint8_t how, uint32_t index) {
     costs_line *line = &book_state.line[book_state.n_lines];
+    core_buf_t name_buf;
     book_state.n_lines++;
-    line->fact = ++book_state.last_fact;
+    book_state.last_fact++;
+    line->fact = book_state.last_fact;
     line->how = how;
     line->result = MONEY_COSTS_IS_COST;
     line->added_day = BOOK_DEC;
-    int wrote = snprintf(line->name, sizeof line->name, "Line%u", index + 1u);
-    line->name_bytes = wrote > 0 ? (uint16_t)wrote : 0u;
+    CORE_BUF_START(&name_buf, line->name);
+    core_buf_put_str(&name_buf, core_str_from_cstr("Line"));
+    core_buf_put_u64(&name_buf, index + 1u);
+    line->name_bytes = core_at_most_u16(core_buf_len(&name_buf), MONEY_COSTS_NAME_MAX);
     return book_state.n_lines;
 }
 
 static void draw_rate_days(money_costs_rate_set *rate, uint64_t draw) {
-    uint8_t days = (uint8_t)((draw & 127u) | ((draw & 256u) != 0u ? 127u : 0u));
+    uint8_t days = core_at_most_u8((draw & 127u) | ((draw & 256u) != 0u ? 127u : 0u), 127u);
     int64_t amount = (int64_t)((draw >> 16) % 200u) * 250;
     if ((draw >> 36) % 9u == 0u) {
         rate->state = MONEY_COSTS_RATE_IS_ENDED;
@@ -70,38 +83,40 @@ static void add_rate(uint64_t *rng, uint32_t line) {
     uint64_t draw = rng_next(rng);
     uint16_t vats[4] = {0u, 700u, 1900u, 2000u};
     book_state.n_rates++;
-    rate->fact = ++book_state.last_fact;
+    book_state.last_fact++;
+    rate->fact = book_state.last_fact;
     rate->line = line;
-    rate->since_day = BOOK_DEC + (int32_t)((draw >> 9) % 62u);
+    rate->since_day = BOOK_DEC + bound_i32((draw >> 9) % 62u, 61u);
     rate->vat = vats[(draw >> 32) & 3u];
-    rate->paid = (uint8_t)((draw >> 34) % 3u);
+    rate->paid = core_at_most_u8((draw >> 34) % 3u, 2u);
     draw_rate_days(rate, draw);
-    if ((draw >> 44) % 3u != 0u) put_id(rate->series, (uint8_t)(((draw >> 46) % 2u) + 1u));
+    if ((draw >> 44) % 3u != 0u) put_id(rate->series, core_at_most_u8(((draw >> 46) % 2u) + 1u, 2u));
 }
 
 static void add_usual(uint64_t *rng, uint32_t line) {
     money_costs_usual_set *usual = &book_state.usual[book_state.n_usual];
     uint64_t draw = rng_next(rng);
     book_state.n_usual++;
-    usual->fact = ++book_state.last_fact;
+    book_state.last_fact++;
+    usual->fact = book_state.last_fact;
     usual->line = line;
-    usual->since_day = BOOK_DEC + (int32_t)(draw % 62u);
-    usual->days = (uint8_t)(((draw >> 8) & 127u) | (((draw >> 15) & 1u) != 0u ? 127u : 0u));
-    usual->number = ((draw >> 16) % 6u == 0u) ? 0u : (uint32_t)(((draw >> 20) % 20u) + 1u);
+    usual->since_day = BOOK_DEC + bound_i32(draw % 62u, 61u);
+    usual->days = core_at_most_u8(((draw >> 8) & 127u) | (((draw >> 15) & 1u) != 0u ? 127u : 0u), 127u);
+    usual->number = ((draw >> 16) % 6u == 0u) ? 0u : core_at_most_u32(((draw >> 20) % 20u) + 1u, 20u);
     usual->state = MONEY_COSTS_USUAL_IS_SET;
-    if ((draw >> 28) % 3u != 0u) put_id(usual->series, (uint8_t)(((draw >> 30) % 2u) + 1u));
+    if ((draw >> 28) % 3u != 0u) put_id(usual->series, core_at_most_u8(((draw >> 30) % 2u) + 1u, 2u));
 }
 
 static void add_event(uint64_t *rng, uint8_t tag) {
     money_venue_event *event = &book_venue.calendar.events[book_venue.calendar.n_events];
     uint64_t draw = rng_next(rng);
-    int32_t day = BOOK_JAN + (int32_t)(draw % 31u);
+    int32_t day = BOOK_JAN + bound_i32(draw % 31u, 30u);
     book_venue.calendar.n_events++;
     event->used = 1;
     event->core.brand = 1;
     event->core.status = ((draw >> 16) % 5u == 0u) ? BOOK_CANCELLED : 0;
     put_id(event->core.event_id, tag);
-    put_id(event->series, (uint8_t)(((draw >> 8) % 2u) + 1u));
+    put_id(event->series, core_at_most_u8(((draw >> 8) % 2u) + 1u, 2u));
     event->core.start_utc = eutime_night_start_utc(day, MONEY_VENUE_UTC_OFFSET_S) + BOOK_EVENING_S;
     event->core.end_utc = event->core.start_utc + BOOK_LENGTH_S;
 }
@@ -110,17 +125,18 @@ __attribute__((noinline)) void gaps_books_build_book(uint64_t seed) {
     static const uint8_t hows[4] = {MONEY_COSTS_PER_HOUR, MONEY_COSTS_PER_NIGHT,
                                     MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_PER_PERSON_EVENT};
     uint64_t rng = seed;
-    uint32_t n_lines = (uint32_t)(rng_next(&rng) % 3u) + 1u;
-    uint32_t n_events = (uint32_t)(rng_next(&rng) % 5u) + 1u;
+    uint32_t n_lines = rng_u32(&rng, 3u) + 1u;
+    uint32_t n_events = rng_u32(&rng, 5u) + 1u;
     reset_book();
     for (uint32_t idx = 0; idx < n_lines; idx++) {
-        uint32_t line = add_line(hows[rng_next(&rng) % 4u], idx);
-        uint32_t n_rates = (uint32_t)(rng_next(&rng) % 6u);
-        uint32_t n_usual = (uint32_t)(rng_next(&rng) % 6u);
+        uint32_t how_idx = rng_u32(&rng, 4u);
+        uint32_t line = add_line(hows[how_idx], idx);
+        uint32_t n_rates = rng_u32(&rng, 6u);
+        uint32_t n_usual = rng_u32(&rng, 6u);
         for (uint32_t step = 0; step < n_rates; step++) add_rate(&rng, line);
         for (uint32_t step = 0; step < n_usual; step++) add_usual(&rng, line);
     }
-    for (uint32_t idx = 0; idx < n_events; idx++) add_event(&rng, (uint8_t)(idx + 1u));
+    for (uint32_t idx = 0; idx < n_events; idx++) add_event(&rng, core_at_most_u8(idx + 1u, UINT8_MAX));
 }
 
 bool gaps_books_call_fill(uint16_t tool, const char *json) {
@@ -163,7 +179,8 @@ __attribute__((noinline)) bool gaps_books_says_each(const char *amount) {
 static void add_fixed_rate(uint32_t line, int32_t since, uint16_t vat, uint8_t estimated) {
     money_costs_rate_set *rate = &book_state.rate[book_state.n_rates].said;
     book_state.n_rates++;
-    rate->fact = ++book_state.last_fact;
+    book_state.last_fact++;
+    rate->fact = book_state.last_fact;
     rate->line = line;
     rate->since_day = since;
     rate->vat = vat;
@@ -177,7 +194,8 @@ static void add_fixed_rate(uint32_t line, int32_t since, uint16_t vat, uint8_t e
 static void add_fixed_usual(uint32_t line, int32_t since, uint32_t number) {
     money_costs_usual_set *usual = &book_state.usual[book_state.n_usual];
     book_state.n_usual++;
-    usual->fact = ++book_state.last_fact;
+    book_state.last_fact++;
+    usual->fact = book_state.last_fact;
     usual->line = line;
     usual->since_day = since;
     usual->days = MONEY_COSTS_WEEKDAYS_ALL;
@@ -188,7 +206,8 @@ static void add_fixed_usual(uint32_t line, int32_t since, uint32_t number) {
 static void add_position(uint32_t line, uint8_t position) {
     costs_position *pos = &book_state.position[book_state.n_positions];
     book_state.n_positions++;
-    pos->fact = ++book_state.last_fact;
+    book_state.last_fact++;
+    pos->fact = book_state.last_fact;
     pos->line = line;
     pos->since_day = BOOK_DEC;
     pos->position = position;
@@ -210,16 +229,18 @@ static void add_answerable_lines(uint64_t *rng, bool heavy_crew) {
     static const uint8_t hows[4] = {MONEY_COSTS_PER_HOUR, MONEY_COSTS_PER_NIGHT,
                                     MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_PER_PERSON_EVENT};
     static const uint16_t vats[4] = {0u, 700u, 1900u, 2000u};
-    uint32_t count = heavy_crew ? 8u : ((uint32_t)(rng_next(rng) % 4u) + 1u);
+    uint32_t count = 8u;
+    if (!heavy_crew) count = rng_u32(rng, 4u) + 1u;
     for (uint32_t idx = 0; idx < count; idx++) {
         uint64_t draw = rng_next(rng);
         uint32_t line = add_line(hows[draw % 4u], idx);
-        int32_t since = (heavy_crew || (draw & 16u) != 0u || (draw & 4u) != 0u) ? BOOK_DEC : BOOK_JAN + (int32_t)((draw >> 3) % 28u);
+        int32_t since = (heavy_crew || (draw & 16u) != 0u || (draw & 4u) != 0u) ? BOOK_DEC : BOOK_JAN + bound_i32((draw >> 3) % 28u, 27u);
         add_fixed_rate(line, since, vats[(draw >> 8) & 3u], 0u);
-        if (heavy_crew || (draw & 16u) != 0u) add_position(line, (uint8_t)((idx % 8u) + 1u));
-        else if ((draw & 32u) != 0u) add_fixed_usual(line, BOOK_JAN + (int32_t)((draw >> 10) % 28u), 4u);
+        if (heavy_crew || (draw & 16u) != 0u) add_position(line, core_at_most_u8((idx % 8u) + 1u, 8u));
+        else if ((draw & 32u) != 0u) add_fixed_usual(line, BOOK_JAN + bound_i32((draw >> 10) % 28u, 27u), 4u);
     }
-    if ((rng_next(rng) & 1u) != 0u) {
+    uint64_t bill_draw = rng_next(rng);
+    if ((bill_draw & 1u) != 0u) {
         uint32_t bill = add_line(MONEY_COSTS_PER_MONTH, count);
         add_fixed_rate(bill, BOOK_DEC, 1900u, 1u);
     }
@@ -228,31 +249,44 @@ static void add_answerable_lines(uint64_t *rng, bool heavy_crew) {
 __attribute__((noinline)) void gaps_books_build_answerable_book(uint64_t seed) {
     uint64_t rng = seed + UINT64_C(0x55555555);
     bool heavy_crew = (seed % 20u) == 0u;
-    uint32_t nights = heavy_crew ? 12u : ((uint32_t)(rng_next(&rng) % 27u) + 5u);
+    uint32_t nights = 12u;
     uint8_t tag = 1u;
+    if (!heavy_crew) nights = rng_u32(&rng, 27u) + 5u;
     reset_book();
     add_answerable_lines(&rng, heavy_crew);
     for (uint32_t off = 0; off < nights; off++) {
-        uint32_t per_night = (uint32_t)(rng_next(&rng) % 2u) + 1u;
-        for (uint32_t event = 0; event < per_night; event++) add_day_event(BOOK_JAN + (int32_t)off, tag++);
+        uint32_t per_night = rng_u32(&rng, 2u) + 1u;
+        for (uint32_t event = 0; event < per_night; event++) {
+            add_day_event(BOOK_JAN + bound_i32(off, 31u), tag);
+            tag++;
+        }
     }
+}
+
+static bool store_gap_entries(void) {
+    if (book_plan.count == 0u || book_plan.count > COSTS_ASK_FILL_MAX) return false;
+    if (book_state.n_entries + book_plan.count > COSTS_ENTRIES_CAP) return false;
+    for (uint32_t idx = 0; idx < book_plan.count; idx++) {
+        book_state.entry[book_state.n_entries].said = book_plan.entries[idx];
+        book_state.n_entries++;
+    }
+    return true;
+}
+
+static bool look_gap_answer(char *req, size_t req_cap, const char *key, const char *body) {
+    if (snprintf(req, req_cap, "{\"month\":\"2027-01\",\"gap\":\"%s\",%s}", key, body) <= 0) return false;
+    if (!gaps_books_call_fill(MONEY_TOOL_ANSWER_COST_GAP, req) || book_plan.outcome != MONEY_OUTCOME_READ) return false;
+    return book_plan.look.stands;
 }
 
 static bool try_gap_answer(const char *key, const char *body) {
     static char req[1024];
-    if (snprintf(req, sizeof req, "{\"month\":\"2027-01\",\"gap\":\"%s\",%s}", key, body) <= 0) return false;
-    if (!gaps_books_call_fill(MONEY_TOOL_ANSWER_COST_GAP, req) || book_plan.outcome != MONEY_OUTCOME_READ) return false;
-    if (!book_plan.look.stands) return false;
+    if (!look_gap_answer(req, sizeof req, key, body)) return false;
     if (snprintf(req, sizeof req,
                  "{\"month\":\"2027-01\",\"gap\":\"%s\",%s,\"confirm\":true,\"seen\":%lld}",
                  key, body, (long long)book_plan.look.seen) <= 0) return false;
     if (!gaps_books_call_fill(MONEY_TOOL_ANSWER_COST_GAP, req) || book_plan.outcome != MONEY_OUTCOME_CHANGED) return false;
-    if (book_plan.count == 0u || book_plan.count > COSTS_ASK_FILL_MAX) return false;
-    if (book_state.n_entries + book_plan.count > COSTS_ENTRIES_CAP) return false;
-    for (uint32_t idx = 0; idx < book_plan.count; idx++) {
-        book_state.entry[book_state.n_entries++].said = book_plan.entries[idx];
-    }
-    return true;
+    return store_gap_entries();
 }
 
 bool gaps_books_answer_via_view(bool use_usual, char key_out[COSTS_GAP_KEY_BYTES]) {

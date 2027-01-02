@@ -182,6 +182,13 @@ static bool form_merge_fits(const press_form_looking *looking) {
     return probe != NULL && press_form_merge(looking, probe);
 }
 
+static uint32_t form_store_args(press_form_desk *desk, const char *bytes, uint32_t count) {
+    uint32_t offset = desk->kept_used;
+    memcpy(desk->kept_args + offset, bytes, count);
+    desk->kept_used += count;
+    return offset;
+}
+
 const char *press_form_keep(press_form_desk *desk, const press_form_looking *looking, const front_press_name *name, const screenasks_number *number) {
     screenasks_question *question = &desk->question;
     core_str_t args = core_buf_str(&looking->room->args);
@@ -195,9 +202,7 @@ const char *press_form_keep(press_form_desk *desk, const press_form_looking *loo
     if (args_bytes > FORM_KEPT_BYTES - desk->kept_used) return FORM_FULL;
     screenasks_opened opened = screenasks_open(&desk->book, question, number, looking->now_ms);
     if (opened != SCREENASKS_OPENED) return opened == SCREENASKS_FULL ? FORM_FULL : FORM_UNABLE;
-    uint32_t offset = desk->kept_used;
-    memcpy(desk->kept_args + offset, args.ptr, args_bytes);
-    desk->kept_used += args_bytes;
+    uint32_t offset = form_store_args(desk, args.ptr, args_bytes);
     desk->kept[place] = (press_form_kept){.number = *number, .name = name, .person = looking->person,
                                           .args_offset = offset, .args_bytes = args_bytes};
     return NULL;
