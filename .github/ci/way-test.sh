@@ -391,9 +391,9 @@ jobs_that_run() {
       row("a ready pull request"; ["plan", "ci-green"]; ran("pull_request"; {}; $none)),
       row("a draft"; $planned + $legs; ran("pull_request"; {}; {}; {"github.event.pull_request.draft": true})),
       row("a labelled pull request"; $planned + $legs; ran("pull_request"; {}; {}; {"github.event.pull_request.labels.*.name": ["tests:run"]})),
-      row("the nightly"; $planned + $legs + $built + ["facts", "timings", "main-red"]; ran("schedule")),
-      row("a full run"; $planned + $legs + $built + ["facts", "timings", "main-red", "fuzz-passed"]; ran("workflow_dispatch"; {}; {}; {"inputs.full": "true"})),
-      row("a run by hand"; $planned + $legs + $built + ["facts"]; ran("workflow_dispatch"))' "$work/ci.json" > "$own/rows"
+      row("the nightly"; $planned + $legs + $built + ["facts", "mutants", "timings", "main-red"]; ran("schedule")),
+      row("a full run"; $planned + $legs + $built + ["facts", "mutants", "timings", "main-red", "fuzz-passed"]; ran("workflow_dispatch"; {}; {}; {"inputs.full": "true"})),
+      row("a run by hand"; $planned + $legs + $built + ["facts", "mutants"]; ran("workflow_dispatch"))' "$work/ci.json" > "$own/rows"
   while IFS='|' read -r name have far; do
     same "$name: the jobs that run" "" "$have"
     same "$name: jobs left out only because one far above them was" "" "$far"

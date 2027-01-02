@@ -42,6 +42,7 @@ tools/guard/src	sealed
 .github/ci/quarantine.txt	lines_open
 .github/ci/memory-left.txt	lines_open
 .github/ci/memory.jq	sealed
+.github/ci/mutants.txt	lines_shut words=1
 .github/ci/checks-only.txt	lines_open
 .github/ci/local.buckconfig	sealed
 .github/ci/worker-image	sealed

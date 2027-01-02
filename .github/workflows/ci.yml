@@ -440,6 +440,9 @@ jobs:
       - name: What the nightly's memory check runs, leaves out and calls green (.github/ci/memory-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/memory-test.sh
+      - name: The list of changes that no test noticed is made, or is red (.github/ci/mutants-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/mutants-test.sh
       - name: The times the shards are cut by, and what stands in for a missing or broken table (.github/ci/timings-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/timings-test.sh
@@ -1107,6 +1110,32 @@ jobs:
       - name: One part of 23 of all tests, under MemorySanitizer
         if: ${{ !cancelled() }}
         run: .github/ci/facts.sh memory "$RUNNER_TEMP/memory"
+
+  # A list for a reader (docs/ci.md, `mutants`): ci green does not wait for it, and what it lists is never red.
+  mutants:
+    needs: test
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.test.result == 'success' }}
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-pr-mutants
+      queue: max
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate, pinned Buck2, pinned worker image
+        run: |
+          .github/ci/setup.sh
+          .github/ci/image.sh
+      - name: One library, broken on purpose one place at a time - which changes does no test notice? (.github/ci/mutants.sh)
+        run: .github/ci/mutants.sh "$RUNNER_TEMP/mutants"
 
   # The signing of club.so and club_host stands in two jobs of its own that ci green does not wait for: a wrong or not reproducible file is red in
   # release-twin and reproducible, only the signing is outside, so that it never holds up clubd.

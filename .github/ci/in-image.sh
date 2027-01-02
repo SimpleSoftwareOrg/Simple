@@ -2,9 +2,9 @@
 # .github/ci/in-image.sh COMMAND [ARG]...: run COMMAND from Simple's root inside Simple's worker image ($SIMPLE_IMAGE, from image.sh),
 # as the runner's user, with $RUNNER_TEMP and the checkout mounted at their own paths, the pinned Buck2 client at /opt/buck2 ($BUCK2_BIN). The checkout is mounted at its own path, so paths
 # Buck2 prints hold outside too. xz unpacks with all processors (XZ_DEFAULTS): every job unpacks the LLVM release. No network restriction and no sandbox: hosted CI, not the farm.
-# The container has Docker's own seccomp profile. Only the steps that set FUZZ_NAMES_ONLY (to 1 or to nothing), fuzz and MemorySanitizer, get
+# The container has Docker's own seccomp profile. Only the steps that set FUZZ_NAMES_ONLY (to 1 or to nothing), fuzz, MemorySanitizer and mutants, get
 # fuzz-seccomp.json: the default profile of Docker 29.10.2 with one value more, personality 0x40000 (ADDR_NO_RANDOMIZE), which the gate's
-# fuzz runs need for setarch -R and MemorySanitizer for its own start. The log then names the Docker of the machine, so that a newer default profile is seen.
+# fuzz runs need for setarch -R, and MemorySanitizer and the runs of mutants for their own start. The log then names the Docker of the machine, so that a newer default profile is seen.
 set -euo pipefail
 root="$PWD"
 home="$RUNNER_TEMP/home"

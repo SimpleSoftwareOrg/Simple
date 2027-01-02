@@ -1,0 +1,10 @@
+# Folders whose libraries .github/ci/mutants.sh takes in turn, one with each whole run of main: money, permissions, what is stored, and what reads bytes from
+# outside. A mistake there is not seen on a screen.
+lib/drv
+lib/edge
+lib/fmt
+lib/rt
+systems/access
+systems/money
+systems/outside
+systems/trade
