@@ -124,31 +124,60 @@ static bool sum_night_row(const json_value_t *row, uint32_t cols, int64_t *sum, 
     return true;
 }
 
-static bool check_head_suggestion(const json_value_t *row, int64_t missing_count) {
+static bool check_head_suggestion(const json_value_t *sug, int64_t missing_count) {
     core_str_t gap_key = {0};
     int64_t each_cents = 0;
     int64_t together_cents = 0;
     int64_t nights_count = 0;
-    if (!json_get_str(json_obj_get(row, core_str_from_cstr("gap")), &gap_key)) return true;
+    if (!json_get_str(json_obj_get(sug, core_str_from_cstr("gap")), &gap_key)) return false;
     const costs_gap *gap = costs_gaps_named(&table_test_gaps, gap_key);
     if (gap == NULL || !gap->suggested) return false;
-    if (!json_get_i64(json_obj_get(row, core_str_from_cstr("each_cents")), &each_cents) || each_cents != gap->each_cents) return false;
-    if (!json_get_i64(json_obj_get(row, core_str_from_cstr("nights_count")), &nights_count) || nights_count <= 0) return false;
+    if (!json_get_i64(json_obj_get(sug, core_str_from_cstr("each_cents")), &each_cents) || each_cents != gap->each_cents) return false;
+    if (!json_get_i64(json_obj_get(sug, core_str_from_cstr("nights_count")), &nights_count) || nights_count <= 0) return false;
     if (nights_count > missing_count) return false;
-    if (!json_get_i64(json_obj_get(row, core_str_from_cstr("together_cents")), &together_cents)) return false;
+    if (!json_get_i64(json_obj_get(sug, core_str_from_cstr("together_cents")), &together_cents)) return false;
     return together_cents == gap->each_cents * (int64_t)gap->entries;
 }
 
+static const json_value_t *find_head_sug(const json_value_t *sugs, uint32_t col) {
+    char wanted[16];
+    core_str_t id = {0};
+    (void)snprintf(wanted, sizeof wanted, "col-%u", col + 1u);
+    for (size_t idx = 0u; idx < json_len(sugs); idx++) {
+        const json_value_t *sug = json_at(sugs, idx);
+        if (json_get_str(json_obj_get(sug, core_str_from_cstr("id")), &id) && core_str_eq(id, core_str_from_cstr(wanted))) return sug;
+    }
+    return NULL;
+}
+
+static uint32_t head_col_count(const json_value_t *head) {
+    char key[16];
+    core_str_t name = {0};
+    if (json_len(head) != 1u) return 0u;
+    const json_value_t *row = json_at(head, 0u);
+    uint32_t cols = 0u;
+    while (cols < VIEW_TABLE_COLUMNS_MAX) {
+        (void)snprintf(key, sizeof key, "name_%u", cols + 1u);
+        if (!json_get_str(json_obj_get(row, core_str_from_cstr(key)), &name)) break;
+        cols++;
+    }
+    return cols;
+}
+
 static bool check_head_and_missing(const json_value_t *head, const uint32_t missing_tally[VIEW_TABLE_COLUMNS_MAX], bool *saw_complete) {
-    uint32_t cols = (uint32_t)json_len(head);
+    uint32_t cols = head_col_count(head);
+    char key[16];
+    const json_value_t *row = json_at(head, 0u);
+    const json_value_t *sugs = json_obj_get(row, core_str_from_cstr("sugs"));
     *saw_complete = false;
     for (uint32_t col = 0; col < cols; col++) {
-        const json_value_t *row = json_at(head, col);
         int64_t missing_count = -1;
-        if (!json_get_i64(json_obj_get(row, core_str_from_cstr("missing_count")), &missing_count)) return false;
+        (void)snprintf(key, sizeof key, "missing_%u", col + 1u);
+        if (!json_get_i64(json_obj_get(row, core_str_from_cstr(key)), &missing_count)) return false;
         if ((uint32_t)missing_count != missing_tally[col]) return false;
+        const json_value_t *sug = find_head_sug(sugs, col);
         if (missing_count == 0) *saw_complete = true;
-        else if (*saw_complete || !check_head_suggestion(row, missing_count)) return false;
+        else if (*saw_complete || (sug != NULL && !check_head_suggestion(sug, missing_count))) return false;
     }
     return true;
 }
@@ -278,7 +307,7 @@ static void check_small_month(ctest_t *test, uint64_t *seed) {
     const json_value_t *head = parse_part(VIEW_TABLE_PART_HEAD, &arena);
     const json_value_t *bills = parse_part(VIEW_TABLE_PART_BILLS, &arena);
     CHECK(test, nights != NULL && head != NULL && bills != NULL);
-    check_small_nights(test, nights, (uint32_t)json_len(head), missing_tally, &arena);
+    check_small_nights(test, nights, head_col_count(head), missing_tally, &arena);
     CHECK(test, check_head_and_missing(head, missing_tally, &saw_complete));
     CHECK(test, check_bills(bills, &total_bills));
     CHECK_EQ_I64(test, total_bills, table_test_month.month_cents);
@@ -305,7 +334,7 @@ static void t_random_wide_months_never_drop_missing(ctest_t *test) {
         CHECK(test, nights != NULL && head != NULL && bills != NULL);
         CHECK(test, check_missing_never_dropped());
         for (size_t idx = 0; idx < json_len(nights); idx++) {
-            CHECK(test, sum_night_row(json_at(nights, idx), (uint32_t)json_len(head), &row_sum, missing_tally));
+            CHECK(test, sum_night_row(json_at(nights, idx), head_col_count(head), &row_sum, missing_tally));
         }
         CHECK(test, check_head_and_missing(head, missing_tally, &saw_complete));
         CHECK(test, check_bills(bills, &total_bills));

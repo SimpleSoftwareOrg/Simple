@@ -14,7 +14,8 @@ enum {
     VIEW_TABLE_SHEET_NIGHT_MIN = 10957,
     VIEW_TABLE_SHEET_NIGHT_MAX = 47481,
     VIEW_TABLE_COLUMNS_MAX = 6,
-    VIEW_TABLE_NIGHTS_PAGE_MAX = 12
+    VIEW_TABLE_NIGHTS_PAGE_MAX = 12,
+    VIEW_TABLE_HEAD_ID_BYTES = 28
 };
 
 enum {
@@ -50,12 +51,20 @@ typedef struct view_table_sheet_read {
     uint32_t limit;
 } view_table_sheet_read;
 
+typedef struct view_table_columns {
+    const uint32_t *line;
+    uint32_t count;
+    int32_t first;
+} view_table_columns;
+
 extern const ev_module view_table_module;
 extern const rows_table view_table_nights_table;
 extern const rows_table view_table_head_table;
 extern const rows_table view_table_bills_table;
 
 __attribute__((warn_unused_result)) const char *view_table_unit(const costs_book *book, uint32_t line);
+__attribute__((warn_unused_result)) bool view_table_sheet_head_id(const costs_book *book, const view_table_columns *columns,
+                                                                  char out[VIEW_TABLE_HEAD_ID_BYTES]);
 __attribute__((warn_unused_result)) bool view_table_sheet_plan(const view_table_sheet_read *read);
 __attribute__((warn_unused_result)) uint32_t view_table_sheet_before(const view_table_sheet_read *read, core_str_t after);
 __attribute__((warn_unused_result)) bool view_table_sheet_collect(const view_table_sheet_read *read, unsigned char *place, uint32_t capacity,

@@ -99,6 +99,14 @@ static bool rows_add_cell(pressfields_cells *cells, const json_value_t *schema, 
     return true;
 }
 
+static bool rows_keep_flag(const pressfields_action *action, core_str_t field) {
+    for (uint32_t index = 0; index < action->hint_count; index++) {
+        const pressfields_hint *hint = &action->hints[index];
+        if (hint->cell == NULL && core_str_eq(field, core_str_from_cstr(hint->argument))) return (hint->flags & PRESSFIELDS_HINT_KEEP_ROW) != 0;
+    }
+    return false;
+}
+
 bool pressfields_describe_rows(pressfields_field *field, const json_value_t *property, const pressfields_action *action, core_arena_t *arena) {
     const json_value_t *item = rows_get(property, "items");
     const json_value_t *props = rows_get(item, "properties");
@@ -113,6 +121,7 @@ bool pressfields_describe_rows(pressfields_field *field, const json_value_t *pro
         if (!rows_add_cell(cells, item, json_at(props, index), rows_cell_hint(action, field->name, name), name, id_name)) return false;
     }
     if (!rows_collect_ignored(cells, props, action, field->name)) return false;
+    cells->keep_row = rows_keep_flag(action, field->name);
     field->cells = cells;
     return cells->id.name.len > 0;
 }
@@ -312,7 +321,7 @@ static bool rows_put_cells(rows_ctx *ctx, bool comma) {
     ctx->changed = 0;
     ctx->ok = true;
     for (uint32_t index = 0; index < ctx->field->cells->count; index++) rows_cell_one(ctx, &ctx->field->cells->items[index]);
-    if (!ctx->ok || ctx->changed == 0) {
+    if (!ctx->ok || (ctx->changed == 0 && !ctx->field->cells->keep_row)) {
         core_buf_truncate(ctx->arguments, mark);
         return false;
     }

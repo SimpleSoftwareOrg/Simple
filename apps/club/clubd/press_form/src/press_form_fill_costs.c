@@ -7,7 +7,7 @@
 #include "lib/view/words/words.h"
 #include "systems/money/money/ask_money/ask_money_sheet.h"
 
-enum { FILL_MONTH_BYTES = 7, FILL_DATE_BYTES = 16, FILL_KEY_BYTES = 12, FILL_WORDS_CAP = 96, FILL_SHORTEST_MONTH = 28 };
+enum { FILL_MONTH_BYTES = 7, FILL_DAY_BYTES = 10, FILL_DATE_BYTES = 16, FILL_KEY_BYTES = 12, FILL_WORDS_CAP = 96, FILL_SHORTEST_MONTH = 28 };
 
 typedef struct fill_item {
     const json_value_t *value;
@@ -46,15 +46,14 @@ static const char FILL_MIXED_VAT[] = "Save lines with different VAT one at a tim
 static const char FILL_UNREADABLE[] = "The costs cannot be read now. Nothing changed.";
 
 static bool fill_month_from_lines(const json_value_t *lines, int32_t *first) {
-    core_str_t text = {0};
+    core_str_t id = {0};
     int32_t day = 0;
-    for (size_t index = 0; index < json_len(lines); index++) {
-        if (!json_get_str(json_obj_get(json_at(lines, index), core_str_from_cstr("month_day")), &text)) return false;
-        if (!eutime_day_from_text(text, &day) || !costs_month_start(day)) return false;
-        if (index == 0u) *first = day;
-        else if (day != *first) return false;
-    }
-    return json_len(lines) > 0u;
+    if (json_len(lines) != 1u) return false;
+    if (!json_get_str(json_obj_get(json_at(lines, 0u), core_str_from_cstr("id")), &id)) return false;
+    if (id.len < FILL_DAY_BYTES || !eutime_day_from_text((core_str_t){id.ptr, FILL_DAY_BYTES}, &day)) return false;
+    if (!costs_month_start(day)) return false;
+    *first = day;
+    return true;
 }
 
 static bool fill_month_from_nights(const json_value_t *nights, int32_t *first) {
@@ -90,17 +89,6 @@ static bool fill_load_states(const press_form_looking *looking, fill_state *stat
     return state->sheet.book != NULL && state->sheet.venue != NULL && state->sheet.sales != NULL;
 }
 
-static bool fill_line_matches(const fill_state *state, const json_value_t *row, uint32_t place) {
-    uint32_t line = state->table.line[place - 1u];
-    const costs_line *said = &state->sheet.book->line[line - 1u];
-    core_str_t name = {0};
-    core_str_t unit = {0};
-    if (!json_get_str(json_obj_get(row, core_str_from_cstr("name")), &name)) return false;
-    if (!json_get_str(json_obj_get(row, core_str_from_cstr("unit")), &unit)) return false;
-    if (!core_str_eq(name, (core_str_t){said->name, said->name_bytes})) return false;
-    return core_str_eq(unit, core_str_from_cstr(state->table.unit[place - 1u]));
-}
-
 static bool fill_record_vat(const json_value_t *row, fill_vat_pick *pick) {
     int64_t value = 0;
     if (!json_get_i64(json_obj_get(row, core_str_from_cstr("vat")), &value)) return true;
@@ -110,17 +98,29 @@ static bool fill_record_vat(const json_value_t *row, fill_vat_pick *pick) {
     return true;
 }
 
+static bool fill_record_vat_col(const json_value_t *row, uint32_t col, fill_vat_pick *pick) {
+    char key[FILL_KEY_BYTES];
+    int64_t value = 0;
+    (void)snprintf(key, sizeof key, "vat_%u", col + 1u);
+    if (!json_get_i64(json_obj_get(row, core_str_from_cstr(key)), &value)) return true;
+    if (value < 0 || value > 100) return false;
+    pick->has_vat = true;
+    pick->vat = (uint16_t)(value * 100);
+    return true;
+}
+
 static bool fill_check_columns(const json_value_t *args, fill_state *state) {
     const json_value_t *lines = json_obj_get(args, core_str_from_cstr("lines"));
-    bool seen[ASK_MONEY_SHEET_COLUMNS_MAX] = {0};
-    if (json_len(lines) != state->table.count) return false;
-    for (size_t index = 0; index < json_len(lines); index++) {
-        const json_value_t *row = json_at(lines, index);
-        int64_t place = 0;
-        if (!json_get_i64(json_obj_get(row, core_str_from_cstr("place")), &place)) return false;
-        if (place < 1 || (uint64_t)place > state->table.count || seen[place - 1]) return false;
-        if (!fill_line_matches(state, row, (uint32_t)place) || !fill_record_vat(row, &state->line_vat[place - 1])) return false;
-        seen[place - 1] = true;
+    core_str_t id = {0};
+    if (json_len(lines) != 1u) return false;
+    const json_value_t *row = json_at(lines, 0u);
+    if (!json_get_str(json_obj_get(row, core_str_from_cstr("id")), &id)) return false;
+    if (!core_str_eq(id, core_str_from_cstr(state->table.head_id))) return false;
+    for (uint32_t col = 0u; col < ASK_MONEY_SHEET_COLUMNS_MAX; col++) {
+        fill_vat_pick pick = {0};
+        if (!fill_record_vat_col(row, col, &pick)) return false;
+        if (col >= state->table.count && pick.has_vat) return false;
+        if (col < state->table.count) state->line_vat[col] = pick;
     }
     return true;
 }

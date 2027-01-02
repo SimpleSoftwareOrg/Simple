@@ -185,8 +185,21 @@ static int64_t sum_fuzz_night(const json_value_t *row, uint32_t cols) {
     return row_sum;
 }
 
+static uint32_t head_col_count(const json_value_t *head) {
+    char key[16];
+    core_str_t name = {0};
+    if (json_len(head) != 1u) return 0u;
+    uint32_t cols = 0u;
+    while (cols < VIEW_TABLE_COLUMNS_MAX) {
+        (void)snprintf(key, sizeof key, "name_%u", cols + 1u);
+        if (!json_get_str(json_obj_get(json_at(head, 0u), core_str_from_cstr(key)), &name)) break;
+        cols++;
+    }
+    return cols;
+}
+
 static void check_reconcile(const json_value_t *nights, const json_value_t *head, const json_value_t *bills, uint32_t nightly) {
-    uint32_t cols = (uint32_t)json_len(head);
+    uint32_t cols = head_col_count(head);
     int64_t nights_sum = 0;
     int64_t bills_sum = 0;
     for (size_t idx = 0u; idx < json_len(nights); idx++) {

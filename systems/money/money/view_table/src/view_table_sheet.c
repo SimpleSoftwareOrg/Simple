@@ -61,24 +61,38 @@ static void put_suggestion(rows *builder, const costs_gap *gap) {
     rows_unsigned(builder, VIEW_TABLE_KEY_GAP_NIGHTS, count);
 }
 
+static void put_head_column(rows *builder, const view_table_sheet_read *read, uint32_t column) {
+    uint32_t line = read->scratch->columns[column];
+    view_table_put_line_name_at(builder, (uint8_t)(VIEW_TABLE_KEY_NAME_1 + column), read->input->book, line);
+    view_table_put_words(builder, (uint8_t)(VIEW_TABLE_KEY_UNIT_1 + column), view_table_unit(read->input->book, line));
+    view_table_put_switch(builder, (uint8_t)(VIEW_TABLE_KEY_VAT_KNOWN_1 + column), view_table_line_vat_known(read->gaps, line));
+    rows_unsigned(builder, (uint8_t)(VIEW_TABLE_KEY_MISS_1 + column), read->scratch->line_missing[line - 1u]);
+}
+
+static void put_head_sug(rows *builder, const view_table_sheet_read *read, uint32_t column) {
+    uint32_t line = read->scratch->columns[column];
+    uint32_t gap_slot = read->scratch->line_gap[line - 1u];
+    if (gap_slot == 0u) return;
+    rows_begin(builder, VIEW_TABLE_SHAPE_SUGS);
+    view_table_put_prefixed(builder, "col-", column + 1u);
+    view_table_put_line_name(builder, read->input->book, line);
+    rows_signed(builder, VIEW_TABLE_KEY_MONTH_DAY, read->input->first);
+    put_suggestion(builder, &read->gaps->gap[gap_slot - 1u]);
+}
+
 static void fill_head(rows *builder, const view_table_sheet_read *read) {
     const view_table_scratch *scratch = read->scratch;
-    for (uint32_t column = 0; column < scratch->column_count; column++) {
-        uint32_t line = scratch->columns[column];
-        uint32_t gap_slot = scratch->line_gap[line - 1u];
-        rows_begin(builder, VIEW_TABLE_SHAPE_HEAD);
-        view_table_put_prefixed(builder, "col-", column + 1u);
-        rows_unsigned(builder, VIEW_TABLE_KEY_PLACE, column + 1u);
-        view_table_put_line_name(builder, read->input->book, line);
-        view_table_put_words(builder, VIEW_TABLE_KEY_UNIT, view_table_unit(read->input->book, line));
-        rows_unsigned(builder, VIEW_TABLE_KEY_MISSING_COUNT, scratch->line_missing[line - 1u]);
-        rows_unsigned(builder, VIEW_TABLE_KEY_LEFT_OUT, scratch->left_out_count);
-        rows_unsigned(builder, VIEW_TABLE_KEY_MORE_MISS, scratch->more_miss);
-        rows_signed(builder, VIEW_TABLE_KEY_MONTH_DAY, read->input->first);
-        view_table_put_switch(builder, VIEW_TABLE_KEY_SUGGESTED, gap_slot > 0u);
-        if (gap_slot > 0u) put_suggestion(builder, &read->gaps->gap[gap_slot - 1u]);
-        view_table_put_switch(builder, VIEW_TABLE_KEY_VAT_KNOWN, view_table_line_vat_known(read->gaps, line));
-    }
+    char head_id[VIEW_TABLE_HEAD_ID_BYTES];
+    view_table_columns cols = {.line = scratch->columns, .count = scratch->column_count, .first = read->input->first};
+    if (scratch->column_count == 0u) return;
+    if (!view_table_sheet_head_id(read->input->book, &cols, head_id)) return;
+    rows_begin(builder, VIEW_TABLE_SHAPE_HEAD);
+    rows_text(builder, VIEW_TABLE_KEY_ID, core_str_from_cstr(head_id));
+    rows_signed(builder, VIEW_TABLE_KEY_MONTH_DAY, read->input->first);
+    rows_unsigned(builder, VIEW_TABLE_KEY_LEFT_OUT, scratch->left_out_count);
+    rows_unsigned(builder, VIEW_TABLE_KEY_MORE_MISS, scratch->more_miss);
+    for (uint32_t column = 0u; column < scratch->column_count; column++) put_head_column(builder, read, column);
+    for (uint32_t column = 0u; column < scratch->column_count; column++) put_head_sug(builder, read, column);
 }
 
 static bool bill_before(const view_table_sheet_read *read, uint32_t left_index, uint32_t right_index) {

@@ -10,6 +10,7 @@ enum {
     VIEW_TABLE_SHAPE_NIGHTS = 1,
     VIEW_TABLE_SHAPE_HEAD = 2,
     VIEW_TABLE_SHAPE_BILLS = 3,
+    VIEW_TABLE_SHAPE_SUGS = 4,
     VIEW_TABLE_SHORTEST_MONTH = 28,
     VIEW_TABLE_EVENT_NAME_BYTES = 128
 };
@@ -54,7 +55,37 @@ enum {
     VIEW_TABLE_KEY_GAP_NIGHTS,
     VIEW_TABLE_KEY_VAT_KNOWN,
     VIEW_TABLE_KEY_VAT,
-    VIEW_TABLE_KEY_MORE_MISS
+    VIEW_TABLE_KEY_MORE_MISS,
+    VIEW_TABLE_KEY_NAME_1,
+    VIEW_TABLE_KEY_NAME_2,
+    VIEW_TABLE_KEY_NAME_3,
+    VIEW_TABLE_KEY_NAME_4,
+    VIEW_TABLE_KEY_NAME_5,
+    VIEW_TABLE_KEY_NAME_6,
+    VIEW_TABLE_KEY_UNIT_1,
+    VIEW_TABLE_KEY_UNIT_2,
+    VIEW_TABLE_KEY_UNIT_3,
+    VIEW_TABLE_KEY_UNIT_4,
+    VIEW_TABLE_KEY_UNIT_5,
+    VIEW_TABLE_KEY_UNIT_6,
+    VIEW_TABLE_KEY_VAT_KNOWN_1,
+    VIEW_TABLE_KEY_VAT_KNOWN_2,
+    VIEW_TABLE_KEY_VAT_KNOWN_3,
+    VIEW_TABLE_KEY_VAT_KNOWN_4,
+    VIEW_TABLE_KEY_VAT_KNOWN_5,
+    VIEW_TABLE_KEY_VAT_KNOWN_6,
+    VIEW_TABLE_KEY_VAT_1,
+    VIEW_TABLE_KEY_VAT_2,
+    VIEW_TABLE_KEY_VAT_3,
+    VIEW_TABLE_KEY_VAT_4,
+    VIEW_TABLE_KEY_VAT_5,
+    VIEW_TABLE_KEY_VAT_6,
+    VIEW_TABLE_KEY_MISS_1,
+    VIEW_TABLE_KEY_MISS_2,
+    VIEW_TABLE_KEY_MISS_3,
+    VIEW_TABLE_KEY_MISS_4,
+    VIEW_TABLE_KEY_MISS_5,
+    VIEW_TABLE_KEY_MISS_6
 };
 
 __attribute__((warn_unused_result)) uint32_t view_table_stored_lines(const costs_book *book);
@@ -75,6 +106,7 @@ void view_table_put_cents(rows *builder, uint8_t key, int64_t cents);
 void view_table_put_switch(rows *builder, uint8_t key, bool holds);
 void view_table_put_prefixed(rows *builder, const char *prefix, uint32_t number);
 void view_table_put_line_name(rows *builder, const costs_book *book, uint32_t line);
+void view_table_put_line_name_at(rows *builder, uint8_t key, const costs_book *book, uint32_t line);
 void view_table_put_events(rows *builder, const money_venue_venue *venue, int32_t day);
 
 #endif

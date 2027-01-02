@@ -52,13 +52,16 @@ static void t_picture_writes_nights_oldest_first(ctest_t *test) {
 static void t_picture_writes_head_with_suggestion(ctest_t *test) {
     picture_setup();
     const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_HEAD);
-    CHECK(test, table_test_says(head, "\"id\":\"col-1\",\"place\":1,\"name\":\"Host\",\"unit\":\"people\",\"missing_count\":2,"
-                                      "\"left_out_count\":0,\"more_miss\":0,\"month_day\":\"2027-01-01\",\"suggested\":false"));
-    CHECK(test, table_test_says(head, "\"id\":\"col-2\",\"place\":2,\"name\":\"Barman\",\"unit\":\"hours\",\"missing_count\":1,"
-                                      "\"left_out_count\":0,\"more_miss\":0,\"month_day\":\"2027-01-01\",\"suggested\":true,\"gap\":\"line-2\","
-                                      "\"each_cents\":8000,\"together_cents\":8000,\"nights_count\":1,\"vat_known\":true"));
-    CHECK(test, table_test_says(head, "\"id\":\"col-3\",\"place\":3,\"name\":\"Deejay\",\"unit\":\"money\",\"missing_count\":0,"
-                                      "\"left_out_count\":0,\"more_miss\":0,\"month_day\":\"2027-01-01\",\"suggested\":false"));
+    CHECK(test, table_test_says(head, "\"id\":\"2027-01-01-"));
+    CHECK(test, table_test_says(head, "\"month_day\":\"2027-01-01\",\"left_out_count\":0,\"more_miss\":0,"));
+    CHECK(test, table_test_says(head, "\"name_1\":\"Host\"") && table_test_says(head, "\"name_2\":\"Barman\"") &&
+                table_test_says(head, "\"name_3\":\"Deejay\""));
+    CHECK(test, table_test_says(head, "\"unit_1\":\"people\"") && table_test_says(head, "\"unit_2\":\"hours\"") &&
+                table_test_says(head, "\"unit_3\":\"money\""));
+    CHECK(test, table_test_says(head, "\"missing_1\":2") && table_test_says(head, "\"missing_2\":1") &&
+                table_test_says(head, "\"missing_3\":0"));
+    CHECK(test, table_test_says(head, "\"sugs\":[{\"id\":\"col-2\",\"name\":\"Barman\",\"month_day\":\"2027-01-01\","
+                                      "\"gap\":\"line-2\",\"each_cents\":8000,\"together_cents\":8000,\"nights_count\":1}]"));
 }
 
 static void t_picture_writes_bills_missing_first(ctest_t *test) {

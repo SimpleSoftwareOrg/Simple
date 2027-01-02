@@ -25,10 +25,12 @@ static void t_missing_lines_come_first_then_by_cost(ctest_t *test) {
     table_test_entry_add((table_test_entry){.line = miss_two, .day = TABLE_TEST_FIRST, .event = 0u, .cents = 500});
     table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 4);
     const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 4, VIEW_TABLE_PART_HEAD);
-    CHECK(test, table_test_says(head, "\"place\":1,\"name\":\"MissTwo\",\"unit\":\"people\",\"missing_count\":2"));
-    CHECK(test, table_test_says(head, "\"place\":2,\"name\":\"MissOne\",\"unit\":\"people\",\"missing_count\":1"));
-    CHECK(test, table_test_says(head, "\"place\":3,\"name\":\"Big\",\"unit\":\"money\",\"missing_count\":0"));
-    CHECK(test, table_test_says(head, "\"place\":4,\"name\":\"Small\",\"unit\":\"money\",\"missing_count\":0"));
+    CHECK(test, table_test_says(head, "\"name_1\":\"MissTwo\"") && table_test_says(head, "\"name_2\":\"MissOne\"") &&
+                table_test_says(head, "\"name_3\":\"Big\"") && table_test_says(head, "\"name_4\":\"Small\""));
+    CHECK(test, table_test_says(head, "\"unit_1\":\"people\"") && table_test_says(head, "\"unit_2\":\"people\"") &&
+                table_test_says(head, "\"unit_3\":\"money\"") && table_test_says(head, "\"unit_4\":\"money\""));
+    CHECK(test, table_test_says(head, "\"missing_1\":2") && table_test_says(head, "\"missing_2\":1") &&
+                table_test_says(head, "\"missing_3\":0") && table_test_says(head, "\"missing_4\":0"));
 }
 
 static void t_left_out_count_and_missing_never_dropped(ctest_t *test) {
@@ -50,9 +52,9 @@ static void t_left_out_count_and_missing_never_dropped(ctest_t *test) {
     table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 3);
     const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 3, VIEW_TABLE_PART_HEAD);
     CHECK(test, table_test_says(head, "\"left_out_count\":3"));
-    CHECK(test, table_test_says(head, "\"place\":1,\"name\":\"Gap0\"") && table_test_says(head, "\"place\":3,\"name\":\"Gap2\""));
-    CHECK(test, table_test_says(head, "\"place\":4,\"name\":\"Full5\"") && table_test_says(head, "\"place\":6,\"name\":\"Full3\""));
-    CHECK(test, !table_test_says(head, "\"name\":\"Full0\"") && !table_test_says(head, "\"name\":\"Full2\""));
+    CHECK(test, table_test_says(head, "\"name_1\":\"Gap0\"") && table_test_says(head, "\"name_3\":\"Gap2\""));
+    CHECK(test, table_test_says(head, "\"name_4\":\"Full5\"") && table_test_says(head, "\"name_6\":\"Full3\""));
+    CHECK(test, !table_test_says(head, "\"Full0\"") && !table_test_says(head, "\"Full2\""));
 }
 
 static void t_tonight_cancelled_and_below_excluded(ctest_t *test) {
@@ -72,7 +74,7 @@ static void t_tonight_cancelled_and_below_excluded(ctest_t *test) {
     CHECK(test, table_test_says(nights, "\"id\":\"2027-01-01\"") && !table_test_says(nights, "\"id\":\"2027-01-02\""));
     CHECK(test, !table_test_says(nights, "\"id\":\"2027-01-03\"") && table_test_says(nights, "\"came_in_cents\":null"));
     const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 2, VIEW_TABLE_PART_HEAD);
-    CHECK(test, !table_test_says(head, "\"name\":\"Mixer\"") && table_test_says(head, "\"left_out_count\":0"));
+    CHECK(test, !table_test_says(head, "\"Mixer\"") && table_test_says(head, "\"left_out_count\":0"));
 }
 
 static void t_missing_line_with_no_row_is_neither_when_absent(ctest_t *test) {
@@ -142,8 +144,10 @@ static void t_split_suggestion_reports_part_nights_and_sum(ctest_t *test) {
     }
     table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 31);
     const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 31, VIEW_TABLE_PART_HEAD);
-    CHECK(test, table_test_says(head, "\"missing_count\":30,\"left_out_count\":0,\"more_miss\":18,\"month_day\":\"2027-01-01\",\"suggested\":true,"
-                                      "\"gap\":\"line-1\",\"each_cents\":4000,\"together_cents\":96000,\"nights_count\":24,\"vat_known\":true"));
+    CHECK(test, table_test_says(head, "\"left_out_count\":0,\"more_miss\":18,"));
+    CHECK(test, table_test_says(head, "\"missing_1\":30,"));
+    CHECK(test, table_test_says(head, "\"sugs\":[{\"id\":\"col-1\",\"name\":\"Cleaning\",\"month_day\":\"2027-01-01\","
+                                      "\"gap\":\"line-1\",\"each_cents\":4000,\"together_cents\":96000,\"nights_count\":24}]"));
 }
 
 static void t_together_cents_counts_entries_not_nights(ctest_t *test) {

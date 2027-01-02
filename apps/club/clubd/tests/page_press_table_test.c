@@ -34,13 +34,8 @@ static const char *const table_days[TABLE_EVENTS] = {
 static const char *const table_nights[TABLE_EVENTS] = {
     "June One", "June Two", "June Three", "June Four", "June Five", "June Six"};
 
-static const char TABLE_LINES[] =
-    "[{\"id\":\"col-1\",\"place\":1,\"name\":\"Cleaning\",\"unit\":\"hours\",\"month_day\":\"2026-06-01\",\"vat_known\":true},"
-    "{\"id\":\"col-2\",\"place\":2,\"name\":\"Sound\",\"unit\":\"people\",\"month_day\":\"2026-06-01\",\"vat_known\":true},"
-    "{\"id\":\"col-3\",\"place\":3,\"name\":\"Light\",\"unit\":\"people\",\"month_day\":\"2026-06-01\",\"vat_known\":true},"
-    "{\"id\":\"col-4\",\"place\":4,\"name\":\"Stage\",\"unit\":\"people\",\"month_day\":\"2026-06-01\",\"vat_known\":true},"
-    "{\"id\":\"col-5\",\"place\":5,\"name\":\"Door\",\"unit\":\"people\",\"month_day\":\"2026-06-01\",\"vat_known\":true}]";
-
+static char table_head_id[40];
+static char table_lines[96];
 static char table_body[PAGESERVE_PRESS_BODY_MAX];
 
 static bool table_call(const char *arguments) {
@@ -61,10 +56,10 @@ static const char *const table_steps[] = {
     "\"action\":\"set_cost_rate\",\"line\":\"Stage\",\"from\":\"2026-06-01\",\"amount\":30,\"vat\":0,\"paid\":\"cash\",\"confirm\":true,\"seen\":4",
     "\"action\":\"set_cost_rate\",\"line\":\"Door\",\"from\":\"2026-06-01\",\"amount\":25,\"vat\":0,\"paid\":\"cash\",\"confirm\":true,\"seen\":5",
     "\"action\":\"set_cost_rate\",\"line\":\"Power\",\"from\":\"2026-06-01\",\"amount\":620,\"vat\":0,\"about\":true,\"paid\":\"bank\",\"confirm\":true,\"seen\":6",
-    "\"action\":\"set_cost_position\",\"line\":\"Sound\",\"position\":\"Sound\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":14",
-    "\"action\":\"set_cost_position\",\"line\":\"Light\",\"position\":\"Light\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":15",
-    "\"action\":\"set_cost_position\",\"line\":\"Stage\",\"position\":\"Stage\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":16",
-    "\"action\":\"set_cost_position\",\"line\":\"Door\",\"position\":\"Door\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":17"};
+    "\"action\":\"set_cost_position\",\"line\":\"Sound\",\"position\":\"Sound\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":9",
+    "\"action\":\"set_cost_position\",\"line\":\"Light\",\"position\":\"Light\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":10",
+    "\"action\":\"set_cost_position\",\"line\":\"Stage\",\"position\":\"Stage\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":11",
+    "\"action\":\"set_cost_position\",\"line\":\"Door\",\"position\":\"Door\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":12"};
 
 static bool table_setup_lines(void) {
     for (size_t index = 0; index < sizeof table_steps / sizeof table_steps[0]; index++) {
@@ -86,6 +81,16 @@ static bool table_stage(void) {
     if (!keys_kit_call("caller01", "shifts", "\"action\":\"set_position\",\"name\":\"Door\"")) return false;
     if (!table_setup_lines()) return false;
     clubd_kit_sim.client_count = 0;
+    if (page_kit_get(TABLE_WIDE, "page01") != 200) return false;
+    const char *found = strstr(page_kit_reply, "\"id\":\"2026-06-01-");
+    if (found == NULL) return false;
+    found += strlen("\"id\":\"");
+    size_t len = strcspn(found, "\"");
+    if (len != 27u) return false;
+    memcpy(table_head_id, found, len);
+    table_head_id[len] = '\0';
+    (void)snprintf(table_lines, sizeof table_lines, "[{\"id\":\"%s\"}]", table_head_id);
+    clubd_kit_sim.client_count = 0;
     return true;
 }
 
@@ -105,6 +110,7 @@ static bool table_press_confirm(ctest_t *test, const char *body, const char *exp
 }
 
 static void t_several_nights_lines_and_bill_saved_together(ctest_t *test) {
+    CHECK(test, table_stage());
     int written = snprintf(
         table_body, sizeof table_body,
         "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":["
@@ -112,9 +118,8 @@ static void t_several_nights_lines_and_bill_saved_together(ctest_t *test) {
         "{\"id\":\"2026-06-07\",\"number_1\":\"4\",\"number_3\":\"1\"}"
         "],\"lines\":%s,\"bills\":[{\"id\":\"bill-6\",\"amount\":61540}]},"
         "\"number\":\"11111111111111111111111111111111\"}",
-        TABLE_LINES);
+        table_lines);
     CHECK(test, written > 0 && (size_t)written < sizeof table_body);
-    CHECK(test, table_stage());
     if (table_book() == NULL) return;
     CHECK(test, table_press_confirm(test, table_body, "Power"));
     const costs_entry *c1 = costs_entered(table_book(), &(costs_place){.line = TABLE_CLEAN, .day = TABLE_NIGHT_1});
@@ -133,18 +138,18 @@ static void t_wrong_cell_empty_and_columns_changed_save_nothing(ctest_t *test) {
     (void)snprintf(table_body, sizeof table_body,
                    "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"2026-06-06\",\"number_1\":\"abc\"}],"
                    "\"lines\":%s,\"bills\":[]},\"number\":\"22222222222222222222222222222222\"}",
-                   TABLE_LINES);
+                   table_lines);
     CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
     CHECK(test, page_kit_says("\"outcome\":\"faults\"") && page_kit_says("\"Row 1, number_1\""));
     (void)snprintf(table_body, sizeof table_body,
                    "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"2026-06-06\",\"number_1\":\"\"}],"
                    "\"lines\":%s,\"bills\":[]},\"number\":\"33333333333333333333333333333333\"}",
-                   TABLE_LINES);
+                   table_lines);
     CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
     CHECK(test, page_kit_says("not_done") && page_kit_says("Nothing changed yet. Please fill this in."));
     (void)snprintf(table_body, sizeof table_body,
                    "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"2026-06-06\",\"number_1\":\"2\"}],"
-                   "\"lines\":[{\"id\":\"col-1\",\"place\":1,\"name\":\"Wrong\",\"unit\":\"hours\",\"month_day\":\"2026-06-01\",\"vat_known\":true}],"
+                   "\"lines\":[{\"id\":\"2026-06-01-0000000000000000\"}],"
                    "\"bills\":[]},\"number\":\"44444444444444444444444444444444\"}");
     CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
     CHECK(test, page_kit_says("not_done") && page_kit_says("The table has changed. Look again."));
@@ -165,26 +170,26 @@ static int64_t table_read_seen(void) {
 
 static void t_night_filled_meanwhile_is_refused(ctest_t *test) {
     char fill_one[192];
-    (void)snprintf(table_body, sizeof table_body,
-                   "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"2026-06-06\",\"number_2\":\"2\"}],"
-                   "\"lines\":%s,\"bills\":[]},\"number\":\"55555555555555555555555555555555\"}",
-                   TABLE_LINES);
     CHECK(test, table_stage());
+    (void)snprintf(table_body, sizeof table_body,
+                   "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"2026-06-06\",\"number_5\":\"2\"}],"
+                   "\"lines\":%s,\"bills\":[]},\"number\":\"55555555555555555555555555555555\"}",
+                   table_lines);
     if (table_book() == NULL) return;
     CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
     CHECK(test, page_kit_says("\"outcome\":\"ask\"") && page_ask_read_number(page_ask_number));
-    CHECK(test, table_call("\"action\":\"set_cost\",\"line\":\"Sound\",\"date\":\"2026-06-06\",\"amount\":99"));
+    CHECK(test, table_call("\"action\":\"set_cost\",\"line\":\"Door\",\"date\":\"2026-06-06\",\"amount\":99,\"vat\":0"));
     int64_t seen = table_read_seen();
     CHECK(test, seen >= 0);
     (void)snprintf(fill_one, sizeof fill_one,
-                   "\"action\":\"set_cost\",\"line\":\"Sound\",\"date\":\"2026-06-06\",\"amount\":99,\"confirm\":true,\"seen\":%lld",
+                   "\"action\":\"set_cost\",\"line\":\"Door\",\"date\":\"2026-06-06\",\"amount\":99,\"vat\":0,\"confirm\":true,\"seen\":%lld",
                    (long long)seen);
     CHECK(test, table_call(fill_one));
     page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK(test, page_kit_says("not_done") && page_kit_says("Something changed meanwhile"));
-    const costs_entry *sound = costs_entered(table_book(), &(costs_place){.line = TABLE_SOUND, .day = TABLE_NIGHT_1});
-    CHECK(test, sound != NULL && sound->said.amount_cents == 9900);
+    const costs_entry *door = costs_entered(table_book(), &(costs_place){.line = TABLE_DOOR, .day = TABLE_NIGHT_1});
+    CHECK(test, door != NULL && door->said.amount_cents == 9900);
 }
 
 static void table_put_night(core_buf_t *buf, uint32_t night, uint32_t cells, uint32_t *placed) {
@@ -208,7 +213,7 @@ static bool table_build_many(char *out, size_t cap, uint32_t cells) {
     core_buf_put_str(&buf, core_str_from_cstr("{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":["));
     for (uint32_t night = 0u; night < TABLE_EVENTS && placed < cells; night++) table_put_night(&buf, night, cells, &placed);
     core_buf_put_str(&buf, core_str_from_cstr("],\"lines\":"));
-    core_buf_put_str(&buf, core_str_from_cstr(TABLE_LINES));
+    core_buf_put_str(&buf, core_str_from_cstr(table_lines));
     core_buf_put_str(&buf, core_str_from_cstr(",\"bills\":["));
     if (placed < cells) core_buf_put_str(&buf, core_str_from_cstr("{\"id\":\"bill-6\",\"amount\":1000}"));
     core_buf_put_str(&buf, core_str_from_cstr("]},\"number\":\"66666666666666666666666666666666\"}"));
@@ -236,9 +241,9 @@ static void t_over_twenty_four_cells_and_no_owner_save_nothing(ctest_t *test) {
 static void t_wide_and_narrow_windows_pick_one_block_each(ctest_t *test) {
     CHECK(test, table_stage());
     CHECK_EQ_U64(test, page_kit_get(TABLE_NARROW, "page01"), 200);
-    CHECK(test, page_kit_says("gap_question") && !page_kit_says("gap_table"));
+    CHECK(test, page_kit_says("\"b57__") && !page_kit_says("\"b59__"));
     CHECK_EQ_U64(test, page_kit_get(TABLE_WIDE, "page01"), 200);
-    CHECK(test, !page_kit_says("gap_question") && page_kit_says("gap_table"));
+    CHECK(test, !page_kit_says("\"b57__") && page_kit_says("\"b59__"));
 }
 
 CTEST_SUITE("page_press_table",

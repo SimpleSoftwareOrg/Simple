@@ -166,6 +166,8 @@ static bool meas_append_part(const char *name, const rows_table *table, uint32_t
 static bool meas_payload_of_table(const rows_table *table, uint32_t rows_most, uint64_t *bytes) {
     uint64_t shown[2] = {0, 0};
     for (uint32_t index = 0; index < table->column_count && index < 128u; index++) {
+        if (table->columns[index].shape != table->shape) continue;
+        if (strncmp(table->columns[index].name, "missing_", 8u) == 0 && table->shape == 2u) continue;
         shown[index / 64u] |= UINT64_C(1) << (index % 64u);
     }
     *bytes = screendoc_row_payload_bytes(table, shown, 2u, rows_most);
@@ -173,10 +175,10 @@ static bool meas_payload_of_table(const rows_table *table, uint32_t rows_most, u
 }
 
 static uint64_t meas_count_drawn(void) {
-    uint64_t chrome = 1u + 1u + 1u + 1u + 1u + 2u + 2u;
-    uint64_t suggestions = MEAS_LINES * 7u;
-    uint64_t head = MEAS_LINES * 7u;
-    uint64_t nights = MEAS_NIGHTS * (1u + 3u + 1u + MEAS_LINES * 3u);
+    uint64_t chrome = 1u + 1u + 1u + 1u + 1u + 1u + 1u + 2u;
+    uint64_t suggestions = 1u + MEAS_LINES * 4u;
+    uint64_t head = 1u + 2u + 1u + 1u + MEAS_LINES * 3u;
+    uint64_t nights = MEAS_NIGHTS * (1u + 1u + 1u + MEAS_LINES * 4u);
     uint64_t bills = MEAS_BILLS * 1u + MEAS_BILLS * 1u + 12u + 12u + 16u + MEAS_BILLS * 5u;
     return chrome + suggestions + head + nights + bills;
 }
@@ -200,7 +202,7 @@ static bool meas_fill_payload(meas_totals *out) {
     uint64_t p_head = 0;
     uint64_t p_bills = 0;
     if (!meas_payload_of_table(&view_table_nights_table, MEAS_NIGHTS, &p_nights)) return false;
-    if (!meas_payload_of_table(&view_table_head_table, MEAS_LINES, &p_head)) return false;
+    if (!meas_payload_of_table(&view_table_head_table, 1u, &p_head)) return false;
     if (!meas_payload_of_table(&view_table_bills_table, MEAS_BILLS, &p_bills)) return false;
     out->payload = SCREENDOC_PAYLOAD_ENVELOPE + (p_nights - SCREENDOC_PAYLOAD_ENVELOPE) +
                    (p_head - SCREENDOC_PAYLOAD_ENVELOPE) + (p_bills - SCREENDOC_PAYLOAD_ENVELOPE);

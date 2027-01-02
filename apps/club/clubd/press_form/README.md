@@ -14,7 +14,7 @@ What an action is comes from what is written once elsewhere:
 `press_form_tap` takes, in this order: fields the action does not have, or that only the server fills, are refused; the right; the faults, each at its
 field; then the question, or the command at once for `FRONT_PRESS_AT_ONCE`. The question is written by the server: what was given, and for the
 actions with a look (`press_form_look`) what stands now. A look also sets what only the server may say, such as `confirm` and `seen`. `press_form_keep` checks that the merged arguments together with those server-set fields fit within `PRESS_FORM_ARGS_MAX` (4,096 bytes) before opening a question.
-`money.fill_costs` checks columns against `view_table`, limits one save to 24 filled cells, and writes only `fill_costs` arguments via `sets_replaces`.
+`money.fill_costs` marks `lines` with `PRESSFIELDS_HINT_KEEP_ROW`, verifies the single-row `head` id hash against `view_table_sheet_head_id`, limits one save to 24 filled cells, and writes only `fill_costs` arguments via `sets_replaces`.
 
 What is done at once comes only as `tap`, `thing` and `seen`, as the row gave them. The same action with named fields is refused.
 The server does not remember what a page has shown to whom: it checks that this person may see the thing and that `seen` is what stands now.

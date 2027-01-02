@@ -12,6 +12,7 @@
 _Static_assert((int)ASK_MONEY_SHEET_EVENT_BYTES == (int)COSTS_ASK_EVENT_BYTES, "the sheet has room for the event of a look");
 _Static_assert((int)ASK_MONEY_SHEET_COLUMNS_MAX == (int)VIEW_TABLE_COLUMNS_MAX, "column count matches view_table");
 _Static_assert((int)ASK_MONEY_SHEET_SAVE_MAX == (int)COSTS_GAPS_SAVE_MAX, "save count matches costs_gaps");
+_Static_assert((int)ASK_MONEY_SHEET_HEAD_ID_BYTES == (int)VIEW_TABLE_HEAD_ID_BYTES, "head id size matches view_table");
 
 ask_money_sheet_rc ask_money_sheet_set_cost(const ask_money_sheet_read *read, ask_money_sheet_cost *cost) {
     args_reader reader;
@@ -77,7 +78,8 @@ bool ask_money_sheet_table_columns(const ask_money_sheet_read *read, int32_t fir
         columns->line[col] = scratch->columns[col];
         columns->unit[col] = view_table_unit(read->book, columns->line[col]);
     }
-    return true;
+    view_table_columns cols = {.line = columns->line, .count = columns->count, .first = first};
+    return view_table_sheet_head_id(read->book, &cols, columns->head_id);
 }
 
 bool ask_money_sheet_line_vat(const ask_money_sheet_read *read, uint32_t line, int32_t day, uint16_t *vat) {

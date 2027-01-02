@@ -2307,9 +2307,9 @@ const GAP_TABLE_COMPS = [
   { id: "b3__nights_list", component: "Column", children: { path: "/b3/nights/rows", componentId: "b3__night_row" } },
   { id: "b3__night_row", component: "Row", children: ["b3__n_in"] },
   { id: "b3__n_in", component: "TextField", variant: "number", value: { "@path": "number_1" } },
-  { id: "b3__head_list", component: "Row", children: { path: "/b3/head/rows", componentId: "b3__head_row" } },
-  { id: "b3__head_row", component: "Column", children: ["b3__h_vat"] },
-  { id: "b3__h_vat", component: "Select", value: { "@path": "vat" } },
+  { id: "b3__head_list", component: "Column", children: { path: "/b3/head/rows", componentId: "b3__head_row" } },
+  { id: "b3__head_row", component: "Row", children: ["b3__h_vat"] },
+  { id: "b3__h_vat", component: "Select", value: { "@path": "vat_1" } },
   { id: "b3__bills_list", component: "Column", children: { path: "/b3/bills/rows", componentId: "b3__bill_row" } },
   { id: "b3__bill_row", component: "Row", children: ["b3__b_amt", "b3__b_vat"] },
   { id: "b3__b_amt", component: "MoneyInput", value: { "@path": "amount" } },
@@ -2330,7 +2330,7 @@ async function check67_gapTableThreeListsStayAcrossRedraws() {
     const { clock, server, tab } = await openLiveTab({ onFeed: tracker.onFeed });
     server.stays = true;
     const baseNights = () => [{ id: "2026-06-06", number_1: "" }, { id: "2026-06-07", number_1: "" }];
-    const baseHead = () => [{ id: "col-1", vat: [] }];
+    const baseHead = () => [{ id: "2026-06-01-0123456789abcdef", vat_1: [] }];
     const baseBills = () => [{ id: "bill-6", amount: null, vat: [] }];
     server.pages["/a"].custom = gapTablePage(baseNights(), baseHead(), baseBills());
     server.change("/a", "stamp");
@@ -2338,13 +2338,13 @@ async function check67_gapTableThreeListsStayAcrossRedraws() {
     tab.touch();
     byIdRow(tracker.model().b3.nights.rows, "2026-06-06").number_1 = "3.5";
     byIdRow(tracker.model().b3.nights.rows, "2026-06-07").number_1 = "4";
-    byIdRow(tracker.model().b3.head.rows, "col-1").vat = ["9"];
+    byIdRow(tracker.model().b3.head.rows, "2026-06-01-0123456789abcdef").vat_1 = ["9"];
     byIdRow(tracker.model().b3.bills.rows, "bill-6").amount = 61540;
     byIdRow(tracker.model().b3.bills.rows, "bill-6").vat = ["20"];
 
     server.pages["/a"].custom = gapTablePage(
       [{ id: "2026-06-06", number_1: "" }, { id: "2026-06-07", number_1: "" }, { id: "2026-06-08", number_1: "" }],
-      [{ id: "col-1", vat: [] }],
+      [{ id: "2026-06-01-0123456789abcdef", vat_1: [] }],
       [{ id: "bill-6", amount: null, vat: [] }],
     );
     server.change("/a", kind);
@@ -2352,7 +2352,7 @@ async function check67_gapTableThreeListsStayAcrossRedraws() {
     assert.equal(byIdRow(tracker.model().b3.nights.rows, "2026-06-06").number_1, "3.5", `${kind}: table keeps night 1`);
     assert.equal(byIdRow(tracker.model().b3.nights.rows, "2026-06-07").number_1, "4", `${kind}: table keeps night 2`);
     assert.equal(byIdRow(tracker.model().b3.nights.rows, "2026-06-08").number_1, "", `${kind}: added night starts empty`);
-    assert.deepEqual(byIdRow(tracker.model().b3.head.rows, "col-1").vat, ["9"], `${kind}: table keeps head vat`);
+    assert.deepEqual(byIdRow(tracker.model().b3.head.rows, "2026-06-01-0123456789abcdef").vat_1, ["9"], `${kind}: table keeps head vat`);
     assert.equal(byIdRow(tracker.model().b3.bills.rows, "bill-6").amount, 61540, `${kind}: table keeps bill amount`);
     assert.deepEqual(byIdRow(tracker.model().b3.bills.rows, "bill-6").vat, ["20"], `${kind}: table keeps bill vat`);
     tab.close();
