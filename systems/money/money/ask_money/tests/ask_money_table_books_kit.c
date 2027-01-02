@@ -5,6 +5,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/hash.h"
+#include "lib/base/core/narrow.h"
 #include "lib/base/core/str.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/fmt/jw/jw.h"
@@ -34,6 +35,14 @@ uint64_t table_rand(uint64_t *state) {
     return core_mix64(*state);
 }
 
+static uint32_t table_rand_u32(uint64_t *rng, uint32_t limit) {
+    return core_at_most_u32(table_rand(rng) % limit, limit);
+}
+
+static int32_t table_rand_i32(uint64_t *rng, uint32_t limit) {
+    return core_clamp_i32(table_rand_u32(rng, limit));
+}
+
 static void table_id(uint8_t out[MONEY_COSTS_ID_BYTES], uint8_t tag) {
     memset(out, 0, MONEY_COSTS_ID_BYTES);
     out[0] = 0x55u;
@@ -42,13 +51,16 @@ static void table_id(uint8_t out[MONEY_COSTS_ID_BYTES], uint8_t tag) {
 
 static uint32_t table_add_line(char prefix, uint32_t num, uint8_t how, uint8_t res) {
     costs_line *line = &table_book.line[table_book.n_lines++];
-    int wrote = snprintf(line->name, sizeof line->name, "%c%u", prefix, num);
+    core_buf_t name_buf;
     table_book.last_fact++;
     line->fact = table_book.last_fact;
     line->how = how;
     line->result = res;
     line->added_day = TABLE_JUNE;
-    line->name_bytes = wrote > 0 ? (uint16_t)wrote : 0u;
+    CORE_BUF_START(&name_buf, line->name);
+    core_buf_put_char(&name_buf, prefix);
+    core_buf_put_u64(&name_buf, num);
+    line->name_bytes = core_at_most_u16(core_buf_len(&name_buf), MONEY_COSTS_NAME_MAX);
     return table_book.n_lines;
 }
 
@@ -56,19 +68,23 @@ static void table_add_rate(uint64_t *rng, uint32_t line, int32_t since, bool est
     static const uint16_t vats[3] = {0u, 900u, 2000u};
     money_costs_rate_set *rate = &table_book.rate[table_book.n_rates++].said;
     int64_t cents = 1000 + (int64_t)(table_rand(rng) % 5000u);
+    uint16_t vat = vats[table_rand_u32(rng, 3u)];
+    uint8_t paid = core_at_most_u8(table_rand_u32(rng, 2u) + 1u, 2u);
+    uint64_t series_roll = table_rand(rng) % 3u;
     table_book.last_fact++;
     *rate = (money_costs_rate_set){.fact = table_book.last_fact, .line = line, .since_day = since, .amount_days = MONEY_COSTS_WEEKDAYS_ALL,
-                                   .vat = vats[table_rand(rng) % 3u], .paid = (uint8_t)(1u + (table_rand(rng) % 2u)),
-                                   .state = MONEY_COSTS_RATE_IS_SET, .estimated = est ? 1u : 0u};
-    if (table_rand(rng) % 3u == 0u) table_id(rate->series, (uint8_t)(1u + (table_rand(rng) % 2u)));
+                                   .vat = vat, .paid = paid, .state = MONEY_COSTS_RATE_IS_SET, .estimated = est ? 1u : 0u};
+    if (series_roll == 0u) table_id(rate->series, core_at_most_u8(table_rand_u32(rng, 2u) + 1u, 2u));
     for (uint32_t weekday = 0u; weekday < MONEY_COSTS_WEEKDAYS; weekday++) rate->amounts[weekday] = cents;
 }
 
 static void table_add_usual(uint64_t *rng, uint32_t line) {
     money_costs_usual_set *usual = &table_book.usual[table_book.n_usual++];
+    int32_t since = TABLE_JUNE + table_rand_i32(rng, 15u);
+    uint32_t number = 4u * (1u + table_rand_u32(rng, 4u));
     table_book.last_fact++;
-    *usual = (money_costs_usual_set){.fact = table_book.last_fact, .line = line, .since_day = TABLE_JUNE + (int32_t)(table_rand(rng) % 15u),
-                                     .number = 4u * (1u + (uint32_t)(table_rand(rng) % 4u)), .days = MONEY_COSTS_WEEKDAYS_ALL,
+    *usual = (money_costs_usual_set){.fact = table_book.last_fact, .line = line, .since_day = since,
+                                     .number = number, .days = MONEY_COSTS_WEEKDAYS_ALL,
                                      .state = MONEY_COSTS_USUAL_IS_SET};
 }
 
@@ -101,11 +117,16 @@ static void table_build_nightly_lines(uint64_t *rng, uint32_t nightly[9], uint32
                                     MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_SHARE_OF_DOOR};
     nightly[0] = count;
     for (uint32_t idx = 0u; idx < count; idx++) {
-        uint32_t line_id = table_add_line('N', idx + 1u, hows[table_rand(rng) % 5u], table_pick_result(rng));
+        uint32_t how_idx = table_rand_u32(rng, 5u);
+        uint8_t result = table_pick_result(rng);
+        uint32_t line_id = table_add_line('N', idx + 1u, hows[how_idx], result);
         nightly[idx + 1u] = line_id;
-        table_book.line[line_id - 1u].added_day = TABLE_JUNE + (int32_t)(table_rand(rng) % 10u);
-        uint32_t rates = (uint32_t)(table_rand(rng) % 3u);
-        for (uint32_t step = 0u; step < rates; step++) table_add_rate(rng, line_id, TABLE_JUNE + (int32_t)(table_rand(rng) % 20u), false);
+        table_book.line[line_id - 1u].added_day = TABLE_JUNE + table_rand_i32(rng, 10u);
+        uint32_t rates = table_rand_u32(rng, 3u);
+        for (uint32_t step = 0u; step < rates; step++) {
+            int32_t since = TABLE_JUNE + table_rand_i32(rng, 20u);
+            table_add_rate(rng, line_id, since, false);
+        }
         if ((table_rand(rng) % 2u) == 0u) table_add_usual(rng, line_id);
     }
 }
@@ -123,8 +144,8 @@ static void table_build_bill_lines(uint64_t *rng, uint32_t bills[13], uint32_t c
 }
 
 static void table_build_lines(uint64_t *rng, uint32_t nightly[9], uint32_t bills[13]) {
-    uint32_t n_nightly = (uint32_t)(table_rand(rng) % 8u);
-    uint32_t n_bills = (uint32_t)(table_rand(rng) % 12u);
+    uint32_t n_nightly = table_rand_u32(rng, 8u);
+    uint32_t n_bills = table_rand_u32(rng, 12u);
     table_build_nightly_lines(rng, nightly, n_nightly);
     table_build_bill_lines(rng, bills, n_bills);
 }
@@ -132,7 +153,8 @@ static void table_build_lines(uint64_t *rng, uint32_t nightly[9], uint32_t bills
 static void table_build_day_events(uint64_t *rng, int32_t day, uint8_t *tag) {
     uint32_t events = (table_rand(rng) % 5u) == 0u ? 2u : 1u;
     for (uint32_t event_idx = 0u; event_idx < events; event_idx++) {
-        table_add_event(*tag, day, (uint8_t)(1u + (table_rand(rng) % 2u)));
+        uint8_t series = core_at_most_u8(table_rand_u32(rng, 2u) + 1u, 2u);
+        table_add_event(*tag, day, series);
         (*tag)++;
     }
     for (uint32_t idx = 0u; idx < table_nightly[0]; idx++) {
@@ -150,7 +172,7 @@ void table_build_month(uint64_t seed) {
     memset(&table_venue, 0, sizeof table_venue);
     memset(&table_sales, 0, sizeof table_sales);
     table_build_lines(&rng, table_nightly, table_bills);
-    uint32_t days = (uint32_t)(table_rand(&rng) % 18u);
+    uint32_t days = table_rand_u32(&rng, 18u);
     for (uint32_t off = 0u; off < days; off++) table_build_day_events(&rng, TABLE_JUNE + (int32_t)off, &tag);
     for (uint32_t idx = 0u; idx < table_bills[0]; idx++) {
         if ((table_rand(&rng) % 4u) == 0u) table_add_entry(table_bills[idx + 1u], TABLE_JUNE, &rng);
