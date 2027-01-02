@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # .github/ci/mutants.sh OUT [MODULE]: breaks one library of the folders in mutants.txt on purpose, one place at a time, runs its tests on each, and writes the
-# changes that no test noticed to the summary of the run (gate/docs/mutants-list.md). The list is for a reader and never red. Without MODULE (//pkg:name) it is
+# changes that no test noticed to the summary of the run (gate/docs/mutants-list.md). The list is for a reader and never red. Without MODULE (//pkg:name@2) it is
 # the turn of the clock: the next library after three hours, as whole runs of main start. Writes OUT.targets, OUT.listing, OUT.err and OUT.md.
 # Exit 1: the list could not be made.
 set -euo pipefail
@@ -19,7 +19,7 @@ FUZZ_NAMES_ONLY="" "$here/in-image.sh" "$here/downloads.sh" build --config-file 
 report="$(awk -v target="$target" '$1 == target && /report[.]json$/ { print $2 }' "$out.listing")"
 rigor="$(awk -v target="$judge" '$1 == target { print $2 }' "$out.listing")"
 [ -f "$report" ] || fail "no report of $module"
-"$tool" report "$rigor/rigor" "$module" "$report" > "$out.md" || fail "no list of $module"
+"$tool" report "$rigor/rigor" "$module" "$report" grade/simple/gate-mutants/left.txt > "$out.md" || fail "no list of $module"
 [ -s "$out.md" ] || fail "an empty list of $module"
 head -n 3 "$out.md"
 [ -z "${GITHUB_STEP_SUMMARY:-}" ] || cat "$out.md" >> "$GITHUB_STEP_SUMMARY"

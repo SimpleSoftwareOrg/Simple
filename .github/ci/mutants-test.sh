@@ -46,7 +46,7 @@ expect() { # expect WHAT BREAKS CODE TEXT [MODULE]: TEXT stands in the log, in w
 expect "the list is in the summary" none 0 "### //next:one: 3 changes that no test noticed"
 [ -s "$work/summary" ] || { echo "mutants-test: nothing in the summary"; fail=1; }
 expect "the library is the one of the clock" none 0 "choose $ci/mutants.txt $work/out.targets "
-expect "a library by name" none 0 "report $work/judge/rigor //this:one $work/report.json" //this:one
+expect "a library by name" none 0 "report $work/judge/rigor //this:one $work/report.json grade/simple/gate-mutants/left.txt" //this:one
 expect "Buck2 names nothing" uquery 1 "could not name the libraries"
 expect "no library is next" choose 1 "no library is next"
 expect "no plan" plan 1 "no plan for //next:one"
