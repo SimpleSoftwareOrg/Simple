@@ -18,6 +18,16 @@ The package holds no memory between two calls: the writer, one title and one add
 the room for the ends inside the answer itself. The number of the post or article is read from the stored arguments piece by piece; when it
 stands there twice, is longer than 72 bytes or the arguments are no whole JSON, there is no title.
 
+## A look that goes with a press
+
+The page sends the look that would follow together with the press and marks it in `from` (`?with=press`, or `,with=press` behind a question mark; `press_ends_goes_with` cuts it off).
+While the first number of `was` is open or not known for this very person (`press_ends_is_open`), the application keeps the look and answers `PAGESERVE_WAITS`: no thread and no turn is held.
+
+- It waits at most 70 ms (`PRESS_ENDS_WAIT_MS`), less than what `lib/drv/pageserve` calls a slow answer. Then it is an ordinary look whose head says `unknown` or `open`.
+- One look of a person waits, and three in all (`PRESS_ENDS_WAITERS`) of the eight places. A newer one of the same person ends the waiting of the older; above three a look is answered at once.
+- The number of somebody else is as unknown as one that never was: the same words after the same time.
+- Everything of the look, the rights too, is read after the waiting. Waiting leaves nothing in the log.
+
 ## The page's side (`apps/club/clubd/page/club.js`)
 
 Before a press is sent the page writes a note into `localStorage` under `was.NUMBER`: time, mark, address where it was pressed, never a

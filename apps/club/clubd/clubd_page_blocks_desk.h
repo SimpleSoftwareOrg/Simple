@@ -14,17 +14,17 @@
 #include "apps/club/clubd/plan/clubd_page_plan_desk.h"
 #include "apps/club/clubd/press/clubd_press_desk.h"
 #include "apps/club/clubd/press_ends/press_ends_desk.h"
+#include "apps/club/clubd/press_ends/press_ends_wait.h"
 #include "apps/club/face/face_collect_posts.h"
 #include "lib/view/pageblocks/pageblocks.h"
 #include "lib/view/screenfile/shelf/screenshelf.h"
 
-enum { CLUBD_BLOCKS_KEPT_BYTES = PAGESERVE_AT_BYTES + PAGESERVE_HOLDS_BYTES + EDGETOKEN_EMAIL_BYTES, CLUBD_BLOCKS_FILES = 10 };
+enum { CLUBD_BLOCKS_FILES = 10 };
 
-typedef enum { CLUBD_SEAT_FREE = 0, CLUBD_SEAT_BLOCKS, CLUBD_SEAT_WAITS, CLUBD_SEAT_FIRST } clubd_blocks_turn;
+typedef enum { CLUBD_SEAT_FREE = 0, CLUBD_SEAT_BLOCKS, CLUBD_SEAT_WAITS, CLUBD_SEAT_FIRST, CLUBD_SEAT_PRESS } clubd_blocks_turn;
 
 typedef struct clubd_blocks_seat {
     pageblocks look;
-    pageserve_ask kept;
     core_str_t name;
     pageserve_read slowest;
     clubd_blocks_turn turn;
@@ -37,7 +37,6 @@ typedef struct clubd_blocks_seat {
     press_ends_seat ends;
     clubd_page_night_fill night;
     clubd_page_next_room next;
-    char kept_bytes[CLUBD_BLOCKS_KEPT_BYTES];
 } clubd_blocks_seat;
 
 typedef struct clubd_blocks_desk {
@@ -57,6 +56,7 @@ typedef struct clubd_blocks_desk {
     press_ends_desk ends;
     char title[POSTING_SHEETS_TITLE_BYTES];
     clubd_page_live live;
+    press_ends_room asks;
     clubd_blocks_seat seats[PAGESERVE_CONNECTIONS];
     _Alignas(CORE_ARENA_MAX_ALIGN) unsigned char arena[PAGEBLOCKS_ARENA_BYTES];
 } clubd_blocks_desk;

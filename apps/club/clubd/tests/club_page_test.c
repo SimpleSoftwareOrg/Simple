@@ -52,13 +52,13 @@ static bool club_fits(size_t len, size_t limit) {
 
 static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, club_fits(clubd_club_page_len, 4096));
-    CHECK(test, club_fits(clubd_club_script_len, 33792));
+    CHECK(test, club_fits(clubd_club_script_len, 34816));
     CHECK(test, club_fits(clubd_club_press_len, 10752));
     CHECK(test, club_fits(clubd_club_notes_len, 5632));
     CHECK(test, club_fits(clubd_club_pages_len, 58368));
     CHECK(test, club_fits(clubd_club_line_len, 14336));
     CHECK(test, club_fits(clubd_club_typed_len, 20480));
-    CHECK(test, club_fits(clubd_club_later_len, 24064));
+    CHECK(test, club_fits(clubd_club_later_len, 26624));
     CHECK(test, club_fits(clubd_club_style_len, 8192));
 }
 
@@ -225,9 +225,9 @@ static void t_every_button_of_the_server_does_something(ctest_t *test) {
     }
 }
 
-static const char *const club_steps[] = {"  settled();\n  const stop = asking = new AbortController();\n",
-                                         ("  const answer = await request(sent, stop, 0, undefined, tag, "
-                                          "{ parse: true, at: goal.at, layout: sentLayout, trial: Boolean(goal.turn), open: open() });\n"
+static const char *const club_steps[] = {"  settled();\n  const stop = asking = joined?.stop ?? new AbortController();\n",
+                                         ("  const extra = { parse: true, at: goal.at, layout: sentLayout, trial: Boolean(goal.turn), open: open() };\n"
+                                          "  const answer = await (joined ? later.pair.read(joined, extra) : request(sent, stop, 0, undefined, tag, extra));\n"
                                           "  trial = await tools;\n"
                                           "  if (seq !== navSeq || stop !== asking) return felt(\"ended\", tag, \"left\");\n  settled();\n"),
                                          "function settled() {\n  asking?.abort();\n  asking = null;\n  stopT(retry);\n"};
@@ -346,7 +346,7 @@ static void t_a_good_look_retries_the_emoji_probe(ctest_t *test) {
     CHECK(test, look.len > 0 && pictured.len > 0);
     CHECK_EQ_U64(test, club_count(later, "const AGAIN_MS = 60000;"), 1);
     CHECK_EQ_U64(test, club_count(later, "let tries = 0;\nlet last = 0;\n"), 1);
-    CHECK_EQ_U64(test, club_count(script, "laterLost = 0;"), 1);
+    CHECK_EQ_U64(test, club_count(script, "laterLost = 0, counted;"), 1);
     CHECK_EQ_U64(test, club_count(script, "loadLater();"), 2);
     CHECK_EQ_U64(test, club_count(later, "probeEmoji();"), 2);
     CHECK(test, club_next(pictured, "shown = true;", 0) < club_next(pictured, "loadLater();", 0));
@@ -376,7 +376,7 @@ static void t_emoji_is_set_only_in_its_three_places(ctest_t *test) {
 static void t_a_refused_emoji_claim_is_dropped_and_retried_once(ctest_t *test) {
     core_str_t look = club_body(club_js(), "async function look(next, tag)");
     size_t claim = club_next(look, "claimed = emoji === true,", 0);
-    size_t ask = club_next(look, "  const answer = await request(sent, stop, 0, undefined, tag, ", 0);
+    size_t ask = club_next(look, ": request(sent, stop, 0, undefined, tag, extra));\n", 0);
     size_t drop = club_next(look, "  const asks = claimed || sent.includes(\"&was=\");\n  if (answer.status === 400 && (asks || charts)) {\n"
                                   "    if (claimed) emoji = false;\n    older ||= sent.includes(\"&was=\");\n    if (!asks) charts = \"\";\n"
                                   "    return look({ ...goal, revalidate: true }, tag);\n  }\n", 0);

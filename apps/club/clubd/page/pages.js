@@ -825,20 +825,38 @@ function makePagesCore(onEvent, lineEnv) {
     return { status: 200, began: r.began, notAllowed: r.notAllowed, me: r.page?.me, ended: r.page?.ended, how: r.page?.how, lines: r.page?.lines };
   }
 
+  // What a look that went out with a press brought: the page fetched it, and here it goes the way of every look.
+  const answerOf = ({ status, text, after, requestNumber }) => ({ status, text: async () => text, headers: { get: (name) => (name === "retry-after" ? after : requestNumber) } });
   const stopForUnauthorized = () => { clearAll(); flags.stopped = true; onEvent({ event: "unauthorized" }); };
 
+  function notePause(status, after, ahead) {
+    const ms = after > 0 ? Math.min(Math.max(after * 1000, 1000), 60000) : 10000;
+    // Looks ahead have a counter of their own at the server: its refusal of one holds back no look of the person.
+    if (after <= 0) tempPause = Math.max(tempPause, Date.now() + ms);
+    else if (ahead) aheadPause = Date.now() + Math.min(ms * 2 ** refusals++, 60000);
+    else serverPause = Math.max(serverPause, Date.now() + ms);
+    if (ahead && status === 429) {
+      aheadTimes.pop(); // Not counted there.
+      if (roomAge()) { ownRoom = Math.max(1, roomNow() >> 1); roomAt = Date.now(); }
+    }
+    aheadPaused ||= !ahead || after <= 0; // A refused look ahead goes on by itself.
+    if (status !== 200 || !ahead) cancelPrefetch(true);
+    if (changedQueue.length) resumeAfterPause();
+    if (!ahead) onEvent({ event: "limited", status, after });
+  }
+
   async function doRequest(args) {
-    const { id, target, felt, links, timeoutMs, ahead, kind, bg } = args;
+    const { id, target, felt, links, timeoutMs, ahead, kind, bg, early } = args;
     if (typeof target !== "string" || !target.startsWith("/look?at=")) return EMPTY;
     const waitMs = (ahead ? pausedUntil() : bg ? Math.max(serverPause, tempPause) : serverPause) - Date.now();
-    if (waitMs > 0) return { ...EMPTY, status: 429, after: Math.ceil(waitMs / 1000) };
-    const stop = args.stop ?? new AbortController(), gen = generation, reqMark = activeMark, reqMe = currentMe, began = Date.now();
+    if (waitMs > 0 && !early) return { ...EMPTY, status: 429, after: Math.ceil(waitMs / 1000) };
+    const stop = args.stop ?? new AbortController(), gen = generation, reqMark = early ? early.mark : activeMark, reqMe = currentMe, began = early?.began ?? Date.now();
     if (id !== undefined) inFlight.set(id, stop);
     if (ahead) aheadTimes.push({ since: began, kind });
     if (bg) { bgActive++; cancelPrefetch(true); }
     const wait = setTimeout(() => stop.abort(), timeoutMs ?? READ_MS);
     try {
-      const answer = await fetch(target, {
+      const answer = early ? answerOf(early) : await fetch(target, {
         method: "GET", credentials: "same-origin", redirect: "manual", cache: "no-store",
         headers: { "X-Requested-With": "XMLHttpRequest", ...(felt ? { Felt: felt, ...links } : {}) },
         signal: stop.signal,
@@ -847,21 +865,7 @@ function makePagesCore(onEvent, lineEnv) {
       const text = await answer.text(), raw = Number(answer.headers?.get?.("request-number"));
       const requestNumber = raw > 0 && Number.isSafeInteger(raw) ? raw : 0, after = Number(answer.headers?.get?.("retry-after")) || 0;
       if (answer.status === 401) { stopForUnauthorized(); return { status: 401, text, after, requestNumber }; }
-      if (answer.status === 429 || after > 0) {
-        const ms = after > 0 ? Math.min(Math.max(after * 1000, 1000), 60000) : 10000;
-        // Looks ahead have a counter of their own at the server: its refusal of one holds back no look of the person.
-        if (after <= 0) tempPause = Math.max(tempPause, Date.now() + ms);
-        else if (ahead) aheadPause = Date.now() + Math.min(ms * 2 ** refusals++, 60000);
-        else serverPause = Math.max(serverPause, Date.now() + ms);
-        if (ahead && answer.status === 429) {
-          aheadTimes.pop(); // Not counted there.
-          if (roomAge()) { ownRoom = Math.max(1, roomNow() >> 1); roomAt = Date.now(); }
-        }
-        aheadPaused ||= !ahead || after <= 0; // A refused look ahead goes on by itself.
-        if (answer.status !== 200 || !ahead) cancelPrefetch(true);
-        if (changedQueue.length) resumeAfterPause();
-        if (!ahead) onEvent({ event: "limited", status: answer.status, after });
-      }
+      if (answer.status === 429 || after > 0) notePause(answer.status, after, ahead);
       if (stop.signal.aborted) return EMPTY;
       const head = parsedHead(text);
       if (answer.status >= 200 && answer.status < 300 ? wrongPerson(head) : hasMe(head) && wrongPerson(head)) { aheadPaused = true; return EMPTY; }
@@ -1036,6 +1040,7 @@ function makePagesCore(onEvent, lineEnv) {
     pressed: (a) => (askAfterPress(a.press), true),
     nav: () => (nav(), true),
     ping: () => true,
+    limited: (a) => (notePause(a.status, a.after), true),
     woke: () => (line?.woke(), true),
     doubt: () => (line?.doubt(), true),
     schedulePrefetch: (a) => (schedulePrefetch(a), true),

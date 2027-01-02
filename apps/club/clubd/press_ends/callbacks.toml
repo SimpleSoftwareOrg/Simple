@@ -1,5 +1,7 @@
 [module."//apps/club/clubd/press_ends:press_ends"]
 callbacks = [
+    "ports_clock_ops_t.now_ms",
+    "ports_wall_ops_t.now_utc",
     "press_ends_from.is_off",
     "press_ends_host.is_on",
     "press_ends_host.rights",

@@ -503,9 +503,9 @@ async function aPressIsAnsweredThoughTheReaderMovesOn() {
     const count = server.looks.length;
     tab.tapPress();
     const tag = [...tab.events.activeTags.keys()].at(-1);
-    for (let i = 0; i < 3000 && server.looks.length === count; i++) await clock.advance(1);
+    for (let i = 0; i < 3000 && server.looks.length < count + 2; i++) await clock.advance(1);
     const refresh = server.looks.at(-1);
-    assert.deepEqual([server.looks.length, refresh.at, refresh.delivered], [count + 1, "/a", false], "the refresh after the press is under way");
+    assert.deepEqual([server.looks.length, refresh.at, refresh.delivered], [count + 2, "/a", false], "a server of before answers the look that went with the press too early: the refresh after it is under way");
     tab.tapGo("/u1"); await clock.advance(3000);
     assert.equal(refresh.delivered, false, "the tap gives up the refresh");
     assert.equal(tab.dbg().topAt, status === 200 ? "/u1" : "/a", `the page shown after an answer ${status}`);
