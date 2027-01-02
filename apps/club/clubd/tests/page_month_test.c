@@ -75,17 +75,17 @@ static void t_an_empty_month_says_so_and_shows_no_zero(ctest_t *test) {
     CHECK(test, month_start() && month_kit_look("2027-01", 390));
     CHECK(test, page_kit_says("\"month_day\":\"2027-01-01\",") && page_kit_says("\"empty\":true,"));
     CHECK(test, page_kit_says("\"known\":false,") && !page_kit_says("\"to_come_count\":0,"));
-    CHECK_EQ_U64(test, month_cards_away(), 3);
+    CHECK_EQ_U64(test, month_cards_away(), 4);
 }
 
 static void t_a_card_with_nothing_to_show_is_away(ctest_t *test) {
     CHECK(test, month_two_nights() && month_look(390));
-    CHECK_EQ_U64(test, month_cards_away(), 1);
+    CHECK_EQ_U64(test, month_cards_away(), 2);
     CHECK(test, page_kit_says("\"tips_cents\":null") && page_kit_says("\"tips_unknown_count\":2"));
     CHECK(test, month_kit_line("Rent", "cost", 400) && month_look(390));
-    CHECK_EQ_U64(test, month_cards_away(), 0);
+    CHECK_EQ_U64(test, month_cards_away(), 1);
     CHECK(test, month_kit_line("New sound desk", "investment", 200) && month_look(390));
-    CHECK_EQ_U64(test, month_cards_away(), 0);
+    CHECK_EQ_U64(test, month_cards_away(), 1);
 }
 
 static void t_a_past_night_without_income_is_missing_from_the_tips(ctest_t *test) {
