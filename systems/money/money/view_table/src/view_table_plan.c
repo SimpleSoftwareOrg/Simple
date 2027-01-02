@@ -219,6 +219,15 @@ static void order_nights(const view_table_sheet_read *read) {
     memcpy(scratch->nights, ordered, placed * sizeof ordered[0]);
 }
 
+static void count_more_bills(const view_table_sheet_read *read) {
+    uint32_t lines = view_table_stored_lines(read->input->book);
+    uint32_t missing = 0u;
+    for (uint32_t line = 1u; line <= lines; line++) {
+        if (view_table_bill_missing(read->gaps, line)) missing++;
+    }
+    if (missing > VIEW_TABLE_BILLS_PAGE_MAX) read->scratch->more_bills = missing - VIEW_TABLE_BILLS_PAGE_MAX;
+}
+
 void view_table_plan(const view_table_sheet_read *read) {
     view_table_scratch *scratch = read->scratch;
     int32_t last = view_table_month_last(read->input->first);
@@ -237,4 +246,5 @@ void view_table_plan(const view_table_sheet_read *read) {
         insert_column(scratch, line);
     }
     if (scratch->total_lines > VIEW_TABLE_COLUMNS_MAX) scratch->left_out_count = scratch->total_lines - VIEW_TABLE_COLUMNS_MAX;
+    count_more_bills(read);
 }

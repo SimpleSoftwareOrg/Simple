@@ -77,7 +77,8 @@ enum {
     VIEW_TABLE_KEY_MISS_2,
     VIEW_TABLE_KEY_MISS_3,
     VIEW_TABLE_KEY_MISS_4,
-    VIEW_TABLE_KEY_MISS_5
+    VIEW_TABLE_KEY_MISS_5,
+    VIEW_TABLE_KEY_MORE_BILLS
 };
 
 __attribute__((warn_unused_result)) uint32_t view_table_stored_lines(const costs_book *book);

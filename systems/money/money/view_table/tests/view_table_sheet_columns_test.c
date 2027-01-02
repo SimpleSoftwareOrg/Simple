@@ -173,7 +173,7 @@ static void t_split_suggestion_reports_part_nights_and_sum(ctest_t *test) {
     }
     table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 31);
     const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 31, VIEW_TABLE_PART_HEAD);
-    CHECK(test, table_test_says(head, "\"left_out_count\":0,\"more_miss\":18,"));
+    CHECK(test, table_test_says(head, "\"left_out_count\":0,\"more_miss\":18,\"more_bills\":0,"));
     CHECK(test, table_test_says(head, "\"missing_1\":30,"));
     const char *sugs = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 31, VIEW_TABLE_PART_SUGS);
     CHECK(test, table_test_says(sugs, "[{\"id\":\"col-1\",\"name\":\"Cleaning\",\"month_day\":\"2027-01-01\","

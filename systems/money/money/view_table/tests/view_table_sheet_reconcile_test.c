@@ -225,6 +225,7 @@ static bool check_bills(const json_value_t *bills, int64_t *sum) {
     for (uint32_t index = 0; index < table_test_month.n_rows; index++) {
         if (!table_test_month.row[index].below) expected++;
     }
+    if (expected > VIEW_TABLE_BILLS_PAGE_MAX) expected = VIEW_TABLE_BILLS_PAGE_MAX;
     if (count != expected) return false;
     for (uint32_t index = 0; index < count; index++) {
         if (!check_bill_row(json_at(bills, index), &saw_present, sum)) return false;
