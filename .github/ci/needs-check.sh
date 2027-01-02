@@ -257,7 +257,7 @@ all="$(jq -c -n '[("plan", "test", "checks", "checks-debt", "checks-git", "check
 case_() { # case_ NAME EVENT TESTED NEEDS WANT [UNREACHED [WAY]]: WANT is the sorted keys needs.sh must keep
   local got
   got="$("$here/needs.sh" "$2" "$3" "$4" "${6:-}" "${7:-}" | jq -r 'keys | join(" ")')" || got="an error, $got"
-  if [ "$got" = "$5" ]; then echo "needs-check: $1: ok"; else echo "needs-check: $1: kept '$got', want '$5'"; fail=1; fi
+  if [ "$got" = "$5" ]; then echo "needs-check: $1: ok"; else echo "needs-check: $1: kept '$got', want '$5'"; fail=$((fail + 1)); fi
 }
 case_ "tested push forgives skipped test and fuzz legs and clubd, never checks" push true "$all" "checks checks-debt checks-git checks-tools plan"
 case_ "untested push requires every leg" push false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test"
@@ -304,7 +304,7 @@ verdict_() { # verdict_ NAME WANT JOBS [UNREACHED WAY]: what ci green says in a 
   needs="$("$here/needs.sh" merge_group false "$needs" "${4:-}" "${5:-}")" || needs="needs.sh failed"
   got="$(green_ "$needs")"
   case "$got" in "0 ci green: every required job succeeded") got=green ;; "1 ci green: a required job did not succeed: "*) got=red ;; esac
-  if [ "$got" = "$2" ]; then echo "needs-check: $1: ok"; else echo "needs-check: $1: $got, want $2"; fail=1; fi
+  if [ "$got" = "$2" ]; then echo "needs-check: $1: ok"; else echo "needs-check: $1: $got, want $2"; fail=$((fail + 1)); fi
 }
 verdict_ "merge group whose jobs all succeeded is green" green '{}'
 verdict_ "merge group with a cancelled test matrix is red" red '{"test":"cancelled"}'
@@ -323,7 +323,7 @@ verdict_ "merge group with a failed and a cancelled matrix is red" red '{"fuzz":
 said_() { # said_ NAME JOBS WANT: the last line of ci green in a merge group whose jobs all succeeded but those in JOBS
   local got
   got="$(green_ "$(but_ "$2")")"
-  if [ "$got" = "1 ci green: a required job did not succeed: $3" ]; then echo "needs-check: $1: ok"; else echo "needs-check: $1: '$got'"; fail=1; fi
+  if [ "$got" = "1 ci green: a required job did not succeed: $3" ]; then echo "needs-check: $1: ok"; else echo "needs-check: $1: '$got'"; fail=$((fail + 1)); fi
 }
 said_ "the verdict names the red job, apart from those it stopped" '{"test":"cancelled","checks-debt":"failure","fuzz":"cancelled","reproducible":"skipped"}' \
   "failed: checks-debt; cancelled: test fuzz; skipped: reproducible"
@@ -334,6 +334,10 @@ for at in "${!parts[@]}"; do
   wait "${pids[at]}" || code=$?
   said="$(cat "$work/${parts[at]}.said")"
   echo "$said"
-  [ "$code" = 0 ] && [[ "$said" == *": ok" ]] || { echo "needs-check: the part ${parts[at]} is red (exit $code)"; fail=1; }
+  [ "$code" = 0 ] && [[ "$said" == *": ok" ]] || { echo "needs-check: the part ${parts[at]} is red (exit $code)"; fail=$((fail + 1)); }
 done
-exit "$fail"
+ended_() { [ "$1" = 0 ] || { echo "needs-check: RED: $1 of the cases and parts above failed"; return 1; }; } # the last line, so that it says how it ends
+if said="$(ended_ 2)" || [ "$said" != "needs-check: RED: 2 of the cases and parts above failed" ] || ! said="$(ended_ 0)" || [ -n "$said" ]; then
+  echo "needs-check: the last line does not say that the check is red"; fail=$((fail + 1))
+fi
+ended_ "$fail" || exit 1
