@@ -7,26 +7,28 @@ static const pressfields_hint press_read_hints[] = {{.argument = "article", .fil
                                                     {.argument = "version", .filled = PRESSFIELDS_SEEN, .least = 1}};
 
 static const pressfields_hint press_income_hints[] = {{.argument = "date", .kind = PRESSFIELDS_DAY},
-                                                      {.argument = "bar", .kind = PRESSFIELDS_MONEY},
-                                                      {.argument = "door", .kind = PRESSFIELDS_MONEY}};
+                                                      {.argument = "bar", .kind = PRESSFIELDS_MONEY}, {.argument = "door", .kind = PRESSFIELDS_MONEY}};
 
-static const pressfields_hint press_cost_hints[] = {{.argument = "line", .read = "money.list_costs"},
-                                                    {.argument = "date", .kind = PRESSFIELDS_DAY},
-                                                    {.argument = "month", .kind = PRESSFIELDS_MONTH},
-                                                    {.argument = "amount", .kind = PRESSFIELDS_MONEY},
-                                                    {.argument = "reason", .byte_limit = PRESS_REASON_BYTES},
-                                                    {.argument = "moved_from", .filled = PRESSFIELDS_SERVER},
-                                                    {.argument = "moved_event", .filled = PRESSFIELDS_SERVER},
-                                                    {.argument = "take_back", .filled = PRESSFIELDS_SERVER},
-                                                    {.argument = "confirm", .filled = PRESSFIELDS_SERVER},
-                                                    {.argument = "seen", .filled = PRESSFIELDS_SERVER}};
+static const pressfields_hint press_cost_hints[] = {
+    {.argument = "line", .read = "money.list_costs"}, {.argument = "date", .kind = PRESSFIELDS_DAY},
+    {.argument = "month", .kind = PRESSFIELDS_MONTH}, {.argument = "amount", .kind = PRESSFIELDS_MONEY},
+    {.argument = "reason", .byte_limit = PRESS_REASON_BYTES}, {.argument = "moved_from", .filled = PRESSFIELDS_SERVER},
+    {.argument = "moved_event", .filled = PRESSFIELDS_SERVER}, {.argument = "take_back", .filled = PRESSFIELDS_SERVER},
+    {.argument = "confirm", .filled = PRESSFIELDS_SERVER}, {.argument = "seen", .filled = PRESSFIELDS_SERVER}};
 
 static const pressfields_hint press_keep_hints[] = {{.argument = "reason", .filled = PRESSFIELDS_SERVER},
-                                                    {.argument = "confirm", .filled = PRESSFIELDS_SERVER},
-                                                    {.argument = "seen", .filled = PRESSFIELDS_SERVER}};
+                                                    {.argument = "confirm", .filled = PRESSFIELDS_SERVER}, {.argument = "seen", .filled = PRESSFIELDS_SERVER}};
 
 static const pressfields_hint press_free_hints[] = {{.argument = "date", .kind = PRESSFIELDS_DAY},
                                                     {.argument = "reason", .byte_limit = PRESS_REASON_BYTES}};
+
+static const pressfields_hint press_gap_hints[] = {
+    {.argument = "month", .kind = PRESSFIELDS_MONTH}, {.argument = "answers", .kind = PRESSFIELDS_ROWS},
+    {.argument = "answers", .cell = "place", .flags = PRESSFIELDS_HINT_ROW_ID}, {.argument = "answers", .cell = "amount", .kind = PRESSFIELDS_MONEY},
+    {.argument = "answers", .cell = "label", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "answers", .cell = "unit", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "reason", .byte_limit = PRESS_REASON_BYTES}, {.argument = "confirm", .filled = PRESSFIELDS_SERVER},
+    {.argument = "seen", .filled = PRESSFIELDS_SERVER}};
 
 const front_press_name front_press_names[FRONT_PRESS_RULES] = {
     {.family = FRONT_PRESS_KNOWHOW, .action = FRONT_PRESS_KNOWHOW_READ, .deed = "knowhow.read", .tool = "mark_knowhow_read",
@@ -55,27 +57,24 @@ const front_press_name front_press_names[FRONT_PRESS_RULES] = {
     {.family = FRONT_PRESS_SALES, .action = FRONT_PRESS_SALES_SET_FREE, .deed = "sales.set_free", .tool = "set_free_entrances",
      .opened = FRONT_PRESS_ASKED, .says_why = true, .hints = press_free_hints,
      .hint_count = sizeof press_free_hints / sizeof press_free_hints[0],
-     .why = "Only changes how visitors are counted, and entering it again corrects it."}};
+     .why = "Only changes how visitors are counted, and entering it again corrects it."},
+    {.family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_ANSWER_COST_GAP, .deed = "money.answer_cost_gap", .tool = "answer_cost_gap",
+     .opened = FRONT_PRESS_ASKED, .says_why = true, .hints = press_gap_hints,
+     .hint_count = sizeof press_gap_hints / sizeof press_gap_hints[0],
+     .why = "Only owners, it stays in this system, and answering corrects the missing cost entries of that month."}};
 
 const press_state front_press_initial = {
     .settings = {.row_count = FRONT_PRESS_RULES, .book_cap = FRONT_PRESS_BOOK, .open_cap = FRONT_PRESS_OPEN,
                  .timeout_s = PRESS_DEFAULT_TIMEOUT_S,
-                 .rows = {{.address = {PRESS_AT_HOUSE, 1}, .family = FRONT_PRESS_KNOWHOW, .action = FRONT_PRESS_KNOWHOW_READ,
-                           .tool = 12, .at_once = 1},
-                          {.address = {PRESS_AT_POSTING, 1}, .family = FRONT_PRESS_POSTING, .action = FRONT_PRESS_POSTING_APPROVE,
-                           .tool = 3},
-                          {.address = {PRESS_AT_POSTING, 1}, .family = FRONT_PRESS_POSTING, .action = FRONT_PRESS_POSTING_SCHEDULE,
-                           .tool = 7},
-                          {.address = {PRESS_AT_FRONT, 1}, .family = FRONT_PRESS_NOTIFICATIONS,
-                           .action = FRONT_PRESS_NOTIFICATIONS_DONE, .tool = 1},
-                          {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_INCOME,
-                           .tool = 11},
-                          {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_COST,
-                           .tool = 20},
-                          {.address = {PRESS_AT_SCREENS, 1}, .family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_KEEP,
-                           .tool = 4},
-                          {.address = {PRESS_AT_SCREENS, 1}, .family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_DROP,
-                           .tool = 7},
-                          {.address = {PRESS_AT_TRADE, 1}, .family = FRONT_PRESS_SALES, .action = FRONT_PRESS_SALES_SET_FREE,
-                           .tool = 11}}},
+                 .rows = {
+                     {.address = {PRESS_AT_HOUSE, 1}, .family = FRONT_PRESS_KNOWHOW, .action = FRONT_PRESS_KNOWHOW_READ, .tool = 12, .at_once = 1},
+                     {.address = {PRESS_AT_POSTING, 1}, .family = FRONT_PRESS_POSTING, .action = FRONT_PRESS_POSTING_APPROVE, .tool = 3},
+                     {.address = {PRESS_AT_POSTING, 1}, .family = FRONT_PRESS_POSTING, .action = FRONT_PRESS_POSTING_SCHEDULE, .tool = 7},
+                     {.address = {PRESS_AT_FRONT, 1}, .family = FRONT_PRESS_NOTIFICATIONS, .action = FRONT_PRESS_NOTIFICATIONS_DONE, .tool = 1},
+                     {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_INCOME, .tool = 11},
+                     {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_COST, .tool = 20},
+                     {.address = {PRESS_AT_SCREENS, 1}, .family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_KEEP, .tool = 4},
+                     {.address = {PRESS_AT_SCREENS, 1}, .family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_DROP, .tool = 7},
+                     {.address = {PRESS_AT_TRADE, 1}, .family = FRONT_PRESS_SALES, .action = FRONT_PRESS_SALES_SET_FREE, .tool = 11},
+                     {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_ANSWER_COST_GAP, .tool = 23}}},
     .book = {.book_cap = FRONT_PRESS_BOOK, .open_cap = FRONT_PRESS_OPEN, .timeout_s = PRESS_DEFAULT_TIMEOUT_S}};

@@ -78,7 +78,9 @@ case listed
  \\u000a- set_salaried_person (set_salaried_person): Monthly pay, who (owners). Arguments: person (required), from (required), monthly (required), replaces, confirm, seen.
  \\u000a- set_cost (set_cost): Cost of a night or month (owners). Arguments: line (required), date, month, event, amount, number, vat, paid, estimated, part, reason, moved_from, moved_event, take_back, confirm, seen.
  \\u000a- set_night_costs (set_night_costs): Several costs of one night at once (owners). Arguments: date (required), costs (required), reason, confirm, seen.
- ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["get","list","set_forecast","set_income","add_cost_line","rename_cost_line","set_cost_position","set_cost_rate","set_usual_crew","set_income_vat","list_costs","set_salaried_person","set_cost","set_night_costs"],"description":"What to do: one of the actions in the tool description."},
+ \\u000a- fill_costs (fill_costs): Fill costs of a month (owners). Arguments: month (required), costs (required), reason, confirm, seen.
+ \\u000a- answer_cost_gap (answer_cost_gap): Answer one missing cost gap (owners). Arguments: month (required), gap (required), usual, answers, reason, confirm, seen.
+ ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["get","list","set_forecast","set_income","add_cost_line","rename_cost_line","set_cost_position","set_cost_rate","set_usual_crew","set_income_vat","list_costs","set_salaried_person","set_cost","set_night_costs","fill_costs","answer_cost_gap"],"description":"What to do: one of the actions in the tool description."},
  "date":{"type":"string","description":"get, set_forecast, set_income: The night as YYYY-MM-DD, the local date it starts. set_cost, set_night_costs: The night, YYYY-MM-DD."},
  "event_id":{"type":"string","description":"get: UUID of a calendar event; its night is used."},
  "from_date":{"type":"string","description":"list: First night, YYYY-MM-DD."},

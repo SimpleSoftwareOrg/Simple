@@ -3,7 +3,7 @@
 
 #include "lib/view/screendoc/screendoc.h"
 
-enum { CLUB_PRESSES = 4 };
+enum { CLUB_PRESSES = 5 };
 
 extern const screendoc_press club_presses[CLUB_PRESSES];
 

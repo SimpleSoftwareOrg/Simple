@@ -61,6 +61,7 @@ static void t_what_a_block_may_say(ctest_t *test) {
         {"\"also\":[\"id\"]", "\"rows\":3", ""},
         {"\"also\":[\"id\"]", "\"arguments\":{\"brand\":2}", ""},
         {"\"also\":[\"id\"]", "\"words\":{\"calm\":\"No book is out.\",\"one\":\"book\",\"many\":\"books\"}", ""},
+        {"\"also\":[\"id\"]", "\"rows\":1,\"words\":{\"calm\":\"None.\",\"one\":\"book\",\"many\":\"books\",\"more\":\"Later\"}", ""},
         {"\"card\":true", "\"card\":true,\"leads\":[\"book is out\",\"books are out\"]", ""},
     };
     file_all(test, false, cases, sizeof cases / sizeof cases[0]);
