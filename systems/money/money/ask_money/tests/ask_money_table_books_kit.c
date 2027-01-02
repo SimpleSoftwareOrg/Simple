@@ -96,10 +96,9 @@ static uint8_t table_pick_result(uint64_t *rng) {
     return (table_rand(rng) % 10u) == 0u ? MONEY_COSTS_IS_INVESTMENT : MONEY_COSTS_IS_COST;
 }
 
-static void table_build_nightly_lines(uint64_t *rng, uint32_t nightly[9]) {
+static void table_build_nightly_lines(uint64_t *rng, uint32_t nightly[9], uint32_t count) {
     static const uint8_t hows[5] = {MONEY_COSTS_PER_HOUR, MONEY_COSTS_PER_NIGHT, MONEY_COSTS_PER_PERSON_NIGHT,
                                     MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_SHARE_OF_DOOR};
-    uint32_t count = (uint32_t)(table_rand(rng) % 8u);
     nightly[0] = count;
     for (uint32_t idx = 0u; idx < count; idx++) {
         uint32_t line_id = table_add_line('N', idx + 1u, hows[table_rand(rng) % 5u], table_pick_result(rng));
@@ -111,8 +110,7 @@ static void table_build_nightly_lines(uint64_t *rng, uint32_t nightly[9]) {
     }
 }
 
-static void table_build_bill_lines(uint64_t *rng, uint32_t bills[13]) {
-    uint32_t count = (uint32_t)(table_rand(rng) % 12u);
+static void table_build_bill_lines(uint64_t *rng, uint32_t bills[13], uint32_t count) {
     bills[0] = count;
     for (uint32_t idx = 0u; idx < count; idx++) {
         uint32_t line_id = table_add_line('B', idx + 1u, MONEY_COSTS_PER_MONTH, table_pick_result(rng));
@@ -122,6 +120,13 @@ static void table_build_bill_lines(uint64_t *rng, uint32_t bills[13]) {
         else if (roll == 2u) table_add_rate(rng, line_id, TABLE_JUNE - 5, true);
         else if (roll == 3u) table_add_rate(rng, line_id, TABLE_JUNE + 35, false);
     }
+}
+
+static void table_build_lines(uint64_t *rng, uint32_t nightly[9], uint32_t bills[13]) {
+    uint32_t n_nightly = (uint32_t)(table_rand(rng) % 8u);
+    uint32_t n_bills = (uint32_t)(table_rand(rng) % 12u);
+    table_build_nightly_lines(rng, nightly, n_nightly);
+    table_build_bill_lines(rng, bills, n_bills);
 }
 
 static void table_build_day_events(uint64_t *rng, int32_t day, uint8_t *tag) {
@@ -144,8 +149,7 @@ void table_build_month(uint64_t seed) {
     memset(&table_book, 0, sizeof table_book);
     memset(&table_venue, 0, sizeof table_venue);
     memset(&table_sales, 0, sizeof table_sales);
-    table_build_nightly_lines(&rng, table_nightly);
-    table_build_bill_lines(&rng, table_bills);
+    table_build_lines(&rng, table_nightly, table_bills);
     uint32_t days = (uint32_t)(table_rand(&rng) % 18u);
     for (uint32_t off = 0u; off < days; off++) table_build_day_events(&rng, TABLE_JUNE + (int32_t)off, &tag);
     for (uint32_t idx = 0u; idx < table_bills[0]; idx++) {
