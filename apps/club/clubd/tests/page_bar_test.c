@@ -57,6 +57,7 @@ static const bar_read bar_reads[] = {{&club_look_calendar_upcoming, "{}", "Velve
                                      {&club_look_money_night_tips, "{\"night\":\"2027-01-16\"}", ""},
                                      {&club_look_money_month, "{\"month\":\"2027-01\"}", ""},
                                      {&club_look_money_month_gaps, "{\"month\":\"2027-01\",\"part\":1}", ""},
+                                     {&club_look_money_month_till, "{\"month\":\"2027-01\",\"part\":2}", ""},
                                      {&club_look_money_month_table, "{\"month\":\"2027-01\"}", ""},
                                      {&club_look_money_month_table_head, "{\"month\":\"2027-01\"}", ""},
                                      {&club_look_money_month_table_bills, "{\"month\":\"2027-01\"}", ""},
