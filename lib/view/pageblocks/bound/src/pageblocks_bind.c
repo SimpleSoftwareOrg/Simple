@@ -153,6 +153,15 @@ static bool bind_row_button(bind_work *work, uint32_t place, const screendoc_par
     return bind_only_leads(part) || bind_asked_form(work, place, part);
 }
 
+static bool bind_button_places(bind_work *work, uint32_t place) {
+    for (uint32_t index = 0; index < work->doc->part_count; index++) {
+        const screendoc_part *part = &work->doc->parts[index];
+        if (part->source != place || part->scope == SCREENDOC_TOP || !screendoc_is(part->value, "Button")) continue;
+        if (!pageblocks_button_place_ok(work->bound, work->doc, part)) return bind_say(work, place, pageblocks_form_place_why);
+    }
+    return true;
+}
+
 static bool bind_buttons(bind_work *work, uint32_t place) {
     for (uint32_t index = 0; index < work->doc->part_count; index++) {
         const screendoc_part *part = &work->doc->parts[index];
@@ -219,7 +228,9 @@ static bool bind_list_button(bind_work *work, const screendoc_part *part) {
 static bool bind_list_buttons(bind_work *work) {
     for (uint32_t index = 0; index < work->doc->part_count; index++) {
         const screendoc_part *part = &work->doc->parts[index];
-        if (part->scope == SCREENDOC_TOP && screendoc_is(part->value, "Button") && !bind_list_button(work, part)) {
+        if (part->scope != SCREENDOC_TOP || !screendoc_is(part->value, "Button")) continue;
+        if (!pageblocks_button_place_ok(work->bound, work->doc, part)) return bind_refuse(work, pageblocks_form_place_why);
+        if (!bind_list_button(work, part)) {
             return bind_refuse(work, "list button: its source needs an open id column and must fit in 16384 bytes.");
         }
     }
@@ -398,6 +409,7 @@ static bool bind_shown(bind_work *work, uint32_t place) {
     if (!bind_words(work, place)) return bind_say(work, place, "'words' need name, area and calm, and for more than one row also one and many.");
     if (!bind_columns(work, place)) return bind_say(work, place, "a column it shows cannot stand on a page.");
     if (!bind_lists(work, place)) return bind_say(work, place, "a list is drawn of which no column is shown.");
+    if (!bind_button_places(work, place)) return false;
     return bind_buttons(work, place) || bind_say(work, place, "its rows have no id, so a button in them may only lead somewhere, "
                                                               "or ask with a form and always-filled columns of matching kind.");
 }

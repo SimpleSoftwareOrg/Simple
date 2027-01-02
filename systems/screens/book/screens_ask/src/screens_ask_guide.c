@@ -66,7 +66,9 @@ static const char guide_forms[] =
     "(the row's id or server key text, ROWS_RANK_ALWAYS, never sign-in).\n"
     "- Fields inside rows: TextField, MoneyInput, Select and CheckBox may stand in an outer row bound by relative path to a column the read "
     "marks as a field (the row needs an open id column; DateTimeInput stays outside rows). One button outside the rows with a field in lists "
-    "takes {\"@path\":\"/<source>/rows\"} of a source in its own block only, with 1 to 12 field columns, within the 16384-byte browser payload limit.";
+    "takes {\"@path\":\"/<source>/rows\"} of a source in its own block only, with 1 to 12 field columns, within the 16384-byte browser payload limit.\n"
+    "- Form with a page value: a button that sends both a /form/<name> field and another @path needs a source asked with the night, the month or "
+    "the thing of the address (never a setting of the block), and may only stand on a page whose address gives that value.";
 
 static void put_example(const screens_ask_run *run, uint8_t kind) {
     core_str_t smallest = {0};

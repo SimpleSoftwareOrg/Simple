@@ -38,5 +38,6 @@ __attribute__((warn_unused_result)) uint64_t pageblocks_row_context_total(const 
                                                                           const screendoc_press *press, uint64_t lists_bytes);
 __attribute__((warn_unused_result)) bool pageblocks_nested_input_bound(const screendoc *doc, const screendoc_rules *rules, const screendoc_part *input,
                                                                       const uint64_t *columns);
+__attribute__((warn_unused_result)) bool pageblocks_button_place_ok(pageblocks_bound *bound, const screendoc *doc, const screendoc_part *button);
 
 #endif
