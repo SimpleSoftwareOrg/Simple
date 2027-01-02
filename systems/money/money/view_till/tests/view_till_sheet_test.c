@@ -145,6 +145,18 @@ static void t_empty_month_and_has_and_guards(ctest_t *test) {
     CHECK(test, !view_till_sheet_collect(&bad, place, sizeof place, &bytes) && bytes == 0u);
 }
 
+static void t_no_question_before_the_first_day_that_can_be_answered(ctest_t *test) {
+    enum { TILL_BEFORE = MONEY_COSTS_DAYS_FIRST - 31, TILL_BAR = 1600 };
+    till_reset();
+    till_sales(TILL_BEFORE + 6, TILL_BAR, 0, 1u, 0u);
+    till_find(TILL_BEFORE, MONEY_COSTS_DAYS_FIRST);
+    CHECK_EQ_U64(test, till_days.count, 0u);
+    till_reset();
+    till_sales(MONEY_COSTS_DAYS_FIRST + 6, TILL_BAR, 0, 1u, 0u);
+    till_find(MONEY_COSTS_DAYS_FIRST, MONEY_COSTS_DAYS_FIRST + 20);
+    CHECK_EQ_U64(test, till_days.open_count, 1u);
+}
+
 static void t_table_facts_and_module_pure(ctest_t *test) {
     CHECK(test, rows_table_facts(&view_till_sheet_table));
     CHECK(test, rows_table_ids(&view_till_sheet_table, view_till_sheet_table.shape));
@@ -174,5 +186,6 @@ CTEST_SUITE("view_till_sheet",
             {"order_filters_and_parts", t_order_filters_and_parts},
             {"voided_and_overflow_and_excluded", t_voided_and_overflow_and_excluded},
             {"empty_month_and_has_and_guards", t_empty_month_and_has_and_guards},
+            {"no_question_before_the_first_day_that_can_be_answered", t_no_question_before_the_first_day_that_can_be_answered},
             {"table_facts_and_module_pure", t_table_facts_and_module_pure},
             {"only_till_days_has_false_for_open_and_true_for_all", t_only_till_days_has_false_for_open_and_true_for_all})

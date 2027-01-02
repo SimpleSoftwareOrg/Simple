@@ -5,6 +5,7 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/view/words/words.h"
+#include "systems/money/money/costs_rules/costs_rules.h"
 #include "systems/money/money/view_till/src/view_till_part.h"
 
 enum {
@@ -77,7 +78,7 @@ static void view_till_append_till(const costs_month_input *input, uint32_t till_
 
 static bool view_till_input_valid(const costs_month_input *input, const costs_month_scratch *scratch) {
     if (input == NULL || scratch == NULL || input->book == NULL || input->venue == NULL || input->sales == NULL) return false;
-    if (input->first < VIEW_TILL_SHEET_DAY_MIN || input->first > VIEW_TILL_SHEET_DAY_MAX) return false;
+    if (input->first < MONEY_COSTS_DAYS_FIRST || input->first > VIEW_TILL_SHEET_DAY_MAX) return false;
     return costs_month_start(input->first) && input->tonight > input->first;
 }
 
