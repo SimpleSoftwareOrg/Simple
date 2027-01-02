@@ -365,7 +365,7 @@ export function open(host) {
     return !a.parse ? sent : sent.then((r) => { if (r?.status === 200 && ws.unsure === unsure) ws.unsure = 0; return r; });
   }
   // The look that will follow a press goes out with it: the server holds it until the press has ended, so its page is from after the press.
-  let pair = null, vain = 0;
+  let pair = null, vain = 0, refused = false;
   const pairs = {
     drop() {
       if (pair) { pair.stop.abort(); felt("unasked", pair.tag); }
@@ -373,14 +373,16 @@ export function open(host) {
     },
     ask(id, tag, look, was, count) {
       const { at, stamp } = top() ?? {}, s = sn(), marked = `${at}${at?.includes("?") ? "," : "?"}with=press`;
-      if (!stamp || vain > 1 || s.goalAt !== at || s.hidden || marked.length > AT_BYTES || rt.waitMs(false, false) > 0) return;
+      if (!stamp || refused || vain > 1 || s.goalAt !== at || s.hidden || marked.length > AT_BYTES || rt.waitMs(false, false) > 0) return;
       const stop = new AbortController(), numbers = [id, ...was.split(".").filter((one) => one && one !== id)].slice(0, WAS_MOST);
       rt.noteLook(false);
       const target = `${look.replace(`&from=${at}&`, `&from=${marked}&`)}&was=${numbers.join(".")}`;
-      pair = { id, tag, look, count, target, stop, mark: s.activeMark, began: Date.now(), answer: host.net(target, stop, 0, undefined, tag, { raw: 1 }) };
+      pair = { id, tag, look, count, target, stop, began: Date.now(), answer: host.net(target, stop, 0, undefined, tag, { raw: 1 }) };
     },
+    refused() { refused = true; pairs.drop(); }, // Each costs a look of the minute: no other until a press was done again.
     due(id) { // Only for the look of this very moment.
       const mine = pair;
+      refused = false;
       if (mine) { mine.due = mine.id === id; queueMicrotask(() => pair === mine && pairs.drop()); }
     },
     take(look, count) {
@@ -389,12 +391,12 @@ export function open(host) {
       return mine;
     },
     // Drawn is only a page that says itself that the press was done before it was read. Without one the look follows.
-    async read({ id, tag, target, stop, mark, began, answer }, extra) {
+    async read({ id, tag, target, stop, began, answer }, extra) {
       const got = await answer;
       if (stop.signal.aborted) return got;
       if (got.status !== 200 || !tryHead(got.text).was?.some((one) => one.number === id && one.outcome === "done")) { vain++; felt("unasked", tag); return null; }
       vain = 0;
-      return (await ask({ target, timeoutMs: READ_MS, ...extra, early: { ...got, mark, began } }, stop)) || got;
+      return (await ask({ target, timeoutMs: READ_MS, ...extra, early: { ...got, began } }, stop)) || got;
     },
   };
   // Another person may have signed in: a look tells.

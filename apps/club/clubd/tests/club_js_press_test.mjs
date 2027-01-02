@@ -167,7 +167,7 @@ export function makeHarness(source = scriptSource, given = {}) {
     },
     setInterval(callback, delay) { every.push({ callback, delay }); },
     requestAnimationFrame() {},
-    AbortController,
+    AbortController, queueMicrotask,
     URL: {
       createObjectURL(blob) {
         const url = `blob:${++blobCount}`;
