@@ -1916,6 +1916,34 @@ async function check60_aLineThatIsFastAgainIsTrustedAsBefore() {
   tab.close();
 }
 
+// Two old pages one after the other: the second does not wait for the gap between looks that nobody asked for.
+async function check61_theSecondOldPageIsAskedForAtOnce() {
+  const { clock, server, tab } = await openLiveTab({ enforceRate: true });
+  for (const at of ["/b", "/c", "/a"]) { tab.tapGo(at); await clock.advance(5000); }
+  server.blackhole = true;
+  await clock.advance(80000);
+  for (const at of ["/b", "/c"]) {
+    const from = clock.now;
+    tab.tapGo(at);
+    await clock.advance(300);
+    assert.ok(server.looks.some((one) => one.at === at && one.t >= from && one.t - from <= 20), `${at} is asked for at once`);
+  }
+  tab.close();
+}
+
+// Somebody who taps as fast as they can, and every page is an old one.
+async function check62_theMostLooksInAMinuteStay() {
+  const { clock, server, tab } = await openLiveTab({ enforceRate: true }), all = ["/b", "/c", "/u1", "/d", "/a"];
+  for (const at of all) { tab.tapGo(at); await clock.advance(5000); }
+  server.blackhole = true;
+  await clock.advance(80000);
+  const count = server.looks.length;
+  for (let tap = 0; tap < 1500; tap++) { tab.tapGo(all[tap % 5]); await clock.advance(100); }
+  const times = server.looks.slice(count).map(({ t }) => t), most = Math.max(...times.map((from) => times.filter((t) => t >= from && t - from < 60000).length));
+  assert.ok(most <= 28 && times.length >= 20, `${most} looks in a minute, ${times.length} in all`);
+  tab.close();
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -1978,6 +2006,8 @@ const checks = [
   check58_thePageOnTheScreenIsCurrentOnlyWhenConfirmed,
   check59_wakingWithADeadSocketOpensANewLineAtOnce,
   check60_aLineThatIsFastAgainIsTrustedAsBefore,
+  check61_theSecondOldPageIsAskedForAtOnce,
+  check62_theMostLooksInAMinuteStay,
 ];
 
 const only = process.env.ONLY;
