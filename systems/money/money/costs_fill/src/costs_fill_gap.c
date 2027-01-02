@@ -31,7 +31,8 @@ static bool place_taken(const costs_fill_gap_answer *answer, uint32_t count, uin
     return false;
 }
 
-static bool read_item_fields(costs_ask_work *work, costs_fill_gap_item *item, bool duplicate_check, const costs_fill_gap_answer *answer) {
+static bool read_item_fields(costs_ask_work *work, costs_fill_gap_item *item, bool duplicate_check,
+                             const costs_fill_gap_answer *answer) {
     static const char *const names[] = {"place", "number", "amount"};
     args_field place = {.name = "place", .missing = "place: required, a whole number from 1 to 8.",
                         .wrong = "place: a whole number from 1 to 8.", .low = 1, .high = COSTS_GAP_LINES_MAX};
@@ -69,7 +70,10 @@ static bool read_item(costs_fill_call *call, costs_fill_gap_answer *answer, cons
     sub.input = own;
     if (json_type(element) != JSON_OBJECT) args_fail(inner, "answers: each row needs place and number or amount.");
     else ok = read_item_fields(&sub, item, answer->item_count > 0u, answer);
-    if (!ok) call->work.input->reader->failed = inner->failed;
+    if (!ok) {
+        call->work.input->reader->failed = inner->failed;
+        costs_fill_prefix_error(call, answer->item_count, (core_str_t){0}, false);
+    }
     return ok;
 }
 
@@ -116,12 +120,45 @@ static bool add_row(costs_fill_call *call, const costs_fill_row *row) {
     return true;
 }
 
+static bool event_needs_entry(const costs_ask_in *input, uint32_t line, int32_t day,
+                              const uint8_t event[MONEY_COSTS_ID_BYTES]) {
+    costs_place place = {.line = line, .day = day, .part = 0};
+    uint32_t bill_fact = 0;
+    memcpy(place.event, event, MONEY_COSTS_ID_BYTES);
+    if (costs_entered(input->book, &place) != NULL) return false;
+    return costs_billed(input->book, &place, &bill_fact) == NULL;
+}
+
+static bool add_line_rows(costs_fill_call *call, const costs_fill_row *base) {
+    costs_night_cursor cursor = {.step = 0};
+    costs_night_event met;
+    uint32_t added = 0;
+    if (base->how != MONEY_COSTS_PER_PERSON_EVENT) return add_row(call, base);
+    while (costs_night_next_event(call->work.input->venue, base->day, &cursor, &met)) {
+        costs_fill_row row = *base;
+        if (met.cancelled || !event_needs_entry(call->work.input, base->line, base->day, met.held.identity)) continue;
+        memcpy(row.said.event, met.held.identity, MONEY_COSTS_ID_BYTES);
+        row.has_event = true;
+        if (!add_row(call, &row)) return false;
+        added++;
+    }
+    return added != 0u ? true : add_row(call, base);
+}
+
+static uint32_t first_night_offset(uint32_t nights) {
+    for (uint32_t off = 0; off < COSTS_MONTH_NIGHTS_CAP; off++) {
+        if ((nights & (1u << off)) != 0u) return off;
+    }
+    return 0u;
+}
+
 static bool expand_line(costs_fill_call *call, const costs_gap *gap, const costs_fill_gap_answer *answer) {
     uint32_t line = gap->line[0];
-    uint8_t how = call->work.input->book->line[line - 1].how;
+    uint8_t how = call->work.input->book->line[line - 1u].how;
     const costs_fill_gap_item *item = answer->has_answers ? &answer->items[0] : NULL;
+    int32_t gap_day = call->first + (int32_t)first_night_offset(gap->nights);
     for (uint32_t off = 0; off < COSTS_MONTH_NIGHTS_CAP; off++) {
-        costs_fill_row row = {.line = line, .day = call->first + (int32_t)off, .how = how};
+        costs_fill_row row = {.line = line, .day = call->first + (int32_t)off, .gap_day = gap_day, .how = how};
         if ((gap->nights & (1u << off)) == 0u) continue;
         if (item != NULL && item->has_amount) {
             row.has_amount = true;
@@ -130,8 +167,10 @@ static bool expand_line(costs_fill_call *call, const costs_gap *gap, const costs
             row.has_number = true;
             row.said.has_number = 1;
             row.said.number = item != NULL ? item->number : (uint32_t)gap->each_number;
+            row.from_gap_usual = item == NULL;
+            if (item == NULL) row.said.amount_cents = gap->each_cents;
         }
-        if (!add_row(call, &row)) return false;
+        if (!add_line_rows(call, &row)) return false;
     }
     return true;
 }
@@ -143,50 +182,65 @@ static bool expand_bill(costs_fill_call *call, const costs_gap *gap, const costs
     return add_row(call, &row);
 }
 
-static costs_fill_row crew_row(const costs_book *book, uint32_t line, int32_t day, uint32_t people) {
-    costs_fill_row row = {.line = line, .day = day, .how = book->line[line - 1].how};
-    if (people == 0u) {
+static costs_fill_row crew_row(const costs_book *book, uint32_t line, int32_t day, uint32_t quarters) {
+    costs_fill_row row = {.line = line, .day = day, .how = book->line[line - 1u].how};
+    if (quarters == 0u) {
         row.has_amount = true;
     } else {
         row.has_number = true;
         row.said.has_number = 1;
-        row.said.number = people * MONEY_COSTS_QUARTERS;
+        row.said.number = quarters;
     }
     return row;
 }
 
 static bool expand_crew(costs_fill_call *call, const costs_gap *gap, const costs_fill_gap_answer *answer) {
-    uint32_t people[COSTS_GAP_LINES_MAX] = {0};
+    uint32_t numbers[COSTS_GAP_LINES_MAX] = {0};
     for (uint32_t index = 0; index < answer->item_count; index++) {
         const costs_fill_gap_item *item = &answer->items[index];
-        people[item->place - 1u] = item->number / MONEY_COSTS_QUARTERS;
+        numbers[item->place - 1u] = item->number;
     }
     for (uint32_t off = 0; off < COSTS_MONTH_NIGHTS_CAP; off++) {
         if ((gap->nights & (1u << off)) == 0u) continue;
         for (uint32_t index = 0; index < gap->n_lines; index++) {
-            costs_fill_row row = crew_row(call->work.input->book, gap->line[index], call->first + (int32_t)off, people[index]);
-            if (!add_row(call, &row)) return false;
+            costs_fill_row row = crew_row(call->work.input->book, gap->line[index], call->first + (int32_t)off, numbers[index]);
+            if (!add_line_rows(call, &row)) return false;
         }
     }
     return true;
+}
+
+static bool crew_item_fits(costs_fill_call *call, uint32_t index, uint32_t line, const costs_fill_gap_item *item) {
+    bool hourly = call->work.input->book->line[line - 1u].how == MONEY_COSTS_PER_HOUR;
+    if (!item->has_number) {
+        costs_fill_refuse_row(call, index, line,
+                              hourly ? "for a crew gap give number (hours, 0 to 216 in quarters)."
+                                     : "for a crew gap give number (people, 0 to 9).");
+        return false;
+    }
+    if (hourly) {
+        if (item->number <= COSTS_FILL_HOURS_QUARTERS_MAX) return true;
+        costs_fill_refuse_row(call, index, line, "hours must be from 0 to 216 in quarters.");
+        return false;
+    }
+    if (item->number % MONEY_COSTS_QUARTERS == 0u && item->number / MONEY_COSTS_QUARTERS <= COSTS_FILL_PEOPLE_MAX) {
+        return true;
+    }
+    costs_fill_refuse_row(call, index, line, "people must be a whole number from 0 to 9.");
+    return false;
 }
 
 static bool crew_answers_fit(costs_fill_call *call, const costs_gap *gap, const costs_fill_gap_answer *answer) {
     bool any = false;
     for (uint32_t index = 0; index < answer->item_count; index++) {
         const costs_fill_gap_item *item = &answer->items[index];
+        uint32_t line;
         if (item->place > gap->n_lines) {
-            costs_ask_refuse(&call->work, "a place is past the lines of this crew gap. Nothing changed.");
+            costs_fill_refuse_row(call, index, 0u, "a place is past the lines of this crew gap.");
             return false;
         }
-        if (!item->has_number) {
-            costs_ask_refuse(&call->work, "for a crew gap give number (people, 0 to 9). Nothing changed.");
-            return false;
-        }
-        if (item->number % MONEY_COSTS_QUARTERS != 0u || item->number / MONEY_COSTS_QUARTERS > COSTS_FILL_PEOPLE_MAX) {
-            costs_ask_refuse(&call->work, "people must be a whole number from 0 to 9. Nothing changed.");
-            return false;
-        }
+        line = gap->line[item->place - 1u];
+        if (!crew_item_fits(call, index, line, item)) return false;
         if (item->number > 0u) any = true;
     }
     if (!any) {
@@ -202,9 +256,18 @@ static bool single_place_one(costs_fill_call *call, const costs_fill_gap_answer 
     return false;
 }
 
+static bool usual_values_fit(const costs_gap *gap) {
+    if (!gap->suggested) return false;
+    if (gap->kind == COSTS_GAP_BILL) {
+        return gap->each_cents >= -MONEY_COSTS_CENTS_MAX && gap->each_cents <= MONEY_COSTS_CENTS_MAX;
+    }
+    if (gap->each_number == 0u || gap->each_number > MONEY_COSTS_NUMBER_MAX) return false;
+    return gap->each_cents >= -MONEY_COSTS_CENTS_MAX && gap->each_cents <= MONEY_COSTS_CENTS_MAX;
+}
+
 static bool answer_fits_gap(costs_fill_call *call, const costs_gap *gap, const costs_fill_gap_answer *answer) {
     if (answer->has_usual) {
-        if (gap->suggested) return true;
+        if (usual_values_fit(gap)) return true;
         costs_ask_refuse(&call->work, "this gap has no usual suggestion. Nothing changed.");
         return false;
     }

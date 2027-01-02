@@ -42,7 +42,7 @@ static void t_the_picture_writes_every_kind(ctest_t *test) {
                                           "\"first_day\":\"2027-01-05\",\"last_day\":\"2027-01-05\",\"same_days\":true,"
                                           "\"suggested\":false,\"unit\":\"none\",\"month_day\":\"2027-01-01\","
                                           "\"place\":2,\"of_count\":3,\"to_month\":\"money_month:2027-01\","));
-    CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"Barman\",\"unit\":\"people\","
+    CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"Barman\",\"unit\":\"hours\","
                                           "\"number\":null,\"amount\":null},{\"id\":2,\"label\":\"Host\",\"unit\":\"people\","
                                           "\"number\":null,\"amount\":null}]"));
     CHECK(test, view_gaps_test_says(json, "{\"id\":\"bill-power\",\"kind\":\"bill\",\"name\":\"Power\",\"nights_count\":0,"

@@ -128,6 +128,21 @@ c_test(
     deps = [":bench", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest", "//systems/money/money/costs_gaps:costs_gaps"],
 )
 
+c_test(
+    name = "ask_money_gaps_books_test",
+    srcs = ["tests/ask_money_gaps_books_test.c"],
+    deps = [
+        ":ask_money",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/args:args",
+        "//systems/money/money/costs_fill:costs_fill",
+        "//systems/money/money/costs_gaps:costs_gaps",
+        "//systems/money/money/costs_month:costs_month",
+        "//systems/money/money/costs_words:costs_words",
+    ],
+)
+
 c_fuzz(
     name = "ask_money_fill_fuzz",
     srcs = ["tests/ask_money_fill_fuzz.c"],

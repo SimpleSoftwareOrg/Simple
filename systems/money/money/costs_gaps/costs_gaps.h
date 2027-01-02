@@ -28,7 +28,45 @@ typedef struct costs_gaps {
     uint32_t left_out;
 } costs_gaps;
 
+enum { COSTS_FIT_FROM_NONE = 0, COSTS_FIT_FROM_STANDING, COSTS_FIT_FROM_LATER, COSTS_FIT_FROM_BEFORE };
+
+typedef struct costs_fit_rate {
+    int64_t amount;
+    int32_t since_day;
+    uint32_t fact;
+    uint16_t vat;
+    uint8_t paid;
+    uint8_t from;
+    bool estimated;
+    bool two_amount;
+    bool two_vat;
+    bool two_paid;
+} costs_fit_rate;
+
+typedef struct costs_fit_usual {
+    uint32_t number;
+    int32_t since_day;
+    uint32_t fact;
+    uint8_t from;
+    bool said;
+} costs_fit_usual;
+
+typedef struct costs_fit_ask {
+    const costs_book *book;
+    const money_venue_venue *venue;
+    const uint8_t *only_event;
+    uint32_t line;
+    int32_t day;
+    int32_t month_last;
+} costs_fit_ask;
+
+typedef struct costs_fit_result {
+    costs_fit_rate rate;
+    costs_fit_usual usual;
+} costs_fit_result;
+
 void costs_gaps_find(const costs_month_input *input, costs_month_scratch *scratch, costs_gaps *out);
 __attribute__((warn_unused_result)) const costs_gap *costs_gaps_named(const costs_gaps *gaps, core_str_t key);
+__attribute__((warn_unused_result)) costs_fit_result costs_gaps_fit(const costs_fit_ask *ask);
 
 #endif
