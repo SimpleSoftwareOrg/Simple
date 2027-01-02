@@ -57,6 +57,10 @@ static void t_twelve_nights_stand_alone(ctest_t *test) {
     month->night[FOLD_SINGLE].final = false;
     CHECK(test, view_month_test_says(view_month_test_written(FOLD_FIRST), "\"income_cents\":220000,\"cost_cents\":80000,\"with_vat\":true,"));
     CHECK(test, view_month_test_says(view_month_test_written(FOLD_FIRST), "\"open_count\":1}"));
+    month->night[FOLD_SINGLE].took_place = false;
+    month->night[FOLD_SINGLE].only_till = true;
+    CHECK(test, view_month_test_says(view_month_test_written(FOLD_FIRST),
+                                     "\"nights_count\":1,\"income_cents\":220000,\"cost_cents\":80000,"));
     month->has_lines = false;
     CHECK(test, view_month_test_says(view_month_test_written(FOLD_FIRST), "\"income_cents\":220000,\"with_vat\":true,\"estimated\":false,"
                                                                           "\"incomplete_count\":0,"));

@@ -245,6 +245,27 @@ static const money_said money_saids[] = {
     {"month_lines", ",\"lines\":[{\"like\":\"line\",\"result\":\"aside\",\"estimated\":true}]", "|set aside, not spent, an estimate|100.00", "not known"},
     {"month_lines", ",\"lines\":[{\"like\":\"line\",\"estimated\":true}]", "|estimate, until the bill is here|100.00", "comes once"},
     {"month_lines", ",\"lines\":[{\"like\":\"line\",\"source\":\"no_entry\",\"cents\":null}]", "|no amount entered|not known yet|", "every month"},
+    {"month_nights", ",\"nights_count\":0,\"earlier\":[],\"nights\":[{\"id\":\"2027-02-03\",\"to_night\":\"night:2027-02-03\","
+     "\"night_day\":\"2027-02-03\",\"events_count\":null,\"event\":null,\"second_event\":null,\"gross_cents\":1920,\"net_cents\":1600,"
+     "\"final\":true,\"cost_cents\":null,\"costs\":\"till\",\"only_till\":true}]",
+     "|Only the till|16.00\xC2\xA0\xE2\x82\xAC|16.00\xC2\xA0\xE2\x82\xAC", "No night yet."},
+    {"month_nights", ",\"nights_count\":0,\"earlier\":[],\"nights\":[{\"id\":\"2027-02-03\",\"to_night\":\"night:2027-02-03\","
+     "\"night_day\":\"2027-02-03\",\"events_count\":null,\"event\":null,\"second_event\":null,\"gross_cents\":1920,\"net_cents\":1600,"
+     "\"final\":true,\"cost_cents\":null,\"costs\":\"till\",\"only_till\":true}]",
+     "Only the till", "nothing took place that day"},
+    {"month_nights", ",\"nights_count\":0,\"earlier\":[],\"nights\":[{\"id\":\"2027-02-03\",\"to_night\":\"night:2027-02-03\","
+     "\"night_day\":\"2027-02-03\",\"events_count\":null,\"event\":null,\"second_event\":null,\"gross_cents\":1920,\"net_cents\":1600,"
+     "\"final\":true,\"cost_cents\":null,\"costs\":\"till\",\"only_till\":true}]",
+     "Only the till", "not known"},
+    {"month_nights", ",\"nights_count\":0,\"earlier\":[],\"nights\":[{\"id\":\"2027-02-03\",\"to_night\":\"night:2027-02-03\","
+     "\"night_day\":\"2027-02-03\",\"events_count\":null,\"event\":null,\"second_event\":null,\"gross_cents\":1920,\"net_cents\":null,"
+     "\"final\":true,\"cost_cents\":null,\"costs\":\"till\",\"only_till\":true}]",
+     "|Only the till|the VAT is not entered|19.20\xC2\xA0\xE2\x82\xAC", "nothing took place that day"},
+    {"month_nights", ",\"nights_count\":0,\"earlier\":[],\"nights\":[{\"id\":\"2027-02-03\",\"to_night\":\"night:2027-02-03\","
+     "\"night_day\":\"2027-02-03\",\"events_count\":null,\"event\":null,\"second_event\":null,\"gross_cents\":1920,\"net_cents\":1600,"
+     "\"final\":true,\"cost_cents\":0,\"costs\":\"none\",\"only_till\":false}]",
+     "|nothing took place that day|", "Only the till"},
+    {"month_nights", ",\"nights_count\":0,\"earlier\":[],\"nights\":[]", "No night yet.", "Only the till"},
 };
 
 static void t_the_month_says_what_is_not_known(ctest_t *test) {

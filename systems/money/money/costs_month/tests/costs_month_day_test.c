@@ -45,7 +45,10 @@ static void t_till_day_counts_income_without_costs_or_gaps(ctest_t *test) {
     month = kit_month(KIT_JANUARY, KIT_MARCH);
     CHECK_EQ_U64(test, month->n_nights, 1);
     CHECK(test, !month->night[0].took_place);
+    CHECK(test, month->night[0].only_till);
     CHECK(test, month->night[0].final);
+    CHECK_EQ_U64(test, month->n_with_income, 0);
+    CHECK_EQ_U64(test, month->n_tips_known, 0);
     CHECK_EQ_I64(test, month->gross_cents, 1600);
     CHECK_EQ_I64(test, month->net_cents, 1600);
     CHECK_EQ_I64(test, month->tip_cents, 200);
@@ -64,9 +67,24 @@ static void t_till_day_keeps_real_entry_and_drops_estimate(ctest_t *test) {
     month = kit_month(KIT_JANUARY, KIT_MARCH);
     CHECK_EQ_U64(test, month->n_nights, 1);
     CHECK(test, !month->night[0].took_place);
+    CHECK(test, month->night[0].only_till);
     CHECK_EQ_I64(test, month->night_cents, 750);
     CHECK_EQ_U64(test, month->n_incomplete, 0);
     CHECK_EQ_U64(test, month->gaps, 0);
+}
+
+static void t_till_day_with_totals_stays_out_of_tip_night_counts(ctest_t *test) {
+    const costs_month *month;
+    setup_till_scene(KIT_JANUARY + 5);
+    mark_till_day(KIT_JANUARY + 5);
+    kit_sales_state.nights[0].source = MONEY_SOURCE_TOTALS;
+    kit_sales_state.nights[0].tip_cents = 0;
+    month = kit_month(KIT_JANUARY, KIT_MARCH);
+    CHECK_EQ_U64(test, month->n_nights, 1);
+    CHECK_EQ_U64(test, month->n_with_income, 0);
+    CHECK_EQ_U64(test, month->n_tips_known, 0);
+    CHECK_EQ_U64(test, month->n_tips_unknown, 0);
+    CHECK_EQ_I64(test, month->gross_cents, 1600);
 }
 
 static void t_open_day_stays_a_night_with_missing_costs_in_month(ctest_t *test) {
@@ -75,6 +93,7 @@ static void t_open_day_stays_a_night_with_missing_costs_in_month(ctest_t *test) 
     month = kit_month(KIT_JANUARY, KIT_MARCH);
     CHECK_EQ_U64(test, month->n_nights, 1);
     CHECK(test, month->night[0].took_place);
+    CHECK(test, !month->night[0].only_till);
     CHECK_EQ_I64(test, month->gross_cents, 1600);
     CHECK_EQ_I64(test, month->night_cents, 10000);
     CHECK(test, month->night[0].missing != 0);
@@ -84,4 +103,5 @@ static void t_open_day_stays_a_night_with_missing_costs_in_month(ctest_t *test) 
 CTEST_SUITE("costs_month_day",
             {"till_day_counts_income_without_costs_or_gaps", t_till_day_counts_income_without_costs_or_gaps},
             {"till_day_keeps_real_entry_and_drops_estimate", t_till_day_keeps_real_entry_and_drops_estimate},
+            {"till_day_with_totals_stays_out_of_tip_night_counts", t_till_day_with_totals_stays_out_of_tip_night_counts},
             {"open_day_stays_a_night_with_missing_costs_in_month", t_open_day_stays_a_night_with_missing_costs_in_month})

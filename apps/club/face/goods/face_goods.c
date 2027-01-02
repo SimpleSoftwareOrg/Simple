@@ -85,9 +85,24 @@ static bool sales_not_named(const face_goods_states *states, int32_t night) {
     return (till != NULL && till->unknown_lines != 0u) || sold->count >= RECIPES_SOLD_PRODUCTS;
 }
 
+static bool is_only_till_day(const face_goods_states *states, int32_t night) {
+    costs_night_cursor cursor = {.step = 0};
+    costs_night_event event;
+    if (states->costs == NULL || costs_day_said(states->costs, night) != MONEY_COSTS_DAY_IS_TILL) return false;
+    if (states->venue == NULL) return true;
+    return !costs_night_next_event(states->venue, night, &cursor, &event);
+}
+
+static bool only_till_skips_goods(const face_goods_states *states, const money_sales_shared_night *sales, int32_t night) {
+    const recipes_sold_night *sold = recipes_sold_night_of(states->sold, night);
+    if (!is_only_till_day(states, night)) return false;
+    return sales->source == MONEY_SOURCE_TOTALS || sold == NULL || sold->count == 0u;
+}
+
 __attribute__((noinline)) static bool without_goods(const face_goods_states *states, const face_goods_scratch *scratch, int32_t night, int32_t place) {
     const money_sales_shared_night *sales = money_sales_shared_night_of(states->sales, night);
     if (sales == NULL || sales->source == MONEY_SOURCE_NONE) return false;
+    if (only_till_skips_goods(states, sales, night)) return false;
     if (sales->source == MONEY_SOURCE_TOTALS || sales_not_named(states, night)) return true;
     return !held_whole(&scratch->total, place) && !sold_nothing_from_stock(states, scratch, night);
 }

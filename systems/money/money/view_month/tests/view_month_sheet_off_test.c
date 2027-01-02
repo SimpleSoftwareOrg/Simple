@@ -88,7 +88,7 @@ static void t_an_income_without_its_vat(ctest_t *test) {
     month->net_known = false;
     month->night[0].income_state = COSTS_NIGHT_SALES_NO_VAT;
     off_test_said(test, "\"gross_cents\":600000,\"tips_cents\":1200,");
-    off_test_said(test, "\"gross_cents\":600000,\"final\":true,\"cost_cents\":111100,\"costs\":\"part\","
+    off_test_said(test, "\"gross_cents\":600000,\"final\":true,\"cost_cents\":111100,\"costs\":\"part\",\"only_till\":false,"
                         "\"event\":null,\"second_event\":null,\"net_cents\":null}");
 }
 

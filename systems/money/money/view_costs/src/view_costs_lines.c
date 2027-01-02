@@ -41,15 +41,20 @@ static bool left_out(const costs_night_row *row) {
     return (row->flags & COSTS_NIGHT_FLAG_LEFT_OUT) != 0;
 }
 
-static const char *word_of_nothing(const costs_night_row *row) {
-    if (left_out(row) && nothing_counts(row)) return "cancelled";
+static bool day_is_only_till(const view_costs_sheet_read *read) {
+    return read->scratch->gathered.n_events == 0 &&
+           costs_day_said(read->book, read->night) == MONEY_COSTS_DAY_IS_TILL;
+}
+
+static const char *word_of_nothing(const costs_night_row *row, bool only_till) {
+    if (left_out(row) && nothing_counts(row)) return only_till ? "only_till" : "cancelled";
     if (row->cents != 0 || row->estimated || row->how == MONEY_COSTS_SHARE_OF_DOOR) return NULL;
     if (row->from == COSTS_FROM_RATE) return "free";
     return row->from == COSTS_FROM_SHIFTS && row->number == 0 ? "salary" : NULL;
 }
 
-static const char *source_word(const costs_night_row *row) {
-    const char *nothing = word_of_nothing(row);
+static const char *source_word(const costs_night_row *row, bool only_till) {
+    const char *nothing = word_of_nothing(row, only_till);
     if (nothing != NULL) return nothing;
     if (row->how == MONEY_COSTS_SHARE_OF_DOOR && row->from == COSTS_FROM_RATE) return "share";
     return row->from < sizeof source_words / sizeof source_words[0] ? source_words[row->from] : NULL;
@@ -69,26 +74,38 @@ static void put_left_out(rows *builder, const costs_night_row *row) {
     rows_unsigned(builder, VIEW_COSTS_KEY_LEFT_OUT, left_out(row));
 }
 
-static void put_origin(rows *builder, const costs_night_row *row) {
+static void put_only_till(rows *builder, const view_costs_sheet_read *read) {
+    rows_unsigned(builder, VIEW_COSTS_KEY_ONLY_TILL, day_is_only_till(read));
+}
+
+static void put_origin(rows *builder, const costs_night_row *row, bool only_till) {
     put_how(builder, row);
-    put_word(builder, VIEW_COSTS_KEY_SOURCE, source_word(row));
+    put_word(builder, VIEW_COSTS_KEY_SOURCE, source_word(row, only_till));
     if (!row->known) put_word(builder, VIEW_COSTS_KEY_WHY, why_word(row->why));
     if (counts_people(row)) rows_unsigned(builder, VIEW_COSTS_KEY_QUARTERS, row->number);
     put_left_out(builder, row);
     rows_unsigned(builder, VIEW_COSTS_KEY_PAY_DIFFERS, (row->flags & COSTS_FLAG_PAY_DIFFERS) != 0);
+    rows_unsigned(builder, VIEW_COSTS_KEY_ONLY_TILL, only_till);
 }
 
 static void put_whole(rows *builder, const view_costs_sheet_read *read, const costs_night_row *row) {
     begin_named(builder, read, row, row->below ? VIEW_COSTS_ROW_BELOW : VIEW_COSTS_ROW_LINE);
     put_amount(builder, row);
-    if (row->below) put_left_out(builder, row);
-    else put_origin(builder, row);
+    if (row->below) {
+        put_left_out(builder, row);
+        put_only_till(builder, read);
+        return;
+    }
+    put_origin(builder, row, day_is_only_till(read));
 }
 
 static void put_short(rows *builder, const view_costs_sheet_read *read, const costs_night_row *row) {
     begin_named(builder, read, row, row->below ? VIEW_COSTS_ROW_MORE_BELOW : VIEW_COSTS_ROW_MORE);
     put_amount(builder, row);
-    if (row->below) put_left_out(builder, row);
+    if (row->below) {
+        put_left_out(builder, row);
+        put_only_till(builder, read);
+    }
 }
 
 static void put_gap(rows *builder, const view_costs_sheet_read *read, const costs_night_row *row) {

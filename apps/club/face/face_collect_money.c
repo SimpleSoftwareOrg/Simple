@@ -96,7 +96,9 @@ static costs_month_goods money_goods(const face_day_from *from, const face_day_a
                                 .recipes = money_states(from, "recipes.book", sizeof(recipes_book)),
                                 .sold = money_states(from, "recipes.sold", sizeof(recipes_sold_book)),
                                 .menu = money_states(from, "mix.book", sizeof(mix_sales_book)),
-                                .entries = money_states(from, "mix.entries", sizeof(mix_attend_book))};
+                                .entries = money_states(from, "mix.entries", sizeof(mix_attend_book)),
+                                .costs = input->book,
+                                .venue = input->venue};
     return face_goods_month(&states, input->first, input->tonight, &from->scratch->goods);
 }
 
