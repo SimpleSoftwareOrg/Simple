@@ -109,7 +109,7 @@ bool ask_money_sheet_table_columns(const ask_money_sheet_read *read, int32_t fir
         columns->unit[col] = view_table_sheet_unit(read->book, gaps, columns->line[col]);
     }
     record_table_missing(gaps, columns);
-    view_table_columns cols = {.line = columns->line, .count = columns->count, .first = first};
+    view_table_columns cols = {.line = columns->line, .gaps = gaps, .count = columns->count, .first = first};
     return view_table_sheet_head_id(read->book, &cols, columns->head_id);
 }
 

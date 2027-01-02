@@ -54,6 +54,7 @@ typedef struct view_table_sheet_read {
 
 typedef struct view_table_columns {
     const uint32_t *line;
+    const costs_gaps *gaps;
     uint32_t count;
     int32_t first;
 } view_table_columns;

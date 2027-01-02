@@ -28,7 +28,8 @@ static void put_night(rows *builder, const view_table_sheet_read *read, int32_t 
 }
 
 static bool compute_head_id(const view_table_sheet_read *read, char head_id[VIEW_TABLE_HEAD_ID_BYTES]) {
-    view_table_columns cols = {.line = read->scratch->columns, .count = read->scratch->column_count, .first = read->input->first};
+    view_table_columns cols = {.line = read->scratch->columns, .gaps = read->gaps,
+                               .count = read->scratch->column_count, .first = read->input->first};
     return view_table_sheet_head_id(read->input->book, &cols, head_id);
 }
 
@@ -98,7 +99,8 @@ static void put_head_sug(rows *builder, const view_table_sheet_read *read, uint3
 static void fill_head(rows *builder, const view_table_sheet_read *read) {
     const view_table_scratch *scratch = read->scratch;
     char head_id[VIEW_TABLE_HEAD_ID_BYTES];
-    view_table_columns cols = {.line = scratch->columns, .count = scratch->column_count, .first = read->input->first};
+    view_table_columns cols = {.line = scratch->columns, .gaps = read->gaps,
+                               .count = scratch->column_count, .first = read->input->first};
     if (scratch->column_count == 0u) return;
     if (!view_table_sheet_head_id(read->input->book, &cols, head_id)) return;
     rows_begin(builder, VIEW_TABLE_SHAPE_HEAD);

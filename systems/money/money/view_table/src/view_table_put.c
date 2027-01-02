@@ -12,7 +12,11 @@ enum {
     VIEW_TABLE_EVENT_CANCELLED = 3,
     VIEW_TABLE_UTF8_MASK = 0xC0,
     VIEW_TABLE_UTF8_NEXT = 0x80,
-    VIEW_TABLE_ELLIPSIS_BYTES = 3
+    VIEW_TABLE_ELLIPSIS_BYTES = 3,
+    VIEW_TABLE_MIX_META_BYTES = 8,
+    VIEW_TABLE_MIX_UNIT_AT = 4,
+    VIEW_TABLE_MIX_VAT_AT = 5,
+    VIEW_TABLE_MIX_LEN_AT = 6
 };
 
 static const int64_t view_table_cents_most = 9007199254740991;
@@ -51,17 +55,19 @@ void view_table_put_line_name(rows *builder, const costs_book *book, uint32_t li
     view_table_put_line_name_at(builder, VIEW_TABLE_KEY_NAME, book, line);
 }
 
-static bool head_id_mix_line(const costs_book *book, uint32_t line, uint8_t digest[SHA256_BYTES]) {
-    unsigned char chunk[SHA256_BYTES + 7u + MONEY_COSTS_NAME_MAX];
+static bool head_id_mix_line(const costs_book *book, const costs_gaps *gaps, uint32_t line, uint8_t digest[SHA256_BYTES]) {
+    unsigned char chunk[SHA256_BYTES + VIEW_TABLE_MIX_META_BYTES + MONEY_COSTS_NAME_MAX];
     const costs_line *said = line > 0u && line <= view_table_stored_lines(book) ? &book->line[line - 1u] : NULL;
     if (said == NULL) return false;
+    bool vat_known = gaps == NULL || view_table_line_vat_known(gaps, line);
     uint16_t written = said->name_bytes < MONEY_COSTS_NAME_MAX ? said->name_bytes : MONEY_COSTS_NAME_MAX;
     memcpy(chunk, digest, SHA256_BYTES);
     core_store_le32(chunk + SHA256_BYTES, line);
-    chunk[SHA256_BYTES + 4u] = (unsigned char)view_table_unit(book, line)[0];
-    core_store_le16(chunk + SHA256_BYTES + 5u, written);
-    if (written > 0u) memcpy(chunk + SHA256_BYTES + 7u, said->name, written);
-    return sha256_of(chunk, SHA256_BYTES + 7u + written, digest);
+    chunk[SHA256_BYTES + VIEW_TABLE_MIX_UNIT_AT] = (unsigned char)view_table_sheet_unit(book, gaps, line)[0];
+    chunk[SHA256_BYTES + VIEW_TABLE_MIX_VAT_AT] = vat_known ? 1u : 0u;
+    core_store_le16(chunk + SHA256_BYTES + VIEW_TABLE_MIX_LEN_AT, written);
+    if (written > 0u) memcpy(chunk + SHA256_BYTES + VIEW_TABLE_MIX_META_BYTES, said->name, written);
+    return sha256_of(chunk, SHA256_BYTES + VIEW_TABLE_MIX_META_BYTES + written, digest);
 }
 
 static void head_id_hex(const uint8_t digest[SHA256_BYTES], char out[VIEW_TABLE_HEAD_ID_BYTES]) {
@@ -92,7 +98,7 @@ bool view_table_sheet_head_id(const costs_book *book, const view_table_columns *
     core_store_le32(seed + 4u, columns->count);
     if (!sha256_of(seed, sizeof seed, digest)) return false;
     for (uint32_t col = 0u; col < columns->count; col++) {
-        if (!head_id_mix_line(book, columns->line[col], digest)) return false;
+        if (!head_id_mix_line(book, columns->gaps, columns->line[col], digest)) return false;
     }
     head_id_hex(digest, out);
     return true;
