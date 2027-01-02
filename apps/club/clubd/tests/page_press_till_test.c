@@ -19,11 +19,12 @@ static bool till_call(const char *arguments) {
     return keys_kit_call("caller01", "money", arguments);
 }
 
-static bool till_stage(bool with_line) {
+static bool till_stage(void) {
     if (!page_ask_start(TILL_ON)) return false;
     if (!month_kit_call("money", "\"action\":\"set_income_vat\",\"from\":\"2026-01-01\",\"bar_vat\":0,\"door_vat\":0")) return false;
     if (!month_kit_income(7, 1600)) return false;
-    if (with_line && !month_kit_call("money", "\"action\":\"add_cost_line\",\"name\":\"Sound\",\"how\":\"per_night\"")) return false;
+    if (!month_kit_call("money", "\"action\":\"add_cost_line\",\"name\":\"Sound\",\"how\":\"per_person_night\"")) return false;
+    if (!month_kit_call("money", "\"action\":\"set_cost_rate\",\"line\":\"Sound\",\"from\":\"2026-01-01\",\"amount\":50,\"vat\":0")) return false;
     clubd_kit_sim.client_count = 0;
     return true;
 }
@@ -79,10 +80,10 @@ static void t_open_day_asks_calm_and_marks_till(ctest_t *test) {
     static const char body[] =
         "{\"tap\":\"money.set_till_day\",\"fields\":{\"date\":\"2026-12-07\",\"only_till\":true},"
         "\"number\":\"11111111111111111111111111111111\"}";
-    CHECK(test, till_stage(false));
+    CHECK(test, till_stage());
     CHECK_EQ_U64(test, page_kit_get(TILL_GAPS_LOOK, "page01"), 200);
     CHECK(test, page_kit_says("Days without an event") && page_kit_says("Only the till?"));
-    CHECK(test, page_kit_says("Nothing else is missing.") && !page_kit_says("Nothing is missing."));
+    CHECK(test, page_kit_says("Nothing else is missing.") && !page_kit_says("\"kind\":\"done\""));
     CHECK(test, till_press_confirm(test, body, "only the till"));
     CHECK_EQ_U64(test, costs_day_said(till_book(), till_day_number("2026-12-07")), MONEY_COSTS_DAY_IS_TILL);
     CHECK_EQ_U64(test, page_kit_get(TILL_GAPS_LOOK, "page01"), 200);
@@ -93,7 +94,7 @@ static void t_night_answer_moves_day_into_night_questions(ctest_t *test) {
     static const char body[] =
         "{\"tap\":\"money.set_till_day\",\"fields\":{\"date\":\"2026-12-07\",\"only_till\":false},"
         "\"number\":\"22222222222222222222222222222222\"}";
-    CHECK(test, till_stage(true));
+    CHECK(test, till_stage());
     CHECK(test, till_press_confirm(test, body, "a night. Its staff and costs are asked."));
     CHECK_EQ_U64(test, costs_day_said(till_book(), till_day_number("2026-12-07")), MONEY_COSTS_DAY_IS_NIGHT);
     CHECK_EQ_U64(test, page_kit_get(TILL_GAPS_LOOK, "page01"), 200);
@@ -104,7 +105,7 @@ static void t_second_person_meanwhile_refuses_yes(ctest_t *test) {
     static const char body[] =
         "{\"tap\":\"money.set_till_day\",\"fields\":{\"date\":\"2026-12-07\",\"only_till\":true},"
         "\"number\":\"33333333333333333333333333333333\"}";
-    CHECK(test, till_stage(false));
+    CHECK(test, till_stage());
     CHECK_EQ_U64(test, page_ask_send(body, "page01"), 200);
     CHECK(test, page_kit_says("\"outcome\":\"ask\"") && page_ask_read_number(page_ask_number));
     CHECK(test, till_confirm_direct(false));
@@ -118,7 +119,7 @@ static void t_non_owner_and_unsigned_are_refused(ctest_t *test) {
     static const char body[] =
         "{\"tap\":\"money.set_till_day\",\"fields\":{\"date\":\"2026-12-07\",\"only_till\":true},"
         "\"number\":\"44444444444444444444444444444444\"}";
-    CHECK(test, till_stage(false));
+    CHECK(test, till_stage());
     CHECK_EQ_U64(test, page_ask_send(body, "page02"), 200);
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"Refused: only an owner can do this. Nothing changed.\"}");
     CHECK_EQ_U64(test, page_ask_send(body, NULL), 401);
@@ -128,7 +129,7 @@ static void t_non_owner_and_unsigned_are_refused(ctest_t *test) {
 }
 
 static void t_month_page_shows_open_and_till_day(ctest_t *test) {
-    CHECK(test, till_stage(false));
+    CHECK(test, till_stage());
     CHECK_EQ_U64(test, page_kit_get(TILL_MONTH_LOOK, "page01"), 200);
     CHECK(test, page_kit_says("\"missing_count\":1") && page_kit_says("\"name\":\"No event\""));
     CHECK(test, page_kit_says("Days without an event") && page_kit_says("\"state\":\"open\""));

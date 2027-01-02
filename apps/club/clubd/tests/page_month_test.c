@@ -83,9 +83,9 @@ static void t_a_card_with_nothing_to_show_is_away(ctest_t *test) {
     CHECK_EQ_U64(test, month_cards_away(), 2);
     CHECK(test, page_kit_says("\"tips_cents\":null") && page_kit_says("\"tips_unknown_count\":2"));
     CHECK(test, month_kit_line("Rent", "cost", 400) && month_look(390));
-    CHECK_EQ_U64(test, month_cards_away(), 1);
+    CHECK_EQ_U64(test, month_cards_away(), 0);
     CHECK(test, month_kit_line("New sound desk", "investment", 200) && month_look(390));
-    CHECK_EQ_U64(test, month_cards_away(), 1);
+    CHECK_EQ_U64(test, month_cards_away(), 0);
 }
 
 static void t_a_past_night_without_income_is_missing_from_the_tips(ctest_t *test) {

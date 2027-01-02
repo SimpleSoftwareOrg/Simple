@@ -433,7 +433,7 @@ static const char *const costs_words[] = {"\"to_costs\":\"/night/", "\"to_sold\"
 static void t_with_a_cost_line_the_page_says_what_is_left(ctest_t *test) {
     static const char *const money[] = {"\"final\":false,\"income\":\"known\",\"gross_cents\":11400,\"net_cents\":10005,",
                                         "\"name\":\"Cloakroom\",\"cents\":3000",
-                                        "\"name\":\"New sound desk\",\"cents\":50000,\"known\":true,\"estimated\":true,\"left_out\":false}",
+                                        "\"name\":\"New sound desk\",\"cents\":50000,\"known\":true,\"estimated\":true,\"left_out\":false,\"only_till\":false}",
                                         "\"source\":\"rate\"",
                                         "\"to_sold\":\"/night/"};
     static const char *const hidden[] = {"Cloakroom", "\"to_costs\":null", "New sound desk"};
