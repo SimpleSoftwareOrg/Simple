@@ -28,6 +28,7 @@ static const ev_read view_status_reads[] = {
     {.selector = "money.invoices", .bytes = sizeof(money_invoices_slice)},
     {.selector = "money.sales_shared", .bytes = sizeof(money_sales_shared_sales)},
     {.selector = "money.venue", .bytes = sizeof(money_venue_venue)},
+    {.selector = "money.till_days", .bytes = sizeof(money_till_days_table)},
 };
 
 const ev_module view_status_module = {
@@ -83,4 +84,9 @@ const money_sales_shared_sales *view_status_read_sales(const ev_view *view) {
 const money_venue_venue *view_status_read_venue(const ev_view *view) {
     enum { row = 7 };
     return ev_view_state(view, row, sizeof(money_venue_venue));
+}
+
+const money_till_days_table *view_status_read_till_days(const ev_view *view) {
+    enum { row = 8 };
+    return ev_view_state(view, row, sizeof(money_till_days_table));
 }

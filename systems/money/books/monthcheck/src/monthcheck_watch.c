@@ -92,7 +92,8 @@ static bool run_rules(const monthcheck_watch *watch) {
 
 static bool inputs_complete(const monthcheck_inputs *inputs) {
     return inputs->bank != NULL && inputs->months != NULL && inputs->recon != NULL && inputs->fiscal != NULL &&
-           inputs->ledger != NULL && inputs->invoices != NULL && inputs->sales != NULL && inputs->venue != NULL;
+           inputs->ledger != NULL && inputs->invoices != NULL && inputs->sales != NULL && inputs->venue != NULL &&
+           inputs->till_days != NULL;
 }
 
 monthcheck_inputs monthcheck_read_inputs(const ev_view *view) {
@@ -100,7 +101,8 @@ monthcheck_inputs monthcheck_read_inputs(const ev_view *view) {
         .bank = monthcheck_read_book(view), .months = monthcheck_read_months(view),
         .recon = monthcheck_read_matches(view), .fiscal = monthcheck_read_fiscal(view),
         .ledger = monthcheck_read_ledger(view), .invoices = monthcheck_read_invoices(view),
-        .sales = monthcheck_read_sales(view), .venue = monthcheck_read_venue(view)};
+        .sales = monthcheck_read_sales(view), .venue = monthcheck_read_venue(view),
+        .till_days = monthcheck_read_till_days(view)};
     return inputs;
 }
 

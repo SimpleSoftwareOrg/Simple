@@ -77,6 +77,7 @@ c_library(
         "//systems/money/shared/money_invoices:money_invoices",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/money/shared/money_till_days:money_till_days",
         "//systems/money/shared/money_venue:money_venue",
         "//lib/rt/evdecl:evdecl",
     ],
@@ -107,6 +108,7 @@ c_library(
         "//systems/money/shared/money_invoices:money_invoices",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/money/shared/money_till_days:money_till_days",
         "//systems/money/shared/money_venue:money_venue",
     ],
     visibility = ["//systems/money/system/..."],
@@ -234,6 +236,7 @@ c_test(name = "money_instances_test", srcs = ["tests/money_instances_test.c"], d
     "//systems/money/shared/money_invoices:money_invoices",
     "//systems/money/shared/money_ledger_shared:money_ledger_shared",
     "//systems/money/shared/money_sales_shared:money_sales_shared",
+    "//systems/money/shared/money_till_days:money_till_days",
     "//systems/money/shared/money_venue:money_venue",
 ])
 
@@ -268,6 +271,7 @@ c_test(
         "//systems/money/shared/money_invoices:money_invoices",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/money/shared/money_till_days:money_till_days",
         "//systems/money/shared/money_venue:money_venue",
     ],
 )

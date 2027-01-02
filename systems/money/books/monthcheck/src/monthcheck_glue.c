@@ -267,6 +267,7 @@ static const ev_read monthcheck_reads[] = {
     {.selector = "money.invoices", .bytes = sizeof(money_invoices_slice)},
     {.selector = "money.sales_shared", .bytes = sizeof(money_sales_shared_sales)},
     {.selector = "money.venue", .bytes = sizeof(money_venue_venue)},
+    {.selector = "money.till_days", .bytes = sizeof(money_till_days_table)},
 };
 
 const ev_module monthcheck_module = {
@@ -324,6 +325,11 @@ const money_sales_shared_sales *monthcheck_read_sales(const ev_view *view) {
 const money_venue_venue *monthcheck_read_venue(const ev_view *view) {
     enum { row = 8 };
     return ev_view_state(view, row, sizeof(money_venue_venue));
+}
+
+const money_till_days_table *monthcheck_read_till_days(const ev_view *view) {
+    enum { row = 9 };
+    return ev_view_state(view, row, sizeof(money_till_days_table));
 }
 
 unsigned char *monthcheck_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes) {

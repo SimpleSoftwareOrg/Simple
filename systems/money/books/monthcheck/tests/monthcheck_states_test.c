@@ -103,6 +103,9 @@ static void t_a_missing_slice_makes_its_items_unknown(ctest_t *test) {
     inputs.venue = NULL;
     CHECK(test, check_without(&inputs));
     CHECK_EQ_U64(test, item(BOOKS_ITEM_SHIFTS)->state, MONTHCHECK_UNKNOWN);
+    inputs.till_days = NULL;
+    CHECK(test, check_without(&inputs));
+    CHECK_EQ_U64(test, item(BOOKS_ITEM_SHIFTS)->state, MONTHCHECK_UNKNOWN);
 }
 
 static void t_a_day_that_is_not_a_month_first_is_refused(ctest_t *test) {
