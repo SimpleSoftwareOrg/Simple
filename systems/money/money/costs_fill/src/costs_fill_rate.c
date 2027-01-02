@@ -20,9 +20,19 @@ static bool refuse_different_vat(costs_fill_call *call, uint32_t index, uint16_t
     return false;
 }
 
+static bool row_has_vat(const costs_fill_call *call, uint32_t index) {
+    return call->state->rows[index].has_vat || call->has_vat;
+}
+
+static uint16_t row_vat_of(const costs_fill_call *call, uint32_t index) {
+    const costs_fill_row *row = &call->state->rows[index];
+    return row->has_vat ? row->vat : call->vat;
+}
+
 static bool check_given_vat(costs_fill_call *call, uint32_t index, uint16_t known_vat, bool force_check) {
-    if (!call->has_vat || call->vat == known_vat) return true;
-    if (!force_check && call->is_gap && !call->gap_vat_known) return true;
+    const costs_fill_row *row = &call->state->rows[index];
+    if (!row_has_vat(call, index) || row_vat_of(call, index) == known_vat) return true;
+    if (!force_check && !row->has_vat && call->is_gap && !call->gap_vat_known) return true;
     return refuse_different_vat(call, index, known_vat);
 }
 
@@ -135,8 +145,8 @@ static bool resolve_by_amount(costs_fill_call *call, uint32_t index, costs_enter
         sub->said.vat = known_vat;
         return true;
     }
-    if (call->has_vat) {
-        sub->said.vat = call->vat;
+    if (row_has_vat(call, index)) {
+        sub->said.vat = row_vat_of(call, index);
         return true;
     }
     return refuse_unknown_vat(call, index, &ask);

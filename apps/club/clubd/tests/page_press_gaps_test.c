@@ -144,6 +144,8 @@ static void t_document_draws_fields_suggestion_later_and_done(ctest_t *test) {
     CORE_ARENA_START(&arena, gaps_arena);
     CHECK(test, json_parse(&arena, block, NULL, (json_output_t){&root, NULL}) == JSON_OK);
     CHECK(test, gaps_has_key("\"money.answer_cost_gap\"") && gaps_has_key("\"fields/id\"") && gaps_has_key("\"more\":\"Later\""));
+    CHECK(test, gaps_has_key("\"line_top\",\"ask_t\",\"when_t\",\"since_t\",\"about_bill\",\"suggest\",\"other_t\",\"fields\",\"save\",\"later_first\""));
+    CHECK(test, !gaps_has_key("\"field_label\"") && !gaps_has_key("\"suggest_t\"") && gaps_has_key("\"text\":\"Save\""));
     CHECK(test, gaps_stage());
     CHECK_EQ_U64(test, page_kit_get(GAPS_LOOK, "page01"), 200);
     CHECK(test, page_kit_says("\"money.answer_cost_gap\"") && page_kit_says("\"month_day\":\"2026-06-01\""));
@@ -305,6 +307,38 @@ static void t_last_question_shows_to_gaps_link_without_next_button(ctest_t *test
     CHECK(test, page_kit_says("\"to_gaps\":\"/money/2026-06/gaps\""));
 }
 
+static bool gaps_stage_mixed_vat(void) {
+    if (!page_ask_start(GAPS_ON)) return false;
+    keys_kit_sent.days = gaps_days;
+    keys_kit_sent.nights = gaps_nights;
+    keys_kit_sent.events = 1;
+    if (!keys_kit_call("caller01", "sync", "\"action\":\"run\"")) return false;
+    if (hostsim_run_for(&clubd_kit_sim, GAPS_SYNC_MS) != HOSTSIM_RUNNING) return false;
+    if (!keys_kit_call("caller01", "shifts", "\"action\":\"set_position\",\"name\":\"Sound\"")) return false;
+    if (!keys_kit_call("caller01", "shifts", "\"action\":\"set_position\",\"name\":\"Light\"")) return false;
+    return gaps_call("\"action\":\"add_cost_line\",\"name\":\"Sound\",\"how\":\"per_person_night\",\"confirm\":true,\"seen\":0") &&
+           gaps_call("\"action\":\"add_cost_line\",\"name\":\"Light\",\"how\":\"per_person_night\",\"confirm\":true,\"seen\":1") &&
+           gaps_call("\"action\":\"set_cost_rate\",\"line\":\"Sound\",\"from\":\"2026-06-01\",\"amount\":50,\"vat\":20,\"paid\":\"cash\",\"confirm\":true,\"seen\":1") &&
+           gaps_call("\"action\":\"set_cost_position\",\"line\":\"Sound\",\"position\":\"Sound\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":3") &&
+           gaps_call("\"action\":\"set_cost_position\",\"line\":\"Light\",\"position\":\"Light\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":2");
+}
+
+static void t_row_vat_reaches_entry_and_asks_vat_per_crew_line(ctest_t *test) {
+    static const char crew_row_vat[] =
+        "{\"tap\":\"money.answer_cost_gap\",\"fields\":{\"month\":\"2026-06-01\",\"gap\":\"crew-06\","
+        "\"answers\":[{\"id\":1,\"label\":\"Sound\",\"unit\":\"people\",\"asks_vat\":false,\"number\":\"2\",\"amount\":null,\"vat\":[]},"
+        "{\"id\":2,\"label\":\"Light\",\"unit\":\"people\",\"asks_vat\":true,\"number\":\"0\",\"amount\":null,\"vat\":[\"9\"]}]},"
+        "\"number\":\"ddddddddddddddddddddddddddddddd1\"}";
+    CHECK(test, gaps_stage_mixed_vat());
+    CHECK_EQ_U64(test, page_kit_get(GAPS_LOOK, "page01"), 200);
+    CHECK(test, page_kit_says("\"label\":\"Sound\",\"unit\":\"people\",\"asks_vat\":false"));
+    CHECK(test, page_kit_says("\"label\":\"Light\",\"unit\":\"people\",\"asks_vat\":true"));
+    CHECK(test, gaps_press_confirm(test, crew_row_vat, "VAT 9.00 %"));
+    const costs_entry *sound = costs_entered(gaps_book(), &(costs_place){.line = 1, .day = GAPS_NIGHT_1});
+    const costs_entry *light = costs_entered(gaps_book(), &(costs_place){.line = 2, .day = GAPS_NIGHT_1});
+    CHECK(test, sound != NULL && sound->said.vat == 2000 && light != NULL && light->said.vat == 900);
+}
+
 CTEST_SUITE("page_press_gaps",
             {"document_draws_fields_suggestion_later_and_done", t_document_draws_fields_suggestion_later_and_done},
             {"line_suggestion_and_hours_are_asked_and_saved", t_line_suggestion_and_hours_are_asked_and_saved},
@@ -312,4 +346,5 @@ CTEST_SUITE("page_press_gaps",
             {"filled_meanwhile_and_double_yes_are_refused", t_filled_meanwhile_and_double_yes_are_refused},
             {"non_owner_and_unsigned_change_nothing", t_non_owner_and_unsigned_change_nothing},
             {"faults_all_zero_blank_and_oversized_press_are_refused", t_faults_all_zero_blank_and_oversized_press_are_refused},
-            {"last_question_shows_to_gaps_link_without_next_button", t_last_question_shows_to_gaps_link_without_next_button})
+            {"last_question_shows_to_gaps_link_without_next_button", t_last_question_shows_to_gaps_link_without_next_button},
+            {"row_vat_reaches_entry_and_asks_vat_per_crew_line", t_row_vat_reaches_entry_and_asks_vat_per_crew_line})

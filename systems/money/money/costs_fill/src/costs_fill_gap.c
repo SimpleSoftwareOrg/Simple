@@ -44,9 +44,18 @@ static bool read_item_figure(costs_ask_work *work, costs_fill_gap_item *item) {
     return read_item_number(work, &item->number);
 }
 
+static bool read_item_vat(costs_ask_work *work, costs_fill_gap_item *item) {
+    int64_t vat = 0;
+    if (args_value(work->input->reader, "vat") == NULL) return true;
+    if (!costs_ask_hundredths(work, "vat", MONEY_COSTS_VAT_MAX, &vat)) return false;
+    item->vat = core_at_most_u16((uint64_t)vat, MONEY_COSTS_VAT_MAX);
+    item->has_vat = true;
+    return true;
+}
+
 static bool read_item_fields(costs_ask_work *work, costs_fill_gap_item *item, bool duplicate_check,
                              const costs_fill_gap_answer *answer) {
-    static const char *const names[] = {"place", "number", "amount"};
+    static const char *const names[] = {"place", "number", "amount", "vat"};
     args_field place = {.name = "place", .missing = "place: required, a whole number from 1 to 8.",
                         .wrong = "place: a whole number from 1 to 8.", .low = 1, .high = COSTS_GAP_LINES_MAX};
     int64_t place_val = 0;
@@ -57,7 +66,7 @@ static bool read_item_fields(costs_ask_work *work, costs_fill_gap_item *item, bo
         args_fail(work->input->reader, "place stands twice in answers.");
         return false;
     }
-    return read_item_figure(work, item);
+    return read_item_figure(work, item) && read_item_vat(work, item);
 }
 
 static bool read_item(costs_fill_call *call, costs_fill_gap_answer *answer, const json_value_t *element) {
@@ -157,6 +166,10 @@ static uint32_t first_night_offset(uint32_t nights) {
 }
 
 static void fill_line_row(costs_fill_row *row, const costs_gap *gap, const costs_fill_gap_item *item) {
+    if (item != NULL && item->has_vat) {
+        row->has_vat = true;
+        row->vat = item->vat;
+    }
     if (item != NULL && item->has_amount) {
         row->has_amount = true;
         row->said.amount_cents = item->amount;
@@ -187,6 +200,10 @@ static bool expand_bill(costs_fill_call *call, const costs_gap *gap, const costs
     uint32_t line = gap->line[0];
     costs_fill_row row = {.line = line, .day = call->first, .how = MONEY_COSTS_PER_MONTH, .has_amount = true};
     row.said.amount_cents = answer->has_usual ? gap->each_cents : answer->items[0].amount;
+    if (answer->has_answers && answer->items[0].has_vat) {
+        row.has_vat = true;
+        row.vat = answer->items[0].vat;
+    }
     return add_row(call, &row);
 }
 
@@ -202,16 +219,27 @@ static costs_fill_row crew_row(const costs_book *book, uint32_t line, int32_t da
     return row;
 }
 
-static bool expand_crew(costs_fill_call *call, const costs_gap *gap, const costs_fill_gap_answer *answer) {
-    uint32_t numbers[COSTS_GAP_LINES_MAX] = {0};
+static void collect_crew_answers(const costs_fill_gap_answer *answer, uint32_t numbers[COSTS_GAP_LINES_MAX],
+                                 uint16_t vats[COSTS_GAP_LINES_MAX], bool has_vats[COSTS_GAP_LINES_MAX]) {
     for (uint32_t index = 0; index < answer->item_count; index++) {
         const costs_fill_gap_item *item = &answer->items[index];
         numbers[item->place - 1u] = item->number;
+        has_vats[item->place - 1u] = item->has_vat;
+        vats[item->place - 1u] = item->vat;
     }
+}
+
+static bool expand_crew(costs_fill_call *call, const costs_gap *gap, const costs_fill_gap_answer *answer) {
+    uint32_t numbers[COSTS_GAP_LINES_MAX] = {0};
+    uint16_t vats[COSTS_GAP_LINES_MAX] = {0};
+    bool has_vats[COSTS_GAP_LINES_MAX] = {false};
+    collect_crew_answers(answer, numbers, vats, has_vats);
     for (uint32_t off = 0; off < COSTS_MONTH_NIGHTS_CAP; off++) {
         if ((gap->nights & (1u << off)) == 0u) continue;
         for (uint32_t index = 0; index < gap->n_lines; index++) {
             costs_fill_row row = crew_row(call->work.input->book, gap->line[index], call->first + (int32_t)off, numbers[index]);
+            row.has_vat = has_vats[index];
+            row.vat = vats[index];
             if (!add_line_rows(call, &row)) return false;
         }
     }

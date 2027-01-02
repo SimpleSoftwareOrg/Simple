@@ -1,7 +1,10 @@
 #include <stdint.h>
+#include <string.h>
 
 #include "lib/view/words/words.h"
 #include "systems/money/money/view_gaps/src/view_gaps_part.h"
+
+enum { VIEW_GAPS_SHORTEST_MONTH = 28 };
 
 static uint32_t view_gaps_month_mask(const costs_gap *gap) {
     return gap->kind == COSTS_GAP_BILL ? 0u : (gap->nights & UINT32_C(0x7FFFFFFF));
@@ -85,14 +88,55 @@ static const char *view_gaps_slot_unit(const costs_book *book, const costs_gap *
     return unit == VIEW_GAPS_UNIT_HOURS ? "hours" : "people";
 }
 
-static void view_gaps_put_fields(rows *builder, const costs_book *book, const costs_gap *gap, uint8_t unit) {
+static int32_t view_gaps_month_last(int32_t first) {
+    int32_t next = first + VIEW_GAPS_SHORTEST_MONTH;
+    while (next - first < COSTS_MONTH_NIGHTS_CAP && !costs_month_start(next)) next++;
+    return next - 1;
+}
+
+static bool view_gaps_place_filled(const costs_book *book, uint32_t line, int32_t day, const uint8_t event[MONEY_COSTS_ID_BYTES]) {
+    costs_place place = {.line = line, .day = day};
+    uint32_t bill_fact = 0;
+    memcpy(place.event, event, MONEY_COSTS_ID_BYTES);
+    return costs_entered(book, &place) != NULL || costs_billed(book, &place, &bill_fact) != NULL;
+}
+
+__attribute__((noinline)) static bool view_gaps_day_vat_known(const view_gaps_sheet_read *read, int32_t month_last, uint32_t line, int32_t day) {
+    costs_fit_ask ask = {.book = read->book, .venue = read->venue, .line = line, .day = day, .month_last = month_last};
+    costs_night_cursor cursor = {.step = 0};
+    costs_night_event met;
+    bool checked = false;
+    if (read->book->line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) return costs_gaps_vat_of(&ask, NULL, NULL);
+    while (costs_night_next_event(read->venue, day, &cursor, &met)) {
+        if (met.cancelled || view_gaps_place_filled(read->book, line, day, met.held.identity)) continue;
+        ask.only_event = met.held.identity;
+        checked = true;
+        if (!costs_gaps_vat_of(&ask, NULL, NULL)) return false;
+    }
+    return checked ? true : costs_gaps_vat_of(&ask, NULL, NULL);
+}
+
+static bool view_gaps_slot_asks_vat(const view_gaps_sheet_read *read, const costs_gap *gap, uint32_t slot, int32_t month_last) {
+    if (gap->kind != COSTS_GAP_CREW) return !gap->vat_known;
+    uint32_t line = gap->line[slot];
+    if (line == 0u || line > view_gaps_line_limit(read->book)) return true;
+    for (uint32_t offset = 0u; offset < VIEW_GAPS_MONTH_BITS; offset++) {
+        if (((gap->nights >> offset) & 1u) == 0u) continue;
+        if (!view_gaps_day_vat_known(read, month_last, line, read->first + (int32_t)offset)) return true;
+    }
+    return false;
+}
+
+static void view_gaps_put_fields(rows *builder, const view_gaps_sheet_read *read, const costs_gap *gap, uint8_t unit) {
     uint32_t count = gap->kind == COSTS_GAP_CREW ? gap->n_lines : 1u;
+    int32_t month_last = view_gaps_month_last(read->first);
     if (count > COSTS_GAP_LINES_MAX) count = COSTS_GAP_LINES_MAX;
     for (uint32_t slot = 0; slot < count; slot++) {
         rows_begin(builder, VIEW_GAPS_SHAPE_FIELDS);
         rows_unsigned(builder, VIEW_GAPS_KEY_ID, slot + 1u);
-        view_gaps_put_line_name(builder, book, VIEW_GAPS_KEY_LABEL, gap->line[slot]);
-        view_gaps_put_words(builder, VIEW_GAPS_KEY_FIELD_UNIT, view_gaps_slot_unit(book, gap, slot, unit));
+        view_gaps_put_line_name(builder, read->book, VIEW_GAPS_KEY_LABEL, gap->line[slot]);
+        view_gaps_put_words(builder, VIEW_GAPS_KEY_FIELD_UNIT, view_gaps_slot_unit(read->book, gap, slot, unit));
+        view_gaps_put_switch(builder, VIEW_GAPS_KEY_ASKS_VAT, view_gaps_slot_asks_vat(read, gap, slot, month_last));
     }
 }
 
@@ -132,7 +176,7 @@ static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *re
     view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_MONTH, read->first, "money_month:");
     if (index + 1u == count && count > 1u) view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_GAPS, read->first, "money_gaps:");
     view_gaps_put_switch(builder, VIEW_GAPS_KEY_VAT_KNOWN, gap->vat_known);
-    view_gaps_put_fields(builder, read->book, gap, unit);
+    view_gaps_put_fields(builder, read, gap, unit);
 }
 
 static void view_gaps_put_done(rows *builder, int32_t first) {

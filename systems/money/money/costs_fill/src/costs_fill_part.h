@@ -28,7 +28,9 @@ typedef struct costs_fill_row {
     int32_t day;
     int32_t nearest_day;
     int32_t gap_day;
+    uint16_t vat;
     uint8_t how;
+    bool has_vat;
     bool has_amount;
     bool has_number;
     bool has_event;
@@ -73,10 +75,12 @@ typedef struct costs_fill_call {
 typedef struct costs_fill_gap_item {
     int64_t amount;
     uint32_t number;
+    uint16_t vat;
     uint8_t place;
     bool has_number;
     bool has_amount;
-    uint8_t reserved;
+    bool has_vat;
+    uint8_t reserved[6];
 } costs_fill_gap_item;
 
 typedef struct costs_fill_gap_answer {

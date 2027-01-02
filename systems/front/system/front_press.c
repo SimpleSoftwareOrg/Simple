@@ -27,6 +27,7 @@ static const pressfields_hint press_gap_hints[] = {
     {.argument = "answers", .cell = "place", .flags = PRESSFIELDS_HINT_ROW_ID}, {.argument = "answers", .cell = "amount", .kind = PRESSFIELDS_MONEY},
     {.argument = "answers", .cell = "label", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "answers", .cell = "unit", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "answers", .cell = "asks_vat", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "reason", .byte_limit = PRESS_REASON_BYTES}, {.argument = "confirm", .filled = PRESSFIELDS_SERVER},
     {.argument = "seen", .filled = PRESSFIELDS_SERVER}};
 

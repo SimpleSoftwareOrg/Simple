@@ -44,7 +44,8 @@ enum {
     VIEW_GAPS_KEY_LABEL = 2,
     VIEW_GAPS_KEY_FIELD_UNIT = 3,
     VIEW_GAPS_KEY_NUMBER = 4,
-    VIEW_GAPS_KEY_AMOUNT = 5
+    VIEW_GAPS_KEY_AMOUNT = 5,
+    VIEW_GAPS_KEY_ASKS_VAT = 6
 };
 
 typedef struct view_gaps_span {

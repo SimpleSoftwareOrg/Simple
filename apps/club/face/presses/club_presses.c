@@ -22,5 +22,5 @@ const screendoc_press club_presses[CLUB_PRESSES] = {
      .money = COST_MONEY, .days = COST_DAYS, .fields = true},
     {.name = "sales.set_free", .takes = presses_free, .word = "Save the free entrances", .take_count = FREE_NEEDS, .may_count = FREE_MAY,
      .days = FREE_DAYS, .fields = true},
-    {.name = "money.answer_cost_gap", .takes = presses_gap, .word = "Save the answer", .take_count = GAP_NEEDS, .may_count = GAP_MAY,
+    {.name = "money.answer_cost_gap", .takes = presses_gap, .word = "Save", .take_count = GAP_NEEDS, .may_count = GAP_MAY,
      .days = GAP_DAYS, .ids = GAP_IDS, .lists = GAP_LISTS, .fields = true}};
