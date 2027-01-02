@@ -101,7 +101,7 @@ export function makeRate(longMs, after, stopT, run) {
   const left = () => Math.max(0, until - Date.now());
   const refill = (now) => { room = Math.min(most, room + Math.max(0, now - roomAt) / eachMs); roomAt = now; };
   const wait = (renew, opens, auto) => {
-    const now = Date.now(), need = auto ? most / 2 : 1, gap = renew && renewAt ? Math.max(0, renewAt + 2000 - now) : 0;
+    const now = Date.now(), need = auto ? most / 2 : 1, gap = renew && auto && renewAt ? Math.max(0, renewAt + 2000 - now) : 0;
     refill(now);
     return Math.max(left(), gap, opens || room >= need ? 0 : Math.ceil((need - room) * eachMs));
   };

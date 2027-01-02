@@ -457,7 +457,7 @@ function rule5_holdCoalesceDiffAndRateLimit() {
   // First diff sends immediately; burst within 250 ms coalesces to newest list.
   rig.line.hold([{ at: "/a", mark: "1" }, { at: "/b", mark: "2" }]);
   assert.equal(sock.sent.length, 2);
-  assert.deepEqual(JSON.parse(sock.sent[1]), { held: [{ at: "/a", mark: "1" }, { at: "/b", mark: "2" }] });
+  assert.deepEqual(JSON.parse(sock.sent[1]), { held: [{ at: "/a", mark: "1" }, { at: "/b", mark: "2" }], ask: true });
 
   rig.clock.advance(50);
   rig.line.hold([{ at: "/b", mark: "3" }]);
@@ -467,7 +467,7 @@ function rule5_holdCoalesceDiffAndRateLimit() {
   assert.equal(sock.sent.length, 2);
   rig.clock.advance(1);
   assert.equal(sock.sent.length, 3);
-  assert.deepEqual(JSON.parse(sock.sent[2]), { held: [{ at: "/c", mark: "4" }] });
+  assert.deepEqual(JSON.parse(sock.sent[2]), { held: [{ at: "/c", mark: "4" }], ask: true });
 
   // Flipping away and back within 250 ms sends nothing.
   rig.clock.advance(10);
@@ -478,10 +478,11 @@ function rule5_holdCoalesceDiffAndRateLimit() {
 
   // Rate limit: spam hold every 10 ms for 2 minutes; never reach 60 in any 60,000 ms window.
   const stamps = [];
-  const rateRig = makeRig({ onSend: () => stamps.push(rateRig.clock.now()) });
+  let nextN = 2, rateSock = null;
+  const answer = () => rateSock.fireJson({ n: nextN++, alive: true, mark: "1" });
+  const rateRig = makeRig({ onSend: (text) => { stamps.push(rateRig.clock.now()); if (JSON.parse(text).ask) rateRig.clock.after(5, answer); } });
   rateRig.line.start("1");
-  const rateSock = rateRig.connectAndGreet("1");
-  let nextN = 2;
+  rateSock = rateRig.connectAndGreet("1");
   for (let tick = 0; tick < 12000; tick++) {
     rateRig.line.hold([{ at: `/p${tick % 10}`, mark: String(tick) }]);
     if (tick > 0 && tick % 2000 === 0) rateSock.fireJson({ n: nextN++, alive: true, mark: String(tick) });
@@ -562,6 +563,42 @@ function rule7_marks64Bit() {
   rig.line.stop();
 }
 
+// Its own sending confirms nothing: the server must have spoken after it, and not too long ago.
+function rule9_sureOnlyOfWhatTheServerConfirmed() {
+  const rig = makeRig();
+  rig.line.hold([{ at: "/a", mark: "1" }], "1");
+  rig.line.start();
+  const sock = rig.connectAndGreet("1");
+  const says = (at, mark) => [rig.line.told(at, mark), rig.line.sure(at, mark)];
+  assert.deepEqual(says("/a", "1"), [true, true], "the greeting confirms what the phone's own greeting named");
+  rig.line.hold([{ at: "/a", mark: "1" }, { at: "/b", mark: "2" }]);
+  assert.deepEqual([says("/a", "1"), says("/b", "2")], [[true, true], [true, false]], "sent, and not confirmed");
+  rig.clock.advance(4000);
+  sock.fireJson({ n: 2, alive: true, mark: "2" });
+  assert.deepEqual(says("/b", "2"), [true, true], "an answer after four seconds is soon enough");
+  assert.equal(sock.sent.length, 2, "and needs no answer");
+  assert.deepEqual([says("/b", "1")[1], says("/c", "1")[1]], [false, false], "another mark, another page");
+  rig.clock.advance(22000);
+  assert.equal(says("/b", "2")[1], true);
+  rig.clock.advance(1);
+  assert.deepEqual(says("/b", "2"), [true, false], "a silent line is not believed");
+  rig.line.hold([{ at: "/b", mark: "3" }]);
+  rig.clock.advance(5000);
+  assert.equal(rig.line.state(), false, "no answer in five seconds: the line is closed");
+  rig.clock.advance(250);
+  assert.equal(rig.sockets.length, 2, "and a new one is asked for after the first wait");
+  const second = rig.connectAndGreet("3");
+  rig.line.hold([{ at: "/b", mark: "4" }]);
+  rig.clock.advance(14999);
+  second.fireJson({ n: 2, alive: true, mark: "4" });
+  rig.clock.advance(5000);
+  assert.deepEqual([rig.line.state(), rig.sockets.length], [true, 2], "the next may be slow, and a late answer proves it");
+  rig.line.hold([{ at: "/b", mark: "5" }]);
+  rig.clock.advance(15000);
+  assert.equal(rig.line.state(), false, "a dead one is still found");
+  rig.line.stop();
+}
+
 function rule8_staleSocketAndStop() {
   const rig = makeRig();
   rig.line.start("1");
@@ -584,6 +621,8 @@ function rule8_staleSocketAndStop() {
   // stop() leaves zero timers in open, retry, greeting, and connecting phases.
   rig.line.hold([{ at: "/a", mark: "1" }]);
   rig.line.hold([{ at: "/b", mark: "2" }]);
+  rig.clock.advance(250);
+  current.fireJson({ n: 2, alive: true, mark: "2" });
   rig.clock.advance(20001);
   rig.line.doubt();
   assert.ok(rig.clock.activeCount() >= 2);
@@ -1179,7 +1218,8 @@ async function verifyPlantedFaultsCatchEveryLaw() {
       run: async () => {
         const mutated = await loadMutated([
           ["sendWaitMs(MAX_HELD_PER_MINUTE, time)", "sendWaitMs(999, time)"],
-          ["sendJson({ held: wantedHeld }, MAX_HELD_PER_MINUTE)", "sendJson({ held: wantedHeld }, 999)"],
+          ["HELD_GAP_MS = 250", "HELD_GAP_MS = 25"],
+          ["sendJson({ held: wantedHeld, ask: true }, MAX_HELD_PER_MINUTE)", "sendJson({ held: wantedHeld, ask: true }, 999)"],
           ["sendJson({ ask: true }, MAX_SENT_PER_MINUTE)", "sendJson({ ask: true }, 999)"],
           ["sendJson({ alive: message.n }, MAX_SENT_PER_MINUTE)", "sendJson({ alive: message.n }, 999)"],
           ["sendWaitMs(MAX_SENT_PER_MINUTE, now())", "sendWaitMs(999, now())"],
@@ -1204,7 +1244,7 @@ async function verifyPlantedFaultsCatchEveryLaw() {
       law: "timer_after_stop",
       run: async () => {
         const mutated = await loadMutated([
-          ["for (const key in timers) {\n      clearTimer(key);\n    }", "for (const key in timers) {\n      if (key !== \"wait\") clearTimer(key);\n    }"],
+          ["for (const key in timers) clearTimer(key);", "for (const key in timers) if (key !== \"wait\") clearTimer(key);"],
         ]);
         return checkStopLeavesNoTimers(mutated, 20);
       },
@@ -1238,6 +1278,7 @@ const checks = [
   rule6_changedGoneAndSequenceNumber,
   rule7_marks64Bit,
   rule8_staleSocketAndStop,
+  rule9_sureOnlyOfWhatTheServerConfirmed,
   rule9_malformedAndThrown,
   rule10_stateTransitions,
   rule11_placeTaken,

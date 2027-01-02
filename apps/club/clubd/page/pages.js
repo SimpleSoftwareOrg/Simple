@@ -17,8 +17,7 @@ const ROOM_ALL = [512, 2047, 32768, 81920];
 // Components of an open page that no longer belong to it: JUI keeps them, so they are few and empty until the page is built anew.
 const LEFT_MOST = 64;
 const LEFT_BYTES = 64;
-const PHONES_OWN = new Set(["nav", "answers", "try"]);
-const TYPED = "form";
+const PHONES_OWN = new Set(["nav", "answers", "try"]), TYPED = "form";
 const TYPED_IN = /"@path":"\/([^"\/]+)\/form\//g;
 const GO_LINK = /^_go\.(\/.*)$/;
 const BACK_LINK = /^_back\.(\/.*)$/;
@@ -227,8 +226,7 @@ function makePagesCore(onEvent, lineEnv) {
   let layoutQuery = "", menuList = [], activeMark, recentOnly = false, queue = [], changedQueue = [], activeAt = "", ownUntil = 0, ownLimit = false;
   let line = null, lineMark = "", lineRefused = false, shownAt = "", shownMark = null, shownIsFresh = null, renewDue = false;
   let passTimer = 0, passAt = 0, aheadPause = 0, aheadTimes = [];
-  let nextList = [], homeNames = [], ownNames = [], ownRows = [], menuRows = [], ownFirst = "", refusals = 0, ownRoom = AHEAD_ROOM, roomAt = 0;
-  let prefetchIsNext = false;
+  let nextList = [], homeNames = [], ownNames = [], ownRows = [], menuRows = [], ownFirst = "", refusals = 0, ownRoom = AHEAD_ROOM, roomAt = 0, prefetchIsNext = false;
   const frames = new Map(), toFrame = new Map(); // By kind and layout.
   let opened = null, disk = "new", turn = 0, saveTimer = 0, jui = "";
 
@@ -313,10 +311,7 @@ function makePagesCore(onEvent, lineEnv) {
     return mark !== NO_MARK && marks.some((own) => own && !isOlderMark(own, mark));
   };
 
-  function clearPauseTimer() {
-    clearTimeout(pauseTimer);
-    pauseTimer = 0;
-  }
+  const clearPauseTimer = () => { clearTimeout(pauseTimer); pauseTimer = 0; };
 
   // Where one of the marks says nothing, only what was asked for after the news is surely newer; without any mark only a whole page.
   function clearChanged(address, mark, isStay, began) {
@@ -334,10 +329,7 @@ function makePagesCore(onEvent, lineEnv) {
     return true;
   }
 
-  function clearPass() {
-    clearTimeout(passTimer);
-    passTimer = 0;
-  }
+  const clearPass = () => { clearTimeout(passTimer); passTimer = 0; };
 
   // All news of 250 ms go in one pass: the page on the screen first, the kept ones after it, one at a time.
   function startPass() {
@@ -358,7 +350,7 @@ function makePagesCore(onEvent, lineEnv) {
   function tellShown(force) {
     if (!line) return;
     const fresh = isFresh(shownAt, shownMark);
-    if (!force && fresh === shownIsFresh) return;
+    if ((!force && fresh === shownIsFresh) || (fresh && !line.sure(shownAt, shownMark))) return;
     shownIsFresh = fresh;
     if (shownAt) onEvent({ event: "live", at: shownAt, fresh });
   }
@@ -428,11 +420,9 @@ function makePagesCore(onEvent, lineEnv) {
     if (!line || flags.stopped) return;
     for (const address of hits) {
       if (blocked.has(address) || hasRead(address, mark)) continue;
-      const onScreen = address === shownAt;
-      const keptCopy = !formPages.has(address) && isKept(address);
+      const onScreen = address === shownAt, keptCopy = !formPages.has(address) && isKept(address);
       if (!onScreen && !keptCopy) continue;
-      const known = changedSince.get(address);
-      const isBlind = mark === NO_MARK;
+      const known = changedSince.get(address), isBlind = mark === NO_MARK;
       if (!known || isBlind || isOlderMark(known.mark, mark)) {
         changedSince.set(address, { mark: isBlind && known ? known.mark : mark, heardAt: Date.now(), isBlind: isBlind || known?.isBlind });
       }
@@ -453,10 +443,7 @@ function makePagesCore(onEvent, lineEnv) {
     tellShown();
   }
 
-  function onLineState(open) {
-    onEvent({ event: "live", open });
-    tellShown();
-  }
+  const onLineState = (open) => { onEvent({ event: "live", open }); tellShown(); };
 
   // Only a look decides who the person is: a greeting that names another one asks for it.
   function raiseDoubt(hello) {
@@ -638,8 +625,7 @@ function makePagesCore(onEvent, lineEnv) {
     }
     if ((currentMe !== null && page.me !== currentMe) || bytes > MAX_BYTES) return true;
     currentMe ??= page.me;
-    const stored = clean.length === page.lines.length ? page : { ...page, lines: clean, drop: [] };
-    const key = makeKey(at, layout), old = kept.get(key);
+    const stored = clean.length === page.lines.length ? page : { ...page, lines: clean, drop: [] }, key = makeKey(at, layout), old = kept.get(key);
     const live = isLineMark(page.live) ? page.live : null;
     if (old) delKey(key);
     while (kept.size && (kept.size >= MAX_PAGES || keptBytes + bytes > MAX_BYTES)) delKey(firstToGo());
@@ -693,9 +679,8 @@ function makePagesCore(onEvent, lineEnv) {
       const dropFirst = !roomFits(page.weight, held.map((h) => h.weight));
       page = { ...page, keep, dropFirst };
     }
-    const freshLive = isFresh(entry.at, entry.live);
-    const oldMark = !freshLive && activeMark !== undefined && entry.mark !== activeMark;
-    const stale = changedSince.has(entry.at) || (!freshLive && (ageMs > STALE_MS || oldMark));
+    const freshLive = isFresh(entry.at, entry.live) && line.sure(entry.at, entry.live), oldMark = !freshLive && activeMark !== undefined && entry.mark !== activeMark;
+    const stale = changedSince.has(entry.at) || (!freshLive && (!!line || ageMs > STALE_MS || oldMark));
     return { at: entry.at, page, fetchedAt: entry.fetchedAt, ageMs, stale, oldMark, mark: entry.mark, freshLive };
   }
 
@@ -1006,8 +991,7 @@ function makePagesCore(onEvent, lineEnv) {
 
   function schedulePrefetch(info) {
     if (!info) return;
-    const { at, layout, mark, force } = info;
-    const addresses = info.addresses?.length ? info.addresses : info.lines ? extractMenu(info.lines) : null;
+    const { at, layout, mark, force } = info, addresses = info.addresses?.length ? info.addresses : info.lines ? extractMenu(info.lines) : null;
     if (typeof layout === "string" && layout !== layoutQuery) {
       layoutQuery = layout;
       prefetched.clear(); nextAsked.clear();
