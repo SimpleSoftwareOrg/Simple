@@ -24,7 +24,14 @@ c_library(
 
 c_test(name = "costs_gaps_crew_test", srcs = ["tests/costs_gaps_crew_test.c"], deps = [":kit"])
 
-c_test(name = "costs_gaps_line_test", srcs = ["tests/costs_gaps_line_test.c"], deps = [":kit"])
+c_library(
+    name = "line_seed",
+    srcs = ["tests/costs_gaps_line_seed.c"],
+    headers = ["tests/costs_gaps_line_seed.h"],
+    exported_deps = [":kit"],
+)
+
+c_test(name = "costs_gaps_line_test", srcs = ["tests/costs_gaps_line_test.c"], deps = [":line_seed", ":kit"])
 
 c_test(name = "costs_gaps_bill_test", srcs = ["tests/costs_gaps_bill_test.c"], deps = [":kit"])
 
@@ -34,8 +41,16 @@ c_test(name = "costs_gaps_vat_test", srcs = ["tests/costs_gaps_vat_test.c"], dep
 
 c_library(
     name = "fuzz_split",
-    srcs = ["tests/costs_gaps_fuzz_split.c"],
-    headers = ["tests/costs_gaps_fuzz_split.h"],
+    srcs = [
+        "tests/costs_gaps_fuzz_events.c",
+        "tests/costs_gaps_fuzz_fit.c",
+        "tests/costs_gaps_fuzz_model.c",
+        "tests/costs_gaps_fuzz_split.c",
+    ],
+    headers = [
+        "tests/costs_gaps_fuzz_fit.h",
+        "tests/costs_gaps_fuzz_split.h",
+    ],
     exported_deps = [":kit"],
 )
 

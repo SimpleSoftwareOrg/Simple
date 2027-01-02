@@ -320,18 +320,30 @@ static void clear_rate_flags(costs_fit_rate *rate) {
     }
 }
 
+static uint8_t merged_rate_from(uint8_t left_from, uint8_t right_from) {
+    bool standing = left_from == COSTS_FIT_FROM_STANDING || right_from == COSTS_FIT_FROM_STANDING;
+    return standing ? COSTS_FIT_FROM_STANDING : COSTS_FIT_FROM_LATER;
+}
+
+static bool same_rate_origin(const costs_fit_rate *best, const costs_fit_rate *next) {
+    return any_two(best) || any_two(next) || best->since_day == next->since_day;
+}
+
+static void mark_rate_conflicts(costs_fit_rate *best, const costs_fit_rate *next) {
+    if (!same_rate_origin(best, next)) best->two_amount = true;
+    best->two_amount = best->two_amount || next->two_amount || best->amount != next->amount;
+    best->two_vat = best->two_vat || next->two_vat || best->vat != next->vat;
+    best->two_paid = best->two_paid || next->two_paid || best->paid != next->paid;
+}
+
 static void merge_event_rate(costs_fit_rate *best, const costs_fit_rate *next) {
-    uint8_t from = best->from == COSTS_FIT_FROM_STANDING || next->from == COSTS_FIT_FROM_STANDING
-                       ? COSTS_FIT_FROM_STANDING : COSTS_FIT_FROM_LATER;
     if (best->from == COSTS_FIT_FROM_NONE && next->from == COSTS_FIT_FROM_NONE) return;
     if (best->from != next->from) {
-        *best = (costs_fit_rate){.from = from, .two_amount = true, .two_vat = true, .two_paid = true};
+        *best = (costs_fit_rate){.from = merged_rate_from(best->from, next->from),
+                                 .two_amount = true, .two_vat = true, .two_paid = true};
         return;
     }
-    if (!any_two(best) && !any_two(next) && best->since_day != next->since_day) best->two_amount = true;
-    if (best->two_amount || next->two_amount || best->amount != next->amount) best->two_amount = true;
-    if (best->two_vat || next->two_vat || best->vat != next->vat) best->two_vat = true;
-    if (best->two_paid || next->two_paid || best->paid != next->paid) best->two_paid = true;
+    mark_rate_conflicts(best, next);
     clear_rate_flags(best);
 }
 

@@ -6,20 +6,20 @@
 #include "systems/money/money/costs_gaps/src/costs_gaps_part.h"
 
 typedef struct series_set {
-    uint8_t id[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES];
+    uint8_t series[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES];
     uint32_t count;
     bool over;
 } series_set;
 
 static void add_series(series_set *set, const uint8_t series[MONEY_COSTS_ID_BYTES]) {
     for (uint32_t index = 0; index < set->count; index++) {
-        if (costs_same_id(set->id[index], series)) return;
+        if (costs_same_id(set->series[index], series)) return;
     }
     if (set->count >= COSTS_NIGHT_EVENTS_CAP) {
         set->over = true;
         return;
     }
-    memcpy(set->id[set->count], series, MONEY_COSTS_ID_BYTES);
+    memcpy(set->series[set->count], series, MONEY_COSTS_ID_BYTES);
     set->count++;
 }
 
@@ -37,7 +37,7 @@ static void gather_series(const costs_gaps_span *span, int32_t day, series_set *
 
 static bool has_series(const series_set *set, const uint8_t series[MONEY_COSTS_ID_BYTES]) {
     for (uint32_t index = 0; index < set->count; index++) {
-        if (costs_same_id(set->id[index], series)) return true;
+        if (costs_same_id(set->series[index], series)) return true;
     }
     return false;
 }
@@ -45,7 +45,7 @@ static bool has_series(const series_set *set, const uint8_t series[MONEY_COSTS_I
 static bool same_series(const series_set *left, const series_set *right) {
     if (left->over || right->over || left->count != right->count) return false;
     for (uint32_t index = 0; index < left->count; index++) {
-        if (!has_series(right, left->id[index])) return false;
+        if (!has_series(right, left->series[index])) return false;
     }
     return true;
 }
@@ -85,17 +85,17 @@ __attribute__((noinline)) static bool same_crew_fit(const costs_gaps_span *span,
     for (uint32_t line = 1u; line <= COSTS_LINES_CAP && count < COSTS_GAP_LINES_MAX; line++) {
         costs_fit_ask left;
         costs_fit_ask right;
-        costs_fit_result lf;
-        costs_fit_result rf;
+        costs_fit_result left_fit;
+        costs_fit_result right_fit;
         if ((mask & (1ULL << (line - 1u))) == 0u) continue;
         count++;
         left = (costs_fit_ask){.book = span->input->book, .venue = span->input->venue, .line = line,
                                .day = first_day, .month_last = span->last};
         right = left;
         right.day = other_day;
-        lf = costs_gaps_fit(&left);
-        rf = costs_gaps_fit(&right);
-        if (!costs_gaps_same_fit(&lf, &rf)) return false;
+        left_fit = costs_gaps_fit(&left);
+        right_fit = costs_gaps_fit(&right);
+        if (!costs_gaps_same_fit(&left_fit, &right_fit)) return false;
     }
     return true;
 }
