@@ -63,7 +63,7 @@
     {"id": "suggest_b", "component": "Button", "variant": "primary", "child": "suggest_row", "action": {"event": {"name": "money.answer_cost_gap", "context": {"month": {"@path": "month_day"}, "gap": {"@path": "id"}, "usual": true}}}},
     {"id": "suggest_row", "component": "Row", "justify": "center", "children": ["suggest_save", "suggest_amt"]},
     {"id": "suggest_save", "component": "Text", "text": "Save"},
-    {"id": "suggest_amt", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@call": "or", "args": {"values": [{"@call": "juiEqual", "args": {"a": {"@path": "kind"}, "b": "bill"}}, {"@call": "juiEqual", "args": {"a": {"@path": "nights_count"}, "b": 1}}]}}, "then": {"@call": "juiMoney", "args": {"value": {"@path": "each_cents"}, "currency": "EUR"}}, "else": {"@call": "formatString", "args": {"value": "${juiMoney(value: together_cents, currency: 'EUR')} together"}}}}},
+    {"id": "suggest_amt", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiChoose", "args": {"if": {"@call": "or", "args": {"values": [{"@call": "juiEqual", "args": {"a": {"@path": "kind"}, "b": "bill"}}, {"@call": "juiEqual", "args": {"a": {"@path": "together_cents"}, "b": {"@path": "each_cents"}}}]}}, "then": {"@call": "juiMoney", "args": {"value": {"@path": "each_cents"}, "currency": "EUR"}}, "else": {"@call": "formatString", "args": {"value": "${juiMoney(value: together_cents, currency: 'EUR')} together"}}}}},
     {"id": "other_t", "component": "Column", "juiShown": {"@path": "suggested"}, "children": ["other_msg"]},
     {"id": "other_msg", "component": "Text", "juiTone": "quiet", "text": "Or enter it yourself:"},
     {"id": "fields", "component": "Column", "children": {"path": "fields", "componentId": "field_row"}},
