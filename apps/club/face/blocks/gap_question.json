@@ -18,7 +18,7 @@
       "arguments": {"month": {"param": "month"}, "part": 1},
       "rows": 1,
       "also": ["id", "fields/id"],
-      "words": {"name": "What is missing", "area": "the money", "calm": "Nothing is missing.", "one": "question", "many": "questions", "more": "Later"}
+      "words": {"name": "What is missing", "area": "the money", "calm": "Nothing else is missing.", "one": "question", "many": "questions", "more": "Later"}
     }
   ],
   "weight": [29, 12288, 40],
