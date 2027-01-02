@@ -1342,7 +1342,7 @@ jobs:
     # A pull request's run that a newer push cancelled ends without it: the new run waits until the old one has ended. It then reads
     # "cancelled", which is no pass. A merge group or push always gets its verdict.
     if: ${{ !cancelled() || github.event_name != 'pull_request' }}
-    needs: [plan, test, checks, checks-debt, checks-git, checks-tools, fuzz-plan, fuzz, release, release-twin, reproducible, facts]
+    needs: [plan, test, checks, checks-debt, checks-git, checks-tools, fuzz-plan, fuzz, release, release-twin, reproducible, facts, mutants]
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-ci-green
@@ -1381,6 +1381,7 @@ jobs:
             release-twin=${{ needs.release-twin.result }}
             reproducible=${{ needs.reproducible.result }}
             facts=${{ needs.facts.result }}
+            mutants=${{ needs.mutants.result }}
           EVENT: ${{ github.event_name }}
           TESTED: ${{ needs.plan.outputs.tested }}
           UNREACHED: ${{ needs.plan.outputs.unreached }}
@@ -1541,6 +1542,15 @@ jobs:
   stop-facts:
     needs: facts
     if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.facts.result == 'failure' || needs.facts.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-mutants:
+    needs: mutants
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.mutants.result == 'failure' || needs.mutants.result == 'cancelled') }}
     runs-on: ubuntu-24.04
     concurrency: *stop-place
     timeout-minutes: 5

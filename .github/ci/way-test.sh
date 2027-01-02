@@ -203,7 +203,7 @@ planned() { # planned WAY EVENT SAID [VARIABLE=VALUE...]: `plan` is green or say
   plan=green
   [ ! -e "$home/targets.txt" ] || IFS= read -r -d '' names < "$home/targets.txt" || true
 }
-all_jobs=(plan test checks checks-debt checks-git checks-tools fuzz-plan fuzz release release-twin reproducible facts)
+all_jobs=(plan test checks checks-debt checks-git checks-tools fuzz-plan fuzz release release-twin reproducible facts mutants)
 green() { # green WAY EVENT [JOB=END...]: yes or no, the verdict when each job ended well but those named; `first` is the first line it says
   local way="$1" event="$2" job results="" code=0 said
   local -A ended=()
@@ -212,7 +212,7 @@ green() { # green WAY EVENT [JOB=END...]: yes or no, the verdict when each job e
   [ "$plan" = green ] || return 0
   for job in "${all_jobs[@]}"; do ended[$job]=success; done
   [ "$event" = merge_group ] || for job in release release-twin reproducible; do ended[$job]=skipped; done
-  [ "$event" = schedule ] || [ "$event" = workflow_dispatch ] || ended[facts]=skipped
+  [ "$event" = schedule ] || [ "$event" = workflow_dispatch ] || ended[facts]=skipped ended[mutants]=skipped
   for job in "$@"; do
     job="${job//_/-}"
     [ -n "${ended[${job%%=*}]:-}" ] || stop "no job ${job%%=*}"

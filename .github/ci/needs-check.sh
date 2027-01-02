@@ -214,7 +214,7 @@ verdict_part() { # what ci green's own step says in a merge group, when GitHub g
     ' "$work/ci.json" > "$run/results"
   while IFS= read -r -d '' job && IFS= read -r -d '' result && IFS= read -r -d '' given; do
     tried=$((tried + 1)) code=0 event=merge_group
-    [ "$job" != facts ] || event=schedule # a merge group has no facts to judge
+    case "$job" in facts | mutants) event=schedule ;; esac # a merge group has no facts to judge and no list of changes to make
     said="$(env -C "$root" RUNNER_TEMP="$run" EVENT="$event" TESTED="" UNREACHED="" WAY="" WORDS="" GITHUB_STEP_SUMMARY="$run/summary" RESULTS="$given" \
       bash -euo pipefail -c "$script" 2> "$run/log")" || code=$?
     case "$result" in
@@ -252,7 +252,7 @@ places_part > "$work/places.said" 2>&1 & pids+=("$!")
 verdict_part > "$work/verdict.said" 2>&1 & pids+=("$!")
 stops_part > "$work/stops.said" 2>&1 & pids+=("$!")
 
-all="$(jq -c -n '[("plan", "test", "checks", "checks-debt", "checks-git", "checks-tools", "fuzz-plan", "fuzz", "release", "release-twin", "reproducible", "facts") | {(.): {result: "skipped"}}]
+all="$(jq -c -n '[("plan", "test", "checks", "checks-debt", "checks-git", "checks-tools", "fuzz-plan", "fuzz", "release", "release-twin", "reproducible", "facts", "mutants") | {(.): {result: "skipped"}}]
   | add | .plan.result = "success"')"
 case_() { # case_ NAME EVENT TESTED NEEDS WANT [UNREACHED [WAY]]: WANT is the sorted keys needs.sh must keep
   local got
@@ -288,8 +288,8 @@ case_ "selected is no way for a push" push false "$all" "checks checks-debt chec
 case_ "push forgives no unreached leg" push false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan test" "test fuzz"
 case_ "merge group requires everything" merge_group false "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible test"
 case_ "merge group requires everything, even if told tested" merge_group true "$all" "checks checks-debt checks-git checks-tools fuzz fuzz-plan plan release release-twin reproducible test"
-case_ "manual run never forgives legs or facts, even if told tested" workflow_dispatch true "$all" "checks checks-debt checks-git checks-tools facts fuzz fuzz-plan plan test"
-case_ "the nightly never forgives legs or facts" schedule false "$all" "checks checks-debt checks-git checks-tools facts fuzz fuzz-plan plan test"
+case_ "manual run never forgives legs, facts or mutants, even if told tested" workflow_dispatch true "$all" "checks checks-debt checks-git checks-tools facts fuzz fuzz-plan mutants plan test"
+case_ "the nightly never forgives legs, facts or mutants" schedule false "$all" "checks checks-debt checks-git checks-tools facts fuzz fuzz-plan mutants plan test"
 case_ "facts that failed are red in a merge group too" merge_group false '{"facts":{"result":"failure"}}' "facts"
 case_ "tested never forgives a failure" push true '{"plan":{"result":"success"},"test":{"result":"failure"},"checks":{"result":"cancelled"}}' "checks plan test"
 but_() { jq -c --argjson jobs "$1" 'map_values({result: "success"}) + ($jobs | map_values({result: .}))' <<< "$all"; } # but_ JOBS: all jobs succeeded but these
