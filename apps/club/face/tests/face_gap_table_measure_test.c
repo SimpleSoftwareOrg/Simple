@@ -159,7 +159,7 @@ typedef struct meas_part_spec {
     uint32_t *reply_bytes;
 } meas_part_spec;
 
-static bool meas_append_part(const meas_part_spec *spec, core_buf_t *out) {
+__attribute__((noinline)) static bool meas_append_part(const meas_part_spec *spec, core_buf_t *out) {
     static face_words told = {.base_offset_s = MEAS_OFFSET_S};
     const rows_words words = {.place = meas_json, .capacity = sizeof meas_json - 1u, .shown = meas_shown,
                               .context = &told, .told = face_words_told, .broken = core_str_from_cstr("BROKEN")};
@@ -239,7 +239,7 @@ static void meas_print_totals(const meas_totals *out) {
            out->nights_reply, out->head_reply, out->sugs_reply, out->bills_reply);
 }
 
-static bool meas_build_data(core_buf_t *buf, meas_totals *out) {
+__attribute__((noinline)) static bool meas_build_data(core_buf_t *buf, meas_totals *out) {
     const meas_part_spec specs[4] = {
         {.name = "nights", .table = &view_table_nights_table, .part = VIEW_TABLE_PART_NIGHTS, .reply_bytes = &out->nights_reply},
         {.name = "head", .table = &view_table_head_table, .part = VIEW_TABLE_PART_HEAD, .reply_bytes = &out->head_reply},
@@ -271,7 +271,7 @@ static bool meas_finish(const json_value_t *data, size_t block_len, meas_totals 
     return true;
 }
 
-static bool meas_collect_all(ctest_t *test, meas_totals *out) {
+__attribute__((noinline)) static bool meas_collect_all(ctest_t *test, meas_totals *out) {
     core_str_t block = {0};
     core_arena_t arena;
     core_buf_t buf;
