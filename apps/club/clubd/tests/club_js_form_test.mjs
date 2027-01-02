@@ -60,6 +60,7 @@ assert.equal(done.looks, 1);
 assert.equal(done.at, undefined);
 assert.ok(done.boxes[0].gone);
 
+assert.deepEqual((await run([ASK, { outcome: "unknown" }], ["yes"])).said, ["Not known whether it was done. Look at the page before you press again."]);
 const faulty = await run([{ outcome: "faults", words: "Look.", faults: { bar: "Too much." } }], []);
 assert.deepEqual(faulty.fed, [{ surfaceId: "p1", path: "/b3/form/faults", value: { bar: "Too much." } }]);
 assert.deepEqual(faulty.said, ["Look."]);

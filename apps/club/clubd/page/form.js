@@ -41,6 +41,7 @@ async function through(a, tools, put) {
     sure = yes ? UNSURE : "";
     d = await send(yes ? { yes: c.number } : { no: c.number }, tools);
   }
+  if (d.outcome === "unknown") return { ...d, words: d.words || UNSURE };
   return d.outcome === "lost" ? { ...d, words: sure } : d;
 }
 function unseen(d, id, blk, lines) {
