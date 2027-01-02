@@ -1136,21 +1136,38 @@ async function pageOfAPressHasTheMarkOfItsTime() {
   }
 }
 
-async function R2_F2_formPagesNeverKeptAndPersonSwitchRefusesPress() {
-  for (const kind of ["Form", "FormItem", "TextField", "CheckBox", "DateTimeInput", "MoneyInput", "Select"]) {
-    const calls = [];
-    const w = makeDirectWorker(async (target) => {
-      calls.push(String(target));
-      const at = new URLSearchParams(String(target).slice(6)).get("at");
-      return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components: [{ id: "f", component: kind }] });
+// A page is held only when no field of it has a value of the server: a renewal leaves a field as it stands, so a held value would stay from before.
+async function R2_F2_onlyEmptyFieldsAreKept() {
+  const at = "/form", path = { "@path": "/b3/form/sum" }, row = [{ id: "list", component: "List", children: { path: "/b3/rows", componentId: "f" } }];
+  const ways = [
+    ["nothing in it", path, {}, true], ["null", path, { sum: null }, true], ["empty text", path, { sum: "" }, true], ["another name has one", path, { other: "5" }, true],
+    ["text", path, { sum: "5" }, false], ["nothing owed", path, { sum: 0 }, false], ["not ticked", path, { sum: false }, false], ["nothing chosen", path, { sum: [] }, false],
+    ["fixed in the field", "5", {}, false], ["worked out", { "@call": "juiAdd", args: {} }, {}, false], ["no value named", undefined, {}, false], ["beside the form", { "@path": "/b3/rows" }, {}, false],
+    ["in a row", { "@path": "amount" }, {}, false, row], ["a name that is not plain", { "@path": "/b3/form/s~1m" }, {}, false], ["the whole form", { "@path": "/b3/form" }, {}, false],
+  ];
+  for (const kind of ["TextField", "CheckBox", "DateTimeInput", "MoneyInput", "Select"]) for (const [name, value, form, isHeld, more = []] of ways) for (const isLater of [false, true]) {
+    let calls = 0;
+    const fields = [{ id: "form", component: "Form", children: ["item"] }, { id: "item", component: "FormItem", child: "f" }, { id: "f", component: kind, value }, ...more];
+    const w = makeDirectWorker(async () => {
+      calls++;
+      const isData = isLater && calls > 1, model = { _: { as_of: "12:00" }, b3: { form: isLater && !isData ? {} : form } };
+      const head = { at, title: "Form", how: isData ? "stay" : "new", surface: "p1", stamp: "1111111111111111", weight: [9, 9, 99, 99], drop: [], me: ME };
+      const body = isData ? { updateDataModel: { surfaceId: "p1", path: "/b3/form", value: form } } : { createSurface: { surfaceId: "p1", components: fields, dataModel: model } };
+      return okResponse(200, `${JSON.stringify(head)}\n${JSON.stringify({ version: "1.0", ...body })}\n`);
     });
-    await w.ask("request", { target: `/look?at=/form&${LAYOUT}`, parse: true, at: "/form", layout: LAYOUT });
-    assert.equal(await w.ask("getPage", { at: "/form", layout: LAYOUT }), null, `R2_F2: ${kind} page never kept`);
-    calls.length = 0;
-    await w.ask("schedulePrefetch", { at: "/", addresses: ["/form"], layout: LAYOUT, mark: "1" });
+    const look = () => w.ask("request", { target: `/look?at=${at}&${LAYOUT}`, parse: true, at, layout: LAYOUT, held: isLater && calls ? [{ at, surface: "p1", stamp: "1111111111111111", weight: [9, 9, 99, 99] }] : [] });
+    await look();
+    if (isLater) await look();
+    const says = `R2_F2: ${kind}, ${name}${isLater ? ", with the data alone" : ""}`;
+    assert.equal(Boolean(await w.ask("getPage", { at, layout: LAYOUT })), isHeld, says);
+    const before = calls;
+    await w.ask("schedulePrefetch", { at: "/", addresses: [at], layout: LAYOUT, mark: "1" });
     await tick(4);
-    assert.equal(calls.length, 0, `R2_F2: ${kind} page never fetched ahead`);
+    if (!isHeld) assert.equal(calls, before, `${says}: not fetched ahead`);
   }
+}
+
+async function R2_F2_personSwitchRefusesPress() {
   const clock = { now: 1000000 }, waits = deferred(), presses = [], controls = { workers: [] };
   const pressBtn = { id: "btn", component: "Button", action: { event: { name: "_press", context: { tap: "knowhow.read", thing: "7", seen: "1" } } } };
   const { page } = openWithWorker(async (target, init) => {
@@ -2044,7 +2061,7 @@ async function R6_storeKeepsPageAfterStayAndDropsDeletesAndKeepsFormFlags() {
   version = 2;
   await w.ask("request", { target: `/look?at=/form&${LAYOUT}`, parse: true, at: "/form", layout: LAYOUT, held: [{ at: "/form", surface: "p1", stamp: "1111111111111111", weight: [10, 10, 100, 100] }] });
   let prefetchedForm = 0;
-  const w2 = makeDirectWorker(async (t) => { prefetchedForm++; return lookResponse("/form", "p1", "1111111111111111", "12:00", { me: ME, components: [{ id: "f", component: "TextField" }] }); });
+  const w2 = makeDirectWorker(async (t) => { prefetchedForm++; return lookResponse("/form", "p1", "1111111111111111", "12:00", { me: ME, components: [{ id: "f", component: "TextField", value: "a value of the server" }] }); });
   await w2.ask("request", { target: `/look?at=/form&${LAYOUT}`, parse: true, at: "/form", layout: LAYOUT });
   await w2.ask("request", { target: `/look?at=/form&${LAYOUT}`, parse: true, at: "/form", layout: LAYOUT, held: [{ at: "/form", surface: "p1", stamp: "1111111111111111", weight: [10, 10, 100, 100] }] });
   prefetchedForm = 0;
@@ -4316,7 +4333,8 @@ const checks = [
   tapInFlightWhenLaterJsArrives,
   R2_F1_revokedPageNotRecachedAndUnblocksOnOpen,
   pageOfAPressHasTheMarkOfItsTime,
-  R2_F2_formPagesNeverKeptAndPersonSwitchRefusesPress,
+  R2_F2_onlyEmptyFieldsAreKept,
+  R2_F2_personSwitchRefusesPress,
   R2_F3_ownPressFormAndTryEndEmptyWholeStore,
   R2_F4_markChangeShowsOldMarkPageWithAgeAndRenews,
   R2_F6_watchdogWaitsTimeoutPlusSlackAndPings,

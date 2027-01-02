@@ -216,7 +216,7 @@ function makeLiveServer(clock, rng, opts = {}) {
       const own = p.custom;
       if (own) {
         const same = stay && holds?.includes(`.${p.stamp}.`) && from === at;
-        const head = { at, title: `Page ${at} v${p.version}`, how: same ? "stay" : "new", surface: same ? /^p\d+/.exec(holds)[0] : holds ? "p2" : "p1", stamp: p.stamp, weight: [10, 10, 100, 100], drop: same || !holds ? [] : [/^p\d+/.exec(holds)[0]], me, ...liveField, ...own.head };
+        const head = { at, title: `Page ${at} v${p.version}`, how: same ? "stay" : "new", surface: same ? /^p\d+/.exec(holds)[0] : holds && !holds.startsWith("p2.") ? "p2" : "p1", stamp: p.stamp, weight: [10, 10, 100, 100], drop: same || !holds ? [] : [/^p\d+/.exec(holds)[0]], me, ...liveField, ...own.head };
         const values = own.stayUpdates ? own.stayUpdates(head.surface) : Object.entries(own.dataModel).filter(([key]) => !["nav", "answers"].includes(key)).map(([key, value]) => ({ version: "1.0", updateDataModel: { surfaceId: head.surface, path: `/${key}`, value } }));
         const body = same ? values : [{ version: "1.0", createSurface: { surfaceId: head.surface, ...own.settings, components: own.components, dataModel: own.dataModel } }, ...head.drop.map((surfaceId) => ({ version: "1.0", deleteSurface: { surfaceId } }))];
         return { status: 200, text: `${[head, ...body].map((one) => JSON.stringify(one)).join("\n")}\n`, snap: { at, me, version: p.version, allowed: true, seen: p.seen, ok: p.ok, btn: p.btn, ended: false, live: liveVal } };
@@ -2863,6 +2863,176 @@ async function check98_theFirstMarkProvesNothingOfThePageOfAPress() {
   }
 }
 
+const NIGHTS = ["/night/2026-12-04", "/night/2026-12-05", "/night/2026-12-11"], TYPED = { amount: 123457, day: "2031-03-07", kind: ["typed kind"], paid: true, words: "typed words" };
+const nightFields = [["amount", "MoneyInput"], ["day", "DateTimeInput"], ["kind", "Select"], ["paid", "CheckBox"], ["words", "TextField"]];
+const nightPage = (at, { says = "first", form } = {}) => ({
+  components: [
+    { id: "root", component: "Column", children: ["b3__says", "b3__form"] }, { id: "b3__says", component: "Text", text: { "@path": "/b3/says" } },
+    { id: "b3__form", component: "Form", children: [...nightFields.map(([name]) => `b3__${name}`), "b3__save"] },
+    ...nightFields.map(([name, component]) => ({ id: `b3__${name}`, component, value: { "@path": `/b3/form/${name}` } })),
+    { id: "b3__save", component: "Button", action: { event: { name: "money.set_night", context: { date: { "@path": "/b3/date" }, ...Object.fromEntries(nightFields.map(([name]) => [name, { "@path": `/b3/form/${name}` }])) } } } },
+  ],
+  dataModel: { _: { title: at }, nav: { route: "/night/*" }, answers: [], b3: { date: at.split("/")[2], says, ...(form ? { form } : {}) } },
+  head: { next: NIGHTS.filter((other) => other !== at) },
+});
+
+// The list of nights, and every night of it held. What is typed goes into the open surface, as JUI does it.
+async function openNights(opts = {}) {
+  const tracker = makeModelTracker(), all = await openLiveTab({ addrs: ["/a", "/nights", ...NIGHTS], onFeed: tracker.onFeed, ...opts }), { clock, server, tab } = all;
+  server.stays = true;
+  server.pages["/nights"].custom = { components: [{ id: "root", component: "Column", children: [] }], dataModel: { _: {}, nav: { route: "/nights" }, answers: [] }, head: { next: NIGHTS } };
+  const show = (at, more, kind) => { server.pages[at].custom = nightPage(at, more); if (kind) server.change(at, kind); };
+  for (const at of NIGHTS) show(at);
+  const model = () => tracker.surfaces.get(tab.dbg().top.surface).model, kept = async (at) => (await tab.workerAsk("getPage", { at, layout: LAYOUT }))?.page;
+  const open = async (at, ms = 300) => { const before = server.looks.length; tab.tapGo(at); await clock.advance(ms); assert.equal(tab.dbg().top.at, at); return server.looks.length - before; };
+  const type = () => { tab.touch(); model().b3.form = { ...model().b3.form, ...structuredClone(TYPED) }; };
+  const sends = () => {
+    const { context } = tracker.surfaces.get(tab.dbg().top.surface).comps.get("b3__save").action.event, read = (at) => at.slice(1).split("/").reduce((value, name) => value?.[name], model());
+    return JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(context).map(([name, value]) => [name, read(value["@path"])]))));
+  };
+  const save = () => tab.sendAction({ name: "money.set_night", surfaceId: tab.dbg().top.surface, sourceComponentId: "b3__save", context: sends() });
+  if (opts.isHeld === false) server.failAhead = () => ({ status: 500 });
+  await open("/nights", 9000);
+  return { ...all, tracker, show, model, kept, open, type, sends, save };
+}
+const isOnly = (all, at, name) => assert.deepEqual([all.model().b3.form ?? {}, all.sends()], [{}, { date: at.split("/")[2] }], name);
+
+async function check99_whatIsTypedOnOneNightNeverMeetsAnother() {
+  const [one, two, three] = NIGHTS, ways = {
+    "a row": async ({ tab, clock, open }) => { tab.tapBack(); await clock.advance(300); assert.equal(await open(two), 0, "a row: held"); },
+    "Later": async ({ open }) => assert.equal(await open(two), 0, "Later: held"),
+    "Earlier, by way of a third": async ({ open }) => { await open(three); assert.equal(await open(two), 0); },
+    "a held page that somebody else changed": async ({ show, open, clock }) => { show(two, { says: "second" }, "liveOnly"); await clock.advance(9000); assert.equal(await open(two), 1, "drawn and renewed"); },
+  };
+  for (const [name, go] of Object.entries({ ...ways, "Later, and nothing held": async ({ open }) => assert.equal(await open(two), 1) })) {
+    const isHeld = !name.endsWith("nothing held"), all = await openNights({ isHeld }), { clock, server, tab, show, model, open, type, sends } = all;
+    if (isHeld) assert.deepEqual(server.aheads.slice(-3).map(({ at, how }) => [at, how]), [[one, "new"], [two, "stay"], [three, "stay"]], "one frame for all nights, and the data of each");
+    assert.equal(await open(one), isHeld ? 0 : 1, `${name}: the first night is held too`);
+    isOnly(all, one, name);
+    type();
+    assert.deepEqual(sends(), { date: "2026-12-04", ...TYPED });
+    await go(all);
+    isOnly(all, two, name);
+    for (const kind of ["liveOnly", "stamp"]) {
+      show(two, { says: kind }, kind); await clock.advance(9000);
+      assert.equal(model().b3.says, kind);
+      isOnly(all, two, `${name}: renewed, ${kind}`);
+    }
+    tab.tapBack(); await clock.advance(500);
+    for (const at of [three, one]) { await open(at); isOnly(all, at, `${name}: on to ${at}`); }
+    assert.deepEqual(server.presses, []);
+    tab.close();
+  }
+}
+
+async function check100_whatIsTypedOnAnOpenNightStays() {
+  for (const kind of ["liveOnly", "stamp"]) for (const first of ["typed before the page is known to be current", "typed later"]) {
+    const all = await openNights(), { clock, tab, show, model, open, type, sends } = all, [one] = NIGHTS;
+    if (first === "typed later") await open(one);
+    else { all.server.slots.at(-1).sock.serverClose(1006); all.server.lookMs = 200; show(one, { says: "meanwhile" }, kind); await open(one, 30); }
+    type();
+    await clock.advance(9000);
+    assert.equal(model().b3.says, first === "typed later" ? "first" : "meanwhile");
+    for (const says of ["second", "third"]) {
+      show(one, { says }, kind); await clock.advance(9000);
+      assert.deepEqual([model().b3.says, sends()], [says, { date: "2026-12-04", ...TYPED }], `${first}, ${kind}`);
+    }
+    tab.close();
+  }
+}
+
+// Under a page that was opened from it, a page stays as it was left. From every other way back it is the page of the server.
+async function check101_aNightThatWasLeftIsAsItWas() {
+  const [one, two] = NIGHTS, below = `${one}/bar`;
+  for (const [name, leave, left] of [["deeper and back", below, TYPED], ["another night and back", two, {}], ["the list and the row", "/nights", {}]]) {
+    const all = await openNights({ addrs: ["/a", "/nights", ...NIGHTS, below] }), { clock, server, tab, open, type, model } = all;
+    server.pages[below].custom = { components: [{ id: "root", component: "Button", action: { event: { name: `_back.${one}` } } }], dataModel: { _: {}, nav: { route: "/" }, answers: [] }, head: { drop: [] } };
+    await open(one); type();
+    if (leave === "/nights") { tab.tapBack(); await clock.advance(500); await open(one); } else { await open(leave); tab.tapBack(); await clock.advance(500); }
+    assert.deepEqual([tab.dbg().top.at, model().b3.form ?? {}], [one, left], name);
+    tab.close();
+  }
+}
+
+async function check102_afterASavedFormNothingFromBeforeIsShown() {
+  const [one, two, three] = NIGHTS;
+  for (const [outcome, looks] of [["done", [0, 0]], ["refused", [0, 0]], ["unknown", [1, 1]]]) {
+    const all = await openNights({ checkMs: 60 }), { clock, server, tab, show, model, open, type, save } = all, sent = [], { handleFetch } = server;
+    server.handleFetch = (target, init) => { if (target === "/press") sent.push(init.body); return handleFetch(target, init); };
+    server.pressText = JSON.stringify({ outcome, words: "" });
+    server.onPress = () => { if (outcome === "refused") return []; for (const at of [one, two]) show(at, { says: "after" }, "liveOnly"); return [one, two]; };
+    await open(one); type(); tab.events.seen.length = 0; save();
+    await clock.advance(outcome === "unknown" ? 20 : 3000);
+    assert.deepEqual(sent.map((body) => JSON.parse(body).fields), [{ date: "2026-12-04", ...TYPED }]);
+    const isSaved = outcome === "done", says = outcome === "refused" ? "first" : "after";
+    if (outcome !== "unknown") assert.deepEqual(model().b3.form?.amount, isSaved ? undefined : TYPED.amount, `${outcome}: the words of the person`);
+    for (const [index, at] of [two, three].entries()) {
+      assert.equal(await open(at), looks[index], `${outcome}: ${at}`);
+      assert.equal(model().b3.says, at === two ? says : "first", outcome);
+      isOnly(all, at, outcome);
+    }
+    tab.close();
+  }
+}
+
+async function check103_theWorkerHoldsNoTypedWord() {
+  const all = await openNights(), { clock, server, tab, kept, show, open, type, save } = all, [one, two] = NIGHTS, held = [];
+  const note = async () => { for (const at of NIGHTS) held.push(JSON.stringify(await kept(at))); };
+  await open(one); type();
+  for (const step of [() => show(one, { says: "second" }, "liveOnly"), () => show(one, { says: "third" }, "stamp"), () => save(), () => open(two), () => open(one)]) { await step(); await clock.advance(3000); await note(); }
+  assert.ok(held.filter((page) => page !== "null").length >= 12, "pages are held");
+  for (const word of ["123457", "2031-03-07", "typed"]) assert.ok(!held.join().includes(word) && !server.looks.concat(server.aheads).some(({ target }) => target.includes(word)), word);
+  tab.close();
+}
+
+// A renewal leaves a field as it stands, for it may be typed. So a page with a value of the server in a field is not held.
+async function check104_aValueOfTheServerInAFieldIsNeverThatOfBefore() {
+  const [one, two] = NIGHTS, all = await openNights(), { clock, server, tab, show, model, kept, open } = all;
+  for (const [says, amount, looks] of [["one value", 100, 1], ["another", 250, 1], ["taken away", undefined, 1], ["empty", undefined, 0]]) {
+    show(two, { says, form: amount && { amount } }, "liveOnly"); await clock.advance(9000);
+    if (says === "one value") await open(two);
+    await open(one);
+    assert.equal(await open(two), looks, says);
+    assert.deepEqual([model().b3.says, model().b3.form?.amount, Boolean(await kept(two))], [says, amount, !amount], says);
+  }
+  assert.ok(server.looks.length);
+  tab.close();
+}
+
+// The address stays while the question on it changes, and the same field stands in the next one: only the row outside tells them apart. Nothing but the page refuses a wrong number here.
+async function check105_theNextQuestionOfOneAddressHasNothingOfTheLast() {
+  const at = "/money/2026-12/gaps", tap = "money.answer_cost_gap", question = (day, number) => ({ ...gapsPage([gapRow(`night-${day}`, [fieldRow("1", "Bar", { number })])]), head: {} });
+  for (const kind of ["liveOnly", "stamp"]) for (const way of ["saved", "changed by another before", "lost, and sent again"]) {
+    const name = `${way}, ${kind}`, all = await openNights({ addrs: ["/a", "/nights", at, ...NIGHTS], checkMs: 60 }), { clock, server, tab, model, kept, open } = all, sent = [], { handleFetch } = server;
+    const ask = (day, number) => { server.pages[at].custom = question(day, number); };
+    const field = () => { const [row] = model().b3.gaps.rows.filter((one) => one.id !== undefined && one.id !== null && one.id !== ""); return { gap: row.id, number: row.fields[0].number }; };
+    const save = () => tab.sendAction({ name: tap, surfaceId: tab.dbg().top.surface, sourceComponentId: "b3__save", context: { gap: field().gap, answers: [{ id: "1", number: field().number }] } });
+    server.handleFetch = (target, init) => { if (target === "/press") sent.push(JSON.parse(init.body).fields); return handleFetch(target, init); };
+    ask("04", "3");
+    server.pages["/nights"].custom.head.next = [at, ...NIGHTS]; server.change("/nights", "liveOnly");
+    await open(at, 9000); tab.tapBack(); await clock.advance(9000);
+    assert.equal(await kept(at), undefined, `${name}: no copy from before`);
+    if (way === "changed by another before") { ask("03", "8"); server.change(at, kind); await clock.advance(9000); ask("04", "3"); server.change(at, kind); await clock.advance(9000); }
+    assert.equal(await open(at), 1, name);
+    assert.deepEqual(field(), { gap: "night-04", number: "3" }, `${name}: the suggestion`);
+    tab.touch(); model().b3.gaps.rows[0].fields[0].number = "97";
+    server.onPress = () => { ask("05", "5"); server.change(at, kind); return [at]; };
+    if (way.startsWith("lost")) Object.assign(server, { forcePress: { status: 500 }, isLost: true });
+    const seen = tab.events.fed.length;
+    save();
+    if (way.startsWith("lost")) { ask("05", "5"); server.change(at, kind); }
+    await clock.advance(3000);
+    assert.deepEqual([sent, field()], [[{ gap: "night-04", answers: [{ id: "1", number: "97" }] }], { gap: "night-05", number: "5" }], name);
+    tab.tapBack(); await clock.advance(500); await open(at);
+    assert.deepEqual(field(), { gap: "night-05", number: "5" }, `${name}: left and opened again`);
+    assert.ok(!tab.events.fed.slice(seen).flat().some((line) => line.includes("night-04") && line.includes("dataModel")), `${name}: the question of before is not drawn again`);
+    Object.assign(server, { forcePress: null, onPress: () => [] });
+    save(); await clock.advance(1000);
+    assert.deepEqual(sent.slice(1), [{ gap: "night-05", answers: [{ id: "1", number: "5" }] }], `${name}: and the next one sends its own`);
+    tab.close();
+  }
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -2963,6 +3133,13 @@ const checks = [
   check96_thePageOfAPressServesNoLaterLook,
   check97_refusedPressesLeaveRoomForNews,
   check98_theFirstMarkProvesNothingOfThePageOfAPress,
+  check99_whatIsTypedOnOneNightNeverMeetsAnother,
+  check100_whatIsTypedOnAnOpenNightStays,
+  check101_aNightThatWasLeftIsAsItWas,
+  check102_afterASavedFormNothingFromBeforeIsShown,
+  check103_theWorkerHoldsNoTypedWord,
+  check104_aValueOfTheServerInAFieldIsNeverThatOfBefore,
+  check105_theNextQuestionOfOneAddressHasNothingOfTheLast,
 ];
 
 const only = process.env.ONLY;
