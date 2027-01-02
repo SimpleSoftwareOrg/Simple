@@ -499,6 +499,9 @@ jobs:
           bash tools/checks/known.sh check --before "$RUNNER_TEMP/corners.before.tsv"
       - name: No new Python files or python/uv/pip calls (tools/nopython/check.sh)
         run: tools/nopython/check.sh --base "$BASE"
+      - name: No test in a script reads a real clock or waits for a fixed time (gate/docs/testtime.md; exceptions in tools/testtime/allowed.tsv)
+        if: env.TESTED != 'true'
+        run: gate/tools/testtime.sh --base "$BASE"
       - name: The cases of the no-Python check, when it changes (tools/nopython/check-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/when.sh nopython-test tools/nopython -- timeout 120 tools/nopython/check-test.sh
