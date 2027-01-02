@@ -94,6 +94,16 @@ static void fill_book(fuzz_feed *source, uint32_t nightly, uint32_t monthly) {
     fuzz_book.last_fact = fact;
 }
 
+static void fuzz_add_entry(uint32_t *fact, uint32_t line, int32_t day, uint8_t amount, uint8_t offset) {
+    money_costs_entry_set *entry = &fuzz_book.entry[fuzz_book.n_entries++].said;
+    entry->fact = (*fact)++;
+    entry->line = line;
+    entry->day = day;
+    entry->state = MONEY_COSTS_ENTRY_REAL;
+    entry->amount_cents = (int64_t)amount * 100;
+    memset(entry->event, (unsigned char)(offset + 1u), MONEY_COSTS_ID_BYTES);
+}
+
 static void fill_one_day(fuzz_feed *source, uint32_t *fact, uint32_t offset, uint32_t nightly) {
     int32_t day = FUZZ_FIRST + (int32_t)offset;
     money_venue_event *event = &fuzz_venue.calendar.events[fuzz_venue.calendar.n_events++];
@@ -105,14 +115,7 @@ static void fill_one_day(fuzz_feed *source, uint32_t *fact, uint32_t offset, uin
     memset(event->core.event_id, (unsigned char)(offset + 1u), MONEY_VENUE_ID_BYTES);
     memcpy(event->name, "Fuzz", 4);
     for (uint32_t idx = 0u; idx < nightly; idx++) {
-        if ((take_byte(source) & 1u) == 0u) continue;
-        money_costs_entry_set *entry = &fuzz_book.entry[fuzz_book.n_entries++].said;
-        entry->fact = (*fact)++;
-        entry->line = idx + 1u;
-        entry->day = day;
-        entry->state = MONEY_COSTS_ENTRY_REAL;
-        entry->amount_cents = (int64_t)take_byte(source) * 100;
-        memset(entry->event, (unsigned char)(offset + 1u), MONEY_COSTS_ID_BYTES);
+        if ((take_byte(source) & 1u) != 0u) fuzz_add_entry(fact, idx + 1u, day, take_byte(source), (uint8_t)offset);
     }
 }
 
