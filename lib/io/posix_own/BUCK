@@ -15,6 +15,6 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-c_test(name = "posix_own_test", srcs = ["tests/posix_own_test.c"], deps = [":posix_own", ":stack_kit"])
+c_test(name = "posix_own_test", srcs = ["tests/posix_own_test.c"], deps = [":posix_own", ":stack_kit"], real_stack = True)
 
 c_test(name = "maps_test", srcs = ["tests/maps_test.c"], deps = [":posix_own"])

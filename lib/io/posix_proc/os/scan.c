@@ -164,7 +164,7 @@ static void scan_block(scan_state_t *state, const unsigned char *buffer, size_t 
 }
 
 static int64_t scan_entries(scan_state_t *state, int descriptor) {
-    unsigned char buffer[SCAN_DIRENT_BYTES];
+    unsigned char buffer[SCAN_DIRENT_BYTES] = {0};
     for (;;) {
         long got = syscall(SYS_getdents64, descriptor, buffer, sizeof buffer);
         if (got < 0) {

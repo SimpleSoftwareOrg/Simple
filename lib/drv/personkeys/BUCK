@@ -33,6 +33,7 @@ c_library(
     srcs = ["tests/personkeys_kit.c"],
     headers = ["tests/personkeys_kit.h"],
     deps = [
+        "gate//ctest:ctest",
         "//lib/fmt/sha256:sha256",
         "//lib/sim/simrng:simrng",
         "//lib/sim/testfit:testfit",

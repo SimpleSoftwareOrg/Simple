@@ -74,6 +74,8 @@ static void remember(void) {
 }
 
 static void nothing_changed(ctest_t *test) {
+    ctest_raw(&g_now, sizeof g_now);
+    ctest_raw(&g_before, sizeof g_before);
     CHECK_EQ_MEM(test, &g_now, sizeof g_now, &g_before, sizeof g_before);
 }
 

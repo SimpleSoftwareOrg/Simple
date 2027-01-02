@@ -107,6 +107,8 @@ static void t_r13_a_new_order_does_not_touch_a_taken_row(ctest_t *test) {
     g_rows[1].person_level = ITEMORDER_LATER;
     memcpy(copy, g_rows, sizeof copy);
     CHECK_EQ_U64(test, itemorder_kit_next(g_rows, 2, taken), 2);
+    ctest_raw(copy, sizeof copy);
+    ctest_raw(g_rows, sizeof copy);
     CHECK(test, memcmp(copy, g_rows, sizeof copy) == 0);
     CHECK(test, taken[0] && !taken[1]);
     CHECK_EQ_U64(test, itemorder_kit_next(g_rows, 2, NULL), 1);

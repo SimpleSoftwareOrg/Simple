@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/sim/testfit/testfit.h"
 
@@ -68,6 +69,8 @@ static bool guards_hold(const model *plain) {
 }
 
 static bool nothing_changed(const model *plain) {
+    ctest_raw(&plain->now, sizeof plain->now);
+    ctest_raw(&plain->before, sizeof plain->before);
     return memcmp(&plain->now, &plain->before, sizeof plain->now) == 0;
 }
 

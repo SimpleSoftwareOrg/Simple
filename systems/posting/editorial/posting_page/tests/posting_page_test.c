@@ -117,7 +117,7 @@ static void page_test_seed_picture(ctest_t *test, const uint8_t event_id[EDITORI
 }
 
 static void page_test_picture_states(ctest_t *test) {
-    uint8_t event_id[EDITORIAL_ID_BYTES];
+    uint8_t event_id[EDITORIAL_ID_BYTES] = {0};
     char names[EDITORIAL_IMAGE_NAME_BYTES] = "poster";
     posting_page_wait_row input = {.content = &page_test_content, .event_id = event_id,
                                    .has_post_id = 1u, .channel = 1u, .group = 2u,

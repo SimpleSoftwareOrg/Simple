@@ -109,6 +109,8 @@ static void check_log(ctest_t *test) {
         check_tree_runs_once(test, &record->fact);
         if (record->fact.kind == LANDLINE_LANDING) check_landing(test, index);
     }
+    ctest_raw(&g_again, sizeof g_again);
+    ctest_raw(&kit_sim.state, sizeof kit_sim.state);
     CHECK_EQ_MEM(test, &g_again, sizeof g_again, &kit_sim.state, sizeof kit_sim.state);
 }
 

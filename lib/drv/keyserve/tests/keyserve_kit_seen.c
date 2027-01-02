@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "lib/base/core/buf.h"
 #include "lib/drv/keyserve/tests/keyserve_kit.h"
 
@@ -69,6 +70,7 @@ size_t keyserve_kit_runs(const void *bytes, size_t len, core_str_t value) {
     const unsigned char *place = bytes;
     bool starts[UINT8_MAX + 1] = {false};
     size_t found = 0;
+    ctest_raw(bytes, len);
     for (size_t index = 0; index < value.len; index++) starts[(unsigned char)value.ptr[index]] = true;
     for (size_t index = 0; index + RUN_BYTES <= len; index++) {
         if (starts[place[index]]) found += keyserve_kit_runs_at(place + index, value);

@@ -48,6 +48,8 @@ static void check_changes(ctest_t *test) {
 static void check_lost(ctest_t *test, uint32_t kept) {
     g_again = (landsim_state){.newest = 0};
     for (uint32_t index = 0; index < kept; index++) CHECK(test, landsim_fold(&g_again, &kit_log[index]));
+    ctest_raw(&g_lost, sizeof g_lost);
+    ctest_raw(&g_again, sizeof g_again);
     CHECK_EQ_MEM(test, &g_lost, sizeof g_lost, &g_again, sizeof g_again);
 }
 

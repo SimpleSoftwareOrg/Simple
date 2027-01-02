@@ -62,6 +62,8 @@ static void check_jobs(ctest_t *test) {
         if (record->kind == LANDSIM_FACT && record->fact.kind == LANDLINE_BUILD_STARTED) check_job(test, index, record->fact.machine);
         CHECK(test, landsim_fold(&g_again, record));
     }
+    ctest_raw(&g_again, sizeof g_again);
+    ctest_raw(&kit_sim.state, sizeof kit_sim.state);
     CHECK_EQ_MEM(test, &g_again, sizeof g_again, &kit_sim.state, sizeof kit_sim.state);
 }
 

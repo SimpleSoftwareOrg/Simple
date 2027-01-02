@@ -247,6 +247,7 @@ static void t_without_digests_no_record_is_written(ctest_t *test) {
 
 static bool points_into(const void *start_of, size_t bytes, const void *target, size_t size) {
     uintptr_t low = (uintptr_t)target;
+    ctest_raw(start_of, bytes);
     for (size_t offset = 0; offset + sizeof low <= bytes; offset += sizeof low) {
         uintptr_t word;
         memcpy(&word, (const unsigned char *)start_of + offset, sizeof word);
