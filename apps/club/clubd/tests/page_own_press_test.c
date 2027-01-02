@@ -276,7 +276,7 @@ static bool own_money(void) {
          "\"paid\":\"bank\",\"confirm\":true,\"seen\":2"),
         "\"action\":\"set_cost_rate\",\"line\":\"Sound\",\"from\":\"2026-06-01\",\"amount\":50,\"vat\":0,\"paid\":\"cash\",\"confirm\":true,\"seen\":3",
         "\"action\":\"set_cost_position\",\"line\":\"Sound\",\"position\":\"Sound\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":8",
-        "\"action\":\"set_income\",\"date\":\"2026-06-10\",\"bar\":16,\"door\":0,\"confirm\":true,\"seen\":0"};
+        "\"action\":\"set_income\",\"date\":\"2026-06-10\",\"bar\":16,\"door\":0"};
     for (size_t index = 0; index < sizeof steps / sizeof steps[0]; index++) {
         if (!keys_kit_call("caller01", "money", steps[index])) return false;
     }
