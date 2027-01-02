@@ -124,6 +124,30 @@ static void t_counts_include_left_out(ctest_t *test) {
     CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr("b62"), 1), 0u);
 }
 
+static void t_open_days_suppress_done_and_join_sum(ctest_t *test) {
+    view_gaps_open open = {.day = {COUNT_FIRST + 1, COUNT_FIRST + 3}, .count = 2u};
+    const char *ask_json;
+    const char *sum_json;
+    view_gaps_test_reset(COUNT_FIRST);
+    ask_json = view_gaps_test_written_open(COUNT_FIRST, VIEW_GAPS_PART_QUESTIONS, &open);
+    CHECK_EQ_STR(test, ask_json, "[]");
+    sum_json = view_gaps_test_written_open(COUNT_FIRST, VIEW_GAPS_PART_SUM, &open);
+    CHECK(test, view_gaps_test_says(sum_json, "\"missing_count\":2,"));
+    CHECK(test, view_gaps_test_says(sum_json, "{\"name\":\"No event\",\"nights_count\":1,\"first_day\":\"2027-01-02\"}"));
+    CHECK(test, view_gaps_test_says(sum_json, "{\"name\":\"No event\",\"nights_count\":1,\"first_day\":\"2027-01-04\"}"));
+}
+
+static void t_open_days_precede_gaps_and_cap_first_three(ctest_t *test) {
+    view_gaps_open open = {.day = {COUNT_FIRST + 1, COUNT_FIRST + 3}, .count = 2u};
+    const char *sum_json;
+    count_test_five();
+    sum_json = view_gaps_test_written_open(COUNT_FIRST, VIEW_GAPS_PART_SUM, &open);
+    CHECK(test, view_gaps_test_says(sum_json, "\"missing_count\":7,"));
+    CHECK(test, view_gaps_test_says(sum_json, "\"first\":[{\"name\":\"No event\",\"nights_count\":1,\"first_day\":\"2027-01-02\"},"
+                                              "{\"name\":\"No event\",\"nights_count\":1,\"first_day\":\"2027-01-04\"},"
+                                              "{\"name\":\"Bar\",\"nights_count\":2,\"first_day\":null}]"));
+}
+
 CTEST_SUITE("view_gaps_sheet_count",
             {"sum_has_no_row_when_nothing_is_missing", t_sum_has_no_row_when_nothing_is_missing},
             {"sum_lists_only_the_first_three_questions", t_sum_lists_only_the_first_three_questions},
@@ -132,4 +156,6 @@ CTEST_SUITE("view_gaps_sheet_count",
             {"rest_counts_the_questions_still_ahead", t_rest_counts_the_questions_still_ahead},
             {"counts_above_the_cap_are_cut", t_counts_above_the_cap_are_cut},
             {"together_cents_counts_entries_not_nights", t_together_cents_counts_entries_not_nights},
-            {"counts_include_left_out", t_counts_include_left_out})
+            {"counts_include_left_out", t_counts_include_left_out},
+            {"open_days_suppress_done_and_join_sum", t_open_days_suppress_done_and_join_sum},
+            {"open_days_precede_gaps_and_cap_first_three", t_open_days_precede_gaps_and_cap_first_three})

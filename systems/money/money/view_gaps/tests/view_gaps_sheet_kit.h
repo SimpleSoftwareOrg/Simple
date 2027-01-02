@@ -19,6 +19,7 @@ void view_gaps_test_event_cancel(uint8_t number);
 __attribute__((warn_unused_result)) uint32_t view_gaps_test_collect(int32_t first, uint32_t part, bool *accepted);
 __attribute__((warn_unused_result)) uint32_t view_gaps_test_collect_page(int32_t first, core_str_t after, uint32_t limit, bool *accepted);
 __attribute__((warn_unused_result)) const char *view_gaps_test_written(int32_t first, uint32_t part);
+__attribute__((warn_unused_result)) const char *view_gaps_test_written_open(int32_t first, uint32_t part, const view_gaps_open *open);
 __attribute__((warn_unused_result)) const char *view_gaps_test_written_page(int32_t first, core_str_t after, uint32_t limit);
 __attribute__((warn_unused_result)) uint64_t view_gaps_test_rest(int32_t first, core_str_t after, uint32_t limit);
 __attribute__((warn_unused_result)) bool view_gaps_test_says(const char *json, const char *words);
