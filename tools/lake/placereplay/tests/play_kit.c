@@ -46,7 +46,7 @@ static placereplay_input *read_input(const core_buf_t *jobs) {
     return &g_input;
 }
 
-placereplay_input *kit_input(const char *job_rows, uint32_t copies, uint32_t seeds) {
+placereplay_input *kit_play_input(const char *job_rows, uint32_t copies, uint32_t seeds) {
     core_buf_t text = job_file();
     g_input = (placereplay_input){&g_machines, &g_classes, &g_jobs, copies, seeds};
     core_buf_put_str(&text, core_str_from_cstr(job_rows));

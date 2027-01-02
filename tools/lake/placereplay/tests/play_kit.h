@@ -14,7 +14,7 @@ typedef struct kit_written {
     size_t limit;
 } kit_written;
 
-placereplay_input *kit_input(const char *job_rows, uint32_t copies, uint32_t seeds);
+placereplay_input *kit_play_input(const char *job_rows, uint32_t copies, uint32_t seeds);
 placereplay_input *kit_invented_day(uint32_t copies, uint32_t seeds);
 placereplay_input *kit_many_kinds(uint32_t kinds);
 placereplay *kit_work(void);
