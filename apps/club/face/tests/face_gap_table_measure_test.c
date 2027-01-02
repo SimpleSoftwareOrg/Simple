@@ -20,7 +20,7 @@
 enum {
     MEAS_FIRST = 20819,
     MEAS_SINCE = 20800,
-    MEAS_NIGHTS = 20,
+    MEAS_NIGHTS = 12,
     MEAS_LINES = 6,
     MEAS_BILLS = 8,
     MEAS_ARENA_BYTES = 524288,

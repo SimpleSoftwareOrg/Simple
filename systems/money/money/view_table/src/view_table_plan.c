@@ -182,10 +182,22 @@ static void insert_column(view_table_scratch *scratch, uint32_t line) {
     scratch->columns[position] = line;
 }
 
+static uint32_t count_gap_nights(const view_table_sheet_read *read) {
+    const view_table_scratch *scratch = read->scratch;
+    uint32_t gaps = 0u;
+    for (uint32_t index = 0u; index < scratch->night_count; index++) {
+        uint32_t offset = (uint32_t)(scratch->nights[index] - read->input->first);
+        if (view_table_day_has_gap(read->gaps, offset)) gaps++;
+    }
+    return gaps;
+}
+
 static void order_nights(const view_table_sheet_read *read) {
     view_table_scratch *scratch = read->scratch;
     int32_t ordered[COSTS_MONTH_NIGHTS_CAP];
     uint32_t placed = 0u;
+    scratch->gap_night_count = count_gap_nights(read);
+    if (scratch->gap_night_count > VIEW_TABLE_NIGHTS_PAGE_MAX) scratch->more_miss = scratch->gap_night_count - VIEW_TABLE_NIGHTS_PAGE_MAX;
     if (scratch->night_count <= VIEW_TABLE_NIGHTS_PAGE_MAX) return;
     for (uint32_t pass = 0u; pass < 2u; pass++) {
         bool want_gap = pass == 0u;

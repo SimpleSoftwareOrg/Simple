@@ -5,6 +5,7 @@
 
 #include "ctest/ctest.h"
 #include "lib/fmt/jdom/jdom.h"
+#include "lib/view/words/words.h"
 #include "systems/money/money/view_table/tests/view_table_sheet_kit.h"
 #include "systems/money/money/view_table/view_table_sheet.h"
 
@@ -20,12 +21,20 @@ static uint64_t next_rand(uint64_t *state) {
     return value ^ (value >> 31u);
 }
 
-static const json_value_t *parse_part(uint32_t part, core_arena_t *arena) {
-    const char *text = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 31, part);
+static const json_value_t *parse_part_after(uint32_t part, core_str_t after, core_arena_t *arena) {
+    const char *text = table_test_written_after(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 31, part, after);
+    size_t len = strlen(text);
+    char *copy = core_arena_alloc(arena, len + 1u, 1u);
     const json_value_t *root = NULL;
     json_limits_t limits = {.max_depth = 16, .max_input = 262144, .max_string = 1024, .max_elements = 16384};
-    if (json_parse(arena, core_str_from_cstr(text), &limits, (json_output_t){&root, NULL}) != JSON_OK) return NULL;
+    if (copy == NULL) return NULL;
+    memcpy(copy, text, len + 1u);
+    if (json_parse(arena, (core_str_t){copy, len}, &limits, (json_output_t){&root, NULL}) != JSON_OK) return NULL;
     return root;
+}
+
+static const json_value_t *parse_part(uint32_t part, core_arena_t *arena) {
+    return parse_part_after(part, (core_str_t){0}, arena);
 }
 
 static bool has_gap_for(uint32_t offset, uint32_t line) {
@@ -211,16 +220,50 @@ static bool check_missing_never_dropped(void) {
     return shown_missing == (total_missing < VIEW_TABLE_COLUMNS_MAX ? total_missing : VIEW_TABLE_COLUMNS_MAX);
 }
 
-static void check_small_nights(ctest_t *test, const json_value_t *nights, uint32_t cols, uint32_t tally[VIEW_TABLE_COLUMNS_MAX]) {
-    int64_t total_nights = 0;
-    CHECK_EQ_U64(test, json_len(nights), table_test_month.n_nights);
-    for (size_t idx = 0; idx < json_len(nights); idx++) {
-        int64_t row_sum = 0;
-        const costs_month_night *night = &table_test_month.night[table_test_month.n_nights - 1u - (uint32_t)idx];
-        CHECK(test, sum_night_row(json_at(nights, idx), cols, &row_sum, tally));
-        CHECK_EQ_I64(test, row_sum, night->cost_cents);
-        total_nights += row_sum;
+static const costs_month_night *find_month_night(core_str_t id) {
+    char date[WORDS_DATE_BYTES];
+    for (uint32_t idx = 0; idx < table_test_month.n_nights; idx++) {
+        size_t len = words_date_text(table_test_month.night[idx].day, date, sizeof date);
+        if (core_str_eq((core_str_t){date, len}, id)) return &table_test_month.night[idx];
     }
+    return NULL;
+}
+
+static void check_small_nights_page(ctest_t *test, const json_value_t *nights, uint32_t cols, uint32_t tally[VIEW_TABLE_COLUMNS_MAX],
+                                    uint32_t *seen, int64_t *total_nights, char last_id[WORDS_DATE_BYTES + 1u]) {
+    for (size_t idx = 0; idx < json_len(nights); idx++) {
+        const json_value_t *row = json_at(nights, idx);
+        int64_t row_sum = 0;
+        core_str_t id = {0};
+        CHECK(test, json_get_str(json_obj_get(row, core_str_from_cstr("id")), &id));
+        const costs_month_night *night = find_month_night(id);
+        CHECK(test, night != NULL && sum_night_row(row, cols, &row_sum, tally));
+        if (night != NULL) CHECK_EQ_I64(test, row_sum, night->cost_cents);
+        *total_nights += row_sum;
+        (*seen)++;
+        if (id.len > 0u && id.len <= WORDS_DATE_BYTES) {
+            memcpy(last_id, id.ptr, id.len);
+            last_id[id.len] = '\0';
+        }
+    }
+}
+
+static const json_value_t *parse_nights_after(core_str_t after, core_arena_t *arena) {
+    return parse_part_after(VIEW_TABLE_PART_NIGHTS, after, arena);
+}
+
+static void check_small_nights(ctest_t *test, const json_value_t *first_page, uint32_t cols, uint32_t tally[VIEW_TABLE_COLUMNS_MAX],
+                               core_arena_t *arena) {
+    int64_t total_nights = 0;
+    uint32_t seen = 0u;
+    char last_id[WORDS_DATE_BYTES + 1u] = {0};
+    const json_value_t *page = first_page;
+    while (page != NULL && json_len(page) > 0u) {
+        check_small_nights_page(test, page, cols, tally, &seen, &total_nights, last_id);
+        if (json_len(page) < VIEW_TABLE_NIGHTS_PAGE_MAX) break;
+        page = parse_nights_after(core_str_from_cstr(last_id), arena);
+    }
+    CHECK_EQ_U64(test, seen, table_test_month.n_nights);
     CHECK_EQ_I64(test, total_nights, table_test_month.night_cents);
 }
 
@@ -235,7 +278,7 @@ static void check_small_month(ctest_t *test, uint64_t *seed) {
     const json_value_t *head = parse_part(VIEW_TABLE_PART_HEAD, &arena);
     const json_value_t *bills = parse_part(VIEW_TABLE_PART_BILLS, &arena);
     CHECK(test, nights != NULL && head != NULL && bills != NULL);
-    check_small_nights(test, nights, (uint32_t)json_len(head), missing_tally);
+    check_small_nights(test, nights, (uint32_t)json_len(head), missing_tally, &arena);
     CHECK(test, check_head_and_missing(head, missing_tally, &saw_complete));
     CHECK(test, check_bills(bills, &total_bills));
     CHECK_EQ_I64(test, total_bills, table_test_month.month_cents);

@@ -7,14 +7,14 @@ No sentence and no amount as text. Each part has its own `rows_table` (`view_tab
 What each night and bill costs comes from `money.costs_night` and `money.costs_month`; what is missing and suggested comes from
 `money.costs_gaps`.
 
-- Part 1 (`VIEW_TABLE_PART_NIGHTS`, `view_table_nights_table`): at most 20 nights at once before `tonight`; all nights when they fit, by
+- Part 1 (`VIEW_TABLE_PART_NIGHTS`, `view_table_nights_table`): at most 12 nights at once before `tonight`; all nights when they fit, by
   day ascending, else nights with a gap first by day ascending and remaining nights after, paginated with `after` and `rows_rest`. Columns:
   `id` (`YYYY-MM-DD`, `ROWS_RANK_ALWAYS`, `ROWS_CLASS_OPEN`), `day`, `name` (live event name or names joined with `", "`, cut cleanly at 128
   bytes with ellipsis), `came_in_cents` (net cents when sales and VAT are known, left out otherwise), and for columns 1 to 6: `cost_N_cents`
   (left out when unknown), `missing_N`, and `number_N` (`ROWS_COLUMN_NUMBER`, `ROWS_FIELD_NUMBER`, always empty from the server).
 - Part 2 (`VIEW_TABLE_PART_HEAD`, `view_table_head_table`): one row per shown column (up to 6): `id` (`col-N`), `place` (1 to 6), `name`,
   `unit` (`people`, `hours`, or `money`, chosen by `view_table_unit`), `missing_count`, `left_out_count` (nightly lines beyond 6),
-  `month_day`, `suggested`, `vat_known`, `vat` (`ROWS_FIELD_NUMBER`), and when `money.costs_gaps` has a suggested `COSTS_GAP_LINE` gap:
+  `more_miss` (missing nights beyond the first page of 12), `month_day`, `suggested`, `vat_known`, `vat` (`ROWS_FIELD_NUMBER`), and when `money.costs_gaps` has a suggested `COSTS_GAP_LINE` gap:
   `gap`, `each_cents`, `together_cents` (`each_cents * gap->entries`), and `nights_count`.
 - Part 3 (`VIEW_TABLE_PART_BILLS`, `view_table_bills_table`): one row per non-investment monthly line in `costs_month->row`, missing ones
   first then line number ascending: `id` (`bill-N`), `name`, `known`, `cost_cents` (only when known), `missing`, `estimated`, `vat_known`,

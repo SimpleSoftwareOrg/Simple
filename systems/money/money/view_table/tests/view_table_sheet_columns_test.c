@@ -109,9 +109,9 @@ static void t_nights_page_puts_gaps_first_and_continues(ctest_t *test) {
     const char *ok_first = strstr(first_page, "\"id\":\"2027-01-01\"");
     CHECK(test, gap_one != NULL && gap_two != NULL && ok_first != NULL && gap_one < gap_two && gap_two < ok_first);
     const char *second_page = table_test_written_after(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 26, VIEW_TABLE_PART_NIGHTS,
-                                                       core_str_from_cstr("2027-01-18"));
-    CHECK(test, table_test_says(second_page, "\"id\":\"2027-01-19\"") && table_test_says(second_page, "\"id\":\"2027-01-24\""));
-    CHECK(test, !table_test_says(second_page, "\"id\":\"2027-01-18\""));
+                                                       core_str_from_cstr("2027-01-10"));
+    CHECK(test, table_test_says(second_page, "\"id\":\"2027-01-11\"") && table_test_says(second_page, "\"id\":\"2027-01-22\""));
+    CHECK(test, !table_test_says(second_page, "\"id\":\"2027-01-10\"") && !table_test_says(second_page, "\"id\":\"2027-01-24\""));
     costs_month_input input = {.book = &table_test_book, .venue = &table_test_venue, .sales = &table_test_sales,
                                .first = TABLE_TEST_FIRST, .tonight = TABLE_TEST_FIRST + 26};
     view_table_sheet_read read = {.input = &input, .month = &table_test_month, .gaps = &table_test_gaps,
@@ -142,7 +142,7 @@ static void t_split_suggestion_reports_part_nights_and_sum(ctest_t *test) {
     }
     table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 31);
     const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 31, VIEW_TABLE_PART_HEAD);
-    CHECK(test, table_test_says(head, "\"missing_count\":30,\"left_out_count\":0,\"month_day\":\"2027-01-01\",\"suggested\":true,"
+    CHECK(test, table_test_says(head, "\"missing_count\":30,\"left_out_count\":0,\"more_miss\":18,\"month_day\":\"2027-01-01\",\"suggested\":true,"
                                       "\"gap\":\"line-1\",\"each_cents\":4000,\"together_cents\":96000,\"nights_count\":24,\"vat_known\":true"));
 }
 

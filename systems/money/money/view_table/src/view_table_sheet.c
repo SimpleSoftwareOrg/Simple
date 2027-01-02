@@ -73,6 +73,7 @@ static void fill_head(rows *builder, const view_table_sheet_read *read) {
         view_table_put_words(builder, VIEW_TABLE_KEY_UNIT, view_table_unit(read->input->book, line));
         rows_unsigned(builder, VIEW_TABLE_KEY_MISSING_COUNT, scratch->line_missing[line - 1u]);
         rows_unsigned(builder, VIEW_TABLE_KEY_LEFT_OUT, scratch->left_out_count);
+        rows_unsigned(builder, VIEW_TABLE_KEY_MORE_MISS, scratch->more_miss);
         rows_signed(builder, VIEW_TABLE_KEY_MONTH_DAY, read->input->first);
         view_table_put_switch(builder, VIEW_TABLE_KEY_SUGGESTED, gap_slot > 0u);
         if (gap_slot > 0u) put_suggestion(builder, &read->gaps->gap[gap_slot - 1u]);

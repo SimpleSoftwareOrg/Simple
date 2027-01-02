@@ -14,7 +14,7 @@ enum {
     VIEW_TABLE_SHEET_NIGHT_MIN = 10957,
     VIEW_TABLE_SHEET_NIGHT_MAX = 47481,
     VIEW_TABLE_COLUMNS_MAX = 6,
-    VIEW_TABLE_NIGHTS_PAGE_MAX = 20
+    VIEW_TABLE_NIGHTS_PAGE_MAX = 12
 };
 
 enum {
@@ -36,6 +36,8 @@ typedef struct view_table_scratch {
     uint32_t column_count;
     uint32_t left_out_count;
     uint32_t night_count;
+    uint32_t gap_night_count;
+    uint32_t more_miss;
 } view_table_scratch;
 
 typedef struct view_table_sheet_read {

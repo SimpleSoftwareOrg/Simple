@@ -53,7 +53,8 @@ enum {
     VIEW_TABLE_KEY_AMOUNT,
     VIEW_TABLE_KEY_GAP_NIGHTS,
     VIEW_TABLE_KEY_VAT_KNOWN,
-    VIEW_TABLE_KEY_VAT
+    VIEW_TABLE_KEY_VAT,
+    VIEW_TABLE_KEY_MORE_MISS
 };
 
 __attribute__((warn_unused_result)) uint32_t view_table_stored_lines(const costs_book *book);
