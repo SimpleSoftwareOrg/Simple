@@ -62,24 +62,24 @@ case listed
  "duplicate_of":{"type":"string","description":"set_status: With status duplicate only: the id of the original request, for example R-3."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false}},
- {"name":"money","title":"Money","description":"Income, forecasts and costs of the nights, in euro, VAT included. Changes are immediate.
+ {"name":"money","title":"Money","description":"Income, forecasts, costs.
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
- \\u000a- get (get_night_income): Income of one night, with its forecast. Arguments: date, event_id.
- \\u000a- list (list_income): Income over at most 62 nights, with totals. Arguments: from_date (required), to_date (required), offset.
- \\u000a- set_forecast (set_night_forecast): Set the forecast of one night by hand. Arguments: date (required), expected (required), low, high, bar, door.
+ \\u000a- get (get_night_income): One night. Arguments: date, event_id.
+ \\u000a- list (list_income): Up to 62 nights. Arguments: from_date (required), to_date (required), offset.
+ \\u000a- set_forecast (set_night_forecast): Set forecast. Arguments: date (required), expected (required), low, high, bar, door.
  \\u000a- set_income (set_night_income): Income of a past night without receipts. Arguments: date (required), bar (required), door (required), visitors.
- \\u000a- add_cost_line (add_cost_line): New kind of cost. Arguments: name (required), how (required), result, confirm, seen.
- \\u000a- rename_cost_line (rename_cost_line): Rename a line. Arguments: line (required), name (required), confirm, seen.
- \\u000a- set_cost_position (set_cost_position): Its shift position. Arguments: line (required), position (required), from (required), ended, confirm, seen.
- \\u000a- set_cost_rate (set_cost_rate): Its cost from a day. Arguments: line (required), from (required), amount, none, ends, about, vat, paid, reason, days, kind, take_back, confirm, seen.
- \\u000a- set_usual_crew (set_usual_crew): Usual crew of a night. Arguments: lines, from (required), days, kind, take_back, line, confirm, seen.
- \\u000a- set_income_vat (set_income_vat): VAT inside income. Arguments: from (required), bar_vat, door_vat, other, take_back, confirm, seen.
- \\u000a- list_costs (list_costs): Lines, rates, crews, VAT. Arguments: line, skip_rows.
- \\u000a- set_salaried_person (set_salaried_person): Monthly pay, who (owners). Arguments: person (required), from (required), monthly (required), replaces, confirm, seen.
- \\u000a- set_cost (set_cost): Cost of a night or month (owners). Arguments: line (required), date, month, event, amount, number, vat, paid, estimated, part, reason, moved_from, moved_event, take_back, confirm, seen.
+ \\u000a- add_cost_line (add_cost_line): Add line. Arguments: name (required), how (required), result, confirm, seen.
+ \\u000a- rename_cost_line (rename_cost_line): Rename. Arguments: line (required), name (required), confirm, seen.
+ \\u000a- set_cost_position (set_cost_position): Position. Arguments: line (required), position (required), from (required), ended, confirm, seen.
+ \\u000a- set_cost_rate (set_cost_rate): Rate. Arguments: line (required), from (required), amount, none, ends, about, vat, paid, reason, days, kind, take_back, confirm, seen.
+ \\u000a- set_usual_crew (set_usual_crew): Crew. Arguments: lines, from (required), days, kind, take_back, line, confirm, seen.
+ \\u000a- set_income_vat (set_income_vat): VAT. Arguments: from (required), bar_vat, door_vat, other, take_back, confirm, seen.
+ \\u000a- list_costs (list_costs): List. Arguments: line, skip_rows.
+ \\u000a- set_salaried_person (set_salaried_person): Monthly. Arguments: person (required), from (required), monthly (required), replaces, confirm, seen.
+ \\u000a- set_cost (set_cost): Set. Arguments: line (required), date, month, event, amount, number, vat, paid, estimated, part, reason, moved_from, moved_event, take_back, confirm, seen.
  \\u000a- set_night_costs (set_night_costs): Several costs of one night at once (owners). Arguments: date (required), costs (required), reason, confirm, seen.
- \\u000a- fill_costs (fill_costs): Fill costs of a month (owners). Arguments: month (required), costs (required), reason, confirm, seen.
- \\u000a- answer_cost_gap (answer_cost_gap): Answer one missing cost gap (owners). Arguments: month (required), gap (required), usual, answers, reason, confirm, seen.
+ \\u000a- fill_costs (fill_costs): Fill up to 24. Arguments: month (required), rows (required), vat, reason, confirm, seen.
+ \\u000a- answer_cost_gap (answer_cost_gap): Answer a gap. Arguments: month (required), gap (required), usual, answers, vat, reason, confirm, seen.
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["get","list","set_forecast","set_income","add_cost_line","rename_cost_line","set_cost_position","set_cost_rate","set_usual_crew","set_income_vat","list_costs","set_salaried_person","set_cost","set_night_costs","fill_costs","answer_cost_gap"],"description":"What to do: one of the actions in the tool description."},
  "date":{"type":"string","description":"get, set_forecast, set_income: The night as YYYY-MM-DD, the local date it starts. set_cost, set_night_costs: The night, YYYY-MM-DD."},
  "event_id":{"type":"string","description":"get: UUID of a calendar event; its night is used."},
@@ -95,8 +95,8 @@ case listed
  "name":{"type":"string","description":"add_cost_line: Name of the line, at most 48 bytes. rename_cost_line: The new name."},
  "how":{"type":"string","enum":["per_person_night","per_person_event","per_hour","per_night","per_month","share_of_door"],"description":"add_cost_line: What a rate of this line is for."},
  "result":{"type":"string","enum":["cost","set_aside","investment","once"],"description":"add_cost_line: cost (default): comes again. set_aside: counts, not spent. investment: below the result. once: comes once."},
- "confirm":{"type":"boolean","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person, set_cost: True to write it; leave out to look first. set_night_costs: True to write them; leave out to look first."},
- "seen":{"type":"integer","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person, set_cost, set_night_costs: The number the look before gave."},
+ "confirm":{"type":"boolean","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person, set_cost: True to write it; leave out to look first. set_night_costs: True to write them; leave out to look first. fill_costs, answer_cost_gap: True to write; omit to look first."},
+ "seen":{"type":"integer","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person, set_cost, set_night_costs: The number the look before gave. fill_costs, answer_cost_gap: Number from the look."},
  "line":{"type":"string","description":"rename_cost_line, set_cost_position, set_cost_rate: The line, by its name. set_usual_crew: The line, only with take_back. list_costs: One line by its name: all that is stored of it. set_cost: The cost line, by its name."},
  "position":{"type":"string","description":"set_cost_position: The position of the shift list, by its name."},
  "from":{"type":"string","description":"set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person: From which day it holds, YYYY-MM-DD."},
@@ -105,9 +105,9 @@ case listed
  "none":{"type":"boolean","description":"set_cost_rate: True: there is no rate."},
  "ends":{"type":"boolean","description":"set_cost_rate: True: the line ends on that day."},
  "about":{"type":"boolean","description":"set_cost_rate: True: about, until the bill is here."},
- "vat":{"type":"number","description":"set_cost_rate: Percent of VAT contained in the amount, 0 for none; required with an amount. set_cost: Percent inside the amount."},
+ "vat":{"type":"number","description":"set_cost_rate: Percent of VAT contained in the amount, 0 for none; required with an amount. set_cost, fill_costs, answer_cost_gap: Percent inside the amount."},
  "paid":{"type":"string","enum":["cash","bank"],"description":"set_cost_rate: How it is paid. set_cost: How it was paid; leave out if not known."},
- "reason":{"type":"string","description":"set_cost_rate: Why, at most 200 bytes. set_cost: Why; stays for ever. set_night_costs: Why, for all rows; stays for ever."},
+ "reason":{"type":"string","description":"set_cost_rate: Why, at most 200 bytes. set_cost, fill_costs, answer_cost_gap: Why; stays for ever. set_night_costs: Why, for all rows; stays for ever."},
  "days":{"type":"string","description":"set_cost_rate, set_usual_crew: all (default) or a list such as fri,sat."},
  "kind":{"type":"string","description":"set_cost_rate, set_usual_crew: One kind of night, named by an event of its series or by the first 8 digits of the series id; all or left out: every kind."},
  "take_back":{"type":"boolean","description":"set_cost_rate: True: take back what was said with this line, from and kind; give no new value. set_usual_crew: True: take back what was said with this line, from, days and kind; give no new value. set_income_vat: True: take back what was said with this from; give no new value. set_cost: True: take the entry there away."},
@@ -122,7 +122,7 @@ case listed
  "person":{"type":"string","description":"set_salaried_person: The person: name, e-mail or number in the staff list."},
  "monthly":{"type":"boolean","description":"set_salaried_person: True: a monthly pay covers the shifts, they cost nothing beside the shift list. False: they count again."},
  "replaces":{"type":"integer","description":"set_salaried_person: The number of an earlier change of this person to take back for all days."},
- "month":{"type":"string","description":"set_cost: Line per month: YYYY-MM."},
+ "month":{"type":"string","description":"set_cost: Line per month: YYYY-MM. fill_costs, answer_cost_gap: YYYY-MM."},
  "event":{"type":"string","description":"set_cost: Line per person and event, night with several: its name or the 8 digits; with confirm the digits."},
  "number":{"type":"number","minimum":0,"description":"set_cost: People or hours; without amount, times the rate."},
  "estimated":{"type":"boolean","description":"set_cost: True: the figure is an estimate."},
@@ -136,7 +136,20 @@ case listed
  "paid":{"type":"string","enum":["cash","bank"]},
  "estimated":{"type":"boolean"}},
  "required":["line","amount"],"additionalProperties":false},
- "description":"set_night_costs: The cost rows of the night, 1 to 12 distinct lines."}},
+ "description":"set_night_costs: The cost rows of the night, 1 to 12 distinct lines."},
+ "rows":{"type":"array","minItems":1,"maxItems":24,"items":{"type":"object","properties":{"line":{"type":"string"},
+ "date":{"type":"string"},
+ "amount":{"type":"number"},
+ "number":{"type":"number","minimum":0}},
+ "required":["line"],"additionalProperties":false},
+ "description":"fill_costs."},
+ "gap":{"type":"string","description":"answer_cost_gap: Gap key (crew-02, line-3, bill-4)."},
+ "usual":{"type":"boolean","description":"answer_cost_gap."},
+ "answers":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","properties":{"place":{"type":"integer","minimum":1,"maximum":8},
+ "number":{"type":"number","minimum":0},
+ "amount":{"type":"number"}},
+ "required":["place"],"additionalProperties":false},
+ "description":"answer_cost_gap."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true}},
  {"name":"pos","title":"Point of sale","description":"The bar and door menu on the point-of-sale system (POS): products and categories. Changes wait until the POS accepts them.

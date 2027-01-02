@@ -320,6 +320,13 @@ static bool plan_links(clubd_plan_desk *desk, const clubd_plan_facts *facts, con
     return outside;
 }
 
+static core_str_t plan_under(clubd_plan_desk *desk, const pageaddress_row *row, const pageaddress_row *above) {
+    bool of_money_night = clubd_page_is_money_of_night(row) && !clubd_plan_page_off(desk, "money");
+    if (clubd_page_is_month(row) || (above != NULL && clubd_page_is_month(above)) || of_money_night) return core_str_from_cstr("/money");
+    if (above == NULL || above->parent == NULL) return (core_str_t){0};
+    return core_str_from_cstr(clubd_plan_row_in(desk, above->parent)->pattern);
+}
+
 static void plan_head(clubd_plan_desk *desk, const clubd_plan_asked *asked, blockpage_page *page) {
     const pageaddress *address = asked->address;
     const pageaddress_row *above = address->row->parent == NULL ? NULL : clubd_plan_row_in(desk, address->row->parent);
@@ -329,10 +336,7 @@ static void plan_head(clubd_plan_desk *desk, const clubd_plan_asked *asked, bloc
     page->next_answered = true;
     page->lists_pages = plan_named(address->row->name, "menu");
     page->empty = core_str_from_cstr(page->lists_pages ? "No other pages are set here yet." : "There is nothing here to show you now.");
-    if (above != NULL && above->parent != NULL) page->under = core_str_from_cstr(clubd_plan_row_in(desk, above->parent)->pattern);
-    if (clubd_page_is_month(address->row) || (clubd_page_is_money_of_night(address->row) && !clubd_plan_page_off(desk, "money"))) {
-        page->under = core_str_from_cstr("/money");
-    }
+    page->under = plan_under(desk, address->row, above);
     if (above != NULL) page->back = (blockpage_way){.address = clubd_page_back(desk, above, address), .says = core_str_from_cstr(above->title)};
 }
 
