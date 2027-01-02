@@ -227,7 +227,8 @@ static void t_every_button_of_the_server_does_something(ctest_t *test) {
 
 static const char *const club_steps[] = {"  settled();\n  const stop = asking = joined?.stop ?? new AbortController();\n",
                                          ("  const extra = { parse: true, at: goal.at, layout: sentLayout, trial: Boolean(goal.turn), open: open() };\n"
-                                          "  const answer = await (joined ? later.pair.read(joined, extra) : request(sent, stop, 0, undefined, tag, extra));\n"
+                                          "  const answer = await (joined ? withPair((pair) => pair.read(joined, extra).catch(() => null)) : "
+                                          "request(sent, stop, 0, undefined, tag, extra));\n"
                                           "  trial = await tools;\n"
                                           "  if (seq !== navSeq || stop !== asking) return felt(\"ended\", tag, \"left\");\n  settled();\n"),
                                          "function settled() {\n  asking?.abort();\n  asking = null;\n  stopT(retry);\n"};

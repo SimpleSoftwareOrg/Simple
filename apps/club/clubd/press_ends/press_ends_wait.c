@@ -1,27 +1,28 @@
 #include "apps/club/clubd/press_ends/press_ends_wait.h"
 
+#include <string.h>
+
 static uint64_t wait_clock(const press_ends_desk *desk) {
     const ports_clock_t *mono = &desk->ports->mono;
     return mono->ops->now_ms(mono->ctx);
 }
 
-static core_str_t wait_put(core_buf_t *kept, core_str_t text) {
-    size_t from = core_buf_len(kept);
-    core_buf_put_str(kept, text);
-    core_str_t all = core_buf_str(kept);
-    return (core_str_t){.ptr = all.ptr + from, .len = all.len - from};
+static bool wait_put(char *place, size_t room, core_str_t *text) {
+    if (text->len > room) return false;
+    if (text->len > 0 && text->ptr != place) memcpy(place, text->ptr, text->len);
+    text->ptr = place;
+    return true;
 }
 
 bool press_ends_keep(press_ends_kept *kept, const pageserve_ask *ask) {
-    core_buf_t text;
-    if (!core_buf_init(&text, kept->bytes, sizeof kept->bytes)) return false;
-    kept->ask = *ask;
-    kept->ask.address = wait_put(&text, ask->address);
-    kept->ask.from = wait_put(&text, ask->from);
-    kept->ask.holds = wait_put(&text, ask->holds);
-    kept->ask.was = wait_put(&text, ask->was);
-    kept->ask.email = wait_put(&text, ask->email);
-    return !core_buf_overflow(&text);
+    pageserve_ask own = *ask;
+    if (!wait_put(kept->address, sizeof kept->address, &own.address)) return false;
+    if (!wait_put(kept->from, sizeof kept->from, &own.from)) return false;
+    if (!wait_put(kept->holds, sizeof kept->holds, &own.holds)) return false;
+    if (!wait_put(kept->was, sizeof kept->was, &own.was)) return false;
+    if (!wait_put(kept->email, sizeof kept->email, &own.email)) return false;
+    kept->ask = own;
+    return true;
 }
 
 static bool wait_is_open(const press_ends_desk *desk, const pageserve_ask *ask) {

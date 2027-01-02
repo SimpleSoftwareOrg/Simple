@@ -9,12 +9,15 @@
 #include "lib/drv/pageserve/pageserve.h"
 
 enum { PRESS_ENDS_WAIT_MS = 70, PRESS_ENDS_WAITERS = 3 };
-enum { PRESS_ENDS_KEPT_BYTES = 2 * PAGESERVE_AT_BYTES + PAGESERVE_HOLDS_BYTES + PAGESERVE_WAS_BYTES + EDGETOKEN_EMAIL_BYTES };
 
 typedef struct press_ends_kept {
     pageserve_ask ask;
     uint64_t until_ms;
-    char bytes[PRESS_ENDS_KEPT_BYTES];
+    char address[PAGESERVE_AT_BYTES];
+    char from[PAGESERVE_AT_BYTES];
+    char holds[PAGESERVE_HOLDS_BYTES];
+    char was[PAGESERVE_WAS_BYTES];
+    char email[EDGETOKEN_EMAIL_BYTES];
 } press_ends_kept;
 
 typedef struct press_ends_room {

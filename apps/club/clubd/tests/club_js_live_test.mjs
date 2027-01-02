@@ -546,9 +546,9 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
     },
   });
   const notesCode = sources.notes.replace(/export function /g, "function ");
-  const pressCode = sources.press.replace("export function makePressLine", "function makePressLine")
+  const pressCode = (opts.patchPress?.(sources.press) ?? sources.press).replace("export function makePressLine", "function makePressLine")
     .replace("return { add, resume, dropChecks, hasOn, holds: (n) => waited.has(n) };", "globalThis.dbgPress = () => ({ qLen: q.length, active: Boolean(active) }); return { add, resume, dropChecks, hasOn, holds: (n) => waited.has(n) };");
-  const laterCode = sources.later.replace('const pagesUrl = typeof import.meta?.url === "string" ? new URL("./pages.js", import.meta.url) : null;', 'const pagesUrl = "/app/0/pages.js";').replace("export function open(", "function open(");
+  const laterCode = (opts.patchLater?.(sources.later) ?? sources.later).replace('const pagesUrl = typeof import.meta?.url === "string" ? new URL("./pages.js", import.meta.url) : null;', 'const pagesUrl = "/app/0/pages.js";').replace("export function open(", "function open(");
   laterFn = () => vm.runInContext(`(() => {\n${laterCode}\nreturn { open };\n})()`, ctx, { filename: "later.js" });
   let cachedForm = null;
   const loadForm = () => {
@@ -2776,6 +2776,30 @@ async function check92_aTapBetweenTwoPressesIsAnswered() {
   tab.close();
 }
 
+// An exchange of the application between two loads: a script of before, or one whose pair is broken.
+async function check93_aFaultOfThePairTouchesNoPressAndNoLook() {
+  const without = (text) => text.replace("pair: pairs, ", ""), parts = ["drop()", "ask(id,", "due(id)", "take(look,", "async read("];
+  assert.notEqual(without(laterSource), laterSource);
+  const broken = parts.map((part) => (text) => { assert.ok(text.includes(`    ${part}`), part); return text.replace(`    ${part}`, `    ${part.replace(/(async )?(\w+)\(/, (_, kind = "", name) => `${kind}${name}() { throw new Error("broken"); }, ${kind}old_${name}(`)}`); });
+  for (const [index, patchLater] of [without, ...broken].entries()) {
+    const { clock, server, tab } = await openForPress({ patchLater }), name = index ? parts[index - 1] : "a script of before", said = tab.events.notices.length;
+    tab.tapPress(); await clock.advance(2000);
+    assert.deepEqual([server.presses.length, versionOfPage(tab.dbg().top), tab.events.notices.slice(said)], [1, 2, []], `${name}: the press is sent, and its page is drawn`);
+    tab.tapGo("/c"); await clock.advance(1000);
+    assert.equal(tab.dbg().top.at, "/c", `${name}: pages open`);
+    tab.close();
+  }
+}
+
+// press.js of before tells no number with the end of a press.
+async function check94_aPressOfAnOlderScriptEmptiesWhatIsHeldToo() {
+  const { clock, server, tab, kept } = await openForPress({ patchPress: (text) => text.replace("safe(t.onDone, x.note, x.id)", "safe(t.onDone, x.note)") });
+  server.failAhead = () => ({ status: 500 });
+  tab.tapPress(); await clock.advance(200);
+  assert.ok(!(await kept()).includes("/b1"), "what the press changed is no longer held");
+  tab.close();
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -2870,6 +2894,8 @@ const checks = [
   check90_aPressThatTakesLongerThanTheWaitShowsNothingOld,
   check91_withoutTheWorkerOrTheSignInThePairIsAsALook,
   check92_aTapBetweenTwoPressesIsAnswered,
+  check93_aFaultOfThePairTouchesNoPressAndNoLook,
+  check94_aPressOfAnOlderScriptEmptiesWhatIsHeldToo,
 ];
 
 const only = process.env.ONLY;

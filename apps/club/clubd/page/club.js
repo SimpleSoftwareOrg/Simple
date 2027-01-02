@@ -322,7 +322,7 @@ async function look(next, tag) {
   } else if (tag && tag !== askTag) dropAskTag("left");
   const seq = navSeq;
   goal = next ?? { ...goal, auto: 0 };
-  const renew = Boolean(goal.revalidate), joined = later?.pair.take(plainLook(), ownPresses);
+  const renew = Boolean(goal.revalidate), joined = withPair((pair) => pair.take(plainLook(), ownPresses));
   if (!joined) {
     if (rate.waitMs(renew, goal.at !== top()?.at, goal.auto) > 0) return hold429();
     rate.noteLook(renew);
@@ -337,7 +337,7 @@ async function look(next, tag) {
   slow = goal.auto ? [] : [after(bar, LINE_MS, true), after(() => shown && say("wait", LONG), LONG_MS)];
   const before = ownPresses;
   const extra = { parse: true, at: goal.at, layout: sentLayout, trial: Boolean(goal.turn), open: open() };
-  const answer = await (joined ? later.pair.read(joined, extra) : request(sent, stop, 0, undefined, tag, extra));
+  const answer = await (joined ? withPair((pair) => pair.read(joined, extra).catch(() => null)) : request(sent, stop, 0, undefined, tag, extra));
   trial = await tools;
   if (seq !== navSeq || stop !== asking) return felt("ended", tag, "left");
   settled();
@@ -475,16 +475,16 @@ const pressLine = makePressLine({
   hidden: hid, unsure: (n) => things.get(n)?.outcome !== "open" && vain.add(n),
   setBusy: (n) => { busy = n; flags({ pressing: !!n }); }, lost: () => afterPress("own"),
   send: async ({ id, sent, here, tag }, last) => {
-    later?.pair.drop();
+    withPair((pair) => pair.drop());
     const going = request("/press", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag);
-    if (last && !(asking || older || goal.turn || trial || mode(goal.at))) try { later?.pair.ask(id, tag, plainLook(), wanted(), ownPresses + 1); } catch {} // It never touches the press.
+    withPair((pair) => last && !(asking || older || goal.turn || trial || mode(goal.at)) && pair.ask(id, tag, plainLook(), wanted(), ownPresses + 1));
     const answer = await going;
-    if (parsed(answer.text)?.outcome !== "done") later?.pair.drop();
+    if (parsed(answer.text)?.outcome !== "done") withPair((pair) => pair.drop());
     return answer;
   },
   onDone: (note, id) => {
     pressDone(id);
-    later?.pair.due(id);
+    withPair((pair) => pair.due(id));
     if (note.s) for (const [n, old] of mine()) if (old.s === note.s && !old.q && (!old.o || old.o === "unknown")) forget(n);
   },
   judge: (x) => (later ? later.judge(x) : Promise.resolve({ st: 0 })), changed: (h, fg) => ls("changed", [h, fg]),
@@ -498,8 +498,10 @@ function press(sent, tag, { named, kind }) {
   pressLine.add(sent, tag, at, note, pressFrom, Boolean(h?.stale && later));
 }
 
+// An extra: no fault of it, or of an older later.js, touches a press or a look.
+function withPair(use) { try { return later?.pair ? use(later.pair) : null; } catch { return null; } }
 // Its own answer and a look may both tell it: it counts once.
-const pressDone = (id) => { if (counted !== id) { counted = id; afterPress("pressed"); } };
+const pressDone = (id) => { if (!id || counted !== id) { counted = id; afterPress("pressed"); } };
 const afterPress = (how) => { ownPresses++; clear(how); }; // What was asked for before is not drawn.
 async function sendForm(...given) {
   filling++;
