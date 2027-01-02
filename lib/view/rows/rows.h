@@ -146,7 +146,8 @@ typedef struct rows_list {
     const char *name;
     uint16_t shape;
     uint16_t parent;
-    uint8_t reserved[4];
+    uint8_t row_limit;
+    uint8_t reserved[3];
 } rows_list;
 
 typedef struct rows_left {

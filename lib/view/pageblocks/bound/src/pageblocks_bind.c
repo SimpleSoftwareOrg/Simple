@@ -132,38 +132,15 @@ static bool bind_only_leads(const screendoc_part *part) {
 typedef struct bind_form {
     const rows_table *table;
     const screendoc_press *press;
+    const uint64_t *columns;
     uint32_t shape;
     uint32_t classes;
 } bind_form;
 
-static const screendoc_press *bind_press_named(const screendoc_rules *rules, core_str_t name) {
-    for (uint32_t index = 0; index < rules->press_count; index++) {
-        if (core_str_eq(name, core_str_from_cstr(rules->presses[index].name))) return &rules->presses[index];
-    }
-    return NULL;
-}
-
-static bool bind_field_place(const screendoc_press *press, core_str_t name, uint32_t *field) {
-    uint32_t count = (uint32_t)press->take_count + press->may_count;
-    for (uint32_t index = 0; index < count; index++) {
-        if (!core_str_eq(name, core_str_from_cstr(press->takes[index]))) continue;
-        *field = index;
-        return true;
-    }
-    return false;
-}
-
-static bool bind_row_kind_fits(const screendoc_press *press, uint32_t field, uint8_t kind) {
-    uint32_t bit = UINT32_C(1) << field;
-    if (kind == ROWS_COLUMN_DAY) return (press->days & bit) != 0 && ((press->money | press->ids | press->lists) & bit) == 0;
-    if (kind == ROWS_COLUMN_IDENTITY) return (press->ids & bit) != 0 && ((press->money | press->days | press->lists) & bit) == 0;
-    return false;
-}
-
 static bool bind_row_field(bind_form *form, uint32_t field, core_str_t path) {
     const rows_field *column = rows_table_column(form->table, form->shape, path);
     if (field >= BIND_PRESS_BITS || column == NULL || column->rank != ROWS_RANK_ALWAYS) return false;
-    if (column->class == ROWS_CLASS_SIGNIN || !bind_row_kind_fits(form->press, field, column->kind)) return false;
+    if (column->class == ROWS_CLASS_SIGNIN || !pageblocks_row_kind_fits(form->press, field, column->kind)) return false;
     form->classes |= UINT32_C(1) << column->class;
     return true;
 }
@@ -171,11 +148,15 @@ static bool bind_row_field(bind_form *form, uint32_t field, core_str_t path) {
 static bool bind_form_entry(bind_form *form, core_str_t key, const json_value_t *given) {
     uint32_t field = 0;
     core_str_t path = {0};
-    if (!bind_field_place(form->press, key, &field)) return false;
+    if (!pageblocks_field_place(form->press, key, &field)) return false;
     if (json_type(given) != JSON_OBJECT) return true;
     if (json_len(given) != 1 || !json_get_str(json_obj_get(given, core_str_from_cstr("@path")), &path)) return false;
     if (core_str_starts_with(path, core_str_from_cstr("/form/"))) return true;
-    return bind_row_field(form, field, path);
+    if (field >= BIND_PRESS_BITS || (form->press->lists & (UINT32_C(1) << field)) == 0) return bind_row_field(form, field, path);
+    pageblocks_row_list info = {.table = form->table, .columns = form->columns, .shape = form->shape, .classes = form->classes};
+    if (((form->press->money | form->press->days | form->press->ids) & (UINT32_C(1) << field)) != 0 || !pageblocks_row_list_ok(&info, path)) return false;
+    form->classes = info.classes;
+    return true;
 }
 
 static bool bind_asked_form(bind_work *work, uint32_t place, const screendoc_part *part) {
@@ -183,10 +164,9 @@ static bool bind_asked_form(bind_work *work, uint32_t place, const screendoc_par
     const json_value_t *context = json_obj_get(event, core_str_from_cstr("context"));
     core_str_t name = {0};
     if (!json_get_str(json_obj_get(event, core_str_from_cstr("name")), &name)) return false;
-    const screendoc_press *press = bind_press_named(&work->documents, name);
-    if (press == NULL || !press->fields || press->at_once != NULL) return false;
-    if (context != NULL && json_type(context) != JSON_OBJECT) return false;
-    bind_form form = {.table = pageblocks_table(work->bound, place), .press = press, .shape = part->shape};
+    const screendoc_press *press = pageblocks_press_named(&work->documents, name);
+    if (press == NULL || !press->fields || press->at_once != NULL || (context != NULL && json_type(context) != JSON_OBJECT)) return false;
+    bind_form form = {.table = pageblocks_table(work->bound, place), .press = press, .columns = work->bound->sources[place].columns, .shape = part->shape};
     for (size_t index = 0; index < json_len(context); index++) {
         if (!bind_form_entry(&form, json_key_at(context, index), json_at(context, index))) return false;
     }
@@ -194,23 +174,25 @@ static bool bind_asked_form(bind_work *work, uint32_t place, const screendoc_par
     return true;
 }
 
+static bool bind_row_button(bind_work *work, uint32_t place, const screendoc_part *part) {
+    if (pageblocks_row_button_lists(&work->documents, part) && !bind_asked_form(work, place, part)) return false;
+    if (bind_sends_ids(work, place, part->shape)) {
+        work->bound->sources[place].pressed = true;
+        return true;
+    }
+    return bind_only_leads(part) || bind_asked_form(work, place, part);
+}
+
 static bool bind_buttons(bind_work *work, uint32_t place) {
     for (uint32_t index = 0; index < work->doc->part_count; index++) {
         const screendoc_part *part = &work->doc->parts[index];
-        core_str_t component = {0};
         if (part->source != place || part->scope != SCREENDOC_ROW) continue;
         if (screendoc_row_input_kind(part->value)) {
-            if (!bind_sends_ids(work, place, part->shape)) return false;
-            work->bound->sources[place].pressed = true;
+            if (bind_sends_ids(work, place, part->shape)) work->bound->sources[place].pressed = true;
+            else if (!pageblocks_nested_input_bound(work->doc, &work->documents, part, work->bound->sources[place].columns)) return false;
             continue;
         }
-        if (!json_get_str(json_obj_get(part->value, core_str_from_cstr("component")), &component)) continue;
-        if (!core_str_eq(component, core_str_from_cstr("Button"))) continue;
-        if (bind_sends_ids(work, place, part->shape)) {
-            work->bound->sources[place].pressed = true;
-        } else if (!bind_only_leads(part) && !bind_asked_form(work, place, part)) {
-            return false;
-        }
+        if (screendoc_is(part->value, "Button") && !bind_row_button(work, place, part)) return false;
     }
     return true;
 }
@@ -241,7 +223,7 @@ static bool bind_list_button(bind_work *work, const screendoc_part *part) {
     core_str_t name = {0};
     core_str_t path = {0};
     if (!json_get_str(json_obj_get(event, core_str_from_cstr("name")), &name)) return true;
-    const screendoc_press *press = bind_press_named(&work->documents, name);
+    const screendoc_press *press = pageblocks_press_named(&work->documents, name);
     if (press == NULL || !press->fields || press->lists == 0) return true;
     uint32_t count = (uint32_t)press->take_count + press->may_count;
     for (uint32_t bit = 0; bit < count && bit < BIND_PRESS_BITS; bit++) {

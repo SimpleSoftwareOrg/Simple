@@ -74,9 +74,7 @@ static void plan_fill(costs_fill_call *call) {
 }
 
 static void plan_gap(costs_fill_call *call) {
-    static const char *const names[] = {"month",    "gap",      "usual",    "number",   "amount",   "people_1",
-                                        "people_2", "people_3", "people_4", "people_5", "people_6", "people_7",
-                                        "people_8", "reason",   "confirm",  "seen"};
+    static const char *const names[] = {"month", "gap", "usual", "answers", "reason", "confirm", "seen"};
     costs_fill_gap_answer answer = {0};
     if (!costs_ask_known(&call->work, names, sizeof names / sizeof names[0])) return;
     if (!costs_fill_read_common(call) || !costs_fill_read_gap(call, &answer)) return;

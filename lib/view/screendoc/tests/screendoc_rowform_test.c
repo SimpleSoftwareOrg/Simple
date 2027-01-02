@@ -63,19 +63,77 @@ static const rows_field rowform_thirteen_cols[ROWFORM_BIG_COLS] = {
 };
 static const rows_table rowform_thirteen_table = {.columns = rowform_thirteen_cols, .shape = 1, .column_count = ROWFORM_BIG_COLS};
 
+static const rows_field rowform_nested_cols[] = {
+    {.name = "id", .shape = 1, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Id", .fact = "Id"},
+    {.name = "name", .shape = 1, .key = 2, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Name"},
+    {.name = "id", .shape = 2, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Id", .fact = "Id"},
+    {.name = "note", .shape = 2, .key = 2, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY,
+     .field = ROWS_FIELD_WORDS, .field_bytes = 12, .label = "Note"},
+    {.name = "sub_note", .shape = 3, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY,
+     .field = ROWS_FIELD_WORDS, .field_bytes = 10, .label = "Deep"},
+    {.name = "plain", .shape = 4, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Plain"},
+    {.name = "note", .shape = 5, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY,
+     .field = ROWS_FIELD_WORDS, .field_bytes = 10, .label = "No id"},
+    {.name = "id", .shape = 6, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Id", .fact = "Id"},
+    {.name = "note", .shape = 6, .key = 2, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY,
+     .field = ROWS_FIELD_WORDS, .field_bytes = 140, .label = "Big"},
+    {.name = "id", .shape = 7, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Id", .fact = "Id"},
+    {.name = "note", .shape = 7, .key = 2, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY,
+     .field = ROWS_FIELD_WORDS, .field_bytes = 140, .label = "Capped"},
+};
+static const rows_list rowform_nested_lists[] = {
+    {.name = "subs", .shape = 2, .parent = 1},
+    {.name = "deep", .shape = 3, .parent = 2},
+    {.name = "noedit", .shape = 4, .parent = 1},
+    {.name = "noid", .shape = 5, .parent = 1},
+    {.name = "big", .shape = 6, .parent = 1},
+    {.name = "capped", .shape = 7, .parent = 1, .row_limit = 8},
+};
+static const rows_table rowform_nested_table = {
+    .columns = rowform_nested_cols, .lists = rowform_nested_lists, .shape = 1,
+    .column_count = sizeof rowform_nested_cols / sizeof rowform_nested_cols[0],
+    .list_count = sizeof rowform_nested_lists / sizeof rowform_nested_lists[0],
+};
+
+static const rows_field rowform_nested_many_cols[ROWFORM_BIG_COLS + 2] = {
+    {.name = "id", .shape = 1, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Id", .fact = "Id"},
+    {.name = "id", .shape = 2, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Id", .fact = "Id"},
+    {.name = "c1", .shape = 2, .key = 2, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c2", .shape = 2, .key = 3, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c3", .shape = 2, .key = 4, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c4", .shape = 2, .key = 5, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c5", .shape = 2, .key = 6, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c6", .shape = 2, .key = 7, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c7", .shape = 2, .key = 8, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c8", .shape = 2, .key = 9, .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c9", .shape = 2, .key = 10, .kind = ROWS_COLUMN_SWITCH, .rank = 1, .class = 3, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c10", .shape = 2, .key = 11, .kind = ROWS_COLUMN_SWITCH, .rank = 1, .class = 3, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c11", .shape = 2, .key = 12, .kind = ROWS_COLUMN_SWITCH, .rank = 1, .class = 3, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c12", .shape = 2, .key = 13, .kind = ROWS_COLUMN_SWITCH, .rank = 1, .class = 3, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c13", .shape = 2, .key = 14, .kind = ROWS_COLUMN_SWITCH, .rank = 1, .class = 3, .field = ROWS_FIELD_YES, .label = "C"},
+    {.name = "c14", .shape = 2, .key = 15, .kind = ROWS_COLUMN_SWITCH, .rank = 1, .class = 3, .field = ROWS_FIELD_YES, .label = "C"},
+};
+static const rows_list rowform_nested_many_lists[] = {{.name = "subs", .shape = 2, .parent = 1}};
+static const rows_table rowform_nested_many_table = {
+    .columns = rowform_nested_many_cols, .lists = rowform_nested_many_lists, .shape = 1,
+    .column_count = ROWFORM_BIG_COLS + 2, .list_count = 1,
+};
+
 static const screendoc_read rowform_reads[] = {
     {.name = "shop.rows", .table = &rowform_table, .says = "name"},
     {.name = "shop.noid", .table = &rowform_no_id_table, .says = "note"},
     {.name = "shop.noedit", .table = &rowform_no_edit_table, .says = "name"},
     {.name = "shop.big", .table = &rowform_big_words_table, .says = "note"},
     {.name = "shop.thirteen", .table = &rowform_thirteen_table, .says = "c1"},
+    {.name = "shop.nested", .table = &rowform_nested_table, .says = "name"},
+    {.name = "shop.nestedmany", .table = &rowform_nested_many_table, .says = "id"},
 };
 static const char *const rowform_takes[] = {"rows", "tag"};
 static const screendoc_press rowform_presses[] = {
     {.name = "shop.save_rows", .takes = rowform_takes, .word = "Save rows", .take_count = 1, .may_count = 1, .lists = 1, .fields = true},
 };
 static const screendoc_rules rowform_rules = {
-    .reads = rowform_reads, .presses = rowform_presses, .read_count = 5, .press_count = 1, .moves = true};
+    .reads = rowform_reads, .presses = rowform_presses, .read_count = 7, .press_count = 1, .moves = true};
 
 static const char rowform_parts[] =
     "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\",\"save\"]},"
@@ -202,9 +260,75 @@ static void t_payload_limit_and_list_rules_sound(ctest_t *test) {
     CHECK(test, !screendoc_rules_sound(&rules));
 }
 
+static void t_own_row_list_button_and_nested_input_pass(ctest_t *test) {
+    static const char doc[] =
+        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"row\"}},"
+        "{\"id\":\"row\",\"component\":\"Column\",\"children\":[\"subs\",\"save\"]},"
+        "{\"id\":\"subs\",\"component\":\"Column\",\"children\":{\"path\":\"subs\",\"componentId\":\"sub\"}},"
+        "{\"id\":\"sub\",\"component\":\"TextField\",\"label\":\"Sub\",\"value\":{\"@path\":\"note\"}},"
+        "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
+        "\"context\":{\"rows\":{\"@path\":\"subs\"}}}}},{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}";
+    CHECK_EQ_STR(test, rowform_check("\"items\":{\"read\":\"shop.nested\",\"rows\":1}", doc), "");
+}
+
+static void t_own_row_list_refusals(ctest_t *test) {
+    static const char deep[] =
+        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"row\"}},"
+        "{\"id\":\"row\",\"component\":\"Column\",\"children\":[\"subs\",\"save\"]},"
+        "{\"id\":\"subs\",\"component\":\"Column\",\"children\":{\"path\":\"subs\",\"componentId\":\"sub\"}},"
+        "{\"id\":\"sub\",\"component\":\"Column\",\"children\":{\"path\":\"deep\",\"componentId\":\"leaf\"}},"
+        "{\"id\":\"leaf\",\"component\":\"TextField\",\"label\":\"Deep\",\"value\":{\"@path\":\"sub_note\"}},"
+        "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
+        "\"context\":{\"rows\":{\"@path\":\"subs\"}}}}},{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}";
+    static const char btn_in_sub[] =
+        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"row\"}},"
+        "{\"id\":\"row\",\"component\":\"Column\",\"children\":[\"subs\"]},"
+        "{\"id\":\"subs\",\"component\":\"Column\",\"children\":{\"path\":\"subs\",\"componentId\":\"save\"}},"
+        "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
+        "\"context\":{\"rows\":{\"@path\":\"subs\"}}}}},{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}";
+    static const char top_path[] =
+        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"save\"}},"
+        "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
+        "\"context\":{\"rows\":{\"@path\":\"/items/rows\"}}}}},{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}";
+    static const char col_not_list[] =
+        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"save\"}},"
+        "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
+        "\"context\":{\"rows\":{\"@path\":\"name\"}}}}},{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}";
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.nested\",\"rows\":1}", deep), "one-level nested list"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.nested\",\"rows\":1}", btn_in_sub), "outside the nested list"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.nested\",\"rows\":1}", top_path), "relative path of a list"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.nested\",\"rows\":1}", col_not_list), "relative path of a list"));
+}
+
+static void t_own_row_list_shape_and_cap_refusals(ctest_t *test) {
+    static const char base[] =
+        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"save\"}},"
+        "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
+        "\"context\":{\"rows\":{\"@path\":\"subs\"}}}}},{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}";
+    const char *src = "\"items\":{\"read\":\"shop.nested\",\"rows\":1}";
+    CHECK(test, screendoc_kit_holds(rowform_check(src, screendoc_kit_edited(base, (screendoc_kit_edit){"\"subs\"", "\"noedit\""})),
+                                    "no columns marked as fields"));
+    CHECK(test, screendoc_kit_holds(rowform_check(src, screendoc_kit_edited(base, (screendoc_kit_edit){"\"subs\"", "\"noid\""})),
+                                    "no \"id\" column"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.nestedmany\",\"rows\":1}", base),
+                                    "more than 12 field columns"));
+    CHECK(test, screendoc_kit_holds(rowform_check(src, screendoc_kit_edited(base, (screendoc_kit_edit){"\"subs\"", "\"big\""})),
+                                    "more than 16384 bytes"));
+    CHECK_EQ_STR(test, rowform_check(src, screendoc_kit_edited(base, (screendoc_kit_edit){"\"subs\"", "\"capped\""})), "");
+}
+
 CTEST_SUITE("screendoc_rowform",
             {"all_four_row_inputs_and_list_button_pass", t_all_four_row_inputs_and_list_button_pass},
             {"row_input_refusals", t_row_input_refusals},
             {"nested_input_and_missing_id_are_refused", t_nested_input_and_missing_id_are_refused},
             {"list_button_refusals", t_list_button_refusals},
-            {"payload_limit_and_list_rules_sound", t_payload_limit_and_list_rules_sound})
+            {"payload_limit_and_list_rules_sound", t_payload_limit_and_list_rules_sound},
+            {"own_row_list_button_and_nested_input_pass", t_own_row_list_button_and_nested_input_pass},
+            {"own_row_list_refusals", t_own_row_list_refusals},
+            {"own_row_list_shape_and_cap_refusals", t_own_row_list_shape_and_cap_refusals})

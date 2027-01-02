@@ -158,6 +158,9 @@ void costs_fill_settle(costs_fill_call *call) {
     int64_t current = seen_of(call->work.input->book);
     if (!call->work.confirmed) {
         call->work.plan->outcome = MONEY_OUTCOME_READ;
+        call->work.plan->look.stands = true;
+        call->work.plan->look.seen = current;
+        call->work.plan->look.said_bytes = core_buf_len(call->work.text);
         costs_words_text(call->work.text, "\nNothing is changed yet. To do it, call again with confirm true and seen ");
         costs_words_number(call->work.text, (uint64_t)current);
         costs_words_text(call->work.text, ".");

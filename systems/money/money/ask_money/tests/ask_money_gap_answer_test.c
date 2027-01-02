@@ -118,8 +118,8 @@ static void t_answer_line_usual_removes_gap(ctest_t *test) {
 }
 
 static void t_answer_line_number_and_amount_remove_gap(ctest_t *test) {
-    const char *by_num = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"number\":4";
-    const char *by_amt = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"amount\":55";
+    const char *by_num = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"answers\":[{\"place\":1,\"number\":4}]";
+    const char *by_amt = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"answers\":[{\"place\":1,\"amount\":55}]";
     CHECK(test, setup_month());
     CHECK(test, answers(ANS, by_num, MONEY_OUTCOME_READ, "4 hours, 40.00 EUR each, 120.00 EUR together"));
     CHECK(test, done(ANS, by_num, 9));
@@ -132,7 +132,7 @@ static void t_answer_line_number_and_amount_remove_gap(ctest_t *test) {
 
 static void t_answer_bill_usual_and_amount_remove_gap(ctest_t *test) {
     const char *by_usual = "\"month\":\"2027-01\",\"gap\":\"bill-2\",\"usual\":true";
-    const char *by_amt = "\"month\":\"2027-01\",\"gap\":\"bill-2\",\"amount\":615.4";
+    const char *by_amt = "\"month\":\"2027-01\",\"gap\":\"bill-2\",\"answers\":[{\"place\":1,\"amount\":615.4}]";
     CHECK(test, setup_month());
     CHECK(test, has_gap("bill-2"));
     CHECK(test, done(ANS, by_usual, 9));
@@ -145,7 +145,7 @@ static void t_answer_bill_usual_and_amount_remove_gap(ctest_t *test) {
 }
 
 static void t_answer_crew_omitted_person_enters_zero_and_removes_gap(ctest_t *test) {
-    const char *args = "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"people_1\":2";
+    const char *args = "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":2}]";
     CHECK(test, setup_month());
     CHECK(test, add_positions());
     CHECK(test, has_gap("crew-02"));
@@ -156,20 +156,41 @@ static void t_answer_crew_omitted_person_enters_zero_and_removes_gap(ctest_t *te
     CHECK(test, answers(ANS, args, MONEY_OUTCOME_REFUSED, "This is filled in already."));
 }
 
+static void t_answer_crew_all_zero_is_refused(ctest_t *test) {
+    const char *one_zero = "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":0}]";
+    const char *both_zero = "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":0},{\"place\":2,\"number\":0}]";
+    CHECK(test, setup_month());
+    CHECK(test, add_positions());
+    CHECK(test, answers(ANS, one_zero, MONEY_OUTCOME_REFUSED, "at least one line of the crew must have a number above 0"));
+    CHECK(test, answers(ANS, both_zero, MONEY_OUTCOME_REFUSED, "at least one line of the crew must have a number above 0"));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 0);
+}
+
 static void t_gap_argument_checks_refuse_bad_combinations(ctest_t *test) {
     CHECK(test, setup_month());
+    CHECK(test, add_positions());
     CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"line-1\"", MONEY_OUTCOME_BAD_ARGUMENTS, "exactly one"));
-    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"line-1\",\"usual\":true,\"amount\":10",
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"line-1\",\"usual\":true,\"answers\":[{\"place\":1,\"amount\":10}]",
                         MONEY_OUTCOME_BAD_ARGUMENTS, "exactly one"));
     CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"line-1\",\"usual\":false",
                         MONEY_OUTCOME_BAD_ARGUMENTS, "give true"));
-    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"line-1\",\"people_1\":1",
-                        MONEY_OUTCOME_REFUSED, "only for a crew gap"));
-    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"bill-2\",\"number\":2",
-                        MONEY_OUTCOME_REFUSED, "only for a line gap"));
-    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"line-1\",\"people_1\":10",
-                        MONEY_OUTCOME_BAD_ARGUMENTS, "0 to 9"));
-    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"line-99\",\"amount\":10",
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"line-1\",\"answers\":[]",
+                        MONEY_OUTCOME_BAD_ARGUMENTS, "1 to 8 rows"));
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":1},{\"place\":1,\"number\":2}]",
+                        MONEY_OUTCOME_BAD_ARGUMENTS, "twice"));
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":3,\"number\":1}]",
+                        MONEY_OUTCOME_REFUSED, "past the lines"));
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":1.5}]",
+                        MONEY_OUTCOME_REFUSED, "whole number from 0 to 9"));
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":10}]",
+                        MONEY_OUTCOME_REFUSED, "whole number from 0 to 9"));
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"amount\":10}]",
+                        MONEY_OUTCOME_REFUSED, "for a crew gap give number"));
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"line-1\",\"answers\":[{\"place\":2,\"amount\":10}]",
+                        MONEY_OUTCOME_REFUSED, "one row with place 1"));
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"bill-2\",\"answers\":[{\"place\":1,\"number\":2}]",
+                        MONEY_OUTCOME_REFUSED, "for a bill gap give amount"));
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"line-99\",\"answers\":[{\"place\":1,\"amount\":10}]",
                         MONEY_OUTCOME_REFUSED, "This is filled in already."));
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 0);
 }
@@ -180,4 +201,5 @@ CTEST_SUITE("ask_money_gap_answer",
             {"answer_bill_usual_and_amount_remove_gap", t_answer_bill_usual_and_amount_remove_gap},
             {"answer_crew_omitted_person_enters_zero_and_removes_gap",
              t_answer_crew_omitted_person_enters_zero_and_removes_gap},
+            {"answer_crew_all_zero_is_refused", t_answer_crew_all_zero_is_refused},
             {"gap_argument_checks_refuse_bad_combinations", t_gap_argument_checks_refuse_bad_combinations})
