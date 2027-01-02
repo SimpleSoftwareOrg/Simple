@@ -20,7 +20,7 @@
 #include "systems/money/money/catalog/money_catalog.h"
 
 enum {
-    ALL_PAGES = 17, ALL_ADDRESS_BYTES = 96, ALL_ARGS_BYTES = 256, ALL_STEPS = 256, ALL_SYNC_MS = 30000,
+    ALL_PAGES = 18, ALL_ADDRESS_BYTES = 96, ALL_ARGS_BYTES = 256, ALL_STEPS = 256, ALL_SYNC_MS = 30000,
     ALL_OWNER_PERSON = 1, ALL_STEP_KINDS_MAX = 512, ALL_OFF_SYSTEM_ON = 1u << CLUBD_PLAN_SYSTEM_ON,
     ALL_WIDE = 412, ALL_LINE = 38, ALL_MINUTE_S = 60, ALL_SECONDS_IN_DAY = 86400
 };
@@ -68,6 +68,7 @@ static const all_page all_pages[ALL_PAGES] = {
     {"article", NULL, true, false}, {"posts", "/posts", false, false},
     {"post", NULL, false, true}, {"menu", "/menu", false, false},
     {"money", "/money", false, false}, {"money_month", "/money/2027-01", false, false},
+    {"money_gaps", "/money/2027-01/gaps", false, false},
     {"money_night", "/night/2027-01-13/money", false, false}, {"sold_night", "/night/2027-01-13/sold", false, false},
     {"system", "/system", false, false},
 };

@@ -19,7 +19,7 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "systems/money/money/catalog/money_catalog.h"
 
-enum { WATCH_PAGES = 17, WATCH_ADDRESS_BYTES = 96, WATCH_ARGS_BYTES = 256, WATCH_STEPS = 256, WATCH_SYNC_MS = 30000 };
+enum { WATCH_PAGES = 18, WATCH_ADDRESS_BYTES = 96, WATCH_ARGS_BYTES = 256, WATCH_STEPS = 256, WATCH_SYNC_MS = 30000 };
 
 typedef bool (*watch_mutate_fn)(void);
 
@@ -87,6 +87,10 @@ static bool watch_change_money(void) {
     if (!keys_kit_call("caller01", "pos", watch_args)) return false;
     (void)snprintf(watch_args, sizeof watch_args, "\"action\":\"set_income\",\"date\":\"2027-01-13\",\"bar\":%u,\"door\":0", 12000u + watch_step_seq);
     return month_kit_call("money", watch_args);
+}
+
+static bool watch_change_gaps(void) {
+    return month_kit_call("money", "\"action\":\"add_cost_line\",\"name\":\"Power\",\"how\":\"per_month\",\"confirm\":true,\"seen\":0");
 }
 
 static bool watch_change_trade(void) {
@@ -165,6 +169,7 @@ static const watch_case watch_cases[WATCH_PAGES] = {
     {"menu", "/menu", false, false, 0, watch_unrelated_pos},
     {"money", "/money", false, false, UINT32_C(1) << CLUB_MONEY, watch_change_house},
     {"money_month", "/money/2027-01", false, false, UINT32_C(1) << CLUB_MONEY, watch_change_house},
+    {"money_gaps", "/money/2027-01/gaps", false, false, UINT32_C(1) << CLUB_MONEY, watch_change_house},
     {"money_night", "/night/2027-01-13/money", false, false, UINT32_C(1) << CLUB_MONEY, watch_change_house},
     {"sold_night", "/night/2027-01-13/sold", false, false, UINT32_C(1) << CLUB_MONEY, watch_change_house},
     {"system", "/system", false, false, UINT32_C(1) << CLUB_OUTSIDE, watch_unrelated_money_tick},
@@ -305,6 +310,7 @@ static bool watch_check_one(ctest_t *test, const watch_case *entry) {
         watch_event event = watch_events[index];
         if (entry->uses_article && event.system == CLUB_HOUSE) event.run = watch_change_article;
         if (strcmp(entry->page, "shifts") == 0 && event.system == CLUB_VENUE) event.run = watch_change_shift;
+        if (strcmp(entry->page, "money_gaps") == 0 && event.system == CLUB_MONEY) event.run = watch_change_gaps;
         if (!watch_check_case_event(address, &event)) {
             CHECK_EQ_STR(test, entry->page, "event");
             return false;
