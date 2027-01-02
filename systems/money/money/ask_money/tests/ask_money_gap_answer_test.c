@@ -425,6 +425,47 @@ static void t_crew_vat_shared_and_known_vat_refused_when_different(ctest_t *test
     CHECK(test, answers(ANS, line_wrong, MONEY_OUTCOME_REFUSED, "already known as 0.00 %"));
 }
 
+static void t_row_vat_applies_per_line_and_refusals_name_line(ctest_t *test) {
+    static const char row_ok[] =
+        "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":2},{\"place\":2,\"number\":0,\"vat\":9}]";
+    static const char row_override[] =
+        "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"vat\":20,\"answers\":[{\"place\":1,\"number\":2},{\"place\":2,\"number\":0,\"vat\":9}]";
+    static const char row_differs[] =
+        "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":2,\"vat\":9},{\"place\":2,\"number\":0,\"vat\":9}]";
+    static const char row_missing[] =
+        "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":2}]";
+    CHECK(test, seed_mixed_vat_crew(false) && has_gap("crew-02") && !gap_out.gap[0].vat_known);
+    CHECK(test, answers(ANS, row_differs, MONEY_OUTCOME_REFUSED, "(\"Bar\"): vat is already known as 20.00 %"));
+    CHECK(test, answers(ANS, row_missing, MONEY_OUTCOME_REFUSED, "(\"Door\"): vat is not known for this line"));
+    CHECK(test, done_ans(row_ok));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 900);
+    CHECK(test, seed_mixed_vat_crew(false) && has_gap("crew-02") && done_ans(row_override));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 900);
+}
+
+static bool has_gap_in(const char *first_day, const char *key) {
+    costs_month_input in = {.book = ask_money_bench_costs(), .venue = ask_money_bench_venue(), .sales = &empty_sales,
+                            .first = ask_money_bench_night(first_day),
+                            .tonight = eutime_night(call_time_us / 1000000, MONEY_VENUE_UTC_OFFSET_S)};
+    costs_gaps_find(&in, &gap_scratch, &gap_out);
+    return costs_gaps_named(&gap_out, core_str_from_cstr(key)) != NULL;
+}
+
+static void t_bill_and_line_accept_row_vat(ctest_t *test) {
+    static const char bill_row[] =
+        "\"month\":\"2027-02\",\"gap\":\"bill-1\",\"answers\":[{\"place\":1,\"amount\":120,\"vat\":9}]";
+    static const char line_row[] =
+        "\"month\":\"2027-01\",\"gap\":\"line-1\",\"answers\":[{\"place\":1,\"amount\":55,\"vat\":9}]";
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, done_tool(ADD, "\"name\":\"Gas\",\"how\":\"per_month\""));
+    CHECK(test, has_gap_in("2027-02-01", "bill-1") && !gap_out.gap[0].vat_known && done_ans(bill_row));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 900);
+    CHECK(test, setup_month() && has_gap("line-1"));
+    CHECK(test, answers(ANS, line_row, MONEY_OUTCOME_REFUSED, "(\"Cleaning\"): vat is already known as 0.00 %"));
+}
+
 CTEST_SUITE("ask_money_gap_answer",
             {"answer_line_usual_removes_gap", t_answer_line_usual_removes_gap},
             {"answer_line_number_and_amount_remove_gap", t_answer_line_number_and_amount_remove_gap},
@@ -441,4 +482,7 @@ CTEST_SUITE("ask_money_gap_answer",
             {"crew_seventy_two_entries_split_and_all_answer", t_crew_seventy_two_entries_split_and_all_answer},
             {"line_thirty_nights_split_keeps_later_key", t_line_thirty_nights_split_keeps_later_key},
             {"crew_vat_shared_and_known_vat_refused_when_different",
-             t_crew_vat_shared_and_known_vat_refused_when_different})
+             t_crew_vat_shared_and_known_vat_refused_when_different},
+            {"row_vat_applies_per_line_and_refusals_name_line",
+             t_row_vat_applies_per_line_and_refusals_name_line},
+            {"bill_and_line_accept_row_vat", t_bill_and_line_accept_row_vat})

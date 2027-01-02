@@ -424,7 +424,8 @@ const declare_tool money_rows[MONEY_TOOLS] = {
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "answer_cost_gap",
      .title = "Answer one missing cost gap",
-     .description = "Answers one month gap with usual true or answers (1 to 8 rows: place 1 to 8 and number or amount; "
+     .description = "Answers one month gap with usual true or answers (1 to 8 rows: place 1 to 8, number or amount, "
+                    "and optional vat 0 to 100 for that line; top-level vat fills rows without one; "
                     "place is 1 for line or bill). Crew: omitted places are 0 people; at least one must be above 0. "
                     "No longer a gap answers filled in already. reason stays for ever. Without confirm, shows summary "
                     "and seen; then pass confirm true and seen.",
@@ -433,7 +434,8 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "\"usual\":{\"type\":\"boolean\"},"
                "\"answers\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":8,\"items\":{\"type\":\"object\","
                "\"properties\":{\"place\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"
-               "\"number\":{\"type\":\"number\",\"minimum\":0},\"amount\":{\"type\":\"number\"}},"
+               "\"number\":{\"type\":\"number\",\"minimum\":0},\"amount\":{\"type\":\"number\"},"
+               "\"vat\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100,\"description\":\"Percent inside the amount.\"}},"
                "\"required\":[\"place\"],\"additionalProperties\":false}},"
                "\"vat\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100,\"description\":\"Percent inside the amount.\"},"
                "\"reason\":{\"type\":\"string\",\"description\":\"Why; stays for ever.\"},"

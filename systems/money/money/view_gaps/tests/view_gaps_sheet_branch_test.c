@@ -69,14 +69,14 @@ static void t_crew_picks_earliest_active_event_and_eight_labels(ctest_t *test) {
     view_gaps_test_gaps()->count = 1;
     const char *json = view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS);
     CHECK(test, view_gaps_test_says(json, "\"name\":\"First\","));
-    CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"L1\",\"unit\":\"people\",\"number\":null,\"amount\":null},"
-                                          "{\"id\":2,\"label\":\"L2\",\"unit\":\"people\",\"number\":null,\"amount\":null},"
-                                          "{\"id\":3,\"label\":\"L3\",\"unit\":\"people\",\"number\":null,\"amount\":null},"
-                                          "{\"id\":4,\"label\":\"L4\",\"unit\":\"people\",\"number\":null,\"amount\":null},"
-                                          "{\"id\":5,\"label\":\"L5\",\"unit\":\"people\",\"number\":null,\"amount\":null},"
-                                          "{\"id\":6,\"label\":\"L6\",\"unit\":\"people\",\"number\":null,\"amount\":null},"
-                                          "{\"id\":7,\"label\":\"L7\",\"unit\":\"people\",\"number\":null,\"amount\":null},"
-                                          "{\"id\":8,\"label\":\"L8\",\"unit\":\"people\",\"number\":null,\"amount\":null}]"));
+    CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"L1\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null},"
+                                          "{\"id\":2,\"label\":\"L2\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null},"
+                                          "{\"id\":3,\"label\":\"L3\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null},"
+                                          "{\"id\":4,\"label\":\"L4\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null},"
+                                          "{\"id\":5,\"label\":\"L5\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null},"
+                                          "{\"id\":6,\"label\":\"L6\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null},"
+                                          "{\"id\":7,\"label\":\"L7\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null},"
+                                          "{\"id\":8,\"label\":\"L8\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null}]"));
 }
 
 static void t_unsafe_amounts_and_bad_lines_stay_unknown(ctest_t *test) {
@@ -127,8 +127,31 @@ static void t_crew_per_hour_field_unit_is_hours(ctest_t *test) {
     view_gaps_test_event(1, BRANCH_FIRST, "Opening");
     view_gaps_test_gaps()->count = 1;
     CHECK(test, view_gaps_test_says(view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS),
-                                    "\"fields\":[{\"id\":1,\"label\":\"Bar\",\"unit\":\"people\",\"number\":null,\"amount\":null},"
-                                    "{\"id\":2,\"label\":\"Bartender\",\"unit\":\"hours\",\"number\":null,\"amount\":null}]"));
+                                    "\"fields\":[{\"id\":1,\"label\":\"Bar\",\"unit\":\"people\",\"asks_vat\":true,"
+                                    "\"number\":null,\"amount\":null},"
+                                    "{\"id\":2,\"label\":\"Bartender\",\"unit\":\"hours\",\"asks_vat\":true,"
+                                    "\"number\":null,\"amount\":null}]"));
+}
+
+static void t_crew_asks_vat_per_line(ctest_t *test) {
+    view_gaps_test_reset(BRANCH_FIRST);
+    costs_book *book = view_gaps_test_book();
+    uint32_t bar = view_gaps_test_line("Bar", MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
+    uint32_t host = view_gaps_test_line("Host", MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
+    book->rate[0].said = (money_costs_rate_set){.fact = 10, .line = bar, .since_day = BRANCH_FIRST, .vat = 2000,
+                                                .paid = MONEY_COSTS_PAID_CASH, .state = MONEY_COSTS_RATE_IS_SET,
+                                                .amount_days = MONEY_COSTS_WEEKDAYS_ALL};
+    book->rate[0].said.amounts[0] = 5000;
+    book->n_rates = 1;
+    costs_gap *gap = &view_gaps_test_gaps()->gap[0];
+    *gap = (costs_gap){.kind = COSTS_GAP_CREW, .line = {bar, host}, .n_lines = 2, .nights = 1u, .key = "crew-01"};
+    view_gaps_test_event(1, BRANCH_FIRST, "Opening");
+    view_gaps_test_gaps()->count = 1;
+    CHECK(test, view_gaps_test_says(view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS),
+                                    "\"fields\":[{\"id\":1,\"label\":\"Bar\",\"unit\":\"people\",\"asks_vat\":false,"
+                                    "\"number\":null,\"amount\":null},"
+                                    "{\"id\":2,\"label\":\"Host\",\"unit\":\"people\",\"asks_vat\":true,"
+                                    "\"number\":null,\"amount\":null}]"));
 }
 
 CTEST_SUITE("view_gaps_sheet_branch",
@@ -137,4 +160,5 @@ CTEST_SUITE("view_gaps_sheet_branch",
             {"crew_picks_earliest_active_event_and_eight_labels", t_crew_picks_earliest_active_event_and_eight_labels},
             {"unsafe_amounts_and_bad_lines_stay_unknown", t_unsafe_amounts_and_bad_lines_stay_unknown},
             {"long_event_name_gets_ellipsis", t_long_event_name_gets_ellipsis},
-            {"crew_per_hour_field_unit_is_hours", t_crew_per_hour_field_unit_is_hours})
+            {"crew_per_hour_field_unit_is_hours", t_crew_per_hour_field_unit_is_hours},
+            {"crew_asks_vat_per_line", t_crew_asks_vat_per_line})
