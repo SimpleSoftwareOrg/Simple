@@ -226,27 +226,59 @@ static uint32_t https_idle(const void *self) {
 
 static bool https_busy(const void *self) {
     const https *driver = self;
-    return ready(driver) && (driver->count > 0 || drv_inlet_holding(&driver->inlet));
+    return ready(driver) && (drv_inlet_holding(&driver->inlet) || (driver->count > 0 && driver->gap_turns == 0));
+}
+
+static bool https_rests(const void *self) {
+    const https *driver = self;
+    return !ready(driver) || (driver->count == 0 && !drv_inlet_holding(&driver->inlet));
+}
+
+static bool gap_holds(https *driver) {
+    if (driver->gap_turns == 0) return false;
+    if (driver->indoors) {
+        driver->gap_turns = 0;
+        return false;
+    }
+    driver->gap_turns--;
+    return true;
+}
+
+static void gap_begin(https *driver) {
+    if (!driver->indoors && !drv_inlet_holding(&driver->inlet)) {
+        driver->gap_turns = HTTPS_GAP_TURNS;
+    }
+}
+
+static bool retry_held(https *driver) {
+    bool was_holding = drv_inlet_holding(&driver->inlet);
+    if (drv_inlet_retry(&driver->inlet) != DRV_PUSHED) return true;
+    if (!was_holding) return false;
+    gap_begin(driver);
+    return true;
 }
 
 static void https_turn(void *self, const drv_turn *turn) {
     https *driver = self;
     https_slot *slot;
     uint32_t place;
+    bool exchanged;
     if (!ready(driver) || turn == NULL) return;
     driver->starts = turn->starts;
     driver->indoors = turn->indoors;
-    if (drv_inlet_retry(&driver->inlet) != DRV_PUSHED) return;
+    if (retry_held(driver) || gap_holds(driver)) return;
     place = next_of(driver);
     if (place >= driver->count) return;
     slot = &driver->queue[(driver->first + place) % HTTPS_QUEUE];
-    https_serve(driver, slot);
+    exchanged = https_serve(driver, slot);
     https_wipe(slot, sizeof *slot);
     leave_the_served(driver);
+    if (exchanged) gap_begin(driver);
 }
 
 static const drv_ops https_ops = {.take = https_take, .idle_ms = https_idle,
-                                  .turn = https_turn, .busy = https_busy};
+                                  .turn = https_turn, .busy = https_busy,
+                                  .rests = https_rests, .calm = https_rests};
 
 drv https_driver(https *https_driver) {
     return (drv){.self = https_driver, .ops = &https_ops};

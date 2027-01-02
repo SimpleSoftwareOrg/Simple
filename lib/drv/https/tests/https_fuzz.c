@@ -301,17 +301,33 @@ static void settle(const fz_queued *entry, uint64_t now, bool called) {
 }
 
 static void turn(void) {
-    bool serves = fz_state.count > 0 && (!drv_inlet_holding(&fx_driver.inlet) || https_fx_queued() < FX_INBOX_INPUTS);
+    bool was_holding = drv_inlet_holding(&fx_driver.inlet);
+    bool free_to_push = !was_holding || https_fx_queued() < FX_INBOX_INPUTS;
     uint64_t now = fz_now();
     uint32_t calls = fz_wire.calls;
     fz_queued entry;
     https_fx_turn();
-    if (!serves) {
+    if (!free_to_push) {
+        fz_require(fz_wire.calls == calls);
+        return;
+    }
+    if (was_holding) {
+        fz_state.gap_turns = FZ_GAP_TURNS;
+        fz_require(fz_wire.calls == calls);
+        return;
+    }
+    if (fz_state.gap_turns > 0) {
+        fz_state.gap_turns--;
+        fz_require(fz_wire.calls == calls);
+        return;
+    }
+    if (fz_state.count == 0) {
         fz_require(fz_wire.calls == calls);
         return;
     }
     entry = fz_queue_pop();
     settle(&entry, now, fz_wire.calls != calls);
+    if (fz_wire.calls != calls && !drv_inlet_holding(&fx_driver.inlet)) fz_state.gap_turns = FZ_GAP_TURNS;
 }
 
 static void approach(fuzz_bytes *bytes) {
@@ -342,6 +358,7 @@ static void apply(fuzz_bytes *bytes) {
 
 static void check_operation(void) {
     fz_require(evhost_is_open(&https_fx_host) && fx_driver.count <= HTTPS_QUEUE && fx_driver.count == fz_state.count);
+    fz_require(fx_driver.gap_turns == fz_state.gap_turns);
     fz_require(fx_driver.index.mixed == 0 && fx_driver.index.digits == 0 && fx_driver.index.state == CRED_INDEX_OPEN);
 }
 

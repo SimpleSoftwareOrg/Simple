@@ -155,7 +155,10 @@ zeroes every slot and buffer; connections of the old start get no notice (the st
 
 While another driver is busy the loop turns with `accept` false. The socket driver then accepts nothing, reads no
 request and never calls the edge, so the HTTPS driver's work is not interleaved with request parsing; it keeps
-writing replies, draining and closing. Connections that wait are then served in arrival order.
+writing replies, draining and closing. Connections that wait are then served in arrival order. While the HTTPS driver
+has more calls queued and is not holding an answer, it leaves a fixed gap of turns between two calls during which it
+reports `busy` false, so waiting requests are accepted, read and sent between calls instead of waiting for the whole
+queue.
 
 ## Capacities and memory
 

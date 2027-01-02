@@ -7,11 +7,13 @@
 
 #include "lib/base/core/buf.h"
 #include "lib/base/core/str.h"
+#include "lib/drv/https/blobenc/https_blobenc.h"
 #include "lib/drv/https/https.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 
 enum {
     HTTPS_START_BY_MS = 5000,
+    HTTPS_GAP_TURNS = 2,
     HTTPS_PATH_REGION = 2 * CRED_PATH_MAX,
     HTTPS_AUTH_REGION = 2 * CRED_AUTHORIZATION_MAX,
     HTTPS_BODY_REGION = 2 * CRED_BODY_MAX,
@@ -67,15 +69,6 @@ typedef enum {
     HTTPS_HEADER_NO_SECRET
 } https_header_rc;
 
-typedef enum {
-    HTTPS_BLOB_OK = 0,
-    HTTPS_BLOB_MALFORMED,
-    HTTPS_BLOB_MISSING,
-    HTTPS_BLOB_LENGTH,
-    HTTPS_BLOB_INVALID_UTF8,
-    HTTPS_BLOB_TOO_LONG
-} https_blob_rc;
-
 typedef struct https_request {
     outcall_request fixed;
     core_str_t method;
@@ -118,12 +111,6 @@ typedef struct https_fill_job {
     https_filled *filled;
     uint32_t most;
 } https_fill_job;
-
-typedef struct https_blob_sink {
-    unsigned char *bytes;
-    size_t used;
-    size_t limit;
-} https_blob_sink;
 
 typedef struct https_call {
     https *driver;
@@ -177,8 +164,6 @@ __attribute__((warn_unused_result)) https_header_rc https_headers_validate(const
 __attribute__((warn_unused_result)) bool https_header_value_ok(core_str_t value);
 __attribute__((warn_unused_result)) cred_rc https_fill_path_blobs(https_fill_job *job, const https_request *request, core_str_t template_bytes);
 __attribute__((warn_unused_result)) cred_rc https_fill_body_blobs(https_fill_job *job, const https_request *request);
-__attribute__((warn_unused_result)) bool https_blobs_valid(const outcall_request_blobs *fixed);
-__attribute__((warn_unused_result)) https_blob_rc https_encode_blob(uint8_t encoding, core_str_t source, https_blob_sink *sink);
 __attribute__((warn_unused_result)) bool https_index_finds(const https *driver, core_str_t text);
 __attribute__((warn_unused_result)) bool https_plain_finds(const https *driver, const cred_captured *captured);
 
@@ -194,7 +179,7 @@ void https_line_own_key(const https *driver, core_str_t host);
 void https_line_dropped(const https *driver, uint16_t system, uint16_t kind, const char *why);
 void https_line_malformed(const https *driver, uint16_t system);
 
-void https_serve(https *driver, https_slot *slot);
+__attribute__((warn_unused_result)) bool https_serve(https *driver, https_slot *slot);
 __attribute__((warn_unused_result)) bool https_at_hand(const https *driver, const https_slot *slot);
 void https_exchange_once(https_call *call, const https_filled *filled);
 
