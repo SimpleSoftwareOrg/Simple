@@ -65,7 +65,8 @@ __attribute__((noinline)) static void take_day(const costs_gaps_span *span, int3
     }
 }
 
-static bool place_filled(const costs_book *book, uint32_t line, int32_t day, const uint8_t event[MONEY_COSTS_ID_BYTES]) {
+bool costs_gaps_place_filled(const costs_book *book, uint32_t line, int32_t day,
+                             const uint8_t event[MONEY_COSTS_ID_BYTES]) {
     costs_place place = {.line = line, .day = day, .part = 0u};
     uint32_t bill_fact = 0u;
     if (event != NULL) memcpy(place.event, event, MONEY_COSTS_ID_BYTES);
@@ -78,10 +79,10 @@ static uint32_t filled_on_day(const costs_gaps_span *span, uint32_t line, int32_
     costs_night_event met;
     uint32_t filled = 0u;
     if (book->line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) {
-        return place_filled(book, line, day, NULL) ? 1u : 0u;
+        return costs_gaps_place_filled(book, line, day, NULL) ? 1u : 0u;
     }
     while (costs_night_next_event(span->input->venue, day, &cursor, &met)) {
-        if (!met.cancelled && place_filled(book, line, day, met.held.identity)) filled++;
+        if (!met.cancelled && costs_gaps_place_filled(book, line, day, met.held.identity)) filled++;
     }
     return filled;
 }
@@ -125,6 +126,7 @@ static void emit_line_gaps(const costs_gaps_span *span, uint32_t line, uint32_t 
         uint32_t part = take_line_part(span, line, nights);
         costs_gap gap = {.nights = part, .line = {line}, .kind = COSTS_GAP_LINE, .n_lines = 1};
         suggest(span, line, &gap);
+        gap.vat_known = costs_gaps_vat_known(span, &gap);
         costs_gaps_line_key(gap.key, line, costs_gaps_first_day(part), use_day);
         costs_gaps_insert(out, &gap);
         use_day = true;

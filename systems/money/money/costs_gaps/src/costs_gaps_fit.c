@@ -96,6 +96,7 @@ static void merge_standing(standing_scan *scan, const costs_book *book, const co
     }
     if (scan->seen_amt != is_amt) {
         scan->rate.two_amount = true;
+        scan->rate.two_vat = true;
         scan->rate.from = COSTS_FIT_FROM_STANDING;
         return;
     }
@@ -311,4 +312,81 @@ costs_fit_result costs_gaps_fit(const costs_fit_ask *ask) {
     result.rate = fit_rate(ask, weekday);
     result.usual = fit_usual(ask, weekday);
     return result;
+}
+
+bool costs_gaps_all_rates_zero_vat(const costs_book *book, uint32_t line) {
+    bool found = false;
+    if (book == NULL || line == 0u || line > book->n_lines || line > COSTS_LINES_CAP) return false;
+    for (uint32_t index = 0; index < stored_rates(book); index++) {
+        const money_costs_rate_set *rate = &book->rate[index].said;
+        if (rate->line != line || rate->state != MONEY_COSTS_RATE_IS_SET || rate->amount_days == 0u) continue;
+        if (!costs_rate_stands(book, rate)) continue;
+        if (rate->vat != 0u) return false;
+        found = true;
+    }
+    return found;
+}
+
+static const costs_entry *existing_entry_at(const costs_fit_ask *ask) {
+    costs_place place = {.line = ask->line, .day = ask->day, .part = 0u};
+    if (ask->book->line[ask->line - 1u].how == MONEY_COSTS_PER_PERSON_EVENT) {
+        if (ask->only_event == NULL || costs_no_id(ask->only_event)) return NULL;
+        memcpy(place.event, ask->only_event, MONEY_COSTS_ID_BYTES);
+    }
+    return costs_entered(ask->book, &place);
+}
+
+bool costs_gaps_vat_of(const costs_fit_ask *ask, uint16_t *vat, uint8_t *paid) {
+    const costs_entry *old;
+    costs_fit_result fit;
+    if (vat != NULL) *vat = 0u;
+    if (paid != NULL) *paid = MONEY_COSTS_PAID_UNSAID;
+    if (ask == NULL || ask->book == NULL || ask->line == 0u) return false;
+    if (ask->line > ask->book->n_lines || ask->line > COSTS_LINES_CAP) return false;
+    old = existing_entry_at(ask);
+    if (old != NULL) {
+        if (vat != NULL) *vat = old->said.vat;
+        if (paid != NULL) *paid = old->said.paid;
+        return true;
+    }
+    fit = costs_gaps_fit(ask);
+    if (fit.rate.from == COSTS_FIT_FROM_STANDING) {
+        if (paid != NULL && !fit.rate.two_paid) *paid = fit.rate.paid;
+        if (fit.rate.two_vat || fit.rate.two_paid) return false;
+        if (vat != NULL) *vat = fit.rate.vat;
+        return true;
+    }
+    return costs_gaps_all_rates_zero_vat(ask->book, ask->line);
+}
+
+__attribute__((noinline)) static bool day_line_vat_known(const costs_gaps_span *span, uint32_t line, int32_t day) {
+    const costs_book *book = span->input->book;
+    costs_fit_ask ask = {.book = book, .venue = span->input->venue, .line = line, .day = day, .month_last = span->last};
+    costs_night_cursor cursor = {.step = 0};
+    costs_night_event met;
+    bool checked = false;
+    if (book->line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) return costs_gaps_vat_of(&ask, NULL, NULL);
+    while (costs_night_next_event(span->input->venue, day, &cursor, &met)) {
+        if (met.cancelled || costs_gaps_place_filled(book, line, day, met.held.identity)) continue;
+        ask.only_event = met.held.identity;
+        checked = true;
+        if (!costs_gaps_vat_of(&ask, NULL, NULL)) return false;
+    }
+    return checked ? true : costs_gaps_vat_of(&ask, NULL, NULL);
+}
+
+bool costs_gaps_vat_known(const costs_gaps_span *span, const costs_gap *gap) {
+    if (gap->n_lines == 0u) return false;
+    if (gap->kind == COSTS_GAP_BILL) {
+        costs_fit_ask ask = {.book = span->input->book, .venue = span->input->venue,
+                             .line = gap->line[0], .day = span->input->first, .month_last = span->last};
+        return costs_gaps_vat_of(&ask, NULL, NULL);
+    }
+    for (uint32_t off = 0u; off < COSTS_MONTH_NIGHTS_CAP; off++) {
+        if ((gap->nights & (1u << off)) == 0u) continue;
+        for (uint32_t slot = 0u; slot < gap->n_lines && slot < COSTS_GAP_LINES_MAX; slot++) {
+            if (!day_line_vat_known(span, gap->line[slot], span->input->first + (int32_t)off)) return false;
+        }
+    }
+    return true;
 }

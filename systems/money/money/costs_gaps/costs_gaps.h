@@ -18,7 +18,7 @@ typedef struct costs_gap {
     int32_t since_day;
     uint8_t kind, n_lines;
     bool suggested;
-    uint8_t reserved;
+    bool vat_known;
     char key[COSTS_GAP_KEY_BYTES];
 } costs_gap;
 
@@ -68,5 +68,7 @@ typedef struct costs_fit_result {
 void costs_gaps_find(const costs_month_input *input, costs_month_scratch *scratch, costs_gaps *out);
 __attribute__((warn_unused_result)) const costs_gap *costs_gaps_named(const costs_gaps *gaps, core_str_t key);
 __attribute__((warn_unused_result)) costs_fit_result costs_gaps_fit(const costs_fit_ask *ask);
+__attribute__((warn_unused_result)) bool costs_gaps_all_rates_zero_vat(const costs_book *book, uint32_t line);
+__attribute__((warn_unused_result)) bool costs_gaps_vat_of(const costs_fit_ask *ask, uint16_t *vat, uint8_t *paid);
 
 #endif

@@ -24,6 +24,9 @@ __attribute__((warn_unused_result)) uint32_t costs_gaps_first_day(uint32_t night
 __attribute__((warn_unused_result)) uint32_t costs_gaps_series_match(const costs_night_scratch *gathered, const uint8_t series[MONEY_COSTS_ID_BYTES]);
 __attribute__((warn_unused_result)) uint32_t costs_gaps_live_events(const money_venue_venue *venue, int32_t day);
 __attribute__((warn_unused_result)) uint32_t costs_gaps_line_cost(const costs_gaps_span *span, uint32_t line, int32_t day);
+__attribute__((warn_unused_result)) bool costs_gaps_place_filled(const costs_book *book, uint32_t line, int32_t day,
+                                                                 const uint8_t event[MONEY_COSTS_ID_BYTES]);
+__attribute__((warn_unused_result)) bool costs_gaps_vat_known(const costs_gaps_span *span, const costs_gap *gap);
 void costs_gaps_key(char out[COSTS_GAP_KEY_BYTES], const char *prefix, uint32_t number, bool two_digits);
 void costs_gaps_line_key(char out[COSTS_GAP_KEY_BYTES], uint32_t line, uint32_t first_offset, bool with_day);
 void costs_gaps_insert(costs_gaps *out, const costs_gap *gap);
