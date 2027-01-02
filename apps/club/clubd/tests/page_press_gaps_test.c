@@ -291,7 +291,7 @@ static void t_non_owner_and_unsigned_change_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, page_ask_in_log(MCP_PRESS_ASKED), 0);
 }
 
-static void t_faults_all_zero_blank_and_oversized_press_are_refused(ctest_t *test) {
+static void t_faults_blank_and_oversized_press_are_refused_and_zero_is_asked(ctest_t *test) {
     static const char bad_cell[] =
         "{\"tap\":\"money.answer_cost_gap\",\"fields\":{\"month\":\"2026-06-01\",\"gap\":\"line-1\","
         "\"answers\":[{\"id\":1,\"label\":\"Cleaning\",\"unit\":\"hours\",\"number\":\"abc\",\"amount\":null}]},"
@@ -310,7 +310,7 @@ static void t_faults_all_zero_blank_and_oversized_press_are_refused(ctest_t *tes
     CHECK_EQ_U64(test, page_ask_send(blank_crew, "page01"), 200);
     CHECK(test, page_kit_says("\"outcome\":\"faults\"") && page_kit_says("\"words\":\"Nothing changed yet. Please fill this in.\",\"faults\":{}"));
     CHECK_EQ_U64(test, page_ask_send(zero_crew, "page01"), 200);
-    CHECK(test, page_kit_says("at least one line of the crew must have a number above 0"));
+    CHECK(test, page_kit_says("\"outcome\":\"ask\"") && page_kit_says("0.00 EUR"));
     memset(gaps_body, ' ', PAGESERVE_PRESS_BODY_MAX + 1u);
     gaps_body[0] = '{';
     gaps_body[PAGESERVE_PRESS_BODY_MAX] = '}';
@@ -408,6 +408,6 @@ CTEST_SUITE("page_press_gaps",
             {"crew_bill_last_later_and_done_page_work_end_to_end", t_crew_bill_last_later_and_done_page_work_end_to_end},
             {"filled_meanwhile_and_double_yes_are_refused", t_filled_meanwhile_and_double_yes_are_refused},
             {"non_owner_and_unsigned_change_nothing", t_non_owner_and_unsigned_change_nothing},
-            {"faults_all_zero_blank_and_oversized_press_are_refused", t_faults_all_zero_blank_and_oversized_press_are_refused},
+            {"faults_blank_and_oversized_press_are_refused_and_zero_is_asked", t_faults_blank_and_oversized_press_are_refused_and_zero_is_asked},
             {"last_question_shows_to_gaps_link_without_next_button", t_last_question_shows_to_gaps_link_without_next_button},
             {"row_vat_reaches_entry_and_a_line_without_price_asks", t_row_vat_reaches_entry_and_a_line_without_price_asks})
