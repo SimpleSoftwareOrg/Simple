@@ -5,7 +5,7 @@ the caller hands in. No events, no clock, no words.
 
 - One pick for the whole month; each day is reckoned by `costs_night_reckon`, a monthly line by `costs_night_month_row`.
 - A night row for each day up to tonight that has taken place or has a real cost (rows newest first).
-- Sales on a day whose events are all cancelled are a row too (`took_place` false): money that came in is not dropped.
+- Sales on a day whose events are all cancelled are a row too (`took_place` false): money that came in is not dropped. A day marked only the till with no event gets `took_place` false and `only_till` true; neither is counted in `n_with_income`, `n_tips_known` or `n_tips_unknown`, while its income and tips stay in the sums. `n_nights` stays the length of the `night[]` row table.
 - Nights to come (a later day with a live event, tonight without sales) are only counted. What is entered for them, or for a later day
   without an event, waits in `ahead_cents` (investments in `ahead_below_cents`), apart from every other sum. A usual cost waits unsaid.
 - A monthly line set up without an amount for the month is a row not known, unless it comes once, has ended or begins later.

@@ -90,8 +90,13 @@ static void view_month_put_events(rows *builder, const view_month_sheet_read *re
     view_month_put_event_name(builder, VIEW_MONTH_KEY_SECOND_EVENT, second);
 }
 
+static bool view_month_till_empty(const costs_month_night *night) {
+    return night->only_till && night->missing == 0 && night->cost_cents == 0;
+}
+
 static const char *view_month_night_costs(const costs_month_night *night, bool reckoned) {
     if (!reckoned) return "away";
+    if (view_month_till_empty(night)) return "till";
     if (!night->left_known) return night->missing > 0 && night->cost_cents != 0 ? "part" : "open";
     if (night->estimated) return "about";
     return night->cost_cents == 0 ? "none" : "known";
@@ -100,6 +105,7 @@ static const char *view_month_night_costs(const costs_month_night *night, bool r
 static void view_month_put_night(rows *builder, const view_month_sheet_read *read, const costs_month_night *night) {
     char date[WORDS_DATE_BYTES];
     size_t length = words_date_text(night->day, date, sizeof date);
+    bool show_cost = read->month->has_lines && !view_month_till_empty(night);
     rows_begin(builder, VIEW_MONTH_SHAPE_NIGHT);
     rows_text(builder, VIEW_MONTH_KEY_ID, (core_str_t){date, length});
     view_month_put_link(builder, "night:", date, length);
@@ -108,8 +114,9 @@ static void view_month_put_night(rows *builder, const view_month_sheet_read *rea
     view_month_put_known(builder, VIEW_MONTH_KEY_GROSS, night->income_state != COSTS_NIGHT_SALES_ABSENT, night->gross_cents);
     view_month_put_known(builder, VIEW_MONTH_KEY_NET, night->income_state == COSTS_NIGHT_SALES_KNOWN, night->net_cents);
     view_month_put_switch(builder, VIEW_MONTH_KEY_FINAL, night->final);
-    view_month_put_known(builder, VIEW_MONTH_KEY_COST, read->month->has_lines, night->cost_cents);
+    view_month_put_known(builder, VIEW_MONTH_KEY_COST, show_cost, night->cost_cents);
     view_month_put_words(builder, VIEW_MONTH_KEY_COSTS, view_month_night_costs(night, read->month->has_lines));
+    view_month_put_switch(builder, VIEW_MONTH_KEY_ONLY_TILL, night->only_till);
 }
 
 static int64_t view_month_night_income(const costs_month_night *night) {
@@ -118,7 +125,7 @@ static int64_t view_month_night_income(const costs_month_night *night) {
 }
 
 static void view_month_add_night(view_month_earlier *earlier, const costs_month_night *night, bool costs) {
-    earlier->count++;
+    if (night->took_place) earlier->count++;
     if (__builtin_add_overflow(earlier->income, view_month_night_income(night), &earlier->income)) earlier->overflow = true;
     if (__builtin_add_overflow(earlier->cost, night->cost_cents, &earlier->cost)) earlier->overflow = true;
     earlier->estimated = earlier->estimated || night->estimated;

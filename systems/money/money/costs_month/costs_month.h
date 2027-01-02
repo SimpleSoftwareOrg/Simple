@@ -61,7 +61,8 @@ typedef struct costs_month_night {
     bool estimated;
     bool took_place;
     bool final;
-    uint8_t reserved[2];
+    bool only_till;
+    uint8_t reserved;
 } costs_month_night;
 
 typedef struct costs_month_below {

@@ -44,8 +44,9 @@ static void fill_night(costs_month_night *night, const costs_night *reckoned) {
 static void note_tips(const costs_month_input *input, costs_month *out, const costs_month_night *night) {
     const money_sales_shared_night *sales = money_sales_shared_night_of(input->sales, night->day);
     const bool came = sold(input, night->day);
+    if (!night->took_place) return;
     if (came && sales->source != MONEY_SOURCE_TOTALS) out->n_tips_known++;
-    if (came ? sales->source == MONEY_SOURCE_TOTALS : night->took_place) out->n_tips_unknown++;
+    if (!came || sales->source == MONEY_SOURCE_TOTALS) out->n_tips_unknown++;
 }
 
 static void note_final(const costs_month_input *input, costs_month *out, costs_month_night *night) {
@@ -88,7 +89,7 @@ static void keep_night(costs_month *out, const costs_night *reckoned) {
     gaps |= note_rows(out, reckoned);
     out->gaps |= gaps;
     if (gaps != 0) out->n_incomplete++;
-    if (night->income_state != COSTS_NIGHT_SALES_ABSENT) out->n_with_income++;
+    if (night->took_place && night->income_state != COSTS_NIGHT_SALES_ABSENT) out->n_with_income++;
     if (night->estimated) out->estimated = true;
     costs_month_add(out, &out->gross_cents, reckoned->income.gross_cents);
     costs_month_add(out, &out->net_cents, night->net_cents);
@@ -98,6 +99,12 @@ static void keep_night(costs_month *out, const costs_night *reckoned) {
 
 static bool still_to_come(const costs_month_input *input, const costs_month_scratch *scratch, int32_t day) {
     return day == input->tonight && !sold(input, day) && scratch->gathered.n_live != 0;
+}
+
+static void mark_day(costs_month_night *night, const costs_month_input *input, const costs_month_scratch *scratch, int32_t day) {
+    night->day = day;
+    night->only_till = !night->took_place && scratch->gathered.n_events == 0 &&
+                       costs_day_said(input->book, day) == MONEY_COSTS_DAY_IS_TILL;
 }
 
 __attribute__((noinline)) static void take_day(const costs_month_input *input, costs_month_scratch *scratch, costs_month *out, int32_t day) {
@@ -114,8 +121,8 @@ __attribute__((noinline)) static void take_day(const costs_month_input *input, c
         keep_below_only(out, &scratch->reckoned);
         return;
     }
-    night->day = day;
     night->took_place = held;
+    mark_day(night, input, scratch, day);
     fill_night(night, &scratch->reckoned);
     note_sales(input, out, night);
     keep_night(out, &scratch->reckoned);
