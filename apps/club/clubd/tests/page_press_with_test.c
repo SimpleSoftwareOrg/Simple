@@ -189,6 +189,20 @@ static void t_three_may_wait_and_the_fourth_is_answered_at_once(ctest_t *test) {
     for (uint32_t person = 0; person < WITH_PEOPLE; person++) CHECK_EQ_U64(test, page_kit_status(looks[person]), 200);
 }
 
+static void t_looks_that_were_closed_keep_no_place(ctest_t *test) {
+    CHECK(test, with_start());
+    clubd_kit_sim.client_count = keys_kit_held;
+    for (uint32_t person = 0; person < PRESS_ENDS_WAITERS; person++) {
+        const uint32_t look = with_ask(WITH_STRANGE, "?with=press", with_tokens[person]);
+        CHECK(test, look != 0 && hostsim_client_reset(&clubd_kit_sim, look, hostsim_now(&clubd_kit_sim) + WITH_ROUND_MS));
+    }
+    CHECK_EQ_I64(test, hostsim_run_for(&clubd_kit_sim, WITH_ROUND_MS + 1), HOSTSIM_RUNNING);
+    const uint32_t next = with_ask(WITH_STRANGE, "?with=press", with_tokens[PRESS_ENDS_WAITERS]);
+    CHECK_EQ_I64(test, hostsim_run_for(&clubd_kit_sim, WITH_ROUND_MS), HOSTSIM_RUNNING);
+    CHECK(test, next != 0 && hostsim_body_of(&clubd_kit_sim, next).len == 0);
+    CHECK(test, with_wait(next) > 0);
+}
+
 static void t_a_newer_look_of_the_same_person_ends_the_waiting(ctest_t *test) {
     CHECK(test, with_start());
     clubd_kit_sim.client_count = keys_kit_held;
@@ -248,6 +262,7 @@ CTEST_SUITE("clubd_page_press_with",
             {"the_press_of_another_person_is_as_one_that_never_was", t_the_press_of_another_person_is_as_one_that_never_was},
             {"a_press_sent_again_counts_once_and_brings_the_page_at_once", t_a_press_sent_again_counts_once_and_brings_the_page_at_once},
             {"three_may_wait_and_the_fourth_is_answered_at_once", t_three_may_wait_and_the_fourth_is_answered_at_once},
+            {"looks_that_were_closed_keep_no_place", t_looks_that_were_closed_keep_no_place},
             {"a_newer_look_of_the_same_person_ends_the_waiting", t_a_newer_look_of_the_same_person_ends_the_waiting},
             {"many_waiting_looks_of_one_person_hold_up_nobody", t_many_waiting_looks_of_one_person_hold_up_nobody},
             {"a_waiting_look_is_answered_before_an_exchange", t_a_waiting_look_is_answered_before_an_exchange},

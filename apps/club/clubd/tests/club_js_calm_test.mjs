@@ -280,7 +280,7 @@ function spawnTab(tabId, startAt, clock, rng, server, shared) {
       static revokeObjectURL(u) { blobs.delete(u); }
     },
     Blob: class FakeBlob { constructor(parts) { this.text = parts.join(""); } },
-    URLSearchParams, AbortController, Map, Set, Array, Object, Number, String, Boolean, JSON, Math: Object.assign(Object.create(Math), { random: () => rng.unit() }),
+    URLSearchParams, AbortController, queueMicrotask, Map, Set, Array, Object, Number, String, Boolean, JSON, Math: Object.assign(Object.create(Math), { random: () => rng.unit() }),
     Promise, RegExp, Error, Uint8Array,
     crypto: { getRandomValues(arr) { const v = ++hexSeq + tabId * 100000 + rng.next(); for (let i = 0; i < arr.length; i++) arr[i] = (v >>> ((i % 4) * 8)) & 255; return arr; } },
     navigator: { get onLine() { return online; }, connection: { saveData: false } },

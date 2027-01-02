@@ -49,6 +49,7 @@ async function open({ numbers = true, able = true, source, laterSource, press = 
   page.elements.get("stage").querySelector = (q) => (q === "[data-id]" ? {} : null);
   page.send({ type: "a11y" });
   await page.flush();
+  page.marks.push(4); page.every[0].callback(); await page.flush(); // A look goes with a press once a mark is known.
   // JUI as it does: the finger came down 80 ms before the action, a picture followed 16 ms later, and the answer is drawn 30 ms after now.
   page.tap = async (name, input, context = {}) => {
     page.down = clock.now - 80;

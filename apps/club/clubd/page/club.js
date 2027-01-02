@@ -475,11 +475,10 @@ const pressLine = makePressLine({
   hidden: hid, unsure: (n) => things.get(n)?.outcome !== "open" && vain.add(n),
   setBusy: (n) => { busy = n; flags({ pressing: !!n }); }, lost: () => afterPress("own"),
   send: async ({ id, sent, here, tag }, last) => {
-    withPair((pair) => pair.drop());
     const going = request("/press", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag);
     withPair((pair) => last && !(asking || older || goal.turn || trial || mode(goal.at)) && pair.ask(id, tag, plainLook(), wanted(), ownPresses + 1));
     const answer = await going;
-    if (parsed(answer.text)?.outcome !== "done") withPair((pair) => pair.drop());
+    if (parsed(answer.text)?.outcome !== "done") withPair((pair) => (answer.status ? pair.refused() : pair.drop()));
     return answer;
   },
   onDone: (note, id) => {
