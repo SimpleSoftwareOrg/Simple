@@ -403,43 +403,40 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "dditionalProperties\":false},\"description\":\"The cost rows of the night, 1 to 12 distinct lines.\"},\""
                "reason\":{\"type\":\"string\",\"description\":\"Why, for all rows; stays for ever.\"},\"confirm\":{\"ty"
                "pe\":\"boolean\",\"description\":\"True to write them; leave out to look first.\"},\"seen\":{\"type\":\""
-               "the number the look before gave.\"}},\"required\":[\"date\",\"costs\"]}",
+               "integer\",\"description\":\"The number the look before gave.\"}},\"required\":[\"date\",\"costs\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "fill_costs",
      .title = "Fill costs of a month",
-     .description = "Enters or corrects 1 to 24 cost rows of one month: line, date (leave out for a line per month), "
-                    "and amount (euro, VAT included; 0.00 allowed) or number (people or hours times that day's rate, "
-                    "or the nearest rate of the line when none holds there). VAT and way of paying come from that "
-                    "rate or an existing entry there; otherwise VAT is 0 only when every rate of the line says 0. "
-                    "Rows equal to what stands write nothing. reason applies to all rows and stays for ever, also "
-                    "when refused: no names of people, nothing about health. Two steps: without confirm it writes "
-                    "nothing, summarizes the entries and names seen; then call with confirm true and seen.",
+     .description = "Enters or corrects 1 to 24 cost rows of a month: line, date (omit for monthly lines), and amount "
+                    "(euro, VAT included; 0.00 ok) or number (times that day's rate or nearest rate). VAT and paid come "
+                    "from that rate or existing entry, else VAT is 0 only if all rates say 0. Unchanged rows write "
+                    "nothing. reason stays for ever, even if refused: no people names or health. Without confirm, "
+                    "shows summary and seen; then pass confirm true and seen.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"description\":\"YYYY-MM.\"},"
                "\"costs\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":24,\"items\":{\"type\":\"object\","
                "\"properties\":{\"line\":{\"type\":\"string\"},\"date\":{\"type\":\"string\"},\"amount\":{\"type\":"
                "\"number\"},\"number\":{\"type\":\"number\",\"minimum\":0}},\"required\":[\"line\"],"
-               "\"additionalProperties\":false}},\"reason\":{\"type\":\"string\",\"description\":\"Why, for all rows; "
-               "stays for ever.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write them; leave out "
-               "to look first.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave.\""
-               "}},\"required\":[\"month\",\"costs\"]}",
+               "\"additionalProperties\":false}},\"reason\":{\"type\":\"string\",\"description\":\"Why; stays for "
+               "ever.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write; omit to look first.\"},"
+               "\"seen\":{\"type\":\"integer\",\"description\":\"Number from the look.\"}},\"required\":[\"month\","
+               "\"costs\"]}",
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "answer_cost_gap",
      .title = "Answer one missing cost gap",
-     .description = "Answers one missing cost gap of a month with exactly one of usual true or answers (1 to 8 rows "
-                    "of place 1 to 8 and number or amount; place is 1 for a line or bill). Crew: omitted places count "
-                    "as 0 people and at least one place must be above 0. A key that is no gap any more answers that "
-                    "it is filled in already. reason stays for ever. Two steps: without confirm it writes nothing "
-                    "and names seen; then call with confirm true and seen.",
+     .description = "Answers one month gap with usual true or answers (1 to 8 rows: place 1 to 8 and number or amount; "
+                    "place is 1 for line or bill). Crew: omitted places are 0 people; at least one must be above 0. "
+                    "No longer a gap answers filled in already. reason stays for ever. Without confirm, shows summary "
+                    "and seen; then pass confirm true and seen.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"description\":\"YYYY-MM.\"},"
-               "\"gap\":{\"type\":\"string\",\"description\":\"Gap key such as crew-02, line-3 or bill-4.\"},"
+               "\"gap\":{\"type\":\"string\",\"description\":\"Gap key (crew-02, line-3, bill-4).\"},"
                "\"usual\":{\"type\":\"boolean\"},"
                "\"answers\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":8,\"items\":{\"type\":\"object\","
                "\"properties\":{\"place\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"
                "\"number\":{\"type\":\"number\",\"minimum\":0},\"amount\":{\"type\":\"number\"}},"
                "\"required\":[\"place\"],\"additionalProperties\":false}},"
                "\"reason\":{\"type\":\"string\",\"description\":\"Why; stays for ever.\"},"
-               "\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write; leave out to look first.\"},"
-               "\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave.\"}},"
+               "\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write; omit to look first.\"},"
+               "\"seen\":{\"type\":\"integer\",\"description\":\"Number from the look.\"}},"
                "\"required\":[\"month\",\"gap\"]}",
      .annotations = DECLARE_IDEMPOTENT},
 };
