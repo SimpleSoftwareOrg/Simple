@@ -153,7 +153,9 @@ static bool gap_before(const costs_gap *left, const costs_gap *right) {
     uint32_t right_nights = night_count(right->nights);
     if (left_nights != right_nights) return left_nights > right_nights;
     if (left->kind != right->kind) return left->kind < right->kind;
-    if (left->kind == COSTS_GAP_CREW) return costs_gaps_first_day(left->nights) < costs_gaps_first_day(right->nights);
+    if (left->kind == COSTS_GAP_CREW || left->kind == COSTS_GAP_NIGHT) {
+        return costs_gaps_first_day(left->nights) < costs_gaps_first_day(right->nights);
+    }
     if (left->line[0] != right->line[0]) return left->line[0] < right->line[0];
     return costs_gaps_first_day(left->nights) < costs_gaps_first_day(right->nights);
 }
@@ -181,20 +183,32 @@ static bool month_fits(int32_t first) {
     return first >= 0 && first <= COSTS_GAPS_DAY_MAX && costs_month_start(first);
 }
 
+static bool begin_span(const costs_month_input *input, costs_month_scratch *scratch, costs_gaps *out, costs_gaps_span *span) {
+    memset(out, 0, sizeof *out);
+    if (input == NULL || scratch == NULL || input->book == NULL || input->venue == NULL || input->sales == NULL) return false;
+    if (!month_fits(input->first) || input->tonight < input->first) return false;
+    span->input = input;
+    span->scratch = scratch;
+    span->last = costs_gaps_last(input->first);
+    span->upto = input->tonight - 1 < span->last ? input->tonight - 1 : span->last;
+    costs_pick(input->book, input->first, span->last, &scratch->picked);
+    return true;
+}
+
 void costs_gaps_find(const costs_month_input *input, costs_month_scratch *scratch, costs_gaps *out) {
     costs_gaps_span span;
-    memset(out, 0, sizeof *out);
-    if (input == NULL || scratch == NULL || input->book == NULL || input->venue == NULL || input->sales == NULL) return;
-    if (!month_fits(input->first) || input->tonight < input->first) return;
-    span.input = input;
-    span.scratch = scratch;
-    span.last = costs_gaps_last(input->first);
-    span.upto = input->tonight - 1 < span.last ? input->tonight - 1 : span.last;
-    costs_pick(input->book, input->first, span.last, &scratch->picked);
+    if (!begin_span(input, scratch, out, &span)) return;
     if (span.upto >= input->first) {
         costs_gaps_take_crew(&span, out);
         costs_gaps_take_lines(&span, out);
     }
+    costs_gaps_take_bills(&span, out);
+}
+
+void costs_gaps_find_nights(const costs_month_input *input, costs_month_scratch *scratch, costs_gaps *out) {
+    costs_gaps_span span;
+    if (!begin_span(input, scratch, out, &span)) return;
+    if (span.upto >= input->first) costs_gaps_take_nights(&span, out);
     costs_gaps_take_bills(&span, out);
 }
 

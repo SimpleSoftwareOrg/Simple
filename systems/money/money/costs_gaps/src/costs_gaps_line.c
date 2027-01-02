@@ -7,20 +7,6 @@
 
 static const int64_t costs_gaps_round_half = 2;
 
-static bool line_missing_today(const costs_gaps_span *span, uint32_t line, int32_t day) {
-    const costs_book *book = span->input->book;
-    const costs_night_row *row = costs_gaps_row_of(&span->scratch->reckoned, line);
-    costs_fit_ask ask = {.book = book, .venue = span->input->venue, .line = line,
-                         .day = day, .month_last = span->last};
-    costs_fit_result fit;
-    if (costs_gaps_line_skipped(book, line, day)) return false;
-    if (costs_gaps_is_crew(span, line, day)) return false;
-    if (book->line[line - 1u].how == MONEY_COSTS_PER_PERSON_EVENT && span->scratch->gathered.n_live == 0u) return false;
-    if (row != NULL) return costs_gaps_row_missing(row);
-    fit = costs_gaps_fit(&ask);
-    return fit.rate.from == COSTS_FIT_FROM_LATER || fit.usual.from == COSTS_FIT_FROM_LATER;
-}
-
 static bool usable_pick(const costs_fit_result *pick) {
     if (!pick->usual.said || pick->usual.number == 0u) return false;
     if (pick->rate.from == COSTS_FIT_FROM_NONE) return false;
@@ -39,29 +25,37 @@ static bool price_of(const costs_fit_result *pick, int64_t *cents) {
     return true;
 }
 
+costs_fit_suggestion costs_gaps_suggest(const costs_fit_ask *ask) {
+    costs_fit_result pick;
+    int64_t cents = 0;
+    if (ask == NULL || ask->book == NULL || ask->line == 0u) return (costs_fit_suggestion){0};
+    if (ask->line > ask->book->n_lines || ask->line > COSTS_LINES_CAP) return (costs_fit_suggestion){0};
+    if (ask->book->line[ask->line - 1u].how == MONEY_COSTS_SHARE_OF_DOOR) return (costs_fit_suggestion){0};
+    pick = costs_gaps_fit(ask);
+    if (!usable_pick(&pick) || !price_of(&pick, &cents)) return (costs_fit_suggestion){0};
+    return (costs_fit_suggestion){.cents = cents, .number = pick.usual.number,
+                                  .since_day = pick.rate.since_day > pick.usual.since_day ? pick.rate.since_day : pick.usual.since_day,
+                                  .known = true};
+}
+
 __attribute__((noinline)) static void suggest(const costs_gaps_span *span, uint32_t line, costs_gap *gap) {
     int32_t missing_day = span->input->first + (int32_t)costs_gaps_first_day(gap->nights);
     costs_fit_ask ask = {.book = span->input->book, .venue = span->input->venue, .line = line,
                          .day = missing_day, .month_last = span->last};
-    costs_fit_result pick;
-    int64_t cents = 0;
-    if (span->input->book->line[line - 1u].how == MONEY_COSTS_SHARE_OF_DOOR) return;
-    pick = costs_gaps_fit(&ask);
-    if (!usable_pick(&pick) || !price_of(&pick, &cents)) return;
+    costs_fit_suggestion picked = costs_gaps_suggest(&ask);
+    if (!picked.known) return;
     gap->suggested = true;
-    gap->each_number = pick.usual.number;
-    gap->each_cents = cents;
-    gap->since_day = pick.rate.since_day > pick.usual.since_day ? pick.rate.since_day : pick.usual.since_day;
+    gap->each_number = picked.number;
+    gap->each_cents = picked.cents;
+    gap->since_day = picked.since_day;
 }
 
 __attribute__((noinline)) static void take_day(const costs_gaps_span *span, int32_t day, uint32_t nights[COSTS_LINES_CAP]) {
-    costs_night_input one = {.book = span->input->book, .venue = span->input->venue, .sales = span->input->sales,
-                             .picked = &span->scratch->picked, .day = day};
+    costs_gaps_day_masks masks;
     uint32_t bit = 1u << (uint32_t)(day - span->input->first);
-    costs_night_reckon(&one, &span->scratch->gathered, &span->scratch->reckoned);
-    if (!costs_gaps_took_place(span->input, &span->scratch->gathered, day)) return;
+    if (!costs_gaps_scan_day(span, day, &masks)) return;
     for (uint32_t line = 1; line <= span->input->book->n_lines && line <= COSTS_LINES_CAP; line++) {
-        if (line_missing_today(span, line, day)) nights[line - 1u] |= bit;
+        if ((masks.other & (1ULL << (line - 1u))) != 0u) nights[line - 1u] |= bit;
     }
 }
 
