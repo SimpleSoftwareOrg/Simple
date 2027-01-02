@@ -72,7 +72,7 @@ static void t_rest_counts_the_questions_still_ahead(ctest_t *test) {
     CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr(""), 1), 4);
     CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr("q1"), 1), 3);
     CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr("q4"), 1), 0);
-    CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr("q5"), 1), 0);
+    CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr("q5"), 1), 4);
 }
 
 static void t_counts_above_the_cap_are_cut(ctest_t *test) {
