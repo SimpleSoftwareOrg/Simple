@@ -83,6 +83,7 @@ static bool serving(const char *lines) {
 static bool memory_holds(const char *text) {
     const unsigned char *bytes = (const unsigned char *)&clubd_kit_sim.memory;
     const size_t len = strlen(text);
+    ctest_raw(bytes, sizeof clubd_kit_sim.memory);
     for (size_t offset = 0; offset + len <= sizeof clubd_kit_sim.memory; offset++) {
         if (bytes[offset] == (unsigned char)text[0] && memcmp(bytes + offset, text, len) == 0) return true;
     }

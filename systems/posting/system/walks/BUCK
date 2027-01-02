@@ -44,6 +44,7 @@ c_library(
         "tests/posting_walk_rules.h",
     ],
     deps = [
+        "gate//ctest:ctest",
         "gate//rt:require",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
