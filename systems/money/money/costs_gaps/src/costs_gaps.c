@@ -30,6 +30,10 @@ bool costs_gaps_line_skipped(const costs_book *book, uint32_t line, int32_t day)
     return costs_line_ended(book, line, day);
 }
 
+bool costs_gaps_is_crew(const costs_book *book, uint32_t line, int32_t day) {
+    return book->line[line - 1u].how != MONEY_COSTS_SHARE_OF_DOOR && costs_line_has_position(book, line, day);
+}
+
 const costs_night_row *costs_gaps_row_of(const costs_night *night, uint32_t line) {
     for (uint32_t index = 0; index < night->n_rows; index++) {
         if (night->row[index].line == line) return &night->row[index];

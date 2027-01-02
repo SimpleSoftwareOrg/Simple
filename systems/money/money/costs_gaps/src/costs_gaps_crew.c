@@ -58,7 +58,7 @@ static uint64_t crew_mask_of_day(const costs_gaps_span *span, int32_t day) {
     costs_night_reckon(&one, &span->scratch->gathered, &span->scratch->reckoned);
     if (!costs_gaps_took_place(span->input, &span->scratch->gathered, day)) return 0;
     for (uint32_t line = 1; line <= book->n_lines && line <= COSTS_LINES_CAP; line++) {
-        if (costs_gaps_line_skipped(book, line, day) || !costs_line_has_position(book, line, day)) continue;
+        if (costs_gaps_line_skipped(book, line, day) || !costs_gaps_is_crew(book, line, day)) continue;
         if (costs_gaps_row_missing(costs_gaps_row_of(&span->scratch->reckoned, line))) mask |= 1ULL << (line - 1u);
     }
     return mask;

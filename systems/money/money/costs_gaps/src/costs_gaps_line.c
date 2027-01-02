@@ -14,7 +14,7 @@ static bool line_missing_today(const costs_gaps_span *span, uint32_t line, int32
                          .day = day, .month_last = span->last};
     costs_fit_result fit;
     if (costs_gaps_line_skipped(book, line, day)) return false;
-    if (costs_line_has_position(book, line, day)) return false;
+    if (costs_gaps_is_crew(book, line, day)) return false;
     if (book->line[line - 1u].how == MONEY_COSTS_PER_PERSON_EVENT && span->scratch->gathered.n_live == 0u) return false;
     if (row != NULL) return costs_gaps_row_missing(row);
     fit = costs_gaps_fit(&ask);

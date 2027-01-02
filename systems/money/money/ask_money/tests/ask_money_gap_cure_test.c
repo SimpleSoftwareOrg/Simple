@@ -233,6 +233,20 @@ static void t_seen_rejects_cancelled_event_and_added_shift(ctest_t *test) {
     CHECK(test, answers(FILL, confirm, MONEY_OUTCOME_REFUSED, "New look:"));
 }
 
+static void t_share_of_door_with_position_answerable_as_line(ctest_t *test) {
+    staff_position pos = {.position = 1u, .pay_cents = 4000, .name = "Door"};
+    const char *ans = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"answers\":[{\"place\":1,\"amount\":100}]";
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, ask_money_bench_event(night_1, "2027-01-02", 23, 6) && ask_money_bench_draft(night_1, "Sat"));
+    CHECK(test, done_tool(ADD, "\"name\":\"DoorShare\",\"how\":\"share_of_door\""));
+    CHECK(test, ask_money_bench_fold(MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET, &pos, sizeof pos, true) == EVTEST_OK);
+    CHECK(test, done_tool(POS, "\"line\":\"DoorShare\",\"position\":\"Door\",\"from\":\"2027-01-01\""));
+    CHECK(test, done_tool(RATE, "\"line\":\"DoorShare\",\"from\":\"2027-01-01\",\"amount\":15,\"vat\":20"));
+    CHECK(test, done_tool(ANS, ans));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000u);
+    CHECK_EQ_I64(test, ask_money_bench_costs()->entry[0].said.amount_cents, 10000);
+}
+
 CTEST_SUITE("ask_money_gap_cure",
             {"answer_gap_number_never_ignores_given_vat", t_answer_gap_number_never_ignores_given_vat},
             {"correcting_entry_by_number_keeps_old_vat_and_paid", t_correcting_entry_by_number_keeps_old_vat_and_paid},
@@ -241,4 +255,6 @@ CTEST_SUITE("ask_money_gap_cure",
             {"missing_key_when_over_64_gaps_tells_to_answer_first",
              t_missing_key_when_over_64_gaps_tells_to_answer_first},
             {"seen_rejects_cancelled_event_and_added_shift",
-             t_seen_rejects_cancelled_event_and_added_shift})
+             t_seen_rejects_cancelled_event_and_added_shift},
+            {"share_of_door_with_position_answerable_as_line",
+             t_share_of_door_with_position_answerable_as_line})

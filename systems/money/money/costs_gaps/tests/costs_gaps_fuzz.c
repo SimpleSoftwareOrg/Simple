@@ -310,7 +310,7 @@ static uint32_t fuzz_n_list;
 static void model_scan_line(int32_t d, uint32_t off, uint32_t l) {
     if (gaps_book.line[l - 1].how == MONEY_COSTS_PER_MONTH) return;
     if (costs_comes_once(&gaps_book, l) || costs_below_result(&gaps_book.line[l - 1]) || costs_line_ended(&gaps_book, l, d)) return;
-    if (costs_line_has_position(&gaps_book, l, d)) {
+    if (gaps_book.line[l - 1].how != MONEY_COSTS_SHARE_OF_DOOR && costs_line_has_position(&gaps_book, l, d)) {
         if (model_missing_row(&fuzz_reckoned, l)) fuzz_nights[off].crew_mask |= 1ULL << (l - 1u);
     } else if (gaps_book.line[l - 1].how == MONEY_COSTS_PER_PERSON_EVENT && fuzz_nights[off].n_series == 0u) {
         return;
