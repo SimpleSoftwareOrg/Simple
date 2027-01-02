@@ -193,11 +193,24 @@ static void blocks_width(uint8_t width, screenblock_row *row) {
     row->broad = width == SCREENFILE_BROAD;
 }
 
+static bool blocks_room_broad(const blockpage_page *page) {
+    blockpage_page probe = *page;
+    probe.broad = true;
+    return blockpage_room(&probe) >= BLOCKPAGE_ROOM_BROAD;
+}
+
+static bool blocks_when_fits(const blockpage_page *page, uint8_t when) {
+    bool narrow = page->wide < BLOCKPAGE_NARROW_BELOW;
+    if (when == SCREENFILE_WHEN_WIDE) return !narrow;
+    if (when == SCREENFILE_WHEN_NARROW) return narrow;
+    if (when == SCREENFILE_WHEN_BROAD) return blocks_room_broad(page);
+    if (when == SCREENFILE_WHEN_NOT_BROAD) return !blocks_room_broad(page);
+    return true;
+}
+
 static bool blocks_stands(const blocks_work *work, const screenfile_entry *entry, const screenfile_glance *glance) {
     const clubd_plan_facts *facts = work->asked->facts;
-    bool narrow = work->plan->page.wide < BLOCKPAGE_NARROW_BELOW;
-    if (entry->when == SCREENFILE_WHEN_WIDE && narrow) return false;
-    if (entry->when == SCREENFILE_WHEN_NARROW && !narrow) return false;
+    if (!blocks_when_fits(&work->plan->page, entry->when)) return false;
     if (!work->asked->outside && blocks_named(entry->block, "links")) return false;
     if (facts->viewer && !blocks_viewer_gets(glance)) return false;
     return clubd_plan_sees(work->asked->asking, &glance->need) && face_costs_keeps(work->asked->page->address.name, entry->block, facts->costs);

@@ -51,10 +51,10 @@ static void t_left_out_count_and_missing_never_dropped(ctest_t *test) {
     }
     table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 3);
     const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 3, VIEW_TABLE_PART_HEAD);
-    CHECK(test, table_test_says(head, "\"left_out_count\":3"));
+    CHECK(test, table_test_says(head, "\"left_out_count\":4"));
     CHECK(test, table_test_says(head, "\"name_1\":\"Gap0\"") && table_test_says(head, "\"name_3\":\"Gap2\""));
-    CHECK(test, table_test_says(head, "\"name_4\":\"Full5\"") && table_test_says(head, "\"name_6\":\"Full3\""));
-    CHECK(test, !table_test_says(head, "\"Full0\"") && !table_test_says(head, "\"Full2\""));
+    CHECK(test, table_test_says(head, "\"name_4\":\"Full5\"") && table_test_says(head, "\"name_5\":\"Full4\""));
+    CHECK(test, !table_test_says(head, "\"Full0\"") && !table_test_says(head, "\"Full3\""));
 }
 
 static void t_tonight_cancelled_and_below_excluded(ctest_t *test) {

@@ -80,12 +80,16 @@ static void page_values(screenfile_work *work, const json_value_t *given, screen
 }
 
 static uint8_t page_when(screenfile_work *work, const json_value_t *given) {
+    static const char *const whens[] = {
+        [SCREENFILE_WHEN_WIDE] = "wide", [SCREENFILE_WHEN_NARROW] = "narrow",
+        [SCREENFILE_WHEN_BROAD] = "broad", [SCREENFILE_WHEN_NOT_BROAD] = "not_broad"};
     const json_value_t *value = screenfile_get(given, "when");
     core_str_t text = screenfile_text(value);
     if (value == NULL) return SCREENFILE_WHEN_ALWAYS;
-    if (core_str_eq(text, core_str_from_cstr("wide"))) return SCREENFILE_WHEN_WIDE;
-    if (core_str_eq(text, core_str_from_cstr("narrow"))) return SCREENFILE_WHEN_NARROW;
-    screenfile_say(work, "when", "is wide or narrow.");
+    for (uint8_t index = SCREENFILE_WHEN_WIDE; index <= SCREENFILE_WHEN_NOT_BROAD; index++) {
+        if (core_str_eq(text, core_str_from_cstr(whens[index]))) return index;
+    }
+    screenfile_say(work, "when", "is wide, narrow, broad or not_broad.");
     return SCREENFILE_WHEN_ALWAYS;
 }
 

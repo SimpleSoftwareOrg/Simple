@@ -42,7 +42,7 @@ static const char *const standard_blocks[] = {
     "night_set_free 56 owner card",
     "gap_question 57 owner self_titled",
     "month_missing 58 owner self_titled quiet",
-    "gap_table 59 owner self_titled",
+    "gap_table 59 owner self_titled broad",
     "posts_waiting 81 owner card",
     "posts_planned 82 owner quiet card",
     "post 83 owner self_titled",

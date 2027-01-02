@@ -1,6 +1,6 @@
 # money.view_table
 
-The facts of one month's costs as a table for a wide window: nights down, up to 6 nightly cost lines across, and the monthly bills below.
+The facts of one month's costs as a table for a wide window: nights down, up to 5 nightly cost lines across, and the monthly bills below.
 No sentence and no amount as text. Each part has its own `rows_table` (`view_table_nights_table`, `view_table_head_table`,
 `view_table_bills_table`, `view_table_sugs_table`), registered as `money.month_table`, `money.month_table_head`, `money.month_table_bills`,
 and `money.month_table_sugs` (owners only, using `eutime_night` like `money.month_gaps`).
@@ -10,16 +10,16 @@ What each night and bill costs comes from `money.costs_night` and `money.costs_m
 - Part 1 (`VIEW_TABLE_PART_NIGHTS`, `view_table_nights_table`): at most 12 nights at once before `tonight`; all nights when they fit, by
   day ascending, else nights with a gap first by day ascending and remaining nights after, paginated with `after` and `rows_rest`. Columns:
   `id` (`YYYY-MM-DD`, `ROWS_RANK_ALWAYS`, `ROWS_CLASS_OPEN`), `day`, `name` (live event name or names joined with `", "`, cut cleanly at 128
-  bytes with ellipsis), `came_in_cents` (net cents when sales and VAT are known, left out otherwise), and for columns 1 to 6: `cost_N_cents`
+  bytes with ellipsis), `came_in_cents` (net cents when sales and VAT are known, left out otherwise), and for columns 1 to 5: `cost_N_cents`
   (left out when unknown), `missing_N`, and `number_N` (`ROWS_COLUMN_NUMBER`, `ROWS_FIELD_NUMBER`, always empty from the server).
 - Part 2 (`VIEW_TABLE_PART_HEAD`, `view_table_head_table`): one row for the whole header when at least one column is shown: `id`
   (`YYYY-MM-DD-<16hex>`, `ROWS_CLASS_OPEN`, hashing the month and ordered line numbers, units, and names), `month_day`, `left_out_count`
-  (nightly lines beyond 6), `more_miss` (missing nights beyond the first page of 12), `name_1`..`name_6`, `unit_1`..`unit_6` (`people`, `hours`,
-  or `money`, chosen by `view_table_unit`), `vat_known_1`..`vat_known_6`, `vat_1`..`vat_6` (`ROWS_FIELD_NUMBER`), and `missing_1`..`missing_6`.
+  (nightly lines beyond 5), `more_miss` (missing nights beyond the first page of 12), `name_1`..`name_5`, `unit_1`..`unit_5` (`people`, `hours`,
+  or `money`, chosen by `view_table_unit`), `vat_known_1`..`vat_known_5`, `vat_1`..`vat_5` (`ROWS_FIELD_NUMBER`), and `missing_1`..`missing_5`.
 - Part 3 (`VIEW_TABLE_PART_BILLS`, `view_table_bills_table`): one row per non-investment monthly line in `costs_month->row`, missing ones
   first then line number ascending: `id` (`bill-N`), `name`, `known`, `cost_cents` (only when known), `missing`, `estimated`, `vat_known`,
   `amount` (`ROWS_FIELD_MONEY`), and `vat` (`ROWS_FIELD_NUMBER`).
-- Part 4 (`VIEW_TABLE_PART_SUGS`, `view_table_sugs_table`): up to 6 rows carrying suggested `COSTS_GAP_LINE` gaps beside the head:
+- Part 4 (`VIEW_TABLE_PART_SUGS`, `view_table_sugs_table`): up to 5 rows carrying suggested `COSTS_GAP_LINE` gaps beside the head:
   `id` (`col-N`, `ROWS_CLASS_OPEN`), `name`, `month_day`, `gap`, `each_cents`, `together_cents` (`each_cents * gap->entries`), and `nights_count`.
 
 Columns are ordered with missing lines first (most missing nights first), then remaining lines by total known cost descending, then line

@@ -57,7 +57,7 @@ static const char press_fill_schema[] =
     "\"id\":{\"type\":\"string\"},"
     "\"number_1\":{\"type\":\"number\",\"minimum\":0},\"number_2\":{\"type\":\"number\",\"minimum\":0},"
     "\"number_3\":{\"type\":\"number\",\"minimum\":0},\"number_4\":{\"type\":\"number\",\"minimum\":0},"
-    "\"number_5\":{\"type\":\"number\",\"minimum\":0},\"number_6\":{\"type\":\"number\",\"minimum\":0}"
+    "\"number_5\":{\"type\":\"number\",\"minimum\":0}"
     "},\"required\":[\"id\"]}},"
     "\"lines\":{\"type\":\"array\",\"maxItems\":1,\"items\":{\"type\":\"object\",\"properties\":{"
     "\"id\":{\"type\":\"string\"},"
@@ -65,8 +65,7 @@ static const char press_fill_schema[] =
     "\"vat_2\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100},"
     "\"vat_3\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100},"
     "\"vat_4\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100},"
-    "\"vat_5\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100},"
-    "\"vat_6\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100}"
+    "\"vat_5\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100}"
     "},\"required\":[\"id\"]}},"
     "\"bills\":{\"type\":\"array\",\"maxItems\":48,\"items\":{\"type\":\"object\",\"properties\":{"
     "\"id\":{\"type\":\"string\"},\"amount\":{\"type\":\"number\"},"
@@ -85,13 +84,11 @@ static const pressfields_hint press_fill_hints[] = {
     {.argument = "nights", .cell = "cost_3_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "nights", .cell = "cost_4_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "nights", .cell = "cost_5_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
-    {.argument = "nights", .cell = "cost_6_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "nights", .cell = "missing_1", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "nights", .cell = "missing_2", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "nights", .cell = "missing_3", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "nights", .cell = "missing_4", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "nights", .cell = "missing_5", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
-    {.argument = "nights", .cell = "missing_6", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .kind = PRESSFIELDS_ROWS, .flags = PRESSFIELDS_HINT_KEEP_ROW},
     {.argument = "lines", .cell = "month_day", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "left_out_count", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
@@ -101,19 +98,16 @@ static const pressfields_hint press_fill_hints[] = {
     {.argument = "lines", .cell = "name_3", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "name_4", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "name_5", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
-    {.argument = "lines", .cell = "name_6", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "unit_1", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "unit_2", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "unit_3", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "unit_4", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "unit_5", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
-    {.argument = "lines", .cell = "unit_6", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "vat_known_1", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "vat_known_2", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "vat_known_3", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "vat_known_4", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "vat_known_5", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
-    {.argument = "lines", .cell = "vat_known_6", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "bills", .kind = PRESSFIELDS_ROWS},
     {.argument = "bills", .cell = "amount", .kind = PRESSFIELDS_MONEY},
     {.argument = "bills", .cell = "name", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},

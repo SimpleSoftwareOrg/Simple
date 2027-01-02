@@ -21,8 +21,14 @@ enum {
     MEAS_FIRST = 20819,
     MEAS_SINCE = 20800,
     MEAS_NIGHTS = 12,
-    MEAS_LINES = 6,
+    MEAS_LINES = 5,
     MEAS_BILLS = 8,
+    MEAS_ROW_COLS = 7,
+    MEAS_ROW_ROOM = 840,
+    MEAS_ROW_GAP = 8,
+    MEAS_FIELD_FLOOR = 96,
+    MEAS_FIELD_ALL = 31,
+    MEAS_FIELD_MIXED = 21,
     MEAS_ARENA_BYTES = 524288,
     MEAS_JSON_BYTES = 131072,
     MEAS_EVENING_S = 36000,
@@ -287,5 +293,96 @@ static void t_measure_gap_table_twenty_by_six_and_eight_bills(ctest_t *test) {
                 totals.sugs_reply <= ROWS_TAIL_MAX && totals.bills_reply <= ROWS_TAIL_MAX);
 }
 
+static bool meas_row_weights(const json_value_t *doc, const char *row_id, uint32_t out[MEAS_ROW_COLS]) {
+    const json_value_t *parts = json_obj_get(doc, core_str_from_cstr("document"));
+    const json_value_t *children = NULL;
+    for (size_t idx = 0u; idx < json_len(parts); idx++) {
+        const json_value_t *part = json_at(parts, idx);
+        core_str_t id = {0};
+        if (json_get_str(json_obj_get(part, core_str_from_cstr("id")), &id) && core_str_eq(id, core_str_from_cstr(row_id))) {
+            children = json_obj_get(part, core_str_from_cstr("children"));
+        }
+    }
+    if (json_len(children) != MEAS_ROW_COLS) return false;
+    for (uint32_t col = 0u; col < MEAS_ROW_COLS; col++) {
+        core_str_t child_id = {0};
+        int64_t weight = 0;
+        if (!json_get_str(json_at(children, col), &child_id)) return false;
+        for (size_t idx = 0u; idx < json_len(parts); idx++) {
+            const json_value_t *part = json_at(parts, idx);
+            core_str_t id = {0};
+            if (json_get_str(json_obj_get(part, core_str_from_cstr("id")), &id) && core_str_eq(id, child_id)) {
+                if (!json_get_i64(json_obj_get(part, core_str_from_cstr("weight")), &weight) || weight <= 0) return false;
+                out[col] = (uint32_t)weight;
+            }
+        }
+    }
+    return true;
+}
+
+static bool meas_pin_floors(const uint32_t weights[MEAS_ROW_COLS], const uint32_t floors[MEAS_ROW_COLS], bool pinned[MEAS_ROW_COLS],
+                            uint32_t out[MEAS_ROW_COLS]) {
+    uint32_t room = MEAS_ROW_ROOM - (MEAS_ROW_COLS - 1u) * MEAS_ROW_GAP;
+    uint32_t sum = 0u;
+    bool changed = false;
+    for (uint32_t idx = 0u; idx < MEAS_ROW_COLS; idx++) {
+        if (pinned[idx]) room -= floors[idx];
+        else sum += weights[idx];
+    }
+    for (uint32_t idx = 0u; idx < MEAS_ROW_COLS && sum > 0u; idx++) {
+        if (!pinned[idx] && (room * weights[idx]) / sum < floors[idx]) {
+            pinned[idx] = true;
+            out[idx] = floors[idx];
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+static void meas_compute_widths(const uint32_t weights[MEAS_ROW_COLS], uint32_t field_mask, uint32_t out[MEAS_ROW_COLS]) {
+    uint32_t floors[MEAS_ROW_COLS] = {0};
+    bool pinned[MEAS_ROW_COLS] = {false};
+    for (uint32_t col = 0u; col < MEAS_LINES; col++) {
+        if (((field_mask >> col) & 1u) != 0u) floors[2u + col] = MEAS_FIELD_FLOOR;
+    }
+    while (meas_pin_floors(weights, floors, pinned, out)) {}
+    uint32_t room = MEAS_ROW_ROOM - (MEAS_ROW_COLS - 1u) * MEAS_ROW_GAP;
+    uint32_t sum = 0u;
+    for (uint32_t idx = 0u; idx < MEAS_ROW_COLS; idx++) {
+        if (pinned[idx]) room -= floors[idx];
+        else sum += weights[idx];
+    }
+    for (uint32_t idx = 0u; idx < MEAS_ROW_COLS && sum > 0u; idx++) {
+        if (!pinned[idx]) out[idx] = (room * weights[idx]) / sum;
+    }
+}
+
+static void t_measure_row_column_widths_match(ctest_t *test) {
+    core_str_t block = {0};
+    core_arena_t arena;
+    const json_value_t *doc = NULL;
+    uint32_t head_weights[MEAS_ROW_COLS] = {0};
+    uint32_t night_weights[MEAS_ROW_COLS] = {0};
+    uint32_t head_widths[MEAS_ROW_COLS] = {0};
+    uint32_t fields_widths[MEAS_ROW_COLS] = {0};
+    uint32_t amounts_widths[MEAS_ROW_COLS] = {0};
+    uint32_t mixed_widths[MEAS_ROW_COLS] = {0};
+    CHECK(test, clubd_screens_standard(SCREENBOOK_BLOCK, core_str_from_cstr("gap_table"), &block));
+    CORE_ARENA_START(&arena, meas_arena_bytes);
+    CHECK(test, json_parse(&arena, block, NULL, (json_output_t){&doc, NULL}) == JSON_OK);
+    CHECK(test, meas_row_weights(doc, "head_row", head_weights) && meas_row_weights(doc, "night_row", night_weights));
+    meas_compute_widths(head_weights, 0u, head_widths);
+    meas_compute_widths(night_weights, MEAS_FIELD_ALL, fields_widths);
+    meas_compute_widths(night_weights, 0u, amounts_widths);
+    meas_compute_widths(night_weights, MEAS_FIELD_MIXED, mixed_widths);
+    for (uint32_t col = 0u; col < MEAS_ROW_COLS; col++) {
+        CHECK_EQ_U64(test, head_widths[col], fields_widths[col]);
+        CHECK_EQ_U64(test, head_widths[col], amounts_widths[col]);
+        CHECK_EQ_U64(test, head_widths[col], mixed_widths[col]);
+    }
+    CHECK(test, head_widths[0] == 198u && head_widths[1] == 99u);
+}
+
 CTEST_SUITE("face_gap_table_measure",
-            {"measure_gap_table_twenty_by_six_and_eight_bills", t_measure_gap_table_twenty_by_six_and_eight_bills})
+            {"measure_gap_table_twenty_by_six_and_eight_bills", t_measure_gap_table_twenty_by_six_and_eight_bills},
+            {"measure_row_column_widths_match", t_measure_row_column_widths_match})

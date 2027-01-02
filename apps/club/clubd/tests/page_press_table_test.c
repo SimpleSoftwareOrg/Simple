@@ -276,6 +276,29 @@ static void t_wide_and_narrow_windows_pick_one_block_each(ctest_t *test) {
     CHECK(test, !page_kit_says("\"b57__") && page_kit_says("\"b59__"));
 }
 
+static bool table_check_width(uint32_t wide) {
+    char address[80];
+    (void)snprintf(address, sizeof address, "/look?at=/money/2026-06/gaps&wide=%u&line=38", wide);
+    clubd_kit_sim.client_count = 0;
+    if (page_kit_get(address, "page01") != 200) return false;
+    bool has_question = page_kit_says("\"b57__");
+    bool has_table = page_kit_says("\"b59__");
+    if (has_question == has_table) return false;
+    return wide >= 1096u ? has_table : has_question;
+}
+
+static void t_every_width_step_picks_exactly_one_block(ctest_t *test) {
+    uint32_t asked = 0u;
+    CHECK(test, table_stage());
+    for (uint32_t wide = 200u; wide <= 9999u; wide += 40u) {
+        if (asked > 0u && asked % 100u == 0u) page_ask_pass(60000u);
+        CHECK(test, table_check_width(wide));
+        asked++;
+    }
+    page_ask_pass(60000u);
+    CHECK(test, table_check_width(1095u) && table_check_width(1096u) && table_check_width(9999u));
+}
+
 static const json_value_t *table_dm_rows(const json_value_t *dm, core_str_t path) {
     core_str_t rest = path;
     if (rest.len > 0u && rest.ptr[0] == '/') {
@@ -409,4 +432,5 @@ CTEST_SUITE("page_press_table",
             {"over_twenty_four_cells_and_no_owner_save_nothing", t_over_twenty_four_cells_and_no_owner_save_nothing},
             {"comma_decimal_hours_and_wrong_text_refused", t_comma_decimal_hours_and_wrong_text_refused},
             {"wide_and_narrow_windows_pick_one_block_each", t_wide_and_narrow_windows_pick_one_block_each},
+            {"every_width_step_picks_exactly_one_block", t_every_width_step_picks_exactly_one_block},
             {"page_shaped_press_with_suggestion_saves", t_page_shaped_press_with_suggestion_saves})

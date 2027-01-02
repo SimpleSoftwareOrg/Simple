@@ -319,12 +319,32 @@ static void t_random_small_months_agree_to_the_cent(ctest_t *test) {
     for (uint32_t run = 0; run < REC_SEEDS; run++) check_small_month(test, &seed);
 }
 
+static bool tally_all_wide_nights(const json_value_t *first_page, uint32_t cols, uint32_t tally[VIEW_TABLE_COLUMNS_MAX],
+                                  core_arena_t *arena) {
+    char last_id[WORDS_DATE_BYTES + 1u] = {0};
+    const json_value_t *page = first_page;
+    while (page != NULL && json_len(page) > 0u) {
+        for (size_t idx = 0; idx < json_len(page); idx++) {
+            const json_value_t *row = json_at(page, idx);
+            int64_t row_sum = 0;
+            core_str_t id = {0};
+            if (!sum_night_row(row, cols, &row_sum, tally) || !json_get_str(json_obj_get(row, core_str_from_cstr("id")), &id)) return false;
+            if (id.len > 0u && id.len <= WORDS_DATE_BYTES) {
+                memcpy(last_id, id.ptr, id.len);
+                last_id[id.len] = '\0';
+            }
+        }
+        if (json_len(page) < VIEW_TABLE_NIGHTS_PAGE_MAX) break;
+        page = parse_nights_after(core_str_from_cstr(last_id), arena);
+    }
+    return true;
+}
+
 static void t_random_wide_months_never_drop_missing(ctest_t *test) {
     uint64_t seed = UINT64_C(0x0FEDCBA987654321);
     core_arena_t arena;
     for (uint32_t run = 0; run < REC_SEEDS; run++) {
         uint32_t missing_tally[VIEW_TABLE_COLUMNS_MAX] = {0};
-        int64_t row_sum = 0;
         int64_t total_bills = 0;
         bool saw_complete = false;
         CHECK(test, core_arena_init(&arena, rec_arena_bytes, sizeof rec_arena_bytes));
@@ -335,9 +355,7 @@ static void t_random_wide_months_never_drop_missing(ctest_t *test) {
         const json_value_t *bills = parse_part(VIEW_TABLE_PART_BILLS, &arena);
         CHECK(test, nights != NULL && head != NULL && bills != NULL);
         CHECK(test, check_missing_never_dropped());
-        for (size_t idx = 0; idx < json_len(nights); idx++) {
-            CHECK(test, sum_night_row(json_at(nights, idx), head_col_count(head), &row_sum, missing_tally));
-        }
+        CHECK(test, tally_all_wide_nights(nights, head_col_count(head), missing_tally, &arena));
         CHECK(test, check_head_and_missing(head, sugs, missing_tally, &saw_complete));
         CHECK(test, check_bills(bills, &total_bills));
     }
