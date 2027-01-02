@@ -147,6 +147,6 @@
     {"id": "bv9", "component": "SelectOption", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "9 %", "value": "9"},
     {"id": "bv20", "component": "SelectOption", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "label": "20 %", "value": "20"},
     {"id": "save", "component": "Button", "variant": "primary", "child": "save_t", "action": {"event": {"name": "money.fill_costs", "context": {"nights": {"@path": "/nights/rows"}, "lines": {"@path": "/head/rows"}, "bills": {"@path": "/bills/rows"}}}}},
-    {"id": "save_t", "component": "Text", "text": "Save the costs"}
+    {"id": "save_t", "component": "Text", "text": "Save"}
   ]
 }
