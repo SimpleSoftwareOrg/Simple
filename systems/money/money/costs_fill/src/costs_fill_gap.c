@@ -96,6 +96,10 @@ static bool read_item(costs_fill_call *call, costs_fill_gap_answer *answer, cons
 static bool read_answers(costs_fill_call *call, costs_fill_gap_answer *answer) {
     const json_value_t *list = args_value(call->work.input->reader, "answers");
     size_t len = json_type(list) == JSON_ARRAY ? json_len(list) : 0u;
+    if (len == 0u && json_type(list) == JSON_ARRAY && core_str_starts_with(answer->key, core_str_from_cstr("night-"))) {
+        costs_ask_refuse(&call->work, "Nothing is entered. Nothing changed.");
+        return false;
+    }
     if (len == 0u || len > COSTS_GAP_LINES_MAX) {
         args_fail(call->work.input->reader, "answers: a list of 1 to 8 rows.");
         return false;
@@ -157,7 +161,7 @@ static bool event_needs_entry(const costs_ask_in *input, uint32_t line, int32_t 
     return costs_billed(input->book, &place, &bill_fact) == NULL;
 }
 
-static bool add_line_rows(costs_fill_call *call, const costs_fill_row *base) {
+bool costs_fill_add_line_rows(costs_fill_call *call, const costs_fill_row *base) {
     costs_night_cursor cursor = {.step = 0};
     costs_night_event met;
     uint32_t added = 0;
@@ -206,7 +210,7 @@ static bool expand_line(costs_fill_call *call, const costs_gap *gap, const costs
         costs_fill_row row = {.line = line, .day = call->first + (int32_t)off, .how = how};
         if ((gap->nights & (1u << off)) == 0u) continue;
         fill_line_row(&row, gap, item, usual_number);
-        if (!add_line_rows(call, &row)) return false;
+        if (!costs_fill_add_line_rows(call, &row)) return false;
     }
     return true;
 }
@@ -255,20 +259,14 @@ static bool expand_crew(costs_fill_call *call, const costs_gap *gap, const costs
             costs_fill_row row = crew_row(call->work.input->book, gap->line[index], call->first + (int32_t)off, numbers[index]);
             row.has_vat = has_vats[index];
             row.vat = vats[index];
-            if (!add_line_rows(call, &row)) return false;
+            if (!costs_fill_add_line_rows(call, &row)) return false;
         }
     }
     return true;
 }
 
-static bool crew_item_fits(costs_fill_call *call, uint32_t index, uint32_t line, const costs_fill_gap_item *item) {
+bool costs_fill_number_fits(costs_fill_call *call, uint32_t index, uint32_t line, const costs_fill_gap_item *item) {
     bool hourly = call->work.input->book->line[line - 1u].how == MONEY_COSTS_PER_HOUR;
-    if (!item->has_number) {
-        costs_fill_refuse_row(call, index, line,
-                              hourly ? "for a crew gap give number (hours, 0 to 216 in quarters)."
-                                     : "for a crew gap give number (people, 0 to 9).");
-        return false;
-    }
     if (hourly) {
         if (item->number <= COSTS_FILL_HOURS_QUARTERS_MAX) return true;
         costs_fill_refuse_row(call, index, line, "hours must be from 0 to 216 in quarters.");
@@ -279,6 +277,17 @@ static bool crew_item_fits(costs_fill_call *call, uint32_t index, uint32_t line,
     }
     costs_fill_refuse_row(call, index, line, "people must be a whole number from 0 to 9.");
     return false;
+}
+
+static bool crew_item_fits(costs_fill_call *call, uint32_t index, uint32_t line, const costs_fill_gap_item *item) {
+    bool hourly = call->work.input->book->line[line - 1u].how == MONEY_COSTS_PER_HOUR;
+    if (!item->has_number) {
+        costs_fill_refuse_row(call, index, line,
+                              hourly ? "for a crew gap give number (hours, 0 to 216 in quarters)."
+                                     : "for a crew gap give number (people, 0 to 9).");
+        return false;
+    }
+    return costs_fill_number_fits(call, index, line, item);
 }
 
 static bool crew_answers_fit(costs_fill_call *call, const costs_gap *gap, const costs_fill_gap_answer *answer) {
@@ -341,7 +350,11 @@ static costs_gap_lookup find_gap_now(costs_fill_call *call, core_str_t key, cost
     costs_fill_gap_room *room = core_arena_alloc(arena, sizeof *room, _Alignof(costs_fill_gap_room));
     const costs_gap *found;
     if (room == NULL) return COSTS_GAP_NO_ROOM;
-    costs_gaps_find(&month_in, &room->scratch, &room->gaps);
+    if (core_str_starts_with(key, core_str_from_cstr("night-"))) {
+        costs_gaps_find_nights(&month_in, &room->scratch, &room->gaps);
+    } else {
+        costs_gaps_find(&month_in, &room->scratch, &room->gaps);
+    }
     *left_out = room->gaps.left_out;
     found = costs_gaps_named(&room->gaps, key);
     if (found != NULL) *copy = *found;
@@ -367,6 +380,8 @@ bool costs_fill_expand_gap(costs_fill_call *call, const costs_fill_gap_answer *a
     if (lookup != COSTS_GAP_FOUND) return refuse_gap_lookup(call, lookup, left_out);
     call->is_gap = true;
     call->gap_is_line = copy.kind == COSTS_GAP_LINE;
+    call->gap_is_night = copy.kind == COSTS_GAP_NIGHT;
+    if (copy.kind == COSTS_GAP_NIGHT) return costs_fill_expand_night(call, &copy, answer);
     if (!answer_fits_gap(call, &copy, answer)) return false;
     call->gap_vat_known = copy.vat_known;
     if (copy.kind == COSTS_GAP_CREW) return expand_crew(call, &copy, answer);

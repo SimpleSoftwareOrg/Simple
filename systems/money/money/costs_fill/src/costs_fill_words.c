@@ -141,6 +141,10 @@ static uint32_t count_group(costs_fill_call *call, uint32_t start) {
 
 static void put_describe_head(costs_fill_call *call, const char *head) {
     core_buf_t *text = call->work.text;
+    if (call->gap_is_night) {
+        costs_fill_night_head(call, head);
+        return;
+    }
     core_buf_truncate(text, 0);
     if (head != NULL) costs_words_text(text, head);
     costs_words_text(text, "Costs for ");
@@ -164,6 +168,7 @@ void costs_fill_describe(costs_fill_call *call, const char *head) {
         }
         shown += count;
     }
+    if (call->gap_is_night) costs_fill_night_open(call);
 }
 
 typedef struct digest_writer {
