@@ -14,6 +14,7 @@ typedef struct costs_gap {
     int64_t each_cents;
     uint64_t each_number;
     uint32_t nights;
+    uint32_t entries;
     uint32_t line[COSTS_GAP_LINES_MAX];
     int32_t since_day;
     uint8_t kind, n_lines;

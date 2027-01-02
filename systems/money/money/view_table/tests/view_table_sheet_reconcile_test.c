@@ -131,7 +131,7 @@ static bool check_head_suggestion(const json_value_t *row, int64_t missing_count
     if (!json_get_i64(json_obj_get(row, core_str_from_cstr("nights_count")), &nights_count) || nights_count <= 0) return false;
     if (nights_count > missing_count) return false;
     if (!json_get_i64(json_obj_get(row, core_str_from_cstr("together_cents")), &together_cents)) return false;
-    return together_cents == gap->each_cents * nights_count;
+    return together_cents == gap->each_cents * (int64_t)gap->entries;
 }
 
 static bool check_head_and_missing(const json_value_t *head, const uint32_t missing_tally[VIEW_TABLE_COLUMNS_MAX], bool *saw_complete) {

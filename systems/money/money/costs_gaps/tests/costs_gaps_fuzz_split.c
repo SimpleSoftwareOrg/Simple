@@ -39,21 +39,22 @@ void model_sort_gaps(costs_gap *list, uint32_t count) {
     }
 }
 
-static uint32_t model_live_events(int32_t day) {
-    costs_night_cursor cursor = {.step = 0};
-    costs_night_event met;
-    uint32_t count = 0u;
-    while (costs_night_next_event(&gaps_venue, day, &cursor, &met)) {
-        if (!met.cancelled) count++;
-    }
-    return count;
+static bool model_place_filled(uint32_t line, int32_t day, const uint8_t event[MONEY_COSTS_ID_BYTES]) {
+    costs_place place = {.line = line, .day = day, .part = 0u};
+    uint32_t bill_fact = 0u;
+    if (event != NULL) memcpy(place.event, event, MONEY_COSTS_ID_BYTES);
+    return costs_entered(&gaps_book, &place) != NULL || costs_billed(&gaps_book, &place, &bill_fact) != NULL;
 }
 
 static uint32_t model_line_cost(uint32_t line, int32_t day) {
-    uint32_t live;
+    costs_night_cursor cursor = {.step = 0};
+    costs_night_event met;
+    uint32_t count = 0u;
     if (gaps_book.line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) return 1u;
-    live = model_live_events(day);
-    return live != 0u ? live : 1u;
+    while (costs_night_next_event(&gaps_venue, day, &cursor, &met)) {
+        if (!met.cancelled && !model_place_filled(line, day, met.held.identity)) count++;
+    }
+    return count != 0u ? count : 1u;
 }
 
 static uint32_t model_night_cost(const costs_gap *base, int32_t day, bool crew) {
@@ -63,7 +64,7 @@ static uint32_t model_night_cost(const costs_gap *base, int32_t day, bool crew) 
     return total;
 }
 
-uint32_t model_take_part(const costs_gap *base, uint32_t remaining, bool crew) {
+uint32_t model_take_part(const costs_gap *base, uint32_t remaining, bool crew, uint32_t *entries) {
     uint32_t part = 0u;
     uint32_t used = 0u;
     for (uint32_t off = 0u; off < COSTS_MONTH_NIGHTS_CAP; off++) {
@@ -74,25 +75,21 @@ uint32_t model_take_part(const costs_gap *base, uint32_t remaining, bool crew) {
         part |= 1u << off;
         used += need;
     }
+    *entries = used;
     return part;
 }
 
 void model_emit_crew_parts(fuzz_gap_list *out, costs_gap base, uint32_t nights) {
     while (nights != 0u) {
-        uint32_t part = model_take_part(&base, nights, true);
+        uint32_t entries = 0u;
+        uint32_t part = model_take_part(&base, nights, true, &entries);
         costs_gap item = base;
         item.nights = part;
+        item.entries = entries;
         (void)snprintf(item.key, sizeof item.key, "crew-%02u", model_first_bit(part) + 1u);
         out->items[out->count++] = item;
         nights &= ~part;
     }
-}
-
-static bool model_place_filled(uint32_t line, int32_t day, const uint8_t event[MONEY_COSTS_ID_BYTES]) {
-    costs_place place = {.line = line, .day = day, .part = 0u};
-    uint32_t bill_fact = 0u;
-    if (event != NULL) memcpy(place.event, event, MONEY_COSTS_ID_BYTES);
-    return costs_entered(&gaps_book, &place) != NULL || costs_billed(&gaps_book, &place, &bill_fact) != NULL;
 }
 
 static uint32_t model_filled_day(uint32_t line, int32_t day) {

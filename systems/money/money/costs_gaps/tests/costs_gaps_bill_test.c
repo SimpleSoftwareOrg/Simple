@@ -15,6 +15,7 @@ static void t_unknown_monthly_line_is_a_bill_gap(ctest_t *test) {
     CHECK(test, gap != NULL);
     CHECK_EQ_U64(test, gap->kind, COSTS_GAP_BILL);
     CHECK_EQ_U64(test, gap->nights, 0);
+    CHECK_EQ_U64(test, gap->entries, 1);
     CHECK_EQ_U64(test, gap->line[0], rent);
     CHECK(test, !gap->suggested);
 }

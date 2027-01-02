@@ -118,10 +118,23 @@ static void t_split_suggestion_reports_part_nights_and_sum(ctest_t *test) {
                                       "\"each_cents\":4000,\"together_cents\":96000,\"nights_count\":24,\"vat_known\":true"));
 }
 
+static void t_together_cents_counts_entries_not_nights(ctest_t *test) {
+    table_test_reset();
+    uint32_t ushers = table_test_line("Ushers", MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST);
+    table_test_rate(ushers, TABLE_TEST_FIRST + 5, 5000, false);
+    table_test_usual(ushers, TABLE_TEST_FIRST + 5, 8u);
+    table_test_event(1u, TABLE_TEST_FIRST, "Early", 1u);
+    table_test_event(2u, TABLE_TEST_FIRST, "Late", 1u);
+    table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 2);
+    const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 2, VIEW_TABLE_PART_HEAD);
+    CHECK(test, table_test_says(head, "\"each_cents\":10000,\"together_cents\":20000,\"nights_count\":1"));
+}
+
 CTEST_SUITE("view_table_sheet_columns",
             {"missing_lines_come_first_then_by_cost", t_missing_lines_come_first_then_by_cost},
             {"left_out_count_and_missing_never_dropped", t_left_out_count_and_missing_never_dropped},
             {"tonight_cancelled_and_below_excluded", t_tonight_cancelled_and_below_excluded},
             {"missing_line_with_no_row_is_neither_when_absent", t_missing_line_with_no_row_is_neither_when_absent},
             {"unsafe_amounts_stay_unknown", t_unsafe_amounts_stay_unknown},
-            {"split_suggestion_reports_part_nights_and_sum", t_split_suggestion_reports_part_nights_and_sum})
+            {"split_suggestion_reports_part_nights_and_sum", t_split_suggestion_reports_part_nights_and_sum},
+            {"together_cents_counts_entries_not_nights", t_together_cents_counts_entries_not_nights})

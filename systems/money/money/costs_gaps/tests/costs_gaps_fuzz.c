@@ -371,7 +371,7 @@ static void model_add_crew(int32_t upto) {
 static void model_add_bill(uint32_t l, int32_t tonight) {
     costs_night_input in = {.book = &gaps_book, .venue = &gaps_venue, .sales = &gaps_sales, .picked = &fuzz_picked, .day = GAPS_JAN};
     costs_night_row row;
-    costs_gap g = {.kind = COSTS_GAP_BILL, .n_lines = 1, .line = {l}};
+    costs_gap g = {.kind = COSTS_GAP_BILL, .entries = 1u, .n_lines = 1, .line = {l}};
     if (costs_comes_once(&gaps_book, l) || costs_below_result(&gaps_book.line[l - 1]) || costs_line_ended(&gaps_book, l, GAPS_JAN)) return;
     if (!costs_night_month_row(&in, l, &row)) {
         if (!model_bill_missing(l)) return;
@@ -391,7 +391,7 @@ static void model_add_bill(uint32_t l, int32_t tonight) {
 static void model_emit_line_group(uint32_t l, uint32_t group, bool *use_day) {
     while (group != 0u) {
         costs_gap g = {.kind = COSTS_GAP_LINE, .n_lines = 1, .line = {l}};
-        g.nights = model_take_part(&g, group, false);
+        g.nights = model_take_part(&g, group, false, &g.entries);
         model_suggest(l, fuzz_nights, &g);
         if (*use_day) (void)snprintf(g.key, sizeof g.key, "line-%u-%02u", l, model_first_bit(g.nights) + 1u);
         else (void)snprintf(g.key, sizeof g.key, "line-%u", l);

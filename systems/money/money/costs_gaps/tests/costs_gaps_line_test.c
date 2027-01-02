@@ -230,8 +230,13 @@ static void t_per_person_event_splits_by_live_events(ctest_t *test) {
     CHECK_EQ_U64(test, gaps->count, 2);
     CHECK_EQ_STR(test, gaps->gap[0].key, "line-1");
     CHECK_EQ_U64(test, gaps->gap[0].nights, 0xffu);
+    CHECK_EQ_U64(test, gaps->gap[0].entries, 24u);
     CHECK_EQ_STR(test, gaps->gap[1].key, "line-1-09");
     CHECK_EQ_U64(test, gaps->gap[1].nights, 0x300u);
+    CHECK_EQ_U64(test, gaps->gap[1].entries, 6u);
+    (void)gaps_entry((gaps_said){.line = line, .day = GAPS_JAN + 8, .event = 25, .cents = 5000});
+    gaps = gaps_run(GAPS_JAN, GAPS_JAN + 20);
+    CHECK_EQ_U64(test, gaps->gap[1].entries, 5u);
     for (uint8_t day = 0; day < 8; day++) {
         for (uint8_t idx = 1; idx <= 3; idx++) {
             (void)gaps_entry((gaps_said){.line = line, .day = GAPS_JAN + day,

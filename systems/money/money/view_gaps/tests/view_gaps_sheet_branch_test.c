@@ -17,7 +17,7 @@ static void t_units_match_how_the_line_is_counted(ctest_t *test) {
     gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {hours}, .n_lines = 1, .nights = 1u, .each_number = 6, .suggested = true, .key = "h"};
     gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {per_night}, .n_lines = 1, .nights = 1u, .each_number = 8, .suggested = true, .key = "n"};
     gaps->gap[2] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {per_event}, .n_lines = 1, .nights = 1u, .each_number = 4, .suggested = true, .key = "e"};
-    gaps->gap[3] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {flat}, .n_lines = 1, .nights = 1u, .each_number = 4, .suggested = true, .key = "f"};
+    gaps->gap[3] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {flat}, .n_lines = 1, .nights = 1u, .entries = 1u, .each_number = 4, .suggested = true, .key = "f"};
     gaps->count = 4;
     const char *json = view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS);
     CHECK(test, view_gaps_test_says(json, "\"id\":\"h\",\"kind\":\"line\",\"name\":\"Hours\",\"nights_count\":1,\"first_day\":\"2027-01-01\","
@@ -83,9 +83,9 @@ static void t_unsafe_amounts_and_bad_lines_stay_unknown(ctest_t *test) {
     view_gaps_test_reset(BRANCH_FIRST);
     uint32_t line = view_gaps_test_line("Hours", MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST);
     costs_gaps *gaps = view_gaps_test_gaps();
-    gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {99}, .n_lines = 1, .nights = 3u,
+    gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {99}, .n_lines = 1, .nights = 3u, .entries = 2u,
                                .each_cents = 9007199254740992, .each_number = UINT64_MAX, .since_day = 99999, .suggested = true, .key = "bad"};
-    gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {line}, .n_lines = 1, .nights = 3u,
+    gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {line}, .n_lines = 1, .nights = 3u, .entries = 2u,
                                .each_cents = 5000000000000000, .each_number = 9007199254740991u / 25u + 1u, .suggested = true, .key = "big"};
     gaps->gap[2] = (costs_gap){.kind = COSTS_GAP_BILL, .line = {line}, .n_lines = 1, .each_cents = 0, .key = "zero-bill"};
     gaps->count = 3;

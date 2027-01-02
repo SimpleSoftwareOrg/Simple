@@ -96,12 +96,12 @@ static void view_gaps_put_fields(rows *builder, const costs_book *book, const co
     }
 }
 
-static void view_gaps_put_amounts(rows *builder, const costs_gap *gap, const view_gaps_span *span, uint8_t unit) {
+static void view_gaps_put_amounts(rows *builder, const costs_gap *gap, uint8_t unit) {
     int64_t together = 0;
     if (gap->suggested || (gap->kind == COSTS_GAP_BILL && gap->each_cents != 0)) view_gaps_put_cents(builder, VIEW_GAPS_KEY_EACH_CENTS, gap->each_cents);
     if (!gap->suggested) return;
     if (unit != VIEW_GAPS_UNIT_NONE) view_gaps_put_hundredths(builder, VIEW_GAPS_KEY_EACH_HUNDREDTHS, gap->each_number);
-    if (span->count > 0 && !__builtin_mul_overflow(gap->each_cents, (int64_t)span->count, &together)) {
+    if (gap->entries > 0u && !__builtin_mul_overflow(gap->each_cents, (int64_t)gap->entries, &together)) {
         view_gaps_put_cents(builder, VIEW_GAPS_KEY_TOGETHER_CENTS, together);
     }
     if (gap->since_day > 0 && gap->since_day <= WORDS_LAST_DAY) rows_signed(builder, VIEW_GAPS_KEY_SINCE_DAY, gap->since_day);
@@ -125,7 +125,7 @@ static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *re
     view_gaps_put_days(builder, &span);
     view_gaps_put_switch(builder, VIEW_GAPS_KEY_SUGGESTED, gap->suggested);
     view_gaps_put_words(builder, VIEW_GAPS_KEY_UNIT, view_gaps_unit_word(unit));
-    view_gaps_put_amounts(builder, gap, &span, unit);
+    view_gaps_put_amounts(builder, gap, unit);
     rows_signed(builder, VIEW_GAPS_KEY_MONTH_DAY, read->first);
     rows_unsigned(builder, VIEW_GAPS_KEY_PLACE, index + 1u);
     rows_unsigned(builder, VIEW_GAPS_KEY_OF_COUNT, count);

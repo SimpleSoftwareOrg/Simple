@@ -68,7 +68,7 @@ static bool amount_missing(const costs_gaps_span *span, uint32_t line) {
 }
 
 static void add_bill_gap(const costs_gaps_span *span, costs_gaps *out, uint32_t line, const costs_rate_answer *estimate) {
-    costs_gap gap = {.line = {line}, .kind = COSTS_GAP_BILL, .n_lines = 1};
+    costs_gap gap = {.entries = 1u, .line = {line}, .kind = COSTS_GAP_BILL, .n_lines = 1};
     if (estimate != NULL) {
         gap.each_cents = estimate->amount;
         gap.since_day = estimate->since_day;
