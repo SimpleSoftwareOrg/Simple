@@ -74,7 +74,7 @@ static const char *const standard_pages[] = {
     "posts owner: keys_wrong posts_waiting posts_not_sent posts_planned keys_fine",
     "post owner: post post_approval",
     "money owner: month_left month_nights month_lines month_below",
-    "money_month owner: month_missing till_days month_left month_nights month_lines month_below",
+    "money_month owner: month_missing month_left month_nights till_days month_lines month_below",
     "money_gaps owner: till_days gap_table gap_question",
     "system owner: system_now system_requests system_outside system_room system_slowest"};
 
