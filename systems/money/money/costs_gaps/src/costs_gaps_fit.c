@@ -305,11 +305,17 @@ static bool rate_ordered_at_or_after(const money_costs_rate_set *end, const mone
     return end->fact > rate->fact;
 }
 
+static bool rate_ends_earlier(const money_costs_rate_set *end) {
+    if (end->state == MONEY_COSTS_RATE_IS_ENDED) return true;
+    return end->state == MONEY_COSTS_RATE_IS_SET && end->amount_days == 0u &&
+           end->none_days == MONEY_COSTS_WEEKDAYS_ALL;
+}
+
 static bool rate_not_ended(const costs_book *book, const money_costs_rate_set *rate) {
     if (!costs_rate_stands(book, rate)) return false;
     for (uint32_t index = 0; index < stored_rates(book); index++) {
         const money_costs_rate_set *end = &book->rate[index].said;
-        if (end->line != rate->line || end->state != MONEY_COSTS_RATE_IS_ENDED) continue;
+        if (end->line != rate->line || !rate_ends_earlier(end)) continue;
         if (!costs_no_id(end->series) && !costs_same_id(end->series, rate->series)) continue;
         if (rate_ordered_at_or_after(end, rate) && costs_rate_stands(book, end)) return false;
     }
