@@ -67,6 +67,8 @@ c_test(name = "pageline_protocol_test", srcs = ["tests/pageline_protocol_test.c"
 
 c_test(name = "pageline_state_test", srcs = ["tests/pageline_state_test.c"], deps = _DEPS)
 
+c_test(name = "pageline_list_test", srcs = ["tests/pageline_list_test.c"], deps = _DEPS)
+
 c_test(name = "pageline_rights_test", srcs = ["tests/pageline_rights_test.c"], deps = _DEPS)
 
 c_test(name = "pageline_over_test", srcs = ["tests/pageline_over_test.c"], deps = _DEPS)

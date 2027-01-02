@@ -23,3 +23,8 @@ messages, `lib/fmt/claims` to read token expiry, and `lib/io/posix_listen` for l
 - Rights are re-checked at the greeting, before each message naming a page, and every 5 s; token expiry (`exp + skew`,
   matching `lib/edge/tokencheck`) closes the line immediately with `over` and 1008. Passkey sessions are not wired here
   because `webhead_person_check` does not expose session expiry.
+- A `held` message may carry `"list":N` (1 to 4,294,967,295). It is then answered by one `alive` with `"checked":true,"list":N`,
+  after each page of that list has been compared at least once since the message came, and after `gone` and `changed` of what
+  was found. A newer `held` takes the place of the older one, which gets no answer of its own. Pages that change meanwhile do
+  not begin the comparison anew. Without `list` an `ask` is answered at once, as before: it proves the line, not the pages.
+  The longest comparison (24 lines with 12 pages each) ends in the 25th turn. An exchange of the application carries it over.

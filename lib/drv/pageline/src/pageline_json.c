@@ -171,6 +171,12 @@ static bool pageline_read_number_field(jpull_t *parser, bool seen, uint64_t *tar
     return kind == JP_NUMBER && pageline_parse_u64_token(&value, target);
 }
 
+static bool pageline_parse_list_number(jpull_t *parser, pageline_message *message) {
+    uint64_t number = 0;
+    if (!pageline_read_number_field(parser, message->list_number != 0, &number)) return false;
+    return number != 0 && core_narrow_u32(number, &message->list_number);
+}
+
 static bool pageline_parse_scalar(jpull_t *parser, core_str_t key, pageline_message *message) {
     jpull_tok_t value;
     jpull_kind_t kind;
@@ -192,6 +198,10 @@ static bool pageline_parse_scalar(jpull_t *parser, core_str_t key, pageline_mess
     return true;
 }
 
+static bool pageline_is_scalar(core_str_t key) {
+    return core_str_eq(key, core_str_from_cstr("v")) || core_str_eq(key, core_str_from_cstr("alive")) || core_str_eq(key, core_str_from_cstr("ask"));
+}
+
 static bool pageline_parse_top_field(pageline *driver, core_str_t key, pageline_message *message) {
     if (core_str_eq(key, core_str_from_cstr("hello"))) {
         if ((message->parts & PAGELINE_MSG_HELLO) != 0 || !pageline_parse_hello(driver, message)) return false;
@@ -203,10 +213,8 @@ static bool pageline_parse_top_field(pageline *driver, core_str_t key, pageline_
         message->parts |= PAGELINE_MSG_HELD;
         return true;
     }
-    if (core_str_eq(key, core_str_from_cstr("v")) || core_str_eq(key, core_str_from_cstr("alive")) ||
-        core_str_eq(key, core_str_from_cstr("ask"))) {
-        return pageline_parse_scalar(&driver->parser, key, message);
-    }
+    if (core_str_eq(key, core_str_from_cstr("list"))) return pageline_parse_list_number(&driver->parser, message);
+    if (pageline_is_scalar(key)) return pageline_parse_scalar(&driver->parser, key, message);
     return pageline_skip_value(&driver->parser);
 }
 
