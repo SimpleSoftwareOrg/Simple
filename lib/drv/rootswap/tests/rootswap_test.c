@@ -199,17 +199,21 @@ static void t_a_slow_turn_after_the_exchange_is_told(ctest_t *test) {
     CHECK_EQ_U64(test, fx_said_count("slow turn: https"), 1);
 }
 
-static void t_a_call_before_the_first_answer_is_in_the_time_requests_waited(ctest_t *test) {
+static void t_no_call_goes_out_before_the_first_answer(ctest_t *test) {
     root_fx_reset();
     fx_requests = 1;
     CHECK(test, serves() && now_it_answers());
     CHECK_EQ_U64(test, fx_said_count("exchanged; requests waited "), 0);
     quick = rootswap_one.running.memory->counter.inner;
     rootswap_one.running.memory->counter.inner.exchange = slow_exchange;
-    CHECK_EQ_I64(test, swap_kit_turns_until(1), ROOT_GOING);
-    CHECK(test, waited_ms() >= SLOW_MS && waited_ms() < 2 * SLOW_MS);
-    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+    for (uint32_t turn = 0; rootswap_one.step == ROOTSWAP_ANSWERING && turn < SWAP_KIT_TURNS; turn++) {
+        CHECK_EQ_U64(test, fx_said_count("slow turn: https"), 0);
+        CHECK_EQ_I64(test, swap_kit_turns(1), ROOT_GOING);
+    }
     CHECK_EQ_U64(test, fx_said_count("exchanged; requests waited "), 1);
+    CHECK(test, waited_ms() < SLOW_MS);
+    CHECK_EQ_I64(test, swap_kit_turns(SOME_TURNS), ROOT_GOING);
+    CHECK_EQ_U64(test, fx_said_count("slow turn: https"), 1);
 }
 
 static drvloop *busy_loop;
@@ -433,7 +437,7 @@ CTEST_SUITE("rootswap",
             {"keys_dir_is_closed_when_the_next_has_no_keys", t_keys_dir_is_closed_when_the_next_has_no_keys},
             {"driver_buffers_are_wiped_when_the_old_one_gives_way", t_driver_buffers_are_wiped_when_the_old_one_gives_way},
             {"a_slow_turn_after_the_exchange_is_told", t_a_slow_turn_after_the_exchange_is_told},
-            {"a_call_before_the_first_answer_is_in_the_time_requests_waited", t_a_call_before_the_first_answer_is_in_the_time_requests_waited},
+            {"no_call_goes_out_before_the_first_answer", t_no_call_goes_out_before_the_first_answer},
             {"a_busy_program_is_exchanged_10_s_after_the_order", t_a_busy_program_is_exchanged_10_s_after_the_order},
             {"a_busy_program_backs_off_its_drain_holds", t_a_busy_program_backs_off_its_drain_holds},
             {"a_start_is_counted_once_and_with_the_lock", t_a_start_is_counted_once_and_with_the_lock},
