@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/argday/argday.h"
 #include "systems/money/money/costs_fill/src/costs_fill_part.h"
 
@@ -77,11 +78,20 @@ bool costs_fill_read_month(costs_fill_call *call) {
     return true;
 }
 
+static bool read_vat(costs_fill_call *call) {
+    int64_t vat = 0;
+    if (args_value(call->work.input->reader, "vat") == NULL) return true;
+    if (!costs_ask_hundredths(&call->work, "vat", MONEY_COSTS_VAT_MAX, &vat)) return false;
+    call->vat = core_at_most_u16((uint64_t)vat, MONEY_COSTS_VAT_MAX);
+    call->has_vat = true;
+    return true;
+}
+
 bool costs_fill_read_common(costs_fill_call *call) {
     args_field seen = {.name = "seen", .wrong = "seen: a whole number.", .low = 0, .high = costs_fill_seen_max};
     call->work.confirmed = flag(call, "confirm");
     call->work.has_seen = args_i64(call->work.input->reader, &seen, &call->work.seen) == ARGS_GIVEN;
-    if (!costs_fill_read_month(call)) return false;
+    if (!costs_fill_read_month(call) || !read_vat(call)) return false;
     if (args_value(call->work.input->reader, "reason") != NULL) {
         if (!costs_ask_words(&call->work, "reason", MONEY_COSTS_REASON_MAX, &call->reason)) return false;
     }
@@ -103,14 +113,14 @@ void costs_fill_finish(costs_fill_call *call) {
 }
 
 static void plan_fill(costs_fill_call *call) {
-    static const char *const names[] = {"month", "costs", "reason", "confirm", "seen"};
+    static const char *const names[] = {"month", "costs", "vat", "reason", "confirm", "seen"};
     if (!costs_ask_known(&call->work, names, sizeof names / sizeof names[0])) return;
     if (!costs_fill_read_common(call) || !costs_fill_read_rows(call)) return;
     costs_fill_finish(call);
 }
 
 static void plan_gap(costs_fill_call *call) {
-    static const char *const names[] = {"month", "gap", "usual", "answers", "reason", "confirm", "seen"};
+    static const char *const names[] = {"month", "gap", "usual", "answers", "vat", "reason", "confirm", "seen"};
     costs_fill_gap_answer answer = {0};
     if (!costs_ask_known(&call->work, names, sizeof names / sizeof names[0])) return;
     if (!costs_fill_read_common(call) || !costs_fill_read_gap(call, &answer)) return;

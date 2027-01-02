@@ -296,6 +296,8 @@ bool costs_fill_expand_gap(costs_fill_call *call, const costs_fill_gap_answer *a
     }
     copy = *found;
     if (!answer_fits_gap(call, &copy, answer)) return false;
+    call->is_gap = true;
+    call->gap_vat_known = copy.vat_known;
     if (copy.kind == COSTS_GAP_CREW) return expand_crew(call, &copy, answer);
     if (copy.kind == COSTS_GAP_BILL) return expand_bill(call, &copy, answer);
     return expand_line(call, &copy, answer);
