@@ -42,6 +42,8 @@ typedef enum {
 
 typedef enum { PRESSFIELDS_PERSON = 0, PRESSFIELDS_THING = 1, PRESSFIELDS_SEEN = 2, PRESSFIELDS_SERVER = 3 } pressfields_filled;
 
+enum { PRESSFIELDS_HINT_ROW_ID = 1, PRESSFIELDS_HINT_DISPLAY = 2 };
+
 typedef struct pressfields_hint {
     const char *argument;
     const char *read;
@@ -49,7 +51,7 @@ typedef struct pressfields_hint {
     uint8_t kind;
     uint8_t filled;
     uint8_t least;
-    uint8_t reserved;
+    uint8_t flags;
     const char *cell;
 } pressfields_hint;
 
@@ -80,10 +82,11 @@ typedef struct pressfields_field {
 struct pressfields_cells {
     pressfields_field id;
     pressfields_field items[PRESSFIELDS_CELLS_MAX];
+    core_str_t ignored[PRESSFIELDS_CELLS_MAX];
     uint32_t count;
+    uint32_t ignored_count;
     uint32_t row_limit;
     uint32_t min_rows;
-    uint8_t reserved[4];
 };
 
 typedef struct pressfields {

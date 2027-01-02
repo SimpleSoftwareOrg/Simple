@@ -173,8 +173,42 @@ static void t_sixty_four_rows_by_twelve_cells_and_sixty_five_refused(ctest_t *te
     CHECK_EQ_U64(test, rows_run(&rows_action, "{\"rows\":[]}", NULL, &out), PRESSFIELDS_FAULTS);
 }
 
+static void t_row_id_mapping_display_cells_and_blank_rows(ctest_t *test) {
+    static const char map_schema[] =
+        "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\"},"
+        "\"answers\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":8,\"items\":{\"type\":\"object\","
+        "\"properties\":{\"place\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"
+        "\"number\":{\"type\":\"number\",\"minimum\":0},\"amount\":{\"type\":\"number\"}},"
+        "\"required\":[\"place\"],\"additionalProperties\":false}}},\"required\":[\"month\"]}";
+    static const pressfields_hint map_hints[] = {
+        {.argument = "month", .kind = PRESSFIELDS_MONTH},
+        {.argument = "answers", .kind = PRESSFIELDS_ROWS},
+        {.argument = "answers", .cell = "place", .flags = PRESSFIELDS_HINT_ROW_ID},
+        {.argument = "answers", .cell = "amount", .kind = PRESSFIELDS_MONEY},
+        {.argument = "answers", .cell = "label", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+        {.argument = "answers", .cell = "unit", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    };
+    static const pressfields_action map_action = {.schema = map_schema, .hints = map_hints, .hint_count = 6};
+    core_buf_t out;
+    CHECK_EQ_U64(test, rows_run(&map_action,
+                                "{\"month\":\"2027-06-01\",\"answers\":[{\"id\":1,\"label\":\"Bar\",\"unit\":\"people\",\"number\":[\"2\"],\"amount\":null},"
+                                "{\"id\":2,\"label\":\"Door\",\"unit\":\"people\",\"number\":[],\"amount\":null}]}",
+                                NULL, &out),
+                 PRESSFIELDS_READ);
+    CHECK_EQ_STR(test, core_buf_cstr(&out), "{\"month\":\"2027-06\",\"answers\":[{\"place\":1,\"number\":2.00}]}");
+    CHECK_EQ_U64(test, rows_run(&map_action,
+                                "{\"month\":\"2027-06-01\",\"answers\":[{\"id\":1,\"label\":\"Bar\",\"unit\":\"people\",\"number\":[\"\"],\"amount\":null}]}",
+                                NULL, &out),
+                 PRESSFIELDS_FAULTS);
+    CHECK_EQ_U64(test, rows_run(&map_action,
+                                "{\"month\":\"2027-06-01\",\"answers\":[{\"id\":1,\"extra\":true,\"number\":[\"2\"]}]}",
+                                NULL, &out),
+                 PRESSFIELDS_STRANGE);
+}
+
 CTEST_SUITE("pressfields_rows",
             {"describe_checks_row_and_cell_limits", t_describe_checks_row_and_cell_limits},
             {"changed_cells_are_kept_and_sent_values_are_not_given", t_changed_cells_are_kept_and_sent_values_are_not_given},
             {"unknown_cell_is_strange_and_faults_name_row_and_cell", t_unknown_cell_is_strange_and_faults_name_row_and_cell},
-            {"sixty_four_rows_by_twelve_cells_and_sixty_five_refused", t_sixty_four_rows_by_twelve_cells_and_sixty_five_refused})
+            {"sixty_four_rows_by_twelve_cells_and_sixty_five_refused", t_sixty_four_rows_by_twelve_cells_and_sixty_five_refused},
+            {"row_id_mapping_display_cells_and_blank_rows", t_row_id_mapping_display_cells_and_blank_rows})

@@ -98,6 +98,11 @@ static form_rc value_month(const pressfields_field *field, core_str_t typed, con
     int32_t first = 0;
     core_str_t bare = core_str_trim(typed);
     if (bare.len == 0) return field->required ? value_fault(put->said, VALUE_FILL) : FORM_EMPTY;
+    if (bare.len == 10u && bare.ptr[4] == '-' && bare.ptr[7] == '-') {
+        int32_t day = 0;
+        if (form_read_day(bare, field->required, &day, put->said) != FORM_READ) return value_fault(put->said, VALUE_MONTH);
+        bare.len = 7u;
+    }
     if (!eutime_month_from_text(bare, &first)) return value_fault(put->said, VALUE_MONTH);
     json_w_string(put->writer, bare);
     return FORM_READ;

@@ -123,7 +123,9 @@ static bool describe_hint_stands(const pressfields *fields, const pressfields_hi
     const pressfields_field *field = pressfields_named(fields, core_str_from_cstr(hint->argument));
     if (field == NULL) return false;
     if (hint->cell == NULL) return true;
-    return field->kind == PRESSFIELDS_ROWS && pressfields_cell_named(field, core_str_from_cstr(hint->cell)) != NULL;
+    if (field->kind != PRESSFIELDS_ROWS) return false;
+    if (hint->kind == PRESSFIELDS_NOT_HERE && (hint->flags & PRESSFIELDS_HINT_DISPLAY) != 0) return true;
+    return pressfields_cell_named(field, core_str_from_cstr(hint->cell)) != NULL;
 }
 
 static bool describe_hints_stand(const pressfields *fields, const pressfields_action *action) {
