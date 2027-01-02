@@ -280,6 +280,8 @@ jobs:
           ${{ matrix.packages }}
           PACKAGES
           echo "::group::What this job tests"; cat "$RUNNER_TEMP/packages"; echo "::endgroup::"
+          [ "$MODE$SHARD" = san2 ] || exit 0
+          (while :; do echo "watch $(date +%T) $(free -m | awk '/Mem/{print "used", $3, "free", $7} /Swap/{print "swap", $3}' | tr '\n' ' ') $(ps -eo rss,comm | awk '{s[$2]+=$1; n[$2]++} END{for (k in s) if (s[k] > 300000) printf "%s*%d=%dM ", k, n[k], s[k]/1024}')"; sleep 15; done) &
           read -r -a packages < "$RUNNER_TEMP/packages"
           start=$SECONDS
           out="$RUNNER_TEMP/out/$MODE"
