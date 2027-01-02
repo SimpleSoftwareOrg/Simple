@@ -95,9 +95,10 @@ static void merge_standing(standing_scan *scan, const costs_book *book, const co
         return;
     }
     if (scan->seen_amt != is_amt) {
-        scan->rate.two_amount = true;
-        scan->rate.two_vat = true;
-        scan->rate.from = COSTS_FIT_FROM_STANDING;
+        scan->rate = (costs_fit_rate){.from = COSTS_FIT_FROM_STANDING,
+                                      .two_amount = true,
+                                      .two_vat = true,
+                                      .two_paid = true};
         return;
     }
     if (!is_amt) return;
