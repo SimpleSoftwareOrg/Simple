@@ -74,6 +74,12 @@ static void head_id_hex(const uint8_t digest[SHA256_BYTES], char out[VIEW_TABLE_
     out[VIEW_TABLE_HEAD_ID_BYTES - 1u] = '\0';
 }
 
+size_t view_table_night_id(int32_t day, const char head_id[VIEW_TABLE_HEAD_ID_BYTES], char out[VIEW_TABLE_HEAD_ID_BYTES]) {
+    if (words_date_text(day, out, WORDS_DATE_BYTES) != WORDS_DATE_BYTES) return 0u;
+    memcpy(out + WORDS_DATE_BYTES, head_id + WORDS_DATE_BYTES, VIEW_TABLE_HEAD_ID_BYTES - WORDS_DATE_BYTES);
+    return VIEW_TABLE_HEAD_ID_BYTES - 1u;
+}
+
 bool view_table_sheet_head_id(const costs_book *book, const view_table_columns *columns, char out[VIEW_TABLE_HEAD_ID_BYTES]) {
     uint8_t digest[SHA256_BYTES];
     unsigned char seed[8];

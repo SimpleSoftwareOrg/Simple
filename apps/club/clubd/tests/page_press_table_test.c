@@ -116,16 +116,23 @@ static bool table_press_confirm(ctest_t *test, const char *body, const char *exp
     return strcmp(page_kit_reply, "{\"outcome\":\"done\",\"words\":\"Done.\"}") == 0;
 }
 
+static const char *table_night_id(const char *day, char out[40]) {
+    (void)snprintf(out, 40, "%s%s", day, table_head_id + 10);
+    return out;
+}
+
 static void t_several_nights_lines_and_bill_saved_together(ctest_t *test) {
+    char night_one[40];
+    char night_two[40];
     CHECK(test, table_stage());
     int written = snprintf(
         table_body, sizeof table_body,
         "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":["
-        "{\"id\":\"2026-06-06\",\"number_1\":\"3.5\",\"missing_1\":true,\"number_2\":\"2\",\"missing_2\":true},"
-        "{\"id\":\"2026-06-07\",\"number_1\":\"4\",\"missing_1\":true,\"number_3\":\"1\",\"missing_3\":true}"
+        "{\"id\":\"%s\",\"number_1\":\"3.5\",\"missing_1\":true,\"number_2\":\"2\",\"missing_2\":true},"
+        "{\"id\":\"%s\",\"number_1\":\"4\",\"missing_1\":true,\"number_3\":\"1\",\"missing_3\":true}"
         "],\"lines\":%s,\"bills\":[{\"id\":\"bill-6\",\"amount\":61540,\"missing\":true}]},"
         "\"number\":\"11111111111111111111111111111111\"}",
-        table_lines);
+        table_night_id("2026-06-06", night_one), table_night_id("2026-06-07", night_two), table_lines);
     CHECK(test, written > 0 && (size_t)written < sizeof table_body);
     if (table_book() == NULL) return;
     CHECK(test, table_press_confirm(test, table_body, "Power"));
@@ -140,24 +147,26 @@ static void t_several_nights_lines_and_bill_saved_together(ctest_t *test) {
 }
 
 static void t_wrong_cell_empty_and_columns_changed_save_nothing(ctest_t *test) {
+    char night_one[40];
     CHECK(test, table_stage());
     if (table_book() == NULL) return;
+    (void)table_night_id("2026-06-06", night_one);
     (void)snprintf(table_body, sizeof table_body,
-                   "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"2026-06-06\",\"number_1\":\"abc\",\"missing_1\":true}],"
+                   "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"%s\",\"number_1\":\"abc\",\"missing_1\":true}],"
                    "\"lines\":%s,\"bills\":[]},\"number\":\"22222222222222222222222222222222\"}",
-                   table_lines);
+                   night_one, table_lines);
     CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
     CHECK(test, page_kit_says("\"outcome\":\"faults\"") && page_kit_says("\"Row 1, number_1\""));
     (void)snprintf(table_body, sizeof table_body,
-                   "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"2026-06-06\",\"number_1\":\"\",\"missing_1\":true}],"
+                   "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"%s\",\"number_1\":\"\",\"missing_1\":true}],"
                    "\"lines\":%s,\"bills\":[]},\"number\":\"33333333333333333333333333333333\"}",
-                   table_lines);
+                   night_one, table_lines);
     CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
     CHECK(test, page_kit_says("not_done") && page_kit_says("Nothing changed yet. Please fill this in."));
     (void)snprintf(table_body, sizeof table_body,
-                   "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"2026-06-06\",\"number_1\":\"2\",\"missing_1\":true}],"
+                   "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"%s\",\"number_1\":\"2\",\"missing_1\":true}],"
                    "\"lines\":[{\"id\":\"2026-06-01-0000000000000000\"}],"
-                   "\"bills\":[]},\"number\":\"44444444444444444444444444444444\"}");
+                   "\"bills\":[]},\"number\":\"44444444444444444444444444444444\"}", night_one);
     CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
     CHECK(test, page_kit_says("not_done") && page_kit_says("The table has changed. Look again."));
     CHECK_EQ_U64(test, table_book()->n_entries, 0u);
@@ -177,11 +186,12 @@ static int64_t table_read_seen(void) {
 
 static void t_night_filled_meanwhile_is_refused(ctest_t *test) {
     char fill_one[192];
+    char night_one[40];
     CHECK(test, table_stage());
     (void)snprintf(table_body, sizeof table_body,
-                   "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"2026-06-06\",\"number_5\":\"2\",\"missing_5\":true}],"
+                   "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"%s\",\"number_5\":\"2\",\"missing_5\":true}],"
                    "\"lines\":%s,\"bills\":[]},\"number\":\"55555555555555555555555555555555\"}",
-                   table_lines);
+                   table_night_id("2026-06-06", night_one), table_lines);
     if (table_book() == NULL) return;
     CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
     CHECK(test, page_kit_says("\"outcome\":\"ask\"") && page_ask_read_number(page_ask_number));
@@ -201,9 +211,10 @@ static void t_night_filled_meanwhile_is_refused(ctest_t *test) {
 }
 
 static void table_put_night(core_buf_t *buf, uint32_t night, uint32_t cells, uint32_t *placed) {
+    char night_id[40];
     if (night > 0u) core_buf_put_char(buf, ',');
     core_buf_put_str(buf, core_str_from_cstr("{\"id\":\""));
-    core_buf_put_str(buf, core_str_from_cstr(table_days[night]));
+    core_buf_put_str(buf, core_str_from_cstr(table_night_id(table_days[night], night_id)));
     core_buf_put_char(buf, '"');
     for (uint32_t col = 0u; col < 5u && *placed < cells; col++) {
         char cell[48];
@@ -247,10 +258,11 @@ static void t_over_twenty_four_cells_and_no_owner_save_nothing(ctest_t *test) {
 }
 
 static void table_format_one(const char *day, const char *typed, const char *number_hex) {
+    char night_id[40];
     (void)snprintf(table_body, sizeof table_body,
                    "{\"tap\":\"money.fill_costs\",\"fields\":{\"nights\":[{\"id\":\"%s\",\"number_1\":\"%s\",\"missing_1\":true}],"
                    "\"lines\":%s,\"bills\":[]},\"number\":\"%s\"}",
-                   day, typed, table_lines, number_hex);
+                   table_night_id(day, night_id), typed, table_lines, number_hex);
 }
 
 static void t_comma_decimal_hours_and_wrong_text_refused(ctest_t *test) {

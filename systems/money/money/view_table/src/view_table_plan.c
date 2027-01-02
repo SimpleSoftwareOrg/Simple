@@ -110,12 +110,12 @@ uint32_t view_table_gap_nights(const costs_gap *gap) {
     return total;
 }
 
-uint32_t view_table_find_after(const view_table_scratch *scratch, core_str_t after) {
-    char date[WORDS_DATE_BYTES];
+uint32_t view_table_find_after(const view_table_scratch *scratch, const char head_id[VIEW_TABLE_HEAD_ID_BYTES], core_str_t after) {
+    char identity[VIEW_TABLE_HEAD_ID_BYTES];
     if (after.len == 0u) return 0u;
     for (uint32_t index = 0; index < scratch->night_count; index++) {
-        size_t length = words_date_text(scratch->nights[index], date, sizeof date);
-        if (core_str_eq((core_str_t){date, length}, after)) return index + 1u;
+        size_t length = view_table_night_id(scratch->nights[index], head_id, identity);
+        if (length > 0u && core_str_eq((core_str_t){identity, length}, after)) return index + 1u;
     }
     return 0u;
 }

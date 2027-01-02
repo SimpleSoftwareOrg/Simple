@@ -91,7 +91,10 @@ __attribute__((warn_unused_result)) bool view_table_line_vat_known(const costs_g
 __attribute__((warn_unused_result)) bool view_table_line_priced(const costs_gaps *gaps, uint32_t line);
 __attribute__((warn_unused_result)) bool view_table_bill_vat_known(const view_table_sheet_read *read, uint32_t line);
 __attribute__((warn_unused_result)) uint32_t view_table_gap_nights(const costs_gap *gap);
-__attribute__((warn_unused_result)) uint32_t view_table_find_after(const view_table_scratch *scratch, core_str_t after);
+__attribute__((warn_unused_result)) size_t view_table_night_id(int32_t day, const char head_id[VIEW_TABLE_HEAD_ID_BYTES],
+                                                             char out[VIEW_TABLE_HEAD_ID_BYTES]);
+__attribute__((warn_unused_result)) uint32_t view_table_find_after(const view_table_scratch *scratch,
+                                                                   const char head_id[VIEW_TABLE_HEAD_ID_BYTES], core_str_t after);
 void view_table_plan(const view_table_sheet_read *read);
 
 void view_table_put_words(rows *builder, uint8_t key, const char *words);

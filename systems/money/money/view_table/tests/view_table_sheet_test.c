@@ -40,8 +40,8 @@ static void picture_setup(void) {
 static void t_picture_writes_nights_oldest_first(ctest_t *test) {
     picture_setup();
     const char *nights = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_NIGHTS);
-    const char *first_pos = strstr(nights, "\"id\":\"2027-01-01\"");
-    const char *second_pos = strstr(nights, "\"id\":\"2027-01-03\"");
+    const char *first_pos = strstr(nights, "\"id\":\"2027-01-01-");
+    const char *second_pos = strstr(nights, "\"id\":\"2027-01-03-");
     CHECK(test, first_pos != NULL && second_pos != NULL && first_pos < second_pos);
     CHECK(test, table_test_says(nights, "\"name\":\"Friday Pulse\",\"came_in_cents\":119000,"));
     CHECK(test, table_test_says(nights, "\"name\":\"Early Set, Late Set\",\"came_in_cents\":238000,"));

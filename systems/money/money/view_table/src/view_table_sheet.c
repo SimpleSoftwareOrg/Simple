@@ -12,13 +12,13 @@ static void put_cell(rows *builder, const view_table_sheet_read *read, uint32_t 
     view_table_put_switch(builder, (uint8_t)(VIEW_TABLE_KEY_MISSING_1 + column), missing);
 }
 
-static void put_night(rows *builder, const view_table_sheet_read *read, int32_t day) {
+static void put_night(rows *builder, const view_table_sheet_read *read, int32_t day, const char head_id[VIEW_TABLE_HEAD_ID_BYTES]) {
     const view_table_scratch *scratch = read->scratch;
-    char date[WORDS_DATE_BYTES];
-    size_t length = words_date_text(day, date, sizeof date);
+    char identity[VIEW_TABLE_HEAD_ID_BYTES];
+    size_t length = view_table_night_id(day, head_id, identity);
     uint32_t offset = (uint32_t)(day - read->input->first);
     rows_begin(builder, VIEW_TABLE_SHAPE_NIGHTS);
-    rows_text(builder, VIEW_TABLE_KEY_ID, (core_str_t){date, length});
+    rows_text(builder, VIEW_TABLE_KEY_ID, (core_str_t){identity, length});
     rows_signed(builder, VIEW_TABLE_KEY_DAY, day);
     view_table_put_events(builder, read->input->venue, day);
     if (scratch->month_work.reckoned.income.state != COSTS_NIGHT_SALES_ABSENT) {
@@ -27,24 +27,34 @@ static void put_night(rows *builder, const view_table_sheet_read *read, int32_t 
     for (uint32_t column = 0; column < scratch->column_count; column++) put_cell(builder, read, offset, column);
 }
 
+static bool compute_head_id(const view_table_sheet_read *read, char head_id[VIEW_TABLE_HEAD_ID_BYTES]) {
+    view_table_columns cols = {.line = read->scratch->columns, .count = read->scratch->column_count, .first = read->input->first};
+    return view_table_sheet_head_id(read->input->book, &cols, head_id);
+}
+
+static void put_night_at(rows *builder, const view_table_sheet_read *read, uint32_t index, const char head_id[VIEW_TABLE_HEAD_ID_BYTES]) {
+    view_table_scratch *scratch = read->scratch;
+    int32_t day = scratch->nights[index];
+    costs_night_input one = {.book = read->input->book, .venue = read->input->venue, .sales = read->input->sales,
+                             .picked = &scratch->month_work.picked, .day = day};
+    costs_night_reckon(&one, &scratch->month_work.gathered, &scratch->month_work.reckoned);
+    put_night(builder, read, day, head_id);
+}
+
 static void fill_nights(rows *builder, const view_table_sheet_read *read) {
     view_table_scratch *scratch = read->scratch;
+    char head_id[VIEW_TABLE_HEAD_ID_BYTES];
     uint32_t start = 0u;
     uint32_t page = read->limit > 0u && read->limit < VIEW_TABLE_NIGHTS_PAGE_MAX ? read->limit : VIEW_TABLE_NIGHTS_PAGE_MAX;
     uint32_t end = scratch->night_count;
+    if (!compute_head_id(read, head_id)) return;
     if (read->after.len > 0u) {
-        start = view_table_find_after(scratch, read->after);
+        start = view_table_find_after(scratch, head_id, read->after);
         if (start == 0u) return;
     }
     if (start > scratch->night_count) start = scratch->night_count;
     if (page < scratch->night_count - start) end = start + page;
-    for (uint32_t index = start; index < end; index++) {
-        int32_t day = scratch->nights[index];
-        costs_night_input one = {.book = read->input->book, .venue = read->input->venue, .sales = read->input->sales,
-                                 .picked = &scratch->month_work.picked, .day = day};
-        costs_night_reckon(&one, &scratch->month_work.gathered, &scratch->month_work.reckoned);
-        put_night(builder, read, day);
-    }
+    for (uint32_t index = start; index < end; index++) put_night_at(builder, read, index, head_id);
     if (end < scratch->night_count) rows_rest(builder, VIEW_TABLE_SHAPE_NIGHTS, scratch->night_count - end);
 }
 
@@ -188,9 +198,11 @@ bool view_table_sheet_plan(const view_table_sheet_read *read) {
 }
 
 uint32_t view_table_sheet_before(const view_table_sheet_read *read, core_str_t after) {
+    char head_id[VIEW_TABLE_HEAD_ID_BYTES];
     if (!read_sound(read) || read->part != VIEW_TABLE_PART_NIGHTS || after.len == 0u) return 0u;
     view_table_plan(read);
-    return view_table_find_after(read->scratch, after);
+    if (!compute_head_id(read, head_id)) return 0u;
+    return view_table_find_after(read->scratch, head_id, after);
 }
 
 bool view_table_sheet_collect(const view_table_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {

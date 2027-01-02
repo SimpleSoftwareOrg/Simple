@@ -249,30 +249,32 @@ static bool check_missing_never_dropped(void) {
     return shown_missing == (total_missing < VIEW_TABLE_COLUMNS_MAX ? total_missing : VIEW_TABLE_COLUMNS_MAX);
 }
 
-static const costs_month_night *find_month_night(core_str_t id) {
+static const costs_month_night *find_month_night(core_str_t identity) {
     char date[WORDS_DATE_BYTES];
+    if (identity.len != VIEW_TABLE_HEAD_ID_BYTES - 1u || identity.ptr[WORDS_DATE_BYTES] != '-') return NULL;
+    core_str_t day_part = {identity.ptr, WORDS_DATE_BYTES};
     for (uint32_t idx = 0; idx < table_test_month.n_nights; idx++) {
         size_t len = words_date_text(table_test_month.night[idx].day, date, sizeof date);
-        if (core_str_eq((core_str_t){date, len}, id)) return &table_test_month.night[idx];
+        if (core_str_eq((core_str_t){date, len}, day_part)) return &table_test_month.night[idx];
     }
     return NULL;
 }
 
 static void check_small_nights_page(ctest_t *test, const json_value_t *nights, uint32_t cols, uint32_t tally[VIEW_TABLE_COLUMNS_MAX],
-                                    uint32_t *seen, int64_t *total_nights, char last_id[WORDS_DATE_BYTES + 1u]) {
+                                    uint32_t *seen, int64_t *total_nights, char last_id[VIEW_TABLE_HEAD_ID_BYTES]) {
     for (size_t idx = 0; idx < json_len(nights); idx++) {
         const json_value_t *row = json_at(nights, idx);
         int64_t row_sum = 0;
-        core_str_t id = {0};
-        CHECK(test, json_get_str(json_obj_get(row, core_str_from_cstr("id")), &id));
-        const costs_month_night *night = find_month_night(id);
+        core_str_t identity = {0};
+        CHECK(test, json_get_str(json_obj_get(row, core_str_from_cstr("id")), &identity));
+        const costs_month_night *night = find_month_night(identity);
         CHECK(test, night != NULL && sum_night_row(row, cols, &row_sum, tally));
         if (night != NULL) CHECK_EQ_I64(test, row_sum, night->cost_cents);
         *total_nights += row_sum;
         (*seen)++;
-        if (id.len > 0u && id.len <= WORDS_DATE_BYTES) {
-            memcpy(last_id, id.ptr, id.len);
-            last_id[id.len] = '\0';
+        if (identity.len > 0u && identity.len < VIEW_TABLE_HEAD_ID_BYTES) {
+            memcpy(last_id, identity.ptr, identity.len);
+            last_id[identity.len] = '\0';
         }
     }
 }
@@ -285,7 +287,7 @@ static void check_small_nights(ctest_t *test, const json_value_t *first_page, ui
                                core_arena_t *arena) {
     int64_t total_nights = 0;
     uint32_t seen = 0u;
-    char last_id[WORDS_DATE_BYTES + 1u] = {0};
+    char last_id[VIEW_TABLE_HEAD_ID_BYTES] = {0};
     const json_value_t *page = first_page;
     while (page != NULL && json_len(page) > 0u) {
         check_small_nights_page(test, page, cols, tally, &seen, &total_nights, last_id);
@@ -321,7 +323,7 @@ static void t_random_small_months_agree_to_the_cent(ctest_t *test) {
 
 static bool tally_all_wide_nights(const json_value_t *first_page, uint32_t cols, uint32_t tally[VIEW_TABLE_COLUMNS_MAX],
                                   core_arena_t *arena) {
-    char last_id[WORDS_DATE_BYTES + 1u] = {0};
+    char last_id[VIEW_TABLE_HEAD_ID_BYTES] = {0};
     const json_value_t *page = first_page;
     while (page != NULL && json_len(page) > 0u) {
         for (size_t idx = 0; idx < json_len(page); idx++) {
@@ -329,7 +331,7 @@ static bool tally_all_wide_nights(const json_value_t *first_page, uint32_t cols,
             int64_t row_sum = 0;
             core_str_t id = {0};
             if (!sum_night_row(row, cols, &row_sum, tally) || !json_get_str(json_obj_get(row, core_str_from_cstr("id")), &id)) return false;
-            if (id.len > 0u && id.len <= WORDS_DATE_BYTES) {
+            if (id.len > 0u && id.len < VIEW_TABLE_HEAD_ID_BYTES) {
                 memcpy(last_id, id.ptr, id.len);
                 last_id[id.len] = '\0';
             }

@@ -5,7 +5,7 @@
 static const rows_field view_table_nights_columns[] = {
     {.name = "id", .shape = VIEW_TABLE_SHAPE_NIGHTS, .key = VIEW_TABLE_KEY_ID,
      .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Night",
-     .fact = "The date key of the night"},
+     .fact = "The date and column hash key of the night"},
     {.name = "day", .shape = VIEW_TABLE_SHAPE_NIGHTS, .key = VIEW_TABLE_KEY_DAY,
      .kind = ROWS_COLUMN_DAY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Day",
      .fact = "The date of the night"},

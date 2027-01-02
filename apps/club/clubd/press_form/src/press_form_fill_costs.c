@@ -19,7 +19,9 @@ enum {
     FILL_BILL_MAX = 1000,
     FILL_TEN = 10,
     FILL_HUNDRED = 100,
-    FILL_MONTHS = 12
+    FILL_MONTHS = 12,
+    FILL_HEAD_ID_BYTES = ASK_MONEY_SHEET_HEAD_ID_BYTES - 1,
+    FILL_HEAD_TAIL_BYTES = FILL_HEAD_ID_BYTES - FILL_DAY_BYTES
 };
 
 typedef struct fill_item {
@@ -80,7 +82,7 @@ static bool fill_month_from_nights(const json_value_t *nights, int32_t *first) {
     int32_t day = 0;
     if (json_len(nights) == 0u) return false;
     if (!json_get_str(json_obj_get(json_at(nights, 0u), core_str_from_cstr("id")), &text)) return false;
-    if (text.len < FILL_MONTH_BYTES || !eutime_day_from_text(text, &day)) return false;
+    if (text.len < FILL_DAY_BYTES || !eutime_day_from_text((core_str_t){text.ptr, FILL_DAY_BYTES}, &day)) return false;
     return eutime_month_from_text((core_str_t){text.ptr, FILL_MONTH_BYTES}, first);
 }
 
@@ -228,15 +230,22 @@ static bool fill_night_cell(const press_form_looking *looking, fill_state *state
     return true;
 }
 
+static bool fill_parse_night_id(core_str_t identity, const char head_id[ASK_MONEY_SHEET_HEAD_ID_BYTES], int32_t *day) {
+    if (identity.len != FILL_HEAD_ID_BYTES) return false;
+    if (memcmp(identity.ptr + FILL_DAY_BYTES, head_id + FILL_DAY_BYTES, FILL_HEAD_TAIL_BYTES) != 0) return false;
+    return eutime_day_from_text((core_str_t){identity.ptr, FILL_DAY_BYTES}, day);
+}
+
 static bool fill_night_row(const press_form_looking *looking, fill_state *state, const json_value_t *row) {
     core_str_t identity = {0};
     int32_t day = 0;
-    if (!json_get_str(json_obj_get(row, core_str_from_cstr("id")), &identity) || !eutime_day_from_text(identity, &day)) {
+    if (!json_get_str(json_obj_get(row, core_str_from_cstr("id")), &identity) ||
+        !fill_parse_night_id(identity, state->table.head_id, &day)) {
         return press_form_look_refuse(looking, FILL_CHANGED);
     }
     if (day < state->first || day > state->last) return press_form_look_refuse(looking, FILL_CHANGED);
     for (uint32_t col = 0u; col < ASK_MONEY_SHEET_COLUMNS_MAX; col++) {
-        fill_night_spot spot = {.date = identity, .day = day, .col = col};
+        fill_night_spot spot = {.date = (core_str_t){identity.ptr, FILL_DAY_BYTES}, .day = day, .col = col};
         if (!fill_night_cell(looking, state, row, &spot)) return false;
     }
     return true;
