@@ -149,13 +149,6 @@ static bool add_line_rows(costs_fill_call *call, const costs_fill_row *base) {
     return added != 0u ? true : add_row(call, base);
 }
 
-static uint32_t first_night_offset(uint32_t nights) {
-    for (uint32_t off = 0; off < COSTS_MONTH_NIGHTS_CAP; off++) {
-        if ((nights & (1u << off)) != 0u) return off;
-    }
-    return 0u;
-}
-
 static void fill_line_row(costs_fill_row *row, const costs_gap *gap, const costs_fill_gap_item *item) {
     if (item != NULL && item->has_amount) {
         row->has_amount = true;
@@ -166,16 +159,18 @@ static void fill_line_row(costs_fill_row *row, const costs_gap *gap, const costs
     row->said.has_number = 1;
     row->said.number = item != NULL ? item->number : (uint32_t)gap->each_number;
     row->from_gap_usual = item == NULL;
-    if (item == NULL) row->said.amount_cents = gap->each_cents;
+    if (item == NULL) {
+        row->said.amount_cents = gap->each_cents;
+        row->gap_since_day = gap->since_day;
+    }
 }
 
 static bool expand_line(costs_fill_call *call, const costs_gap *gap, const costs_fill_gap_answer *answer) {
     uint32_t line = gap->line[0];
     uint8_t how = call->work.input->book->line[line - 1u].how;
     const costs_fill_gap_item *item = answer->has_answers ? &answer->items[0] : NULL;
-    int32_t gap_day = call->first + (int32_t)first_night_offset(gap->nights);
     for (uint32_t off = 0; off < COSTS_MONTH_NIGHTS_CAP; off++) {
-        costs_fill_row row = {.line = line, .day = call->first + (int32_t)off, .gap_day = gap_day, .how = how};
+        costs_fill_row row = {.line = line, .day = call->first + (int32_t)off, .how = how};
         if ((gap->nights & (1u << off)) == 0u) continue;
         fill_line_row(&row, gap, item);
         if (!add_line_rows(call, &row)) return false;

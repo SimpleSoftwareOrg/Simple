@@ -385,6 +385,26 @@ __attribute__((noinline)) static bool day_line_vat_known(const costs_gaps_span *
     return checked ? true : costs_gaps_vat_of(&ask, NULL, NULL);
 }
 
+static bool same_rate_fit(const costs_fit_rate *left, const costs_fit_rate *right) {
+    if (left->from != right->from) return false;
+    if (left->from == COSTS_FIT_FROM_NONE) return true;
+    if (left->two_amount != right->two_amount || left->two_vat != right->two_vat || left->two_paid != right->two_paid) return false;
+    if (!left->two_amount && left->amount != right->amount) return false;
+    if (!left->two_vat && left->vat != right->vat) return false;
+    if (!left->two_paid && left->paid != right->paid) return false;
+    return (left->two_amount || left->two_vat || left->two_paid) || left->since_day == right->since_day;
+}
+
+static bool same_usual_fit(const costs_fit_usual *left, const costs_fit_usual *right) {
+    if (left->said != right->said) return false;
+    if (!left->said) return true;
+    return left->from == right->from && left->number == right->number && left->since_day == right->since_day;
+}
+
+bool costs_gaps_same_fit(const costs_fit_result *left, const costs_fit_result *right) {
+    return same_rate_fit(&left->rate, &right->rate) && same_usual_fit(&left->usual, &right->usual);
+}
+
 bool costs_gaps_vat_known(const costs_gaps_span *span, const costs_gap *gap) {
     if (gap->n_lines == 0u) return false;
     if (gap->kind == COSTS_GAP_BILL) {

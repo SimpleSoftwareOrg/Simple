@@ -299,6 +299,50 @@ static void t_vat_known_allows_amount_only_difference_not_vat_or_paid(ctest_t *t
     CHECK(test, gaps_get(gaps, "line-1") != NULL && !gaps_get(gaps, "line-1")->vat_known);
 }
 
+static void t_different_weekday_or_series_fits_split_line_gaps(ctest_t *test) {
+    uint32_t line;
+    uint32_t fact;
+    const costs_gaps *gaps;
+    const costs_gap *sat;
+    const costs_gap *sun;
+    gaps_kit_reset();
+    line = gaps_line(MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    (void)gaps_rate_from(line, GAPS_JAN, 1000, 1u << 5);
+    gaps_book.rate[0].said.vat = 2000u;
+    gaps_book.rate[0].said.paid = MONEY_COSTS_PAID_CASH;
+    (void)gaps_rate_from(line, GAPS_JAN, 2500, 1u << 6);
+    gaps_book.rate[1].said.vat = 0u;
+    gaps_book.rate[1].said.paid = MONEY_COSTS_PAID_BANK;
+    (void)gaps_usual_from(line, GAPS_JAN + 10, 16, MONEY_COSTS_WEEKDAYS_ALL);
+    gaps_event(1, GAPS_JAN + 1, 1);
+    gaps_event(2, GAPS_JAN + 2, 1);
+    gaps = gaps_run(GAPS_JAN, GAPS_FEB);
+    sat = gaps_get(gaps, "line-1");
+    sun = gaps_get(gaps, "line-1-03");
+    CHECK_EQ_U64(test, gaps->count, 2);
+    CHECK(test, sat != NULL && sat->nights == (1u << 1) && sat->each_cents == 4000);
+    CHECK(test, sun != NULL && sun->nights == (1u << 2) && sun->each_cents == 10000);
+    gaps_kit_reset();
+    line = gaps_line(MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    fact = gaps_rate_from(line, GAPS_JAN, 10000, MONEY_COSTS_WEEKDAYS_ALL);
+    gaps_rate_series(fact, 1);
+    gaps_book.rate[0].said.vat = 2000u;
+    gaps_book.rate[0].said.paid = MONEY_COSTS_PAID_CASH;
+    fact = gaps_rate_from(line, GAPS_JAN, 25000, MONEY_COSTS_WEEKDAYS_ALL);
+    gaps_rate_series(fact, 2);
+    gaps_book.rate[1].said.vat = 0u;
+    gaps_book.rate[1].said.paid = MONEY_COSTS_PAID_BANK;
+    (void)gaps_usual_from(line, GAPS_JAN + 10, 8, MONEY_COSTS_WEEKDAYS_ALL);
+    gaps_event(1, GAPS_JAN + 1, 1);
+    gaps_event(2, GAPS_JAN + 2, 2);
+    gaps = gaps_run(GAPS_JAN, GAPS_FEB);
+    sat = gaps_get(gaps, "line-1");
+    sun = gaps_get(gaps, "line-1-03");
+    CHECK_EQ_U64(test, gaps->count, 2);
+    CHECK(test, sat != NULL && sat->each_cents == 20000);
+    CHECK(test, sun != NULL && sun->each_cents == 50000);
+}
+
 CTEST_SUITE("costs_gaps_line",
             {"silent_early_nights_before_first_rate_and_usual_are_a_gap",
              t_silent_early_nights_before_first_rate_and_usual_are_a_gap},
@@ -316,4 +360,6 @@ CTEST_SUITE("costs_gaps_line",
             {"per_person_event_splits_by_live_events", t_per_person_event_splits_by_live_events},
             {"vat_known_checks_rates_conflicts_and_zero_only", t_vat_known_checks_rates_conflicts_and_zero_only},
             {"vat_known_allows_amount_only_difference_not_vat_or_paid",
-             t_vat_known_allows_amount_only_difference_not_vat_or_paid})
+             t_vat_known_allows_amount_only_difference_not_vat_or_paid},
+            {"different_weekday_or_series_fits_split_line_gaps",
+             t_different_weekday_or_series_fits_split_line_gaps})

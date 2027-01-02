@@ -27,7 +27,7 @@ typedef struct costs_fill_row {
     uint32_t line;
     int32_t day;
     int32_t nearest_day;
-    int32_t gap_day;
+    int32_t gap_since_day;
     uint8_t how;
     bool has_amount;
     bool has_number;

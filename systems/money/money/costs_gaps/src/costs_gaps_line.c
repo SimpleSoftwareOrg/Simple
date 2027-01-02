@@ -95,15 +95,6 @@ static uint32_t earlier_filled(const costs_gaps_span *span, uint32_t line, uint3
     return total;
 }
 
-static uint32_t line_total_cost(const costs_gaps_span *span, uint32_t line, uint32_t nights) {
-    uint32_t total = 0u;
-    for (uint32_t offset = 0u; offset < COSTS_MONTH_NIGHTS_CAP; offset++) {
-        if ((nights & (1u << offset)) == 0u) continue;
-        total += costs_gaps_line_cost(span, line, span->input->first + (int32_t)offset);
-    }
-    return total;
-}
-
 static uint32_t take_line_part(const costs_gaps_span *span, uint32_t line, uint32_t remaining) {
     uint32_t part = 0u;
     uint32_t used = 0u;
@@ -118,19 +109,46 @@ static uint32_t take_line_part(const costs_gaps_span *span, uint32_t line, uint3
     return part;
 }
 
-static void emit_line_gaps(const costs_gaps_span *span, uint32_t line, uint32_t nights, costs_gaps *out) {
-    uint32_t first_off = costs_gaps_first_day(nights);
-    uint32_t prior = earlier_filled(span, line, first_off);
-    bool use_day = prior > 0u && prior + line_total_cost(span, line, nights) > COSTS_GAPS_SAVE_MAX;
-    while (nights != 0u) {
-        uint32_t part = take_line_part(span, line, nights);
+static costs_fit_result line_fit_at(const costs_gaps_span *span, uint32_t line, uint32_t offset) {
+    costs_fit_ask ask = {.book = span->input->book, .venue = span->input->venue, .line = line,
+                         .day = span->input->first + (int32_t)offset, .month_last = span->last};
+    return costs_gaps_fit(&ask);
+}
+
+__attribute__((noinline)) static uint32_t collect_line_group(const costs_gaps_span *span, uint32_t line,
+                                                             uint32_t remaining, uint32_t start) {
+    costs_fit_result want = line_fit_at(span, line, start);
+    uint32_t group = 1u << start;
+    for (uint32_t offset = start + 1u; offset < COSTS_MONTH_NIGHTS_CAP; offset++) {
+        costs_fit_result other;
+        if ((remaining & (1u << offset)) == 0u) continue;
+        other = line_fit_at(span, line, offset);
+        if (costs_gaps_same_fit(&want, &other)) group |= 1u << offset;
+    }
+    return group;
+}
+
+static void emit_line_group(const costs_gaps_span *span, uint32_t line, uint32_t group, bool *use_day, costs_gaps *out) {
+    while (group != 0u) {
+        uint32_t part = take_line_part(span, line, group);
         costs_gap gap = {.nights = part, .line = {line}, .kind = COSTS_GAP_LINE, .n_lines = 1};
         suggest(span, line, &gap);
         gap.vat_known = costs_gaps_vat_known(span, &gap);
-        costs_gaps_line_key(gap.key, line, costs_gaps_first_day(part), use_day);
+        costs_gaps_line_key(gap.key, line, costs_gaps_first_day(part), *use_day);
         costs_gaps_insert(out, &gap);
-        use_day = true;
-        nights &= ~part;
+        *use_day = true;
+        group &= ~part;
+    }
+}
+
+static void emit_line_gaps(const costs_gaps_span *span, uint32_t line, uint32_t nights, costs_gaps *out) {
+    uint32_t first_off = costs_gaps_first_day(nights);
+    bool use_day = earlier_filled(span, line, first_off) > 0u;
+    while (nights != 0u) {
+        uint32_t start = costs_gaps_first_day(nights);
+        uint32_t group = collect_line_group(span, line, nights, start);
+        emit_line_group(span, line, group, &use_day, out);
+        nights &= ~group;
     }
 }
 

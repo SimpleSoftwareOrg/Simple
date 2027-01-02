@@ -356,6 +356,7 @@ static void model_add_crew(int32_t upto) {
         for (uint32_t j = off + 1u; j < (uint32_t)(upto - GAPS_JAN + 1); j++) {
             if (fuzz_assigned[j] || fuzz_nights[j].crew_mask != fuzz_nights[off].crew_mask) continue;
             if (!same_model_series(&fuzz_nights[off], &fuzz_nights[j])) continue;
+            if (!model_same_crew_fit(fuzz_nights[off].crew_mask, GAPS_JAN + (int32_t)off, GAPS_JAN + (int32_t)j)) continue;
             nights |= 1u << j;
             fuzz_assigned[j] = true;
         }
@@ -387,17 +388,25 @@ static void model_add_bill(uint32_t l, int32_t tonight) {
     fuzz_list[fuzz_n_list++] = g;
 }
 
+static void model_emit_line_group(uint32_t l, uint32_t group, bool *use_day) {
+    while (group != 0u) {
+        costs_gap g = {.kind = COSTS_GAP_LINE, .n_lines = 1, .line = {l}};
+        g.nights = model_take_part(&g, group, false);
+        model_suggest(l, fuzz_nights, &g);
+        if (*use_day) (void)snprintf(g.key, sizeof g.key, "line-%u-%02u", l, model_first_bit(g.nights) + 1u);
+        else (void)snprintf(g.key, sizeof g.key, "line-%u", l);
+        fuzz_list[fuzz_n_list++] = g;
+        *use_day = true;
+        group &= ~g.nights;
+    }
+}
+
 static void model_emit_line(uint32_t l, uint32_t nights) {
     bool use_day = model_line_use_day(l, nights);
     while (nights != 0u) {
-        costs_gap g = {.kind = COSTS_GAP_LINE, .n_lines = 1, .line = {l}};
-        g.nights = model_take_part(&g, nights, false);
-        model_suggest(l, fuzz_nights, &g);
-        if (use_day) (void)snprintf(g.key, sizeof g.key, "line-%u-%02u", l, model_first_bit(g.nights) + 1u);
-        else (void)snprintf(g.key, sizeof g.key, "line-%u", l);
-        fuzz_list[fuzz_n_list++] = g;
-        use_day = true;
-        nights &= ~g.nights;
+        uint32_t group = model_line_group(l, nights, model_first_bit(nights));
+        model_emit_line_group(l, group, &use_day);
+        nights &= ~group;
     }
 }
 

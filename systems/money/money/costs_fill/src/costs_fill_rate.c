@@ -43,12 +43,12 @@ static bool refuse_rate_conflict(costs_fill_call *call, uint32_t index, const co
     return false;
 }
 
-static costs_fit_ask ask_for_row(const costs_fill_call *call, const costs_fill_row *row, bool use_gap_day) {
+static costs_fit_ask ask_for_row(const costs_fill_call *call, const costs_fill_row *row) {
     return (costs_fit_ask){.book = call->work.input->book,
                            .venue = call->work.input->venue,
-                           .only_event = !use_gap_day && row->has_event ? row->said.event : NULL,
+                           .only_event = !row->from_gap_usual && row->has_event ? row->said.event : NULL,
                            .line = row->line,
-                           .day = use_gap_day ? row->gap_day : row->day,
+                           .day = row->day,
                            .month_last = call->last};
 }
 
@@ -77,9 +77,20 @@ static bool apply_fit_rate(costs_fill_call *call, uint32_t index, costs_enter_ca
     return true;
 }
 
+static bool matches_gap_usual(costs_fill_call *call, uint32_t index, const costs_fit_result *fit, int64_t amount) {
+    const costs_fill_row *row = &call->state->rows[index];
+    int32_t since = fit->rate.since_day > fit->usual.since_day ? fit->rate.since_day : fit->usual.since_day;
+    if (fit->usual.said && fit->usual.number == row->said.number && amount == row->said.amount_cents &&
+        since == row->gap_since_day) {
+        return true;
+    }
+    costs_fill_refuse_row(call, index, row->line, "the usual suggestion does not fit this night; use fill_costs.");
+    return false;
+}
+
 static bool resolve_by_number(costs_fill_call *call, uint32_t index, costs_enter_call *sub) {
     costs_fill_row *row = &call->state->rows[index];
-    costs_fit_ask ask = ask_for_row(call, row, row->from_gap_usual);
+    costs_fit_ask ask = ask_for_row(call, row);
     costs_fit_result fit;
     int64_t amount = 0;
     if (row->how == MONEY_COSTS_PER_MONTH || row->how == MONEY_COSTS_SHARE_OF_DOOR) {
@@ -89,11 +100,11 @@ static bool resolve_by_number(costs_fill_call *call, uint32_t index, costs_enter
     fit = costs_gaps_fit(&ask);
     if (!apply_fit_rate(call, index, sub, &fit.rate)) return false;
     if (!check_given_vat(call, index, sub->said.vat, row->from_gap_usual)) return false;
-    if (row->from_gap_usual) return true;
     if (!multiply_quarters(sub->said.number, fit.rate.amount, &amount)) {
         costs_fill_refuse_row(call, index, row->line, "number times rate is above the limit.");
         return false;
     }
+    if (row->from_gap_usual) return matches_gap_usual(call, index, &fit, amount);
     sub->said.amount_cents = amount;
     return true;
 }
@@ -128,7 +139,7 @@ static bool take_known_vat(const costs_fit_ask *ask, costs_enter_call *sub, uint
 
 static bool resolve_by_amount(costs_fill_call *call, uint32_t index, costs_enter_call *sub) {
     costs_fill_row *row = &call->state->rows[index];
-    costs_fit_ask ask = ask_for_row(call, row, false);
+    costs_fit_ask ask = ask_for_row(call, row);
     uint16_t known_vat = 0u;
     if (take_known_vat(&ask, sub, &known_vat)) {
         if (!check_given_vat(call, index, known_vat, false)) return false;

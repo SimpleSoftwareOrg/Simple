@@ -27,6 +27,7 @@ __attribute__((warn_unused_result)) uint32_t costs_gaps_line_cost(const costs_ga
 __attribute__((warn_unused_result)) bool costs_gaps_place_filled(const costs_book *book, uint32_t line, int32_t day,
                                                                  const uint8_t event[MONEY_COSTS_ID_BYTES]);
 __attribute__((warn_unused_result)) bool costs_gaps_vat_known(const costs_gaps_span *span, const costs_gap *gap);
+__attribute__((warn_unused_result)) bool costs_gaps_same_fit(const costs_fit_result *left, const costs_fit_result *right);
 void costs_gaps_key(char out[COSTS_GAP_KEY_BYTES], const char *prefix, uint32_t number, bool two_digits);
 void costs_gaps_line_key(char out[COSTS_GAP_KEY_BYTES], uint32_t line, uint32_t first_offset, bool with_day);
 void costs_gaps_insert(costs_gaps *out, const costs_gap *gap);
