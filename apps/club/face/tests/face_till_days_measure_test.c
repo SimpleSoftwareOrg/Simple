@@ -32,6 +32,10 @@ static view_till_days till_meas_days;
 static unsigned char till_meas_reply[ROWS_TAIL_MAX];
 static unsigned char till_meas_arena_bytes[TILL_MEAS_ARENA_BYTES];
 static char till_meas_json[TILL_MEAS_JSON_BYTES];
+static rows_data till_meas_data;
+static rows_place till_meas_row;
+static json_writer_t till_meas_writer;
+static screenweight_bulk till_meas_bulk;
 
 static void till_meas_setup(void) {
     memset(&till_meas_book, 0, sizeof till_meas_book);
@@ -59,13 +63,13 @@ static core_str_t till_meas_shown(void *context, uint8_t kind, core_str_t text) 
 }
 
 static bool till_meas_write_rows(rows_data *data, const rows_words *words, core_buf_t *out) {
-    rows_place row = {0};
-    json_writer_t writer;
     uint32_t count = 0u;
+    memset(&till_meas_row, 0, sizeof till_meas_row);
     core_buf_put_str(out, core_str_from_cstr("{\"days\":{\"rows\":["));
-    while (rows_data_next(data, &row)) {
+    while (rows_data_next(data, &till_meas_row)) {
         if (count++ > 0u) core_buf_put_char(out, ',');
-        if (!json_w_init(&writer, out) || !rows_data_write(data, row, words, &writer) || !json_w_done(&writer)) return false;
+        if (!json_w_init(&till_meas_writer, out) || !rows_data_write(data, till_meas_row, words, &till_meas_writer) ||
+            !json_w_done(&till_meas_writer)) return false;
     }
     core_buf_put_str(out, core_str_from_cstr("]}}"));
     return !core_buf_overflow(out);
@@ -76,11 +80,10 @@ static bool till_meas_build_data(uint32_t part, core_buf_t *out, uint32_t *reply
     const rows_words words = {.place = till_meas_json, .capacity = sizeof till_meas_json - 1u, .shown = till_meas_shown,
                               .context = &told, .told = face_words_told, .broken = core_str_from_cstr("BROKEN")};
     view_till_sheet_read read = {.days = &till_meas_days, .first = TILL_MEAS_FIRST, .part = part};
-    rows_data data;
     if (!view_till_sheet_collect(&read, till_meas_reply, sizeof till_meas_reply, reply_bytes)) return false;
-    if (!rows_data_open(&data, till_meas_reply, *reply_bytes, &view_till_sheet_table)) return false;
+    if (!rows_data_open(&till_meas_data, till_meas_reply, *reply_bytes, &view_till_sheet_table)) return false;
     CORE_BUF_START(out, till_meas_json);
-    return till_meas_write_rows(&data, &words, out);
+    return till_meas_write_rows(&till_meas_data, &words, out);
 }
 
 typedef struct till_meas_report {
@@ -110,7 +113,6 @@ static bool till_meas_check_width(ctest_t *test, uint32_t wide, uint32_t part, u
     core_buf_t buf;
     const json_value_t *doc = NULL;
     const json_value_t *data = NULL;
-    screenweight_bulk bulk = {0};
     uint32_t reply_bytes = 0u;
     json_limits_t limits = {.max_depth = 16, .max_input = TILL_MEAS_JSON_BYTES, .max_string = 1024, .max_elements = 4096};
     if (!clubd_screens_standard(SCREENBOOK_BLOCK, core_str_from_cstr("till_days"), &block)) return false;
@@ -118,8 +120,9 @@ static bool till_meas_check_width(ctest_t *test, uint32_t wide, uint32_t part, u
     if (json_parse(&arena, block, NULL, (json_output_t){&doc, NULL}) != JSON_OK) return false;
     if (!till_meas_build_data(part, &buf, &reply_bytes)) return false;
     if (json_parse(&arena, core_buf_str(&buf), &limits, (json_output_t){&data, NULL}) != JSON_OK) return false;
-    if (!screenweight_bulk_of(&bulk, data)) return false;
-    till_meas_report rep = {.doc = doc, .bulk = &bulk, .wide = wide, .part = part,
+    memset(&till_meas_bulk, 0, sizeof till_meas_bulk);
+    if (!screenweight_bulk_of(&till_meas_bulk, data)) return false;
+    till_meas_report rep = {.doc = doc, .bulk = &till_meas_bulk, .wide = wide, .part = part,
                             .drawn_expected = drawn_expected, .reply_bytes = reply_bytes, .block_len = block.len};
     return till_meas_assert(test, &rep);
 }

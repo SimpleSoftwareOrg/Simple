@@ -36,8 +36,7 @@ static const costs_book *till_book(void) {
 
 static int32_t till_day_number(const char *date) {
     int32_t day = 0;
-    (void)eutime_day_from_text(core_str_from_cstr(date), &day);
-    return day;
+    return eutime_day_from_text(core_str_from_cstr(date), &day) ? day : -1;
 }
 
 static int64_t till_read_seen(void) {

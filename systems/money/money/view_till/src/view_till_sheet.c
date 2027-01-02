@@ -27,14 +27,14 @@ static bool view_till_gross(const money_sales_shared_night *sales, int64_t *gros
     return *gross >= -view_till_cents_most && *gross <= view_till_cents_most;
 }
 
-static void view_till_push(view_till_days *out, const money_sales_shared_night *sales, int32_t day, uint8_t state) {
+static void view_till_push(view_till_days *days, const money_sales_shared_night *sales, int32_t day, uint8_t state) {
     int64_t gross = 0;
     bool known = view_till_gross(sales, &gross);
-    if (out->count >= VIEW_TILL_DAYS_MAX) return;
-    out->rows[out->count] = (view_till_day){.income_cents = known ? gross : 0, .receipts = sales->receipts,
-                                            .voided = sales->voided, .day = day, .state = state, .income_known = known};
-    out->count++;
-    if (state == VIEW_TILL_STATE_OPEN) out->open_count++;
+    if (days->count >= VIEW_TILL_DAYS_MAX) return;
+    days->rows[days->count] = (view_till_day){.income_cents = known ? gross : 0, .receipts = sales->receipts,
+                                              .voided = sales->voided, .day = day, .state = state, .income_known = known};
+    days->count++;
+    if (state == VIEW_TILL_STATE_OPEN) days->open_count++;
 }
 
 static bool view_till_is_marked_till(const costs_night_input *input, const costs_night_scratch *gathered,
