@@ -3,21 +3,16 @@
 #include "ctest/ctest.h"
 #include "systems/money/money/costs_gaps/tests/costs_gaps_kit.h"
 
-static void t_order_most_nights_then_crew_by_day_then_line_then_bills(ctest_t *test) {
-    uint32_t crew_a;
-    uint32_t crew_b;
-    uint32_t line_a;
-    uint32_t bill_a;
-    const costs_gaps *gaps;
-    gaps_kit_reset();
-    crew_a = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
-    crew_b = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
-    (void)gaps_position(crew_a, 1, GAPS_SINCE);
-    (void)gaps_position(crew_b, 2, GAPS_SINCE);
-    line_a = gaps_line(MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST, GAPS_SINCE);
-    (void)gaps_rate_from(line_a, GAPS_SINCE, 1000, MONEY_COSTS_WEEKDAYS_ALL);
-    bill_a = gaps_line(MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST, GAPS_SINCE);
-    (void)bill_a;
+static void seed_order_crew(uint32_t *crew_a, uint32_t *crew_b) {
+    *crew_a = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    *crew_b = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    (void)gaps_position(*crew_a, 1, GAPS_SINCE);
+    (void)gaps_position(*crew_b, 2, GAPS_SINCE);
+    (void)gaps_rate_from(*crew_a, GAPS_SINCE, 5000, MONEY_COSTS_WEEKDAYS_ALL);
+    (void)gaps_rate_from(*crew_b, GAPS_SINCE, 4000, MONEY_COSTS_WEEKDAYS_ALL);
+}
+
+static void seed_order_nights(uint32_t crew_a, uint32_t crew_b, uint32_t line_a) {
     gaps_event(1, GAPS_JAN + 1, 1);
     gaps_event(2, GAPS_JAN + 4, 2);
     gaps_event(3, GAPS_JAN + 7, 1);
@@ -25,6 +20,19 @@ static void t_order_most_nights_then_crew_by_day_then_line_then_bills(ctest_t *t
     (void)gaps_entry((gaps_said){.line = crew_b, .day = GAPS_JAN + 7, .cents = 100});
     (void)gaps_entry((gaps_said){.line = crew_a, .day = GAPS_JAN + 4, .cents = 100});
     (void)gaps_entry((gaps_said){.line = line_a, .day = GAPS_JAN + 7, .cents = 100});
+}
+
+static void t_order_most_nights_then_crew_by_day_then_line_then_bills(ctest_t *test) {
+    uint32_t crew_a;
+    uint32_t crew_b;
+    uint32_t line_a;
+    const costs_gaps *gaps;
+    gaps_kit_reset();
+    seed_order_crew(&crew_a, &crew_b);
+    line_a = gaps_line(MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    (void)gaps_rate_from(line_a, GAPS_SINCE, 1000, MONEY_COSTS_WEEKDAYS_ALL);
+    (void)gaps_line(MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    seed_order_nights(crew_a, crew_b, line_a);
     gaps = gaps_run(GAPS_JAN, GAPS_JAN + 15);
     CHECK_EQ_U64(test, gaps->count, 4);
     CHECK_EQ_STR(test, gaps->gap[0].key, "crew-02");
@@ -39,7 +47,7 @@ static void t_more_than_64_gaps_counts_left_out(ctest_t *test) {
     for (uint32_t index = 0; index < 20; index++) {
         uint32_t line = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
         if (index == 0) (void)gaps_position(line, 1, GAPS_SINCE);
-        else (void)gaps_rate_from(line, GAPS_SINCE, 1000, MONEY_COSTS_WEEKDAYS_ALL);
+        (void)gaps_rate_from(line, GAPS_SINCE, 1000, MONEY_COSTS_WEEKDAYS_ALL);
     }
     for (uint32_t index = 20; index < COSTS_LINES_CAP; index++) {
         (void)gaps_line(MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST, GAPS_SINCE);

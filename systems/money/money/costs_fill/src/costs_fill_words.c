@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "lib/base/core/bytes.h"
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "systems/money/money/costs_fill/src/costs_fill_part.h"
 
@@ -13,12 +14,15 @@ static const uint64_t costs_fill_seen_mask = UINT64_C(9007199254740991);
 static const char costs_fill_stale_head[] =
     "Refused: not the newest state. Something changed meanwhile. New look:\n";
 
-static bool same_group(const costs_fill_row *left, const costs_fill_row *right) {
+static bool same_group_key(const costs_fill_row *left, const costs_fill_row *right) {
     if (left->line != right->line || left->how == MONEY_COSTS_PER_MONTH || right->how == MONEY_COSTS_PER_MONTH) return false;
+    return left->said.paid == right->said.paid && left->said.has_number == right->said.has_number && left->said.number == right->said.number;
+}
+
+static bool same_group(const costs_fill_row *left, const costs_fill_row *right) {
+    if (!same_group_key(left, right)) return false;
     if (left->said.amount_cents != right->said.amount_cents || left->said.vat != right->said.vat) return false;
-    if (left->said.paid != right->said.paid || left->said.has_number != right->said.has_number) return false;
-    if (left->said.number != right->said.number || left->unchanged != right->unchanged) return false;
-    return left->rate_nearest == right->rate_nearest && left->nearest_day == right->nearest_day;
+    return left->unchanged == right->unchanged && left->rate_nearest == right->rate_nearest && left->nearest_day == right->nearest_day;
 }
 
 static const char *unit_words(uint8_t how, uint32_t quarters) {
@@ -140,73 +144,104 @@ void costs_fill_describe(costs_fill_call *call, const char *head) {
     }
 }
 
+typedef struct digest_writer {
+    unsigned char *out;
+    size_t pos;
+} digest_writer;
+
+static void write_bytes(digest_writer *writer, const void *src, size_t len) {
+    memcpy(writer->out + writer->pos, src, len);
+    writer->pos += len;
+}
+
+static void write_u8(digest_writer *writer, uint8_t value) {
+    writer->out[writer->pos] = value;
+    writer->pos++;
+}
+
+static void write_le16(digest_writer *writer, uint16_t value) {
+    core_store_le16(writer->out + writer->pos, value);
+    writer->pos += sizeof value;
+}
+
+static void write_le32(digest_writer *writer, uint32_t value) {
+    core_store_le32(writer->out + writer->pos, value);
+    writer->pos += sizeof value;
+}
+
+static void write_le64(digest_writer *writer, uint64_t value) {
+    core_store_le64(writer->out + writer->pos, value);
+    writer->pos += sizeof value;
+}
+
+static void write_i16(digest_writer *writer, int16_t value) {
+    uint16_t bits = 0u;
+    memcpy(&bits, &value, sizeof bits);
+    write_le16(writer, bits);
+}
+
+static void write_i32(digest_writer *writer, int32_t value) {
+    uint32_t bits = 0u;
+    memcpy(&bits, &value, sizeof bits);
+    write_le32(writer, bits);
+}
+
+static void write_i64(digest_writer *writer, int64_t value) {
+    uint64_t bits = 0u;
+    memcpy(&bits, &value, sizeof bits);
+    write_le64(writer, bits);
+}
+
 static void encode_row(unsigned char *out, const money_costs_entry_set *said) {
-    uint32_t day_bits = 0;
-    uint64_t cents_bits = 0;
-    memcpy(&day_bits, &said->day, sizeof day_bits);
-    memcpy(&cents_bits, &said->amount_cents, sizeof cents_bits);
-    core_store_le32(out, said->line);
-    core_store_le32(out + 4u, day_bits);
-    memcpy(out + 8u, said->event, MONEY_COSTS_ID_BYTES);
-    core_store_le64(out + 24u, cents_bits);
-    out[32u] = said->has_number;
-    core_store_le32(out + 33u, said->number);
-    core_store_le16(out + 37u, said->vat);
-    out[39u] = said->paid;
-    out[40u] = said->state;
-    core_store_le32(out + 41u, said->replaces);
+    digest_writer writer = {.out = out, .pos = 0u};
+    write_le32(&writer, said->line);
+    write_i32(&writer, said->day);
+    write_bytes(&writer, said->event, MONEY_COSTS_ID_BYTES);
+    write_i64(&writer, said->amount_cents);
+    write_u8(&writer, said->has_number);
+    write_le32(&writer, said->number);
+    write_le16(&writer, said->vat);
+    write_u8(&writer, said->paid);
+    write_u8(&writer, said->state);
+    write_le32(&writer, said->replaces);
 }
 
 static void encode_head(unsigned char *buf, const costs_fill_call *call) {
+    static const char magic[] = "CF02";
     const costs_book *book = call->work.input->book;
-    memcpy(buf, "CF02", 4u);
-    core_store_le32(buf + 4u, book->last_fact);
-    core_store_le32(buf + 8u, costs_entry_last(book));
-    core_store_le32(buf + 12u, call->write_count);
+    digest_writer writer = {.out = buf, .pos = 0u};
+    write_bytes(&writer, magic, sizeof magic - 1u);
+    write_le32(&writer, book->last_fact);
+    write_le32(&writer, costs_entry_last(book));
+    write_le32(&writer, call->write_count);
 }
 
-static void store_i64(unsigned char *out, int64_t value) {
-    uint64_t bits = 0u;
-    memcpy(&bits, &value, sizeof bits);
-    core_store_le64(out, bits);
-}
-
-static void store_i32(unsigned char *out, int32_t value) {
-    uint32_t bits = 0u;
-    memcpy(&bits, &value, sizeof bits);
-    core_store_le32(out, bits);
-}
-
-static void store_i16(unsigned char *out, int16_t value) {
-    uint16_t bits = 0u;
-    memcpy(&bits, &value, sizeof bits);
-    core_store_le16(out, bits);
-}
-
-static void encode_event(unsigned char *out, const costs_night_event *met, int32_t day, uint8_t n_shifts) {
+static void encode_event(unsigned char *out, const costs_night_event *met, int32_t day, uint8_t shift_count) {
     uint8_t status = met->held.calendar != NULL ? met->held.calendar->core.status : 0u;
-    memcpy(out, met->held.identity, MONEY_VENUE_ID_BYTES);
-    memcpy(out + 16u, met->held.series, MONEY_VENUE_ID_BYTES);
-    store_i64(out + 32u, met->held.start_utc);
-    store_i64(out + 40u, met->held.end_utc);
-    out[48u] = met->held.state;
-    out[49u] = met->cancelled ? 1u : 0u;
-    out[50u] = status;
-    store_i32(out + 51u, day);
-    out[55u] = n_shifts;
+    digest_writer writer = {.out = out, .pos = 0u};
+    write_bytes(&writer, met->held.identity, MONEY_VENUE_ID_BYTES);
+    write_bytes(&writer, met->held.series, MONEY_VENUE_ID_BYTES);
+    write_i64(&writer, met->held.start_utc);
+    write_i64(&writer, met->held.end_utc);
+    write_u8(&writer, met->held.state);
+    write_u8(&writer, met->cancelled ? 1u : 0u);
+    write_u8(&writer, status);
+    write_i32(&writer, day);
+    write_u8(&writer, shift_count);
 }
 
 static void encode_shift(unsigned char *out, const money_venue_shifts_shift *shift) {
-    out[0u] = shift->position;
-    out[1u] = shift->slot;
-    out[2u] = shift->source;
-    out[3u] = shift->flags;
-    core_store_le32(out + 4u, shift->person);
-    store_i64(out + 8u, shift->start_utc);
-    store_i64(out + 16u, shift->end_utc);
-    store_i32(out + 24u, shift->pay_cents);
-    store_i16(out + 28u, shift->start_offset);
-    store_i16(out + 30u, shift->end_offset);
+    digest_writer writer = {.out = out, .pos = 0u};
+    write_u8(&writer, shift->position);
+    write_u8(&writer, shift->slot);
+    write_u8(&writer, shift->source);
+    write_u8(&writer, shift->flags);
+    write_le32(&writer, shift->person);
+    write_i64(&writer, shift->start_utc);
+    write_i64(&writer, shift->end_utc);
+    write_i32(&writer, shift->pay_cents);
+    write_i16(&writer, shift->start_offset);
+    write_i16(&writer, shift->end_offset);
 }
 
 static bool day_already_mixed(const costs_fill_call *call, uint32_t index) {
@@ -225,9 +260,11 @@ static bool mix_one_night(costs_fill_call *call, int32_t day, uint8_t digest[SHA
     while (costs_night_next_event(venue, day, &cursor, &state->seen_event)) {
         size_t count = money_venue_shifts_view(venue, &state->seen_event.held, state->seen_shifts, MONEY_VENUE_PER_EVENT);
         size_t total = SHA256_BYTES + COSTS_FILL_EVENT_BYTES;
+        uint8_t shift_count = 0u;
         if (count > MONEY_VENUE_PER_EVENT) count = MONEY_VENUE_PER_EVENT;
+        if (!core_narrow_u8(count, &shift_count)) return false;
         memcpy(state->seen_chain, digest, SHA256_BYTES);
-        encode_event(state->seen_chain + SHA256_BYTES, &state->seen_event, day, (uint8_t)count);
+        encode_event(state->seen_chain + SHA256_BYTES, &state->seen_event, day, shift_count);
         for (size_t idx = 0u; idx < count; idx++) {
             encode_shift(state->seen_chain + total, &state->seen_shifts[idx]);
             total += COSTS_FILL_SHIFT_BYTES;
@@ -271,7 +308,8 @@ static uint32_t copy_changed(const costs_fill_call *call, uint32_t *first) {
         const costs_fill_row *row = &call->state->rows[index];
         if (row->unchanged) continue;
         if (written == 0u) *first = row->said.fact;
-        call->work.plan->entries[written++] = row->said;
+        call->work.plan->entries[written] = row->said;
+        written++;
     }
     return written;
 }

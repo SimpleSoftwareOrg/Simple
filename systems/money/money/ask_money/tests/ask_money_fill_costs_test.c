@@ -70,16 +70,42 @@ static bool done(uint16_t tool, const char *arguments, uint32_t seen) {
     return answers(tool, yes, MONEY_OUTCOME_CHANGED, "\nDone");
 }
 
+typedef struct base_event {
+    const char *uuid;
+    const char *day;
+    int32_t hour;
+    int32_t hours;
+    const char *name;
+} base_event;
+
+typedef struct base_step {
+    uint16_t tool;
+    const char *args;
+    uint32_t seen;
+} base_step;
+
+static const base_event base_events[] = {
+    {gala_uuid, "2027-01-08", 23, 6, "Gala"},
+    {early_uuid, "2027-01-15", 20, 3, "Early"},
+    {late_uuid, "2027-01-15", 23, 6, "Late"}};
+static const base_step base_steps[] = {
+    {ADD, "\"name\":\"Cleaning\",\"how\":\"per_hour\"", 0},
+    {ADD, "\"name\":\"DJ\",\"how\":\"per_night\"", 1},
+    {ADD, "\"name\":\"Rent\",\"how\":\"per_month\"", 2},
+    {ADD, "\"name\":\"Ushers\",\"how\":\"per_person_event\"", 3},
+    {RATE, "\"line\":\"Cleaning\",\"from\":\"2027-01-10\",\"amount\":10,\"vat\":0,\"paid\":\"bank\"", 1}};
+
 static bool setup_base(void) {
     if (!ask_money_bench_reset()) return false;
-    if (!ask_money_bench_event(gala_uuid, "2027-01-08", 23, 6) || !ask_money_bench_draft(gala_uuid, "Gala")) return false;
-    if (!ask_money_bench_event(early_uuid, "2027-01-15", 20, 3) || !ask_money_bench_draft(early_uuid, "Early")) return false;
-    if (!ask_money_bench_event(late_uuid, "2027-01-15", 23, 6) || !ask_money_bench_draft(late_uuid, "Late")) return false;
-    return done(ADD, "\"name\":\"Cleaning\",\"how\":\"per_hour\"", 0) &&
-           done(ADD, "\"name\":\"DJ\",\"how\":\"per_night\"", 1) &&
-           done(ADD, "\"name\":\"Rent\",\"how\":\"per_month\"", 2) &&
-           done(ADD, "\"name\":\"Ushers\",\"how\":\"per_person_event\"", 3) &&
-           done(RATE, "\"line\":\"Cleaning\",\"from\":\"2027-01-10\",\"amount\":10,\"vat\":0,\"paid\":\"bank\"", 1);
+    for (uint32_t index = 0; index < sizeof base_events / sizeof base_events[0]; index++) {
+        const base_event *item = &base_events[index];
+        if (!ask_money_bench_event(item->uuid, item->day, item->hour, item->hours)) return false;
+        if (!ask_money_bench_draft(item->uuid, item->name)) return false;
+    }
+    for (uint32_t index = 0; index < sizeof base_steps / sizeof base_steps[0]; index++) {
+        if (!done(base_steps[index].tool, base_steps[index].args, base_steps[index].seen)) return false;
+    }
+    return true;
 }
 
 static int64_t read_seen_value(void) {
@@ -180,11 +206,11 @@ static void t_refused_middle_row_writes_nothing(ctest_t *test) {
 
 static size_t build_fill(char *buf, size_t cap, uint32_t count) {
     size_t used = (size_t)snprintf(buf, cap, "\"month\":\"2027-01\",\"rows\":[");
-    for (uint32_t i = 0; i < count; i++) {
-        uint32_t line = (i % 4u) + 1u;
-        uint32_t day = (i / 4u) + 1u;
+    for (uint32_t index = 0; index < count; index++) {
+        uint32_t line = (index % 4u) + 1u;
+        uint32_t day = (index / 4u) + 1u;
         used += (size_t)snprintf(buf + used, cap - used, "%s{\"line\":\"Line %02u\",\"date\":\"2027-01-%02u\",\"amount\":%u}",
-                                 i == 0 ? "" : ",", line, day, i + 1u);
+                                 index == 0 ? "" : ",", line, day, index + 1u);
     }
     return used + (size_t)snprintf(buf + used, cap - used, "]");
 }
@@ -194,13 +220,13 @@ static void t_twenty_four_rows_fit_and_twenty_five_refused(ctest_t *test) {
     static char twenty_five[ARGUMENTS_MAX];
     char add[128];
     CHECK(test, ask_money_bench_reset());
-    for (uint32_t i = 1; i <= 4; i++) {
-        (void)snprintf(add, sizeof add, "\"name\":\"Line %02u\",\"how\":\"per_night\"", i);
-        CHECK(test, done(ADD, add, i - 1u));
+    for (uint32_t index = 1; index <= 4; index++) {
+        (void)snprintf(add, sizeof add, "\"name\":\"Line %02u\",\"how\":\"per_night\"", index);
+        CHECK(test, done(ADD, add, index - 1u));
     }
-    for (uint32_t i = 1; i <= 4; i++) {
-        (void)snprintf(add, sizeof add, "\"line\":\"Line %02u\",\"from\":\"2027-01-01\",\"amount\":10,\"vat\":0", i);
-        CHECK(test, done(RATE, add, i));
+    for (uint32_t index = 1; index <= 4; index++) {
+        (void)snprintf(add, sizeof add, "\"line\":\"Line %02u\",\"from\":\"2027-01-01\",\"amount\":10,\"vat\":0", index);
+        CHECK(test, done(RATE, add, index));
     }
     (void)build_fill(twenty_four, sizeof twenty_four, TWENTY_FOUR);
     (void)build_fill(twenty_five, sizeof twenty_five, TWENTY_FOUR + 1u);
@@ -229,19 +255,7 @@ static void *cap_get_scratch(ev_out *out, uint32_t *bytes) {
     return cap_scratch;
 }
 
-static void t_full_book_refuses_and_writes_nothing(ctest_t *test) {
-    static const ev_out_ops ops = {.reserve = cap_reserve, .commit = cap_commit, .scratch = cap_get_scratch};
-    static const char body[] = "{\"month\":\"2027-01\",\"rows\":["
-                               "{\"line\":\"A\",\"date\":\"2027-01-02\",\"amount\":10},"
-                               "{\"line\":\"A\",\"date\":\"2027-01-03\",\"amount\":10}],\"confirm\":true,\"seen\":2}";
-    ev_view_read reads[3] = {{.state = &cap_venue, .bytes = sizeof cap_venue},
-                             {.state = &cap_book, .bytes = sizeof cap_book},
-                             {.state = &cap_sales, .bytes = sizeof cap_sales}};
-    ev_view view = {.reads = reads, .read_count = 3, .tail = (const unsigned char *)body, .tail_bytes = (uint32_t)strlen(body)};
-    ev_out out = {.ops = &ops};
-    ev_head head = {.kind = MONEY_CALL_ASKED, .time_us = call_time_us};
-    call_request call = ask_money_bench_call(FILL, view.tail_bytes);
-    money_answered_money answered;
+static void setup_full_book(void) {
     memset(&cap_book, 0, sizeof cap_book);
     memset(&cap_venue, 0, sizeof cap_venue);
     memset(&cap_sales, 0, sizeof cap_sales);
@@ -256,6 +270,22 @@ static void t_full_book_refuses_and_writes_nothing(ctest_t *test) {
                                                    .state = MONEY_COSTS_RATE_IS_SET};
     cap_book.last_fact = 2;
     cap_book.n_entries = COSTS_ENTRIES_CAP - 1u;
+}
+
+static void t_full_book_refuses_and_writes_nothing(ctest_t *test) {
+    static const ev_out_ops ops = {.reserve = cap_reserve, .commit = cap_commit, .scratch = cap_get_scratch};
+    static const char body[] = "{\"month\":\"2027-01\",\"rows\":["
+                               "{\"line\":\"A\",\"date\":\"2027-01-02\",\"amount\":10},"
+                               "{\"line\":\"A\",\"date\":\"2027-01-03\",\"amount\":10}],\"confirm\":true,\"seen\":2}";
+    ev_view_read reads[3] = {{.state = &cap_venue, .bytes = sizeof cap_venue},
+                             {.state = &cap_book, .bytes = sizeof cap_book},
+                             {.state = &cap_sales, .bytes = sizeof cap_sales}};
+    ev_view view = {.reads = reads, .read_count = 3, .tail = (const unsigned char *)body, .tail_bytes = (uint32_t)strlen(body)};
+    ev_out out = {.ops = &ops};
+    ev_head head = {.kind = MONEY_CALL_ASKED, .time_us = call_time_us};
+    call_request call = ask_money_bench_call(FILL, view.tail_bytes);
+    money_answered_money answered;
+    setup_full_book();
     ask_money_module.handlers[0].handle(&view, &head, (const unsigned char *)&call, &out);
     memcpy(&answered, cap_buf, sizeof answered);
     CHECK_EQ_U64(test, answered.outcome, MONEY_OUTCOME_REFUSED);
@@ -269,16 +299,53 @@ static bool link_series(const char *uuid, uint8_t tag) {
            ask_money_bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET, &link, sizeof link, true) == EVTEST_OK;
 }
 
-static bool fold_rate(uint32_t line, int32_t since, uint8_t amt_days, uint8_t none_days,
-                      int64_t cents, uint16_t vat, uint8_t paid, uint8_t series, uint8_t state) {
-    money_costs_rate_set rate = {.fact = ask_money_bench_costs()->last_fact + 1u, .line = line,
-                                 .since_day = since, .amount_days = amt_days, .none_days = none_days,
-                                 .vat = vat, .paid = paid, .state = state};
-    if (series != 0u) rate.series[0] = series;
+typedef struct rate_spec {
+    uint32_t line;
+    int32_t since;
+    uint8_t amount_days;
+    uint8_t none_days;
+    int64_t cents;
+    uint16_t vat;
+    uint8_t paid;
+    uint8_t series;
+    uint8_t state;
+} rate_spec;
+
+static bool fold_rate(const rate_spec *spec) {
+    money_costs_rate_set rate = {.fact = ask_money_bench_costs()->last_fact + 1u, .line = spec->line,
+                                 .since_day = spec->since, .amount_days = spec->amount_days, .none_days = spec->none_days,
+                                 .vat = spec->vat, .paid = spec->paid, .state = spec->state};
+    if (spec->series != 0u) rate.series[0] = spec->series;
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
-        if ((amt_days & (1u << day)) != 0u) rate.amounts[day] = cents;
+        if ((spec->amount_days & (1u << day)) != 0u) rate.amounts[day] = spec->cents;
     }
     return ask_money_bench_fold(MONEY_COSTS_RATE_SET, &rate, sizeof rate, true) == EVTEST_OK;
+}
+
+static void check_two_rates_vat(ctest_t *test, const char *by_amount, const char *by_number, int32_t early) {
+    const rate_spec first = {1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET};
+    const rate_spec second = {1, early, 127, 0, 1000, 0, MONEY_COSTS_PAID_CASH, 2, MONEY_COSTS_RATE_IS_SET};
+    CHECK(test, setup_base());
+    CHECK(test, link_series(early_uuid, 1));
+    CHECK(test, link_series(late_uuid, 2));
+    CHECK(test, fold_rate(&first));
+    CHECK(test, fold_rate(&second));
+    CHECK(test, answers(FILL, by_amount, MONEY_OUTCOME_REFUSED, "different VAT"));
+    CHECK(test, answers(FILL, by_number, MONEY_OUTCOME_REFUSED, "different VAT"));
+}
+
+static void check_two_rates_paid(ctest_t *test, const char *by_amount, const char *by_number, int32_t early) {
+    const rate_spec first = {1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET};
+    const rate_spec second = {1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_BANK, 2, MONEY_COSTS_RATE_IS_SET};
+    CHECK(test, setup_base());
+    CHECK(test, link_series(early_uuid, 1));
+    CHECK(test, link_series(late_uuid, 2));
+    CHECK(test, fold_rate(&first));
+    CHECK(test, fold_rate(&second));
+    CHECK(test, answers(FILL, by_number, MONEY_OUTCOME_REFUSED, "different payment"));
+    CHECK(test, done_fill(by_amount));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_UNSAID);
 }
 
 static void t_two_rates_vat_or_paid_refuse(ctest_t *test) {
@@ -287,46 +354,50 @@ static void t_two_rates_vat_or_paid_refuse(ctest_t *test) {
     static const char by_number[] =
         "\"month\":\"2027-01\",\"rows\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-15\",\"number\":1}]";
     int32_t early = ask_money_bench_night("2027-01-01");
-    CHECK(test, setup_base() && link_series(early_uuid, 1) && link_series(late_uuid, 2));
-    CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, fold_rate(1, early, 127, 0, 1000, 0, MONEY_COSTS_PAID_CASH, 2, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, answers(FILL, by_amount, MONEY_OUTCOME_REFUSED, "different VAT"));
-    CHECK(test, answers(FILL, by_number, MONEY_OUTCOME_REFUSED, "different VAT"));
-    CHECK(test, setup_base() && link_series(early_uuid, 1) && link_series(late_uuid, 2));
-    CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_BANK, 2, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, answers(FILL, by_number, MONEY_OUTCOME_REFUSED, "different payment"));
-    CHECK(test, done_fill(by_amount));
-    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000);
-    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_UNSAID);
+    check_two_rates_vat(test, by_amount, by_number, early);
+    check_two_rates_paid(test, by_amount, by_number, early);
 }
 
-static void t_amount_ignores_rate_amount_diff_and_accepts_vat(ctest_t *test) {
-    static const char by_amt[] =
-        "\"month\":\"2027-01\",\"rows\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-15\",\"amount\":30}]";
-    static const char by_amt_vat9[] =
-        "\"month\":\"2027-01\",\"vat\":9,\"rows\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-15\",\"amount\":30}]";
-    static const char by_amt_vat20[] =
-        "\"month\":\"2027-01\",\"vat\":20,\"rows\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-15\",\"amount\":30}]";
-    static const char no_rate_vat9[] =
-        "\"month\":\"2027-01\",\"vat\":9,\"rows\":[{\"line\":\"DJ\",\"date\":\"2027-01-08\",\"amount\":80}]";
-    int32_t early = ask_money_bench_night("2027-01-01");
-    CHECK(test, setup_base() && link_series(early_uuid, 1) && link_series(late_uuid, 2));
-    CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, fold_rate(1, early, 127, 0, 2500, 2000, MONEY_COSTS_PAID_CASH, 2, MONEY_COSTS_RATE_IS_SET));
+static void check_amount_known_vat(ctest_t *test, int32_t early) {
+    static const char by_amt[] = "\"month\":\"2027-01\",\"rows\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-15\",\"amount\":30}]";
+    static const char by_amt_vat9[] = "\"month\":\"2027-01\",\"vat\":9,\"rows\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-15\",\"amount\":30}]";
+    const rate_spec first = {1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET};
+    const rate_spec second = {1, early, 127, 0, 2500, 2000, MONEY_COSTS_PAID_CASH, 2, MONEY_COSTS_RATE_IS_SET};
+    CHECK(test, setup_base());
+    CHECK(test, link_series(early_uuid, 1));
+    CHECK(test, link_series(late_uuid, 2));
+    CHECK(test, fold_rate(&first));
+    CHECK(test, fold_rate(&second));
     CHECK(test, answers(FILL, by_amt_vat9, MONEY_OUTCOME_REFUSED, "already known as 20.00 %"));
     CHECK(test, done_fill(by_amt));
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000);
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_CASH);
-    CHECK(test, setup_base() && link_series(early_uuid, 1) && link_series(late_uuid, 2));
-    CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, fold_rate(1, early, 127, 0, 1000, 0, MONEY_COSTS_PAID_CASH, 2, MONEY_COSTS_RATE_IS_SET));
+}
+
+static void check_amount_missing_vat(ctest_t *test, int32_t early) {
+    static const char by_amt_vat9[] = "\"month\":\"2027-01\",\"vat\":9,\"rows\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-15\",\"amount\":30}]";
+    const rate_spec first = {1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET};
+    const rate_spec second = {1, early, 127, 0, 1000, 0, MONEY_COSTS_PAID_CASH, 2, MONEY_COSTS_RATE_IS_SET};
+    CHECK(test, setup_base());
+    CHECK(test, link_series(early_uuid, 1));
+    CHECK(test, link_series(late_uuid, 2));
+    CHECK(test, fold_rate(&first));
+    CHECK(test, fold_rate(&second));
     CHECK(test, done_fill(by_amt_vat9));
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 900);
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_CASH);
-    CHECK(test, setup_base() && link_series(early_uuid, 1) && link_series(late_uuid, 2));
-    CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_BANK, 2, MONEY_COSTS_RATE_IS_SET));
+}
+
+static void check_amount_paid_and_no_rate(ctest_t *test, int32_t early) {
+    static const char by_amt_vat20[] = "\"month\":\"2027-01\",\"vat\":20,\"rows\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-15\",\"amount\":30}]";
+    static const char no_rate_vat9[] = "\"month\":\"2027-01\",\"vat\":9,\"rows\":[{\"line\":\"DJ\",\"date\":\"2027-01-08\",\"amount\":80}]";
+    const rate_spec first = {1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET};
+    const rate_spec second = {1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_BANK, 2, MONEY_COSTS_RATE_IS_SET};
+    CHECK(test, setup_base());
+    CHECK(test, link_series(early_uuid, 1));
+    CHECK(test, link_series(late_uuid, 2));
+    CHECK(test, fold_rate(&first));
+    CHECK(test, fold_rate(&second));
     CHECK(test, done_fill(by_amt_vat20));
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000);
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_UNSAID);
@@ -334,26 +405,47 @@ static void t_amount_ignores_rate_amount_diff_and_accepts_vat(ctest_t *test) {
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 900);
 }
 
+static void t_amount_ignores_rate_amount_diff_and_accepts_vat(ctest_t *test) {
+    int32_t early = ask_money_bench_night("2027-01-01");
+    check_amount_known_vat(test, early);
+    check_amount_missing_vat(test, early);
+    check_amount_paid_and_no_rate(test, early);
+}
+
+static void check_block_series_and_weekday(ctest_t *test, const char *fri_num) {
+    const rate_spec weekday_set = {2, ask_money_bench_night("2027-01-01"), 0x1F, 0, 10000, 0, 0, 0, MONEY_COSTS_RATE_IS_SET};
+    const rate_spec other_series = {2, ask_money_bench_night("2027-01-01"), 0, 127, 0, 0, 0, 9, MONEY_COSTS_RATE_IS_SET};
+    const rate_spec tue_none = {2, ask_money_bench_night("2027-01-05"), 0, 0x01, 0, 0, 0, 0, MONEY_COSTS_RATE_IS_SET};
+    const rate_spec tue_later = {2, ask_money_bench_night("2027-01-12"), 0x02, 0, 50000, 0, 0, 0, MONEY_COSTS_RATE_IS_SET};
+    CHECK(test, setup_base());
+    CHECK(test, link_series(gala_uuid, 2));
+    CHECK(test, fold_rate(&weekday_set));
+    CHECK(test, fold_rate(&other_series));
+    CHECK(test, fold_rate(&tue_none));
+    CHECK(test, fold_rate(&tue_later));
+    CHECK(test, answers(FILL, fri_num, MONEY_OUTCOME_READ, "100.00 EUR each"));
+}
+
+static void check_block_none_and_future_end(ctest_t *test, const char *fri_num) {
+    const rate_spec all_none = {2, ask_money_bench_night("2027-01-01"), 0, 127, 0, 0, 0, 0, MONEY_COSTS_RATE_IS_SET};
+    const rate_spec fri_only = {2, ask_money_bench_night("2027-01-01"), 1u << 4, 0, 10000, 0, 0, 0, MONEY_COSTS_RATE_IS_SET};
+    const rate_spec future_set = {2, ask_money_bench_night("2027-01-12"), 1u << 4, 0, 7700, 0, 0, 0, MONEY_COSTS_RATE_IS_SET};
+    const rate_spec future_end = {2, ask_money_bench_night("2027-01-12"), 0, 0, 0, 0, 0, 0, MONEY_COSTS_RATE_IS_ENDED};
+    CHECK(test, setup_base());
+    CHECK(test, fold_rate(&all_none));
+    CHECK(test, fold_rate(&fri_only));
+    CHECK(test, answers(FILL, fri_num, MONEY_OUTCOME_READ, "100.00 EUR each"));
+    CHECK(test, setup_base());
+    CHECK(test, fold_rate(&future_set));
+    CHECK(test, fold_rate(&future_end));
+    CHECK(test, answers(FILL, fri_num, MONEY_OUTCOME_REFUSED, "has no rate"));
+}
+
 static void t_block_series_weekday_same_day_and_future_end(ctest_t *test) {
     static const char fri_num[] =
         "\"month\":\"2027-01\",\"rows\":[{\"line\":\"DJ\",\"date\":\"2027-01-08\",\"number\":1}]";
-    int32_t fri1 = ask_money_bench_night("2027-01-01");
-    int32_t tue5 = ask_money_bench_night("2027-01-05");
-    int32_t tue12 = ask_money_bench_night("2027-01-12");
-    CHECK(test, setup_base() && link_series(gala_uuid, 2));
-    CHECK(test, fold_rate(2, fri1, 0x1F, 0, 10000, 0, 0, 0, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, fold_rate(2, fri1, 0, 127, 0, 0, 0, 9, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, fold_rate(2, tue5, 0, 0x01, 0, 0, 0, 0, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, fold_rate(2, tue12, 0x02, 0, 50000, 0, 0, 0, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, answers(FILL, fri_num, MONEY_OUTCOME_READ, "100.00 EUR each"));
-    CHECK(test, setup_base());
-    CHECK(test, fold_rate(2, fri1, 0, 127, 0, 0, 0, 0, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, fold_rate(2, fri1, 1u << 4, 0, 10000, 0, 0, 0, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, answers(FILL, fri_num, MONEY_OUTCOME_READ, "100.00 EUR each"));
-    CHECK(test, setup_base());
-    CHECK(test, fold_rate(2, tue12, 1u << 4, 0, 7700, 0, 0, 0, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, fold_rate(2, tue12, 0, 0, 0, 0, 0, 0, MONEY_COSTS_RATE_IS_ENDED));
-    CHECK(test, answers(FILL, fri_num, MONEY_OUTCOME_REFUSED, "has no rate"));
+    check_block_series_and_weekday(test, fri_num);
+    check_block_none_and_future_end(test, fri_num);
 }
 
 static void t_row_parse_refusals_name_row_and_line(ctest_t *test) {

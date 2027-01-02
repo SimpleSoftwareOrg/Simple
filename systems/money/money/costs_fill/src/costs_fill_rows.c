@@ -77,7 +77,7 @@ static void begin_row(costs_fill_call *call, const json_value_t *element) {
     inner->root = element;
     *own = *call->work.input;
     own->reader = inner;
-    *sub = (costs_enter_call){.work = call->work, .room = &call->state->work.enter};
+    *sub = (costs_enter_call){.work = call->work, .room = call->state->enter};
     sub->work.input = own;
 }
 
@@ -109,22 +109,31 @@ static bool parse_row_fields(costs_fill_call *call, uint32_t index, costs_fill_r
 
 static bool parse_row(costs_fill_call *call, uint32_t index, const json_value_t *element) {
     costs_fill_row *row = &call->state->rows[index];
-    bool ok = false;
+    bool parsed = false;
     bool raw_name = false;
     memset(row, 0, sizeof *row);
     begin_row(call, element);
     if (json_type(element) != JSON_OBJECT) {
         args_fail(&call->state->inner_reader, "rows: each row is {line, amount} or {line, number}.");
     } else {
-        ok = parse_row_fields(call, index, row);
+        parsed = parse_row_fields(call, index, row);
     }
-    if (!ok) {
+    if (!parsed) {
         call->work.input->reader->failed = call->state->inner_reader.failed;
         if (call->state->inner_reader.failed || call->state->scratch_call.line == 0u) {
             costs_fill_prefix_error(call, index, row_label(call, element, &raw_name), raw_name);
         }
     }
-    return ok;
+    return parsed;
+}
+
+static bool parse_row_at(costs_fill_call *call, const json_value_t *rows, size_t index) {
+    uint32_t row_index = 0u;
+    if (!core_narrow_u32(index, &row_index)) {
+        args_fail(call->work.input->reader, "At most 24 at once: save some first.");
+        return false;
+    }
+    return parse_row(call, row_index, json_at(rows, index));
 }
 
 bool costs_fill_read_rows(costs_fill_call *call) {
@@ -139,7 +148,7 @@ bool costs_fill_read_rows(costs_fill_call *call) {
         return false;
     }
     for (size_t index = 0; index < len; index++) {
-        if (!parse_row(call, (uint32_t)index, json_at(rows, index))) return false;
+        if (!parse_row_at(call, rows, index)) return false;
         call->count++;
     }
     return true;
@@ -213,7 +222,7 @@ static void prepare_entry(costs_fill_call *call, costs_fill_row *row, costs_ente
     row->said.person = call->work.input->person;
     row->said.state = MONEY_COSTS_ENTRY_REAL;
     row->said.reason_bytes = core_at_most_u16(call->reason.len, MONEY_COSTS_REASON_MAX);
-    *sub = (costs_enter_call){.work = call->work, .room = &call->state->work.enter, .said = row->said,
+    *sub = (costs_enter_call){.work = call->work, .room = call->state->enter, .said = row->said,
                               .reason = call->reason, .night = row->day, .line = row->line, .how = row->how,
                               .has_amount = row->has_amount};
 }
@@ -239,7 +248,17 @@ static bool settle_one(costs_fill_call *call, uint32_t index) {
     return true;
 }
 
+static bool ensure_enter_room(costs_fill_call *call) {
+    core_arena_t *arena = call->work.input->reader->arena;
+    if (call->state->enter != NULL) return true;
+    call->state->enter = core_arena_alloc(arena, sizeof *call->state->enter, _Alignof(costs_enter_room));
+    if (call->state->enter != NULL) return true;
+    costs_ask_refuse(&call->work, "this cannot be worked out now. Nothing changed.");
+    return false;
+}
+
 bool costs_fill_settle_rows(costs_fill_call *call) {
+    if (!ensure_enter_room(call)) return false;
     for (uint32_t index = 0; index < call->count; index++) {
         if (!settle_one(call, index)) return false;
     }

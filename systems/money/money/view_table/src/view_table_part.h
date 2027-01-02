@@ -96,6 +96,7 @@ __attribute__((warn_unused_result)) bool view_table_cell_missing(const costs_gap
 __attribute__((warn_unused_result)) bool view_table_day_has_gap(const costs_gaps *gaps, uint32_t offset);
 __attribute__((warn_unused_result)) bool view_table_bill_missing(const costs_gaps *gaps, uint32_t line);
 __attribute__((warn_unused_result)) bool view_table_line_vat_known(const costs_gaps *gaps, uint32_t line);
+__attribute__((warn_unused_result)) bool view_table_line_priced(const costs_gaps *gaps, uint32_t line);
 __attribute__((warn_unused_result)) bool view_table_bill_vat_known(const view_table_sheet_read *read, uint32_t line);
 __attribute__((warn_unused_result)) uint32_t view_table_gap_nights(const costs_gap *gap);
 __attribute__((warn_unused_result)) uint32_t view_table_find_after(const view_table_scratch *scratch, core_str_t after);

@@ -80,6 +80,16 @@ bool view_table_line_vat_known(const costs_gaps *gaps, uint32_t line) {
     return true;
 }
 
+bool view_table_line_priced(const costs_gaps *gaps, uint32_t line) {
+    uint32_t count = gaps->count < COSTS_GAPS_MAX ? gaps->count : COSTS_GAPS_MAX;
+    for (uint32_t index = 0; index < count; index++) {
+        const costs_gap *gap = &gaps->gap[index];
+        if (gap->kind != COSTS_GAP_CREW && gap->kind != COSTS_GAP_LINE) continue;
+        if (gap_has_line(gap, line) && !gap->priced) return false;
+    }
+    return true;
+}
+
 bool view_table_bill_vat_known(const view_table_sheet_read *read, uint32_t line) {
     uint32_t count = read->gaps->count < COSTS_GAPS_MAX ? read->gaps->count : COSTS_GAPS_MAX;
     costs_fit_ask ask = {.book = read->input->book, .venue = read->input->venue, .line = line,
@@ -93,7 +103,7 @@ bool view_table_bill_vat_known(const view_table_sheet_read *read, uint32_t line)
 
 uint32_t view_table_gap_nights(const costs_gap *gap) {
     uint32_t total = 0;
-    uint32_t mask = gap->kind == COSTS_GAP_BILL ? 0u : (gap->nights & UINT32_C(0x7FFFFFFF));
+    uint32_t mask = gap->kind == COSTS_GAP_BILL ? 0u : (gap->nights & ((UINT32_C(1) << COSTS_MONTH_NIGHTS_CAP) - 1u));
     for (uint32_t bit = 0; bit < COSTS_MONTH_NIGHTS_CAP; bit++) {
         if (((mask >> bit) & 1u) != 0u) total++;
     }

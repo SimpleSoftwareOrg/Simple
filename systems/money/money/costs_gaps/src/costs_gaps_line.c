@@ -14,7 +14,7 @@ static bool line_missing_today(const costs_gaps_span *span, uint32_t line, int32
                          .day = day, .month_last = span->last};
     costs_fit_result fit;
     if (costs_gaps_line_skipped(book, line, day)) return false;
-    if (costs_gaps_is_crew(book, line, day)) return false;
+    if (costs_gaps_is_crew(span, line, day)) return false;
     if (book->line[line - 1u].how == MONEY_COSTS_PER_PERSON_EVENT && span->scratch->gathered.n_live == 0u) return false;
     if (row != NULL) return costs_gaps_row_missing(row);
     fit = costs_gaps_fit(&ask);
@@ -129,27 +129,36 @@ __attribute__((noinline)) static uint32_t collect_line_group(const costs_gaps_sp
     return group;
 }
 
-static void emit_line_group(const costs_gaps_span *span, uint32_t line, uint32_t group, bool *use_day, costs_gaps *out) {
+typedef struct line_emit_state {
+    uint32_t line;
+    bool use_day;
+} line_emit_state;
+
+static void emit_line_group(const costs_gaps_span *span, line_emit_state *state, uint32_t group, costs_gaps *out) {
     while (group != 0u) {
         uint32_t entries = 0u;
-        uint32_t part = take_line_part(span, line, group, &entries);
-        costs_gap gap = {.nights = part, .entries = entries, .line = {line}, .kind = COSTS_GAP_LINE, .n_lines = 1};
-        suggest(span, line, &gap);
+        uint32_t part = take_line_part(span, state->line, group, &entries);
+        costs_gap gap = {.nights = part, .entries = entries, .line = {state->line},
+                         .kind = COSTS_GAP_LINE, .n_lines = 1};
+        costs_fit_ask ask = {.book = span->input->book, .venue = span->input->venue, .line = state->line,
+                             .day = span->input->first + (int32_t)costs_gaps_first_day(part), .month_last = span->last};
+        suggest(span, state->line, &gap);
         gap.vat_known = costs_gaps_vat_known(span, &gap);
-        costs_gaps_line_key(gap.key, line, costs_gaps_first_day(part), *use_day);
+        gap.priced = costs_gaps_priced(&ask);
+        costs_gaps_line_key(gap.key, state->line, costs_gaps_first_day(part), state->use_day);
         costs_gaps_insert(out, &gap);
-        *use_day = true;
+        state->use_day = true;
         group &= ~part;
     }
 }
 
 static void emit_line_gaps(const costs_gaps_span *span, uint32_t line, uint32_t nights, costs_gaps *out) {
     uint32_t first_off = costs_gaps_first_day(nights);
-    bool use_day = earlier_filled(span, line, first_off) > 0u;
+    line_emit_state state = {.line = line, .use_day = earlier_filled(span, line, first_off) > 0u};
     while (nights != 0u) {
         uint32_t start = costs_gaps_first_day(nights);
         uint32_t group = collect_line_group(span, line, nights, start);
-        emit_line_group(span, line, group, &use_day, out);
+        emit_line_group(span, &state, group, out);
         nights &= ~group;
     }
 }

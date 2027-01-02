@@ -1,13 +1,22 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/words/words.h"
 #include "systems/money/money/view_gaps/src/view_gaps_part.h"
 
 enum { VIEW_GAPS_SHORTEST_MONTH = 28 };
 
 static uint32_t view_gaps_month_mask(const costs_gap *gap) {
-    return gap->kind == COSTS_GAP_BILL ? 0u : (gap->nights & UINT32_C(0x7FFFFFFF));
+    return gap->kind == COSTS_GAP_BILL ? 0u : (gap->nights & ((UINT32_C(1) << VIEW_GAPS_MONTH_BITS) - 1u));
+}
+
+static bool view_gaps_night_in_mask(uint32_t mask, int32_t day, int32_t first) {
+    int64_t offset = (int64_t)day - (int64_t)first;
+    uint32_t bit = 0u;
+    if (offset < 0 || offset >= VIEW_GAPS_MONTH_BITS) return false;
+    if (!core_narrow_u32((uint64_t)offset, &bit)) return false;
+    return ((mask >> bit) & 1u) != 0u;
 }
 
 static bool view_gaps_same_days(const costs_month *month, int32_t first, uint32_t mask, const view_gaps_span *span) {
@@ -16,8 +25,7 @@ static bool view_gaps_same_days(const costs_month *month, int32_t first, uint32_
     for (uint32_t index = 0; index < nights; index++) {
         const costs_month_night *night = &month->night[index];
         if (!night->took_place || night->day <= span->first_day || night->day >= span->last_day) continue;
-        int64_t offset = (int64_t)night->day - (int64_t)first;
-        if (offset < 0 || offset >= VIEW_GAPS_MONTH_BITS || ((mask >> (uint32_t)offset) & 1u) == 0u) return false;
+        if (!view_gaps_night_in_mask(mask, night->day, first)) return false;
     }
     return true;
 }
@@ -164,6 +172,33 @@ static void view_gaps_put_days(rows *builder, const view_gaps_span *span) {
     view_gaps_put_switch(builder, VIEW_GAPS_KEY_SAME_DAYS, span->same_days);
 }
 
+static bool view_gaps_is_event_line(const costs_book *book, uint32_t line) {
+    return line > 0u && line <= view_gaps_line_limit(book) && book->line[line - 1u].how == MONEY_COSTS_PER_PERSON_EVENT;
+}
+
+static const char *view_gaps_per_word(const costs_book *book, const costs_gap *gap) {
+    uint32_t count = gap->n_lines < COSTS_GAP_LINES_MAX ? gap->n_lines : COSTS_GAP_LINES_MAX;
+    if (gap->kind == COSTS_GAP_BILL) return NULL;
+    if (count == 0u) return "night";
+    for (uint32_t slot = 0u; slot < count; slot++) {
+        if (!view_gaps_is_event_line(book, gap->line[slot])) return "night";
+    }
+    return "event";
+}
+
+static void view_gaps_put_links(rows *builder, const view_gaps_sheet_read *read, uint32_t index, uint32_t count) {
+    bool last = index + 1u == view_gaps_count(read->gaps) && count > 1u;
+    view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_MONTH, read->first, "money_month:");
+    if (last) view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_GAPS, read->first, "money_gaps:");
+}
+
+static void view_gaps_put_per(rows *builder, const view_gaps_sheet_read *read, const costs_gap *gap) {
+    const char *per = view_gaps_per_word(read->book, gap);
+    if (per == NULL) return;
+    view_gaps_put_words(builder, VIEW_GAPS_KEY_PER, per);
+    rows_unsigned(builder, VIEW_GAPS_KEY_ENTRIES, gap->entries);
+}
+
 static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *read, uint32_t index, uint32_t count) {
     const costs_gap *gap = &read->gaps->gap[index];
     view_gaps_span span = view_gaps_measure(read, gap);
@@ -179,9 +214,9 @@ static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *re
     rows_signed(builder, VIEW_GAPS_KEY_MONTH_DAY, read->first);
     rows_unsigned(builder, VIEW_GAPS_KEY_PLACE, index + 1u);
     rows_unsigned(builder, VIEW_GAPS_KEY_OF_COUNT, count);
-    view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_MONTH, read->first, "money_month:");
-    if (index + 1u == view_gaps_count(read->gaps) && count > 1u) view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_GAPS, read->first, "money_gaps:");
+    view_gaps_put_links(builder, read, index, count);
     view_gaps_put_switch(builder, VIEW_GAPS_KEY_VAT_KNOWN, gap->vat_known);
+    view_gaps_put_per(builder, read, gap);
     view_gaps_put_fields(builder, read, gap, unit);
 }
 
@@ -210,7 +245,7 @@ static void view_gaps_fill_questions(rows *builder, const view_gaps_sheet_read *
     }
     if (read->limit > 0 && read->limit < count - start) end = start + read->limit;
     for (uint32_t index = start; index < end; index++) view_gaps_put_question(builder, read, index, total);
-    if (end < total) rows_rest(builder, VIEW_GAPS_SHAPE_ROOT, total - end);
+    if (end < count) rows_rest(builder, VIEW_GAPS_SHAPE_ROOT, count - end);
 }
 
 static void view_gaps_fill_sum(rows *builder, const view_gaps_sheet_read *read) {
@@ -237,12 +272,19 @@ static void view_gaps_fill(rows *builder, const void *subject) {
     else view_gaps_fill_questions(builder, read);
 }
 
+static bool view_gaps_pointers_present(const view_gaps_sheet_read *read) {
+    return read != NULL && read->book != NULL && read->venue != NULL && read->month != NULL && read->gaps != NULL;
+}
+
+static bool view_gaps_read_valid(const view_gaps_sheet_read *read) {
+    if (!view_gaps_pointers_present(read)) return false;
+    if (read->first < VIEW_GAPS_SHEET_NIGHT_MIN || read->first > VIEW_GAPS_SHEET_NIGHT_MAX) return false;
+    return read->part == VIEW_GAPS_PART_QUESTIONS || read->part == VIEW_GAPS_PART_SUM;
+}
+
 bool view_gaps_sheet_collect(const view_gaps_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {
     rows_reply reply = {.fill = view_gaps_fill, .subject = read};
     if (bytes != NULL) *bytes = 0;
-    if (read == NULL || read->book == NULL || read->venue == NULL || read->month == NULL || read->gaps == NULL) return false;
-    if (read->first < VIEW_GAPS_SHEET_NIGHT_MIN || read->first > VIEW_GAPS_SHEET_NIGHT_MAX) return false;
-    if (read->part != VIEW_GAPS_PART_QUESTIONS && read->part != VIEW_GAPS_PART_SUM) return false;
-    if (place == NULL || bytes == NULL) return false;
+    if (!view_gaps_read_valid(read) || place == NULL || bytes == NULL) return false;
     return rows_collect(&reply, place, capacity, bytes);
 }

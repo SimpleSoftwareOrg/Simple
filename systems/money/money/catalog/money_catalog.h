@@ -8,6 +8,7 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "lib/view/declare/declare.h"
 #include "systems/money/money/catalog/money_costs.h"
+#include "systems/money/money/catalog/money_forecast.h"
 #include "systems/money/money/catalog/money_income.h"
 #include "systems/money/money/catalog/money_owners.h"
 
@@ -128,10 +129,6 @@ enum {
     MONEY_SALES_REJECTED_BYTES = 16,
     MONEY_FIGURES_BYTES = 8,
     MONEY_HOUR_BYTES = 8,
-    MONEY_FORECAST_PUT_BYTES = 80,
-    MONEY_FORECAST_SET_BYTES = 48,
-    MONEY_FORECAST_NIGHT_BYTES = 8,
-    MONEY_FORECAST_REJECTED_BYTES = 8,
     MONEY_LEDGER_ADD_BYTES = 56,
     MONEY_LEDGER_VOID_BYTES = 40,
     MONEY_LEDGER_COUNT_BYTES = 72,
@@ -245,42 +242,6 @@ typedef struct money_sales_hour {
     uint16_t reserved;
     int32_t cents;
 } money_sales_hour;
-
-typedef struct money_forecast_put {
-    call_request call;
-    int32_t night;
-    uint8_t has;
-    uint8_t reserved[3];
-    int64_t low_cents;
-    int64_t expected_cents;
-    int64_t high_cents;
-    int64_t bar_cents;
-    int64_t door_cents;
-} money_forecast_put;
-
-typedef struct money_forecast_set {
-    int32_t night;
-    uint8_t has;
-    uint8_t source;
-    uint8_t reserved[2];
-    int64_t low_cents;
-    int64_t expected_cents;
-    int64_t high_cents;
-    int64_t bar_cents;
-    int64_t door_cents;
-} money_forecast_set;
-
-typedef struct money_forecast_cleared {
-    int32_t night;
-    uint32_t reserved;
-} money_forecast_cleared;
-
-typedef struct money_forecast_rejected {
-    int32_t night;
-    uint16_t command;
-    uint8_t reason;
-    uint8_t reserved;
-} money_forecast_rejected;
 
 typedef struct money_ledger_add {
     call_request call;
@@ -431,14 +392,6 @@ _Static_assert(sizeof(money_sales_night_figures) == MONEY_FIGURES_BYTES, "the fi
 _Static_assert(offsetof(money_sales_night_figures, hours) == 6, "money_sales_night_figures.hours is at 6");
 _Static_assert(sizeof(money_sales_hour) == MONEY_HOUR_BYTES, "an hour record is 8 bytes");
 _Static_assert(offsetof(money_sales_hour, cents) == 4, "money_sales_hour.cents is at 4");
-_Static_assert(sizeof(money_forecast_put) == MONEY_FORECAST_PUT_BYTES, "money.forecast_put is 80 bytes");
-_Static_assert(offsetof(money_forecast_put, night) == 32, "money_forecast_put.night is at 32");
-_Static_assert(offsetof(money_forecast_put, low_cents) == 40, "money_forecast_put.low_cents is at 40");
-_Static_assert(offsetof(money_forecast_put, door_cents) == 72, "money_forecast_put.door_cents is at 72");
-_Static_assert(sizeof(money_forecast_set) == MONEY_FORECAST_SET_BYTES, "money.forecast_set is 48 bytes");
-_Static_assert(offsetof(money_forecast_set, low_cents) == 8, "money_forecast_set.low_cents is at 8");
-_Static_assert(sizeof(money_forecast_cleared) == MONEY_FORECAST_NIGHT_BYTES, "money.forecast_cleared is 8 bytes");
-_Static_assert(sizeof(money_forecast_rejected) == MONEY_FORECAST_REJECTED_BYTES, "money.forecast_rejected is 8 bytes");
 _Static_assert(sizeof(money_ledger_add) == MONEY_LEDGER_ADD_BYTES, "money.ledger_add is 56 bytes");
 _Static_assert(offsetof(money_ledger_add, counterparty_bytes) == 48, "money_ledger_add.counterparty_bytes is at 48");
 _Static_assert(offsetof(money_ledger_add, flags) == 52, "money_ledger_add.flags is at 52");
@@ -479,10 +432,6 @@ extern const ev_entry money_sales_night_totals_dropped_entry;
 extern const ev_entry money_sales_taken_up_to_entry;
 extern const ev_entry money_sales_rejected_entry;
 extern const ev_entry money_sales_night_figures_entry;
-extern const ev_entry money_forecast_put_entry;
-extern const ev_entry money_forecast_set_entry;
-extern const ev_entry money_forecast_cleared_entry;
-extern const ev_entry money_forecast_rejected_entry;
 extern const ev_entry money_ledger_add_entry;
 extern const ev_entry money_ledger_void_entry;
 extern const ev_entry money_ledger_count_entry;

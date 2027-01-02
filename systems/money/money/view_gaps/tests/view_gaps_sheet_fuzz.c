@@ -90,6 +90,7 @@ static void view_gaps_fuzz_fill_gap(costs_gap *gap, uint32_t index, view_gaps_fu
     gap->kind = (uint8_t)(view_gaps_fuzz_take(source) % 4u);
     gap->n_lines = (uint8_t)(view_gaps_fuzz_take(source) % (COSTS_GAP_LINES_MAX + 2u));
     gap->suggested = (view_gaps_fuzz_take(source) & 1u) != 0;
+    gap->priced = (view_gaps_fuzz_take(source) & 1u) != 0;
     for (uint32_t slot = 0; slot < COSTS_GAP_LINES_MAX; slot++) gap->line[slot] = view_gaps_fuzz_take(source) % 6u;
     (void)snprintf(gap->key, sizeof gap->key, "g%u", index);
 }

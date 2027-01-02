@@ -142,11 +142,13 @@ void gaps_event(uint8_t number, int32_t day, uint8_t series) {
 }
 
 void gaps_cancel(uint8_t number) {
-    uint8_t id[MONEY_COSTS_ID_BYTES];
-    gaps_id(id, number);
+    uint8_t event_id[MONEY_COSTS_ID_BYTES];
+    gaps_id(event_id, number);
     for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
         money_venue_event *event = &gaps_venue.calendar.events[index];
-        if (event->used != 0 && memcmp(event->core.event_id, id, sizeof id) == 0) event->core.status = GAPS_CANCELLED;
+        if (event->used != 0 && memcmp(event->core.event_id, event_id, sizeof event_id) == 0) {
+            event->core.status = GAPS_CANCELLED;
+        }
     }
 }
 
@@ -159,15 +161,17 @@ void gaps_sale(int32_t day, int64_t bar) {
 }
 
 static money_venue_held *held_of(uint8_t number) {
-    uint8_t id[MONEY_COSTS_ID_BYTES];
+    uint8_t event_id[MONEY_COSTS_ID_BYTES];
     money_venue_held *held;
-    gaps_id(id, number);
+    gaps_id(event_id, number);
     for (uint32_t index = 0; index < gaps_venue.roster.n_events; index++) {
-        if (memcmp(gaps_venue.roster.event[index].identity, id, sizeof id) == 0) return &gaps_venue.roster.event[index];
+        if (memcmp(gaps_venue.roster.event[index].identity, event_id, sizeof event_id) == 0) {
+            return &gaps_venue.roster.event[index];
+        }
     }
     held = &gaps_venue.roster.event[gaps_venue.roster.n_events];
     gaps_venue.roster.n_events++;
-    memcpy(held->identity, id, sizeof id);
+    memcpy(held->identity, event_id, sizeof event_id);
     held->state = MONEY_VENUE_ENTRY_OPEN;
     return held;
 }

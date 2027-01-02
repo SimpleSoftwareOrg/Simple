@@ -145,51 +145,52 @@ static void t_own_row_list_refuses_missing_id_signin_and_oversized_also(ctest_t 
     CHECK(test, !brows_nested_bind(brows_nested_also_big, 3, ROWS_CLASS_PAY));
 }
 
+static const char brows_nobtn_doc[] =
+    "{\"surfaceId\":\"shop_grid\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{\"extensions\":{"
+    "\"simple_screen\":{\"title\":\"Items\",\"icon\":\"edit\",\"sources\":{\"items\":{\"read\":\"shop.items\",\"rows\":2}}}}},\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"note\"}},"
+    "{\"id\":\"note\",\"component\":\"TextField\",\"label\":\"Note\",\"value\":{\"@path\":\"note\"}}]}";
+static const rows_field brows_other_cols[] = {
+    {.name = "id", .shape = 1, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .label = "Id", .fact = "Id"},
+    {.name = "other_note", .shape = 1, .key = 2, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
+     .field = ROWS_FIELD_WORDS, .field_bytes = 400, .label = "Other"},
+};
+static const rows_table brows_other_table = {.columns = brows_other_cols, .shape = 1, .column_count = 2};
+static const char *const brows_two_takes[] = {"first", "second"};
+static const screendoc_press brows_two_press[] = {
+    {.name = "shop.save_two", .takes = brows_two_takes, .word = "Save two", .take_count = 2, .lists = 3, .fields = true},
+};
+static const char brows_two_doc[] =
+    "{\"surfaceId\":\"shop_grid\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{\"extensions\":{"
+    "\"simple_screen\":{\"title\":\"Items\",\"icon\":\"edit\",\"sources\":{\"items\":{\"read\":\"shop.items\",\"rows\":1},"
+    "\"other\":{\"read\":\"shop.other\",\"rows\":3}}}}},\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"l1\",\"l2\",\"save\"]},"
+    "{\"id\":\"l1\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"n1\"}},"
+    "{\"id\":\"n1\",\"component\":\"TextField\",\"label\":\"Note\",\"value\":{\"@path\":\"note\"}},"
+    "{\"id\":\"l2\",\"component\":\"Column\",\"children\":{\"path\":\"/other/rows\",\"componentId\":\"n2\"}},"
+    "{\"id\":\"n2\",\"component\":\"TextField\",\"label\":\"Other\",\"value\":{\"@path\":\"other_note\"}},"
+    "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"t\",\"action\":{\"event\":{\"name\":\"shop.save_two\","
+    "\"context\":{\"first\":{\"@path\":\"/items/rows\"},\"second\":{\"@path\":\"/other/rows\"}}}}},"
+    "{\"id\":\"t\",\"component\":\"Text\",\"text\":\"Save two\"}]}";
+
 static void t_no_button_also_overflow_and_two_lists_sum_refused(ctest_t *test) {
-    static const char nobtn_doc[] =
-        "{\"surfaceId\":\"shop_grid\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{\"extensions\":{"
-        "\"simple_screen\":{\"title\":\"Items\",\"icon\":\"edit\",\"sources\":{\"items\":{\"read\":\"shop.items\",\"rows\":2}}}}},\"components\":["
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
-        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"note\"}},"
-        "{\"id\":\"note\",\"component\":\"TextField\",\"label\":\"Note\",\"value\":{\"@path\":\"note\"}}]}";
-    static const rows_field other_cols[] = {
-        {.name = "id", .shape = 1, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-         .label = "Id", .fact = "Id"},
-        {.name = "other_note", .shape = 1, .key = 2, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
-         .field = ROWS_FIELD_WORDS, .field_bytes = 400, .label = "Other"},
-    };
-    static const rows_table other_table = {.columns = other_cols, .shape = 1, .column_count = 2};
-    static const char *const two_takes[] = {"first", "second"};
-    static const screendoc_press two_press[] = {
-        {.name = "shop.save_two", .takes = two_takes, .word = "Save two", .take_count = 2, .lists = 3, .fields = true},
-    };
-    static const char two_doc[] =
-        "{\"surfaceId\":\"shop_grid\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{\"extensions\":{"
-        "\"simple_screen\":{\"title\":\"Items\",\"icon\":\"edit\",\"sources\":{\"items\":{\"read\":\"shop.items\",\"rows\":1},"
-        "\"other\":{\"read\":\"shop.other\",\"rows\":3}}}}},\"components\":["
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"l1\",\"l2\",\"save\"]},"
-        "{\"id\":\"l1\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"n1\"}},"
-        "{\"id\":\"n1\",\"component\":\"TextField\",\"label\":\"Note\",\"value\":{\"@path\":\"note\"}},"
-        "{\"id\":\"l2\",\"component\":\"Column\",\"children\":{\"path\":\"/other/rows\",\"componentId\":\"n2\"}},"
-        "{\"id\":\"n2\",\"component\":\"TextField\",\"label\":\"Other\",\"value\":{\"@path\":\"other_note\"}},"
-        "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"t\",\"action\":{\"event\":{\"name\":\"shop.save_two\","
-        "\"context\":{\"first\":{\"@path\":\"/items/rows\"},\"second\":{\"@path\":\"/other/rows\"}}}}},"
-        "{\"id\":\"t\",\"component\":\"Text\",\"text\":\"Save two\"}]}";
     brows_setup(brows_also_whole, 2);
-    brows_drawn.document = nobtn_doc;
+    brows_drawn.document = brows_nobtn_doc;
     CHECK(test, !brows_bind());
     brows_setup(brows_also_whole, 2);
     brows_cols[1].field_bytes = 400;
-    face_look other_look = {.read = "shop.other", .thing = &other_table, .way = FACE_COLLECT, .class = FACE_QUIET};
+    face_look other_look = {.read = "shop.other", .thing = &brows_other_table, .way = FACE_COLLECT, .class = FACE_QUIET};
     face_source two_sources[] = {
         {.name = "items", .look = &brows_look, .also = brows_also_whole, .also_count = 2},
         {.name = "other", .look = &other_look, .also = brows_also_id, .also_count = 1},
     };
     pageblocks_words two_words[] = {brows_words[0], brows_words[0]};
-    screendoc_read two_reads[] = {brows_read, {.name = "shop.other", .table = &other_table, .says = "other_note"}};
-    brows_drawn = (screenblock_drawn){.name = "shop_grid", .document = two_doc, .sources = two_sources, .number = 1, .source_count = 2};
+    screendoc_read two_reads[] = {brows_read, {.name = "shop.other", .table = &brows_other_table, .says = "other_note"}};
+    brows_drawn = (screenblock_drawn){.name = "shop_grid", .document = brows_two_doc, .sources = two_sources, .number = 1, .source_count = 2};
     brows_part = (pageblocks_part){.drawn = &brows_drawn, .words = two_words};
-    brows_rules = (screendoc_rules){.reads = two_reads, .presses = two_press, .read_count = 2, .press_count = 1, .moves = true};
+    brows_rules = (screendoc_rules){.reads = two_reads, .presses = brows_two_press, .read_count = 2, .press_count = 1, .moves = true};
     CHECK(test, !brows_bind());
 }
 

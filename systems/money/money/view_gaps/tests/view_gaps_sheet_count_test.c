@@ -72,7 +72,7 @@ static void t_rest_counts_the_questions_still_ahead(ctest_t *test) {
     CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr(""), 1), 4);
     CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr("q1"), 1), 3);
     CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr("q4"), 1), 0);
-    CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr("q5"), 1), 0);
+    CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr("q5"), 1), 4);
 }
 
 static void t_counts_above_the_cap_are_cut(ctest_t *test) {
@@ -117,7 +117,10 @@ static void t_counts_include_left_out(ctest_t *test) {
     CHECK(test, view_gaps_test_says(sum, "\"missing_count\":66,"));
     const char *page = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr(""), 1);
     CHECK(test, view_gaps_test_says(page, "\"of_count\":66,"));
-    CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr(""), 1), 65u);
+    CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr(""), 1), 63u);
+    const char *last = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr("b62"), 1);
+    CHECK(test, view_gaps_test_says(last, "\"id\":\"b63\"") && view_gaps_test_says(last, "\"to_gaps\":\"money_gaps:2027-01\""));
+    CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr("b62"), 1), 0u);
 }
 
 CTEST_SUITE("view_gaps_sheet_count",

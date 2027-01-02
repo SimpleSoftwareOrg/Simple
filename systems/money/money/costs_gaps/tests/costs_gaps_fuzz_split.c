@@ -86,8 +86,10 @@ void model_emit_crew_parts(fuzz_gap_list *out, costs_gap base, uint32_t nights) 
         costs_gap item = base;
         item.nights = part;
         item.entries = entries;
+        item.priced = true;
         (void)snprintf(item.key, sizeof item.key, "crew-%02u", model_first_bit(part) + 1u);
-        out->items[out->count++] = item;
+        out->items[out->count] = item;
+        out->count++;
         nights &= ~part;
     }
 }
@@ -142,14 +144,26 @@ bool model_gap_vat_known(const costs_gap *gap) {
     return true;
 }
 
-static bool model_same_rate(const costs_fit_rate *left, const costs_fit_rate *right) {
-    if (left->from != right->from) return false;
-    if (left->from == COSTS_FIT_FROM_NONE) return true;
-    if (left->two_amount != right->two_amount || left->two_vat != right->two_vat || left->two_paid != right->two_paid) return false;
+static bool model_same_rate_flags(const costs_fit_rate *left, const costs_fit_rate *right) {
+    return left->two_amount == right->two_amount && left->two_vat == right->two_vat &&
+           left->two_paid == right->two_paid;
+}
+
+static bool model_rate_has_conflict(const costs_fit_rate *rate) {
+    return rate->two_amount || rate->two_vat || rate->two_paid;
+}
+
+static bool model_same_rate_values(const costs_fit_rate *left, const costs_fit_rate *right) {
     if (!left->two_amount && left->amount != right->amount) return false;
     if (!left->two_vat && left->vat != right->vat) return false;
     if (!left->two_paid && left->paid != right->paid) return false;
-    return (left->two_amount || left->two_vat || left->two_paid) || left->since_day == right->since_day;
+    return model_rate_has_conflict(left) || left->since_day == right->since_day;
+}
+
+static bool model_same_rate(const costs_fit_rate *left, const costs_fit_rate *right) {
+    if (left->from != right->from) return false;
+    if (left->from == COSTS_FIT_FROM_NONE) return true;
+    return model_same_rate_flags(left, right) && model_same_rate_values(left, right);
 }
 
 static bool model_same_usual(const costs_fit_usual *left, const costs_fit_usual *right) {
@@ -167,17 +181,17 @@ bool model_same_crew_fit(uint64_t mask, int32_t first_day, int32_t other_day) {
     for (uint32_t line = 1u; line <= COSTS_LINES_CAP && count < COSTS_GAP_LINES_MAX; line++) {
         costs_fit_ask left;
         costs_fit_ask right;
-        costs_fit_result lf;
-        costs_fit_result rf;
+        costs_fit_result left_fit;
+        costs_fit_result right_fit;
         if ((mask & (1ULL << (line - 1u))) == 0u) continue;
         count++;
         left = (costs_fit_ask){.book = &gaps_book, .venue = &gaps_venue, .line = line,
                                .day = first_day, .month_last = GAPS_LAST_JAN};
         right = left;
         right.day = other_day;
-        lf = costs_gaps_fit(&left);
-        rf = costs_gaps_fit(&right);
-        if (!model_same_fit(&lf, &rf)) return false;
+        left_fit = costs_gaps_fit(&left);
+        right_fit = costs_gaps_fit(&right);
+        if (!model_same_fit(&left_fit, &right_fit)) return false;
     }
     return true;
 }

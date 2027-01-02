@@ -11,6 +11,7 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "lib/view/args/args.h"
 #include "systems/money/money/ask_money/ask_money.h"
+#include "systems/money/money/ask_money/tests/ask_money_gaps_view_kit.h"
 #include "systems/money/money/costs_fill/costs_fill.h"
 #include "systems/money/money/costs_gaps/costs_gaps.h"
 #include "systems/money/money/costs_month/costs_month.h"
@@ -154,6 +155,12 @@ static bool call_fill(uint16_t tool, const char *json) {
     return !args_failing(&reader);
 }
 
+static void reckon_month(void) {
+    costs_month_input input = {.book = &book_state, .venue = &book_venue, .sales = &book_sales,
+                               .first = BOOK_JAN, .tonight = BOOK_FEB};
+    costs_month_reckon(&input, &book_scratch, &book_month);
+}
+
 static void find_gaps(void) {
     costs_month_input input = {.book = &book_state, .venue = &book_venue, .sales = &book_sales,
                                .first = BOOK_JAN, .tonight = BOOK_FEB};
@@ -200,14 +207,19 @@ static bool check_month_total(ctest_t *test, const costs_gap *gap, uint32_t coun
     return total.gross == want.gross && total.number == want.number;
 }
 
-__attribute__((noinline)) static bool check_look_and_store(ctest_t *test, const costs_gap *gap, char *each_words) {
-    char req[256];
-    int64_t look_seen;
-    uint32_t before = book_state.n_entries;
-    (void)snprintf(req, sizeof req, "{\"month\":\"2027-01\",\"gap\":\"%s\",\"usual\":true}", gap->key);
+static bool read_gap_look(const costs_gap *gap, const char *each_words, char req[256], int64_t *seen_out) {
+    (void)snprintf(req, 256u, "{\"month\":\"2027-01\",\"gap\":\"%s\",\"usual\":true}", gap->key);
     if (!call_fill(MONEY_TOOL_ANSWER_COST_GAP, req) || book_plan.outcome != MONEY_OUTCOME_READ) return false;
     if (strstr(book_text, each_words) == NULL || !book_plan.look.stands) return false;
-    look_seen = book_plan.look.seen;
+    *seen_out = book_plan.look.seen;
+    return true;
+}
+
+__attribute__((noinline)) static bool check_look_and_store(ctest_t *test, const costs_gap *gap, char *each_words) {
+    char req[256];
+    int64_t look_seen = 0;
+    uint32_t before = book_state.n_entries;
+    if (!read_gap_look(gap, each_words, req, &look_seen)) return false;
     (void)snprintf(req, sizeof req, "{\"month\":\"2027-01\",\"gap\":\"%s\",\"usual\":true,\"confirm\":true,\"seen\":%lld}",
                    gap->key, (long long)look_seen);
     if (!call_fill(MONEY_TOOL_ANSWER_COST_GAP, req) || book_plan.outcome != MONEY_OUTCOME_CHANGED) return false;
@@ -261,7 +273,7 @@ static void add_fixed_rate(uint32_t line, int32_t since, uint16_t vat, uint8_t e
     rate->state = MONEY_COSTS_RATE_IS_SET;
     rate->amount_days = MONEY_COSTS_WEEKDAYS_ALL;
     rate->estimated = estimated;
-    for (uint32_t wd = 0; wd < MONEY_COSTS_WEEKDAYS; wd++) rate->amounts[wd] = 1500;
+    for (uint32_t weekday = 0; weekday < MONEY_COSTS_WEEKDAYS; weekday++) rate->amounts[weekday] = 1500;
 }
 
 static void add_fixed_usual(uint32_t line, int32_t since, uint32_t number) {
@@ -324,12 +336,12 @@ __attribute__((noinline)) static void build_answerable_book(uint64_t seed) {
     add_answerable_lines(&rng, heavy_crew);
     for (uint32_t off = 0; off < nights; off++) {
         uint32_t per_night = (uint32_t)(rng_next(&rng) % 2u) + 1u;
-        for (uint32_t ev = 0; ev < per_night; ev++) add_day_event(BOOK_JAN + (int32_t)off, tag++);
+        for (uint32_t event = 0; event < per_night; event++) add_day_event(BOOK_JAN + (int32_t)off, tag++);
     }
 }
 
 static bool try_gap_answer(const char *key, const char *body) {
-    char req[256];
+    static char req[1024];
     (void)snprintf(req, sizeof req, "{\"month\":\"2027-01\",\"gap\":\"%s\",%s}", key, body);
     if (!call_fill(MONEY_TOOL_ANSWER_COST_GAP, req) || book_plan.outcome != MONEY_OUTCOME_READ) return false;
     if (!book_plan.look.stands) return false;
@@ -345,11 +357,13 @@ static bool try_gap_answer(const char *key, const char *body) {
     return true;
 }
 
-static bool answer_one_gap(const costs_gap *gap) {
-    if (gap->suggested) return try_gap_answer(gap->key, "\"usual\":true");
-    if (gap->kind == COSTS_GAP_BILL) return try_gap_answer(gap->key, "\"answers\":[{\"place\":1,\"amount\":100}]");
-    if (try_gap_answer(gap->key, "\"answers\":[{\"place\":1,\"number\":2}]")) return true;
-    return try_gap_answer(gap->key, "\"answers\":[{\"place\":1,\"amount\":100}]");
+static bool answer_via_view(bool use_usual, char key_out[COSTS_GAP_KEY_BYTES]) {
+    static gaps_view_answer ans;
+    gaps_view_scene scene = {.book = &book_state, .venue = &book_venue, .month = &book_month,
+                             .gaps = &book_gaps, .first = BOOK_JAN};
+    if (!gaps_view_build_answer(&scene, use_usual, &ans) || !ans.has_question) return false;
+    memcpy(key_out, ans.key, COSTS_GAP_KEY_BYTES);
+    return try_gap_answer(ans.key, ans.body);
 }
 
 static void note_gap_kind(const costs_gap *gap, uint32_t seen[4]) {
@@ -359,19 +373,24 @@ static void note_gap_kind(const costs_gap *gap, uint32_t seen[4]) {
     if (gap->kind == COSTS_GAP_LINE && strchr(gap->key + 5, '-') != NULL) seen[3]++;
 }
 
+static void answer_first_question(ctest_t *test, bool use_usual, uint32_t seen[4]) {
+    char key[COSTS_GAP_KEY_BYTES] = {0};
+    book_picked_gap = book_gaps.gap[0];
+    note_gap_kind(&book_picked_gap, seen);
+    CHECK(test, answer_via_view(use_usual, key));
+    CHECK_EQ_STR(test, key, book_picked_gap.key);
+    find_gaps();
+    CHECK(test, costs_gaps_named(&book_gaps, core_str_from_cstr(key)) == NULL);
+}
+
 static void check_answerable_range(ctest_t *test, uint64_t first_seed, uint64_t last_seed) {
     uint32_t seen[4] = {0};
     for (uint64_t seed = first_seed; seed <= last_seed; seed++) {
-        uint32_t steps = 0u;
         build_answerable_book(seed);
+        reckon_month();
         find_gaps();
-        while (book_gaps.count > 0u && steps < 64u) {
-            book_picked_gap = book_gaps.gap[0];
-            note_gap_kind(&book_picked_gap, seen);
-            CHECK(test, answer_one_gap(&book_picked_gap));
-            find_gaps();
-            CHECK(test, costs_gaps_named(&book_gaps, core_str_from_cstr(book_picked_gap.key)) == NULL);
-            steps++;
+        for (uint32_t step = 0u; book_gaps.count > 0u && step < 64u; step++) {
+            answer_first_question(test, (step & 1u) == 0u, seen);
         }
         CHECK_EQ_U64(test, book_gaps.count, 0u);
         CHECK_EQ_U64(test, book_gaps.left_out, 0u);
@@ -379,36 +398,41 @@ static void check_answerable_range(ctest_t *test, uint64_t first_seed, uint64_t 
     CHECK(test, seen[0] > 0u && seen[1] > 0u && seen[2] > 0u && seen[3] > 0u);
 }
 
-static void t_answerable_books_1_to_500_clear_all_gaps(ctest_t *test) {
-    check_answerable_range(test, 1u, 500u);
+static void t_answerable_1_to_125(ctest_t *test) { check_answerable_range(test, 1u, 125u); }
+static void t_answerable_126_to_250(ctest_t *test) { check_answerable_range(test, 126u, 250u); }
+static void t_answerable_251_to_375(ctest_t *test) { check_answerable_range(test, 251u, 375u); }
+static void t_answerable_376_to_500(ctest_t *test) { check_answerable_range(test, 376u, 500u); }
+static void t_answerable_501_to_625(ctest_t *test) { check_answerable_range(test, 501u, 625u); }
+static void t_answerable_626_to_750(ctest_t *test) { check_answerable_range(test, 626u, 750u); }
+static void t_answerable_751_to_875(ctest_t *test) { check_answerable_range(test, 751u, 875u); }
+static void t_answerable_876_to_1000(ctest_t *test) { check_answerable_range(test, 876u, 1000u); }
+static void t_answerable_1001_to_1125(ctest_t *test) { check_answerable_range(test, 1001u, 1125u); }
+static void t_answerable_1126_to_1250(ctest_t *test) { check_answerable_range(test, 1126u, 1250u); }
+static void t_answerable_1251_to_1375(ctest_t *test) { check_answerable_range(test, 1251u, 1375u); }
+static void t_answerable_1376_to_1500(ctest_t *test) { check_answerable_range(test, 1376u, 1500u); }
+static void t_answerable_1501_to_1625(ctest_t *test) { check_answerable_range(test, 1501u, 1625u); }
+static void t_answerable_1626_to_1750(ctest_t *test) { check_answerable_range(test, 1626u, 1750u); }
+static void t_answerable_1751_to_1875(ctest_t *test) { check_answerable_range(test, 1751u, 1875u); }
+static void t_answerable_1876_to_2000(ctest_t *test) { check_answerable_range(test, 1876u, 2000u); }
+
+static bool pick_suggested_gap(void) {
+    for (uint32_t pick = 0u; pick < book_gaps.count; pick++) {
+        if (book_gaps.gap[pick].kind != COSTS_GAP_LINE || !book_gaps.gap[pick].suggested) continue;
+        book_picked_gap = book_gaps.gap[pick];
+        return true;
+    }
+    return false;
 }
 
-static void t_answerable_books_501_to_1000_clear_all_gaps(ctest_t *test) {
-    check_answerable_range(test, 501u, 1000u);
-}
-
-static void t_answerable_books_1001_to_1500_clear_all_gaps(ctest_t *test) {
-    check_answerable_range(test, 1001u, 1500u);
-}
-
-static void t_answerable_books_1501_to_2000_clear_all_gaps(ctest_t *test) {
-    check_answerable_range(test, 1501u, 2000u);
-}
-
-static void t_two_thousand_random_books_agree(ctest_t *test) {
+static void check_agree_range(ctest_t *test, uint64_t first_seed, uint64_t last_seed) {
     uint32_t answered = 0u;
-    for (uint64_t seed = 1; seed <= BOOK_SEEDS; seed++) {
+    for (uint64_t seed = first_seed; seed <= last_seed; seed++) {
         char each_words[48];
         core_buf_t each_buf;
-        uint32_t pick = 0u;
         build_book(seed);
+        reckon_month();
         find_gaps();
-        while (pick < book_gaps.count) {
-            if (book_gaps.gap[pick].kind == COSTS_GAP_LINE && book_gaps.gap[pick].suggested) break;
-            pick++;
-        }
-        if (pick >= book_gaps.count) continue;
-        book_picked_gap = book_gaps.gap[pick];
+        if (!pick_suggested_gap()) continue;
         CORE_BUF_START(&each_buf, each_words);
         costs_words_cents(&each_buf, book_picked_gap.each_cents);
         costs_words_text(&each_buf, " EUR each");
@@ -417,70 +441,56 @@ static void t_two_thousand_random_books_agree(ctest_t *test) {
         CHECK(test, check_look_and_store(test, &book_picked_gap, each_words));
         answered++;
     }
-    CHECK(test, answered > 100u);
+    CHECK(test, answered > 25u);
 }
 
-static bool answer_original_gap(const costs_gap *gap, uint32_t *used_vat) {
-    if (gap->suggested) return try_gap_answer(gap->key, "\"usual\":true");
-    if (gap->kind == COSTS_GAP_BILL) {
-        if (!gap->vat_known) {
-            (*used_vat)++;
-            return try_gap_answer(gap->key, "\"vat\":9,\"answers\":[{\"place\":1,\"amount\":100}]");
-        }
-        return try_gap_answer(gap->key, "\"answers\":[{\"place\":1,\"amount\":100}]");
-    }
-    if (try_gap_answer(gap->key, "\"answers\":[{\"place\":1,\"number\":2}]")) return true;
-    if (!gap->vat_known) {
-        (*used_vat)++;
-        return try_gap_answer(gap->key, "\"vat\":9,\"answers\":[{\"place\":1,\"amount\":100}]");
-    }
-    return try_gap_answer(gap->key, "\"answers\":[{\"place\":1,\"amount\":100}]");
-}
+static void t_agree_1_to_500(ctest_t *test) { check_agree_range(test, 1u, 500u); }
+static void t_agree_501_to_1000(ctest_t *test) { check_agree_range(test, 501u, 1000u); }
+static void t_agree_1001_to_1500(ctest_t *test) { check_agree_range(test, 1001u, 1500u); }
+static void t_agree_1501_to_2000(ctest_t *test) { check_agree_range(test, 1501u, 2000u); }
 
 static void check_original_range(ctest_t *test, uint64_t first_seed, uint64_t last_seed) {
     uint32_t answered = 0u;
-    uint32_t used_vat = 0u;
     for (uint64_t seed = first_seed; seed <= last_seed; seed++) {
         uint32_t steps = 0u;
         build_book(seed);
+        reckon_month();
         find_gaps();
         while (book_gaps.count > 0u && steps < 64u) {
-            book_picked_gap = book_gaps.gap[0];
-            CHECK(test, answer_original_gap(&book_picked_gap, &used_vat));
+            char key[COSTS_GAP_KEY_BYTES] = {0};
+            CHECK(test, answer_via_view((steps & 1u) == 0u, key));
             find_gaps();
-            CHECK(test, costs_gaps_named(&book_gaps, core_str_from_cstr(book_picked_gap.key)) == NULL);
+            CHECK(test, costs_gaps_named(&book_gaps, core_str_from_cstr(key)) == NULL);
             answered++;
             steps++;
         }
         CHECK_EQ_U64(test, book_gaps.count, 0u);
         CHECK_EQ_U64(test, book_gaps.left_out, 0u);
     }
-    CHECK(test, answered > 0u && used_vat > 0u);
+    CHECK(test, answered > 0u);
 }
 
-static void t_original_books_1_to_500_clear_all_gaps(ctest_t *test) {
-    check_original_range(test, 1u, 500u);
-}
-
-static void t_original_books_501_to_1000_clear_all_gaps(ctest_t *test) {
-    check_original_range(test, 501u, 1000u);
-}
-
-static void t_original_books_1001_to_1500_clear_all_gaps(ctest_t *test) {
-    check_original_range(test, 1001u, 1500u);
-}
-
-static void t_original_books_1501_to_2000_clear_all_gaps(ctest_t *test) {
-    check_original_range(test, 1501u, 2000u);
-}
+static void t_original_1_to_250(ctest_t *test) { check_original_range(test, 1u, 250u); }
+static void t_original_251_to_500(ctest_t *test) { check_original_range(test, 251u, 500u); }
+static void t_original_501_to_750(ctest_t *test) { check_original_range(test, 501u, 750u); }
+static void t_original_751_to_1000(ctest_t *test) { check_original_range(test, 751u, 1000u); }
+static void t_original_1001_to_1250(ctest_t *test) { check_original_range(test, 1001u, 1250u); }
+static void t_original_1251_to_1500(ctest_t *test) { check_original_range(test, 1251u, 1500u); }
+static void t_original_1501_to_1750(ctest_t *test) { check_original_range(test, 1501u, 1750u); }
+static void t_original_1751_to_2000(ctest_t *test) { check_original_range(test, 1751u, 2000u); }
 
 CTEST_SUITE("ask_money_gaps_books",
-            {"two_thousand_random_books_agree", t_two_thousand_random_books_agree},
-            {"original_books_1_to_500_clear_all_gaps", t_original_books_1_to_500_clear_all_gaps},
-            {"original_books_501_to_1000_clear_all_gaps", t_original_books_501_to_1000_clear_all_gaps},
-            {"original_books_1001_to_1500_clear_all_gaps", t_original_books_1001_to_1500_clear_all_gaps},
-            {"original_books_1501_to_2000_clear_all_gaps", t_original_books_1501_to_2000_clear_all_gaps},
-            {"answerable_books_1_to_500_clear_all_gaps", t_answerable_books_1_to_500_clear_all_gaps},
-            {"answerable_books_501_to_1000_clear_all_gaps", t_answerable_books_501_to_1000_clear_all_gaps},
-            {"answerable_books_1001_to_1500_clear_all_gaps", t_answerable_books_1001_to_1500_clear_all_gaps},
-            {"answerable_books_1501_to_2000_clear_all_gaps", t_answerable_books_1501_to_2000_clear_all_gaps})
+            {"agree_1_to_500", t_agree_1_to_500}, {"agree_501_to_1000", t_agree_501_to_1000},
+            {"agree_1001_to_1500", t_agree_1001_to_1500}, {"agree_1501_to_2000", t_agree_1501_to_2000},
+            {"original_1_to_250", t_original_1_to_250}, {"original_251_to_500", t_original_251_to_500},
+            {"original_501_to_750", t_original_501_to_750}, {"original_751_to_1000", t_original_751_to_1000},
+            {"original_1001_to_1250", t_original_1001_to_1250}, {"original_1251_to_1500", t_original_1251_to_1500},
+            {"original_1501_to_1750", t_original_1501_to_1750}, {"original_1751_to_2000", t_original_1751_to_2000},
+            {"answerable_1_to_125", t_answerable_1_to_125}, {"answerable_126_to_250", t_answerable_126_to_250},
+            {"answerable_251_to_375", t_answerable_251_to_375}, {"answerable_376_to_500", t_answerable_376_to_500},
+            {"answerable_501_to_625", t_answerable_501_to_625}, {"answerable_626_to_750", t_answerable_626_to_750},
+            {"answerable_751_to_875", t_answerable_751_to_875}, {"answerable_876_to_1000", t_answerable_876_to_1000},
+            {"answerable_1001_to_1125", t_answerable_1001_to_1125}, {"answerable_1126_to_1250", t_answerable_1126_to_1250},
+            {"answerable_1251_to_1375", t_answerable_1251_to_1375}, {"answerable_1376_to_1500", t_answerable_1376_to_1500},
+            {"answerable_1501_to_1625", t_answerable_1501_to_1625}, {"answerable_1626_to_1750", t_answerable_1626_to_1750},
+            {"answerable_1751_to_1875", t_answerable_1751_to_1875}, {"answerable_1876_to_2000", t_answerable_1876_to_2000})

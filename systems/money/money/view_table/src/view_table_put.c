@@ -137,14 +137,15 @@ static size_t cut_event(const char *name) {
 }
 
 static bool append_event(core_buf_t *out, const money_venue_event *event, bool first) {
+    static const char separator[] = ", ";
     size_t room = VIEW_TABLE_EVENT_NAME_BYTES - VIEW_TABLE_ELLIPSIS_BYTES;
     size_t length = 0;
     while (length < MONEY_VENUE_TEXT && event->name[length] != '\0') length++;
     if (length == 0) return false;
     size_t take = length < MONEY_VENUE_TEXT ? length : cut_event(event->name);
-    size_t need = (first ? 0u : 2u) + take + (length == MONEY_VENUE_TEXT ? VIEW_TABLE_ELLIPSIS_BYTES : 0u);
+    size_t need = (first ? 0u : sizeof separator - 1u) + take + (length == MONEY_VENUE_TEXT ? VIEW_TABLE_ELLIPSIS_BYTES : 0u);
     if (core_buf_len(out) + need > room) return true;
-    if (!first) core_buf_put_str(out, core_str_from_cstr(", "));
+    if (!first) core_buf_put_str(out, core_str_from_cstr(separator));
     core_buf_put(out, event->name, take);
     if (length == MONEY_VENUE_TEXT) core_buf_put_str(out, core_str_from_cstr("\xE2\x80\xA6"));
     return false;
