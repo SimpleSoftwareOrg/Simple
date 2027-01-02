@@ -1,0 +1,30 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "view_till",
+    srcs = glob(["src/*.c"]),
+    headers = ["view_till_sheet.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/view/words:words",
+        "//systems/money/money/costs_rules:costs_rules",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/rows:rows",
+        "//systems/money/money/costs_month:costs_month",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "view_till_sheet_test",
+    srcs = ["tests/view_till_sheet_test.c"],
+    deps = [
+        ":view_till",
+        "//lib/base/core:core",
+        "//lib/fmt/jw:jw",
+        "//lib/view/face:face",
+        "//systems/money/money/costs_night:kit",
+    ],
+)

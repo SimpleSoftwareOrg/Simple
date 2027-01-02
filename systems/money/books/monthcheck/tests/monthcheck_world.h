@@ -27,7 +27,8 @@ enum {
     WORLD_TO_SALES = 4,
     WORLD_TO_VENUE = 5,
     WORLD_TO_BANK = 6,
-    WORLD_TO_MONTHS = 7
+    WORLD_TO_MONTHS = 7,
+    WORLD_TO_TILL_DAYS = 8
 };
 
 typedef struct world_states {
@@ -38,6 +39,7 @@ typedef struct world_states {
     money_invoices_state invoices;
     money_sales_shared_state sales;
     money_venue_state venue;
+    money_till_days_state till_days;
     bankbook_state bankbook;
     monthend_state monthend;
     uint64_t next_seq;
@@ -141,6 +143,7 @@ __attribute__((warn_unused_result)) bool world_count(const char *night);
 __attribute__((warn_unused_result)) uint32_t monthcheck_world_invoice(const world_invoice_spec *spec);
 __attribute__((warn_unused_result)) bool world_invoice_texts(uint32_t invoice);
 __attribute__((warn_unused_result)) bool world_receipt(const char *night, uint8_t reg, int32_t cash, int32_t card);
+__attribute__((warn_unused_result)) bool world_till_day(const char *night, uint8_t state);
 __attribute__((warn_unused_result)) bool world_shift(const world_shift_spec *spec);
 __attribute__((warn_unused_result)) bool world_event_starts_and_leaves(const char *night, uint8_t event);
 __attribute__((warn_unused_result)) bool world_event_moves(const char *from, const char *target, uint8_t event);

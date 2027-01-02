@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/costs/src/costs_glue.h"
 
@@ -197,4 +198,45 @@ void costs_book_on_entry_set(costs_book *book, const ev_head *head, const money_
     book->n_entries++;
     entry->said = *said;
     keep_text(entry->reason, MONEY_COSTS_REASON_MAX, reason);
+}
+
+_Static_assert(MONEY_NIGHT_MAX - MONEY_COSTS_DAYS_FIRST <= MONEY_COSTS_DAYS_MAX_OFFSET,
+               "every catalog day from MONEY_COSTS_DAYS_FIRST fits in 15 bits");
+
+static const uint32_t costs_day_states = 2u;
+
+static bool day_fact_holds(const money_costs_day_set *said) {
+    bool state = said->state == MONEY_COSTS_DAY_IS_TILL || said->state == MONEY_COSTS_DAY_IS_NIGHT;
+    uint32_t reserved = 0;
+    for (size_t index = 0; index < sizeof said->reserved; index++) reserved |= said->reserved[index];
+    return state && reserved == 0 && day_holds(said->day) && said->day >= MONEY_COSTS_DAYS_FIRST;
+}
+
+static uint32_t day_slot(const costs_book *book, uint32_t offset) {
+    uint32_t count = book->n_days < COSTS_DAYS_CAP ? book->n_days : COSTS_DAYS_CAP;
+    for (uint32_t index = 0; index < count; index++) {
+        if ((uint32_t)(book->days[index] / costs_day_states) == offset) return index;
+    }
+    return count;
+}
+
+void costs_book_on_day_set(costs_book *book, const ev_head *head, const money_costs_day_set *said) {
+    uint32_t offset;
+    uint32_t slot;
+    uint32_t packed;
+    (void)head;
+    if (!numbered(book, said->fact) || !day_fact_holds(said)) {
+        refuse(book);
+        return;
+    }
+    offset = (uint32_t)(said->day - MONEY_COSTS_DAYS_FIRST);
+    slot = day_slot(book, offset);
+    if (slot >= COSTS_DAYS_CAP) {
+        refuse(book);
+        return;
+    }
+    packed = offset * costs_day_states + (said->state == MONEY_COSTS_DAY_IS_NIGHT ? 1u : 0u);
+    book->days[slot] = core_low_u16(packed);
+    if (slot == book->n_days) book->n_days++;
+    book->last_fact = said->fact;
 }

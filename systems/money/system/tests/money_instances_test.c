@@ -57,6 +57,7 @@
 #include "systems/money/shared/money_invoices/money_invoices.h"
 #include "systems/money/shared/money_ledger_shared/money_ledger_shared.h"
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
+#include "systems/money/shared/money_till_days/money_till_days.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 #include "systems/money/system/money_system.h"
 
@@ -144,9 +145,9 @@ static void t_the_books_instances_are_in_order(ctest_t *test) {
 
 static void t_the_shared_instances_are_the_five_shared_modules(ctest_t *test) {
     const ev_module *const expected[] = {&money_sales_shared_module, &money_ledger_shared_module, &money_bank_module,
-                                         &money_invoices_module, &money_venue_module};
+                                         &money_invoices_module, &money_venue_module, &money_till_days_module};
     CHECK_EQ_U64(test, money_system.shared_count, MONEY_SHARED_INSTANCES);
-    for (uint16_t index = 0; index < money_system.shared_count && index < 5; index++) {
+    for (uint16_t index = 0; index < money_system.shared_count && index < MONEY_SHARED_INSTANCES; index++) {
         CHECK(test, money_system.shared[index].module == expected[index]);
         CHECK_EQ_U64(test, money_system.shared[index].state_bytes, money_system.shared[index].module->state_bytes);
         CHECK(test, money_system.shared[index].state != NULL);

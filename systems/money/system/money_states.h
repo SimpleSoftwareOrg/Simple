@@ -20,6 +20,7 @@
 #include "systems/money/shared/money_invoices/money_invoices.h"
 #include "systems/money/shared/money_ledger_shared/money_ledger_shared.h"
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
+#include "systems/money/shared/money_till_days/money_till_days.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 
 typedef struct money_states {
@@ -28,6 +29,7 @@ typedef struct money_states {
     money_bank_state shared_bank;
     money_invoices_state shared_invoices;
     money_venue_state shared_venue;
+    money_till_days_state shared_till_days;
     forecast_state forecast;
     costs_state costs;
     declare_state money_declare;

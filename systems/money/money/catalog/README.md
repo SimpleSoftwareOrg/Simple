@@ -48,8 +48,9 @@ The subsystem has three old event modules, so each family is the first word of t
 | 37 | `MONEY_COSTS_INCOME_VAT_SET` 4133 | `money.costs_income_vat_set` | 24 (`money_costs_income_vat_set`) | none | external |
 | 38 | `MONEY_COSTS_PERSON_SET` 4134 | `money.costs_person_set` | 28 (`money_costs_person_set`) | none | external |
 | 39 | `MONEY_COSTS_ENTRY_SET` 4135 | `money.costs_entry_set` | 56 (`money_costs_entry_set`) | reason, 200 | external |
+| 40 | `MONEY_COSTS_DAY_SET` 4136 | `money.costs_day_set` | 16 (`money_costs_day_set`) | none | external |
 
-Entries 32 to 39 are the facts of the costs (`money_costs.h`), folded by `money.costs`.
+Entries 32 to 40 are the facts of the costs (`money_costs.h`), folded by `money.costs`.
 `how` 2 is decided for each event, every other `how` for each night (5: for each month); `event` is set only for `how` 2.
 An entry is what an owner says a line cost. Its `fact` is counted among the entries only, not with the other facts; `replaces`
 names a living entry, one place (line, night or event, part) has at most one, and `number` is in quarters for every `how`.

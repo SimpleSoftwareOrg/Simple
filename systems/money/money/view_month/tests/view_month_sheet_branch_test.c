@@ -72,7 +72,24 @@ static void t_a_day_without_a_night(ctest_t *test) {
     month->night[0].left_known = false;
     CHECK(test, view_month_test_says(view_month_test_written(BRANCH_FIRST),
                                      "\"night_day\":\"2027-01-01\",\"final\":true,\"cost_cents\":0,\"costs\":\"open\","));
+    CHECK(test, view_month_test_says(view_month_test_written(BRANCH_FIRST), "\"nights_count\":0,"));
     CHECK(test, view_month_test_says(view_month_test_written(BRANCH_FIRST), "\"gross_cents\":null,\"net_cents\":null}"));
+}
+
+static void t_an_only_the_till_day_has_no_costs_and_no_night_count(ctest_t *test) {
+    view_month_test_reset(BRANCH_FIRST);
+    costs_month *month = view_month_test_month();
+    month->n_nights = 1;
+    month->night[0] = (costs_month_night){.final = true, .day = BRANCH_JAN1, .only_till = true,
+                                          .gross_cents = 1600, .net_cents = 1600,
+                                          .income_state = COSTS_NIGHT_SALES_KNOWN, .left_known = true};
+    month->tip_cents = 200;
+    month->n_tips_unknown = 1;
+    const char *json = view_month_test_written(BRANCH_FIRST);
+    CHECK(test, view_month_test_says(json, "\"nights_count\":0,\"income_nights_count\":0,"));
+    CHECK(test, view_month_test_says(json, "\"tips_cents\":200,"));
+    CHECK(test, view_month_test_says(json, "\"costs\":\"till\",\"only_till\":true,\"events_count\":null,\"event\":null,"
+                                           "\"second_event\":null,\"cost_cents\":null}"));
 }
 
 static void t_the_costs_of_a_night_have_one_state(ctest_t *test) {
@@ -158,5 +175,6 @@ CTEST_SUITE("view_month_sheet_branch",
             {"the_month_after_is_there_when_this_one_is_over", t_the_month_after_is_there_when_this_one_is_over},
             {"two_and_three_events_on_a_day", t_two_and_three_events_on_a_day},
             {"a_day_without_a_night", t_a_day_without_a_night},
+            {"an_only_the_till_day_has_no_costs_and_no_night_count", t_an_only_the_till_day_has_no_costs_and_no_night_count},
             {"a_line_outside_the_book_has_no_name", t_a_line_outside_the_book_has_no_name},
             {"counts_above_their_caps_are_cut", t_counts_above_their_caps_are_cut})

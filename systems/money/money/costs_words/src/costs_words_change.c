@@ -52,7 +52,7 @@ static const char *named(const costs_book *book, uint32_t fact) {
     if (words == NULL) words = usual_change(book, fact);
     if (words == NULL) words = income_change(book, fact);
     if (words == NULL) words = person_change(book, fact);
-    return words == NULL ? "a line was added or renamed" : words;
+    return words == NULL ? "a line was added or renamed, or a day was marked as only the till or a night" : words;
 }
 
 void costs_words_change(core_buf_t *text, const costs_book *book, uint32_t fact) {

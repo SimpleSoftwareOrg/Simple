@@ -24,6 +24,7 @@ c_library(
         "//systems/money/money/view_costs:",
         "//systems/money/money/view_gaps:",
         "//systems/money/money/view_month:",
+        "//systems/money/money/view_till:",
     ],
 )
 
@@ -36,5 +37,7 @@ c_test(name = "costs_night_events_test", srcs = ["tests/costs_night_events_test.
 c_test(name = "costs_night_limits_test", srcs = ["tests/costs_night_limits_test.c"], deps = [":kit"])
 
 c_test(name = "costs_night_truth_test", srcs = ["tests/costs_night_truth_test.c"], deps = [":kit", "//lib/fmt/eutime:eutime"])
+
+c_test(name = "costs_night_day_test", srcs = ["tests/costs_night_day_test.c"], deps = [":kit"])
 
 c_fuzz(name = "costs_night_fuzz", srcs = ["tests/costs_night_fuzz.c"], deps = [":kit"])

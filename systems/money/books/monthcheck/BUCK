@@ -23,6 +23,7 @@ c_library(
         "//systems/money/shared/money_invoices:money_invoices",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/money/shared/money_till_days:money_till_days",
         "//systems/money/shared/money_venue:money_venue",
     ],
     visibility = ["PUBLIC"],

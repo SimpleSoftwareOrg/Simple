@@ -140,6 +140,14 @@ const char *view_gaps_test_written(int32_t first, uint32_t part) {
     return accepted ? view_gaps_test_render(bytes) : "refused";
 }
 
+const char *view_gaps_test_written_open(int32_t first, uint32_t part, const view_gaps_open *open) {
+    view_gaps_sheet_read read = {.book = &kit_book, .venue = &kit_venue, .month = &view_gaps_test_stored_month,
+                                 .gaps = &view_gaps_test_stored_gaps, .open = open, .first = first, .part = part};
+    bool accepted = false;
+    uint32_t bytes = view_gaps_test_run(&read, &accepted);
+    return accepted ? view_gaps_test_render(bytes) : "refused";
+}
+
 const char *view_gaps_test_written_page(int32_t first, core_str_t after, uint32_t limit) {
     bool accepted = false;
     uint32_t bytes = view_gaps_test_collect_page(first, after, limit, &accepted);

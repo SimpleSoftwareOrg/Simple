@@ -124,23 +124,18 @@ static void model_scan_line(int32_t day, uint32_t off, uint32_t line) {
     }
 }
 
-static bool model_night_took_place(const money_sales_shared_night *sale) {
-    if (fuzz_nscratch.n_live != 0) return true;
-    return fuzz_nscratch.n_events == 0 && sale != NULL && sale->source != MONEY_SOURCE_NONE;
-}
-
 static void model_scan_days(int32_t upto) {
     for (int32_t day = GAPS_JAN; day <= upto; day++) {
         uint32_t off = (uint32_t)(day - GAPS_JAN);
         costs_night_input input = {.book = &gaps_book, .venue = &gaps_venue, .sales = &gaps_sales,
                                    .picked = &fuzz_picked, .day = day};
-        const money_sales_shared_night *sale = money_sales_shared_night_of(&gaps_sales, day);
         costs_night_reckon(&input, &fuzz_nscratch, &fuzz_reckoned);
         fuzz_nights[off].over = fuzz_nscratch.over;
         for (uint32_t event = 0; event < fuzz_nscratch.n_events; event++) {
             if (!fuzz_nscratch.cancelled[event]) add_model_series(&fuzz_nights[off], fuzz_nscratch.events[event].series);
         }
-        fuzz_nights[off].took_place = model_night_took_place(sale);
+        fuzz_nights[off].took_place = costs_night_took_place(&input, &fuzz_nscratch) &&
+                                      !costs_night_day_open(&input, &fuzz_nscratch);
         if (!fuzz_nights[off].took_place) continue;
         for (uint32_t line = 1; line <= gaps_book.n_lines; line++) model_scan_line(day, off, line);
     }

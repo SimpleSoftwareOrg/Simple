@@ -7,7 +7,7 @@ and `money.month_table_sugs` (owners only, using `eutime_night` like `money.mont
 What each night and bill costs comes from `money.costs_night` and `money.costs_month`; what is missing and suggested comes from
 `money.costs_gaps`.
 
-- Part 1 (`VIEW_TABLE_PART_NIGHTS`, `view_table_nights_table`): at most 12 nights at once before `tonight`; all nights when they fit, by
+- Part 1 (`VIEW_TABLE_PART_NIGHTS`, `view_table_nights_table`): at most 12 nights at once before `tonight` that took place (`costs_night_took_place`) and are not open days (`costs_night_day_open`); all nights when they fit, by
   day ascending, else nights with a gap first by day ascending and remaining nights after, paginated with `after` and `rows_rest`. Columns:
   `id` (`YYYY-MM-DD`, `ROWS_RANK_ALWAYS`, `ROWS_CLASS_OPEN`), `day`, `name` (live event name or names joined with `", "`, cut cleanly at 128
   bytes with ellipsis), `came_in_cents` (gross cents with VAT when sales are known, left out only when absent), and for columns 1 to 5: `cost_N_cents`

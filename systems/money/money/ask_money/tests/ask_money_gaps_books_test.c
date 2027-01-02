@@ -143,22 +143,38 @@ static void check_answerable_range(ctest_t *test, uint64_t first_seed, uint64_t 
     CHECK(test, seen[0] > 0u && seen[1] > 0u && seen[2] > 0u && seen[3] > 0u);
 }
 
-static void t_answerable_1_to_125(ctest_t *test) { check_answerable_range(test, 1u, 125u); }
-static void t_answerable_126_to_250(ctest_t *test) { check_answerable_range(test, 126u, 250u); }
-static void t_answerable_251_to_375(ctest_t *test) { check_answerable_range(test, 251u, 375u); }
-static void t_answerable_376_to_500(ctest_t *test) { check_answerable_range(test, 376u, 500u); }
-static void t_answerable_501_to_625(ctest_t *test) { check_answerable_range(test, 501u, 625u); }
-static void t_answerable_626_to_750(ctest_t *test) { check_answerable_range(test, 626u, 750u); }
-static void t_answerable_751_to_875(ctest_t *test) { check_answerable_range(test, 751u, 875u); }
-static void t_answerable_876_to_1000(ctest_t *test) { check_answerable_range(test, 876u, 1000u); }
-static void t_answerable_1001_to_1125(ctest_t *test) { check_answerable_range(test, 1001u, 1125u); }
-static void t_answerable_1126_to_1250(ctest_t *test) { check_answerable_range(test, 1126u, 1250u); }
-static void t_answerable_1251_to_1375(ctest_t *test) { check_answerable_range(test, 1251u, 1375u); }
-static void t_answerable_1376_to_1500(ctest_t *test) { check_answerable_range(test, 1376u, 1500u); }
-static void t_answerable_1501_to_1625(ctest_t *test) { check_answerable_range(test, 1501u, 1625u); }
-static void t_answerable_1626_to_1750(ctest_t *test) { check_answerable_range(test, 1626u, 1750u); }
-static void t_answerable_1751_to_1875(ctest_t *test) { check_answerable_range(test, 1751u, 1875u); }
-static void t_answerable_1876_to_2000(ctest_t *test) { check_answerable_range(test, 1876u, 2000u); }
+static void t_answerable_1_to_62(ctest_t *test) { check_answerable_range(test, 1u, 62u); }
+static void t_answerable_63_to_125(ctest_t *test) { check_answerable_range(test, 63u, 125u); }
+static void t_answerable_126_to_187(ctest_t *test) { check_answerable_range(test, 126u, 187u); }
+static void t_answerable_188_to_250(ctest_t *test) { check_answerable_range(test, 188u, 250u); }
+static void t_answerable_251_to_312(ctest_t *test) { check_answerable_range(test, 251u, 312u); }
+static void t_answerable_313_to_375(ctest_t *test) { check_answerable_range(test, 313u, 375u); }
+static void t_answerable_376_to_437(ctest_t *test) { check_answerable_range(test, 376u, 437u); }
+static void t_answerable_438_to_500(ctest_t *test) { check_answerable_range(test, 438u, 500u); }
+static void t_answerable_501_to_562(ctest_t *test) { check_answerable_range(test, 501u, 562u); }
+static void t_answerable_563_to_625(ctest_t *test) { check_answerable_range(test, 563u, 625u); }
+static void t_answerable_626_to_687(ctest_t *test) { check_answerable_range(test, 626u, 687u); }
+static void t_answerable_688_to_750(ctest_t *test) { check_answerable_range(test, 688u, 750u); }
+static void t_answerable_751_to_812(ctest_t *test) { check_answerable_range(test, 751u, 812u); }
+static void t_answerable_813_to_875(ctest_t *test) { check_answerable_range(test, 813u, 875u); }
+static void t_answerable_876_to_937(ctest_t *test) { check_answerable_range(test, 876u, 937u); }
+static void t_answerable_938_to_1000(ctest_t *test) { check_answerable_range(test, 938u, 1000u); }
+static void t_answerable_1001_to_1062(ctest_t *test) { check_answerable_range(test, 1001u, 1062u); }
+static void t_answerable_1063_to_1125(ctest_t *test) { check_answerable_range(test, 1063u, 1125u); }
+static void t_answerable_1126_to_1187(ctest_t *test) { check_answerable_range(test, 1126u, 1187u); }
+static void t_answerable_1188_to_1250(ctest_t *test) { check_answerable_range(test, 1188u, 1250u); }
+static void t_answerable_1251_to_1312(ctest_t *test) { check_answerable_range(test, 1251u, 1312u); }
+static void t_answerable_1313_to_1375(ctest_t *test) { check_answerable_range(test, 1313u, 1375u); }
+static void t_answerable_1376_to_1437(ctest_t *test) { check_answerable_range(test, 1376u, 1437u); }
+static void t_answerable_1438_to_1500(ctest_t *test) { check_answerable_range(test, 1438u, 1500u); }
+static void t_answerable_1501_to_1562(ctest_t *test) { check_answerable_range(test, 1501u, 1562u); }
+static void t_answerable_1563_to_1625(ctest_t *test) { check_answerable_range(test, 1563u, 1625u); }
+static void t_answerable_1626_to_1687(ctest_t *test) { check_answerable_range(test, 1626u, 1687u); }
+static void t_answerable_1688_to_1750(ctest_t *test) { check_answerable_range(test, 1688u, 1750u); }
+static void t_answerable_1751_to_1812(ctest_t *test) { check_answerable_range(test, 1751u, 1812u); }
+static void t_answerable_1813_to_1875(ctest_t *test) { check_answerable_range(test, 1813u, 1875u); }
+static void t_answerable_1876_to_1937(ctest_t *test) { check_answerable_range(test, 1876u, 1937u); }
+static void t_answerable_1938_to_2000(ctest_t *test) { check_answerable_range(test, 1938u, 2000u); }
 
 static bool pick_suggested_gap(void) {
     for (uint32_t pick = 0u; pick < book_gaps.count; pick++) {
@@ -230,11 +246,19 @@ CTEST_SUITE("ask_money_gaps_books",
             {"original_501_to_750", t_original_501_to_750}, {"original_751_to_1000", t_original_751_to_1000},
             {"original_1001_to_1250", t_original_1001_to_1250}, {"original_1251_to_1500", t_original_1251_to_1500},
             {"original_1501_to_1750", t_original_1501_to_1750}, {"original_1751_to_2000", t_original_1751_to_2000},
-            {"answerable_1_to_125", t_answerable_1_to_125}, {"answerable_126_to_250", t_answerable_126_to_250},
-            {"answerable_251_to_375", t_answerable_251_to_375}, {"answerable_376_to_500", t_answerable_376_to_500},
-            {"answerable_501_to_625", t_answerable_501_to_625}, {"answerable_626_to_750", t_answerable_626_to_750},
-            {"answerable_751_to_875", t_answerable_751_to_875}, {"answerable_876_to_1000", t_answerable_876_to_1000},
-            {"answerable_1001_to_1125", t_answerable_1001_to_1125}, {"answerable_1126_to_1250", t_answerable_1126_to_1250},
-            {"answerable_1251_to_1375", t_answerable_1251_to_1375}, {"answerable_1376_to_1500", t_answerable_1376_to_1500},
-            {"answerable_1501_to_1625", t_answerable_1501_to_1625}, {"answerable_1626_to_1750", t_answerable_1626_to_1750},
-            {"answerable_1751_to_1875", t_answerable_1751_to_1875}, {"answerable_1876_to_2000", t_answerable_1876_to_2000})
+            {"answerable_1_to_62", t_answerable_1_to_62}, {"answerable_63_to_125", t_answerable_63_to_125},
+            {"answerable_126_to_187", t_answerable_126_to_187}, {"answerable_188_to_250", t_answerable_188_to_250},
+            {"answerable_251_to_312", t_answerable_251_to_312}, {"answerable_313_to_375", t_answerable_313_to_375},
+            {"answerable_376_to_437", t_answerable_376_to_437}, {"answerable_438_to_500", t_answerable_438_to_500},
+            {"answerable_501_to_562", t_answerable_501_to_562}, {"answerable_563_to_625", t_answerable_563_to_625},
+            {"answerable_626_to_687", t_answerable_626_to_687}, {"answerable_688_to_750", t_answerable_688_to_750},
+            {"answerable_751_to_812", t_answerable_751_to_812}, {"answerable_813_to_875", t_answerable_813_to_875},
+            {"answerable_876_to_937", t_answerable_876_to_937}, {"answerable_938_to_1000", t_answerable_938_to_1000},
+            {"answerable_1001_to_1062", t_answerable_1001_to_1062}, {"answerable_1063_to_1125", t_answerable_1063_to_1125},
+            {"answerable_1126_to_1187", t_answerable_1126_to_1187}, {"answerable_1188_to_1250", t_answerable_1188_to_1250},
+            {"answerable_1251_to_1312", t_answerable_1251_to_1312}, {"answerable_1313_to_1375", t_answerable_1313_to_1375},
+            {"answerable_1376_to_1437", t_answerable_1376_to_1437}, {"answerable_1438_to_1500", t_answerable_1438_to_1500},
+            {"answerable_1501_to_1562", t_answerable_1501_to_1562}, {"answerable_1563_to_1625", t_answerable_1563_to_1625},
+            {"answerable_1626_to_1687", t_answerable_1626_to_1687}, {"answerable_1688_to_1750", t_answerable_1688_to_1750},
+            {"answerable_1751_to_1812", t_answerable_1751_to_1812}, {"answerable_1813_to_1875", t_answerable_1813_to_1875},
+            {"answerable_1876_to_1937", t_answerable_1876_to_1937}, {"answerable_1938_to_2000", t_answerable_1938_to_2000})

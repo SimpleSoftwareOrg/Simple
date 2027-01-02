@@ -171,3 +171,9 @@ bool world_event_starts_and_moves(const char *from, const char *target, uint8_t 
     return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_STAFF_SHIFTS_EVENT_FROZEN, &frozen, sizeof frozen) &&
            world_event_moves(from, target, event);
 }
+
+bool world_till_day(const char *night, uint8_t state) {
+    money_costs_day_set fact = {.fact = world_now()->till_days.table.last_fact + 1u, .person = WORLD_PERSON,
+                                .day = world_day(night), .state = state};
+    return world_fold(WORLD_TO_TILL_DAYS, MONEY_COSTS_DAY_SET, &fact, sizeof fact);
+}

@@ -1,6 +1,6 @@
 system 2 money
 catalog money 0 rt 3
-catalog money 1 money.money 40
+catalog money 1 money.money 41
 catalog money 2 money.pos 42
 catalog money 3 money.bank 30
 catalog money 4 money.invoices 25
@@ -70,6 +70,7 @@ declare money 2 1 tool 20 set_cost
 declare money 2 1 tool 21 set_night_costs
 declare money 2 1 tool 22 fill_costs
 declare money 2 1 tool 23 answer_cost_gap
+declare money 2 1 tool 24 set_till_day
 declare money 2 2 tool 0 list_products
 declare money 2 2 tool 1 list_categories
 declare money 2 2 tool 2 add_product

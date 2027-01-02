@@ -1,0 +1,20 @@
+#ifndef SYSTEMS_MONEY_MONEY_VIEW_TILL_SRC_VIEW_TILL_PART_H
+#define SYSTEMS_MONEY_MONEY_VIEW_TILL_SRC_VIEW_TILL_PART_H
+
+#include "systems/money/money/view_till/view_till_sheet.h"
+
+enum {
+    VIEW_TILL_SHAPE_ROOT = 1
+};
+
+enum {
+    VIEW_TILL_KEY_ID = 1,
+    VIEW_TILL_KEY_DAY,
+    VIEW_TILL_KEY_STATE,
+    VIEW_TILL_KEY_INCOME,
+    VIEW_TILL_KEY_RECEIPTS,
+    VIEW_TILL_KEY_VOIDED,
+    VIEW_TILL_KEY_TO_NIGHT
+};
+
+#endif

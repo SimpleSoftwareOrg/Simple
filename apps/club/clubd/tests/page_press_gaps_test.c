@@ -144,7 +144,7 @@ typedef struct gaps_text_expect {
 static void check_gap_document(ctest_t *test) {
     static const gaps_text_expect keys[] = {
         {"\"money.answer_cost_gap\"", true}, {"\"fields/id\"", true}, {"\"more\":\"Later\"", true},
-        {"\"line_top\",\"ask_t\",\"when_t\",\"since_t\",\"about_bill\",\"suggest\",\"other_t\",\"fields\",\"save\",\"later_first\"", true},
+        {"\"night_head\",\"ask_t\",\"when_t\",\"night_inc\",\"since_t\",\"about_bill\",\"suggest\",\"other_t\",\"fields\",\"zero_note\",\"save\"", true},
         {"\"field_label\"", false}, {"\"suggest_t\"", false}, {"\"text\":\"Save\"", true},
     };
     core_str_t block = {0};
@@ -342,11 +342,33 @@ static void check_next_gap_step(ctest_t *test, const char *url, const char *id_t
 static void t_last_question_shows_to_gaps_link_without_next_button(ctest_t *test) {
     char step_url[128];
     CHECK(test, gaps_stage());
-    check_next_gap_step(test, GAPS_LOOK, "\"id\":\"crew-06\"", step_url);
-    check_next_gap_step(test, step_url, "\"id\":\"line-1\"", step_url);
+    check_next_gap_step(test, GAPS_LOOK, "\"id\":\"night-06\"", step_url);
+    CHECK(test, page_kit_says("First June") && page_kit_says("\"first_day\":\"2026-06-06\""));
+    check_next_gap_step(test, step_url, "\"id\":\"night-13\"", step_url);
+    check_next_gap_step(test, step_url, "\"id\":\"night-20\"", step_url);
     CHECK_EQ_U64(test, page_kit_get(step_url, "page01"), 200);
     CHECK(test, page_kit_says("\"id\":\"bill-2\"") && page_kit_says("\"more\":[]"));
     CHECK(test, page_kit_says("\"to_gaps\":\"/money/2026-06/gaps\""));
+}
+
+static const costs_entry *gaps_night_entry(uint32_t line) {
+    return costs_entered(gaps_book(), &(costs_place){.line = line, .day = GAPS_NIGHT_1});
+}
+
+static void t_one_night_takes_a_zero_and_keeps_an_empty_field_open(ctest_t *test) {
+    static const char night_press[] =
+        "{\"tap\":\"money.answer_cost_gap\",\"fields\":{\"month\":\"2026-06-01\",\"gap\":\"night-06\","
+        "\"answers\":[{\"id\":3,\"label\":\"Sound\",\"unit\":\"people\",\"number\":\"0\",\"amount\":null},"
+        "{\"id\":4,\"label\":\"Light\",\"unit\":\"people\",\"number\":\"\",\"amount\":null}]},"
+        "\"number\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeee1\"}";
+    CHECK(test, gaps_stage());
+    CHECK(test, gaps_press_confirm(test, night_press, "First June"));
+    CHECK(test, gaps_night_entry(GAPS_BAR_LINE) != NULL && gaps_night_entry(GAPS_BAR_LINE)->said.amount_cents == 0);
+    CHECK(test, gaps_night_entry(GAPS_DOOR_LINE) == NULL);
+    CHECK_EQ_U64(test, gaps_book()->n_entries, 1);
+    CHECK_EQ_U64(test, page_kit_get(GAPS_LOOK, "page01"), 200);
+    CHECK(test, page_kit_says("\"id\":\"night-06\"") && page_kit_says("\"label\":\"Light\""));
+    CHECK(test, !page_kit_says("\"label\":\"Sound\""));
 }
 
 static bool gaps_stage_mixed_vat(void) {
@@ -386,18 +408,17 @@ static void check_line_without_price_takes_vat(ctest_t *test) {
         "{\"tap\":\"money.answer_cost_gap\",\"fields\":{\"month\":\"2026-06-01\",\"gap\":\"line-2\","
         "\"answers\":[{\"id\":1,\"label\":\"Light\",\"unit\":\"money\",\"asks_vat\":true,\"number\":null,\"amount\":4000,\"vat\":[\"9\"]}]},"
         "\"number\":\"ddddddddddddddddddddddddddddddd2\"}";
-    CHECK(test, page_kit_says("\"id\":\"line-2\"") && page_kit_says("\"label\":\"Light\",\"unit\":\"money\",\"asks_vat\":true"));
+    CHECK(test, page_kit_says("\"label\":\"Light\",\"unit\":\"money\",\"asks_vat\":true"));
     CHECK(test, gaps_press_confirm(test, line_press, "VAT 9.00 %"));
     check_vat_entry(test, 2, 900);
 }
 
 static void t_row_vat_reaches_entry_and_a_line_without_price_asks(ctest_t *test) {
-    char step_url[128];
     CHECK(test, gaps_stage_mixed_vat());
-    check_next_gap_step(test, GAPS_LOOK, "\"id\":\"crew-06\"", step_url);
+    CHECK_EQ_U64(test, page_kit_get(GAPS_LOOK, "page01"), 200);
+    CHECK(test, page_kit_says("\"id\":\"night-06\""));
     CHECK(test, page_kit_says("\"label\":\"Sound\",\"unit\":\"people\",\"asks_vat\":false"));
     CHECK(test, page_kit_says("\"@path\":\"vat\"") && !page_kit_says("/form/vat"));
-    CHECK_EQ_U64(test, page_kit_get(step_url, "page01"), 200);
     check_line_without_price_takes_vat(test);
     check_crew_keeps_known_vat(test);
 }
@@ -409,5 +430,6 @@ CTEST_SUITE("page_press_gaps",
             {"filled_meanwhile_and_double_yes_are_refused", t_filled_meanwhile_and_double_yes_are_refused},
             {"non_owner_and_unsigned_change_nothing", t_non_owner_and_unsigned_change_nothing},
             {"faults_blank_and_oversized_press_are_refused_and_zero_is_asked", t_faults_blank_and_oversized_press_are_refused_and_zero_is_asked},
+            {"one_night_takes_a_zero_and_keeps_an_empty_field_open", t_one_night_takes_a_zero_and_keeps_an_empty_field_open},
             {"last_question_shows_to_gaps_link_without_next_button", t_last_question_shows_to_gaps_link_without_next_button},
             {"row_vat_reaches_entry_and_a_line_without_price_asks", t_row_vat_reaches_entry_and_a_line_without_price_asks})

@@ -96,6 +96,22 @@ void costs_words_day(core_buf_t *text, int32_t day) {
     core_buf_put(text, date, length < sizeof date ? length : 0);
 }
 
+enum { MONTHS_OF_A_YEAR = 12 };
+
+void costs_words_long_day(core_buf_t *text, int32_t day) {
+    static const char *const weekdays[MONEY_COSTS_WEEKDAYS] = {"Monday", "Tuesday",  "Wednesday", "Thursday",
+                                                               "Friday", "Saturday", "Sunday"};
+    static const char *const months[MONTHS_OF_A_YEAR] = {"January", "February", "March",     "April",   "May",      "June",
+                                           "July",    "August",   "September", "October", "November", "December"};
+    int32_t weekday = eutime_weekday(day);
+    eutime_date date = eutime_date_of_day(day);
+    costs_words_text(text, weekdays[weekday >= 0 && weekday < MONEY_COSTS_WEEKDAYS ? weekday : 0]);
+    costs_words_text(text, " ");
+    core_buf_put_u64(text, date.day > 0 ? (uint64_t)date.day : 0u);
+    costs_words_text(text, " ");
+    costs_words_text(text, months[date.month >= 1 && date.month <= MONTHS_OF_A_YEAR ? date.month - 1 : 0]);
+}
+
 void costs_words_weekdays(core_buf_t *text, uint8_t days) {
     static const char *const names[MONEY_COSTS_WEEKDAYS] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
     const char *between = "";

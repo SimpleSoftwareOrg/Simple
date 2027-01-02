@@ -34,7 +34,8 @@ static bool same_states(void) {
            memcmp(&first->fiscal, &second->fiscal, sizeof first->fiscal) == 0 &&
            memcmp(&first->ledger, &second->ledger, sizeof first->ledger) == 0 &&
            memcmp(&first->sales, &second->sales, sizeof first->sales) == 0 &&
-           memcmp(&first->venue, &second->venue, sizeof first->venue) == 0;
+           memcmp(&first->venue, &second->venue, sizeof first->venue) == 0 &&
+           memcmp(&first->till_days, &second->till_days, sizeof first->till_days) == 0;
 }
 
 static bool check_in(uint32_t index, const char *month, const char *today, monthcheck_list *list) {

@@ -178,7 +178,48 @@ static void t_duplicate_takes_and_last_field_bit_are_checked(ctest_t *test) {
     CHECK(test, !fields_press_sound(press));
 }
 
+static const char answer_parts[] =
+    "{\"id\":\"root\",\"component\":\"Button\",\"child\":\"said\",\"action\":{\"event\":{\"name\":\"till.day\",\"context\":{"
+    "\"date\":\"2027-01-13\",\"closed\":true}}}},{\"id\":\"said\",\"component\":\"Text\",\"text\":\"It was closed\"}";
+static const char *const answer_takes[] = {"date", "closed"};
+static const screendoc_answer answer_words = {.flag = "closed", .when_true = "It was closed", .when_false = "It was open"};
+static const screendoc_press answer_press = {
+    .name = "till.day", .takes = answer_takes, .word = "Save the day", .answer = &answer_words, .take_count = 2, .days = 1, .fields = true};
+
+static const char *answer_judged(const char *old, const char *fresh) {
+    screendoc_rules rules = fields_rules();
+    rules.presses = &answer_press;
+    return screendoc_kit_judged(
+        &rules, screendoc_kit_small("", screendoc_kit_edited(answer_parts, (screendoc_kit_edit){.old = old, .fresh = fresh})), "today");
+}
+
+static void t_a_button_says_the_answer_it_sends(ctest_t *test) {
+    CHECK_EQ_STR(test, answer_judged("\"closed\":true", "\"closed\":true"), "");
+    CHECK(test, screendoc_kit_holds(answer_judged("\"closed\":true", "\"closed\":false"), "says only \"It was open\""));
+    CHECK(test, screendoc_kit_holds(answer_judged("\"It was closed\"", "\"It was open\""), "says only \"It was closed\""));
+    CHECK(test, screendoc_kit_holds(answer_judged("\"It was closed\"", "\"Save the day\""), "says only \"It was closed\""));
+    CHECK(test, screendoc_kit_holds(answer_judged("\"closed\":true", "\"closed\":\"true\""), "says only \"Save the day\""));
+}
+
+static void t_the_two_answers_of_an_action_are_sound(ctest_t *test) {
+    static const screendoc_answer same = {.flag = "closed", .when_true = "It was open", .when_false = "It was open"};
+    static const screendoc_answer unknown = {.flag = "shut", .when_true = "It was closed", .when_false = "It was open"};
+    static const screendoc_answer silent = {.flag = "closed", .when_true = "It was closed"};
+    const screendoc_answer *const wrong[] = {&same, &unknown, &silent};
+    screendoc_press press = answer_press;
+    CHECK(test, fields_press_sound(press));
+    for (size_t index = 0; index < sizeof wrong / sizeof *wrong; index++) {
+        press.answer = wrong[index];
+        CHECK(test, !fields_press_sound(press));
+    }
+    press = answer_press;
+    press.word = NULL;
+    CHECK(test, !fields_press_sound(press));
+}
+
 CTEST_SUITE("screendoc_fields",
+            {"a_button_says_the_answer_it_sends", t_a_button_says_the_answer_it_sends},
+            {"the_two_answers_of_an_action_are_sound", t_the_two_answers_of_an_action_are_sound},
             {"a_form_of_an_action_passes", t_a_form_of_an_action_passes},
             {"a_form_that_cannot_work_is_told_why", t_a_form_that_cannot_work_is_told_why},
             {"what_is_written_and_what_may_be_left_out", t_what_is_written_and_what_may_be_left_out},

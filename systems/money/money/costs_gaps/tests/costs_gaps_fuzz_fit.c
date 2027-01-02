@@ -110,7 +110,7 @@ static bool model_usual_begins(const money_costs_usual_set *usual, uint8_t weekd
         const uint8_t *ser = model_series_at(night, slot);
         const money_costs_usual_set *top = NULL;
         if (!costs_no_id(usual->series) && !costs_same_id(usual->series, ser)) continue;
-        if (model_usual_on_day(&lookup, ser, &top) && top->number > 0u && top->since_day == usual->since_day) {
+        if (model_usual_on_day(&lookup, ser, &top) && top->since_day == usual->since_day) {
             return true;
         }
     }
@@ -124,7 +124,7 @@ static bool model_usual_best_day(const model_lookup *lookup, int32_t *best_day) 
     for (uint32_t index = 0; index < gaps_book.n_usual; index++) {
         const money_costs_usual_set *usual = &gaps_book.usual[index];
         if (usual->line != lookup->line || usual->state != MONEY_COSTS_USUAL_IS_SET) continue;
-        if (usual->number == 0u || (usual->days & bit) == 0u) continue;
+        if ((usual->days & bit) == 0u) continue;
         if (!model_day_is_better(usual->since_day, lookup->day, lookup->last, found ? best_day : NULL)) continue;
         if (!model_usual_begins(usual, lookup->weekday, lookup->night)) continue;
         *best_day = usual->since_day;
@@ -133,11 +133,24 @@ static bool model_usual_best_day(const model_lookup *lookup, int32_t *best_day) 
     return found;
 }
 
+static bool model_usual_is_more(const money_costs_usual_set *one, const money_costs_usual_set *other) {
+    if (other == NULL || one->number != other->number) return other == NULL || one->number > other->number;
+    return one->since_day != other->since_day ? one->since_day > other->since_day : one->fact > other->fact;
+}
+
 bool model_usual_later(uint32_t line, int32_t day, int32_t last, const model_night *night) {
     model_lookup lookup = {.line = line, .day = day, .last = last,
                            .weekday = costs_weekday(day), .night = night};
-    int32_t unused = 0;
-    return model_usual_best_day(&lookup, &unused);
+    const money_costs_usual_set *top = NULL;
+    int32_t best = 0;
+    if (!model_usual_best_day(&lookup, &best)) return false;
+    lookup.day = best;
+    for (uint32_t slot = 0; slot < model_series_count(night); slot++) {
+        const money_costs_usual_set *one = NULL;
+        if (!model_usual_on_day(&lookup, model_series_at(night, slot), &one)) continue;
+        if (one->since_day == best && model_usual_is_more(one, top)) top = one;
+    }
+    return top != NULL && top->number > 0u;
 }
 
 static uint8_t model_paid_of(uint32_t fact) {
@@ -212,12 +225,6 @@ static bool model_rate_fit(uint32_t line, int32_t start_day, const model_night *
     return model_rate_on(&lookup, false, out);
 }
 
-static bool model_usual_is_more(const money_costs_usual_set *one, const money_costs_usual_set *other) {
-    if (one->number == 0u) return false;
-    if (other == NULL || one->number != other->number) return other == NULL || one->number > other->number;
-    return one->since_day != other->since_day ? one->since_day > other->since_day : one->fact > other->fact;
-}
-
 static void model_usual_standing(const model_lookup *lookup, const money_costs_usual_set **out) {
     for (uint32_t slot = 0; slot < model_series_count(lookup->night); slot++) {
         const money_costs_usual_set *top = NULL;
@@ -264,7 +271,7 @@ __attribute__((noinline)) void gaps_model_suggest(uint32_t line, const model_nig
     if (gaps_book.line[line - 1].how == MONEY_COSTS_PER_PERSON_EVENT &&
         !model_events_agree(line, start_day, nights[first_off].series, nights[first_off].n_series)) return;
     if (!model_rate_fit(line, start_day, &nights[first_off], &rate)) return;
-    if (!model_usual_fit(line, start_day, &nights[first_off], &usual)) return;
+    if (!model_usual_fit(line, start_day, &nights[first_off], &usual) || usual->number == 0u) return;
     if (!model_round_cents(usual->number, rate.amount, &cents)) return;
     gap->suggested = true;
     gap->each_number = usual->number;

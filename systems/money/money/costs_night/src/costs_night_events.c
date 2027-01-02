@@ -37,3 +37,67 @@ bool costs_night_next_event(const money_venue_venue *venue, int32_t day, costs_n
     }
     return false;
 }
+
+bool costs_night_took_place(const costs_night_input *input, const costs_night_scratch *gathered) {
+    const money_sales_shared_night *sales;
+    if (gathered->n_live != 0) return true;
+    if (gathered->n_events != 0) return false;
+    if (costs_day_said(input->book, input->day) == MONEY_COSTS_DAY_IS_TILL) return false;
+    sales = money_sales_shared_night_of(input->sales, input->day);
+    return sales != NULL && sales->source != MONEY_SOURCE_NONE;
+}
+
+static bool day_has_shift(const costs_night_input *input, const costs_night_scratch *gathered) {
+    uint32_t count = gathered->n_shifts < COSTS_NIGHT_SHIFTS_CAP ? gathered->n_shifts : COSTS_NIGHT_SHIFTS_CAP;
+    for (uint32_t index = 0; index < count; index++) {
+        if (gathered->shifts[index].person == 0) continue;
+        if (!costs_person_salaried(input->book, gathered->shifts[index].person, input->day)) return true;
+    }
+    return false;
+}
+
+static bool bill_hits_day(const costs_bill *bill, int32_t day) {
+    if (bill->withdrawn_by != 0) return false;
+    for (uint32_t row = 0; row < bill->said.count && row < MONEY_COSTS_ROWS_MAX; row++) {
+        if (bill->rows[row].day == day) return true;
+    }
+    return false;
+}
+
+static bool line_has_day(const costs_book *book, const costs_picked *picked, uint32_t line, int32_t day) {
+    for (uint32_t index = picked->entry_from[line]; index < picked->entry_from[line + 1u]; index++) {
+        const money_costs_entry_set *entry = &book->entry[picked->entry[index]].said;
+        if (entry->day == day && entry->state != MONEY_COSTS_ENTRY_TAKEN_BACK) return true;
+    }
+    for (uint32_t index = picked->bill_from[line]; index < picked->bill_from[line + 1u]; index++) {
+        if (bill_hits_day(&book->bill[picked->bill[index]], day)) return true;
+    }
+    return false;
+}
+
+static bool line_tells_a_night(const costs_line *line) {
+    if (line->how == MONEY_COSTS_PER_MONTH) return false;
+    return line->result != MONEY_COSTS_IS_INVESTMENT && line->result != MONEY_COSTS_IS_ONCE;
+}
+
+static bool picked_has_day(const costs_book *book, const costs_picked *picked, int32_t day) {
+    for (uint32_t line = 1; line <= book->n_lines && line <= COSTS_LINES_CAP; line++) {
+        if (!line_tells_a_night(&book->line[line - 1u])) continue;
+        if (line_has_day(book, picked, line, day)) return true;
+    }
+    return false;
+}
+
+static bool has_all_parts(const costs_night_input *input, const costs_night_scratch *gathered) {
+    return input != NULL && gathered != NULL && input->book != NULL && input->sales != NULL && input->picked != NULL;
+}
+
+bool costs_night_day_open(const costs_night_input *input, const costs_night_scratch *gathered) {
+    const money_sales_shared_night *sales;
+    if (!has_all_parts(input, gathered)) return false;
+    if (!costs_night_day_fits(input->day) || gathered->n_events != 0) return false;
+    if (day_has_shift(input, gathered) || costs_day_said(input->book, input->day) != 0) return false;
+    sales = money_sales_shared_night_of(input->sales, input->day);
+    if (sales == NULL || sales->source == MONEY_SOURCE_NONE) return false;
+    return !picked_has_day(input->book, input->picked, input->day);
+}

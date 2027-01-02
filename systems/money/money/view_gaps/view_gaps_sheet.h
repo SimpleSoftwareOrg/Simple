@@ -12,13 +12,19 @@
 
 enum { VIEW_GAPS_SHEET_NIGHT_MIN = 10957, VIEW_GAPS_SHEET_NIGHT_MAX = 47481 };
 
-enum { VIEW_GAPS_PART_QUESTIONS = 1, VIEW_GAPS_PART_SUM = 2 };
+enum { VIEW_GAPS_PART_QUESTIONS = 1, VIEW_GAPS_PART_SUM = 2, VIEW_GAPS_OPEN_DAYS_MAX = 3 };
+
+typedef struct view_gaps_open {
+    int32_t day[VIEW_GAPS_OPEN_DAYS_MAX];
+    uint32_t count;
+} view_gaps_open;
 
 typedef struct view_gaps_sheet_read {
     const costs_book *book;
     const money_venue_venue *venue;
     const costs_month *month;
     const costs_gaps *gaps;
+    const view_gaps_open *open;
     core_str_t after;
     int32_t first;
     uint32_t part;

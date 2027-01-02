@@ -8,7 +8,7 @@ figure, and `costs_cents` is its own total. The words and what is left are in th
 - `known` of the night says whether what is left can be reckoned; `known` of a cost whether its amount is whole. Where it is
   false, `cents` is only the part that is known and `why` says what is missing, so no sum of them may stand without saying so.
 - `beyond` says that there was more than can be counted: then no figure of the night is whole.
-- `source` says where an amount comes from, or, with `salary`, `free` and `cancelled`, why it is nothing.
+- `source` says where an amount comes from, or, with `salary`, `free`, `cancelled` and `only_till`, why it is nothing.
 - `number_quarters` stands only where people or hours were counted.
 - A page has room for about 15 costs with all their words, and a book holds up to 48. So `lines` has the 15 that matter
   most (not wholly known first, then the largest), `below` 3, and `more` and `more_below` have every other cost with its

@@ -158,7 +158,7 @@ static void set_ev_usual(ev_fit_one *out, const money_costs_usual_set *top, uint
 static bool ev_usual_in_window(uint32_t line, const money_costs_usual_set *usual,
                                const later_day_window *window) {
     if (usual->line != line || usual->state != MONEY_COSTS_USUAL_IS_SET) return false;
-    if (usual->number == 0u || (usual->days & window->weekday_bit) == 0u) return false;
+    if ((usual->days & window->weekday_bit) == 0u) return false;
     return ev_day_in_window(usual->since_day, window);
 }
 
@@ -170,7 +170,7 @@ static int32_t ev_usual_later_day(uint32_t line, int32_t first_day, uint8_t week
         const money_costs_usual_set *top;
         if (!ev_usual_in_window(line, usual, &window) || !ev_series_matches(usual->series, ser)) continue;
         top = ev_usual_eval(line, usual->since_day, weekday, ser);
-        if (top != NULL && top->number > 0u && top->since_day == usual->since_day) {
+        if (top != NULL && top->since_day == usual->since_day) {
             window.best_day = usual->since_day;
         }
     }
@@ -181,14 +181,14 @@ static void ev_usual_fit(uint32_t line, int32_t first_day, const uint8_t ser[MON
     uint8_t weekday = costs_weekday(first_day);
     const money_costs_usual_set *top = ev_usual_eval(line, first_day, weekday, ser);
     int32_t best;
-    if (top != NULL && top->number > 0u) {
+    if (top != NULL) {
         set_ev_usual(out, top, COSTS_FIT_FROM_STANDING);
         return;
     }
     best = ev_usual_later_day(line, first_day, weekday, ser);
     if (best == 0) return;
     top = ev_usual_eval(line, best, weekday, ser);
-    if (top != NULL && top->number > 0u && top->since_day == best) set_ev_usual(out, top, COSTS_FIT_FROM_LATER);
+    if (top != NULL && top->since_day == best) set_ev_usual(out, top, COSTS_FIT_FROM_LATER);
 }
 
 static bool ev_same_usual(const ev_fit_one *left, const ev_fit_one *right) {

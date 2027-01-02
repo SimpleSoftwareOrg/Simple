@@ -333,6 +333,8 @@ static const press_words_action ACTIONS[] = {
      .refused = "The answer was not saved. Look at what is missing and enter it again.", .waits = MONEY_WAITS, .unknown = MONEY_UNKNOWN},
     {.family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_FILL_COSTS, .done = "The costs are saved.",
      .refused = "The costs were not saved. Look at what is missing and enter them again.", .waits = MONEY_WAITS, .unknown = MONEY_UNKNOWN},
+    {.family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_TILL_DAY, .done = "The day is saved.",
+     .refused = "The day was not saved. Look at the page and try again.", .waits = MONEY_WAITS, .unknown = MONEY_UNKNOWN},
     {.family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_KEEP, .done = "It is kept. Whoever may open it sees it now.",
      .refused = "The try was not kept. Load the page again.", .waits = "On its way. Load the page again.",
      .unknown = "Not known whether it was kept. Load the page again."},

@@ -27,6 +27,7 @@ enum { MONEY_COSTS_POSITION_IS_SET = 1, MONEY_COSTS_POSITION_IS_ENDED = 2 };
 enum { MONEY_COSTS_RATE_IS_SET = 1, MONEY_COSTS_RATE_IS_WITHDRAWN = 2, MONEY_COSTS_RATE_IS_ENDED = 3 };
 enum { MONEY_COSTS_INCOME_VAT_IS_SET = 1, MONEY_COSTS_INCOME_VAT_IS_WITHDRAWN = 2 };
 enum { MONEY_COSTS_PERSON_IS_COVERED = 1, MONEY_COSTS_PERSON_COUNTS_AGAIN = 2 };
+enum { MONEY_COSTS_DAY_IS_TILL = 1, MONEY_COSTS_DAY_IS_NIGHT = 2 };
 enum { MONEY_COSTS_USUAL_IS_SET = 1, MONEY_COSTS_USUAL_IS_WITHDRAWN = 2 };
 enum { MONEY_COSTS_ENTRY_ESTIMATED = 1, MONEY_COSTS_ENTRY_REAL = 2, MONEY_COSTS_ENTRY_TAKEN_BACK = 3 };
 enum { MONEY_COSTS_PAID_UNSAID = 0, MONEY_COSTS_PAID_CASH = 1, MONEY_COSTS_PAID_BANK = 2 };
@@ -34,7 +35,7 @@ enum { MONEY_COSTS_PAID_UNSAID = 0, MONEY_COSTS_PAID_CASH = 1, MONEY_COSTS_PAID_
 enum {
     MONEY_COSTS_LINE_ADDED_BYTES = 16, MONEY_COSTS_LINE_RENAMED_BYTES = 16, MONEY_COSTS_POSITION_SET_BYTES = 20,
     MONEY_COSTS_RATE_SET_BYTES = 104, MONEY_COSTS_USUAL_SET_BYTES = 48, MONEY_COSTS_ENTRY_SET_BYTES = 56,
-    MONEY_COSTS_INCOME_VAT_SET_BYTES = 24, MONEY_COSTS_PERSON_SET_BYTES = 28
+    MONEY_COSTS_INCOME_VAT_SET_BYTES = 24, MONEY_COSTS_PERSON_SET_BYTES = 28, MONEY_COSTS_DAY_SET_BYTES = 16
 };
 
 typedef struct money_costs_line_added {
@@ -135,6 +136,14 @@ typedef struct money_costs_person_set {
     uint8_t reserved[3];
 } money_costs_person_set;
 
+typedef struct money_costs_day_set {
+    uint32_t fact;
+    uint32_t person;
+    int32_t day;
+    uint8_t state;
+    uint8_t reserved[3];
+} money_costs_day_set;
+
 _Static_assert(sizeof(money_costs_line_added) == MONEY_COSTS_LINE_ADDED_BYTES, "money.costs_line_added is 16 bytes");
 _Static_assert(offsetof(money_costs_line_added, name_bytes) == 14, "money_costs_line_added.name_bytes is at 14");
 _Static_assert(sizeof(money_costs_line_renamed) == MONEY_COSTS_LINE_RENAMED_BYTES, "money.costs_line_renamed is 16 bytes");
@@ -158,6 +167,10 @@ _Static_assert(offsetof(money_costs_income_vat_set, state) == 22, "money_costs_i
 _Static_assert(sizeof(money_costs_person_set) == MONEY_COSTS_PERSON_SET_BYTES, "money.costs_person_set is 28 bytes");
 _Static_assert(offsetof(money_costs_person_set, whom) == 16, "money_costs_person_set.whom is at 16");
 _Static_assert(offsetof(money_costs_person_set, state) == 24, "money_costs_person_set.state is at 24");
+_Static_assert(sizeof(money_costs_day_set) == MONEY_COSTS_DAY_SET_BYTES, "money.costs_day_set is 16 bytes");
+_Static_assert(offsetof(money_costs_day_set, day) == 8, "money_costs_day_set.day is at 8");
+_Static_assert(offsetof(money_costs_day_set, state) == 12, "money_costs_day_set.state is at 12");
+_Static_assert(offsetof(money_costs_day_set, reserved) == 13, "money_costs_day_set.reserved is at 13");
 
 extern const ev_entry money_costs_line_added_entry;
 extern const ev_entry money_costs_line_renamed_entry;
@@ -167,5 +180,6 @@ extern const ev_entry money_costs_usual_set_entry;
 extern const ev_entry money_costs_income_vat_set_entry;
 extern const ev_entry money_costs_person_set_entry;
 extern const ev_entry money_costs_entry_set_entry;
+extern const ev_entry money_costs_day_set_entry;
 
 #endif

@@ -56,6 +56,7 @@ typedef enum { ASK_MONEY_SHEET_STANDS = 0, ASK_MONEY_SHEET_REFUSED = 1, ASK_MONE
 __attribute__((warn_unused_result)) ask_money_sheet_rc ask_money_sheet_set_cost(const ask_money_sheet_read *read, ask_money_sheet_cost *cost);
 __attribute__((warn_unused_result)) ask_money_sheet_rc ask_money_sheet_answer_gap(const ask_money_sheet_read *read, ask_money_sheet_gap *gap);
 __attribute__((warn_unused_result)) ask_money_sheet_rc ask_money_sheet_fill_costs(const ask_money_sheet_read *read, ask_money_sheet_gap *filled);
+__attribute__((warn_unused_result)) ask_money_sheet_rc ask_money_sheet_set_till_day(const ask_money_sheet_read *read, ask_money_sheet_gap *day);
 __attribute__((warn_unused_result)) bool ask_money_sheet_table_columns(const ask_money_sheet_read *read, int32_t first,
                                                                        ask_money_sheet_table_plan *columns);
 __attribute__((warn_unused_result)) bool ask_money_sheet_line_vat(const ask_money_sheet_read *read, uint32_t line, int32_t day,

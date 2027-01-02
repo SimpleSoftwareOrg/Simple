@@ -8,7 +8,7 @@
 #include "systems/money/money/costs_month/costs_month.h"
 
 enum { COSTS_GAPS_MAX = 64, COSTS_GAPS_SAVE_MAX = 24, COSTS_GAP_LINES_MAX = 8, COSTS_GAP_KEY_BYTES = 16 };
-enum { COSTS_GAP_CREW = 1, COSTS_GAP_LINE, COSTS_GAP_BILL };
+enum { COSTS_GAP_CREW = 1, COSTS_GAP_LINE, COSTS_GAP_BILL, COSTS_GAP_NIGHT };
 
 typedef struct costs_gap {
     int64_t each_cents;
@@ -67,11 +67,24 @@ typedef struct costs_fit_result {
     costs_fit_usual usual;
 } costs_fit_result;
 
+typedef struct costs_fit_suggestion {
+    int64_t cents;
+    uint64_t number;
+    int32_t since_day;
+    bool known;
+    uint8_t reserved[3];
+} costs_fit_suggestion;
+
 void costs_gaps_find(const costs_month_input *input, costs_month_scratch *scratch, costs_gaps *out);
+void costs_gaps_find_nights(const costs_month_input *input, costs_month_scratch *scratch, costs_gaps *out);
 __attribute__((warn_unused_result)) const costs_gap *costs_gaps_named(const costs_gaps *gaps, core_str_t key);
 __attribute__((warn_unused_result)) costs_fit_result costs_gaps_fit(const costs_fit_ask *ask);
+__attribute__((warn_unused_result)) costs_fit_suggestion costs_gaps_suggest(const costs_fit_ask *ask);
 __attribute__((warn_unused_result)) bool costs_gaps_priced(const costs_fit_ask *ask);
 __attribute__((warn_unused_result)) bool costs_gaps_all_rates_zero_vat(const costs_book *book, uint32_t line);
 __attribute__((warn_unused_result)) bool costs_gaps_vat_of(const costs_fit_ask *ask, uint16_t *vat, uint8_t *paid);
+__attribute__((warn_unused_result)) bool costs_gaps_event_missing(const costs_night_input *input,
+                                                                  costs_month_scratch *scratch,
+                                                                  uint32_t line);
 
 #endif

@@ -47,12 +47,16 @@ static bool model_place_filled(uint32_t line, int32_t day, const uint8_t event[M
 }
 
 static uint32_t model_line_cost(uint32_t line, int32_t day) {
+    static costs_month_scratch cost_scratch;
     costs_night_cursor cursor = {.step = 0};
     costs_night_event met;
     uint32_t count = 0u;
     if (gaps_book.line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) return 1u;
+    costs_pick(&gaps_book, day, day, &cost_scratch.picked);
     while (costs_night_next_event(&gaps_venue, day, &cursor, &met)) {
-        if (!met.cancelled && !model_place_filled(line, day, met.held.identity)) count++;
+        costs_night_input one = {.book = &gaps_book, .venue = &gaps_venue, .sales = &gaps_sales,
+                                 .picked = &cost_scratch.picked, .day = day, .only_event = met.held.identity};
+        if (!met.cancelled && costs_gaps_event_missing(&one, &cost_scratch, line)) count++;
     }
     return count != 0u ? count : 1u;
 }

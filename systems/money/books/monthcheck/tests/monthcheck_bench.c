@@ -26,6 +26,7 @@ static money_ledger_shared_state ledger_kept;
 static money_invoices_state invoices_kept;
 static money_sales_shared_state sales_kept;
 static money_venue_state venue_kept;
+static money_till_days_state till_days_kept;
 static bankbook_state bankbook_kept;
 static monthend_state monthend_kept;
 static evtest_kit kit;
@@ -48,7 +49,8 @@ monthcheck_world monthcheck_bench_world(void) {
         .inputs = {.bank = state_of("books.book"), .months = state_of("books.months"),
                    .recon = state_of("books.matches"), .fiscal = state_of("books.fiscal"),
                    .ledger = state_of("money.ledger_shared"), .invoices = state_of("money.invoices"),
-                   .sales = state_of("money.sales_shared"), .venue = state_of("money.venue")}};
+                   .sales = state_of("money.sales_shared"), .venue = state_of("money.venue"),
+                   .till_days = state_of("money.till_days")}};
     return world;
 }
 
@@ -92,6 +94,7 @@ static const ev_selector ledger_selectors[] = {
 static const ev_selector invoices_selectors[] = {{.name = "money.invoices", .bytes = sizeof(money_invoices_slice)}};
 static const ev_selector sales_selectors[] = {{.name = "money.sales_shared", .bytes = sizeof(money_sales_shared_sales)}};
 static const ev_selector venue_selectors[] = {{.name = "money.venue", .bytes = sizeof(money_venue_venue)}};
+static const ev_selector till_days_selectors[] = {{.name = "money.till_days", .bytes = sizeof(money_till_days_table)}};
 
 static const ev_module ledger_standin = {.name = "money.ledger_shared", .selectors = ledger_selectors,
                                          .selector_count = 1, .state_bytes = sizeof(money_ledger_shared_state)};
@@ -101,6 +104,8 @@ static const ev_module sales_standin = {.name = "money.sales_shared", .selectors
                                         .selector_count = 1, .state_bytes = sizeof(money_sales_shared_state)};
 static const ev_module venue_standin = {.name = "money.venue", .selectors = venue_selectors, .selector_count = 1,
                                         .state_bytes = sizeof(money_venue_state)};
+static const ev_module till_days_standin = {.name = "money.till_days", .selectors = till_days_selectors,
+                                            .selector_count = 1, .state_bytes = sizeof(money_till_days_state)};
 
 static const ev_instance instances[] = {
     {.module = &monthcheck_module, .state = &mine_state, .state_bytes = sizeof mine_state},
@@ -116,6 +121,7 @@ static const ev_instance shared[] = {
     {.module = &invoices_standin, .state = &invoices_kept, .state_bytes = sizeof invoices_kept},
     {.module = &sales_standin, .state = &sales_kept, .state_bytes = sizeof sales_kept},
     {.module = &venue_standin, .state = &venue_kept, .state_bytes = sizeof venue_kept},
+    {.module = &till_days_standin, .state = &till_days_kept, .state_bytes = sizeof till_days_kept},
 };
 
 static const ev_subsystem subsystem = {.name = "books", .catalog = &books_catalog, .instances = instances,
@@ -151,7 +157,7 @@ uint16_t monthcheck_bench_bound_kind(uint16_t bind) {
 
 bool monthcheck_bench_open(void) {
     evtest_config config = {.system_name = "money", .subsystem = &subsystem, .foreign = &bench_foreign.catalog,
-                            .shared = shared, .shared_count = 4, .module = "books.monthcheck", .area = area,
+                            .shared = shared, .shared_count = 5, .module = "books.monthcheck", .area = area,
                             .area_bytes = sizeof area, .scratch = scratch, .scratch_bytes = sizeof scratch,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
@@ -189,10 +195,10 @@ evtest_rc bench_preset_world(void) {
     const world_states *world = world_now();
     const char *names[] = {"books.monthcheck_raises", "books.book", "books.months",
                            "books.matches", "books.fiscal", "money.ledger_shared", "money.invoices",
-                           "money.sales_shared", "money.venue"};
+                           "money.sales_shared", "money.venue", "money.till_days"};
     const void *states[] = {&world->mine.raises, &world->bankbook.book, &world->monthend.months, &world->recon.matches,
                             &world->fiscal.book, &world->ledger.ledger, &world->invoices.invoices,
-                            &world->sales.sales, &world->venue.venue};
+                            &world->sales.sales, &world->venue.venue, &world->till_days.table};
     for (uint32_t index = 0; index < sizeof names / sizeof names[0]; index++) {
         evtest_rc preset = monthcheck_bench_preset(names[index], states[index], monthcheck_module.reads[index].bytes);
         if (preset != EVTEST_OK) return preset;

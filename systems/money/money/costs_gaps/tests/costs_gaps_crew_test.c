@@ -108,6 +108,8 @@ static void t_sales_only_night_uses_zero_series_and_caps_eight_lines(ctest_t *te
     }
     gaps_sale(GAPS_JAN, 1000);
     gaps_sale(GAPS_JAN + 3, 2000);
+    gaps_day_said(GAPS_JAN, MONEY_COSTS_DAY_IS_NIGHT);
+    gaps_day_said(GAPS_JAN + 3, MONEY_COSTS_DAY_IS_NIGHT);
     gaps = gaps_run(GAPS_JAN, GAPS_JAN + 10);
     gap = gaps_get(gaps, "crew-01");
     CHECK_EQ_U64(test, gaps->count, 1);

@@ -16,7 +16,6 @@ typedef struct costs_gaps_span {
 } costs_gaps_span;
 
 __attribute__((warn_unused_result)) int32_t costs_gaps_last(int32_t first);
-__attribute__((warn_unused_result)) bool costs_gaps_took_place(const costs_month_input *input, const costs_night_scratch *gathered, int32_t day);
 __attribute__((warn_unused_result)) bool costs_gaps_line_skipped(const costs_book *book, uint32_t line, int32_t day);
 __attribute__((warn_unused_result)) bool costs_gaps_is_crew(const costs_gaps_span *span, uint32_t line, int32_t day);
 __attribute__((warn_unused_result)) const costs_night_row *costs_gaps_row_of(const costs_night *night, uint32_t line);
@@ -34,8 +33,15 @@ void costs_gaps_key(char out[COSTS_GAP_KEY_BYTES], const char *prefix, uint32_t 
 void costs_gaps_line_key(char out[COSTS_GAP_KEY_BYTES], uint32_t line, uint32_t first_offset, bool with_day);
 void costs_gaps_insert(costs_gaps *out, const costs_gap *gap);
 
+typedef struct costs_gaps_day_masks {
+    uint64_t crew;
+    uint64_t other;
+} costs_gaps_day_masks;
+
+__attribute__((warn_unused_result)) bool costs_gaps_scan_day(const costs_gaps_span *span, int32_t day, costs_gaps_day_masks *masks);
 void costs_gaps_take_crew(const costs_gaps_span *span, costs_gaps *out);
 void costs_gaps_take_lines(const costs_gaps_span *span, costs_gaps *out);
+void costs_gaps_take_nights(const costs_gaps_span *span, costs_gaps *out);
 void costs_gaps_take_bills(const costs_gaps_span *span, costs_gaps *out);
 
 #endif

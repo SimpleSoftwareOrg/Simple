@@ -168,7 +168,7 @@ merged schema and the annotations of the union flags.
 - Description: the summary, a newline, `Give action and that action's arguments; others are refused. Answers may
   name an action by its old tool name, shown in parentheses.`, then per action a newline and `- <action> (<tool>):
   <summary> Arguments: <p1>, <p2> (required).` (the tool schema's `properties` in source order, ` (required)` for
-  those in its `required`), or ` No arguments.`.
+  those in its `required`), or ` No arguments.`. An action whose name is its tool's name has no parentheses.
 - Schema: `{"type":"object","properties":{"action":{"type":"string","enum":[<actions>],"description":"What to do:
   one of the actions in the tool description."},<merged>},"required":["action"],"additionalProperties":false}`.
   Properties in order of first appearance. A property used by several actions takes the first use's members in its

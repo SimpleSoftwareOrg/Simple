@@ -57,6 +57,7 @@ const dump_new_row dump_new_rows[] = {
     {"icash.lines", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"invoices.lines", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"money.costs", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
+    {"money.till_days", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.sync", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.walk", DUMP_NEW_STARTING_EMPTY, NULL, NULL, NULL, NULL},
     {"d1.seen", DUMP_NEW_DERIVED, "d1_seen.counts", NULL, NULL, NULL},

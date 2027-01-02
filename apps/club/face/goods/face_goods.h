@@ -23,6 +23,8 @@ typedef struct face_goods_states {
     const recipes_sold_book *sold;
     const mix_sales_book *menu;
     const mix_attend_book *entries;
+    const costs_book *costs;
+    const money_venue_venue *venue;
 } face_goods_states;
 
 typedef struct face_goods_scratch {

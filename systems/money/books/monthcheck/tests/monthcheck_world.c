@@ -5,7 +5,7 @@
 #include "systems/money/books/monthcheck/src/monthcheck_glue.h"
 #include "systems/money/books/monthcheck/tests/monthcheck_world.h"
 
-enum { LOG_ENTRIES = 4096, LOG_BYTES = 1048576, COPY_BYTES = 4096, WORLDS = 2, MICROS = 1000000, FIRST_SEQ = 100, WORLD_TARGETS = 8 };
+enum { LOG_ENTRIES = 4096, LOG_BYTES = 1048576, COPY_BYTES = 4096, WORLDS = 2, MICROS = 1000000, FIRST_SEQ = 100, WORLD_TARGETS = 9 };
 
 static const int64_t START_S = 1793966400;
 
@@ -71,14 +71,16 @@ monthcheck_inputs monthcheck_world_inputs(void) {
     monthcheck_inputs inputs = {.bank = &world->bankbook.book, .months = &world->monthend.months,
                                 .recon = &world->recon.matches, .fiscal = &world->fiscal.book,
                                 .ledger = &world->ledger.ledger, .invoices = &world->invoices.invoices,
-                                .sales = &world->sales.sales, .venue = &world->venue.venue};
+                                .sales = &world->sales.sales, .venue = &world->venue.venue,
+                                .till_days = &world->till_days.table};
     return inputs;
 }
 
 static const ev_module *module_of(uint8_t target) {
     static const ev_module *const modules[] = {&monthcheck_module, &recon_module, &fiscal_module,
                                                &money_ledger_shared_module, &money_sales_shared_module,
-                                               &money_venue_module, &bankbook_module, &monthend_module};
+                                               &money_venue_module, &bankbook_module, &monthend_module,
+                                               &money_till_days_module};
     return target < sizeof modules / sizeof modules[0] ? modules[target] : NULL;
 }
 
@@ -87,7 +89,8 @@ static unsigned char *state_of(uint8_t target) {
     unsigned char *states[] = {(unsigned char *)&world->mine, (unsigned char *)&world->recon,
                                (unsigned char *)&world->fiscal, (unsigned char *)&world->ledger,
                                (unsigned char *)&world->sales, (unsigned char *)&world->venue,
-                               (unsigned char *)&world->bankbook, (unsigned char *)&world->monthend};
+                               (unsigned char *)&world->bankbook, (unsigned char *)&world->monthend,
+                               (unsigned char *)&world->till_days};
     return target < sizeof states / sizeof states[0] ? states[target] : NULL;
 }
 
