@@ -152,29 +152,49 @@ static bool add_row(costs_fill_call *call, const costs_fill_row *row) {
     return true;
 }
 
-static bool event_needs_entry(const costs_ask_in *input, uint32_t line, int32_t day,
-                              const uint8_t event[MONEY_COSTS_ID_BYTES]) {
-    costs_place place = {.line = line, .day = day, .part = 0};
-    uint32_t bill_fact = 0;
-    memcpy(place.event, event, MONEY_COSTS_ID_BYTES);
-    if (costs_entered(input->book, &place) != NULL) return false;
-    return costs_billed(input->book, &place, &bill_fact) == NULL;
+static bool event_needs_entry(const costs_ask_in *input, costs_month_scratch *scratch,
+                              const costs_fill_row *base, const uint8_t event[MONEY_COSTS_ID_BYTES]) {
+    costs_night_input one = {.book = input->book, .venue = input->venue, .sales = input->sales,
+                             .picked = &scratch->picked, .day = base->day, .only_event = event};
+    return costs_gaps_event_missing(&one, scratch, base->line);
 }
 
-bool costs_fill_add_line_rows(costs_fill_call *call, const costs_fill_row *base) {
+static bool add_missing_events(costs_fill_call *call, const costs_fill_row *base, costs_month_scratch *scratch) {
     costs_night_cursor cursor = {.step = 0};
     costs_night_event met;
     uint32_t added = 0;
-    if (base->how != MONEY_COSTS_PER_PERSON_EVENT) return add_row(call, base);
     while (costs_night_next_event(call->work.input->venue, base->day, &cursor, &met)) {
         costs_fill_row row = *base;
-        if (met.cancelled || !event_needs_entry(call->work.input, base->line, base->day, met.held.identity)) continue;
+        if (met.cancelled || !event_needs_entry(call->work.input, scratch, base, met.held.identity)) continue;
         memcpy(row.said.event, met.held.identity, MONEY_COSTS_ID_BYTES);
         row.has_event = true;
         if (!add_row(call, &row)) return false;
         added++;
     }
     return added != 0u ? true : add_row(call, base);
+}
+
+static bool add_event_rows(costs_fill_call *call, const costs_fill_row *base) {
+    core_arena_t *arena = call->work.input->reader->arena;
+    size_t mark = core_arena_mark(arena);
+    costs_month_scratch *scratch = core_arena_alloc(arena, sizeof *scratch, _Alignof(costs_month_scratch));
+    bool ok = false;
+    if (scratch == NULL) {
+        costs_ask_refuse(&call->work, "this cannot be worked out now. Nothing changed.");
+        return false;
+    }
+    costs_pick(call->work.input->book, base->day, base->day, &scratch->picked);
+    ok = add_missing_events(call, base, scratch);
+    if (!core_arena_reset_to(arena, mark)) {
+        costs_ask_refuse(&call->work, "this cannot be worked out now. Nothing changed.");
+        return false;
+    }
+    return ok;
+}
+
+bool costs_fill_add_line_rows(costs_fill_call *call, const costs_fill_row *base) {
+    if (base->how != MONEY_COSTS_PER_PERSON_EVENT) return add_row(call, base);
+    return add_event_rows(call, base);
 }
 
 static void fill_line_row(costs_fill_row *row, const costs_gap *gap, const costs_fill_gap_item *item, uint32_t usual_number) {

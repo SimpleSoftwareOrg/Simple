@@ -238,7 +238,7 @@ static costs_fit_usual usual_standing(const costs_fit_ask *ask, const uint8_t *o
     uint8_t series[MONEY_COSTS_ID_BYTES];
     while (next_series(&cursor, series)) {
         costs_fit_usual ans = usual_eval(ask, series, ask->day, weekday);
-        if (!ans.said || ans.number == 0u || !usual_better(&best, &ans)) continue;
+        if (!ans.said || !usual_better(&best, &ans)) continue;
         best = ans;
         best.from = COSTS_FIT_FROM_STANDING;
     }
@@ -253,7 +253,7 @@ static bool usual_matches_any(const costs_fit_ask *ask, const uint8_t *only_seri
         costs_fit_usual ans;
         if (!costs_no_id(usual->series) && !costs_same_id(usual->series, series)) continue;
         ans = usual_eval(ask, series, usual->since_day, weekday);
-        if (ans.said && ans.number > 0u && ans.since_day == usual->since_day) return true;
+        if (ans.said && ans.since_day == usual->since_day) return true;
     }
     return false;
 }
@@ -263,7 +263,7 @@ static bool usual_pick_day(const costs_fit_ask *ask, const uint8_t *only_series,
     fit_window win = {0};
     for (uint32_t index = 0; index < stored_usual(ask->book); index++) {
         const money_costs_usual_set *usual = &ask->book->usual[index];
-        if (usual->line != ask->line || usual->state != MONEY_COSTS_USUAL_IS_SET || usual->number == 0u) continue;
+        if (usual->line != ask->line || usual->state != MONEY_COSTS_USUAL_IS_SET) continue;
         if ((usual->days & bit) == 0u) continue;
         if (!day_in_window(ask, usual->since_day, &win)) continue;
         if (!usual_matches_any(ask, only_series, usual, weekday)) continue;
@@ -280,7 +280,7 @@ static costs_fit_usual usual_collect_day(const costs_fit_ask *ask, const uint8_t
     uint8_t series[MONEY_COSTS_ID_BYTES];
     while (next_series(&cursor, series)) {
         costs_fit_usual ans = usual_eval(ask, series, day, weekday);
-        if (!ans.said || ans.number == 0u || ans.since_day != day) continue;
+        if (!ans.said || ans.since_day != day) continue;
         if (!usual_better(&best, &ans)) continue;
         best = ans;
         best.from = COSTS_FIT_FROM_LATER;
@@ -368,7 +368,7 @@ __attribute__((noinline)) static costs_fit_result fit_all_events(const costs_fit
     bool seen = false;
     while (costs_night_next_event(ask->venue, ask->day, &cursor, &met)) {
         costs_fit_result one;
-        if (met.cancelled) continue;
+        if (met.cancelled || costs_gaps_place_filled(ask->book, ask->line, ask->day, met.held.identity)) continue;
         one = fit_with_series(ask, met.held.series, weekday);
         if (!seen) {
             combined = one;

@@ -172,10 +172,102 @@ static void t_mixed_vat_and_unpriced_line_on_night(ctest_t *test) {
     CHECK(test, find_night("night-02") == NULL);
 }
 
+static const costs_gap *find_gap(const char *key) {
+    costs_month_input input = {.book = ask_money_bench_costs(), .venue = ask_money_bench_venue(),
+                               .sales = &night_sales, .first = ask_money_bench_night("2027-01-01"),
+                               .tonight = eutime_night(call_time_us / 1000000, MONEY_VENUE_UTC_OFFSET_S)};
+    costs_gaps_find(&input, &night_scratch, &night_gaps);
+    return costs_gaps_named(&night_gaps, core_str_from_cstr(key));
+}
+
+static bool link_series(const char *uuid, uint8_t tag) {
+    calendar_put_event_series link = {0};
+    link.series_id[0] = tag;
+    return bench_identity(uuid, link.event_id) &&
+           ask_money_bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET, &link, sizeof link, true) == EVTEST_OK;
+}
+
+static bool fold_series_rate(int32_t since, int64_t cents, uint16_t vat, uint8_t series) {
+    money_costs_rate_set rate = {.fact = ask_money_bench_costs()->last_fact + 1u, .line = 1u,
+                                 .since_day = since, .amount_days = MONEY_COSTS_WEEKDAYS_ALL,
+                                 .vat = vat, .paid = series == 1u ? MONEY_COSTS_PAID_CASH : MONEY_COSTS_PAID_BANK,
+                                 .state = MONEY_COSTS_RATE_IS_SET};
+    rate.series[0] = series;
+    for (uint32_t weekday = 0u; weekday < MONEY_COSTS_WEEKDAYS; weekday++) rate.amounts[weekday] = cents;
+    return ask_money_bench_fold(MONEY_COSTS_RATE_SET, &rate, sizeof rate, true) == EVTEST_OK;
+}
+
+static bool fold_event_entry(const char *uuid, int32_t day, int64_t cents, uint16_t vat) {
+    money_costs_entry_set entry = {.fact = ask_money_bench_costs()->last_fact + 1u, .line = 1u, .day = day,
+                                   .amount_cents = cents, .vat = vat, .state = MONEY_COSTS_ENTRY_REAL};
+    return bench_identity(uuid, entry.event) &&
+           ask_money_bench_fold(MONEY_COSTS_ENTRY_SET, &entry, sizeof entry, true) == EVTEST_OK;
+}
+
+static bool setup_two_events_ushers_shift(void) {
+    staff_shift_row shift = {.position = 1u, .slot = 1u, .flags = STAFF_ROW_ADDED | STAFF_ROW_PAY_FIXED,
+                             .person = 42u, .pay_cents = 5000};
+    if (!setup_base(true)) return false;
+    if (!gap_kit_done_tool(ADD, "\"name\":\"Ushers\",\"how\":\"per_person_event\"")) return false;
+    if (!fold_position(1u, "Ushers")) return false;
+    if (!gap_kit_done_tool(POS, "\"line\":\"Ushers\",\"position\":\"Ushers\",\"from\":\"2027-01-01\"")) return false;
+    if (!gap_kit_done_tool(RATE, "\"line\":\"Ushers\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":0")) return false;
+    return bench_identity(event_a, shift.event) &&
+           ask_money_bench_fold(MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET, &shift, sizeof shift, true) == EVTEST_OK;
+}
+
+static void t_per_event_skips_shift_known_event_and_matches_entries(ctest_t *test) {
+    static const char ans[] =
+        "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":2}]";
+    uint8_t beta_id[MONEY_COSTS_ID_BYTES];
+    const costs_gap *crew;
+    const costs_gap *night;
+    CHECK(test, setup_two_events_ushers_shift() && bench_identity(event_b, beta_id));
+    crew = find_gap("crew-02");
+    CHECK(test, crew != NULL && crew->entries == 1u);
+    night = find_night("night-02");
+    CHECK(test, night != NULL && night->entries == 1u);
+    CHECK(test, gap_kit_answers(ANS, ans, MONEY_OUTCOME_READ, "Ushers on 1 event: 2 people, 100.00 EUR"));
+    CHECK(test, gap_kit_done_seen(ANS, ans, gap_kit_read_seen()));
+    CHECK_EQ_U64(test, gap_kit_facts(), 1u);
+    CHECK(test, memcmp(ask_money_bench_costs()->entry[0].said.event, beta_id, sizeof beta_id) == 0);
+    CHECK(test, find_gap("crew-02") == NULL);
+}
+
+static bool setup_entered_alpha_diff_rates(void) {
+    int32_t jan = ask_money_bench_night("2027-01-01");
+    if (!setup_base(true) || !link_series(event_a, 1u) || !link_series(event_b, 2u)) return false;
+    if (!gap_kit_done_tool(ADD, "\"name\":\"Ushers\",\"how\":\"per_person_event\"")) return false;
+    if (!fold_series_rate(jan, 4000, 2000u, 1u) || !fold_series_rate(jan, 6000, 0u, 2u)) return false;
+    return fold_event_entry(event_a, ask_money_bench_night("2027-01-02"), 4000, 2000u);
+}
+
+static void t_per_event_entered_event_keeps_other_priced(ctest_t *test) {
+    static const char ans[] =
+        "\"month\":\"2027-01\",\"gap\":\"night-02\",\"answers\":[{\"place\":1,\"number\":2}]";
+    uint8_t beta_id[MONEY_COSTS_ID_BYTES];
+    const costs_gap *line_gap;
+    const costs_gap *night_gap;
+    CHECK(test, setup_entered_alpha_diff_rates() && bench_identity(event_b, beta_id));
+    line_gap = find_gap("line-1");
+    CHECK(test, line_gap != NULL && line_gap->priced && line_gap->vat_known && line_gap->entries == 1u);
+    night_gap = find_night("night-02");
+    CHECK(test, night_gap != NULL && night_gap->entries == 1u);
+    CHECK(test, gap_kit_answers(ANS, ans, MONEY_OUTCOME_READ, "Ushers on 1 event: 2 people, 120.00 EUR"));
+    CHECK(test, gap_kit_done_seen(ANS, ans, gap_kit_read_seen()));
+    CHECK_EQ_U64(test, gap_kit_facts(), 1u);
+    CHECK(test, memcmp(ask_money_bench_costs()->entry[1].said.event, beta_id, sizeof beta_id) == 0);
+    CHECK_EQ_I64(test, ask_money_bench_costs()->entry[1].said.amount_cents, 12000);
+}
+
 CTEST_SUITE("ask_money_gap_nights",
             {"a_line_filled_meanwhile_does_not_move_the_others", t_a_line_filled_meanwhile_does_not_move_the_others},
             {"two_events_per_event_line_and_summary", t_two_events_per_event_line_and_summary},
             {"zero_closes_and_empty_keeps_open_and_none_refused", t_zero_closes_and_empty_keeps_open_and_none_refused},
             {"usual_fills_fitting_and_answered_meanwhile_refused", t_usual_fills_fitting_and_answered_meanwhile_refused},
             {"more_than_eight_lines_returns_remainder", t_more_than_eight_lines_returns_remainder},
-            {"mixed_vat_and_unpriced_line_on_night", t_mixed_vat_and_unpriced_line_on_night})
+            {"mixed_vat_and_unpriced_line_on_night", t_mixed_vat_and_unpriced_line_on_night},
+            {"per_event_skips_shift_known_event_and_matches_entries",
+             t_per_event_skips_shift_known_event_and_matches_entries},
+            {"per_event_entered_event_keeps_other_priced",
+             t_per_event_entered_event_keeps_other_priced})
