@@ -207,10 +207,18 @@ static bool check_month_total(ctest_t *test, const costs_gap *gap, uint32_t coun
     return total.gross == want.gross && total.number == want.number;
 }
 
+__attribute__((noinline)) static bool says_each(const char *amount) {
+    char several[48];
+    char single[48];
+    (void)snprintf(several, sizeof several, " %s EUR each, ", amount);
+    (void)snprintf(single, sizeof single, " %s EUR, VAT ", amount);
+    return strstr(book_text, several) != NULL || strstr(book_text, single) != NULL;
+}
+
 static bool read_gap_look(const costs_gap *gap, const char *each_words, char req[256], int64_t *seen_out) {
     (void)snprintf(req, 256u, "{\"month\":\"2027-01\",\"gap\":\"%s\",\"usual\":true}", gap->key);
     if (!call_fill(MONEY_TOOL_ANSWER_COST_GAP, req) || book_plan.outcome != MONEY_OUTCOME_READ) return false;
-    if (strstr(book_text, each_words) == NULL || !book_plan.look.stands) return false;
+    if (!says_each(each_words) || !book_plan.look.stands) return false;
     *seen_out = book_plan.look.seen;
     return true;
 }
@@ -257,7 +265,7 @@ __attribute__((noinline)) static void check_fill_matches_gap(ctest_t *test, cons
                    gap->line[0], date, number_words);
     CHECK(test, call_fill(MONEY_TOOL_FILL_COSTS, req));
     CHECK_EQ_U64(test, book_plan.outcome, MONEY_OUTCOME_READ);
-    CHECK(test, strstr(book_text, each_words) != NULL);
+    CHECK(test, says_each(each_words));
 }
 
 static costs_gap book_picked_gap;
@@ -435,7 +443,6 @@ static void check_agree_range(ctest_t *test, uint64_t first_seed, uint64_t last_
         if (!pick_suggested_gap()) continue;
         CORE_BUF_START(&each_buf, each_words);
         costs_words_cents(&each_buf, book_picked_gap.each_cents);
-        costs_words_text(&each_buf, " EUR each");
         each_words[core_buf_len(&each_buf)] = '\0';
         check_fill_matches_gap(test, &book_picked_gap, each_words);
         CHECK(test, check_look_and_store(test, &book_picked_gap, each_words));

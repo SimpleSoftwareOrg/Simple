@@ -43,6 +43,10 @@ static void put_month(core_buf_t *text, int32_t first) {
 static void put_together(core_buf_t *text, const costs_fill_row *row, uint32_t count) {
     int64_t together = 0;
     costs_enter_amount(text, row->said.amount_cents);
+    if (count == 1u) {
+        costs_words_text(text, " EUR");
+        return;
+    }
     costs_words_text(text, " EUR each, ");
     if (__builtin_mul_overflow(row->said.amount_cents, (int64_t)count, &together)) {
         costs_words_text(text, "above limit");
