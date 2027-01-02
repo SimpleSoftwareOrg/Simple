@@ -9,7 +9,9 @@ enum {
     VIEW_GAPS_LINK_BYTES = 32,
     VIEW_GAPS_HUNDREDTHS_PER_QUARTER = 100 / MONEY_COSTS_QUARTERS,
     VIEW_GAPS_EVENT_CANCELLED = 3,
-    VIEW_GAPS_NAME_BYTES = MONEY_VENUE_TEXT + 1
+    VIEW_GAPS_NAME_BYTES = MONEY_VENUE_TEXT + 1,
+    VIEW_GAPS_JOINED_BYTES = MONEY_VENUE_TEXT * 2 + 16,
+    VIEW_GAPS_HINT_BYTES = 48
 };
 
 static const int64_t view_gaps_cents_most = 9007199254740991;
@@ -92,7 +94,99 @@ void view_gaps_put_month_link(rows *builder, uint8_t key, int32_t first, const c
     rows_text(builder, key, core_buf_str(&out));
 }
 
+static void view_gaps_put_raw_event(core_buf_t *out, const money_venue_event *event) {
+    size_t length = 0u;
+    if (event == NULL) return;
+    while (length < MONEY_VENUE_TEXT && event->name[length] != '\0') length++;
+    core_buf_put(out, event->name, length);
+}
+
+static void view_gaps_note_event(const money_venue_event *event, const money_venue_event **first,
+                                 const money_venue_event **second) {
+    if (*first == NULL || view_gaps_event_before(event, *first)) {
+        *second = *first;
+        *first = event;
+        return;
+    }
+    if (*second == NULL || view_gaps_event_before(event, *second)) *second = event;
+}
+
+static uint32_t view_gaps_scan_night_events(const money_venue_venue *venue, int32_t day,
+                                            const money_venue_event **first, const money_venue_event **second) {
+    uint32_t count = 0u;
+    *first = NULL;
+    *second = NULL;
+    for (size_t index = 0; index < MONEY_VENUE_EVENTS_CAP; index++) {
+        const money_venue_event *event = money_venue_event_at(venue, index);
+        if (!view_gaps_event_shown(event, day)) continue;
+        count++;
+        view_gaps_note_event(event, first, second);
+    }
+    return count;
+}
+
+static void view_gaps_put_night_name(rows *builder, const money_venue_venue *venue, int32_t day) {
+    const money_venue_event *first = NULL;
+    const money_venue_event *second = NULL;
+    uint32_t count = view_gaps_scan_night_events(venue, day, &first, &second);
+    char shown[VIEW_GAPS_JOINED_BYTES];
+    core_buf_t out;
+    if (count == 0u || !core_buf_init(&out, shown, sizeof shown)) return;
+    view_gaps_put_raw_event(&out, first);
+    if (count == 2u) {
+        core_buf_put_str(&out, core_str_from_cstr(", "));
+        view_gaps_put_raw_event(&out, second);
+    } else if (count > 2u) {
+        core_buf_put_str(&out, core_str_from_cstr(" and "));
+        core_buf_put_u64(&out, count - 1u);
+        core_buf_put_str(&out, core_str_from_cstr(" more"));
+    }
+    if (core_buf_len(&out) > 0u && !core_buf_overflow(&out)) rows_text(builder, VIEW_GAPS_KEY_NAME, core_buf_str(&out));
+}
+
+static void view_gaps_put_quarters(core_buf_t *out, uint64_t quarters) {
+    static const char *const parts[MONEY_COSTS_QUARTERS] = {"", ".25", ".5", ".75"};
+    core_buf_put_u64(out, quarters / MONEY_COSTS_QUARTERS);
+    core_buf_put_str(out, core_str_from_cstr(parts[quarters % MONEY_COSTS_QUARTERS]));
+}
+
+void view_gaps_put_night_hint(rows *builder, const costs_fit_suggestion *sug, bool fractional, const char *unit_word) {
+    char day_text[WORDS_DAY_BYTES];
+    char hint[VIEW_GAPS_HINT_BYTES];
+    core_buf_t out;
+    size_t day_len = 0u;
+    if (!core_buf_init(&out, hint, sizeof hint)) return;
+    if (fractional) {
+        view_gaps_put_quarters(&out, sug->number);
+        core_buf_put_char(&out, ' ');
+        core_buf_put_str(&out, core_str_from_cstr(unit_word));
+    }
+    if (sug->since_day > 0 && sug->since_day <= WORDS_LAST_DAY) {
+        day_len = words_day_text(sug->since_day, day_text, sizeof day_text);
+    }
+    if (day_len > 0u) {
+        if (fractional) core_buf_put_str(&out, core_str_from_cstr(", "));
+        core_buf_put_str(&out, core_str_from_cstr("as on "));
+        core_buf_put(&out, day_text, day_len);
+    }
+    if (core_buf_len(&out) > 0u && !core_buf_overflow(&out)) rows_text(builder, VIEW_GAPS_KEY_HINT, core_buf_str(&out));
+}
+
+void view_gaps_put_night_start(rows *builder, const costs_fit_ask *ask, const char *unit_word) {
+    costs_fit_suggestion sug = costs_gaps_suggest(ask);
+    bool by_money = strcmp(unit_word, "money") == 0;
+    bool fractional = !by_money && sug.number % MONEY_COSTS_QUARTERS != 0u;
+    if (!sug.known) return;
+    if (by_money) view_gaps_put_cents(builder, VIEW_GAPS_KEY_AMOUNT, sug.cents);
+    else if (!fractional) rows_unsigned(builder, VIEW_GAPS_KEY_NUMBER, sug.number / MONEY_COSTS_QUARTERS);
+    view_gaps_put_night_hint(builder, &sug, fractional, unit_word);
+}
+
 void view_gaps_put_name(rows *builder, const view_gaps_sheet_read *read, const costs_gap *gap, const view_gaps_span *span) {
+    if (gap->kind == COSTS_GAP_NIGHT) {
+        if (span->count > 0) view_gaps_put_night_name(builder, read->venue, span->first_day);
+        return;
+    }
     if (gap->kind == COSTS_GAP_CREW) {
         if (span->count > 0) view_gaps_put_event_name(builder, read->venue, span->first_day);
         return;
