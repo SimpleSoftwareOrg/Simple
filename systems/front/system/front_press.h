@@ -42,7 +42,6 @@ typedef struct front_press_name {
     const char *deed;
     const char *tool;
     const char *why;
-    const char *schema;
     const pressfields_hint *hints;
     uint32_t hint_count;
     uint8_t opened;

@@ -49,9 +49,72 @@ static const char *known_schema(const front_press_name *name) {
     return NULL;
 }
 
+enum { KNOWN_REASON_BYTES = 200 };
+
+static const char press_fill_schema[] =
+    "{\"type\":\"object\",\"properties\":{"
+    "\"nights\":{\"type\":\"array\",\"maxItems\":20,\"items\":{\"type\":\"object\",\"properties\":{"
+    "\"id\":{\"type\":\"string\"},"
+    "\"number_1\":{\"type\":\"number\",\"minimum\":0},\"number_2\":{\"type\":\"number\",\"minimum\":0},"
+    "\"number_3\":{\"type\":\"number\",\"minimum\":0},\"number_4\":{\"type\":\"number\",\"minimum\":0},"
+    "\"number_5\":{\"type\":\"number\",\"minimum\":0},\"number_6\":{\"type\":\"number\",\"minimum\":0}"
+    "},\"required\":[\"id\"]}},"
+    "\"lines\":{\"type\":\"array\",\"maxItems\":6,\"items\":{\"type\":\"object\",\"properties\":{"
+    "\"id\":{\"type\":\"string\"},\"place\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":6},"
+    "\"name\":{\"type\":\"string\"},\"unit\":{\"type\":\"string\"},\"month_day\":{\"type\":\"string\"},"
+    "\"vat_known\":{\"type\":\"boolean\"},\"vat\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100}"
+    "},\"required\":[\"id\"]}},"
+    "\"bills\":{\"type\":\"array\",\"maxItems\":48,\"items\":{\"type\":\"object\",\"properties\":{"
+    "\"id\":{\"type\":\"string\"},\"amount\":{\"type\":\"number\"},"
+    "\"vat\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100}"
+    "},\"required\":[\"id\"]}},"
+    "\"reason\":{\"type\":\"string\"},"
+    "\"confirm\":{\"type\":\"boolean\"},\"seen\":{\"type\":\"integer\"}}}";
+
+static const pressfields_hint press_fill_hints[] = {
+    {.argument = "nights", .kind = PRESSFIELDS_ROWS},
+    {.argument = "nights", .cell = "day", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "nights", .cell = "name", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "nights", .cell = "came_in_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "nights", .cell = "cost_1_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "nights", .cell = "cost_2_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "nights", .cell = "cost_3_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "nights", .cell = "cost_4_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "nights", .cell = "cost_5_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "nights", .cell = "cost_6_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "nights", .cell = "missing_1", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "nights", .cell = "missing_2", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "nights", .cell = "missing_3", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "nights", .cell = "missing_4", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "nights", .cell = "missing_5", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "nights", .cell = "missing_6", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "lines", .kind = PRESSFIELDS_ROWS},
+    {.argument = "lines", .cell = "month_day", .kind = PRESSFIELDS_DAY},
+    {.argument = "lines", .cell = "missing_count", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "lines", .cell = "left_out_count", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "lines", .cell = "suggested", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "lines", .cell = "gap", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "lines", .cell = "each_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "lines", .cell = "together_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "lines", .cell = "nights_count", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "bills", .kind = PRESSFIELDS_ROWS},
+    {.argument = "bills", .cell = "amount", .kind = PRESSFIELDS_MONEY},
+    {.argument = "bills", .cell = "name", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "bills", .cell = "known", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "bills", .cell = "cost_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "bills", .cell = "missing", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "bills", .cell = "estimated", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "bills", .cell = "vat_known", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "reason", .byte_limit = KNOWN_REASON_BYTES},
+    {.argument = "confirm", .filled = PRESSFIELDS_SERVER},
+    {.argument = "seen", .filled = PRESSFIELDS_SERVER}};
+
 bool press_form_describe(const front_press_name *name, pressfields *fields, core_arena_t *arena) {
-    const char *schema = name->schema != NULL ? name->schema : known_schema(name);
-    const pressfields_action action = {.schema = schema, .hints = name->hints, .hint_count = name->hint_count};
+    bool is_fill = name->family == FRONT_PRESS_MONEY && name->action == FRONT_PRESS_MONEY_FILL_COSTS;
+    const pressfields_action action = {
+        .schema = is_fill ? press_fill_schema : known_schema(name),
+        .hints = is_fill ? press_fill_hints : name->hints,
+        .hint_count = is_fill ? (uint32_t)(sizeof press_fill_hints / sizeof press_fill_hints[0]) : name->hint_count};
     return pressfields_describe(fields, &action, arena);
 }
 

@@ -169,6 +169,16 @@ static const costs_night_row *find_bill_row(core_str_t id) {
     return NULL;
 }
 
+static bool check_bill_row(const json_value_t *row, bool *saw_present, int64_t *sum) {
+    core_str_t id = {0};
+    if (!json_get_str(json_obj_get(row, core_str_from_cstr("id")), &id)) return false;
+    const costs_night_row *month_row = find_bill_row(id);
+    if (month_row == NULL || !check_one_bill(row, month_row, sum)) return false;
+    if (!has_bill_gap(month_row->line)) *saw_present = true;
+    else if (*saw_present) return false;
+    return true;
+}
+
 static bool check_bills(const json_value_t *bills, int64_t *sum) {
     uint32_t count = (uint32_t)json_len(bills);
     uint32_t expected = 0u;
@@ -179,13 +189,7 @@ static bool check_bills(const json_value_t *bills, int64_t *sum) {
     }
     if (count != expected) return false;
     for (uint32_t index = 0; index < count; index++) {
-        const json_value_t *row = json_at(bills, index);
-        core_str_t id = {0};
-        if (!json_get_str(json_obj_get(row, core_str_from_cstr("id")), &id)) return false;
-        const costs_night_row *month_row = find_bill_row(id);
-        if (month_row == NULL || !check_one_bill(row, month_row, sum)) return false;
-        if (!has_bill_gap(month_row->line)) saw_present = true;
-        else if (saw_present) return false;
+        if (!check_bill_row(json_at(bills, index), &saw_present, sum)) return false;
     }
     return true;
 }

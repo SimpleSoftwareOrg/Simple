@@ -100,14 +100,8 @@ static void meas_add_event(uint32_t offset) {
     night->bar_cents = 119000;
 }
 
-static void meas_setup_month(void) {
+static void meas_add_lines(void) {
     char label[24];
-    memset(&meas_book, 0, sizeof meas_book);
-    memset(&meas_venue, 0, sizeof meas_venue);
-    memset(&meas_sales, 0, sizeof meas_sales);
-    meas_book.income[meas_book.n_income++] = (money_costs_income_vat_set){
-        .fact = ++meas_book.last_fact, .since_day = MEAS_SINCE, .bar_vat = 1900u, .door_vat = 700u,
-        .said = MONEY_COSTS_INCOME_BAR | MONEY_COSTS_INCOME_DOOR, .state = MONEY_COSTS_INCOME_VAT_IS_SET};
     for (uint32_t col = 0; col < MEAS_LINES; col++) {
         (void)snprintf(label, sizeof label, "Line %u", col + 1u);
         meas_add_line(label, MONEY_COSTS_PER_HOUR, false, true);
@@ -117,6 +111,16 @@ static void meas_setup_month(void) {
         (void)snprintf(label, sizeof label, "Bill %u", bill + 1u);
         meas_add_line(label, MONEY_COSTS_PER_MONTH, (bill % 2u) == 0u, (bill % 2u) == 0u);
     }
+}
+
+static void meas_setup_month(void) {
+    memset(&meas_book, 0, sizeof meas_book);
+    memset(&meas_venue, 0, sizeof meas_venue);
+    memset(&meas_sales, 0, sizeof meas_sales);
+    meas_book.income[meas_book.n_income++] = (money_costs_income_vat_set){
+        .fact = ++meas_book.last_fact, .since_day = MEAS_SINCE, .bar_vat = 1900u, .door_vat = 700u,
+        .said = MONEY_COSTS_INCOME_BAR | MONEY_COSTS_INCOME_DOOR, .state = MONEY_COSTS_INCOME_VAT_IS_SET};
+    meas_add_lines();
     for (uint32_t offset = 0; offset < MEAS_NIGHTS; offset++) meas_add_event(offset);
     costs_month_input input = {.book = &meas_book, .venue = &meas_venue, .sales = &meas_sales,
                                .first = MEAS_FIRST, .tonight = MEAS_FIRST + MEAS_NIGHTS};
@@ -130,6 +134,17 @@ static core_str_t meas_shown(void *context, uint8_t kind, core_str_t text) {
     return text;
 }
 
+static bool meas_write_rows(rows_data *data, const rows_words *words, core_buf_t *out) {
+    rows_place row = {0};
+    json_writer_t writer;
+    uint32_t count = 0;
+    while (rows_data_next(data, &row)) {
+        if (count++ > 0u) core_buf_put_char(out, ',');
+        if (!json_w_init(&writer, out) || !rows_data_write(data, row, words, &writer) || !json_w_done(&writer)) return false;
+    }
+    return true;
+}
+
 static bool meas_append_part(const char *name, const rows_table *table, uint32_t part, core_buf_t *out, uint32_t *reply_bytes) {
     static face_words told = {.base_offset_s = MEAS_OFFSET_S};
     const rows_words words = {.place = meas_json, .capacity = sizeof meas_json - 1u, .shown = meas_shown,
@@ -138,18 +153,12 @@ static bool meas_append_part(const char *name, const rows_table *table, uint32_t
                                .first = MEAS_FIRST, .tonight = MEAS_FIRST + MEAS_NIGHTS};
     view_table_sheet_read read = {.input = &input, .month = &meas_month, .gaps = &meas_gaps, .scratch = &meas_scratch, .part = part};
     rows_data data;
-    rows_place row = {0};
-    json_writer_t writer;
-    uint32_t count = 0;
     if (!view_table_sheet_collect(&read, meas_reply, sizeof meas_reply, reply_bytes)) return false;
     if (!rows_data_open(&data, meas_reply, *reply_bytes, table)) return false;
     core_buf_put_str(out, core_str_from_cstr("\""));
     core_buf_put_str(out, core_str_from_cstr(name));
     core_buf_put_str(out, core_str_from_cstr("\":{\"rows\":["));
-    while (rows_data_next(&data, &row)) {
-        if (count++ > 0u) core_buf_put_char(out, ',');
-        if (!json_w_init(&writer, out) || !rows_data_write(&data, row, &words, &writer) || !json_w_done(&writer)) return false;
-    }
+    if (!meas_write_rows(&data, &words, out)) return false;
     core_buf_put_str(out, core_str_from_cstr("]}"));
     return !core_buf_overflow(out);
 }
@@ -226,22 +235,9 @@ static bool meas_build_data(core_buf_t *buf, meas_totals *out) {
     return !core_buf_overflow(buf);
 }
 
-static bool meas_collect_all(ctest_t *test, meas_totals *out) {
-    core_str_t block = {0};
-    core_arena_t arena;
-    core_buf_t buf;
-    const json_value_t *doc = NULL;
-    const json_value_t *data = NULL;
+static bool meas_finish(const json_value_t *data, size_t block_len, meas_totals *out, ctest_t *test) {
     screenweight_bulk bulk = {0};
     uint32_t missing_cells = 0u;
-    memset(out, 0, sizeof *out);
-    if (!clubd_screens_standard(SCREENBOOK_BLOCK, core_str_from_cstr("gap_table"), &block)) return false;
-    CORE_ARENA_START(&arena, meas_arena_bytes);
-    if (json_parse(&arena, block, NULL, (json_output_t){&doc, NULL}) != JSON_OK) return false;
-    out->parts = json_len(json_obj_get(doc, core_str_from_cstr("document")));
-    if (!meas_build_data(&buf, out)) return false;
-    json_limits_t limits = {.max_depth = 16, .max_input = MEAS_JSON_BYTES, .max_string = 1024, .max_elements = 16384};
-    if (json_parse(&arena, core_buf_str(&buf), &limits, (json_output_t){&data, NULL}) != JSON_OK) return false;
     const json_value_t *nights = json_obj_get(json_obj_get(data, core_str_from_cstr("nights")), core_str_from_cstr("rows"));
     CHECK(test, meas_count_missing_cells(nights, &missing_cells));
     printf("measure missing_cells=%u/%u\n", missing_cells, MEAS_NIGHTS * MEAS_LINES);
@@ -249,10 +245,27 @@ static bool meas_collect_all(ctest_t *test, meas_totals *out) {
     if (!screenweight_bulk_of(&bulk, data) || !meas_fill_payload(out)) return false;
     out->values = bulk.values;
     out->bytes = bulk.bytes;
-    out->message = bulk.written + block.len;
+    out->message = bulk.written + block_len;
     out->drawn = meas_count_drawn();
     meas_print_totals(out);
     return true;
+}
+
+static bool meas_collect_all(ctest_t *test, meas_totals *out) {
+    core_str_t block = {0};
+    core_arena_t arena;
+    core_buf_t buf;
+    const json_value_t *doc = NULL;
+    const json_value_t *data = NULL;
+    json_limits_t limits = {.max_depth = 16, .max_input = MEAS_JSON_BYTES, .max_string = 1024, .max_elements = 16384};
+    memset(out, 0, sizeof *out);
+    if (!clubd_screens_standard(SCREENBOOK_BLOCK, core_str_from_cstr("gap_table"), &block)) return false;
+    CORE_ARENA_START(&arena, meas_arena_bytes);
+    if (json_parse(&arena, block, NULL, (json_output_t){&doc, NULL}) != JSON_OK) return false;
+    out->parts = json_len(json_obj_get(doc, core_str_from_cstr("document")));
+    if (!meas_build_data(&buf, out)) return false;
+    if (json_parse(&arena, core_buf_str(&buf), &limits, (json_output_t){&data, NULL}) != JSON_OK) return false;
+    return meas_finish(data, block.len, out, test);
 }
 
 static void t_measure_gap_table_twenty_by_six_and_eight_bills(ctest_t *test) {

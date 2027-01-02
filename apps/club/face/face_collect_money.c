@@ -156,11 +156,14 @@ static bool money_month_gaps(const face_day_from *from, const face_day_ask *ask,
     return money_month_gaps_collect(from, ask, &input, (uint32_t)part, answer);
 }
 
+static uint32_t table_part_of(const face_look *look) {
+    if (look == &club_look_money_month_table_head) return VIEW_TABLE_PART_HEAD;
+    return look == &club_look_money_month_table_bills ? VIEW_TABLE_PART_BILLS : VIEW_TABLE_PART_NIGHTS;
+}
+
 static bool money_month_table(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     costs_month_input input;
-    uint32_t part = VIEW_TABLE_PART_NIGHTS;
-    if (ask->look == &club_look_money_month_table_head) part = VIEW_TABLE_PART_HEAD;
-    if (ask->look == &club_look_money_month_table_bills) part = VIEW_TABLE_PART_BILLS;
+    uint32_t part = table_part_of(ask->look);
     if (!money_month_inputs(from, ask, eutime_night(ask->now_utc, MONEY_VENUE_UTC_OFFSET_S), &input)) return false;
     if (!ask->costs) {
         answer->bytes = 0;

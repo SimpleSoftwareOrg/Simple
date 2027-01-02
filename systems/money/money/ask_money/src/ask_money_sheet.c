@@ -5,8 +5,13 @@
 #include "lib/view/args/args.h"
 #include "systems/money/money/costs_enter/costs_enter.h"
 #include "systems/money/money/costs_fill/costs_fill.h"
+#include "systems/money/money/costs_gaps/costs_gaps.h"
+#include "systems/money/money/costs_month/costs_month.h"
+#include "systems/money/money/view_table/view_table_sheet.h"
 
 _Static_assert((int)ASK_MONEY_SHEET_EVENT_BYTES == (int)COSTS_ASK_EVENT_BYTES, "the sheet has room for the event of a look");
+_Static_assert((int)ASK_MONEY_SHEET_COLUMNS_MAX == (int)VIEW_TABLE_COLUMNS_MAX, "column count matches view_table");
+_Static_assert((int)ASK_MONEY_SHEET_SAVE_MAX == (int)COSTS_GAPS_SAVE_MAX, "save count matches costs_gaps");
 
 ask_money_sheet_rc ask_money_sheet_set_cost(const ask_money_sheet_read *read, ask_money_sheet_cost *cost) {
     args_reader reader;
@@ -48,4 +53,37 @@ ask_money_sheet_rc ask_money_sheet_answer_gap(const ask_money_sheet_read *read, 
 
 ask_money_sheet_rc ask_money_sheet_fill_costs(const ask_money_sheet_read *read, ask_money_sheet_gap *filled) {
     return ask_money_sheet_fill_tool(read, MONEY_TOOL_FILL_COSTS, filled);
+}
+
+static int32_t sheet_month_last(int32_t first) {
+    int32_t next = first + 28;
+    while (next - first < COSTS_MONTH_NIGHTS_CAP && !costs_month_start(next)) next++;
+    return next - 1;
+}
+
+bool ask_money_sheet_table_columns(const ask_money_sheet_read *read, int32_t first, ask_money_sheet_table_plan *columns) {
+    costs_month *month = core_arena_alloc(read->arena, sizeof *month, _Alignof(costs_month));
+    costs_gaps *gaps = core_arena_alloc(read->arena, sizeof *gaps, _Alignof(costs_gaps));
+    view_table_scratch *scratch = core_arena_alloc(read->arena, sizeof *scratch, _Alignof(view_table_scratch));
+    memset(columns, 0, sizeof *columns);
+    if (month == NULL || gaps == NULL || scratch == NULL || read->book == NULL || read->venue == NULL || read->sales == NULL) return false;
+    costs_month_input input = {.book = read->book, .venue = read->venue, .sales = read->sales, .first = first, .tonight = read->today};
+    costs_month_reckon(&input, &scratch->month_work, month);
+    costs_gaps_find(&input, &scratch->month_work, gaps);
+    view_table_sheet_read table_read = {.input = &input, .month = month, .gaps = gaps, .scratch = scratch, .part = VIEW_TABLE_PART_HEAD};
+    if (!view_table_sheet_plan(&table_read)) return false;
+    columns->count = scratch->column_count;
+    for (uint32_t col = 0u; col < columns->count; col++) {
+        columns->line[col] = scratch->columns[col];
+        columns->unit[col] = view_table_unit(read->book, columns->line[col]);
+    }
+    return true;
+}
+
+bool ask_money_sheet_line_vat(const ask_money_sheet_read *read, uint32_t line, int32_t day, uint16_t *vat) {
+    int32_t first = day;
+    while (first > 0 && !costs_month_start(first)) first--;
+    costs_fit_ask ask = {.book = read->book, .venue = read->venue, .line = line,
+                         .day = day, .month_last = sheet_month_last(first)};
+    return costs_gaps_vat_of(&ask, vat, NULL);
 }
