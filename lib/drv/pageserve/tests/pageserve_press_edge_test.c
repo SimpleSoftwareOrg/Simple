@@ -11,7 +11,9 @@
 enum {
     PRESS_EDGE_RAW = PAGESERVE_PRESS_BODY_MAX + 3072,
     PRESS_EDGE_BODY = PAGESERVE_PRESS_BODY_MAX + 16,
-    PRESS_EDGE_OVERFLOW = PAGESERVE_TEXT_BYTES + 4
+    PRESS_EDGE_OVERFLOW = PAGESERVE_TEXT_BYTES + 4,
+    PRESS_EDGE_CHUNK = 2048,
+    PRESS_EDGE_STEP_MS = 50
 };
 
 typedef struct press_edge_state {
@@ -397,8 +399,44 @@ static void press_edge_passes_every_field_and_no_store(ctest_t *test) {
     press_edge_finish(client);
 }
 
+static bool press_edge_feed_pieces(pageserve_kit_client *client, size_t sent, size_t total) {
+    while (sent < total) {
+        size_t take = total - sent < PRESS_EDGE_CHUNK ? total - sent : PRESS_EDGE_CHUNK;
+        if (!pageserve_kit_feed(client, press_edge_raw + sent, take)) return false;
+        sent += take;
+        pageserve_kit_wait(PRESS_EDGE_STEP_MS);
+        pageserve_kit_turns(1);
+    }
+    pageserve_kit_turns(2);
+    return true;
+}
+
+static void press_edge_full_body_in_pieces(ctest_t *test) {
+    size_t head_len = press_edge_head("POST", "page01", "application/json", PAGESERVE_PRESS_BODY_MAX);
+    size_t total;
+    pageserve_kit_client *client;
+    CHECK(test, press_edge_start());
+    memset(press_edge_body, ' ', PAGESERVE_PRESS_BODY_MAX);
+    press_edge_body[PAGESERVE_PRESS_BODY_MAX] = '\0';
+    total = press_edge_request("page01", press_edge_body);
+    client = pageserve_kit_connect(press_edge_raw, head_len);
+    CHECK(test, head_len > 0 && total > head_len && client != NULL);
+    pageserve_kit_turns(1);
+    CHECK(test, press_edge_feed_pieces(client, head_len, total));
+    CHECK_EQ_U64(test, pageserve_kit_status(client), 400);
+    press_edge_finish(client);
+    client = pageserve_kit_connect(press_edge_raw, head_len);
+    CHECK(test, client != NULL && pageserve_kit_feed(client, press_edge_raw + head_len, PRESS_EDGE_CHUNK));
+    pageserve_kit_turns(1);
+    pageserve_kit_wait(PAGESERVE_BODY_MS);
+    pageserve_kit_turns(1);
+    CHECK(test, client->closed && pageserve_kit_status(client) == 0);
+    CHECK_EQ_U64(test, press_edge_taker.begins, 0);
+}
+
 CTEST_SUITE("pageserve_press_edge",
             {"refusal_status_codes", press_edge_check_status_codes},
+            {"full_body_in_pieces", press_edge_full_body_in_pieces},
             {"off_is_404_for_every_method", press_edge_off_is_404_for_every_method},
             {"viewer_before_body_read", press_edge_viewer_before_body_read},
             {"unknown_before_body_read", press_edge_unknown_before_body_read},
