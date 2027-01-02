@@ -184,7 +184,7 @@ void chan_sync_book_on_channel_desc(chan_sync_book *book, const ev_head *head, c
     chan->has_desc = 1;
     set_mode(book, event->channel, posting_channel_mode_by_descriptor(chan->mode_said, event->mode));
     chan->outcome_class = event->outcome_class;
-    chan->service = posting_channel_mode_service(chan->service, event->mode, event->service);
+    chan_sync_chan_serves(chan, posting_channel_mode_service(chan->service, event->mode, event->service));
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
     chan->flags = flags_of(chan->service, event->flags);
     chan->min_gap_s = event->min_gap_s;

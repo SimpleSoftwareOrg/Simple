@@ -142,7 +142,21 @@ static void t_stops_a_key_that_is_missed_twice_stays_away(ctest_t *test) {
     CHECK_EQ_U64(test, posting_stops_key_of(&stops_book, 17u), POSTING_STOPS_KEY_FREE);
 }
 
+static void t_stops_a_pause_ends_with_the_service_that_asked_for_it(ctest_t *test) {
+    memset(&stops_book, 0, sizeof stops_book);
+    posting_stops_serves(&stops_book, STOPS_CHANNEL, 2u);
+    posting_stops_pause(&stops_book, STOPS_CHANNEL, stops_time_us(0), 600u);
+    posting_stops_serves(&stops_book, STOPS_CHANNEL, 2u);
+    CHECK_EQ_U64(test, posting_stops_pause_left_s(&stops_book, STOPS_CHANNEL, STOPS_NOON), 600u);
+    posting_stops_serves(&stops_book, STOPS_CHANNEL, 3u);
+    CHECK_EQ_U64(test, posting_stops_pause_left_s(&stops_book, STOPS_CHANNEL, STOPS_NOON), 0u);
+    CHECK_EQ_U64(test, posting_stops_service_of(&stops_book, STOPS_CHANNEL), 3u);
+    posting_stops_serves(&stops_book, 17u, 3u);
+    CHECK_EQ_U64(test, posting_stops_service_of(&stops_book, 17u), 0u);
+}
+
 CTEST_SUITE("posting_stops",
+            {"a_pause_ends_with_the_service_that_asked_for_it", t_stops_a_pause_ends_with_the_service_that_asked_for_it},
             {"a_key_that_is_missed_twice_stays_away", t_stops_a_key_that_is_missed_twice_stays_away},
             {"the_longest_pause_holds_and_is_no_stop", t_stops_the_longest_pause_holds_and_is_no_stop},
             {"a_pause_of_a_foreign_channel_or_time_is_harmless", t_stops_a_pause_of_a_foreign_channel_or_time_is_harmless},

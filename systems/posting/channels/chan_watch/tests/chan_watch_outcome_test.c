@@ -175,6 +175,19 @@ static void t_rate_limit_holds_channel_like_reactor(ctest_t *test) {
     CHECK_EQ_U64(test, chan_watch_bench_count_kind(CHANNELS_OUTCALL_WANT), 1);
 }
 
+static void t_a_hold_ends_with_the_service_that_asked_for_it(ctest_t *test) {
+    outcall_done done;
+    CHECK(test, chan_watch_bench_open());
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK(test, chan_watch_bench_pub_live(15, 3, CHAN_WATCH_BENCH_BASE_TIME_S, "ext15"));
+    done = chan_watch_bench_make_done(start_one_check(test), 3, OUTCALL_OUTCOME_LIMITED, CHANNELS_CHECK_NONE);
+    CHECK(test, chan_watch_bench_answer(&done));
+    CHECK(test, chan_watch_bench_add_channel(3, 3, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 3).hold_s, 360);
+    CHECK(test, chan_watch_bench_add_channel(3, 4, EDITORIAL_MODE_API, EDITORIAL_CLASS_LISTING));
+    CHECK_EQ_U64(test, chan_watch_of_channel(chan_watch_bench_book(), 3).hold_s, 0);
+}
+
 static void t_a_locked_key_is_no_blind_look(ctest_t *test) {
     outcall_done done;
     uint32_t call;
@@ -193,6 +206,7 @@ static void t_a_locked_key_is_no_blind_look(ctest_t *test) {
 }
 
 CTEST_SUITE("chan_watch_outcome",
+            {"a_hold_ends_with_the_service_that_asked_for_it", t_a_hold_ends_with_the_service_that_asked_for_it},
             {"a_locked_key_is_no_blind_look", t_a_locked_key_is_no_blind_look},
             {"present_confirms_with_time_and_remote_id", t_present_confirms_with_time_and_remote_id},
             {"gone_only_after_two_clean_absents_with_one_alert",

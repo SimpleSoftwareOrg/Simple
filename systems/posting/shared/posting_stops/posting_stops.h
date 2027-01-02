@@ -32,7 +32,7 @@ typedef struct posting_stops_channel {
     uint8_t cause;
     uint8_t key;
     uint8_t key_misses;
-    uint8_t reserved;
+    uint8_t service;
 } posting_stops_channel;
 
 typedef struct posting_stops {
@@ -46,6 +46,8 @@ void posting_stops_switch(posting_stops *stops, uint8_t channel, uint8_t enabled
 void posting_stops_halt(posting_stops *stops, uint8_t channel, int64_t time_us);
 void posting_stops_resume(posting_stops *stops, uint8_t channel, int64_t time_us);
 void posting_stops_pause(posting_stops *stops, uint8_t channel, int64_t time_us, uint32_t wait_s);
+void posting_stops_serves(posting_stops *stops, uint8_t channel, uint8_t service);
+__attribute__((warn_unused_result)) uint8_t posting_stops_service_of(const posting_stops *stops, uint8_t channel);
 __attribute__((warn_unused_result)) uint64_t posting_stops_pause_left_s(const posting_stops *stops, uint8_t channel, int64_t utc);
 void posting_stops_key_all(posting_stops *stops, posting_stops_key why);
 void posting_stops_key_missed(posting_stops *stops, uint8_t channel);

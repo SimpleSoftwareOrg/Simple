@@ -22,6 +22,7 @@ void chan_sync_book_on_switch_set(chan_sync_book *book, const ev_head *head, con
 void chan_sync_book_on_outcall_done(chan_sync_book *book, const ev_head *head, const outcall_done *event);
 void chan_sync_book_on_started(chan_sync_book *book, const ev_head *head, const channels_started *event);
 void chan_sync_book_on_ended(chan_sync_book *book, const ev_head *head, const channels_ended *event, ev_bytes tail);
+void chan_sync_chan_serves(chan_sync_channel *chan, uint8_t service);
 void chan_sync_book_on_quota_read(chan_sync_book *book, const ev_head *head, const channels_quota_read *event);
 void chan_sync_book_on_quota_failed(chan_sync_book *book, const ev_head *head, const channels_quota_failed *event);
 void chan_sync_book_on_check_wanted(chan_sync_book *book, const ev_head *head, const channels_check_wanted *event);
