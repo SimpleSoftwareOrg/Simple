@@ -32,14 +32,16 @@ typedef struct face_day_scratch {
     view_categories_scratch categories;
     view_products_scratch products;
     knowhow_keep_scratch knowhow;
-    posting_view_scratch posts;
+    union {
+        posting_view_scratch posts;
+        view_table_scratch table;
+    };
     mix_views_bar_scratch bar_sold;
     mix_attend_door_scratch door_sold;
     view_costs_scratch costs;
     costs_month_scratch month_scratch;
     costs_month month;
     costs_gaps gaps;
-    view_table_scratch table;
     face_goods_scratch goods;
     view_card_sheet_work card_check;
 } face_day_scratch;
