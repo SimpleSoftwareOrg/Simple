@@ -369,6 +369,24 @@ async function aPageThatIsTakenAwayDeletesAll() {
   }
 }
 
+// A row leads to a page that is not this person's: that row is left out, and all that is held stays.
+async function aRowThatIsNotAllowedDeletesNothingElse() {
+  for (const status of [403, 404]) {
+    const given = world(), ROW = "/money/2026-12";
+    given.server.parts["/money"] = () => [{ id: "rows", component: "List", rows: [{ to_month: ROW }] }];
+    given.server.status[ROW] = status;
+    const { tab } = await held(given), before = given.site.frames().length, asked = () => given.server.asks.filter((ask) => ask.includes(`at=${ROW}&`)).length;
+    for (let turn = 0; turn < 2; turn++) {
+      await tab.look("/money");
+      await tab.send("schedulePrefetch", { at: "/money", layout: LAYOUT, mark: "m1" });
+      await given.clock.pass(61000);
+    }
+    assert.equal(asked(), 1, "asked for once");
+    assert.ok(before >= 4 && given.site.frames().length >= before, `${status}: ${before} frames stay, ${given.site.frames().length}`);
+    for (const at of ["/money", "/nights"]) assert.ok(await tab.kept(at), `${at} stays`);
+  }
+}
+
 async function aDeletingDuringTheReadingStopsNothing() {
   const given = world();
   await held(given);
@@ -564,7 +582,7 @@ async function aSignInThatEndsWhileTheWorkerIsOnItsWayDeletesToo() {
 const checks = [
   theFramesAreThereAfterClosingAndOpening, nothingOfAPageButItsFrameIsWritten, aFrameWithAValueInItIsNotStored, aFrameThatNamesItsOwnPageIsNotStored, aTabFromBeforeTheStoreWasEmptiedWritesNothing, aFormOfOnePageIsNoFrameForTheNext,
   anAnswerWithoutOneOfTheValuesIsNotShown, aPageOutsideTheListIsNotStored,
-  anotherPersonFindsNothing, beforeTheServerNamedThePersonNothingIsRead, aFrameIsNoPageBeforeTheServerConfirmedIt, signOutDeletesForAllTabs, aPageThatIsTakenAwayDeletesAll,
+  anotherPersonFindsNothing, beforeTheServerNamedThePersonNothingIsRead, aFrameIsNoPageBeforeTheServerConfirmedIt, signOutDeletesForAllTabs, aPageThatIsTakenAwayDeletesAll, aRowThatIsNotAllowedDeletesNothingElse,
   aFirstPageThatIsGoneDeletesAll, aDeletingBeforeTheReadingIsDoneLeavesNothing, aBrokenFrameIsFetchedAnewOnce,
   aDeletingDuringTheReadingStopsNothing, aDeletingIsTriedAgainOnANewConnection,
   whatDoesNotFitIsDeleted, aChangedFrameIsFetchedOnceAndStored, aStoreThatIsNoUseChangesNothing, nothingIsWrittenWhileATapWaits, theLimitsHold,
