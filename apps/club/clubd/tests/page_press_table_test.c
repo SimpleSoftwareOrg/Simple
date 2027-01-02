@@ -68,6 +68,20 @@ static bool table_setup_lines(void) {
     return true;
 }
 
+static bool table_read_head_id(void) {
+    if (page_kit_get(TABLE_WIDE, "page01") != 200) return false;
+    const char *found = strstr(page_kit_reply, "\"id\":\"2026-06-01-");
+    if (found == NULL) return false;
+    found += strlen("\"id\":\"");
+    size_t len = strcspn(found, "\"");
+    if (len != 27u) return false;
+    memcpy(table_head_id, found, len);
+    table_head_id[len] = '\0';
+    (void)snprintf(table_lines, sizeof table_lines, "[{\"id\":\"%s\"}]", table_head_id);
+    clubd_kit_sim.client_count = 0;
+    return true;
+}
+
 static bool table_stage(void) {
     if (!page_ask_start(TABLE_ON)) return false;
     keys_kit_sent.days = table_days;
@@ -81,17 +95,7 @@ static bool table_stage(void) {
     if (!keys_kit_call("caller01", "shifts", "\"action\":\"set_position\",\"name\":\"Door\"")) return false;
     if (!table_setup_lines()) return false;
     clubd_kit_sim.client_count = 0;
-    if (page_kit_get(TABLE_WIDE, "page01") != 200) return false;
-    const char *found = strstr(page_kit_reply, "\"id\":\"2026-06-01-");
-    if (found == NULL) return false;
-    found += strlen("\"id\":\"");
-    size_t len = strcspn(found, "\"");
-    if (len != 27u) return false;
-    memcpy(table_head_id, found, len);
-    table_head_id[len] = '\0';
-    (void)snprintf(table_lines, sizeof table_lines, "[{\"id\":\"%s\"}]", table_head_id);
-    clubd_kit_sim.client_count = 0;
-    return true;
+    return table_read_head_id();
 }
 
 static const costs_book *table_book(void) {
