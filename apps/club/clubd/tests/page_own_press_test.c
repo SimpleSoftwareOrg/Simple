@@ -243,6 +243,10 @@ static const char *own_table(void) {
     return own_filled("money.fill_costs", fields);
 }
 
+static const char *own_till_day(void) {
+    return own_filled("money.set_till_day", "{\"date\":\"2026-06-10\",\"only_till\":true}");
+}
+
 static const char *own_drop(void) {
     return own_filled("screens.drop", "{\"number\":\"1\"}");
 }
@@ -255,7 +259,8 @@ static const own_press own_presses[] = {
     {"knowhow.read", own_read, false}, {"posting.approve", own_approve, true}, {"money.set_income", own_income, true},
     {"money.set_income", own_income_in_june, true}, {"money.set_cost", own_cost, true}, {"money.set_cost", own_cost_of_a_month, true},
     {"sales.set_free", own_free, true}, {"money.fill_costs", own_table, true}, {"money.answer_cost_gap", own_gap_usual, true},
-    {"money.answer_cost_gap", own_gap_bill, true}, {"screens.drop", own_drop, true}, {"screens.keep", own_keep, true}};
+    {"money.answer_cost_gap", own_gap_bill, true}, {"screens.drop", own_drop, true}, {"screens.keep", own_keep, true},
+    {"money.set_till_day", own_till_day, true}};
 
 enum { OWN_PRESSES = sizeof own_presses / sizeof own_presses[0] };
 
@@ -270,7 +275,8 @@ static bool own_money(void) {
         ("\"action\":\"set_cost_rate\",\"line\":\"Power\",\"from\":\"2026-06-01\",\"amount\":620,\"vat\":0,\"about\":true,"
          "\"paid\":\"bank\",\"confirm\":true,\"seen\":2"),
         "\"action\":\"set_cost_rate\",\"line\":\"Sound\",\"from\":\"2026-06-01\",\"amount\":50,\"vat\":0,\"paid\":\"cash\",\"confirm\":true,\"seen\":3",
-        "\"action\":\"set_cost_position\",\"line\":\"Sound\",\"position\":\"Sound\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":8"};
+        "\"action\":\"set_cost_position\",\"line\":\"Sound\",\"position\":\"Sound\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":8",
+        "\"action\":\"set_income\",\"date\":\"2026-06-10\",\"bar\":16,\"door\":0,\"confirm\":true,\"seen\":0"};
     for (size_t index = 0; index < sizeof steps / sizeof steps[0]; index++) {
         if (!keys_kit_call("caller01", "money", steps[index])) return false;
     }
@@ -375,6 +381,10 @@ static void t_every_page_that_answers_and_screens_change_is_named_at_once(ctest_
     own_check_presses(test, 2u * OWN_PART);
 }
 
+static void t_every_page_that_a_day_of_the_till_changes_is_named_at_once(ctest_t *test) {
+    own_check_presses(test, 3u * OWN_PART);
+}
+
 static bool own_keep_a_page(void) {
     if (!own_send(own_keep()) || !page_ask_read_number(page_ask_number)) return false;
     page_ask_pass(PAGE_ASK_WAIT_MS);
@@ -413,5 +423,6 @@ CTEST_SUITE("page_own_press",
             {"every_page_that_reading_and_income_change_is_named_at_once", t_every_page_that_reading_and_income_change_is_named_at_once},
             {"every_page_that_costs_change_is_named_at_once", t_every_page_that_costs_change_is_named_at_once},
             {"every_page_that_answers_and_screens_change_is_named_at_once", t_every_page_that_answers_and_screens_change_is_named_at_once},
+            {"every_page_that_a_day_of_the_till_changes_is_named_at_once", t_every_page_that_a_day_of_the_till_changes_is_named_at_once},
             {"the_block_decides_which_page_the_line_tells_late", t_the_block_decides_which_page_the_line_tells_late},
             {"every_open_action_and_every_standard_page_is_here", t_every_open_action_and_every_standard_page_is_here})

@@ -102,11 +102,22 @@ bool costs_gaps_event_missing(const costs_night_input *input, costs_month_scratc
     return row == NULL || costs_gaps_row_missing(row);
 }
 
+static bool has_several_events(const costs_gaps_span *span, int32_t day) {
+    costs_night_cursor cursor = {.step = 0};
+    costs_night_event met;
+    uint32_t n_live = 0u;
+    while (n_live < 2u && costs_night_next_event(span->input->venue, day, &cursor, &met)) {
+        if (!met.cancelled) n_live++;
+    }
+    return n_live > 1u;
+}
+
 uint32_t costs_gaps_line_cost(const costs_gaps_span *span, uint32_t line, int32_t day) {
     costs_night_cursor cursor = {.step = 0};
     costs_night_event met;
     uint32_t count = 0u;
     if (span->input->book->line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) return 1u;
+    if (!has_several_events(span, day)) return 1u;
     while (costs_night_next_event(span->input->venue, day, &cursor, &met)) {
         costs_night_input one = {.book = span->input->book, .venue = span->input->venue,
                                  .sales = span->input->sales, .picked = &span->scratch->picked,
