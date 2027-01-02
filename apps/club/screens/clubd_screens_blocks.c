@@ -67,8 +67,125 @@ static uint32_t blocks_gone(const screenfile_page *page, const screenbook_book *
     return gone;
 }
 
-bool clubd_screens_blocks_there(const screenfile_page *page, const clubd_screens_change *change, core_buf_t *why) {
-    if (!change->back) return blocks_all_there(page, change->book, why);
+uint8_t clubd_screens_page_places(const pageaddress_row *row) {
+    if (row == NULL || row->pattern == NULL || row->name == NULL) return 0u;
+    core_str_t pattern = core_str_from_cstr(row->pattern);
+    core_str_t name = core_str_from_cstr(row->name);
+    uint32_t braces = 0u;
+    for (size_t index = 0u; index < pattern.len; index++) braces += pattern.ptr[index] == '{' ? 1u : 0u;
+    if (braces != 1u) return 0u;
+    uint8_t places = PAGEBLOCKS_PLACE_THING;
+    if (core_str_find(pattern, core_str_from_cstr("{night}")) != CORE_NPOS) places |= PAGEBLOCKS_PLACE_NIGHT;
+    bool month_page = core_str_eq(name, core_str_from_cstr("money_month")) || core_str_eq(name, core_str_from_cstr("money_gaps"));
+    if (month_page && core_str_find(pattern, core_str_from_cstr("{month}")) != CORE_NPOS) places |= PAGEBLOCKS_PLACE_MONTH;
+    return places;
+}
+
+static bool blocks_text_of(const screenbook_book *book, core_str_t name, core_str_t *text) {
+    screenbook_found kept;
+    if (book != NULL && screenbook_now(book, &(screenbook_name){.kind = SCREENBOOK_BLOCK, .name = name, .whose = SCREENBOOK_THE_CLUB}, &kept)) {
+        *text = kept.text;
+        return true;
+    }
+    return clubd_screens_standard(SCREENBOOK_BLOCK, name, text);
+}
+
+static bool blocks_one_form_fits(const screenfile_desk *quiet, size_t mark, const screenfile_ask *ask, uint8_t places) {
+    const screenfile_block *block = screenfile_block_read(quiet, ask);
+    bool good = block != NULL && pageblocks_bound_fits_place(&block->bound, places);
+    return core_arena_reset_to(quiet->room, mark) && good;
+}
+
+static bool blocks_form_fits(const screenfile_desk *desk, core_str_t name, core_str_t text, uint8_t places) {
+    screenfile_desk quiet = *desk;
+    quiet.why = NULL;
+    size_t mark = core_arena_mark(quiet.room);
+    screenfile_ask ask = {.name = name, .text = text, .form = SCREENFILE_WIDE};
+    const screenfile_block *wide = screenfile_block_read(&quiet, &ask);
+    bool good = wide != NULL && pageblocks_bound_fits_place(&wide->bound, places);
+    bool narrow = wide != NULL && wide->has_narrow;
+    bool pressed = wide != NULL && wide->has_pressed;
+    if (!core_arena_reset_to(quiet.room, mark)) return false;
+    ask.form = SCREENFILE_NARROW;
+    if (good && narrow) good = blocks_one_form_fits(&quiet, mark, &ask, places);
+    ask.form = SCREENFILE_PRESSED;
+    if (good && pressed) good = blocks_one_form_fits(&quiet, mark, &ask, places);
+    return good;
+}
+
+static void blocks_say_place(core_buf_t *why, core_str_t name) {
+    if (why == NULL) return;
+    core_buf_put_str(why, core_str_from_cstr(core_buf_len(why) == 0u ? "blocks: " : "\nblocks: "));
+    core_buf_put_str(why, name);
+    core_buf_put_str(why, core_str_from_cstr(": "));
+    core_buf_put_str(why, core_str_from_cstr(pageblocks_form_place_why));
+}
+
+static bool blocks_place_ok(const screenfile_desk *desk, const screenfile_page *page, const screenbook_book *book) {
+    uint8_t places = clubd_screens_page_places(&page->address);
+    bool good = true;
+    for (uint32_t index = 0; index < page->entry_count; index++) {
+        core_str_t name = core_str_from_cstr(page->entries[index].block);
+        core_str_t text = {0};
+        if (blocks_text_of(book, name, &text) && blocks_form_fits(desk, name, text, places)) continue;
+        blocks_say_place(desk->why, name);
+        good = false;
+    }
+    return good;
+}
+
+static bool blocks_page_names(const screenfile_page *page, core_str_t block) {
+    for (uint32_t index = 0; page != NULL && index < page->entry_count; index++) {
+        if (core_str_eq(core_str_from_cstr(page->entries[index].block), block)) return true;
+    }
+    return false;
+}
+
+static bool blocks_page_fits_block(const screenfile_desk *desk, const clubd_screens_change *change, const screenfile_ask *ask) {
+    screenfile_desk quiet = *desk;
+    quiet.why = NULL;
+    size_t mark = core_arena_mark(quiet.room);
+    const screenfile_page *page = screenfile_page_read(&quiet, ask);
+    bool good = true;
+    if (blocks_page_names(page, change->name)) {
+        good = blocks_form_fits(&quiet, change->name, change->text, clubd_screens_page_places(&page->address));
+        if (!good) blocks_say_place(desk->why, ask->name);
+    }
+    return core_arena_reset_to(quiet.room, mark) && good;
+}
+
+static bool blocks_standard_pages_fit(const screenfile_desk *desk, const clubd_screens_change *change) {
+    core_str_t name = {0};
+    core_str_t text = {0};
+    screenbook_found kept;
+    bool good = true;
+    for (uint32_t index = 0; clubd_screens_standard_at(SCREENBOOK_PAGE, index, &name, &text); index++) {
+        const screenbook_name asked = {.kind = SCREENBOOK_PAGE, .name = name, .whose = SCREENBOOK_THE_CLUB};
+        if (change->book != NULL && screenbook_now(change->book, &asked, &kept)) continue;
+        if (!blocks_page_fits_block(desk, change, &(screenfile_ask){.name = name, .text = text})) good = false;
+    }
+    return good;
+}
+
+bool clubd_screens_block_placed(const screenfile_desk *desk, const clubd_screens_change *change) {
+    screenbook_found kept;
+    bool good = true;
+    if (blocks_form_fits(desk, change->name, change->text, 0u)) return true;
+    good = blocks_standard_pages_fit(desk, change);
+    for (uint32_t place = 0; change->book != NULL && place < change->book->document_count && place < SCREENBOOK_DOCUMENTS; place++) {
+        const screenbook_document *document = &change->book->documents[place];
+        if (document->kind != SCREENBOOK_PAGE || document->whose != SCREENBOOK_THE_CLUB) continue;
+        core_str_t page_name = {.ptr = document->name, .len = document->name_bytes};
+        const screenbook_name asked = {.kind = SCREENBOOK_PAGE, .name = page_name, .whose = SCREENBOOK_THE_CLUB};
+        if (!screenbook_now(change->book, &asked, &kept)) continue;
+        if (!blocks_page_fits_block(desk, change, &(screenfile_ask){.name = page_name, .text = kept.text})) good = false;
+    }
+    return good;
+}
+
+bool clubd_screens_blocks_there(const screenfile_desk *desk, const screenfile_page *page, const clubd_screens_change *change) {
+    core_buf_t *why = desk->why;
+    if (!change->back) return blocks_all_there(page, change->book, why) && blocks_place_ok(desk, page, change->book);
     uint32_t gone = blocks_gone(page, change->book, NULL);
     if (gone == 0) return true;
     blocks_say(why, gone == page->entry_count ? "blocks: none of its blocks is there now: " : "It stands without blocks that are not there now: ");

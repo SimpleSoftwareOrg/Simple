@@ -199,6 +199,23 @@ static void t_a_try_is_seen_where_the_kept_pages_show_the_block(ctest_t *test) {
     CHECK_EQ_STR(test, book_address("month"), "/menu?try=9");
 }
 
+static void t_a_form_with_a_page_value_needs_its_address_value(ctest_t *test) {
+    core_str_t income = {0};
+    memset(&book, 0, sizeof book);
+    CHECK(test, clubd_screens_standard(SCREENBOOK_BLOCK, core_str_from_cstr("night_set_income"), &income));
+    CHECK(test, strstr(book_check(SCREENBOOK_PAGE, "one", book_page("one", "/own/one", "{\"block\":\"night_set_income\"}")),
+                       pageblocks_form_place_why) != NULL);
+    CHECK(test, strstr(book_check(SCREENBOOK_PAGE, "own_month", book_page("own_month", "/own/{month}", "{\"block\":\"night_set_income\"}")),
+                       pageblocks_form_place_why) != NULL);
+    CHECK(test, strstr(book_check(SCREENBOOK_PAGE, "own_till", book_page("own_till", "/own/{till}", "{\"block\":\"night_set_income\"}")),
+                       pageblocks_form_place_why) != NULL);
+    CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, "own_night", book_page("own_night", "/own/{night}", "{\"block\":\"night_set_income\"}")), "");
+    book_put(SCREENBOOK_PAGE, "one", book_page("one", "/own/one", "{\"block\":\"night_set_income\"}"), true);
+    bool good = false;
+    const clubd_screens_change change = {.book = &book, .name = core_str_from_cstr("night_set_income"), .text = income, .kind = SCREENBOOK_BLOCK};
+    CHECK(test, strstr(book_said(&change, &good), pageblocks_form_place_why) != NULL && !good);
+}
+
 CTEST_SUITE("clubd_screens_book", {"a_try_is_seen_where_the_kept_pages_show_the_block", t_a_try_is_seen_where_the_kept_pages_show_the_block},
             {"a_page_names_only_blocks_that_are_there", t_a_page_names_only_blocks_that_are_there},
             {"a_block_a_page_needs_stays", t_a_block_a_page_needs_stays},
@@ -206,4 +223,5 @@ CTEST_SUITE("clubd_screens_book", {"a_try_is_seen_where_the_kept_pages_show_the_
             {"an_address_of_a_kept_page_is_taken", t_an_address_of_a_kept_page_is_taken},
             {"a_page_under_a_kept_page_holds_it", t_a_page_under_a_kept_page_holds_it},
             {"a_full_menu_takes_no_other_page", t_a_full_menu_takes_no_other_page},
-            {"a_page_goes_back_only_into_a_menu_with_room", t_a_page_goes_back_only_into_a_menu_with_room})
+            {"a_page_goes_back_only_into_a_menu_with_room", t_a_page_goes_back_only_into_a_menu_with_room},
+            {"a_form_with_a_page_value_needs_its_address_value", t_a_form_with_a_page_value_needs_its_address_value})
