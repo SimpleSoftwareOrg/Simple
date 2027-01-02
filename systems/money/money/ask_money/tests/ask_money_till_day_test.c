@@ -105,6 +105,8 @@ static void t_till_day_refusals_in_words(ctest_t *test) {
     CHECK(test, answers("\"date\":\"2026-12-07\",\"only_till\":true", MONEY_OUTCOME_REFUSED, "has an event in the calendar"));
     memset(&core, 0, sizeof core);
     CHECK(test, bench_identity("11111111-1111-4111-8111-111111111111", core.event_id));
+    core.brand = 1;
+    core.kind = 1;
     core.status = 3;
     core.start_utc = ask_money_bench_local("2026-12-07", 23, 0);
     core.end_utc = ask_money_bench_local("2026-12-08", 3, 0);

@@ -35,6 +35,7 @@ static void setup_till_scene(int32_t day) {
     kit_sales(day, 1600, 0, 0);
     kit_sales_state.nights[0].source = MONEY_SOURCE_RECEIPTS;
     kit_sales_state.nights[0].tip_cents = 200;
+    kit_sales_state.taken_up_to_utc = (int64_t)(day + 2) * MONEY_DAY_SECONDS;
 }
 
 static void t_till_day_counts_income_without_costs_or_gaps(ctest_t *test) {
