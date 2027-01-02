@@ -1134,13 +1134,11 @@ jobs:
           cd "$RUNNER_TEMP/club-app"
           [ -n "$BUILT" ]
           files=(club.so club_host)
-          [ ! -e host-now.txt ] || files+=(host-now.txt)
           [ "$(find . -mindepth 1 | wc -l)" = $((2 * ${#files[@]})) ]
           for file in "${files[@]}"; do
             [ "$(cat "$file.sha256")" = "$(sha256sum "$file")" ]
           done
           [ "$(printf '%s.sha256\n' "${files[@]}" | sort | sed 's/\.sha256$//' | xargs sha256sum | cut -c1-64 | paste -sd ' ')" = "$BUILT" ]
-          [ ! -e host-now.txt ] || echo mark=true >> "$GITHUB_OUTPUT"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         id: attest-so
         with:
@@ -1149,22 +1147,15 @@ jobs:
         id: attest-host
         with:
           subject-path: ${{ runner.temp }}/club-app/club_host
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        id: attest-mark
-        if: steps.files.outputs.mark == 'true'
-        with:
-          subject-path: ${{ runner.temp }}/club-app/host-now.txt
       - name: Each file gets its bundle
         env:
           SO: ${{ steps.attest-so.outputs.bundle-path }}
           HOST: ${{ steps.attest-host.outputs.bundle-path }}
-          MARK: ${{ steps.attest-mark.outputs.bundle-path }}
         run: |
           cd "$RUNNER_TEMP/club-app"
-          for bundle in "$SO" "$HOST" ${MARK:+"$MARK"}; do [ "$(jq -s length "$bundle")" = 1 ] || exit 1; done
+          for bundle in "$SO" "$HOST"; do [ "$(jq -s length "$bundle")" = 1 ] || exit 1; done
           cp "$SO" club.so.sigstore.json
           cp "$HOST" club_host.sigstore.json
-          [ -z "$MARK" ] || cp "$MARK" host-now.txt.sigstore.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: club-app
@@ -1672,23 +1663,16 @@ jobs:
         if: steps.files.outputs.app == 'true'
         with:
           subject-path: ${{ runner.temp }}/club-app/club_host
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        id: attest-mark
-        if: steps.files.outputs.app == 'true' && steps.files.outputs.mark == 'true'
-        with:
-          subject-path: ${{ runner.temp }}/club-app/host-now.txt
       - name: Each file gets its bundle
         if: steps.files.outputs.app == 'true'
         env:
           SO: ${{ steps.attest-so.outputs.bundle-path }}
           HOST: ${{ steps.attest-host.outputs.bundle-path }}
-          MARK: ${{ steps.attest-mark.outputs.bundle-path }}
         run: |
           cd "$RUNNER_TEMP/club-app"
-          for bundle in "$SO" "$HOST" ${MARK:+"$MARK"}; do [ "$(jq -s length "$bundle")" = 1 ] || exit 1; done
+          for bundle in "$SO" "$HOST"; do [ "$(jq -s length "$bundle")" = 1 ] || exit 1; done
           cp "$SO" club.so.sigstore.json
           cp "$HOST" club_host.sigstore.json
-          [ -z "$MARK" ] || cp "$MARK" host-now.txt.sigstore.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.files.outputs.app == 'true'
         with:
