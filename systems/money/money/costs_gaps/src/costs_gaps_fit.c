@@ -137,22 +137,17 @@ static bool rate_matches_any(const costs_fit_ask *ask, const money_costs_rate_se
 
 typedef struct fit_window {
     int32_t best_day;
-    bool later;
     bool found;
 } fit_window;
 
 static bool day_in_window(const costs_fit_ask *ask, int32_t since_day, const fit_window *win) {
-    if (win->later) {
-        if (since_day <= ask->day || since_day > ask->month_last) return false;
-        return !win->found || since_day < win->best_day;
-    }
-    if (since_day >= ask->day) return false;
-    return !win->found || since_day > win->best_day;
+    if (since_day <= ask->day || since_day > ask->month_last) return false;
+    return !win->found || since_day < win->best_day;
 }
 
-static bool rate_pick_day(const costs_fit_ask *ask, uint8_t weekday, bool later, int32_t *best_day) {
+static bool rate_pick_day(const costs_fit_ask *ask, uint8_t weekday, int32_t *best_day) {
     uint32_t bit = 1u << (weekday % MONEY_COSTS_WEEKDAYS);
-    fit_window win = {.later = later};
+    fit_window win = {0};
     for (uint32_t index = 0; index < stored_rates(ask->book); index++) {
         const money_costs_rate_set *rate = &ask->book->rate[index].said;
         if (rate->line != ask->line || rate->state != MONEY_COSTS_RATE_IS_SET) continue;
@@ -185,11 +180,8 @@ static costs_fit_rate fit_rate(const costs_fit_ask *ask, uint8_t weekday) {
     costs_fit_rate standing = rate_standing(ask, weekday);
     int32_t best_day = 0;
     if (standing.from != COSTS_FIT_FROM_NONE) return standing;
-    if (rate_pick_day(ask, weekday, true, &best_day)) {
+    if (rate_pick_day(ask, weekday, &best_day)) {
         return rate_collect_day(ask, best_day, weekday, COSTS_FIT_FROM_LATER);
-    }
-    if (rate_pick_day(ask, weekday, false, &best_day)) {
-        return rate_collect_day(ask, best_day, weekday, COSTS_FIT_FROM_BEFORE);
     }
     return standing;
 }
@@ -229,16 +221,13 @@ static bool usual_better(const costs_fit_usual *best, const costs_fit_usual *nex
     return next->fact > best->fact;
 }
 
-static costs_fit_usual usual_standing(const costs_fit_ask *ask, uint8_t weekday, bool *any_said) {
+static costs_fit_usual usual_standing(const costs_fit_ask *ask, uint8_t weekday) {
     fit_cursor cursor = open_cursor(ask);
     costs_fit_usual best = {0};
     uint8_t series[MONEY_COSTS_ID_BYTES];
-    *any_said = false;
     while (next_series(&cursor, series)) {
         costs_fit_usual ans = usual_eval(ask, series, ask->day, weekday);
-        if (!ans.said) continue;
-        *any_said = true;
-        if (ans.number == 0u || !usual_better(&best, &ans)) continue;
+        if (!ans.said || ans.number == 0u || !usual_better(&best, &ans)) continue;
         best = ans;
         best.from = COSTS_FIT_FROM_STANDING;
     }
@@ -257,9 +246,9 @@ static bool usual_matches_any(const costs_fit_ask *ask, const money_costs_usual_
     return false;
 }
 
-static bool usual_pick_day(const costs_fit_ask *ask, uint8_t weekday, bool later, int32_t *best_day) {
+static bool usual_pick_day(const costs_fit_ask *ask, uint8_t weekday, int32_t *best_day) {
     uint32_t bit = 1u << (weekday % MONEY_COSTS_WEEKDAYS);
-    fit_window win = {.later = later};
+    fit_window win = {0};
     for (uint32_t index = 0; index < stored_usual(ask->book); index++) {
         const money_costs_usual_set *usual = &ask->book->usual[index];
         if (usual->line != ask->line || usual->state != MONEY_COSTS_USUAL_IS_SET || usual->number == 0u) continue;
@@ -288,17 +277,13 @@ static costs_fit_usual usual_collect_day(const costs_fit_ask *ask, int32_t day, 
 }
 
 static costs_fit_usual fit_usual(const costs_fit_ask *ask, uint8_t weekday) {
-    bool any_said = false;
     costs_fit_usual standing;
     int32_t best_day = 0;
     if (ask->book->line[ask->line - 1u].how == MONEY_COSTS_SHARE_OF_DOOR) return (costs_fit_usual){0};
-    standing = usual_standing(ask, weekday, &any_said);
+    standing = usual_standing(ask, weekday);
     if (standing.said) return standing;
-    if (usual_pick_day(ask, weekday, true, &best_day)) {
+    if (usual_pick_day(ask, weekday, &best_day)) {
         return usual_collect_day(ask, best_day, weekday, COSTS_FIT_FROM_LATER);
-    }
-    if (!any_said && usual_pick_day(ask, weekday, false, &best_day)) {
-        return usual_collect_day(ask, best_day, weekday, COSTS_FIT_FROM_BEFORE);
     }
     return standing;
 }

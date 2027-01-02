@@ -72,9 +72,8 @@ static uint32_t model_series_count(const model_night *night) {
     return night->n_series != 0u ? night->n_series : 1u;
 }
 
-static bool model_day_is_better(int32_t since, int32_t d0, int32_t last, bool later, const int32_t *found_day) {
-    if (later) return since > d0 && since <= last && (found_day == NULL || since < *found_day);
-    return since < d0 && (found_day == NULL || since > *found_day);
+static bool model_day_is_better(int32_t since, int32_t d0, int32_t last, const int32_t *found_day) {
+    return since > d0 && since <= last && (found_day == NULL || since < *found_day);
 }
 
 static bool model_rate_begins(const money_costs_rate_set *r, uint8_t wd, const model_night *night) {
@@ -90,14 +89,14 @@ static bool model_rate_begins(const money_costs_rate_set *r, uint8_t wd, const m
     return false;
 }
 
-static bool model_rate_best_day(uint32_t line, int32_t d0, int32_t last, const model_night *night, bool later, int32_t *out_day) {
+static bool model_rate_best_day(uint32_t line, int32_t d0, int32_t last, const model_night *night, int32_t *out_day) {
     uint8_t wd = costs_weekday(d0);
     uint32_t bit = 1u << (wd % MONEY_COSTS_WEEKDAYS);
     bool found = false;
     for (uint32_t i = 0; i < gaps_book.n_rates; i++) {
         const money_costs_rate_set *r = &gaps_book.rate[i].said;
         if (r->line != line || r->state != MONEY_COSTS_RATE_IS_SET || (r->amount_days & bit) == 0u) continue;
-        if (!model_day_is_better(r->since_day, d0, last, later, found ? out_day : NULL)) continue;
+        if (!model_day_is_better(r->since_day, d0, last, found ? out_day : NULL)) continue;
         if (!model_rate_begins(r, wd, night)) continue;
         *out_day = r->since_day;
         found = true;
@@ -107,7 +106,7 @@ static bool model_rate_best_day(uint32_t line, int32_t d0, int32_t last, const m
 
 static bool model_rate_later(uint32_t line, int32_t day, int32_t last, const model_night *night) {
     int32_t unused = 0;
-    return model_rate_best_day(line, day, last, night, true, &unused);
+    return model_rate_best_day(line, day, last, night, &unused);
 }
 
 static const money_costs_usual_set *model_usual_of(uint32_t line, int32_t day, uint8_t wd, const uint8_t want[MONEY_COSTS_ID_BYTES]) {
@@ -141,7 +140,7 @@ static bool model_usual_begins(const money_costs_usual_set *u, uint8_t wd, const
     return false;
 }
 
-static bool model_usual_best_day(uint32_t line, int32_t d0, int32_t last, const model_night *night, bool later, int32_t *best_day) {
+static bool model_usual_best_day(uint32_t line, int32_t d0, int32_t last, const model_night *night, int32_t *best_day) {
     uint8_t wd = costs_weekday(d0);
     uint32_t bit = 1u << (wd % MONEY_COSTS_WEEKDAYS);
     bool found = false;
@@ -149,7 +148,7 @@ static bool model_usual_best_day(uint32_t line, int32_t d0, int32_t last, const 
     for (uint32_t i = 0; i < gaps_book.n_usual; i++) {
         const money_costs_usual_set *u = &gaps_book.usual[i];
         if (u->line != line || u->state != MONEY_COSTS_USUAL_IS_SET || u->number == 0u || (u->days & bit) == 0u) continue;
-        if (!model_day_is_better(u->since_day, d0, last, later, found ? best_day : NULL)) continue;
+        if (!model_day_is_better(u->since_day, d0, last, found ? best_day : NULL)) continue;
         if (!model_usual_begins(u, wd, night)) continue;
         *best_day = u->since_day;
         found = true;
@@ -159,7 +158,7 @@ static bool model_usual_best_day(uint32_t line, int32_t d0, int32_t last, const 
 
 static bool model_usual_later(uint32_t line, int32_t day, int32_t last, const model_night *night) {
     int32_t unused = 0;
-    return model_usual_best_day(line, day, last, night, true, &unused);
+    return model_usual_best_day(line, day, last, night, &unused);
 }
 
 static bool model_missing_row(const costs_night *night, uint32_t line) {
@@ -222,8 +221,7 @@ static bool model_rate_fit(uint32_t line, int32_t d0, const model_night *night, 
             if (costs_rate_for(&gaps_book, line, &when).kind == COSTS_RATE_AMOUNT) return false;
         }
     }
-    if (!model_rate_best_day(line, d0, GAPS_LAST_JAN, night, true, &day) &&
-        !model_rate_best_day(line, d0, GAPS_LAST_JAN, night, false, &day)) return false;
+    if (!model_rate_best_day(line, d0, GAPS_LAST_JAN, night, &day)) return false;
     return model_rate_on(line, day, wd, night, false, out);
 }
 
@@ -233,26 +231,21 @@ static bool model_usual_is_more(const money_costs_usual_set *one, const money_co
     return one->since_day != other->since_day ? one->since_day > other->since_day : one->fact > other->fact;
 }
 
-static bool model_usual_standing(uint32_t line, int32_t day, uint8_t wd, const model_night *night, const money_costs_usual_set **out) {
-    bool any_said = false;
+static void model_usual_standing(uint32_t line, int32_t day, uint8_t wd, const model_night *night, const money_costs_usual_set **out) {
     for (uint32_t s = 0; s < model_series_count(night); s++) {
         const money_costs_usual_set *top = NULL;
         if (!model_usual_on_day(line, day, wd, model_series_at(night, s), &top)) continue;
-        any_said = true;
         if (model_usual_is_more(top, *out)) *out = top;
     }
-    return any_said;
 }
 
 static bool model_usual_fit(uint32_t line, int32_t d0, const model_night *night, const money_costs_usual_set **out) {
     uint8_t wd = costs_weekday(d0);
-    bool any_said;
     int32_t day = d0;
     *out = NULL;
-    any_said = model_usual_standing(line, d0, wd, night, out);
+    model_usual_standing(line, d0, wd, night, out);
     if (*out != NULL) return true;
-    if (!model_usual_best_day(line, d0, GAPS_LAST_JAN, night, true, &day) &&
-        (any_said || !model_usual_best_day(line, d0, GAPS_LAST_JAN, night, false, &day))) return false;
+    if (!model_usual_best_day(line, d0, GAPS_LAST_JAN, night, &day)) return false;
     for (uint32_t s = 0; s < model_series_count(night); s++) {
         const money_costs_usual_set *top = NULL;
         if (!model_usual_on_day(line, day, wd, model_series_at(night, s), &top)) continue;
