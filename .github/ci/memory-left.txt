@@ -1,6 +1,6 @@
 # Tests that `.github/ci/facts.sh memory` does not hold against Simple, one per line: "<results target> <test id>  <reason>".
 # MemorySanitizer makes a test many times slower, and these do not end in the 120 s that the gate gives a test there. Release and san run them in full.
-# A test that reads a byte nobody wrote never belongs here. A line whose test passes again shows as quarantine-passed in the log of the step: remove it.
+# Only running out of time is forgiven: a test that reads a byte nobody wrote never belongs here. A row whose test is gone is red. A line whose test passes again shows as quarantine-passed in the log of the step: remove it.
 simple//lib/drv/rootplan:rootplan_walk_test_results rootplan_walk/somebody_serves_and_it_is_the_right_one  walks every start of every plan
 simple//lib/drv/rootplan:rootplan_walk_test_results rootplan_walk/the_same_when_the_one_before_cannot_read_on  walks every start of every plan
 simple//lib/ds/docsbook:docs_book_year_test_results docs_book_year/a_year_at_350_a_day_never_fills_the_book  a year of 350 documents a day

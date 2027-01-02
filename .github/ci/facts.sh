@@ -8,7 +8,8 @@
 #   same data. Writes OUT.listing, OUT.err and OUT.report (test.sh, results.sh). Exit 1 when one fails, and when no test declares threads.
 # .github/ci/facts.sh memory OUT [PART]: builds and runs one part of 23 of Simple's tests under MemorySanitizer, which sees a byte that is read although nobody
 #   wrote it. Without PART (1 to 23) it is the one of the clock, the next after three hours, as whole runs of main start: 23 parts take 69 hours, so a part
-#   does not meet the same hour of the day again. Writes the same files. Exit 1 when a test fails that memory-left.txt does not name, or when none ran.
+#   does not meet the same hour of the day again. Writes the same files. Exit 1 when a test fails, or when none ran. A test that
+#   memory-left.txt names may run out of its time and nothing else; a row there whose test is gone is red.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 fail() { echo "facts: $1" >&2; exit 1; }
@@ -73,6 +74,22 @@ threads() {
   exit "$code"
 }
 
+slow() { # slow LIST NAMES LISTING: only running out of its time is forgiven to a test of LIST, and each row names a test that is there
+  local target test path said bad=0
+  while read -r target test _; do
+    grep -qxF -- "$target" "$2" || { echo "facts: memory-left.txt names $target, and there is no such target: take the row out"; bad=1; continue; }
+    path="$(awk -v target="$target" '$1 == target { print $2 }' "$3")"
+    [ -n "$path" ] || continue # of another part
+    said="$(jq -r --arg test "$test" 'select(.id == $test) | .status + " " + (.reason // "")' "$path")" || said="cannot be read"
+    case "$said" in
+      "pass "* | "fail timeout after "*) ;;
+      "") echo "facts: memory-left.txt names $target $test, and no such test ran: take the row out"; bad=1 ;;
+      *) echo "facts: $target $test: only running out of time is forgiven: $said"; bad=1 ;;
+    esac
+  done < <(grep -v -E '^(#|$)' "$1" || true)
+  return "$bad"
+}
+
 memory() {
   local out="$1" parts=23 code=0 part packages
   local -a tests=()
@@ -92,6 +109,8 @@ memory() {
   [ "$code" = 0 ] || grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$out.err" | head -n 200 || true
   "$here/results.sh" "$out.listing" "$here/memory-left.txt" "$out.report" || code=1
   grep -q '_results ' "$out.listing" || { echo "facts: no test has run"; code=1; }
+  jq -r 'keys[]' "$out.query" > "$out.names" || code=1
+  slow "$here/memory-left.txt" "$out.names" "$out.listing" || code=1
   exit "$code"
 }
 

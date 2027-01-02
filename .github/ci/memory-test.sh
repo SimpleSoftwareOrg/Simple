@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # .github/ci/memory-test.sh: what `facts.sh memory` runs and calls green, with stand-ins for plan.sh, in-image.sh and Buck2: the tests of its part and of no
-# other, without those that reach a shared object or a library that is not for MemorySanitizer; a test that fails is red unless memory-left.txt names it, and
+# other, without those that reach a shared object or a library that is not for MemorySanitizer; a test that fails is red unless memory-left.txt names it and it ran out of its time, and
 # so are a build that stops, a part that does not exist and a run without any result.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -37,8 +37,8 @@ not_msan='{"__type": "selector", "entries": {"DEFAULT": [], "toolchains//:msan":
   tested a:plain '"simple//a:lib"'; echo ,; tested a:loads '"simple//a:bytes"'; echo ,; tested b:slow '"simple//a:lib"'; echo ,
   tested b:shows '"simple//c:screen"'; echo ,; tested c:other '"simple//a:lib"'; echo '}'; } > "$work/graph"
 held='simple//b:slow_results slow/long  a made up reason'
-ended() { # ended TEST STATUS: the results of a test program with one test
-  echo "{\"asserts\":1,\"id\":\"${1%_results}/long\",\"reason\":\"\",\"status\":\"$2\"}"; echo "{\"summary\":{\"passed\":0,\"total\":1}}"
+ended() { # ended TEST STATUS [REASON]: the results of a test program with one test
+  echo "{\"asserts\":1,\"id\":\"${1%_results}/long\",\"reason\":\"${3:-}\",\"status\":\"$2\"}"; echo "{\"summary\":{\"passed\":0,\"total\":1}}"
 }
 anew() { rm -f "$work"/out/* "$work/asked"; echo 0 > "$work/ends"; echo "$held" > "$ci/memory-left.txt"
   local name
@@ -56,8 +56,18 @@ expect "the tests of the part, without the two that this mode cannot build" 0 "p
 expect "another part" 0 "other_results" 3
 ended plain_results fail > "$work/out/plain_results"
 expect "a test that fails" 1 "plain_results slow_results"
-ended slow_results fail > "$work/out/slow_results"
-expect "a test that fails and is in the list" 0 "plain_results slow_results"
+ended slow_results fail "timeout after 120 s" > "$work/out/slow_results"
+expect "a test of the list that runs out of its time" 0 "plain_results slow_results"
+ended plain_results fail "timeout after 120 s" > "$work/out/plain_results"
+expect "another test that runs out of its time" 1 "plain_results slow_results"
+ended slow_results fail "1 of 3 checks failed" > "$work/out/slow_results"
+expect "a test of the list that fails in another way" 1 "plain_results slow_results"
+echo "simple//b:slow_results slow/longer  a made up reason" >> "$ci/memory-left.txt"
+expect "a row whose test is gone" 1 "plain_results slow_results"
+echo "simple//b:gone_results gone/long  a made up reason" >> "$ci/memory-left.txt"
+expect "a row whose target is gone" 1 "plain_results slow_results"
+echo "simple//c:other_results other/longer  a made up reason" >> "$ci/memory-left.txt"
+expect "a row of another part is not looked at" 0 "plain_results slow_results"
 echo 3 > "$work/ends"
 expect "a build that stops" 3 "plain_results slow_results"
 rm -f "$work"/out/*
