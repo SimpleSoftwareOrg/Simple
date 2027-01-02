@@ -169,8 +169,8 @@ c_test(
 c_library(
     name = "golden",
     srcs = ["tests/golden_rows.c"],
-    deps = [
-        "//lib/sim/testfit:testfit",
+    deps = ["//lib/sim/testfit:testfit"],
+    exported_deps = [
         "//tools/e2e/golden:rows_bank",
         "//tools/e2e/golden:rows_books",
         "//tools/e2e/golden:rows_calendar",

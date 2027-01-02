@@ -16,7 +16,7 @@ c_library(
         "//lib/rt/evhost:evhost",
         "//lib/view/declare:declare",
     ],
-    visibility = ["//apps/demo/..."],
+    visibility = ["PUBLIC"],
 )
 
 c_library(
