@@ -8,6 +8,7 @@
 #include "systems/money/money/view_money/view_money_night_sheet.h"
 #include "systems/money/money/view_month/view_month_sheet.h"
 #include "systems/money/money/view_table/view_table_sheet.h"
+#include "systems/money/money/view_till/view_till_sheet.h"
 
 static bool money_night(const face_day_ask *ask, int32_t *night) {
     core_str_t text = {0};
@@ -102,13 +103,17 @@ static costs_month_goods money_goods(const face_day_from *from, const face_day_a
     return face_goods_month(&states, input->first, input->tonight, &from->scratch->goods);
 }
 
-static bool money_month_inputs(const face_day_from *from, const face_day_ask *ask, int32_t tonight, costs_month_input *input) {
+static bool money_month_base(const face_day_from *from, const face_day_ask *ask, int32_t tonight, costs_month_input *input) {
     core_str_t text = {0};
     view_costs_sheet_read states = money_costs(from, tonight);
     *input = (costs_month_input){.book = states.book, .venue = states.venue, .sales = states.sales, .tonight = tonight};
     if (!json_get_str(json_obj_get(ask->arguments, core_str_from_cstr("month")), &text)) return false;
     if (!eutime_month_from_text(text, &input->first)) return false;
-    if (input->book == NULL || input->venue == NULL || input->sales == NULL) return false;
+    return input->book != NULL && input->venue != NULL && input->sales != NULL;
+}
+
+static bool money_month_inputs(const face_day_from *from, const face_day_ask *ask, int32_t tonight, costs_month_input *input) {
+    if (!money_month_base(from, ask, tonight, input)) return false;
     input->goods = money_goods(from, ask, input);
     return true;
 }
@@ -148,15 +153,33 @@ static bool money_gaps_part(const face_day_ask *ask, uint32_t *part_id) {
     return false;
 }
 
+static void money_fill_open_days(const view_till_days *till, view_gaps_open *open) {
+    uint32_t shown = till->open_count < VIEW_GAPS_OPEN_DAYS_MAX ? till->open_count : VIEW_GAPS_OPEN_DAYS_MAX;
+    uint32_t written = 0u;
+    open->count = till->open_count;
+    for (uint32_t index = 0u; index < till->count && written < shown; index++) {
+        if (till->rows[index].state != VIEW_TILL_STATE_OPEN) continue;
+        open->day[written] = till->rows[index].day;
+        written++;
+    }
+}
+
 static bool money_month_gaps_collect(const face_day_from *from, const face_day_ask *ask, const gaps_collect_ask *collect,
                                      face_day_answer *answer) {
     uint32_t limit = collect->part == VIEW_GAPS_PART_QUESTIONS ? 1u : 0u;
     view_gaps_sheet_read read = {.book = collect->input->book, .venue = collect->input->venue, .month = &from->scratch->month,
-                                 .gaps = &from->scratch->gaps, .after = ask->after, .first = collect->input->first,
-                                 .part = collect->part, .limit = limit};
+                                 .gaps = &from->scratch->gaps, .open = &from->scratch->gaps_open, .after = ask->after,
+                                 .first = collect->input->first, .part = collect->part, .limit = limit};
     answer->before = limit != 0u ? view_gaps_sheet_before(&from->scratch->gaps, ask->after) : 0u;
     answer->gone = limit != 0u && ask->after.len > 0 && costs_gaps_named(&from->scratch->gaps, ask->after) == NULL;
     return view_gaps_sheet_collect(&read, answer->place, answer->capacity, &answer->bytes);
+}
+
+static void money_prepare_gaps(const face_day_from *from, const costs_month_input *input) {
+    costs_month_reckon(input, &from->scratch->month_scratch, &from->scratch->month);
+    costs_gaps_find_nights(input, &from->scratch->month_scratch, &from->scratch->gaps);
+    view_till_find(input, &from->scratch->month_scratch, &from->scratch->till);
+    money_fill_open_days(&from->scratch->till, &from->scratch->gaps_open);
 }
 
 static bool money_month_gaps(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
@@ -168,14 +191,47 @@ static bool money_month_gaps(const face_day_from *from, const face_day_ask *ask,
         answer->bytes = 0;
         return true;
     }
-    costs_month_reckon(&input, &from->scratch->month_scratch, &from->scratch->month);
-    costs_gaps_find_nights(&input, &from->scratch->month_scratch, &from->scratch->gaps);
-    if (part_id == VIEW_GAPS_PART_SUM && !view_gaps_sheet_has(&from->scratch->gaps, part_id)) {
+    money_prepare_gaps(from, &input);
+    if (part_id == VIEW_GAPS_PART_SUM && !view_gaps_sheet_has(&from->scratch->gaps, part_id) &&
+        from->scratch->gaps_open.count == 0u) {
         answer->bytes = 0;
         return true;
     }
     gaps_collect_ask collect = {.input = &input, .part = part_id};
     return money_month_gaps_collect(from, ask, &collect, answer);
+}
+
+static bool money_till_part(const face_day_ask *ask, uint32_t *part_id) {
+    int64_t part = 0;
+    if (!json_get_i64(json_obj_get(ask->arguments, core_str_from_cstr("part")), &part)) return false;
+    if (part == VIEW_TILL_PART_OPEN) {
+        *part_id = VIEW_TILL_PART_OPEN;
+        return true;
+    }
+    if (part == VIEW_TILL_PART_ALL) {
+        *part_id = VIEW_TILL_PART_ALL;
+        return true;
+    }
+    return false;
+}
+
+static bool money_month_till(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
+    uint32_t part_id = 0;
+    costs_month_input input;
+    view_till_sheet_read read;
+    if (!money_till_part(ask, &part_id)) return false;
+    if (!money_month_base(from, ask, eutime_night(ask->now_utc, MONEY_VENUE_UTC_OFFSET_S), &input)) return false;
+    if (!ask->costs) {
+        answer->bytes = 0;
+        return true;
+    }
+    view_till_find(&input, &from->scratch->month_scratch, &from->scratch->till);
+    if (!view_till_sheet_has(&from->scratch->till, part_id)) {
+        answer->bytes = 0;
+        return true;
+    }
+    read = (view_till_sheet_read){.days = &from->scratch->till, .first = input.first, .part = part_id};
+    return view_till_sheet_collect(&read, answer->place, answer->capacity, &answer->bytes);
 }
 
 static uint32_t table_part_of(const face_look *look) {
@@ -216,7 +272,8 @@ static bool money_is_table_look(const face_look *look) {
 
 bool face_is_money(const face_look *look) {
     return money_is_night_look(look) || money_is_table_look(look) ||
-           look == &club_look_money_month || look == &club_look_money_month_gaps || look == &club_look_bank_card_check;
+           look == &club_look_money_month || look == &club_look_money_month_gaps ||
+           look == &club_look_money_month_till || look == &club_look_bank_card_check;
 }
 
 static bool money_collect_night(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
@@ -232,6 +289,7 @@ bool face_collect_money(const face_day_from *from, const face_day_ask *ask, face
     if (ask->viewer) return false;
     if (ask->look == &club_look_money_month) return money_month(from, ask, answer);
     if (ask->look == &club_look_money_month_gaps) return money_month_gaps(from, ask, answer);
+    if (ask->look == &club_look_money_month_till) return money_month_till(from, ask, answer);
     if (money_is_table_look(ask->look)) return money_month_table(from, ask, answer);
     return money_collect_night(from, ask, answer);
 }

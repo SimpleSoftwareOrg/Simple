@@ -24,6 +24,7 @@ c_library(
         "//systems/money/money/view_costs:",
         "//systems/money/money/view_gaps:",
         "//systems/money/money/view_month:",
+        "//systems/money/money/view_till:",
     ],
 )
 

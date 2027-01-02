@@ -1,0 +1,43 @@
+{
+  "name": "till_days",
+  "title": "Days without an event",
+  "says": "Days with sales and no event in the calendar.",
+  "family": "money",
+  "need": ["owner"],
+  "pages": ["money_gaps", "money_month"],
+  "needs_place": "",
+  "self_titled": true,
+  "quiet": false,
+  "card": false,
+  "icon": "info",
+  "settings": [
+    {"key": "part", "title": "Which days", "counts": "days", "first": "2", "choices": ["1", "2"]}
+  ],
+  "sources": [
+    {"name": "days", "read": "money.month_till", "arguments": {"month": {"param": "month"}, "part": {"param": "part"}}, "rows": 31, "also": ["id"]}
+  ],
+  "weight": [21, 8192, 360],
+  "document": [
+    {"id": "root", "component": "Column", "children": ["box"]},
+    {"id": "box", "component": "Column", "juiShown": {"@call": "juiGreater", "args": {"a": {"@call": "juiCount", "args": {"values": {"@path": "/days/rows"}}}, "b": 0}}, "children": ["card"]},
+    {"id": "card", "component": "Card", "child": "all", "@accessibility": {"label": "Days without an event"}},
+    {"id": "all", "component": "Column", "children": ["title", "rows"]},
+    {"id": "title", "component": "Text", "text": "### Days without an event"},
+    {"id": "rows", "component": "Column", "juiRows": true, "children": {"path": "/days/rows", "componentId": "item"}},
+    {"id": "item", "component": "Column", "children": ["item_day", "item_sum", "open_box", "till_box"]},
+    {"id": "item_day", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@call": "formatDate", "args": {"value": {"@path": "day"}, "format": "EEEE d MMMM"}}},
+    {"id": "item_sum", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "formatString", "args": {"value": "${juiChoose(if: required(value: income_cents), then: juiMoney(value: income_cents, currency: 'EUR'), else: '')}${juiChoose(if: required(value: income_cents), then: ' \u00b7 ', else: '')}${formatNumber(value: receipts)} ${pluralize(value: receipts, one: 'receipt', other: 'receipts')}"}}},
+    {"id": "open_box", "component": "Column", "juiShown": {"@call": "juiEqual", "args": {"a": {"@path": "state"}, "b": "open"}}, "children": ["open_q", "open_btns"]},
+    {"id": "open_q", "component": "Text", "text": "Only the till?"},
+    {"id": "open_btns", "component": "Row", "children": ["till_b", "night_b"]},
+    {"id": "till_b", "component": "Button", "variant": "primary", "child": "till_t", "action": {"event": {"name": "money.set_till_day", "context": {"date": {"@path": "day"}, "only_till": true}}}},
+    {"id": "till_t", "component": "Text", "text": "Only the till"},
+    {"id": "night_b", "component": "Button", "child": "night_t", "action": {"event": {"name": "money.set_till_day", "context": {"date": {"@path": "day"}, "only_till": false}}}},
+    {"id": "night_t", "component": "Text", "text": "It was a night"},
+    {"id": "till_box", "component": "Column", "juiShown": {"@call": "juiEqual", "args": {"a": {"@path": "state"}, "b": "till"}}, "children": ["till_row"]},
+    {"id": "till_row", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["till_said", "undo_b"]},
+    {"id": "till_said", "component": "Text", "juiTone": "quiet", "weight": 1, "text": "Only the till"},
+    {"id": "undo_b", "component": "Button", "variant": "borderless", "child": "undo_t", "action": {"event": {"name": "money.set_till_day", "context": {"date": {"@path": "day"}, "only_till": false}}}},
+    {"id": "undo_t", "component": "Text", "juiTone": "accent", "text": "It was a night"}
+  ]
+}

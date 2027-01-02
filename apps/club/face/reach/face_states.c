@@ -29,6 +29,7 @@ static const states_row states_rows[] = {
     {&club_look_money_month_gaps,
      {"money.costs", "money.venue", "money.sales_shared", "supply.book", "supply.nights", "recipes.book", "recipes.sold", "mix.book",
       "mix.entries"}},
+    {&club_look_money_month_till, {"money.costs", "money.venue", "money.sales_shared"}},
     {&club_look_money_month_table,
      {"money.costs", "money.venue", "money.sales_shared", "supply.book", "supply.nights", "recipes.book", "recipes.sold", "mix.book",
       "mix.entries"}},

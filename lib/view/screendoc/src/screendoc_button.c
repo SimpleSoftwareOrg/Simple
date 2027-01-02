@@ -16,9 +16,16 @@ static bool button_says(const screendoc_part *part) {
     return screendoc_is(part->value, "Icon") || button_words(screendoc_get(part->value, "text"));
 }
 
+static const char *button_word(const screendoc_part *button, const screendoc_press *press) {
+    const json_value_t *context = screendoc_get(screendoc_get(screendoc_get(button->value, "action"), "event"), "context");
+    bool flag = false;
+    if (press->answer == NULL || !json_get_bool(screendoc_get(context, press->answer->flag), &flag)) return press->word;
+    return flag ? press->answer->yes : press->answer->no;
+}
+
 static bool button_owns(const screendoc_part *button, const screendoc_part *part, const screendoc_press *press) {
     const json_value_t *words = screendoc_get(part->value, "text");
-    if (core_str_eq(screendoc_text(words), core_str_from_cstr(press->word))) return true;
+    if (core_str_eq(screendoc_text(words), core_str_from_cstr(button_word(button, press)))) return true;
     if (press->says == NULL || part->shape != button->shape) return false;
     return core_str_eq(screendoc_text(screendoc_get(words, "@path")), core_str_from_cstr(press->says));
 }
@@ -43,7 +50,7 @@ static void button_judge(screendoc_judge *judge, uint32_t place) {
     }
     if (!says) screendoc_say(judge, where, "is a button without words. Put a Text or an Icon into it.");
     if (!says || owns) return;
-    screendoc_reason reason = {.before = "needs a Text of its own that says only ", .given = core_str_from_cstr(press->word)};
+    screendoc_reason reason = {.before = "needs a Text of its own that says only ", .given = core_str_from_cstr(button_word(button, press))};
     reason.after = ", because the button does that. Other words can stand beside it.";
     screendoc_refuse(judge, where, &reason);
 }

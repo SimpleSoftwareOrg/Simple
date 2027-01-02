@@ -96,6 +96,12 @@ typedef struct screendoc_at_once {
     const char *done_word;
 } screendoc_at_once;
 
+typedef struct screendoc_answer {
+    const char *flag;
+    const char *yes;
+    const char *no;
+} screendoc_answer;
+
 typedef struct screendoc_press {
     const char *name;
     const char *const *takes;
@@ -103,6 +109,7 @@ typedef struct screendoc_press {
     const char *says;
     const char *shown;
     const screendoc_at_once *at_once;
+    const screendoc_answer *answer;
     uint16_t take_count;
     bool names_screen;
     uint8_t may_count;

@@ -272,13 +272,24 @@ static void view_gaps_put_done(rows *builder, int32_t first) {
     view_gaps_put_switch(builder, VIEW_GAPS_KEY_VAT_KNOWN, true);
 }
 
+static uint32_t view_gaps_open_count(const view_gaps_sheet_read *read) {
+    return read->open == NULL ? 0u : read->open->count;
+}
+
+static uint32_t view_gaps_sum_total(const view_gaps_sheet_read *read) {
+    uint32_t total = view_gaps_total(read->gaps);
+    uint32_t open_count = view_gaps_open_count(read);
+    if (open_count > UINT32_MAX - total) return UINT32_MAX;
+    return total + open_count;
+}
+
 static void view_gaps_fill_questions(rows *builder, const view_gaps_sheet_read *read) {
     uint32_t count = view_gaps_count(read->gaps);
     uint32_t total = view_gaps_total(read->gaps);
     uint32_t start = view_gaps_sheet_before(read->gaps, read->after);
     uint32_t end = count;
     if (count == 0) {
-        view_gaps_put_done(builder, read->first);
+        if (view_gaps_open_count(read) == 0u) view_gaps_put_done(builder, read->first);
         return;
     }
     if (read->limit > 0 && read->limit < count - start) end = start + read->limit;
@@ -286,16 +297,23 @@ static void view_gaps_fill_questions(rows *builder, const view_gaps_sheet_read *
     if (end < count) rows_rest(builder, VIEW_GAPS_SHAPE_ROOT, count - end);
 }
 
-static void view_gaps_fill_sum(rows *builder, const view_gaps_sheet_read *read) {
+static uint32_t view_gaps_put_open_first(rows *builder, const view_gaps_sheet_read *read) {
+    uint32_t open_count = view_gaps_open_count(read);
+    uint32_t shown = open_count < VIEW_GAPS_FIRST_MAX ? open_count : VIEW_GAPS_FIRST_MAX;
+    if (read->open == NULL) return 0u;
+    for (uint32_t index = 0u; index < shown; index++) {
+        rows_begin(builder, VIEW_GAPS_SHAPE_FIRST);
+        view_gaps_put_words(builder, VIEW_GAPS_KEY_NAME, "No event");
+        rows_unsigned(builder, VIEW_GAPS_KEY_NIGHTS, 1u);
+        rows_signed(builder, VIEW_GAPS_KEY_FIRST_DAY, read->open->day[index]);
+    }
+    return shown;
+}
+
+static void view_gaps_put_gap_first(rows *builder, const view_gaps_sheet_read *read, uint32_t open_shown) {
     uint32_t count = view_gaps_count(read->gaps);
-    uint32_t total = view_gaps_total(read->gaps);
-    uint32_t shown = count < VIEW_GAPS_FIRST_MAX ? count : VIEW_GAPS_FIRST_MAX;
-    if (count == 0) return;
-    rows_begin(builder, VIEW_GAPS_SHAPE_ROOT);
-    view_gaps_put_words(builder, VIEW_GAPS_KEY_ID, "missing");
-    rows_unsigned(builder, VIEW_GAPS_KEY_MISSING, total);
-    view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_GAPS, read->first, "money_gaps:");
-    for (uint32_t index = 0; index < shown; index++) {
+    uint32_t shown = count < VIEW_GAPS_FIRST_MAX - open_shown ? count : VIEW_GAPS_FIRST_MAX - open_shown;
+    for (uint32_t index = 0u; index < shown; index++) {
         const costs_gap *gap = &read->gaps->gap[index];
         view_gaps_span span = view_gaps_measure(read, gap);
         rows_begin(builder, VIEW_GAPS_SHAPE_FIRST);
@@ -303,6 +321,17 @@ static void view_gaps_fill_sum(rows *builder, const view_gaps_sheet_read *read) 
         rows_unsigned(builder, VIEW_GAPS_KEY_NIGHTS, span.count);
         if (gap->kind == COSTS_GAP_NIGHT && span.count > 0u) rows_signed(builder, VIEW_GAPS_KEY_FIRST_DAY, span.first_day);
     }
+}
+
+static void view_gaps_fill_sum(rows *builder, const view_gaps_sheet_read *read) {
+    uint32_t open_shown = 0u;
+    if (view_gaps_count(read->gaps) == 0u && view_gaps_open_count(read) == 0u) return;
+    rows_begin(builder, VIEW_GAPS_SHAPE_ROOT);
+    view_gaps_put_words(builder, VIEW_GAPS_KEY_ID, "missing");
+    rows_unsigned(builder, VIEW_GAPS_KEY_MISSING, view_gaps_sum_total(read));
+    view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_GAPS, read->first, "money_gaps:");
+    open_shown = view_gaps_put_open_first(builder, read);
+    view_gaps_put_gap_first(builder, read, open_shown);
 }
 
 static void view_gaps_fill(rows *builder, const void *subject) {

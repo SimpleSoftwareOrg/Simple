@@ -162,5 +162,6 @@ bool press_form_look(const press_form_looking *looking, const front_press_name *
     if (name->family != FRONT_PRESS_MONEY) return true;
     if (name->action == FRONT_PRESS_MONEY_ANSWER_COST_GAP) return press_form_answer_gap_look(looking);
     if (name->action == FRONT_PRESS_MONEY_FILL_COSTS) return press_form_fill_costs_look(looking);
+    if (name->action == FRONT_PRESS_MONEY_SET_TILL_DAY) return press_form_till_day_look(looking);
     return name->action == FRONT_PRESS_MONEY_SET_COST ? press_form_cost_look(looking) : press_form_income_look(looking);
 }

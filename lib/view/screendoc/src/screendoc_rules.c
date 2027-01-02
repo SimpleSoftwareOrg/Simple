@@ -113,8 +113,22 @@ static bool rules_takes(const screendoc_press *press) {
     return true;
 }
 
+static bool rules_answer(const screendoc_press *press) {
+    const screendoc_answer *answer = press->answer;
+    uint32_t count = press->take_count + (press->fields ? press->may_count : 0u);
+    if (answer == NULL) return true;
+    if (press->word == NULL || press->says != NULL || press->at_once != NULL) return false;
+    if (!rules_text(answer->yes) || !rules_text(answer->no) || !rules_text(answer->flag)) return false;
+    if (core_str_eq(core_str_from_cstr(answer->yes), core_str_from_cstr(answer->no))) return false;
+    for (uint32_t index = 0; index < count; index++) {
+        if (core_str_eq(core_str_from_cstr(press->takes[index]), core_str_from_cstr(answer->flag))) return true;
+    }
+    return false;
+}
+
 static bool rules_press_words(const screendoc_press *press) {
     if (press->word == NULL ? press->says != NULL : !rules_text(press->word)) return false;
+    if (!rules_answer(press)) return false;
     return press->says == NULL || rules_text(press->says);
 }
 
