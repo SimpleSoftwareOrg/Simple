@@ -1,6 +1,7 @@
 #include "lib/view/screendoc/judge/screendoc_judge.h"
 
-enum { ROWFORM_CAP_OVER = SCREENDOC_PAYLOAD_MAX + 1u, ROWFORM_DATETIME_BYTES = 32u, ROWFORM_CONTROL_LIMIT = 0x20u, ROWFORM_ESC_BYTES = 6u };
+enum { ROWFORM_CAP_OVER = SCREENDOC_PAYLOAD_MAX + 1u, ROWFORM_DATETIME_BYTES = 32u, ROWFORM_CONTROL_LIMIT = 0x20u, ROWFORM_ESC_BYTES = 6u,
+       ROWFORM_OPTION_DIGITS = 9u };
 
 static uint64_t rowform_add_sat(uint64_t left, uint64_t right) {
     return right > ROWFORM_CAP_OVER || left > ROWFORM_CAP_OVER - right ? ROWFORM_CAP_OVER : left + right;
@@ -189,12 +190,20 @@ static bool rowform_matches(const json_value_t *part, const rows_field *field) {
     bool numeric = core_str_eq(screendoc_text(screendoc_get(part, "variant")), core_str_from_cstr("number"));
     switch (field->field) {
     case ROWS_FIELD_WORDS: return screendoc_is(part, "TextField") && !numeric;
-    case ROWS_FIELD_NUMBER: return screendoc_is(part, "TextField") && numeric;
+    case ROWS_FIELD_NUMBER: return (screendoc_is(part, "TextField") && numeric) || screendoc_is(part, "Select");
     case ROWS_FIELD_MONEY: return screendoc_is(part, "MoneyInput");
     case ROWS_FIELD_CHOICE: return screendoc_is(part, "Select");
     case ROWS_FIELD_YES: return screendoc_is(part, "CheckBox");
     default: return false;
     }
+}
+
+static bool rowform_option_ok(const rows_field *field, core_str_t value) {
+    if (field->field == ROWS_FIELD_CHOICE) return rows_state_known(field, value);
+    for (size_t index = 0; index < value.len; index++) {
+        if (value.ptr[index] < '0' || value.ptr[index] > '9') return false;
+    }
+    return value.len > 0 && value.len <= ROWFORM_OPTION_DIGITS;
 }
 
 static bool rowform_select_ok(const screendoc *doc, const json_value_t *part, const rows_field *field) {
@@ -204,7 +213,7 @@ static bool rowform_select_ok(const screendoc *doc, const json_value_t *part, co
         uint32_t place = screendoc_part_named(doc, screendoc_text(json_at(children, index)));
         if (place >= doc->part_count || !screendoc_is(doc->parts[place].value, "SelectOption")) return false;
         core_str_t value = screendoc_text(screendoc_get(doc->parts[place].value, "value"));
-        if (!rows_state_known(field, value)) return false;
+        if (!rowform_option_ok(field, value)) return false;
     }
     return true;
 }
@@ -217,8 +226,8 @@ static void rowform_check_column(const screendoc_spot *spot, const screendoc_col
         screendoc_say(spot->judge, spot->where, "a sign-in column cannot be an input field in rows.");
     } else if (!rowform_matches(spot->part->value, column->field)) {
         screendoc_say(spot->judge, spot->where, "this input does not match the kind of the field column.");
-    } else if (column->field->field == ROWS_FIELD_CHOICE && !rowform_select_ok(spot->judge->doc, spot->part->value, column->field)) {
-        screendoc_say(spot->judge, spot->where, "must list at least one SelectOption, and each SelectOption value must be one of the column's states.");
+    } else if (screendoc_is(spot->part->value, "Select") && !rowform_select_ok(spot->judge->doc, spot->part->value, column->field)) {
+        screendoc_say(spot->judge, spot->where, "must list at least one SelectOption, and each SelectOption value must be one of the column's states, or digits for a number.");
     }
 }
 

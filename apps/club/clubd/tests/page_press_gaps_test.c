@@ -333,6 +333,7 @@ static void t_row_vat_reaches_entry_and_asks_vat_per_crew_line(ctest_t *test) {
     CHECK_EQ_U64(test, page_kit_get(GAPS_LOOK, "page01"), 200);
     CHECK(test, page_kit_says("\"label\":\"Sound\",\"unit\":\"people\",\"asks_vat\":false"));
     CHECK(test, page_kit_says("\"label\":\"Light\",\"unit\":\"people\",\"asks_vat\":true"));
+    CHECK(test, page_kit_says("\"@path\":\"vat\"") && !page_kit_says("/form/vat"));
     CHECK(test, gaps_press_confirm(test, crew_row_vat, "VAT 9.00 %"));
     const costs_entry *sound = costs_entered(gaps_book(), &(costs_place){.line = 1, .day = GAPS_NIGHT_1});
     const costs_entry *light = costs_entered(gaps_book(), &(costs_place){.line = 2, .day = GAPS_NIGHT_1});

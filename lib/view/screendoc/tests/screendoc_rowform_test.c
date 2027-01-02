@@ -1,9 +1,10 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 
-enum { ROWFORM_COLS = 9, ROWFORM_BIG_COLS = 14, ROWFORM_FIELDS_MAX = 32, ROWFORM_LAST = 31, ROWFORM_BYTES = 16384 };
+enum { ROWFORM_COLS = 9, ROWFORM_BIG_COLS = 14, ROWFORM_FIELDS_MAX = 32, ROWFORM_LAST = 31, ROWFORM_BYTES = 16384, ROWFORM_CHOICE_BYTES = 1024 };
 
 static const rows_field rowform_columns[ROWFORM_COLS] = {
     {.name = "id", .shape = 1, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN,
@@ -437,6 +438,27 @@ static void t_row_form_gaps_without_button_or_with_open_id(ctest_t *test) {
     CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.signin\",\"rows\":2}", signin_other), "sign-in"));
 }
 
+static const char *rowform_number_choice(const char *value) {
+    static char parts[ROWFORM_CHOICE_BYTES];
+    (void)snprintf(parts, sizeof parts,
+                   "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+                   "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"sel\"}},"
+                   "{\"id\":\"sel\",\"component\":\"Select\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"value\":{\"@path\":\"count\"},"
+                   "\"children\":[\"opt\"]},"
+                   "{\"id\":\"opt\",\"component\":\"SelectOption\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"label\":\"X\",\"value\":\"%s\"}",
+                   value);
+    return rowform_check("\"items\":{\"read\":\"shop.rows\",\"rows\":2}", parts);
+}
+
+static void t_a_number_may_be_picked_from_digits(ctest_t *test) {
+    const char *said = rowform_number_choice("20");
+    CHECK(test, !screendoc_kit_holds(said, "SelectOption") && !screendoc_kit_holds(said, "does not match the kind"));
+    CHECK(test, screendoc_kit_holds(rowform_number_choice("none"), "digits for a number"));
+    CHECK(test, screendoc_kit_holds(rowform_number_choice("-1"), "digits for a number"));
+    CHECK(test, screendoc_kit_holds(rowform_number_choice(""), "SelectOption"));
+    CHECK(test, screendoc_kit_holds(rowform_number_choice("1234567890"), "digits for a number"));
+}
+
 CTEST_SUITE("screendoc_rowform",
             {"all_four_row_inputs_and_list_button_pass", t_all_four_row_inputs_and_list_button_pass},
             {"row_input_refusals", t_row_input_refusals},
@@ -447,4 +469,5 @@ CTEST_SUITE("screendoc_rowform",
             {"own_row_list_refusals", t_own_row_list_refusals},
             {"own_row_list_shape_and_cap_refusals", t_own_row_list_shape_and_cap_refusals},
             {"payload_sum_and_display_words_estimate", t_payload_sum_and_display_words_estimate},
-            {"row_form_gaps_without_button_or_with_open_id", t_row_form_gaps_without_button_or_with_open_id})
+            {"row_form_gaps_without_button_or_with_open_id", t_row_form_gaps_without_button_or_with_open_id},
+            {"a_number_may_be_picked_from_digits", t_a_number_may_be_picked_from_digits})
