@@ -371,6 +371,7 @@ static void restore_driver(void) {
     fx_driver.inlet.held_len = 0;
     fx_driver.first = 0;
     fx_driver.count = 0;
+    fx_driver.gap_turns = 0;
 }
 
 void https_fx_restore(void) {

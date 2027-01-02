@@ -15,7 +15,7 @@ HTTPS driver), 4.11 (`lib/fmt/cred`: fills, capture, the index), 3.8 (`outcall.r
 
 | File | Concern |
 |---|---|
-| `src/https_queue.c` | `https_init` and its checks, `https_driver`, `take`, `busy`, `idle_ms`, `turn` |
+| `src/https_queue.c` | `https_init` and its checks, `https_driver`, `take`, `busy`, `rests`, `calm`, `idle_ms`, `turn` |
 | `src/https_request.c` | reading a queued request's fixed part and its seven tail parts; the budget and the answer room |
 | `src/https_blobs.c` | validating blob references, encoding `json_string`, `base64`, and `urlencoded`, splicing body chunks and blobs |
 | `src/https_serve.c` | one request: the start-by, the wall clock, the fills, the index's end |
@@ -44,9 +44,10 @@ fills of `OUTCALL_HEADER_VALUE_MAX` (128) in 256 bytes each from 53,248; 54,272 
 | Call | What it does |
 |---|---|
 | `take` | A payload shorter than `outcall_request` or longer than `HTTPS_REQUEST_MAX`, or one whose (system, kind) no row names, is dropped with an operator line (no answer can be addressed). Delivered `again`: never sent; `outcall.answered {AGAIN, exchanged 1}` is pushed at once. Queue full (8): `{BUSY, exchanged 0}` at once. Else the payload is copied into the queue. Always true for an initialised driver |
-| `busy` | true while a request is queued or an answer is held (the socket driver then accepts nothing, J8) |
-| `idle_ms` | 0 while a request is queued or an answer is held, else `UINT32_MAX` |
-| `turn` | Retry the held answer; while it is still held, nothing else happens (J4). Then the oldest request, one per turn, and its slot is zeroed |
+| `busy` | true while an answer is held, or while a request is queued and no gap turn remains (after serving one call with more queued and not `indoors`, the driver leaves `HTTPS_GAP_TURNS` = 2 turns before the next call and reports `busy` false in them, so waiting requests are accepted, read and answered between calls; with an empty queue nothing changes) |
+| `rests`, `calm` | false while a request is queued or an answer is held, including during gap turns; true when initialised and empty or when uninitialised |
+| `idle_ms` | 0 while a request is queued (and not `indoors`, or an answer is at hand) or an answer is held, including during gap turns (gap turns do not sleep), else `UINT32_MAX` |
+| `turn` | Retry the held answer; while it is still held, nothing else happens (J4). If a gap turn remains while requests are queued and not `indoors`, spend one gap turn and return without starting a call. Else serve the oldest request (or an `at_hand` one while `indoors`), one per turn, zero its slot, and if more remain queued (not `indoors`, nothing held) start a gap of 2 turns |
 
 A push inside `take` is made only when nothing is held; an answer due while another is held is dropped with the
 line `https: a request of system <s> kind <k> was dropped: its answer found another answer held`. It costs nothing
@@ -260,7 +261,10 @@ system and scope.
 ## Tests
 
 `https_turn_test` (inline answers, the wire, start-by at 4,999 and 5,000 ms, a wall clock set back or unsynced, the
-deadline per budget, one exchange per request), `https_exchanged_test` (`a_failed_connect_is_not_exchanged`,
+deadline per budget, one exchange per request), `https_gap_test` (three queued 500 ms calls letting a waiting request
+and a three-turn page leave before the second call, gap turns not sleeping and not calm or resting, flood still
+starting before `HTTPS_START_BY_MS`, one call at a time in queue order, held answer staying busy, `indoors`, empty
+queue, and replay giving the same end), `https_exchanged_test` (`a_failed_connect_is_not_exchanged`,
 `a_failed_handshake_is_not_exchanged`, `a_write_failing_after_one_byte_is_exchanged`, any doubt, transport faults,
 `again`, `BUSY`, holding), `https_fill_test` (each output at its limit and one byte over, host binding, local and taken
 values, identical records for every fill failure, the fill line, `another_host_cannot_obtain_a_secret`),
