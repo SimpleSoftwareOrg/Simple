@@ -14,7 +14,7 @@ c_embed(name = "keys_shell", src = "page/page_shell.js", symbol = "clubd_keys_sh
 
 c_embed(name = "club_page", src = "page/club.html", symbol = "clubd_club_page", max_bytes = 4096)
 
-c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 34816)
+c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 36864)
 
 c_embed(name = "club_press", src = "page/press.js", symbol = "clubd_club_press", max_bytes = 10752)
 
@@ -477,6 +477,7 @@ c_test(
         ":till_kit",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
+        "//lib/view/screendoc/kinds:kinds",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
     ],
 )

@@ -11,7 +11,7 @@
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
 
-enum { FORM_TEXT_BYTES = 16384, FORM_TYPED = 4, FORM_NIGHT = 20831 };
+enum { FORM_TEXT_BYTES = 16384, FORM_TYPED = 4, FORM_NIGHT = 20831, FORM_LOOK_BYTES = 128 };
 
 typedef struct form_typed {
     const char *field;
@@ -244,6 +244,27 @@ static void t_what_changed_meanwhile_takes_no_yes(ctest_t *test) {
     CHECK_EQ_I64(test, form_night_now()->bar_cents, 100);
 }
 
+static void t_a_look_knows_the_yes_by_the_number_of_its_question(ctest_t *test) {
+    static const char *const ends[] = {"\"outcome\":\"unknown\"", "\"outcome\":\"done\""};
+    char target[FORM_LOOK_BYTES];
+    CHECK(test, form_asked());
+    CHECK(test, snprintf(target, sizeof target, "/look?at=/&wide=412&line=38&was=%s", page_ask_number) < FORM_LOOK_BYTES);
+    page_ask_pass(PAGE_ASK_WAIT_MS);
+    CHECK_EQ_U64(test, page_kit_get(target, "page01"), 200);
+    CHECK(test, page_kit_says(ends[0]) && !page_kit_says(ends[1]));
+    CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
+    CHECK_EQ_U64(test, page_kit_get(target, "page01"), 200);
+    CHECK(test, page_kit_says(ends[1]) && page_kit_says(page_ask_number));
+}
+
+static void t_a_page_from_before_learns_what_another_saved(ctest_t *test) {
+    CHECK(test, page_ask_start(FORM_ON));
+    CHECK(test, keys_kit_call("caller01", "money", "\"action\":\"set_income\",\"date\":\"2027-01-13\",\"bar\":100,\"door\":200"));
+    CHECK_EQ_U64(test, page_ask_send(form_press(form_night), "page01"), 200);
+    CHECK(test, page_kit_says("Stands now: bar 100.00 euro, door 200.00 euro") && !page_kit_says("Nothing is entered"));
+    CHECK_EQ_I64(test, form_night_now()->bar_cents, 10000);
+}
+
 static void t_a_page_opens_only_what_is_opened_for_pages(ctest_t *test) {
     static const char *const refused[] = {
         ("{\"tap\":\"money.set_income\",\"fields\":{\"date\":\"2027-01-13\",\"bar\":1,\"door\":1,\"confirm\":true},"
@@ -299,5 +320,7 @@ CTEST_SUITE("page_press_form",
             {"faults_stand_at_their_fields", t_faults_stand_at_their_fields},
             {"a_person_without_the_right_changes_nothing", t_a_person_without_the_right_changes_nothing},
             {"what_changed_meanwhile_takes_no_yes", t_what_changed_meanwhile_takes_no_yes},
+            {"a_look_knows_the_yes_by_the_number_of_its_question", t_a_look_knows_the_yes_by_the_number_of_its_question},
+            {"a_page_from_before_learns_what_another_saved", t_a_page_from_before_learns_what_another_saved},
             {"a_page_opens_only_what_is_opened_for_pages", t_a_page_opens_only_what_is_opened_for_pages},
             {"a_cost_is_shown_before_it_is_saved", t_a_cost_is_shown_before_it_is_saved})

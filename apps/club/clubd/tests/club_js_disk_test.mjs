@@ -194,7 +194,9 @@ async function aFrameWithAValueInItIsNotStored() {
     "an address outside": () => [{ id: "x", action: { functionCall: { "@call": "openUrl", args: { url: "https://example.org/a" } } } }],
     "a way to one product": () => [{ id: "x", action: { event: { name: "_go./bar/104" } } }],
     "a sum": () => [{ id: "x", text: "Income 1,234.50" }],
-    "a form": () => [{ id: "x", component: "TextField" }],
+    "a field with a value": () => [{ id: "x", component: "TextField", value: "a value" }],
+    "a field in a row": () => [{ id: "x", component: "MoneyInput", value: { "@path": "amount" } }],
+    "a part that is not known": () => [{ id: "x", component: "Slider", value: { "@path": "/b1/form/amount" } }],
     "the reason of a try": () => [{ id: "_try__why", component: "Text", text: "Somebody asked for it" }],
   };
   for (const [name, spoil] of Object.entries(spoils)) {
@@ -203,6 +205,10 @@ async function aFrameWithAValueInItIsNotStored() {
     const { asks } = await held(given), again = await held(given);
     assert.ok(!given.site.frames().some(([key]) => key.startsWith("/night/*")), name);
     assert.ok([...asks, ...again.asks].filter((ask) => ask.includes("/night/")).every((ask) => !isData(ask)), name);
+    const first = world(); // The first page is not held by the worker, and its frame is taken all the same.
+    first.server.parts["/night/*"] = spoil;
+    await held(first, { first: "/night/2027-01-02" });
+    assert.ok(!first.site.frames().some(([key]) => key.startsWith("/night/*")), `${name}, on the first page`);
   }
   const sizes = world();
   sizes.server.parts["/system"] = () => [{ id: "x", text: "${juiDivide(a: file_bytes_count, b: 1000000)} MB", "@if": { a: { "@path": "away_ms_count" }, b: 120000 } }];
@@ -240,13 +246,24 @@ async function aTabFromBeforeTheStoreWasEmptiedWritesNothing() {
   assert.equal(given.site.rows.get(`/money\n${LAYOUT}`).stamp, "1".repeat(16));
 }
 
-// A page with a form is never fetched ahead as data alone: what was typed would meet it.
-async function aFormOfOnePageIsNoFrameForTheNext() {
-  const given = world();
-  given.server.parts["/night/*"] = () => [{ id: "x", component: "TextField" }];
-  const { tab, asks } = await held(given, { first: "/night/2027-01-02" });
-  assert.ok(asks.filter((ask) => ask.includes("/night/")).every((ask) => !isData(ask)));
-  assert.equal(await tab.kept("/night/2027-01-16"), null);
+// What a person types is in the open page only. So the frame of a night with a form is that of the next one, and what the server says of a field is in no frame.
+async function aFormOfOnePageIsTheFrameOfTheNextAndEmpty() {
+  const given = world(), { answer } = given.server, next = "/night/2027-01-16";
+  const amount = (at) => ({ [next]: null, "/night/2027-01-09": 451 })[at];
+  given.server.parts["/night/*"] = () => [{ id: "x", component: "MoneyInput", value: { "@path": "/b1/form/amount" } }];
+  given.server.answer = (target) => {
+    const at = new URLSearchParams(target.slice(target.indexOf("?") + 1)).get("at");
+    return answer(target).replace(`"say":"${words(at)}"`, `"say":"${words(at)}","form":{"amount":${amount(at) ?? null}}`);
+  };
+  const { tab, asks } = await held(given, { first: "/night/2027-01-02" }), again = await held(given);
+  for (const at of [next, "/night/2027-01-09"]) await tab.look(at);
+  assert.ok([...asks, ...again.asks].some((ask) => ask.includes(next) && isData(ask)), "the data alone");
+  for (const one of [tab, again.tab]) {
+    assert.ok(textOf(await one.kept(next)).includes(String.raw`\"form\":{\"amount\":null}`));
+    assert.equal(await one.kept("/night/2027-01-09"), null, "the server gave this one a value: it is not held");
+  }
+  const frames = JSON.stringify(given.site.log);
+  assert.ok(given.site.rows.has(`/night/*\n${LAYOUT}`) && !frames.includes("451") && !frames.includes('\\"amount\\":'));
 }
 
 async function anAnswerWithoutOneOfTheValuesIsNotShown() {
@@ -580,7 +597,7 @@ async function aSignInThatEndsWhileTheWorkerIsOnItsWayDeletesToo() {
 }
 
 const checks = [
-  theFramesAreThereAfterClosingAndOpening, nothingOfAPageButItsFrameIsWritten, aFrameWithAValueInItIsNotStored, aFrameThatNamesItsOwnPageIsNotStored, aTabFromBeforeTheStoreWasEmptiedWritesNothing, aFormOfOnePageIsNoFrameForTheNext,
+  theFramesAreThereAfterClosingAndOpening, nothingOfAPageButItsFrameIsWritten, aFrameWithAValueInItIsNotStored, aFrameThatNamesItsOwnPageIsNotStored, aTabFromBeforeTheStoreWasEmptiedWritesNothing, aFormOfOnePageIsTheFrameOfTheNextAndEmpty,
   anAnswerWithoutOneOfTheValuesIsNotShown, aPageOutsideTheListIsNotStored,
   anotherPersonFindsNothing, beforeTheServerNamedThePersonNothingIsRead, aFrameIsNoPageBeforeTheServerConfirmedIt, signOutDeletesForAllTabs, aPageThatIsTakenAwayDeletesAll, aRowThatIsNotAllowedDeletesNothingElse,
   aFirstPageThatIsGoneDeletesAll, aDeletingBeforeTheReadingIsDoneLeavesNothing, aBrokenFrameIsFetchedAnewOnce,

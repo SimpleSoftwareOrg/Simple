@@ -13,6 +13,7 @@
 #include "lib/base/core/arena.h"
 #include "lib/base/core/hash.h"
 #include "lib/fmt/jdom/jdom.h"
+#include "lib/view/screendoc/kinds/screendoc_kinds.h"
 #include "systems/house/knowhow/knowhow_keep/knowhow_keep.h"
 
 enum { FRAMES_ARENA_BYTES = 4194304, FRAMES_ADDRESS_BYTES = 64, FRAMES_TARGET_BYTES = 256, FRAMES_LINES_BYTES = 1024 };
@@ -74,6 +75,8 @@ static const char *const frames_before_numbers[] = {"b", "b: ", "\"b\":", "5 of 
 static const char frames_setting[] = "PAGE_BLOCKS=on\nPAGE_OFF=system-on\n";
 static const char *const frames_widths[FRAMES_WIDTHS] = {"412&line=38", "1200&line=80"};
 static const char *const frames_tokens[FRAMES_TOKENS] = {"page01", "page02"};
+static const char frames_fields[] = "const FIELD = /^(?:";
+static const char frames_no_fields[] = "const NO_FIELD = /^(?:";
 static uint32_t frames_articles[FRAMES_ARTICLES];
 static char frames_parts[PAGE_KIT_REPLY_BYTES];
 static char frames_before[PAGE_KIT_REPLY_BYTES];
@@ -223,11 +226,37 @@ static void frames_holds_no_plant(ctest_t *test, const frames_look *look, bool r
     }
 }
 
+static bool frames_lists(const char *list, core_str_t part) {
+    core_str_t script = {.ptr = (const char *)clubd_club_pages, .len = clubd_club_pages_len};
+    core_str_t parts = {0};
+    core_str_t name = {0};
+    core_str_t rest = {0};
+    if (!core_str_split_once(script, core_str_from_cstr(list), &parts, &rest)) return false;
+    if (!core_str_split_once(rest, core_str_from_cstr(")$/"), &parts, &rest)) return false;
+    while (core_str_split_once(parts, core_str_from_cstr("|"), &name, &rest)) {
+        if (core_str_eq(name, part)) return true;
+        parts = rest;
+    }
+    return core_str_eq(parts, part);
+}
+
+static void frames_has_known_parts(ctest_t *test, const json_value_t *parts) {
+    static char told[FRAMES_ADDRESS_BYTES];
+    CHECK(test, json_len(parts) > 0);
+    for (size_t index = 0; index < json_len(parts); index++) {
+        core_str_t part = json_str_or(json_obj_get(json_at(parts, index), core_str_from_cstr("component")), core_str_from_cstr("no name"));
+        bool known = frames_lists(frames_fields, part) || frames_lists(frames_no_fields, part);
+        (void)snprintf(told, sizeof told, "%.*s", known ? 0 : (int)part.len, part.ptr);
+        CHECK_EQ_STR(test, told, "");
+    }
+}
+
 static void frames_hold_nothing(ctest_t *test, const frames_look *look, bool reads_all) {
     CHECK(test, frames_split());
     const json_value_t *made = frames_made();
     CHECK(test, made != NULL);
     frames_is_only_this(test, made);
+    frames_has_known_parts(test, json_obj_get(made, core_str_from_cstr("components")));
     frames_told = NULL;
     frames_walk(json_obj_get(made, core_str_from_cstr("dataModel")), 0);
     CHECK_EQ_STR(test, frames_told == NULL ? "" : frames_told, "");
@@ -356,10 +385,27 @@ static void t_the_phone_stores_exactly_these_kinds(ctest_t *test) {
     CHECK(test, !core_buf_overflow(&list) && core_str_find(script, core_buf_str(&list)) != CORE_NPOS);
 }
 
+static bool frames_takes_words(const screendoc_kind *kind) {
+    for (uint32_t index = 0; index < kind->setting_count; index++) {
+        if (kind->settings[index].kind == SCREENDOC_FIELD) return true;
+    }
+    return false;
+}
+
+static void t_the_phone_knows_every_part_that_takes_words(ctest_t *test) {
+    for (uint32_t index = 0; index < screendoc_kind_count; index++) {
+        const screendoc_kind *kind = &screendoc_kinds[index];
+        bool takes = frames_takes_words(kind);
+        core_str_t part = core_str_from_cstr(kind->name);
+        CHECK_EQ_STR(test, frames_lists(frames_fields, part) == takes && frames_lists(frames_no_fields, part) == !takes ? "" : kind->name, "");
+    }
+}
+
 CTEST_SUITE("page_frames", {"the_days_and_the_money_leave_nothing_in_a_frame", t_the_days_and_the_money_leave_nothing_in_a_frame},
             {"the_bar_and_the_know_how_leave_nothing_in_a_frame", t_the_bar_and_the_know_how_leave_nothing_in_a_frame},
             {"the_posts_leave_nothing_in_a_frame", t_the_posts_leave_nothing_in_a_frame},
             {"clubs_with_other_data_have_the_same_frames", t_clubs_with_other_data_have_the_same_frames},
             {"what_stays_out_would_keep_a_value", t_what_stays_out_would_keep_a_value},
             {"a_new_kind_of_page_has_to_be_written_here", t_a_new_kind_of_page_has_to_be_written_here},
-            {"the_phone_stores_exactly_these_kinds", t_the_phone_stores_exactly_these_kinds})
+            {"the_phone_stores_exactly_these_kinds", t_the_phone_stores_exactly_these_kinds},
+            {"the_phone_knows_every_part_that_takes_words", t_the_phone_knows_every_part_that_takes_words})

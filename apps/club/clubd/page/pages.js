@@ -20,7 +20,10 @@ const BACK_LINK = /^_back\.(\/.*)$/;
 const NOT_ALLOWED = /"name":"(?:no_page|unknown)"|There is no such page for you\.|This sign-in is not known here/;
 const SURFACE_KEYS = ["createSurface", "updateComponents", "updateDataModel", "deleteSurface"];
 const FLAGS = ["hidden", "down", "pressing", "saveData", "userLook", "stopped"];
-const FORM_TYPES = new Set(["Form", "FormItem", "TextField", "CheckBox", "DateTimeInput", "MoneyInput", "Select"]);
+// Every kind of part is in one of the two: tests/page_frames_test.c. One that is in none may take a word of a person.
+const FIELD = /^(?:TextField|CheckBox|DateTimeInput|MoneyInput|Select)$/, FORM_PATH = /^\/[^/~]+\/form\/[^~]+$/;
+const NO_FIELD = /^(?:Text|Image|Icon|Row|Column|Card|Divider|Button|Descriptions|DescriptionItem|Calendar|CalendarEntry|Form|FormItem|SelectOption|BarChart|Series|PieChart|List|NavHost|NavBar|NavItem|Drawer)$/;
+const FORM_KIND = "/night/*"; // Its address names the thing that is written down. What "/" shows changes with the day.
 const CREATE_HEAD = '{"version":"1.0","createSurface":';
 const DATA_HEAD = /^\{"version":"1\.0","updateDataModel":\{"surfaceId":"[^"\\]*","path":"([^"\\]+)"/;
 const EMPTY = { status: 0, text: "", after: 0, requestNumber: 0 };
@@ -110,7 +113,7 @@ const { stayBesideTyped, intoOpen, clearRows } = makeTyped({ tryJson, createdIn,
 function frameOf(at, kind, { lines, stamp }) {
   const { catalogId, components, dataModel } = (lines.length === 1 && createdIn(lines)) || {}, route = dataModel?.nav?.route;
   const text = `${CREATE_HEAD}${JSON.stringify({ surfaceId: "p1", catalogId, components, dataModel: { nav: { route }, answers: [] } })}}`, words = text.split(/[^\w.-]+/), own = at.split("/")[kind.split("/").indexOf("*")];
-  return !KINDS.includes(route) || words.includes(own) || NO_FRAME.test(text.replace(/\bb"?: ?\d+/g, "")) || hasForm(lines) ? null : { stamp, text, since: Date.now() };
+  return !KINDS.includes(route) || words.includes(own) || NO_FRAME.test(text.replace(/\bb"?: ?\d+/g, "")) || isUnsafeForm(at, lines) ? null : { stamp, text, since: Date.now() };
 }
 
 // A frame has no values of before: each that it names has to be in the answer.
@@ -126,11 +129,18 @@ function readPage(text) {
   return { title: first.title, surface: first.surface, me: first.me, was: first.was, lines, place, clock: /\d+:\d+/.exec(readAt)?.[0] ?? "" };
 }
 
-function hasForm(lines) {
-  return (lines ?? []).some((line) => {
-    const made = tryJson(line), parts = made?.createSurface?.components ?? made?.updateComponents?.components;
-    return Array.isArray(parts) && parts.some((one) => FORM_TYPES.has(one?.component));
-  });
+// What a person types stands at /<block>/form, in the open page only: never in the lines of the server, and so in no held page and no frame.
+// A field that the server fills, or one in a row of a list, stays as it is when its page is renewed. A held page would show and send its value of before: it is not held.
+function isUnsafeForm(at, lines) {
+  const fields = [];
+  let model = {};
+  for (const line of lines ?? []) {
+    const { createSurface: made, updateComponents: more, updateDataModel: news } = tryJson(line) ?? {};
+    for (const { component, value } of made?.components ?? more?.components ?? []) if (component !== undefined && !NO_FIELD.test(component)) fields.push(FIELD.test(component) ? value?.["@path"] : null);
+    if (made) model = made.dataModel ?? {};
+    else if (news) model = withValue(model, news.path, news.value);
+  }
+  return fields.length > 0 && (kindOf(at) !== FORM_KIND || fields.some((path) => !FORM_PATH.test(path) || (path.slice(1).split("/").reduce((from, name) => from?.[name], model) ?? "") !== ""));
 }
 
 function renameSurface(lines, oldId, newId) {
@@ -311,7 +321,7 @@ function makePagesCore(onEvent, lineEnv) {
     const list = new Map();
     const add = (at, mark) => { if (at && !list.has(at) && !blocked.has(at) && isLineMark(mark)) list.set(at, { at, mark }); };
     add(shownAt, shownMark);
-    const all = [...kept.values()].reverse().sort((one, two) => isOpenDoubt(two) - isOpenDoubt(one) || (two.layout === layoutQuery) - (one.layout === layoutQuery) || rankOf(two) - rankOf(one));
+    const all = [...kept.values()].reverse().sort((one, two) => isOpenDoubt(two) - isOpenDoubt(one) || rankOf(two) - rankOf(one));
     for (const entry of all) add(entry.at, entry.live);
     return [...list.values()];
   }
@@ -334,13 +344,24 @@ function makePagesCore(onEvent, lineEnv) {
     }
   }
 
+  // The line knows one mark of an address, and so one page of it is held: that of the layout of now. The frames of another stay.
+  function useLayout(layout) {
+    if (typeof layout !== "string" || layout === layoutQuery) return;
+    layoutQuery = layout;
+    cancelPrefetch(true);
+    dropDoubted((entry) => entry.layout !== layout);
+    prefetched.clear(); nextAsked.clear();
+    recentOnly = false;
+    holdPages();
+  }
+
   // An own press was answered. What was kept before it is not shown until the line has compared it since. What the line tells late, or cannot tell, goes at once.
   function askAfterPress(press) {
     ownPress = press;
     generation++; cancelPrefetch(true); stopOwn();
     if (!line?.state()) return dropAfterPress();
     shownMark = null;
-    dropDoubted((entry) => !entry.live || entry.live === NO_MARK || entry.page.late !== false || entry.layout !== layoutQuery);
+    dropDoubted((entry) => !entry.live || entry.live === NO_MARK || entry.page.late !== false);
     for (const entry of kept.values()) entry.doubt = true;
     ownTimer = setTimeout(giveUp, OWN_WAIT_MS);
     if (!kept.size) return whenChecked(new Map());
@@ -598,11 +619,11 @@ function makePagesCore(onEvent, lineEnv) {
   }
 
   function storePage(at, layout, page, bytes, gen, reqMark, began = Date.now(), bg = false, isStay = false) {
-    if (flags.stopped || gen !== generation || blocked.has(at) || formPages.has(at) || !page?.stamp || page.ended || page.how !== "new" || !hasMe(page) || reqMark === undefined) return false;
+    if (flags.stopped || layout !== layoutQuery || gen !== generation || blocked.has(at) || formPages.has(at) || !page?.stamp || page.ended || page.how !== "new" || !hasMe(page) || reqMark === undefined) return false;
     if (bg && currentMe === null) return false;
-    const clean = isStay ? page.lines : stripDeletes(page.lines); // What was merged into a kept page was looked at when that one came.
+    const clean = isStay ? page.lines : stripDeletes(page.lines);
     if (!isStay && !clean.some((line) => tryJson(line)?.createSurface)) return false;
-    if (!isStay && hasForm(clean)) {
+    if (isUnsafeForm(at, clean)) {
       formPages.add(at);
       changedSince.delete(at);
       forgetNews(at);
@@ -774,7 +795,7 @@ function makePagesCore(onEvent, lineEnv) {
         activeAt = shownAt = at;
         shownMark = pageMark;
       }
-      if (hasForm(page.lines)) {
+      if (isUnsafeForm(at, page.lines)) {
         formPages.add(at);
         forgetNews(at);
         dropPageAll(at);
@@ -853,6 +874,7 @@ function makePagesCore(onEvent, lineEnv) {
     const stop = args.stop ?? new AbortController(), gen = generation, reqMark = early ? early.mark : activeMark, reqMe = currentMe, began = early?.began ?? Date.now();
     if (id !== undefined) inFlight.set(id, stop);
     if (ahead) aheadTimes.push({ since: began, kind });
+    else if (args.parse) useLayout(args.layout ?? queryLayout(target));
     if (bg) { bgActive++; cancelPrefetch(true); }
     const wait = setTimeout(() => stop.abort(), timeoutMs ?? READ_MS);
     try {
@@ -975,12 +997,7 @@ function makePagesCore(onEvent, lineEnv) {
   function schedulePrefetch(info) {
     if (!info) return;
     const { at, layout, mark, force } = info, addresses = info.addresses?.length ? info.addresses : info.lines ? extractMenu(info.lines) : null;
-    if (typeof layout === "string" && layout !== layoutQuery) {
-      layoutQuery = layout;
-      prefetched.clear(); nextAsked.clear();
-      recentOnly = false;
-      holdPages();
-    }
+    useLayout(layout);
     if (typeof at === "string") {
       activeAt = at;
       if (at && at !== shownAt) setShown(at, kept.get(makeKey(at, layoutQuery))?.live ?? null);
@@ -1010,7 +1027,7 @@ function makePagesCore(onEvent, lineEnv) {
     for (const at of Array.isArray(next.blocked) ? next.blocked : []) if (typeof at === "string") blocked.add(at);
     for (const e of Array.isArray(next.opened) ? next.opened : []) if (Array.isArray(e) && typeof e[0] === "string") openedAt.set(e[0], Number(e[1]) || 0);
     const hadMark = activeMark;
-    if (typeof next.layout === "string" && next.layout !== layoutQuery) { layoutQuery = next.layout; holdPages(); }
+    useLayout(next.layout);
     if (typeof next.activeAt === "string") {
       activeAt = next.activeAt;
       if (activeAt !== shownAt) setShown(activeAt, isLineMark(next.shownLive) ? next.shownLive : null);
@@ -1047,6 +1064,7 @@ function makePagesCore(onEvent, lineEnv) {
     setState: (a) => (setState(a), true),
     stats: () => ({ count: kept.size, bytes: keptBytes, blocked: blocked.size, queue: queue.length, aheadOk }),
     getPage: (a) => {
+      useLayout(a.layout);
       const got = getPage(a.at, a.layout, a.used, a.held);
       onEvent({ event: "met", met: metOf(got), tap: a.tap });
       return got;
