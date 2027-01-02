@@ -30,6 +30,9 @@ ends "two libraries in a line" 0 '2 permissions' "$(target a:x c_binary "$tls,$p
 ends "a library without a line" 1 $'//a:z\tgate//third_party/mbedtls:mbedtls\tno line' "$uses,$(target a:z c_library "$tls")" "$line"
 ends "a second library that the line does not name" 1 $'//a:x\tgate//third_party/tls_peer:tls_peer\tno line' "$(target a:x c_library "$tls,$peer")" "$line"
 ends "a line that nobody needs" 1 'nobody needs this line' "$uses" "$line"'[module."//a:w"]\nthird_party = ["gate//third_party/mbedtls:mbedtls"]\n'
+for other in 'allow_extensions = ["aligned"]' 'trusted = ["//a:x"]' '[other]' '"third_party" = []'; do
+  ends "a policy that says $other" 1 'switches a rule off' "$uses" "$line$other\n"
+done
 ends "a policy without a line" 2 'names nobody' "$uses" ''
 ends "Buck2 names nothing" 2 'named no targets' '' "$line"
 ends "Buck2 fails" 2 'cannot name' "$uses" "$line" 3

@@ -22,6 +22,12 @@ awk '
     line = $0; sub(/\].*/, "", line)
     while (match(line, /"[^"]+"/)) { print target "\t" substr(line, RSTART + 1, RLENGTH - 2); line = substr(line, RSTART + RLENGTH) }
   }' "$here/policy.toml" | sort > "$work/named"
+# The same file could switch rules off: a trusted target is not judged, allow_extensions opens the attributes. It is there for permissions alone.
+awk '/^trusted = \["gate\/\/ctest:ctest"\]( |$)/ || /^(exports = \[\]|third_party = \[.*\])( |$)/ { next }
+  /^\[global\]$/ { global = 1; next }
+  /^\[module\."/ { global = 0; next }
+  /^\[/ || /^trusted/ || (!global && /^[^# ]/) { print "line " NR ": " $0 }' "$here/policy.toml" > "$work/other"
+if [ -s "$work/other" ]; then sed 's/^/FAIL policy.toml holds permissions for libraries of others and nothing that switches a rule off: /' "$work/other"; exit 1; fi
 [ -s "$work/named" ] || { echo "links: policy.toml names nobody"; exit 2; }
 comm -23 "$work/used" "$work/named" | sed 's/$/\tno line in tools\/facts_rules\/policy.toml permits it: call the module that has one, or add a line with the reason/' > "$work/bad"
 comm -13 "$work/used" "$work/named" | sed 's/$/\tnobody needs this line of tools\/facts_rules\/policy.toml: take it out/' >> "$work/bad"
