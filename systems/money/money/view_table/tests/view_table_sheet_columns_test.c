@@ -104,9 +104,24 @@ static void t_unsafe_amounts_stay_unknown(ctest_t *test) {
     CHECK(test, table_test_says(bills, "\"known\":true") && table_test_says(bills, "\"cost_cents\":null"));
 }
 
+static void t_split_suggestion_reports_part_nights_and_sum(ctest_t *test) {
+    table_test_reset();
+    uint32_t clean = table_test_line("Cleaning", MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST);
+    table_test_rate(clean, TABLE_TEST_FIRST + 30, 1000, false);
+    table_test_usual(clean, TABLE_TEST_FIRST + 30, 16u);
+    for (uint32_t day = 0; day < 30u; day++) {
+        table_test_event((uint8_t)(day + 1u), TABLE_TEST_FIRST + (int32_t)day, "Night", 1u);
+    }
+    table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 31);
+    const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 31, VIEW_TABLE_PART_HEAD);
+    CHECK(test, table_test_says(head, "\"missing_count\":30,\"left_out_count\":0,\"gap\":\"line-1\","
+                                      "\"each_cents\":4000,\"together_cents\":96000,\"nights_count\":24,\"vat_known\":true"));
+}
+
 CTEST_SUITE("view_table_sheet_columns",
             {"missing_lines_come_first_then_by_cost", t_missing_lines_come_first_then_by_cost},
             {"left_out_count_and_missing_never_dropped", t_left_out_count_and_missing_never_dropped},
             {"tonight_cancelled_and_below_excluded", t_tonight_cancelled_and_below_excluded},
             {"missing_line_with_no_row_is_neither_when_absent", t_missing_line_with_no_row_is_neither_when_absent},
-            {"unsafe_amounts_stay_unknown", t_unsafe_amounts_stay_unknown})
+            {"unsafe_amounts_stay_unknown", t_unsafe_amounts_stay_unknown},
+            {"split_suggestion_reports_part_nights_and_sum", t_split_suggestion_reports_part_nights_and_sum})

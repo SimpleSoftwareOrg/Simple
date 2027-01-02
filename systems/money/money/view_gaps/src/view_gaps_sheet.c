@@ -127,6 +127,7 @@ static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *re
     rows_unsigned(builder, VIEW_GAPS_KEY_OF_COUNT, count);
     view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_MONTH, read->first, "money_month:");
     if (index + 1u == count && count > 1u) view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_GAPS, read->first, "money_gaps:");
+    view_gaps_put_switch(builder, VIEW_GAPS_KEY_VAT_KNOWN, gap->vat_known);
     view_gaps_put_fields(builder, read->book, gap, unit);
 }
 
@@ -141,6 +142,7 @@ static void view_gaps_put_done(rows *builder, int32_t first) {
     rows_unsigned(builder, VIEW_GAPS_KEY_PLACE, 0);
     rows_unsigned(builder, VIEW_GAPS_KEY_OF_COUNT, 0);
     view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_MONTH, first, "money_month:");
+    view_gaps_put_switch(builder, VIEW_GAPS_KEY_VAT_KNOWN, true);
 }
 
 static void view_gaps_fill_questions(rows *builder, const view_gaps_sheet_read *read) {

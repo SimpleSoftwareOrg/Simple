@@ -183,6 +183,12 @@ static const rows_field view_table_columns[] = {
      .kind = ROWS_COLUMN_MONEY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Amount",
      .field = ROWS_FIELD_MONEY,
      .fact = "Editable amount for the monthly bill, always empty from the server"},
+    {.name = "nights_count", .shape = VIEW_TABLE_SHAPE_ROOT, .key = VIEW_TABLE_KEY_GAP_NIGHTS,
+     .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Suggested nights",
+     .fact = "How many nights the suggested gap covers"},
+    {.name = "vat_known", .shape = VIEW_TABLE_SHAPE_ROOT, .key = VIEW_TABLE_KEY_VAT_KNOWN,
+     .kind = ROWS_COLUMN_SWITCH, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "VAT known",
+     .fact = "Whether the VAT of this column's missing nights or this monthly bill is already known"},
 };
 
 const rows_table view_table_sheet_table = {

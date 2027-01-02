@@ -61,7 +61,7 @@ static void t_questions_emits_done_row_when_empty(ctest_t *test) {
     const char *done = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr(""), 1);
     CHECK(test, view_gaps_test_says(done, "\"id\":\"done\",\"kind\":\"done\",\"nights_count\":0,\"same_days\":false,"
                                           "\"suggested\":false,\"month_day\":\"2027-01-01\",\"place\":0,\"of_count\":0,"
-                                          "\"to_month\":\"money_month:2027-01\""));
+                                          "\"to_month\":\"money_month:2027-01\",\"vat_known\":true"));
     const char *after = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr("done"), 1);
     CHECK(test, view_gaps_test_says(after, "[]"));
 }

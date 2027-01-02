@@ -11,10 +11,10 @@ What each night and bill costs comes from `money.costs_night` and `money.costs_m
   `missing_N` (`money.costs_gaps` names this night and line), and `number_N` (`ROWS_FIELD_WORDS`, 16 bytes, always empty from the server).
   When a line does not exist for a night and is not missing there, both switches are false and `cost_N_cents` is left out.
 - Part 2 (`VIEW_TABLE_PART_HEAD`): one row per shown column (up to 10): `id` (`col-N`), `place` (1 to 10), `name`, `unit` (`people`,
-  `hours`, or `money`), `missing_count`, `left_out_count` (nightly lines beyond 10), and when `money.costs_gaps` has a suggested
-  `COSTS_GAP_LINE` gap for the line: `gap`, `each_cents`, and `together_cents`.
+  `hours`, or `money`), `missing_count`, `left_out_count` (nightly lines beyond 10), `vat_known`, and when `money.costs_gaps` has a suggested
+  `COSTS_GAP_LINE` gap for the line: `gap`, `each_cents`, `together_cents`, and `nights_count` (the nights of that suggested gap part).
 - Part 3 (`VIEW_TABLE_PART_BILLS`): one row per non-investment monthly line in `costs_month->row`: `id` (`bill-N`), `name`, `known`,
-  `cost_cents` (only when known), `missing` (`COSTS_GAP_BILL` in `money.costs_gaps`), `estimated`, and `amount` (`ROWS_FIELD_MONEY`,
+  `cost_cents` (only when known), `missing` (`COSTS_GAP_BILL` in `money.costs_gaps`), `estimated`, `vat_known`, and `amount` (`ROWS_FIELD_MONEY`,
   always empty from the server).
 
 Columns are ordered with missing lines first (most missing nights first), then remaining lines by total known cost descending, then line
