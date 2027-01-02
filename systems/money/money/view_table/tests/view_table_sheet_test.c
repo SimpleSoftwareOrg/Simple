@@ -1,0 +1,156 @@
+#include <limits.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "systems/money/money/view_table/tests/view_table_sheet_kit.h"
+#include "systems/money/money/view_table/view_table_sheet.h"
+
+static void picture_setup(void) {
+    table_test_reset();
+    uint32_t dj = table_test_line("Deejay", MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    uint32_t barman = table_test_line("Barman", MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST);
+    uint32_t host = table_test_line("Host", MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
+    uint32_t power = table_test_line("Power", MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST);
+    uint32_t rent = table_test_line("Rent", MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST);
+    uint32_t water = table_test_line("Water", MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST);
+    table_test_vat(1900u, 700u, MONEY_COSTS_INCOME_BAR | MONEY_COSTS_INCOME_DOOR);
+    table_test_rate(barman, TABLE_TEST_FIRST + 2, 2000, false);
+    table_test_usual(barman, TABLE_TEST_FIRST + 2, 16u);
+    table_test_position(host, 1u);
+    table_test_rate(rent, TABLE_TEST_SINCE, 150000, false);
+    table_test_rate(water, TABLE_TEST_SINCE, 30000, true);
+    table_test_event(1u, TABLE_TEST_FIRST, "Friday Pulse", 1u);
+    table_test_event(2u, TABLE_TEST_FIRST + 2, "Early Set", 1u);
+    table_test_event(3u, TABLE_TEST_FIRST + 2, "Late Set", 1u);
+    table_test_sales_add(TABLE_TEST_FIRST, 119000, 0);
+    table_test_sales_add(TABLE_TEST_FIRST + 2, 238000, 0);
+    table_test_entry_add((table_test_entry){.line = dj, .day = TABLE_TEST_FIRST, .event = 0u, .cents = 40000});
+    table_test_entry_add((table_test_entry){.line = dj, .day = TABLE_TEST_FIRST + 2, .event = 0u, .cents = 50000});
+    table_test_entry_add((table_test_entry){.line = dj, .day = TABLE_TEST_FIRST + 2, .event = 0u, .cents = 25000});
+    (void)power;
+    table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32);
+}
+
+static void t_picture_writes_nights_oldest_first(ctest_t *test) {
+    picture_setup();
+    const char *nights = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_NIGHTS);
+    const char *first_pos = strstr(nights, "\"id\":\"2027-01-01\"");
+    const char *second_pos = strstr(nights, "\"id\":\"2027-01-03\"");
+    CHECK(test, first_pos != NULL && second_pos != NULL && first_pos < second_pos);
+    CHECK(test, table_test_says(nights, "\"name\":\"Friday Pulse\",\"came_in_cents\":100000,"));
+    CHECK(test, table_test_says(nights, "\"name\":\"Early Set, Late Set\",\"came_in_cents\":200000,"));
+    CHECK(test, table_test_says(nights, "\"known_1\":false,\"missing_1\":true,\"known_2\":false,\"missing_2\":true,"));
+    CHECK(test, table_test_says(nights, "\"known_3\":true,\"cost_3_cents\":40000,\"missing_3\":false"));
+}
+
+static void t_picture_writes_head_with_suggestion(ctest_t *test) {
+    picture_setup();
+    const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_HEAD);
+    CHECK(test, table_test_says(head, "\"id\":\"col-1\",\"place\":1,\"name\":\"Host\",\"unit\":\"people\",\"missing_count\":2,"
+                                      "\"left_out_count\":0"));
+    CHECK(test, table_test_says(head, "\"id\":\"col-2\",\"place\":2,\"name\":\"Barman\",\"unit\":\"hours\",\"missing_count\":1,"
+                                      "\"left_out_count\":0,\"gap\":\"line-2\",\"each_cents\":8000,\"together_cents\":8000"));
+    CHECK(test, table_test_says(head, "\"id\":\"col-3\",\"place\":3,\"name\":\"Deejay\",\"unit\":\"money\",\"missing_count\":0,"
+                                      "\"left_out_count\":0"));
+}
+
+static void t_picture_writes_bills_states(ctest_t *test) {
+    picture_setup();
+    const char *bills = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_BILLS);
+    CHECK(test, table_test_says(bills, "\"id\":\"bill-4\",\"name\":\"Power\",\"known\":false,\"missing\":true,\"estimated\":false"));
+    CHECK(test, table_test_says(bills, "\"id\":\"bill-5\",\"name\":\"Rent\",\"known\":true,\"cost_cents\":150000,"
+                                       "\"missing\":false,\"estimated\":false"));
+    CHECK(test, table_test_says(bills, "\"id\":\"bill-6\",\"name\":\"Water\",\"known\":true,\"cost_cents\":30000,"
+                                       "\"missing\":true,\"estimated\":true"));
+    CHECK(test, table_test_says(bills, "\"amount\":null"));
+}
+
+static void t_every_column_is_a_fact_about_pay(ctest_t *test) {
+    CHECK(test, rows_table_facts(&view_table_sheet_table));
+    CHECK(test, rows_table_ids(&view_table_sheet_table, view_table_sheet_table.shape));
+    for (uint32_t index = 0; index < view_table_sheet_table.column_count; index++) {
+        CHECK_EQ_U64(test, view_table_sheet_table.columns[index].class, ROWS_CLASS_PAY);
+    }
+    const rows_field *input = rows_table_column(&view_table_sheet_table, view_table_sheet_table.shape, core_str_from_cstr("number_1"));
+    const rows_field *amount = rows_table_column(&view_table_sheet_table, view_table_sheet_table.shape, core_str_from_cstr("amount"));
+    CHECK(test, input != NULL && input->field == ROWS_FIELD_WORDS && amount != NULL && amount->field == ROWS_FIELD_MONEY);
+}
+
+static void t_module_reads_handles_and_stores_nothing(ctest_t *test) {
+    CHECK_EQ_U64(test, view_table_module.handler_count, 0);
+    CHECK_EQ_U64(test, view_table_module.read_count, 0);
+    CHECK_EQ_U64(test, view_table_module.selector_count, 0);
+    CHECK_EQ_U64(test, view_table_module.slot_count, 0);
+    CHECK_EQ_U64(test, view_table_module.state_bytes, 0);
+}
+
+static void t_refused_reads_and_edge_days(ctest_t *test) {
+    unsigned char place[8] = {0};
+    uint32_t bytes = 99u;
+    bool accepted = false;
+    table_test_reset();
+    costs_month_input input = {.book = &table_test_book, .venue = &table_test_venue, .sales = &table_test_sales,
+                               .first = TABLE_TEST_FIRST, .tonight = TABLE_TEST_FIRST + 5};
+    view_table_sheet_read read = {.input = &input, .month = &table_test_month, .gaps = &table_test_gaps,
+                                  .scratch = &table_test_scratch, .part = VIEW_TABLE_PART_NIGHTS};
+    CHECK(test, !view_table_sheet_collect(NULL, place, sizeof place, &bytes) && bytes == 0u);
+    read.part = 4u;
+    bytes = 99u;
+    CHECK(test, !view_table_sheet_collect(&read, place, sizeof place, &bytes) && bytes == 0u);
+    read.part = VIEW_TABLE_PART_NIGHTS;
+    input.first = TABLE_TEST_FIRST + 1;
+    CHECK(test, !view_table_sheet_collect(&read, place, sizeof place, &bytes) && bytes == 0u);
+    CHECK(test, table_test_collect(TABLE_TEST_FIRST, INT32_MIN, VIEW_TABLE_PART_NIGHTS, &accepted) == 0u && accepted);
+}
+
+static void big_table_setup(void) {
+    char line_name[MONEY_COSTS_NAME_MAX + 1];
+    char event_name[MONEY_VENUE_TEXT + 1];
+    table_test_reset();
+    memset(line_name, 'L', MONEY_COSTS_NAME_MAX);
+    line_name[MONEY_COSTS_NAME_MAX] = '\0';
+    memset(event_name, 'E', MONEY_VENUE_TEXT);
+    event_name[MONEY_VENUE_TEXT] = '\0';
+    table_test_vat(1900u, 700u, MONEY_COSTS_INCOME_BAR | MONEY_COSTS_INCOME_DOOR);
+    for (uint32_t col = 0; col < VIEW_TABLE_COLUMNS_MAX; col++) {
+        uint32_t line = table_test_line(line_name, MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+        for (int32_t offset = 0; offset < COSTS_MONTH_NIGHTS_CAP; offset++) {
+            table_test_entry_add((table_test_entry){.line = line, .day = TABLE_TEST_FIRST + offset, .cents = 10000});
+        }
+    }
+    for (uint32_t bill = 0; bill < COSTS_LINES_CAP - VIEW_TABLE_COLUMNS_MAX; bill++) {
+        uint32_t line = table_test_line(line_name, MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST);
+        table_test_rate(line, TABLE_TEST_SINCE, 50000, false);
+    }
+    for (int32_t offset = 0; offset < COSTS_MONTH_NIGHTS_CAP; offset++) {
+        table_test_sales_add(TABLE_TEST_FIRST + offset, 119000, 0);
+        for (uint32_t idx = 0; idx < 3u; idx++) {
+            table_test_event((uint8_t)(offset * 3 + (int32_t)idx + 1), TABLE_TEST_FIRST + offset, event_name, 0u);
+        }
+    }
+    table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32);
+}
+
+static void t_largest_reply_fits(ctest_t *test) {
+    bool accepted = false;
+    big_table_setup();
+    uint32_t nights_bytes = table_test_collect(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_NIGHTS, &accepted);
+    CHECK(test, accepted && nights_bytes > 0u && nights_bytes <= ROWS_TAIL_MAX);
+    uint32_t head_bytes = table_test_collect(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_HEAD, &accepted);
+    CHECK(test, accepted && head_bytes > 0u && head_bytes <= ROWS_TAIL_MAX);
+    uint32_t bills_bytes = table_test_collect(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_BILLS, &accepted);
+    CHECK(test, accepted && bills_bytes > 0u && bills_bytes <= ROWS_TAIL_MAX);
+    printf("largest table reply bytes nights=%u head=%u bills=%u\n", nights_bytes, head_bytes, bills_bytes);
+}
+
+CTEST_SUITE("view_table_sheet",
+            {"picture_writes_nights_oldest_first", t_picture_writes_nights_oldest_first},
+            {"picture_writes_head_with_suggestion", t_picture_writes_head_with_suggestion},
+            {"picture_writes_bills_states", t_picture_writes_bills_states},
+            {"every_column_is_a_fact_about_pay", t_every_column_is_a_fact_about_pay},
+            {"module_reads_handles_and_stores_nothing", t_module_reads_handles_and_stores_nothing},
+            {"refused_reads_and_edge_days", t_refused_reads_and_edge_days},
+            {"largest_reply_fits", t_largest_reply_fits})
