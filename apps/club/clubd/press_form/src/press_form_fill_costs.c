@@ -21,7 +21,8 @@ enum {
     FILL_HUNDRED = 100,
     FILL_MONTHS = 12,
     FILL_HEAD_ID_BYTES = ASK_MONEY_SHEET_HEAD_ID_BYTES - 1,
-    FILL_HEAD_TAIL_BYTES = FILL_HEAD_ID_BYTES - FILL_DAY_BYTES
+    FILL_HEAD_TAIL_BYTES = FILL_HEAD_ID_BYTES - FILL_DAY_BYTES,
+    FILL_MULTI_EVENT_MIN = 2
 };
 
 typedef struct fill_item {
@@ -214,9 +215,32 @@ static void fill_add_night_cell(fill_state *state, const fill_night_spot *spot, 
                                      .is_money = strcmp(state->table.unit[spot->col], "money") == 0};
 }
 
+static bool fill_refuse_events(const press_form_looking *looking, int32_t day, uint8_t events) {
+    char words[FILL_WORDS_CAP];
+    core_buf_t out;
+    if (!core_buf_init(&out, words, sizeof words - 1u)) return press_form_look_refuse(looking, FILL_CHANGED);
+    fill_put_short_day(&out, day);
+    core_buf_put_str(&out, core_str_from_cstr(" has "));
+    core_buf_put_u64(&out, events);
+    core_buf_put_str(&out, core_str_from_cstr(" events: enter it on the page of the event."));
+    if (core_buf_overflow(&out)) return press_form_look_refuse(looking, FILL_CHANGED);
+    words[core_buf_len(&out)] = '\0';
+    return press_form_look_refuse(looking, words);
+}
+
+static bool fill_multi_event_cell(const fill_state *state, uint32_t col, int32_t day, uint8_t *events) {
+    uint32_t line = state->table.line[col];
+    uint32_t offset = (uint32_t)(day - state->first);
+    if (line == 0u || line > state->sheet.book->n_lines || offset >= ASK_MONEY_SHEET_NIGHTS_MAX) return false;
+    if (state->sheet.book->line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) return false;
+    *events = state->table.live_events[offset];
+    return *events >= FILL_MULTI_EVENT_MIN;
+}
+
 static bool fill_night_cell(const press_form_looking *looking, fill_state *state, const json_value_t *row, const fill_night_spot *spot) {
     char num_key[FILL_KEY_BYTES];
     char flag_key[FILL_KEY_BYTES];
+    uint8_t events = 0u;
     if (!fill_make_col_key(num_key, "number_", spot->col) || !fill_make_col_key(flag_key, "missing_", spot->col)) {
         return press_form_look_refuse(looking, FILL_CHANGED);
     }
@@ -226,6 +250,7 @@ static bool fill_night_cell(const press_form_looking *looking, fill_state *state
     if (!fill_cell_missing_now(state, spot->col, spot->day)) {
         return fill_refuse_filled(looking, state->sheet.book, state->table.line[spot->col], spot->day);
     }
+    if (fill_multi_event_cell(state, spot->col, spot->day, &events)) return fill_refuse_events(looking, spot->day, events);
     fill_add_night_cell(state, spot, value);
     return true;
 }

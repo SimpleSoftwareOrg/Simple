@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/args/args.h"
 #include "systems/money/money/costs_enter/costs_enter.h"
 #include "systems/money/money/costs_fill/costs_fill.h"
@@ -92,6 +93,20 @@ static void record_table_missing(const costs_gaps *gaps, ask_money_sheet_table_p
     }
 }
 
+static void record_live_events(const ask_money_sheet_read *read, view_table_scratch *scratch, int32_t first,
+                               ask_money_sheet_table_plan *columns) {
+    int32_t last = sheet_month_last(first);
+    int32_t upto = read->today - 1 < last ? read->today - 1 : last;
+    for (int32_t day = first; day <= upto; day++) {
+        costs_night_cursor cursor = {.step = 0u};
+        uint32_t live = 0u;
+        while (costs_night_next_event(read->venue, day, &cursor, &scratch->month_work.gathered.met)) {
+            if (!scratch->month_work.gathered.met.cancelled) live++;
+        }
+        columns->live_events[day - first] = core_at_most_u8(live, UINT8_MAX);
+    }
+}
+
 bool ask_money_sheet_table_columns(const ask_money_sheet_read *read, int32_t first, ask_money_sheet_table_plan *columns) {
     costs_month *month = core_arena_alloc(read->arena, sizeof *month, _Alignof(costs_month));
     costs_gaps *gaps = core_arena_alloc(read->arena, sizeof *gaps, _Alignof(costs_gaps));
@@ -109,6 +124,7 @@ bool ask_money_sheet_table_columns(const ask_money_sheet_read *read, int32_t fir
         columns->unit[col] = view_table_sheet_unit(read->book, gaps, columns->line[col]);
     }
     record_table_missing(gaps, columns);
+    record_live_events(read, scratch, first, columns);
     view_table_columns cols = {.line = columns->line, .gaps = gaps, .count = columns->count, .first = first};
     return view_table_sheet_head_id(read->book, &cols, columns->head_id);
 }

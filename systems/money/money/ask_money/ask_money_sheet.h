@@ -47,6 +47,7 @@ typedef struct ask_money_sheet_table_plan {
     uint32_t missing_nights[ASK_MONEY_SHEET_COLUMNS_MAX];
     uint64_t missing_bills;
     uint32_t count;
+    uint8_t live_events[ASK_MONEY_SHEET_NIGHTS_MAX];
     char head_id[ASK_MONEY_SHEET_HEAD_ID_BYTES];
 } ask_money_sheet_table_plan;
 

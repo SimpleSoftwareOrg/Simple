@@ -59,7 +59,15 @@ static void fill_nights(rows *builder, const view_table_sheet_read *read) {
     if (end < scratch->night_count) rows_rest(builder, VIEW_TABLE_SHAPE_NIGHTS, scratch->night_count - end);
 }
 
-static void put_suggestion(rows *builder, const costs_gap *gap) {
+static const char *suggestion_per_word(const costs_book *book, const costs_gap *gap) {
+    uint32_t line = gap->n_lines > 0u ? gap->line[0] : 0u;
+    if (line > 0u && line <= view_table_stored_lines(book) && book->line[line - 1u].how == MONEY_COSTS_PER_PERSON_EVENT) {
+        return "event";
+    }
+    return "night";
+}
+
+static void put_suggestion(rows *builder, const costs_book *book, const costs_gap *gap) {
     size_t length = 0;
     uint32_t count = view_table_gap_nights(gap);
     int64_t together = 0;
@@ -70,6 +78,8 @@ static void put_suggestion(rows *builder, const costs_gap *gap) {
         view_table_put_cents(builder, VIEW_TABLE_KEY_TOGETHER, together);
     }
     rows_unsigned(builder, VIEW_TABLE_KEY_GAP_NIGHTS, count);
+    view_table_put_words(builder, VIEW_TABLE_KEY_PER, suggestion_per_word(book, gap));
+    rows_unsigned(builder, VIEW_TABLE_KEY_ENTRIES, gap->entries);
 }
 
 const char *view_table_sheet_unit(const costs_book *book, const costs_gaps *gaps, uint32_t line) {
@@ -93,7 +103,7 @@ static void put_head_sug(rows *builder, const view_table_sheet_read *read, uint3
     view_table_put_prefixed(builder, "col-", column + 1u);
     view_table_put_line_name(builder, read->input->book, line);
     rows_signed(builder, VIEW_TABLE_KEY_MONTH_DAY, read->input->first);
-    put_suggestion(builder, &read->gaps->gap[gap_slot - 1u]);
+    put_suggestion(builder, read->input->book, &read->gaps->gap[gap_slot - 1u]);
 }
 
 static void fill_head(rows *builder, const view_table_sheet_read *read) {

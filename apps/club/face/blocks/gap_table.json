@@ -63,7 +63,7 @@
     {"id": "sug_row", "component": "Row", "children": ["sug_b", "sug_t"]},
     {"id": "sug_b", "component": "Button", "child": "sug_b_t", "action": {"event": {"name": "money.answer_cost_gap", "context": {"month": {"@path": "month_day"}, "gap": {"@path": "gap"}, "usual": true}}}},
     {"id": "sug_b_t", "component": "Text", "text": "Save"},
-    {"id": "sug_t", "component": "Text", "juiVerbatim": true, "text": {"@call": "formatString", "args": {"value": "${juiKnown(value: name, otherwise: '')}: ${juiMoney(value: each_cents, currency: 'EUR')} on ${formatNumber(value: nights_count)} ${juiChoose(if: juiEqual(a: nights_count, b: 1), then: 'night', else: 'nights')}, ${juiMoney(value: together_cents, currency: 'EUR')} together"}}},
+    {"id": "sug_t", "component": "Text", "juiVerbatim": true, "text": {"@call": "formatString", "args": {"value": "${juiKnown(value: name, otherwise: '')}: ${juiMoney(value: each_cents, currency: 'EUR')}${juiChoose(if: juiEqual(a: entries_count, b: 1), then: '', else: juiChoose(if: juiEqual(a: per, b: 'event'), then: ' each event', else: ''))} on ${formatNumber(value: nights_count)} ${juiChoose(if: juiEqual(a: nights_count, b: 1), then: 'night', else: 'nights')}, ${juiMoney(value: together_cents, currency: 'EUR')} together"}}},
     {"id": "head_row", "component": "Row", "juiShown": {"@call": "required", "args": {"value": {"@path": "name_1"}}}, "children": ["h_night", "h_came", "h1", "h2", "h3", "h4", "h5"]},
     {"id": "h_night", "component": "Text", "weight": 2, "juiStrong": true, "text": "Night"},
     {"id": "h_came", "component": "Text", "weight": 1, "juiStrong": true, "text": "Came in, with VAT"},

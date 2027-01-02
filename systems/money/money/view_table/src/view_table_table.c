@@ -182,6 +182,12 @@ static const rows_field view_table_sugs_columns[] = {
     {.name = "nights_count", .shape = VIEW_TABLE_SHAPE_SUGS, .key = VIEW_TABLE_KEY_GAP_NIGHTS,
      .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Suggested nights",
      .fact = "How many nights the suggested gap covers"},
+    {.name = "per", .shape = VIEW_TABLE_SHAPE_SUGS, .key = VIEW_TABLE_KEY_PER,
+     .kind = ROWS_COLUMN_STATE, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Per",
+     .states = "night event", .fact = "Whether the suggestion is counted for each night or each event"},
+    {.name = "entries_count", .shape = VIEW_TABLE_SHAPE_SUGS, .key = VIEW_TABLE_KEY_ENTRIES,
+     .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Entries",
+     .fact = "How many entries the suggested gap covers"},
 };
 
 static const rows_field view_table_bills_columns[] = {
