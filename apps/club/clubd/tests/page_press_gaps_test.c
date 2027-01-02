@@ -144,6 +144,8 @@ static void t_document_draws_fields_suggestion_later_and_done(ctest_t *test) {
     CORE_ARENA_START(&arena, gaps_arena);
     CHECK(test, json_parse(&arena, block, NULL, (json_output_t){&root, NULL}) == JSON_OK);
     CHECK(test, gaps_has_key("\"money.answer_cost_gap\"") && gaps_has_key("\"fields/id\"") && gaps_has_key("\"more\":\"Later\""));
+    CHECK(test, gaps_has_key("\"line_top\",\"ask_t\",\"when_t\",\"since_t\",\"about_bill\",\"suggest\",\"other_t\",\"fields\",\"save\",\"later_first\""));
+    CHECK(test, !gaps_has_key("\"field_label\"") && !gaps_has_key("\"suggest_t\"") && gaps_has_key("\"text\":\"Save\""));
     CHECK(test, gaps_stage());
     CHECK_EQ_U64(test, page_kit_get(GAPS_LOOK, "page01"), 200);
     CHECK(test, page_kit_says("\"money.answer_cost_gap\"") && page_kit_says("\"month_day\":\"2026-06-01\""));

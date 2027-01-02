@@ -63,7 +63,7 @@ const face_deed club_deeds_rest[CLUB_DEEDS_REST] = {
     {.action = "money.fill_costs", .verb = "Save the costs", .danger = FACE_ASKED_WITH_CARE,
      .twice = FACE_HARMLESS, .finish = FACE_AT_ONCE, .proof_read = "money.list_costs",
      .ask = "To fill several costs of a month, ask Claude: \"Fill the March cleaning nights with 6 hours each.\""},
-    {.action = "money.answer_cost_gap", .verb = "Save the answer", .danger = FACE_ASKED_WITH_CARE,
+    {.action = "money.answer_cost_gap", .verb = "Save", .danger = FACE_ASKED_WITH_CARE,
      .twice = FACE_HARMLESS, .finish = FACE_AT_ONCE, .proof_read = "money.list_costs",
      .ask = "To answer a missing cost gap, ask Claude: \"For March gap line-3 use the usual amount.\""},
     {.action = "pos.add_product", .verb = "Add the product", .danger = FACE_ASKED_WITH_CARE, .twice = FACE_REFUSED,
