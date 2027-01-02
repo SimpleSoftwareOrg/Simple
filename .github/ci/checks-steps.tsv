@@ -39,6 +39,8 @@ checks	untested	.github/ci/shape.sh "$BASE"
 checks	untested	.github/ci/reads-test.sh
 checks	untested	.github/ci/reads.sh "$BASE"
 every	untested	.github/ci/setup.sh
+checks	untested	.github/ci/worker-pin-test.sh
+checks	untested	.github/ci/worker-pin.sh
 checks	untested	bash tools/checks/known.sh check --before "$RUNNER_TEMP/corners.before.tsv"
 checks	always	tools/nopython/check.sh --base "$BASE"
 checks	untested	gate/tools/testtime.sh --base "$BASE"
