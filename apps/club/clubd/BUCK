@@ -859,6 +859,7 @@ c_test(
     deps = [
         ":page_press_ask_kit",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//apps/club/clubd/plan:plan",
         "//apps/club/screens:screens",
         "//lib/base/core:core",
