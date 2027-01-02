@@ -94,15 +94,15 @@ void view_gaps_put_event_name(rows *builder, const money_venue_venue *venue, int
     rows_text(builder, VIEW_GAPS_KEY_NAME, core_buf_str(&out));
 }
 
-void view_gaps_put_link(rows *builder, int32_t first) {
+void view_gaps_put_month_link(rows *builder, uint8_t key, int32_t first, const char *prefix) {
     char month[WORDS_MONTH_BYTES];
     char link[VIEW_GAPS_LINK_BYTES];
     core_buf_t out;
     size_t length = words_month_text(first, month, sizeof month);
     if (length != WORDS_MONTH_BYTES || !core_buf_init(&out, link, sizeof link)) return;
-    core_buf_put_str(&out, core_str_from_cstr("money_gaps:"));
+    core_buf_put_str(&out, core_str_from_cstr(prefix));
     core_buf_put(&out, month, length);
-    rows_text(builder, VIEW_GAPS_KEY_TO_GAPS, core_buf_str(&out));
+    rows_text(builder, key, core_buf_str(&out));
 }
 
 void view_gaps_put_name(rows *builder, const view_gaps_sheet_read *read, const costs_gap *gap, const view_gaps_span *span) {

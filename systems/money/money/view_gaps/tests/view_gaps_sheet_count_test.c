@@ -56,6 +56,16 @@ static void t_paging_steps_one_question_at_a_time(ctest_t *test) {
     CHECK(test, view_gaps_test_says(after_last, "[]"));
 }
 
+static void t_questions_emits_done_row_when_empty(ctest_t *test) {
+    view_gaps_test_reset(COUNT_FIRST);
+    const char *done = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr(""), 1);
+    CHECK(test, view_gaps_test_says(done, "\"id\":\"done\",\"kind\":\"done\",\"nights_count\":0,\"same_days\":false,"
+                                          "\"suggested\":false,\"month_day\":\"2027-01-01\",\"place\":0,\"of_count\":0,"
+                                          "\"to_month\":\"money_month:2027-01\""));
+    const char *after = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr("done"), 1);
+    CHECK(test, view_gaps_test_says(after, "[]"));
+}
+
 static void t_rest_counts_the_questions_still_ahead(ctest_t *test) {
     count_test_five();
     CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr(""), 1), 4);
@@ -85,5 +95,6 @@ CTEST_SUITE("view_gaps_sheet_count",
             {"sum_has_no_row_when_nothing_is_missing", t_sum_has_no_row_when_nothing_is_missing},
             {"sum_lists_only_the_first_three_questions", t_sum_lists_only_the_first_three_questions},
             {"paging_steps_one_question_at_a_time", t_paging_steps_one_question_at_a_time},
+            {"questions_emits_done_row_when_empty", t_questions_emits_done_row_when_empty},
             {"rest_counts_the_questions_still_ahead", t_rest_counts_the_questions_still_ahead},
             {"counts_above_the_cap_are_cut", t_counts_above_the_cap_are_cut})
