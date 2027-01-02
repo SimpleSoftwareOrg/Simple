@@ -116,7 +116,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         uint32_t line = gaps_book.n_lines != 0 ? (uint32_t)(take(&from) % gaps_book.n_lines) + 1u : 1u;
         fuzz_op(&from, action, line);
     }
-    model_run(tonight, &want);
+    gaps_model_run(tonight, &want);
     require(memcmp(gaps_run(GAPS_JAN, tonight), &want, sizeof want) == 0);
     return 0;
 }

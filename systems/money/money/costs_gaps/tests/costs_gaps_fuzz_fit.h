@@ -18,6 +18,6 @@ __attribute__((warn_unused_result)) bool model_rate_later(uint32_t line, int32_t
                                                           const model_night *night);
 __attribute__((warn_unused_result)) bool model_usual_later(uint32_t line, int32_t day, int32_t last,
                                                            const model_night *night);
-void model_suggest(uint32_t line, const model_night *nights, costs_gap *gap);
+void gaps_model_suggest(uint32_t line, const model_night *nights, costs_gap *gap);
 
 #endif
