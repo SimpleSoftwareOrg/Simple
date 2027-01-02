@@ -444,9 +444,8 @@ static void t_row_vat_applies_per_line_and_refusals_name_line(ctest_t *test) {
     CHECK(test, done_ans(row_ok));
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000);
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 900);
-    CHECK(test, seed_mixed_vat_crew(false) && has_gap("crew-02") && done_ans(row_override));
-    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000);
-    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 900);
+    CHECK(test, seed_mixed_vat_crew(false) && has_gap("crew-02"));
+    CHECK(test, answers(ANS, row_override, MONEY_OUTCOME_REFUSED, "give the VAT once, at the top or in the rows"));
 }
 
 static bool has_gap_in(const char *first_day, const char *key) {

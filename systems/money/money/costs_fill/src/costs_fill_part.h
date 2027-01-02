@@ -76,6 +76,7 @@ typedef struct costs_fill_call {
     uint16_t vat;
     uint16_t vat_mismatch_known;
     bool has_vat;
+    bool has_any_row_vat;
     bool vat_used;
     bool vat_mismatch;
     bool is_gap;

@@ -44,8 +44,13 @@ static bool check_given_vat(costs_fill_call *call, uint32_t index, uint16_t know
 }
 
 bool costs_fill_check_unused_vat(costs_fill_call *call) {
-    if (!call->has_vat || !call->vat_mismatch || call->vat_used) return true;
-    return refuse_different_vat(call, call->vat_mismatch_row, call->vat_mismatch_known);
+    if (!call->has_vat || call->vat_used) return true;
+    if (call->vat_mismatch) return refuse_different_vat(call, call->vat_mismatch_row, call->vat_mismatch_known);
+    if (call->is_gap && call->has_any_row_vat) {
+        costs_ask_refuse(&call->work, "give the VAT once, at the top or in the rows. Nothing changed.");
+        return false;
+    }
+    return true;
 }
 
 static bool refuse_rate_conflict(costs_fill_call *call, uint32_t index, const costs_fit_rate *rate, bool has_old) {

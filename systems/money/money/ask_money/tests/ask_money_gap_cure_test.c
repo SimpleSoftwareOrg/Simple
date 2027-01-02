@@ -313,6 +313,39 @@ static void t_per_event_different_event_fits_suggest_nothing_and_price_each(ctes
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.paid, MONEY_COSTS_PAID_BANK);
 }
 
+static void t_unused_top_vat_refused_for_line_bill_and_crew(ctest_t *test) {
+    int32_t jan = ask_money_bench_night("2027-01-01");
+    const char *want = "give the VAT once, at the top or in the rows.";
+    staff_position p1 = {.position = 1u, .pay_cents = 4000, .name = "Bar"};
+    staff_position p2 = {.position = 2u, .pay_cents = 4000, .name = "Light"};
+    CHECK(test, ask_money_bench_reset() && ask_money_bench_event(night_1, "2027-01-02", 20, 2) &&
+                ask_money_bench_draft(night_1, "E1") && ask_money_bench_event(night_2, "2027-01-02", 23, 2) &&
+                ask_money_bench_draft(night_2, "E2") && link_series(night_1, 1u) && link_series(night_2, 2u));
+    CHECK(test, done_tool(ADD, "\"name\":\"Power\",\"how\":\"per_night\""));
+    CHECK(test, fold_rate(1u, jan, 2000u, MONEY_COSTS_PAID_CASH, 1u) && fold_rate(1u, jan, 900u, MONEY_COSTS_PAID_CASH, 2u));
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"line-1\",\"vat\":9,\"answers\":[{\"place\":1,\"amount\":100,\"vat\":20}]",
+                        MONEY_OUTCOME_REFUSED, want));
+    CHECK(test, ask_money_bench_reset() && ask_money_bench_event(night_1, "2027-01-02", 23, 6) &&
+                ask_money_bench_draft(night_1, "Sat") && done_tool(ADD, "\"name\":\"Power\",\"how\":\"per_night\""));
+    CHECK(test, fold_rate(1u, ask_money_bench_night("2027-01-10"), 2000u, MONEY_COSTS_PAID_CASH, 0u));
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"line-1\",\"vat\":9,\"answers\":[{\"place\":1,\"amount\":100,\"vat\":20}]",
+                        MONEY_OUTCOME_REFUSED, want));
+    CHECK(test, ask_money_bench_reset() && done_tool(ADD, "\"name\":\"Gas\",\"how\":\"per_month\""));
+    CHECK(test, answers(ANS, "\"month\":\"2027-02\",\"gap\":\"bill-1\",\"vat\":20,\"answers\":[{\"place\":1,\"amount\":100,\"vat\":9}]",
+                        MONEY_OUTCOME_REFUSED, want));
+    CHECK(test, ask_money_bench_reset() && ask_money_bench_event(night_1, "2027-01-02", 23, 6) &&
+                ask_money_bench_draft(night_1, "Sat"));
+    CHECK(test, ask_money_bench_fold(MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET, &p1, sizeof p1, true) == EVTEST_OK &&
+                ask_money_bench_fold(MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET, &p2, sizeof p2, true) == EVTEST_OK);
+    CHECK(test, done_tool(ADD, "\"name\":\"Bar\",\"how\":\"per_person_night\"") &&
+                done_tool(ADD, "\"name\":\"Light\",\"how\":\"per_person_night\""));
+    CHECK(test, done_tool(POS, "\"line\":\"Bar\",\"position\":\"Bar\",\"from\":\"2027-01-01\"") &&
+                done_tool(POS, "\"line\":\"Light\",\"position\":\"Light\",\"from\":\"2027-01-01\"") &&
+                done_tool(RATE, "\"line\":\"Bar\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":20,\"paid\":\"cash\""));
+    CHECK(test, answers(ANS, "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"vat\":0,\"answers\":[{\"place\":1,\"number\":2,\"vat\":20},{\"place\":2,\"number\":0,\"vat\":9}]",
+                        MONEY_OUTCOME_REFUSED, want));
+}
+
 CTEST_SUITE("ask_money_gap_cure",
             {"answer_gap_number_never_ignores_given_vat", t_answer_gap_number_never_ignores_given_vat},
             {"correcting_entry_by_number_keeps_old_vat_and_paid", t_correcting_entry_by_number_keeps_old_vat_and_paid},
@@ -331,4 +364,6 @@ CTEST_SUITE("ask_money_gap_cure",
             {"unknown_line_name_appears_once_in_refusal",
              t_unknown_line_name_appears_once_in_refusal},
             {"per_event_different_event_fits_suggest_nothing_and_price_each",
-             t_per_event_different_event_fits_suggest_nothing_and_price_each})
+             t_per_event_different_event_fits_suggest_nothing_and_price_each},
+            {"unused_top_vat_refused_for_line_bill_and_crew",
+             t_unused_top_vat_refused_for_line_bill_and_crew})

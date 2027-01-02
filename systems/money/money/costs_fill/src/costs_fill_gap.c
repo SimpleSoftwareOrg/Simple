@@ -99,6 +99,7 @@ static bool read_answers(costs_fill_call *call, costs_fill_gap_answer *answer) {
     }
     for (size_t index = 0; index < len; index++) {
         if (!read_item(call, answer, json_at(list, index))) return false;
+        if (answer->items[answer->item_count].has_vat) call->has_any_row_vat = true;
         answer->item_count++;
     }
     return true;
