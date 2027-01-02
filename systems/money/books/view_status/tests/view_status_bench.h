@@ -39,6 +39,7 @@ typedef struct status_direct {
     bool without_months;
     bool without_venue;
     bool without_fiscal;
+    bool without_till_days;
     int64_t time_us;
 } status_direct;
 
@@ -98,6 +99,7 @@ __attribute__((warn_unused_result)) money_ledger_shared_ledger *status_ledger(vo
 __attribute__((warn_unused_result)) money_invoices_slice *status_invoices(void);
 __attribute__((warn_unused_result)) money_sales_shared_sales *status_sales(void);
 __attribute__((warn_unused_result)) money_venue_venue *status_venue(void);
+__attribute__((warn_unused_result)) money_till_days_table *status_till_days(void);
 __attribute__((warn_unused_result)) int32_t status_day(const char *text);
 __attribute__((warn_unused_result)) int64_t status_utc(const char *day, int32_t second);
 void status_set_time(int64_t time_us);

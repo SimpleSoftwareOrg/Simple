@@ -202,6 +202,55 @@ static void t_shifts_not_fixed_name_the_first_night(ctest_t *test) {
     CHECK_EQ_I64(test, shifts_item()->day, world_day("2026-11-21"));
 }
 
+static bool event_status_at(uint8_t mark, int64_t start_utc, uint8_t status) {
+    calendar_event_set event;
+    memset(&event, 0, sizeof event);
+    event.event_id[0] = mark;
+    event.start_utc = start_utc;
+    event.end_utc = start_utc + HOUR_S;
+    event.brand = 1;
+    event.status = status;
+    event.kind = 1;
+    return world_fold(WORLD_TO_VENUE, MONEY_FOREIGN_CALENDAR_EVENT_SET, &event, sizeof event);
+}
+
+static void t_a_till_only_day_stays_silent_until_turned_back(ctest_t *test) {
+    CHECK(test, world_clean_month() && world_receipt("2026-11-21", BOOKS_REGISTER_DOOR, 100, 0) && check_november());
+    CHECK_EQ_U64(test, shifts_item()->state, MONTHCHECK_OPEN);
+    CHECK_EQ_U64(test, shifts_item()->code, MONTHCHECK_CODE_NIGHT_UNSTAFFED);
+    CHECK(test, world_till_day("2026-11-21", MONEY_COSTS_DAY_IS_TILL) && check_november());
+    CHECK_EQ_U64(test, shifts_item()->state, MONTHCHECK_DONE);
+    CHECK(test, world_till_day("2026-11-21", MONEY_COSTS_DAY_IS_NIGHT) && check_november());
+    CHECK_EQ_U64(test, shifts_item()->code, MONTHCHECK_CODE_NIGHT_UNSTAFFED);
+}
+
+static void t_a_live_event_wins_over_a_till_only_mark(ctest_t *test) {
+    CHECK(test, world_clean_month() && world_receipt("2026-11-21", BOOKS_REGISTER_BAR, 0, 100));
+    CHECK(test, world_till_day("2026-11-21", MONEY_COSTS_DAY_IS_TILL) && check_november());
+    CHECK_EQ_U64(test, shifts_item()->state, MONTHCHECK_DONE);
+    CHECK(test, event_at(2, night_begins("2026-11-21")) && check_november());
+    CHECK_EQ_U64(test, shifts_item()->code, MONTHCHECK_CODE_NIGHT_UNSTAFFED);
+    CHECK_EQ_I64(test, shifts_item()->day, world_day("2026-11-21"));
+}
+
+static void t_a_cancelled_event_does_not_override_a_till_only_mark(ctest_t *test) {
+    CHECK(test, world_clean_month() && world_receipt("2026-11-21", BOOKS_REGISTER_BAR, 100, 0));
+    CHECK(test, event_status_at(3, night_begins("2026-11-21"), 3) && check_november());
+    CHECK_EQ_U64(test, shifts_item()->code, MONTHCHECK_CODE_NIGHT_UNSTAFFED);
+    CHECK(test, world_till_day("2026-11-21", MONEY_COSTS_DAY_IS_TILL) && check_november());
+    CHECK_EQ_U64(test, shifts_item()->state, MONTHCHECK_DONE);
+}
+
+static void t_a_started_event_that_left_wins_over_a_till_only_mark(ctest_t *test) {
+    int64_t start = night_begins("2026-11-21");
+    CHECK(test, world_clean_month() && world_receipt("2026-11-21", BOOKS_REGISTER_BAR, 100, 0));
+    CHECK(test, world_till_day("2026-11-21", MONEY_COSTS_DAY_IS_TILL) && check_november());
+    CHECK_EQ_U64(test, shifts_item()->state, MONTHCHECK_DONE);
+    CHECK(test, event_at(4, start) && event_starts(4, start) && event_leaves(4) && check_november());
+    CHECK_EQ_U64(test, shifts_item()->code, MONTHCHECK_CODE_NIGHT_UNSTAFFED);
+    CHECK_EQ_I64(test, shifts_item()->day, world_day("2026-11-21"));
+}
+
 CTEST_SUITE("monthcheck_nights",
             {"every_event_of_a_night_counts_its_shifts", t_every_event_of_a_night_counts_its_shifts},
             {"every_shift_of_an_event_counts", t_every_shift_of_an_event_counts},
@@ -219,4 +268,8 @@ CTEST_SUITE("monthcheck_nights",
             {"a_night_known_only_by_its_totals_needs_staff_too",
              t_a_night_known_only_by_its_totals_needs_staff_too},
             {"a_night_that_sold_nothing_needs_nobody", t_a_night_that_sold_nothing_needs_nobody},
-            {"shifts_not_fixed_name_the_first_night", t_shifts_not_fixed_name_the_first_night})
+            {"shifts_not_fixed_name_the_first_night", t_shifts_not_fixed_name_the_first_night},
+            {"a_till_only_day_stays_silent_until_turned_back", t_a_till_only_day_stays_silent_until_turned_back},
+            {"a_live_event_wins_over_a_till_only_mark", t_a_live_event_wins_over_a_till_only_mark},
+            {"a_cancelled_event_does_not_override_a_till_only_mark", t_a_cancelled_event_does_not_override_a_till_only_mark},
+            {"a_started_event_that_left_wins_over_a_till_only_mark", t_a_started_event_that_left_wins_over_a_till_only_mark})

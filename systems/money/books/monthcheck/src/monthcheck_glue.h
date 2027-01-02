@@ -30,6 +30,7 @@ __attribute__((warn_unused_result)) const money_ledger_shared_ledger *monthcheck
 __attribute__((warn_unused_result)) const money_invoices_slice *monthcheck_read_invoices(const ev_view *view);
 __attribute__((warn_unused_result)) const money_sales_shared_sales *monthcheck_read_sales(const ev_view *view);
 __attribute__((warn_unused_result)) const money_venue_venue *monthcheck_read_venue(const ev_view *view);
+__attribute__((warn_unused_result)) const money_till_days_table *monthcheck_read_till_days(const ev_view *view);
 
 __attribute__((warn_unused_result)) unsigned char *monthcheck_emit_notify_raise(ev_out *out, const notify_raise *event, uint32_t tail_bytes);
 void monthcheck_emit_raise_refused(ev_out *out, const books_raise_refused *event);

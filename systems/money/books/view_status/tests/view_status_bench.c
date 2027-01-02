@@ -26,6 +26,7 @@ static money_ledger_shared_state ledger_live;
 static money_invoices_state invoices_live;
 static money_sales_shared_state sales_live;
 static money_venue_state venue_live;
+static money_till_days_state till_days_live;
 static bankbook_state book_standin_state;
 static recon_state matches_standin_state;
 static fiscal_state fiscal_standin_state;
@@ -33,6 +34,7 @@ static money_ledger_shared_state ledger_standin_state;
 static money_invoices_state invoices_standin_state;
 static money_sales_shared_state sales_standin_state;
 static money_venue_state venue_standin_state;
+static money_till_days_state till_days_standin_state;
 static monthend_state months_standin_state;
 static evtest_kit kit;
 static bool opened;
@@ -47,6 +49,7 @@ static const ev_selector ledger_selectors[] = {{.name = "money.ledger_shared", .
 static const ev_selector invoices_selectors[] = {{.name = "money.invoices", .bytes = sizeof(money_invoices_slice)}};
 static const ev_selector sales_selectors[] = {{.name = "money.sales_shared", .bytes = sizeof(money_sales_shared_sales)}};
 static const ev_selector venue_selectors[] = {{.name = "money.venue", .bytes = sizeof(money_venue_venue)}};
+static const ev_selector till_days_selectors[] = {{.name = "money.till_days", .bytes = sizeof(money_till_days_table)}};
 
 static const ev_module book_standin = {.name = "books.bankbook", .selectors = book_selectors, .selector_count = 1,
                                        .state_bytes = sizeof(bankbook_state)};
@@ -64,6 +67,8 @@ static const ev_module sales_standin = {.name = "money.sales_shared", .selectors
                                         .state_bytes = sizeof(money_sales_shared_state)};
 static const ev_module venue_standin = {.name = "money.venue", .selectors = venue_selectors, .selector_count = 1,
                                         .state_bytes = sizeof(money_venue_state)};
+static const ev_module till_days_standin = {.name = "money.till_days", .selectors = till_days_selectors,
+                                            .selector_count = 1, .state_bytes = sizeof(money_till_days_state)};
 
 static const ev_instance instances[] = {
     {.module = &view_status_module},
@@ -78,13 +83,14 @@ static const ev_instance shared[] = {
     {.module = &invoices_standin, .state = &invoices_standin_state, .state_bytes = sizeof invoices_standin_state},
     {.module = &sales_standin, .state = &sales_standin_state, .state_bytes = sizeof sales_standin_state},
     {.module = &venue_standin, .state = &venue_standin_state, .state_bytes = sizeof venue_standin_state},
+    {.module = &till_days_standin, .state = &till_days_standin_state, .state_bytes = sizeof till_days_standin_state},
 };
 
 static const ev_subsystem subsystem = {.name = "books", .catalog = &books_catalog, .instances = instances,
                                        .instance_count = 5};
 
 static bool open_kit(void) {
-    evtest_config config = {.system_name = "money", .subsystem = &subsystem, .shared = shared, .shared_count = 4,
+    evtest_config config = {.system_name = "money", .subsystem = &subsystem, .shared = shared, .shared_count = 5,
                             .module = "books.view_status", .area = area, .area_bytes = sizeof area, .scratch = scratch,
                             .scratch_bytes = sizeof scratch, .system_number = STATUS_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES};
@@ -130,46 +136,22 @@ bool status_open(void) {
     memset(&months_live, 0, sizeof months_live);
     memset(&fiscal_live, 0, sizeof fiscal_live);
     memset(&venue_live, 0, sizeof venue_live);
+    memset(&till_days_live, 0, sizeof till_days_live);
     clock_us = (int64_t)1796112000 * MICROSECONDS;
     if (!opened || evtest_kit_spoiled(&kit)) opened = open_kit();
     return opened;
 }
 
-evtest_kit *status_kit(void) {
-    return &kit;
-}
-
-bankbook_book *status_book(void) {
-    return &book_live.book;
-}
-
-monthend_months *status_months(void) {
-    return &months_live.months;
-}
-
-recon_matches *status_matches(void) {
-    return &matches_live.matches;
-}
-
-fiscal_book *status_fiscal(void) {
-    return &fiscal_live.book;
-}
-
-money_ledger_shared_ledger *status_ledger(void) {
-    return &ledger_live.ledger;
-}
-
-money_invoices_slice *status_invoices(void) {
-    return &invoices_live.invoices;
-}
-
-money_sales_shared_sales *status_sales(void) {
-    return &sales_live.sales;
-}
-
-money_venue_venue *status_venue(void) {
-    return &venue_live.venue;
-}
+evtest_kit *status_kit(void) { return &kit; }
+bankbook_book *status_book(void) { return &book_live.book; }
+monthend_months *status_months(void) { return &months_live.months; }
+recon_matches *status_matches(void) { return &matches_live.matches; }
+fiscal_book *status_fiscal(void) { return &fiscal_live.book; }
+money_ledger_shared_ledger *status_ledger(void) { return &ledger_live.ledger; }
+money_invoices_slice *status_invoices(void) { return &invoices_live.invoices; }
+money_sales_shared_sales *status_sales(void) { return &sales_live.sales; }
+money_venue_venue *status_venue(void) { return &venue_live.venue; }
+money_till_days_table *status_till_days(void) { return &till_days_live.table; }
 
 int32_t status_day(const char *text) {
     int32_t day = 0;
@@ -315,6 +297,7 @@ static evtest_rc publish(void) {
         {"money.invoices", &invoices_live.invoices, sizeof invoices_live.invoices},
         {"money.sales_shared", &sales_live.sales, sizeof sales_live.sales},
         {"money.venue", &venue_live.venue, sizeof venue_live.venue},
+        {"money.till_days", &till_days_live.table, sizeof till_days_live.table},
     };
     kit.journal_used = 0;
     kit.bench.next_seq = 1;
@@ -441,15 +424,16 @@ static void *direct_scratch(ev_out *out, uint32_t *bytes) {
 }
 
 void status_direct_run(const books_answered *answered, const status_direct *given, status_capture *capture) {
-    const ev_view_read reads[8] = {
+    const ev_view_read reads[9] = {
         {.state = given->without_book ? NULL : &book_live.book, .bytes = sizeof book_live.book},
         {.state = given->without_months ? NULL : &months_live.months, .bytes = sizeof months_live.months},
         {.state = &matches_live.matches, .bytes = sizeof matches_live.matches},
         {.state = given->without_fiscal ? NULL : &fiscal_live.book, .bytes = sizeof fiscal_live.book},
         {.state = &ledger_live.ledger, .bytes = sizeof ledger_live.ledger},
         {.state = &invoices_live.invoices, .bytes = sizeof invoices_live.invoices}, {.state = &sales_live.sales, .bytes = sizeof sales_live.sales},
-        {.state = given->without_venue ? NULL : &venue_live.venue, .bytes = sizeof venue_live.venue}};
-    ev_view view = {.tail = given->tail, .tail_bytes = given->tail_bytes, .reads = reads, .read_count = 8};
+        {.state = given->without_venue ? NULL : &venue_live.venue, .bytes = sizeof venue_live.venue},
+        {.state = given->without_till_days ? NULL : &till_days_live.table, .bytes = sizeof till_days_live.table}};
+    ev_view view = {.tail = given->tail, .tail_bytes = given->tail_bytes, .reads = reads, .read_count = 9};
     ev_head head = {.len = testfit_u32(sizeof *answered + given->tail_bytes), .kind = BOOKS_ANSWERED_STATUS, .seq = 1,
                     .time_us = given->time_us != 0 ? given->time_us : clock_us};
     static const ev_out_ops direct_out_ops = {.reserve = direct_reserve, .commit = direct_commit, .scratch = direct_scratch};
@@ -462,7 +446,7 @@ void status_direct_run(const books_answered *answered, const status_direct *give
 monthcheck_inputs status_inputs(void) {
     return (monthcheck_inputs){.bank = status_book(), .months = status_months(), .recon = status_matches(),
                                .fiscal = status_fiscal(), .ledger = status_ledger(), .invoices = status_invoices(),
-                               .sales = status_sales(), .venue = status_venue()};
+                               .sales = status_sales(), .venue = status_venue(), .till_days = status_till_days()};
 }
 
 bool status_listed(const char *month) {

@@ -30,7 +30,8 @@ static model_reply model_fixed(model_buffer *buffer, const char *text) {
 static bool model_readable(const model_state *state) {
     const monthcheck_inputs *reads = &state->reads;
     return state->complete && reads->bank != NULL && reads->months != NULL && reads->recon != NULL && reads->fiscal != NULL &&
-           reads->ledger != NULL && reads->invoices != NULL && reads->sales != NULL && reads->venue != NULL;
+           reads->ledger != NULL && reads->invoices != NULL && reads->sales != NULL && reads->venue != NULL &&
+           reads->till_days != NULL;
 }
 
 static void model_prepare(model_frame *frame, const model_state *state, const model_call *call) {

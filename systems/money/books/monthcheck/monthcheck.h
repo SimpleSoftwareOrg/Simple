@@ -15,6 +15,7 @@
 #include "systems/money/shared/money_invoices/money_invoices.h"
 #include "systems/money/shared/money_ledger_shared/money_ledger_shared.h"
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
+#include "systems/money/shared/money_till_days/money_till_days.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 
 enum {
@@ -83,6 +84,7 @@ typedef struct monthcheck_inputs {
     const money_invoices_slice *invoices;
     const money_sales_shared_sales *sales;
     const money_venue_venue *venue;
+    const money_till_days_table *till_days;
 } monthcheck_inputs;
 
 typedef struct monthcheck_world {
