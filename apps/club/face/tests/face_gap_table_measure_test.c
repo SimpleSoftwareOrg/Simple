@@ -152,18 +152,25 @@ static bool meas_write_rows(rows_data *data, const rows_words *words, core_buf_t
     return true;
 }
 
-static bool meas_append_part(const char *name, const rows_table *table, uint32_t part, core_buf_t *out, uint32_t *reply_bytes) {
+typedef struct meas_part_spec {
+    const char *name;
+    const rows_table *table;
+    uint32_t part;
+    uint32_t *reply_bytes;
+} meas_part_spec;
+
+static bool meas_append_part(const meas_part_spec *spec, core_buf_t *out) {
     static face_words told = {.base_offset_s = MEAS_OFFSET_S};
     const rows_words words = {.place = meas_json, .capacity = sizeof meas_json - 1u, .shown = meas_shown,
                               .context = &told, .told = face_words_told, .broken = core_str_from_cstr("BROKEN")};
     costs_month_input input = {.book = &meas_book, .venue = &meas_venue, .sales = &meas_sales,
                                .first = MEAS_FIRST, .tonight = MEAS_FIRST + MEAS_NIGHTS};
-    view_table_sheet_read read = {.input = &input, .month = &meas_month, .gaps = &meas_gaps, .scratch = &meas_scratch, .part = part};
+    view_table_sheet_read read = {.input = &input, .month = &meas_month, .gaps = &meas_gaps, .scratch = &meas_scratch, .part = spec->part};
     rows_data data;
-    if (!view_table_sheet_collect(&read, meas_reply, sizeof meas_reply, reply_bytes)) return false;
-    if (!rows_data_open(&data, meas_reply, *reply_bytes, table)) return false;
+    if (!view_table_sheet_collect(&read, meas_reply, sizeof meas_reply, spec->reply_bytes)) return false;
+    if (!rows_data_open(&data, meas_reply, *spec->reply_bytes, spec->table)) return false;
     core_buf_put_str(out, core_str_from_cstr("\""));
-    core_buf_put_str(out, core_str_from_cstr(name));
+    core_buf_put_str(out, core_str_from_cstr(spec->name));
     core_buf_put_str(out, core_str_from_cstr("\":{\"rows\":["));
     if (!meas_write_rows(&data, &words, out)) return false;
     core_buf_put_str(out, core_str_from_cstr("]}"));
@@ -233,15 +240,17 @@ static void meas_print_totals(const meas_totals *out) {
 }
 
 static bool meas_build_data(core_buf_t *buf, meas_totals *out) {
+    const meas_part_spec specs[4] = {
+        {.name = "nights", .table = &view_table_nights_table, .part = VIEW_TABLE_PART_NIGHTS, .reply_bytes = &out->nights_reply},
+        {.name = "head", .table = &view_table_head_table, .part = VIEW_TABLE_PART_HEAD, .reply_bytes = &out->head_reply},
+        {.name = "sugs", .table = &view_table_sugs_table, .part = VIEW_TABLE_PART_SUGS, .reply_bytes = &out->sugs_reply},
+        {.name = "bills", .table = &view_table_bills_table, .part = VIEW_TABLE_PART_BILLS, .reply_bytes = &out->bills_reply}};
     CORE_BUF_START(buf, meas_json);
     core_buf_put_char(buf, '{');
-    if (!meas_append_part("nights", &view_table_nights_table, VIEW_TABLE_PART_NIGHTS, buf, &out->nights_reply)) return false;
-    core_buf_put_char(buf, ',');
-    if (!meas_append_part("head", &view_table_head_table, VIEW_TABLE_PART_HEAD, buf, &out->head_reply)) return false;
-    core_buf_put_char(buf, ',');
-    if (!meas_append_part("sugs", &view_table_sugs_table, VIEW_TABLE_PART_SUGS, buf, &out->sugs_reply)) return false;
-    core_buf_put_char(buf, ',');
-    if (!meas_append_part("bills", &view_table_bills_table, VIEW_TABLE_PART_BILLS, buf, &out->bills_reply)) return false;
+    for (size_t index = 0u; index < 4u; index++) {
+        if (index > 0u) core_buf_put_char(buf, ',');
+        if (!meas_append_part(&specs[index], buf)) return false;
+    }
     core_buf_put_char(buf, '}');
     return !core_buf_overflow(buf);
 }
@@ -279,6 +288,13 @@ static bool meas_collect_all(ctest_t *test, meas_totals *out) {
     return meas_finish(data, block.len, out, test);
 }
 
+static void meas_check_replies_fit(ctest_t *test, const meas_totals *totals) {
+    CHECK(test, totals->nights_reply <= ROWS_TAIL_MAX);
+    CHECK(test, totals->head_reply <= ROWS_TAIL_MAX);
+    CHECK(test, totals->sugs_reply <= ROWS_TAIL_MAX);
+    CHECK(test, totals->bills_reply <= ROWS_TAIL_MAX);
+}
+
 static void t_measure_gap_table_twenty_by_six_and_eight_bills(ctest_t *test) {
     meas_totals totals;
     meas_setup_month();
@@ -289,15 +305,14 @@ static void t_measure_gap_table_twenty_by_six_and_eight_bills(ctest_t *test) {
     CHECK(test, totals.bytes <= SCREENFRAME_ROOM_BYTES);
     CHECK(test, totals.payload <= SCREENDOC_PAYLOAD_MAX);
     CHECK(test, totals.message <= SCREENFRAME_ROOM_MESSAGE);
-    CHECK(test, totals.nights_reply <= ROWS_TAIL_MAX && totals.head_reply <= ROWS_TAIL_MAX &&
-                totals.sugs_reply <= ROWS_TAIL_MAX && totals.bills_reply <= ROWS_TAIL_MAX);
+    meas_check_replies_fit(test, &totals);
 }
 
 static const json_value_t *meas_find_part(const json_value_t *parts, core_str_t wanted) {
     for (size_t idx = 0u; idx < json_len(parts); idx++) {
         const json_value_t *part = json_at(parts, idx);
-        core_str_t id = {0};
-        if (json_get_str(json_obj_get(part, core_str_from_cstr("id")), &id) && core_str_eq(id, wanted)) return part;
+        core_str_t identity = {0};
+        if (json_get_str(json_obj_get(part, core_str_from_cstr("id")), &identity) && core_str_eq(identity, wanted)) return part;
     }
     return NULL;
 }
