@@ -15,6 +15,7 @@ c_library(
         "src/pageread_internal.h",
         "src/pageread_narrow.h",
     ],
+    deps = ["//lib/rt/evhost:evhost"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/base/ports:ports",
@@ -22,7 +23,6 @@ c_library(
         "//lib/fmt/pagetree:pagetree",
         "//lib/io/qmp:qmp",
         "//lib/mod/pageread/catalog:catalog",
-        "//lib/rt/evhost:evhost",
     ],
     visibility = ["PUBLIC"],
 )

@@ -14,7 +14,9 @@ c_library(
     ],
     headers = ["club_venue.h", "src/club_venue_part.h"],
     deps = [
+        "//apps/club/app:head",
         "//lib/base/core:core",
+        "//lib/drv/secrets:secrets",
         "//lib/ds/textparts:textparts",
         "//lib/fmt/eutime:eutime",
         "//lib/mod/signin/catalog:catalog",
@@ -29,7 +31,6 @@ c_library(
     ],
     exported_deps = [
         "//lib/drv/rootsetup:rootsetup",
-        "//lib/drv/secrets:secrets",
         "//systems/outside/d1/catalog:catalog",
         "//systems/outside/icash/catalog:catalog",
         "//systems/outside/viva/catalog:catalog",
@@ -70,6 +71,7 @@ c_test(
     deps = [
         ":venue",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//lib/sim/simfs:simfs",
         "//systems/money/money/catalog:catalog",
         "//systems/money/shared/money_venue:money_venue",

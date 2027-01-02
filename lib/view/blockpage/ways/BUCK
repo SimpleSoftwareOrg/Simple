@@ -4,11 +4,8 @@ c_library(
     name = "ways",
     srcs = ["src/blockpage_ways.c"],
     headers = ["blockpage_ways.h"],
-    deps = [],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/view/screenframe:screenframe",
-    ],
+    deps = ["//lib/view/screenframe:screenframe"],
+    exported_deps = ["//lib/base/core:core"],
     visibility = ["//lib/view/blockpage/..."],
 )
 

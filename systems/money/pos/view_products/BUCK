@@ -7,11 +7,11 @@ c_library(
     deps = [
         "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
+        "//lib/view/words:words",
     ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/view/rows:rows",
-        "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/pos/catalog:catalog",
         "//systems/money/pos/items:items",
@@ -26,7 +26,7 @@ c_library(
         "tests/view_products_bench_reply.c",
         "tests/view_products_seed.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "//lib/view/words:words"],
     headers = [
         "tests/view_products_bench.h",
         "tests/view_products_data_kit.h",
@@ -147,7 +147,6 @@ c_library(
     ],
     headers = ["tests/view_products_model.h"],
     exported_deps = [
-        "//lib/base/core:core",
         "//systems/money/pos/catalog:catalog",
         "//systems/money/pos/items:items",
     ],

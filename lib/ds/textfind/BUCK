@@ -34,7 +34,6 @@ c_test(
     srcs = ["tests/textfind_differential_test.c"],
     deps = [
         ":textfind",
-        "//lib/base/core:core",
         "//systems/money/pos/items:items",
     ],
 )
@@ -44,7 +43,6 @@ c_fuzz(
     srcs = ["tests/textfind_fuzz.c"],
     deps = [
         ":textfind",
-        "//lib/base/core:core",
         "//systems/money/pos/items:items",
     ],
 )

@@ -15,11 +15,8 @@ c_library(
     name = "kit",
     srcs = ["tests/costs_gaps_kit.c"],
     headers = ["tests/costs_gaps_kit.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
-    exported_deps = [
-        ":costs_gaps",
-        "//systems/money/money/costs_month:costs_month",
-    ],
+    deps = ["//lib/fmt/eutime:eutime", "//systems/money/money/costs_month:costs_month"],
+    exported_deps = [":costs_gaps"],
 )
 
 c_test(name = "costs_gaps_crew_test", srcs = ["tests/costs_gaps_crew_test.c"], deps = [":kit"])

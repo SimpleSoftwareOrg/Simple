@@ -52,11 +52,9 @@ c_library(
         ":keys_shell",
         ":keys_style",
         "//apps/club/app:app",
+        "//apps/club/app:lists",
         "//lib/rt/evcat:evcat",
-        "//systems/posting/assist/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
-        "//systems/posting/editorial/catalog:catalog",
-        "//systems/posting/foreign:foreign",
         "//systems/posting/system:system",
     ],
     exported_deps = ["//lib/drv/rootsetup:rootsetup"],
@@ -85,9 +83,9 @@ c_library(
         "clubd_page_switches.h",
     ],
     deps = [
+        "//apps/club/clubd/pagewatch:pagewatch",
         "//apps/club/face/keycard:keycard",
         "//systems/money/money/view_month:view_month",
-        "//systems/posting/system:system",
         ":club_form",
         ":club_later",
         ":club_line",
@@ -104,21 +102,17 @@ c_library(
         ":page_first_narrow",
         "//apps/club/app:app",
         "//apps/club/clubd/page_keys:page_keys",
-        "//apps/club/clubd/press_form:press_form",
         "//apps/club/face:looks",
         "//apps/club/face:pages",
-        "//apps/club/face/night:night",
         "//lib/fmt/jdom:jdom",
         "//lib/mod/call/catalog:catalog",
         "//lib/view/may:may",
         "//lib/view/pageswitch:pageswitch",
         "//systems/front/system:needs",
-        "//systems/front/system:system",
         "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     exported_deps = [
         "//apps/club/clubd/live:live",
-        "//apps/club/clubd/pagewatch:pagewatch",
         "//apps/club/clubd/system:system",
         "//apps/club/clubd/plan:plan",
         "//apps/club/clubd/press:press",
@@ -163,11 +157,12 @@ c_library(
         "//apps/club/app:app",
         "//apps/club/clubd/watch:watch",
         "//apps/club/venue:venue",
+        "//lib/drv/root:root",
         "//lib/mod/mcpserve:mcpserve",
         "//systems/front/mcp/catalog:catalog",
         "//systems/house/system:system",
     ],
-    exported_deps = ["//lib/drv/root:root"],
+    exported_deps = ["//lib/drv/root:config"],
     visibility = ["PUBLIC"],
 )
 
@@ -178,6 +173,7 @@ c_library(
     deps = [
         ":root",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evdecl:evdecl",
         "//systems/outside/shared/outside_status:outside_status",
@@ -205,6 +201,7 @@ c_library(
     deps = [
         ":status",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//tools/evnames:evnames",
         "//tools/fill:fill",
     ],
@@ -218,6 +215,7 @@ c_test(
         ":status",
         ":words",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//tools/evnames:evnames",
         "//tools/fill:fill",
     ],
@@ -227,11 +225,16 @@ c_library(
     name = "kit",
     srcs = ["tests/kit.c"],
     headers = ["tests/kit.h"],
-    deps = ["//apps/club/app:app", "//lib/base/core:core", "//lib/mod/endpoints/catalog:complete", "//lib/sim/testfit:testfit"],
+    deps = [
+        "//apps/club/app:app",
+        "//apps/club/app:head",
+        "//lib/base/core:core",
+        "//lib/mod/endpoints/catalog:complete",
+        "//lib/sim/testfit:testfit",
+    ],
     exported_deps = [
         ":root",
         "//apps/club/app:disk",
-        "//lib/rt/evreplay:evreplay",
         "//lib/sim/hostsim:hostsim",
     ],
     visibility = ["//apps/club/clubd/..."],
@@ -253,7 +256,11 @@ c_test(name = "access_test", srcs = ["tests/access_test.c"], deps = [":kit"])
 
 c_test(name = "start_test", srcs = ["tests/start_test.c"], deps = [":kit"])
 
-c_test(name = "ready_test", srcs = ["tests/ready_test.c"], deps = [":kit", "//apps/club/app:app", "//lib/mod/declare:declare"])
+c_test(
+    name = "ready_test",
+    srcs = ["tests/ready_test.c"],
+    deps = [":kit", "//apps/club/app:app", "//apps/club/app:head", "//lib/mod/declare:declare"],
+)
 
 c_test(name = "exit_test", srcs = ["tests/exit_test.c"], deps = [":kit"])
 
@@ -300,6 +307,7 @@ c_library(
     deps = [
         ":status",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//lib/base/core:core",
         "//lib/sim/testfit:testfit",
         "//systems/venue/shared/venue_people:venue_people",
@@ -323,8 +331,8 @@ c_library(
     name = "form_kit",
     srcs = ["tests/form_kit.c"],
     headers = ["tests/form_kit.h"],
-    deps = ["//lib/base/core:core"],
-    exported_deps = [":page_kit", "//apps/club/host:rooms", "//lib/drv/rootapp:rootapp"],
+    deps = ["//apps/club/host:rooms"],
+    exported_deps = [":page_kit", "//lib/drv/rootapp:rootapp"],
 )
 
 c_test(name = "file_line_test", srcs = ["tests/file_line_test.c"], deps = ["//apps/club/clubd/file:file", ":form_kit", ":line_kit", ":page", "//apps/club/host:rooms", "//lib/base/core:core"])
@@ -335,11 +343,34 @@ c_test(name = "file_keys_test", srcs = ["tests/file_keys_test.c"], deps = ["//ap
 
 c_test(name = "file_press_test", srcs = ["tests/file_press_test.c"], deps = ["//apps/club/clubd/file:file", ":form_kit", ":keys_kit"])
 
-c_test(name = "watchform_test", srcs = ["tests/watchform_test.c"], deps = ["//apps/club/clubd/file:file", ":form_kit", ":kit", "//apps/club/app:app", "//apps/club/clubd/watch:watch", "//lib/sim/hostsim:times_kit"])
+c_test(
+    name = "watchform_test",
+    srcs = ["tests/watchform_test.c"],
+    deps = [
+        ":form_kit",
+        ":kit",
+        "//apps/club/app:app",
+        "//apps/club/app:head",
+        "//apps/club/clubd/file:file",
+        "//apps/club/clubd/watch:watch",
+        "//lib/sim/hostsim:times_kit",
+    ],
+)
 
 c_test(name = "two_forms_test", srcs = ["tests/two_forms_test.c"], deps = ["//apps/club/clubd/file:file", ":keys", ":page", ":root", "//apps/club/app:app", "//apps/club/host:rooms", "//lib/drv/rootapp:rootapp"])
 
-c_test(name = "page_ports_test", srcs = ["tests/page_ports_test.c"], deps = [":page_kit", ":store_kit", "//apps/club/app:app", "//systems/posting/system:system", "//systems/venue/shared/venue_people:venue_people"])
+c_test(
+    name = "page_ports_test",
+    srcs = ["tests/page_ports_test.c"],
+    deps = [
+        ":page_kit",
+        ":store_kit",
+        "//apps/club/app:app",
+        "//apps/club/app:head",
+        "//systems/posting/system:system",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
+)
 
 c_test(name = "page_links_test", srcs = ["tests/page_links_test.c"], deps = [":page_kit"])
 
@@ -387,7 +418,7 @@ c_test(
 c_test(
     name = "page_blocks_test",
     srcs = ["tests/page_blocks_test.c"],
-    deps = ["//apps/club/clubd/plan:plan", ":page", ":page_kit", "//apps/club/face:pages", "//lib/view/pageblocks:pageblocks"],
+    deps = ["//apps/club/clubd/plan:plan", ":page", ":page_kit", "//apps/club/face:pages"],
 )
 
 c_library(
@@ -426,13 +457,10 @@ c_test(
         ":till_kit",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
-        "//lib/view/may:may",
         "//lib/view/pageaddress:pageaddress",
         "//systems/money/money/view_money:view_money",
         "//lib/view/pageblocks:pageblocks",
-        "//lib/view/pagelook:pagelook",
         "//systems/venue/people/people:people",
-        "//systems/venue/shared/venue_people:venue_people",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
     ],
 )
@@ -468,10 +496,13 @@ c_test(
 
 c_test(name = "page_posts_test", srcs = ["tests/page_posts_test.c"], deps = [":posts_kit"])
 
-c_test(name = "page_posts_count_test", srcs = ["tests/page_posts_count_test.c"],
-       deps = ["//apps/club/clubd/plan:plan", ":page", ":posts_kit", "//lib/fmt/jdom:jdom", "//lib/view/may:may", "//lib/view/pagelook:pagelook",
-               "//systems/house/knowhow/knowhow_keep:knowhow_keep", "//systems/venue/people/people:people",
-               "//systems/venue/shared/venue_people:venue_people"])
+c_test(
+    name = "page_posts_count_test",
+    srcs = ["tests/page_posts_count_test.c"],
+    deps = ["//apps/club/clubd/plan:plan", ":page", ":posts_kit", "//lib/fmt/jdom:jdom", 
+                   "//systems/house/knowhow/knowhow_keep:knowhow_keep", "//systems/venue/people/people:people",
+                   ],
+)
 
 c_test(name = "page_posts_held_test", srcs = ["tests/page_posts_held_test.c"], deps = [":posts_kit"])
 
@@ -501,13 +532,8 @@ c_test(
         "//apps/club/clubd/plan:plan",
         ":page",
         ":till_kit",
-        "//lib/view/pageaddress:pageaddress",
-        "//lib/view/pageblocks:pageblocks",
         "//lib/mod/call/catalog:catalog",
-        "//lib/view/may:may",
-        "//lib/view/pagelook:pagelook",
         "//systems/venue/people/people:people",
-        "//systems/venue/shared/venue_people:venue_people",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
     ],
 )
@@ -526,11 +552,7 @@ c_test(
         ":look_kit",
         ":page",
         ":till_kit",
-        "//lib/view/pageblocks:pageblocks",
-        "//lib/view/may:may",
-        "//lib/view/pagelook:pagelook",
         "//systems/venue/people/people:people",
-        "//systems/venue/shared/venue_people:venue_people",
         "//systems/money/pos/items:items",
         "//systems/trade/recipes/recipes_keep:recipes_keep",
     ],
@@ -548,15 +570,11 @@ c_test(
         ":till_kit",
         "//apps/club/app:app",
         "//apps/club/screens:screens",
-        "//lib/view/pageblocks:pageblocks",
         "//apps/club/face:collect_day",
         "//apps/club/face:looks",
         "//lib/fmt/jdom:jdom",
-        "//lib/view/may:may",
-        "//lib/view/pagelook:pagelook",
         "//systems/posting/system:system",
         "//systems/venue/people/people:people",
-        "//systems/venue/shared/venue_people:venue_people",
     ],
 )
 
@@ -564,6 +582,7 @@ c_test(
     name = "page_watch_test",
     srcs = ["tests/page_watch_test.c"],
     deps = [
+        ":posts_kit",
         "//apps/club/app:app",
         "//apps/club/clubd/page_keys:page_keys",
         "//apps/club/clubd/plan:plan",
@@ -593,8 +612,6 @@ c_test(
         ":page_kit",
         "//apps/club/app:app",
         "//lib/rt/rawfile:rawfile",
-        "//lib/sim/testfit:testfit",
-        "//lib/view/pageblocks:pageblocks",
         "//systems/front/mcp/catalog:catalog",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
     ],
@@ -635,7 +652,6 @@ c_test(
         ":page",
         ":page_press_ask_kit",
         "//lib/fmt/jdom:jdom",
-        "//lib/view/pageblocks:pageblocks",
         "//systems/front/mcp/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
     ],
@@ -707,7 +723,6 @@ c_test(
         "//lib/base/core:core",
         "//lib/fmt/jw:jw",
         "//systems/front/mcp/catalog:catalog",
-        "//systems/posting/editorial/posting_columns:posting_columns",
         "//systems/posting/editorial/posting_view:posting_view",
         "//systems/posting/editorial/posts_book:posts_book",
         "//systems/posting/shared/posting_content:posting_content",
@@ -761,6 +776,7 @@ c_test(
     deps = [
         ":page_press_ask_kit",
         "//apps/club/app:app",
+        "//apps/club/app:lists",
         "//lib/mod/screenbook/catalog:book",
         "//systems/front/mcp/catalog:catalog",
     ],
@@ -773,6 +789,7 @@ c_test(
         ":enter_income_form",
         ":page_press_ask_kit",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//apps/club/face:pages",
         "//lib/fmt/jdom:jdom",
         "//lib/view/screendoc:screendoc",
@@ -790,6 +807,7 @@ c_test(
         ":page_press_ask_kit",
         ":page_screens_kit",
         "//apps/club/app:app",
+        "//apps/club/app:lists",
         "//apps/club/face:pages",
         "//lib/fmt/jdom:jdom",
         "//lib/view/pageblocks:pageblocks",
@@ -807,6 +825,7 @@ c_test(
         ":free_entrances_form",
         ":page_press_ask_kit",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//apps/club/face:pages",
         "//lib/fmt/jdom:jdom",
         "//lib/view/pageblocks:pageblocks",
@@ -823,6 +842,7 @@ c_test(
     deps = [
         ":page_press_ask_kit",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//apps/club/screens:screens",
         "//lib/base/core:core",
         "//lib/drv/pageserve:pageserve",
@@ -839,6 +859,7 @@ c_test(
     deps = [
         ":page_press_ask_kit",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//apps/club/clubd/plan:plan",
         "//apps/club/screens:screens",
         "//lib/base/core:core",
@@ -869,18 +890,15 @@ c_test(
         ":posts_kit",
         ":till_kit",
         "//lib/base/core:core",
-        "//lib/view/may:may",
-        "//lib/view/pagelook:pagelook",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
         "//systems/venue/people/people:people",
-        "//systems/venue/shared/venue_people:venue_people",
     ],
 )
 
 c_test(
     name = "page_switch_test",
     srcs = ["tests/page_switch_test.c"],
-    deps = ["//apps/club/clubd/plan:plan", ":page", ":page_kit", "//lib/view/pageblocks:pageblocks"],
+    deps = ["//apps/club/clubd/plan:plan", ":page", ":page_kit"],
 )
 
 c_test(
@@ -917,10 +935,7 @@ c_test(
         ":page",
         ":posts_kit",
         ":till_kit",
-        "//lib/view/may:may",
-        "//lib/view/pagelook:pagelook",
         "//systems/venue/people/people:people",
-        "//systems/venue/shared/venue_people:venue_people",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
     ],
 )
@@ -942,37 +957,67 @@ c_library(
 c_test(
     name = "page_screens_test",
     srcs = ["tests/page_screens_test.c", "tests/page_screens_kit.c"],
-    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+    deps = [
+        ":page_screens_kit",
+        "//apps/club/app:app",
+        "//apps/club/app:lists",
+        "//lib/mod/screenbook/catalog:book",
+    ],
 )
 
 c_test(
     name = "page_event_whole_test",
     srcs = ["tests/page_event_whole_test.c", "tests/page_screens_kit.c"],
-    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+    deps = [
+        ":page_screens_kit",
+        "//apps/club/app:app",
+        "//apps/club/app:lists",
+        "//lib/mod/screenbook/catalog:book",
+    ],
 )
 
 c_test(
     name = "page_screens_same_test",
     srcs = ["tests/page_screens_same_test.c", "tests/page_screens_kit.c"],
-    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+    deps = [
+        ":page_screens_kit",
+        "//apps/club/app:app",
+        "//apps/club/app:lists",
+        "//lib/mod/screenbook/catalog:book",
+    ],
 )
 
 c_test(
     name = "page_screens_rights_test",
     srcs = ["tests/page_screens_rights_test.c", "tests/page_screens_kit.c"],
-    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+    deps = [
+        ":page_screens_kit",
+        "//apps/club/app:app",
+        "//apps/club/app:lists",
+        "//lib/mod/screenbook/catalog:book",
+    ],
 )
 
 c_test(
     name = "page_system_reads_test",
     srcs = ["tests/page_system_reads_test.c", "tests/page_screens_kit.c"],
-    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+    deps = [
+        ":page_screens_kit",
+        "//apps/club/app:app",
+        "//apps/club/app:lists",
+        "//lib/mod/screenbook/catalog:book",
+    ],
 )
 
 c_test(
     name = "page_screens_shelf_test",
     srcs = ["tests/page_screens_shelf_test.c", "tests/page_screens_kit.c"],
-    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+    deps = [
+        ":page_screens_kit",
+        "//apps/club/app:app",
+        "//apps/club/app:lists",
+        "//lib/mod/screenbook/catalog:book",
+    ],
 )
 
 c_test(
@@ -984,13 +1029,25 @@ c_test(
 c_test(
     name = "page_screens_chart_test",
     srcs = ["tests/page_screens_chart_test.c", "tests/page_screens_kit.c"],
-    deps = [":page_kit", ":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+    deps = [
+        ":page_kit",
+        ":page_screens_kit",
+        "//apps/club/app:app",
+        "//apps/club/app:lists",
+        "//lib/mod/screenbook/catalog:book",
+    ],
 )
 
 c_test(
     name = "page_screens_empty_test",
     srcs = ["tests/page_screens_empty_test.c", "tests/page_screens_kit.c"],
-    deps = [":page_press_ask_kit", ":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+    deps = [
+        ":page_press_ask_kit",
+        ":page_screens_kit",
+        "//apps/club/app:app",
+        "//apps/club/app:lists",
+        "//lib/mod/screenbook/catalog:book",
+    ],
 )
 
 c_test(
@@ -1024,7 +1081,7 @@ c_test(
 c_test(
     name = "page_menu_room_test",
     srcs = ["tests/page_menu_room_test.c", "tests/page_screens_kit.c"],
-    deps = [":page_press_ask_kit", ":page_screens_kit", "//apps/club/app:app"],
+    deps = [":page_press_ask_kit", ":page_screens_kit", "//apps/club/app:app", "//apps/club/app:lists"],
 )
 
 c_test(
@@ -1034,6 +1091,7 @@ c_test(
         ":page_press_ask_kit",
         ":page_screens_kit",
         "//apps/club/app:app",
+        "//apps/club/app:lists",
         "//lib/mod/screenbook/catalog:book",
         "//systems/venue/people/people:people",
     ],
@@ -1046,6 +1104,7 @@ c_test(
         ":page_press_ask_kit",
         ":page_screens_kit",
         "//apps/club/app:app",
+        "//apps/club/app:lists",
         "//lib/mod/screenbook/catalog:book",
     ],
 )
@@ -1053,7 +1112,12 @@ c_test(
 c_test(
     name = "page_screens_place_test",
     srcs = ["tests/page_screens_place_test.c", "tests/page_screens_kit.c"],
-    deps = [":page_screens_kit", "//apps/club/app:app", "//lib/mod/screenbook/catalog:book"],
+    deps = [
+        ":page_screens_kit",
+        "//apps/club/app:app",
+        "//apps/club/app:lists",
+        "//lib/mod/screenbook/catalog:book",
+    ],
 )
 
 c_test(name = "page_tonight_test", srcs = ["tests/page_tonight_test.c"], deps = [":page_kit", "//lib/view/screenframe:screenframe"])
@@ -1076,6 +1140,7 @@ c_test(
     deps = [
         ":kit",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//lib/mod/mcpserve:mcpserve",
     ],
 )
@@ -1086,6 +1151,7 @@ c_test(
     deps = [
         ":kit",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//lib/fmt/jdom:jdom",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/mcpserve:mcpserve",
@@ -1093,7 +1159,17 @@ c_test(
     ],
 )
 
-c_test(name = "main_test", srcs = ["tests/main_test.c"], deps = [":root", "//systems/house/system:system"])
+c_test(
+    name = "main_test",
+    srcs = ["tests/main_test.c"],
+    deps = [
+        ":root",
+        "//lib/drv/root:config",
+        "//lib/drv/root:root",
+        "//lib/drv/rootserve:rootserve",
+        "//systems/house/system:system",
+    ],
+)
 
 c_test(
     name = "page_addresses_test",
@@ -1144,6 +1220,7 @@ c_test(
         ":kit",
         ":status",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evplan:evplan",
@@ -1157,8 +1234,8 @@ c_test(
         ":kit",
         ":status",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//lib/rt/rawfile:rawfile",
-        "//lib/sim/testfit:testfit",
     ],
 )
 
@@ -1169,6 +1246,7 @@ c_test(
         ":kit",
         ":status",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//systems/outside/shared/outside_status:outside_status",
     ],
 )
@@ -1176,7 +1254,7 @@ c_test(
 c_test(
     name = "page_money_before_test",
     srcs = ["tests/page_money_before_test.c"],
-    deps = [":page", ":page_kit", ":till_kit", "//lib/fmt/eutime:eutime", "//lib/view/words:words"],
+    deps = [":page", ":page_kit", "//lib/fmt/eutime:eutime", "//lib/view/words:words"],
 )
 
 c_test(
@@ -1239,19 +1317,28 @@ c_library(
     name = "store_kit",
     srcs = ["tests/store_kit.c"],
     headers = ["tests/store_kit.h"],
-    exported_deps = [":posts_kit", "//lib/drv/keystore:keystore_made"],
+    deps = [":posts_kit"],
+    exported_deps = ["//lib/drv/keystore:keystore_made"],
     visibility = ["//apps/club/clubd/pagewatch/..."],
 )
 
-c_test(name = "page_keys_test", srcs = ["tests/page_keys_test.c"], deps = [":store_kit", "//lib/fmt/sha256:sha256"])
+c_test(
+    name = "page_keys_test",
+    srcs = ["tests/page_keys_test.c"],
+    deps = [":posts_kit", ":store_kit", "//lib/fmt/sha256:sha256"],
+)
 
-c_test(name = "page_keys_course_test", srcs = ["tests/page_keys_course_test.c"], deps = [":store_kit"])
+c_test(
+    name = "page_keys_course_test",
+    srcs = ["tests/page_keys_course_test.c"],
+    deps = [":posts_kit", ":store_kit"],
+)
 
 c_test(
     name = "page_kept_test",
     srcs = ["tests/page_kept_test.c"],
     deps = [":page", "//apps/club/face:collect_day", "//apps/club/face:looks", "//lib/fmt/eutime:eutime",
-            "//lib/view/pageblocks:pageblocks", "//systems/money/money/view_month:view_month"],
+            "//systems/money/money/view_month:view_month"],
 )
 
 c_test(

@@ -9,16 +9,15 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
+        "//lib/view/words:words",
+        "//systems/venue/shared/venue_people:venue_people",
     ],
     exported_deps = [
-        "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
         "//systems/venue/calendar/catalog:catalog",
-        "//systems/venue/people/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
         "//systems/venue/reservations/resv:resv",
         "//systems/venue/shared/venue_calendar:venue_calendar",
-        "//systems/venue/shared/venue_people:venue_people",
     ],
     visibility = ["PUBLIC"],
 )
@@ -27,15 +26,18 @@ c_library(
     name = "bench",
     srcs = ["tests/reservations_view_bench.c", "tests/reservations_view_bench_seed.c"],
     headers = ["tests/reservations_view_bench.h"],
-    deps = ["//lib/mod/clock/catalog:catalog", "//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/sim/testfit:testfit",
+        "//lib/view/words:words",
+        "//systems/venue/reservations/catalog:catalog",
+        "//systems/venue/shared/venue_people:venue_people",
+    ],
     exported_deps = [
         ":reservations_view",
         "//lib/base/core:core",
         "//lib/rt/evtest:evtest",
         "//lib/view/rows:rows",
-        "//systems/venue/reservations/catalog:catalog",
-        "//systems/venue/shared/venue_calendar:venue_calendar",
-        "//systems/venue/shared/venue_people:venue_people",
     ],
 )
 
@@ -48,49 +50,49 @@ c_test(
 c_test(
     name = "reservations_view_list_test",
     srcs = ["tests/reservations_view_list_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "reservations_view_page_test",
     srcs = ["tests/reservations_view_page_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "reservations_view_update_test",
     srcs = ["tests/reservations_view_update_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "reservations_view_cancel_test",
     srcs = ["tests/reservations_view_cancel_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "reservations_view_book_test",
     srcs = ["tests/reservations_view_book_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "reservations_view_refusal_test",
     srcs = ["tests/reservations_view_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "reservations_view_broken_test",
     srcs = ["tests/reservations_view_broken_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "reservations_view_text_test",
     srcs = ["tests/reservations_view_text_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -102,5 +104,5 @@ c_test(
 c_fuzz(
     name = "reservations_view_fuzz",
     srcs = ["tests/reservations_view_fuzz.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )

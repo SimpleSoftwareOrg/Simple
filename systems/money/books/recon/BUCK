@@ -134,16 +134,20 @@ c_library(
         "tests/recon_model_check.c",
     ],
     deps = ["//lib/sim/testfit:testfit"],
+    exported_deps = [
+        ":world",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+    ],
     headers = [
         "tests/recon_fuzz.h",
         "tests/recon_fuzz_check.h",
         "tests/recon_model.h",
     ],
-    exported_deps = [":bench"],
 )
 
 c_fuzz(
     name = "recon_fuzz",
     srcs = ["tests/recon_fuzz.c"],
-    deps = [":model"],
+    deps = [":bench", ":model", ":recon"],
 )

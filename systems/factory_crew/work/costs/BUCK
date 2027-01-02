@@ -31,10 +31,10 @@ c_library(
     name = "bench",
     srcs = ["tests/costs_bench.c"],
     headers = ["tests/costs_bench.h"],
+    deps = ["//systems/factory_crew/work/catalog:catalog"],
     exported_deps = [
         ":costs",
         "//lib/rt/evtest:evtest",
-        "//systems/factory_crew/work/catalog:catalog",
     ],
 )
 

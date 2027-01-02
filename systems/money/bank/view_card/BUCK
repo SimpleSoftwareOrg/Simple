@@ -8,11 +8,11 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
+        "//lib/view/words:words",
+        "//systems/money/bank/bank_lines:bank_lines",
     ],
     exported_deps = [
         "//lib/view/rows:rows",
-        "//lib/view/words:words",
-        "//systems/money/bank/bank_lines:bank_lines",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/bank/cardpay:cardpay",
         "//systems/money/bank/catalog:catalog",
@@ -31,17 +31,22 @@ c_library(
         "tests/view_card_story.c",
     ],
     headers = ["tests/view_card_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
-    exported_deps = [
-        ":view_card",
-        "//lib/base/core:core",
-        "//lib/rt/evtest:evtest",
-        "//lib/view/rows:rows",
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
+        "//lib/view/words:words",
+        "//systems/money/bank/bank_lines:bank_lines",
         "//systems/money/bank/catalog:catalog",
         "//systems/money/bank/wallet:wallet",
         "//systems/money/foreign:foreign",
         "//systems/money/shared/money_bank:money_bank",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
+    ],
+    exported_deps = [
+        ":view_card",
+        "//lib/base/core:core",
+        "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
     ],
 )
 
@@ -130,7 +135,7 @@ c_library(
 c_fuzz(
     name = "view_card_fuzz",
     srcs = ["tests/view_card_fuzz.c"],
-    deps = [":bench", ":model", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":model", "//lib/fmt/eutime:eutime"],
 )
 
 c_library(
@@ -144,7 +149,7 @@ c_library(
 c_test(
     name = "view_card_sheet_test",
     srcs = ["tests/view_card_sheet_test.c"],
-    deps = [":bench", ":sheet_kit"],
+    deps = [":sheet_kit"],
 )
 
 c_fuzz(

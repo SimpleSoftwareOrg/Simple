@@ -1,7 +1,6 @@
 #include "apps/club/face/keycard/keycard.h"
 #include "apps/club/face/looks.h"
 #include "systems/posting/editorial/posting_view/posting_view_sheets.h"
-#include "systems/posting/editorial/yes_sheet/yes_sheet.h"
 
 enum { POSTS_THING_BYTES = 32, POSTS_COUNT_COLUMNS = 2 };
 

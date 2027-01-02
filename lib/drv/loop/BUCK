@@ -31,17 +31,15 @@ c_library(
         "tests/fixture_host.c",
         "tests/fixture_watch.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/rt/evcat:evcat", "//lib/sim/simrng:simrng", "//lib/sim/testfit:testfit"],
     headers = [
         "tests/fixture.h",
     ],
     exported_deps = [
         ":loop",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/rt/evcat:evcat",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
-        "//lib/sim/simrng:simrng",
     ],
 )
 

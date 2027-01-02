@@ -12,7 +12,6 @@ c_library(
         "//systems/money/foreign:foreign",
     ],
     exported_deps = [
-        "//lib/base/core:core",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/books/monthcheck:monthcheck",

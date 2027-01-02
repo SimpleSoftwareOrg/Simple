@@ -28,7 +28,7 @@ __attribute__((warn_unused_result)) bool walk_asks_to_remove_a_wanted_post(const
 __attribute__((warn_unused_result)) const char *walk_what_to_do(const char *row);
 __attribute__((warn_unused_result)) bool walk_notice_lasts(const char *row);
 __attribute__((warn_unused_result)) bool walk_may_leave_a_notice(void);
-__attribute__((warn_unused_result)) bool walk_take(ctest_t *test, const walk_step *step);
+__attribute__((warn_unused_result)) bool walk_take_step(ctest_t *test, const walk_step *step);
 void walk_take_into(ctest_t *test, const walk_step *step, bool *took);
 __attribute__((warn_unused_result)) bool walk_lie(ctest_t *test, const walk_step *step);
 void walk_settle(ctest_t *test);

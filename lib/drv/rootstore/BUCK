@@ -6,15 +6,10 @@ c_library(
     headers = ["rootstore.h"],
     deps = [
         "//lib/base/core:core",
-        "//lib/drv/loop:loop",
-        "//lib/drv/rootslots:rootslots",
+        "//lib/drv/keystore:keystore",
         "//lib/drv/secrets:secrets",
         "//lib/fmt/credfile:credfile",
-        "//lib/rt/evcontract:evcontract",
     ],
-    exported_deps = [
-        "//lib/drv/keystore:keystore",
-        "//lib/drv/rootsetup:rootsetup",
-    ],
+    exported_deps = ["//lib/drv/rootsetup:rootsetup"],
     visibility = ["PUBLIC"],
 )

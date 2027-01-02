@@ -28,6 +28,7 @@ c_library(
     ],
     headers = ["tests/desk.h"],
     deps = [
+        "//lib/rt/evhost:evhost",
         "gate//third_party/mbedtls:mbedtls",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simrng:simrng",
@@ -35,7 +36,6 @@ c_library(
     ],
     exported_deps = [
         ":exports",
-        "//lib/rt/evhost:evhost",
         "//lib/sim/simfs:simfs",
     ],
     visibility = ["//lib/drv/exports/...", "//lib/drv/root/...", "//lib/drv/rootswap/..."],

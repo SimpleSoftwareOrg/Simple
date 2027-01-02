@@ -22,11 +22,11 @@ c_library(
         "src/mserve_internal.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/jnum:jnum",
         "//lib/fmt/jpull:jpull",
     ],
     exported_deps = [
-        "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/drv/loop:loop",
         "//lib/drv/media:media",
@@ -48,15 +48,15 @@ c_library(
     ],
     headers = ["tests/porter.h"],
     deps = [
+        "//lib/rt/evhost:evhost",
         "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
         "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":mediaserve",
         "//lib/drv/media:media_kit",
-        "//lib/rt/evhost:evhost",
-        "//lib/sim/simfs:simfs",
     ],
     visibility = ["//apps/club/app/...", "//lib/drv/mediaserve/...", "//lib/drv/root/..."],
 )

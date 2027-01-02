@@ -9,14 +9,14 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
+        "//lib/view/words:words",
         "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/alerts:alerts",
+        "//systems/front/shared/front_people:front_people",
     ],
     exported_deps = [
-        "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
-        "//systems/front/notify/alerts:alerts",
         "//systems/front/notify/catalog:catalog",
-        "//systems/front/shared/front_people:front_people",
     ],
     visibility = ["PUBLIC"],
 )
@@ -24,14 +24,17 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/notify_view_bench.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
+        "//lib/view/words:words",
+        "//systems/front/mcp/catalog:catalog",
+    ],
     headers = ["tests/notify_view_bench.h"],
     exported_deps = [
         ":notify_view",
         "//lib/base/core:core",
-        "//lib/fmt/eutime:eutime",
         "//lib/view/rows:rows",
-        "//systems/front/mcp/catalog:catalog",
         "//systems/front/notify/alerts:alerts",
         "//systems/front/shared/front_people:front_people",
     ],
@@ -106,13 +109,15 @@ c_test(
 c_library(
     name = "folded",
     srcs = ["tests/notify_view_folded.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/rt/evtest:evtest",
+        "//lib/sim/testfit:testfit",
+        "//systems/front/foreign:foreign",
+        "//systems/front/notify/catalog:catalog",
+    ],
     headers = ["tests/notify_view_folded.h"],
     exported_deps = [
-        "//lib/rt/evtest:evtest",
-        "//systems/front/foreign:foreign",
         "//systems/front/notify/alerts:alerts",
-        "//systems/front/notify/catalog:catalog",
         "//systems/front/shared/front_people:front_people",
     ],
 )
@@ -143,7 +148,6 @@ c_library(
     headers = ["tests/notify_view_model.h"],
     deps = ["//lib/base/core:core", "//lib/fmt/eutime:eutime"],
     exported_deps = [
-        ":notify_view",
         "//systems/front/notify/alerts:alerts",
         "//systems/front/notify/catalog:catalog",
         "//systems/front/shared/front_people:front_people",

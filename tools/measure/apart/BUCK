@@ -15,7 +15,9 @@ c_test(
     deps = [
         ":apart",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//apps/demo/app:app",
+        "//apps/demo/app:head",
         "//apps/desk/app:app",
         "//apps/factory/app:app",
         "//apps/fleet/app:app",

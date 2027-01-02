@@ -6,7 +6,6 @@ c_library(
     headers = ["watchrules.h"],
     exported_deps = [
         "//lib/base/core:core",
-        "//systems/front/notify/catalog:catalog",
         "//systems/front/shared/watchbook:watchbook",
     ],
     visibility = ["PUBLIC"],

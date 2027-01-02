@@ -66,7 +66,7 @@ c_test(name = "explore_read_test", srcs = ["tests/explore_read_test.c"], deps = 
 c_test(
     name = "explore_stories_test",
     srcs = ["tests/explore_stories_test.c"],
-    deps = [":catalog", ":explore_kit", ":explore_stories"],
+    deps = [":explore_kit", ":explore_stories"],
 )
 
 c_fuzz(

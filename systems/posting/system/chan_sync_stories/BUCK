@@ -17,7 +17,10 @@ c_library(
         "tests/story_stage.h",
         "tests/story_world.h",
     ],
-    exported_deps = ["//systems/posting/channels/chan_sync:bench"],
+    exported_deps = [
+        "//systems/posting/channels/chan_sync:bench",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
     deps = [
         "//lib/rt/evstep:evstep",
         "//lib/rt/rawfile:rawfile",

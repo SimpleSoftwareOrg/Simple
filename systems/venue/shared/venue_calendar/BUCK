@@ -28,59 +28,58 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/venue_calendar_bench.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/venue/calendar/catalog:catalog"],
     headers = ["tests/venue_calendar_bench.h"],
     exported_deps = [
         ":venue_calendar",
         "//lib/rt/evtest:evtest",
-        "//systems/venue/calendar/catalog:catalog",
     ],
 )
 
 c_test(
     name = "venue_calendar_fold_test",
     srcs = ["tests/venue_calendar_fold_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "venue_calendar_series_fold_test",
     srcs = ["tests/venue_calendar_series_fold_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "venue_calendar_select_test",
     srcs = ["tests/venue_calendar_select_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "venue_calendar_series_select_test",
     srcs = ["tests/venue_calendar_series_select_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "venue_calendar_upcoming_test",
     srcs = ["tests/venue_calendar_upcoming_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "venue_calendar_stored_test",
     srcs = ["tests/venue_calendar_stored_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "venue_calendar_range_test",
     srcs = ["tests/venue_calendar_range_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(
     name = "venue_calendar_fuzz",
     srcs = ["tests/venue_calendar_fuzz.c"],
-    deps = [":bench", ":model", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":model", "//lib/fmt/eutime:eutime"],
 )

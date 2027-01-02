@@ -67,10 +67,9 @@ c_library(
     name = "straykit",
     srcs = ["tests/straykit.c"],
     headers = ["tests/straykit.h"],
+    deps = ["//lib/sim/simfs:simfs"],
     exported_deps = [
-        ":straywatch",
         "//lib/base/ports:ports",
-        "//lib/sim/simfs:simfs",
         "//tools/hwmeter:hwread",
     ],
 )
@@ -84,7 +83,7 @@ c_test(
 c_test(
     name = "straykeep_test",
     srcs = ["tests/straykeep_test.c"],
-    deps = [":straykit"],
+    deps = [":straykit", ":straywatch"],
 )
 
 c_test(
@@ -96,7 +95,7 @@ c_test(
 c_test(
     name = "straylook_test",
     srcs = ["tests/straylook_test.c"],
-    deps = [":straykit"],
+    deps = [":straykit", ":straywatch"],
 )
 
 c_test(
@@ -114,11 +113,11 @@ c_test(
 c_test(
     name = "straywork_test",
     srcs = ["tests/straywork_test.c"],
-    deps = [":straykit"],
+    deps = [":straykit", ":straywatch"],
 )
 
 c_fuzz(
     name = "stray_fuzz",
     srcs = ["tests/stray_fuzz.c"],
-    deps = [":straykit"],
+    deps = [":straykit", ":straywatch"],
 )

@@ -6,13 +6,13 @@ c_library(
     headers = ["clubd_watch.h"],
     deps = [
         "//lib/base/core:core",
+        "//lib/io/reqtime/sums:sums",
+        "//lib/rt/evhost:evhost",
         "//tools/fill:tables",
     ],
     exported_deps = [
         "//apps/club/clubd/watchrules:watchrules",
         "//lib/drv/rootsetup:rootsetup",
-        "//lib/io/reqtime/sums:sums",
-        "//lib/rt/evhost:evhost",
     ],
     visibility = ["//apps/club/clubd/..."],
 )
@@ -23,6 +23,7 @@ c_test(
     deps = [
         ":watch",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//apps/club/clubd:kit",
         "//lib/sim/hostsim:times_kit",
         "//systems/front/shared/watchbook:kit",

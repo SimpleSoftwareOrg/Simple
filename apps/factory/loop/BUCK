@@ -13,15 +13,11 @@ c_library(
     deps = [
         "//apps/factory/loop/read:read",
         "//apps/factory/loop/work/status:status",
+        "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/fmt/jw:jw",
     ],
-    exported_deps = [
-        "//apps/factory/loop/change:change",
-        "//apps/factory/loop/work:work",
-        "//lib/base/core:core",
-        "//lib/base/ports:ports",
-    ],
+    exported_deps = ["//apps/factory/loop/work:work"],
     visibility = ["PUBLIC"],
 )
 

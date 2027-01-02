@@ -25,18 +25,18 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/sim/testfit:testfit",
+        "//systems/money/books/catalog:catalog",
     ],
     exported_deps = [
         ":monthend",
         "//lib/rt/evtest:evtest",
-        "//systems/money/books/catalog:catalog",
     ],
 )
 
 c_test(
     name = "monthend_mark_test",
     srcs = ["tests/monthend_mark_test.c"],
-    deps = [":bench", "//lib/fmt/eutime:eutime"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -54,37 +54,37 @@ c_test(
 c_test(
     name = "monthend_class_test",
     srcs = ["tests/monthend_class_test.c"],
-    deps = [":bench", "//lib/fmt/eutime:eutime"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "monthend_fold_test",
     srcs = ["tests/monthend_fold_test.c"],
-    deps = [":bench", "//lib/fmt/eutime:eutime"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "monthend_select_test",
     srcs = ["tests/monthend_select_test.c"],
-    deps = [":bench", "//lib/fmt/eutime:eutime"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "monthend_replay_test",
     srcs = ["tests/monthend_replay_test.c"],
-    deps = [":bench", "//lib/fmt/eutime:eutime"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "monthend_module_test",
     srcs = ["tests/monthend_module_test.c"],
-    deps = [":bench", "//lib/fmt/eutime:eutime"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "monthend_answer_test",
     srcs = ["tests/monthend_answer_test.c"],
-    deps = [":bench", "//lib/fmt/eutime:eutime"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -96,7 +96,7 @@ c_test(
 c_test(
     name = "monthend_direct_test",
     srcs = ["tests/monthend_direct_test.c"],
-    deps = [":bench", "//lib/fmt/eutime:eutime"],
+    deps = [":bench"],
 )
 
 c_library(

@@ -6,11 +6,11 @@ c_library(
     headers = ["view_costs_sheet.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/view/words:words",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//lib/view/rows:rows",
-        "//lib/view/words:words",
         "//systems/money/money/costs_night:costs_night",
     ],
     visibility = ["PUBLIC"],

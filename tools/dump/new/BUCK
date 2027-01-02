@@ -72,6 +72,7 @@ c_library(
     headers = ["tests/dumpkit.h"],
     deps = [
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//lib/rt/rawfile:rawfile",
         "//lib/sim/simfs:simfs",
         "//tools/dump/new/money:money",
@@ -106,7 +107,9 @@ c_test(
     name = "dump_new_classes_test",
     srcs = ["tests/dump_new_classes_test.c"],
     deps = _TEST_DEPS + [
+        "//apps/club/app:head",
         "//apps/demo/app:app",
+        "//apps/demo/app:head",
         "//tools/dump/new/golden:money_dump",
         "//tools/dump/new/golden:notify_dump",
         "//tools/dump/new/golden:rich_dump",
@@ -154,7 +157,7 @@ c_test(
 c_test(
     name = "dump_new_money_test",
     srcs = ["tests/dump_new_money_test.c"],
-    deps = _TEST_DEPS + ["//tools/dump/new/golden:money_dump"],
+    deps = _TEST_DEPS + ["//apps/club/app:head", "//tools/dump/new/golden:money_dump"],
 )
 
 c_test(
@@ -166,7 +169,7 @@ c_test(
 c_test(
     name = "dump_new_outside_test",
     srcs = ["tests/dump_new_outside_test.c"],
-    deps = _TEST_DEPS + ["//tools/dump/new/golden:viva_dump"],
+    deps = _TEST_DEPS + ["//apps/club/app:head", "//tools/dump/new/golden:viva_dump"],
 )
 
 c_test(
@@ -181,6 +184,7 @@ c_binary(
     deps = [
         ":dump_new",
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//lib/io/posix_fs:posix_fs",
         "//tools/dump/new/money:money",
     ],

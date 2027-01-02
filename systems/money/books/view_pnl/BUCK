@@ -10,9 +10,9 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
+        "//lib/view/words:words",
     ],
     exported_deps = [
-        "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/books/bankbook:bankbook",
         "//systems/money/books/catalog:catalog",
@@ -33,7 +33,7 @@ c_library(
     name = "world",
     srcs = ["tests/view_pnl_world.c"],
     headers = ["tests/view_pnl_world.h"],
-    exported_deps = [":bench"],
+    deps = [":bench"],
 )
 
 c_library(
@@ -43,6 +43,7 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/sim/testfit:testfit",
+        "//lib/view/words:words",
         "//systems/money/foreign:foreign",
     ],
     exported_deps = [
@@ -68,7 +69,7 @@ c_test(
 c_test(
     name = "view_pnl_month_test",
     srcs = ["tests/view_pnl_month_test.c"],
-    deps = [":world"],
+    deps = [":bench", ":world"],
 )
 
 c_test(
@@ -104,13 +105,12 @@ c_library(
 c_library(
     name = "seed",
     srcs = ["tests/view_pnl_fuzz_seed.c"],
-    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
+    deps = [":bench", "//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/view_pnl_fuzz_seed.h"],
-    exported_deps = [":bench"],
 )
 
 c_fuzz(
     name = "view_pnl_fuzz",
     srcs = ["tests/view_pnl_fuzz.c"],
-    deps = [":bench", ":model", ":seed", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":model", ":seed"],
 )

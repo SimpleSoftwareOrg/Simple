@@ -22,7 +22,6 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/drv/rootsetup:rootsetup",
-        "//lib/mod/signin/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
     ],
     visibility = ["PUBLIC"],

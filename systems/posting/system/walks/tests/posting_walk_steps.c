@@ -283,7 +283,7 @@ static bool walk_take_result(ctest_t *test, const walk_step *step) {
     return strcmp(step->name, "show") == 0 || walk_act(test, 'w');
 }
 
-bool walk_take(ctest_t *test, const walk_step *step) {
+bool walk_take_step(ctest_t *test, const walk_step *step) {
     return walk_take_result(test, step);
 }
 

@@ -19,13 +19,12 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/front_people_bench.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/front/notify/catalog:catalog"],
     headers = ["tests/front_people_bench.h"],
     exported_deps = [
         ":front_people",
         "//lib/rt/evtest:evtest",
         "//systems/front/foreign:foreign",
-        "//systems/front/notify/catalog:catalog",
     ],
 )
 
@@ -38,7 +37,7 @@ c_test(
 c_test(
     name = "front_people_fold_test",
     srcs = ["tests/front_people_fold_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//systems/front/notify/catalog:catalog"],
 )
 
 c_test(

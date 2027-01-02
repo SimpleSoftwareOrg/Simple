@@ -44,4 +44,8 @@ c_test(name = "pagediff_refused_test", srcs = ["tests/pagediff_refused_test.c"],
 
 c_test(name = "pagediff_limits_test", srcs = ["tests/pagediff_limits_test.c"], deps = [":pagediff_kit"])
 
-c_fuzz(name = "pagediff_fuzz", srcs = ["tests/pagediff_fuzz.c"], deps = [":pagediff_kit"])
+c_fuzz(
+    name = "pagediff_fuzz",
+    srcs = ["tests/pagediff_fuzz.c"],
+    deps = [":pagediff"],
+)

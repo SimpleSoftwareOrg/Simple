@@ -79,6 +79,6 @@ c_library(
     name = "full_list_model",
     srcs = ["tests/full_list_model.c"],
     headers = ["tests/full_list_model.h"],
-    exported_deps = [":catalog"],
+    deps = [":catalog"],
     visibility = ["PUBLIC"],
 )

@@ -29,9 +29,9 @@ c_embed(name = "books_lock", src = "books.lock", symbol = "books_lock", max_byte
 c_library(
     name = "kit",
     srcs = ["tests/books_kit.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = [":catalog", "//lib/sim/testfit:testfit"],
     headers = ["tests/books_kit.h"],
-    exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
+    exported_deps = ["//lib/rt/evcat:evcat"],
 )
 
 c_test(

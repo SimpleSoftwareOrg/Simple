@@ -9,12 +9,12 @@ c_library(
         "//lib/view/rows:rows",
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evcontract:evcontract",
+        "//systems/inbox/foreign:foreign",
     ],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
-        "//systems/inbox/foreign:foreign",
         "//systems/inbox/mail/catalog:catalog",
         "//systems/inbox/mail/messages:messages",
         "//systems/inbox/mail/replies:replies",
@@ -27,15 +27,12 @@ c_library(
     srcs = ["tests/inbox_view_bench.c"],
     headers = ["tests/inbox_view_bench.h"],
     deps = [
+        "//lib/mod/clock/catalog:catalog",
         "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
     ],
     exported_deps = [
         ":inbox_view",
-        "//lib/fmt/sha256:sha256",
-        "//lib/mod/call/catalog:catalog",
-        "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/io/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/inbox/foreign:foreign",
         "//systems/inbox/mail/catalog:catalog",
@@ -53,13 +50,13 @@ c_test(
 c_test(
     name = "inbox_view_audit_test",
     srcs = ["tests/inbox_view_audit_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "inbox_view_render_test",
     srcs = ["tests/inbox_view_render_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/sha256:sha256", "//lib/mod/clock/catalog:catalog", "//lib/rt/evtest:evtest"],
 )
 
 c_test(
@@ -89,7 +86,7 @@ c_test(
 c_test(
     name = "inbox_view_verdict_refusal_test",
     srcs = ["tests/inbox_view_verdict_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/mod/clock/catalog:catalog"],
 )
 
 c_test(

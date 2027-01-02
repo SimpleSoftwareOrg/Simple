@@ -116,11 +116,11 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/sim/testfit:testfit",
     ],
-    exported_deps = [":bench"],
+    exported_deps = [":money_invoices"],
 )
 
 c_fuzz(
     name = "money_invoices_fuzz",
     srcs = ["tests/money_invoices_fuzz.c"],
-    deps = [":model"],
+    deps = [":bench", ":model"],
 )

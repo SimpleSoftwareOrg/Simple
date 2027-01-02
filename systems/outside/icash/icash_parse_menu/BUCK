@@ -7,19 +7,19 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/jpull:jpull",
-        "//lib/rt/evcontract:evcontract",
-        "//systems/outside/icash/icash_doc:icash_doc",
-    ],
-    exported_deps = [
         "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
-        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evcontract:evcontract",
         "//systems/money/pos/catalog:catalog",
         "//systems/outside/foreign:foreign",
-        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/icash/icash_doc:icash_doc",
         "//systems/outside/icash/icash_seen:icash_seen",
         "//systems/outside/icash/icash_text:icash_text",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:wake",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/outside/icash/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )
@@ -42,6 +42,7 @@ c_library(
         "//systems/money/pos/catalog:catalog",
         "//systems/outside/foreign:foreign",
         "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/icash/icash_seen:icash_seen",
         "//systems/outside/sync/catalog:catalog",
     ],
 )
@@ -137,9 +138,9 @@ c_library(
         "tests/icash_parse_menu_fuzz_host.c",
         "tests/icash_parse_menu_fuzz_model.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/rt/evcat:evcat", "//lib/sim/testfit:testfit"],
     headers = ["tests/icash_parse_menu_fuzz.h"],
-    exported_deps = [":bench", "//lib/rt/evcat:evcat"],
+    exported_deps = [":bench"],
 )
 
 c_fuzz(

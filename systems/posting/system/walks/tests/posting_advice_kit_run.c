@@ -220,7 +220,7 @@ static bool advice_run_hand_or_manual(ctest_t *test, const advice_step *step) {
     memset(&advice_walk_step, 0, sizeof advice_walk_step);
     (void)snprintf(advice_walk_step.name, sizeof advice_walk_step.name, "%s", advice_step_name(step->kind));
     (void)snprintf(advice_walk_step.pub_id, sizeof advice_walk_step.pub_id, "%s", step->pub_id);
-    return walk_take(test, &advice_walk_step);
+    return walk_take_step(test, &advice_walk_step);
 }
 
 static bool advice_run_other(ctest_t *test, const advice_step *step) {

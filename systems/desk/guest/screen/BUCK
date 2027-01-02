@@ -26,17 +26,17 @@ c_library(
     name = "bench",
     srcs = ["tests/screen_bench.c"],
     headers = ["tests/screen_bench.h"],
+    deps = ["//systems/desk/guest/catalog:catalog"],
     exported_deps = [
         ":screen",
         "//lib/rt/evtest:evtest",
-        "//systems/desk/guest/catalog:catalog",
     ],
 )
 
 c_test(
     name = "screen_capture_test",
     srcs = ["tests/screen_capture_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -48,7 +48,7 @@ c_test(
 c_test(
     name = "screen_history_test",
     srcs = ["tests/screen_history_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -66,5 +66,5 @@ c_fuzz(
 c_test(
     name = "screen_landmark_test",
     srcs = ["tests/screen_landmark_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )

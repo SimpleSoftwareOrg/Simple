@@ -19,73 +19,72 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/wallet_bench.c", "tests/wallet_direct.c"],
-    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/money/bank/catalog:catalog", "gate//rt:require"],
     headers = ["tests/wallet_bench.h", "tests/wallet_direct.h"],
     exported_deps = [
         ":wallet",
         "//lib/rt/evtest:evtest",
-        "//systems/money/bank/catalog:catalog",
     ],
 )
 
 c_test(
     name = "wallet_balance_test",
     srcs = ["tests/wallet_balance_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "wallet_payee_test",
     srcs = ["tests/wallet_payee_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "wallet_name_test",
     srcs = ["tests/wallet_name_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "wallet_txn_test",
     srcs = ["tests/wallet_txn_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "wallet_select_test",
     srcs = ["tests/wallet_select_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "wallet_capacity_test",
     srcs = ["tests/wallet_capacity_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "wallet_fold_test",
     srcs = ["tests/wallet_fold_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "wallet_scenario_test",
     srcs = ["tests/wallet_scenario_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "wallet_limits_test",
     srcs = ["tests/wallet_limits_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "wallet_order_test",
     srcs = ["tests/wallet_order_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -97,13 +96,13 @@ c_test(
 c_test(
     name = "wallet_open_test",
     srcs = ["tests/wallet_open_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "wallet_stored_test",
     srcs = ["tests/wallet_stored_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_library(

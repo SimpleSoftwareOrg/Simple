@@ -254,7 +254,7 @@ static bool model_round_cents(uint32_t number, int64_t amount, int64_t *cents) {
     return true;
 }
 
-__attribute__((noinline)) void model_suggest(uint32_t line, const model_night *nights, costs_gap *gap) {
+__attribute__((noinline)) void gaps_model_suggest(uint32_t line, const model_night *nights, costs_gap *gap) {
     uint32_t first_off = model_first_bit(gap->nights);
     int32_t start_day = GAPS_JAN + (int32_t)first_off;
     const money_costs_usual_set *usual = NULL;

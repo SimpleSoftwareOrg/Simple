@@ -32,8 +32,6 @@ c_test(
     deps = [
         ":desksite",
         ":desksite_fixture",
-        "//lib/base/core:core",
-        "//lib/fmt/deskplan:deskplan",
     ],
 )
 
@@ -44,7 +42,6 @@ c_test(
         ":desksite",
         ":desksite_fixture",
         "//lib/base/core:core",
-        "//lib/fmt/deskplan:deskplan",
     ],
 )
 

@@ -5,19 +5,21 @@ c_library(
     srcs = ["src/names_demo_places.c"],
     headers = ["names_demo.h"],
     deps = [
+        "//apps/demo/app:app",
         "//systems/demo_front/mcp/catalog:catalog",
         "//systems/demo_kiosk/desk/catalog:catalog",
         "//systems/demo_kiosk/foreign:foreign",
         "//systems/demo_tally/counts/catalog:catalog",
         "//systems/demo_tally/foreign:foreign",
     ],
-    exported_deps = [
-        "//apps/demo/app:app",
-        "//tools/evnames:evnames",
-    ],
+    exported_deps = ["//tools/evnames:evnames"],
 )
 
-c_binary(name = "names-demo", srcs = ["src/names_demo_main.c"], deps = [":demo_places"])
+c_binary(
+    name = "names-demo",
+    srcs = ["src/names_demo_main.c"],
+    deps = [":demo_places", "//apps/demo/app:head"],
+)
 
 c_binary(
     name = "names-factory",
@@ -36,6 +38,7 @@ c_test(
     deps = [
         ":demo_ask_names",
         ":demo_places",
+        "//apps/demo/app:head",
         "//tools/evnames:evnames_kit",
     ],
 )

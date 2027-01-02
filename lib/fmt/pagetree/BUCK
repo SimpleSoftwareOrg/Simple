@@ -58,10 +58,7 @@ c_test(
 c_test(
     name = "pagetree_reach_test",
     srcs = ["tests/pagetree_reach_test.c"],
-    deps = [
-        ":pagetree",
-        "//lib/base/core:core",
-    ],
+    deps = [":pagetree"],
 )
 
 c_test(

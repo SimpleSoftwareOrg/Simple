@@ -25,12 +25,10 @@ c_library(
         "placereplay_play.h",
         "src/placereplay_internal.h",
     ],
-    deps = ["//lib/sim/simrng:simrng"],
+    deps = ["//lib/ds/placerule:placerule", "//lib/sim/simrng:simrng"],
     exported_deps = [
         ":read",
         "//lib/ds/costbook:costbook",
-        "//lib/ds/demand:demand",
-        "//lib/ds/placerule:placerule",
         "//lib/sim/placesim:placesim",
     ],
     visibility = ["PUBLIC"],

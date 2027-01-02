@@ -16,7 +16,6 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/drv/loop:loop",
-        "//lib/drv/rootserve:rootserve",
         "//lib/drv/rootsetup:rootsetup",
         "//lib/drv/roottimes:roottimes",
         "//lib/fmt/cred:cred",
@@ -24,7 +23,9 @@ c_library(
         "//lib/io/posix_own:posix_own",
     ],
     exported_deps = [
+        "//lib/drv/root:config",
         "//lib/drv/root:root",
+        "//lib/drv/rootserve:rootserve",
         "//lib/drv/socket:socket",
         "//lib/fmt/keyset:keyset",
         "//lib/rt/evhost:evhost",

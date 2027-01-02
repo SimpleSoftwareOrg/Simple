@@ -84,6 +84,7 @@ c_library(
     srcs = ["tests/house_bench.c", "tests/house_routes.c"],
     headers = ["tests/house_bench.h"],
     deps = [
+        ":system",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/declare/catalog:catalog",
         "//systems/front/mcp/catalog:catalog",
@@ -96,7 +97,6 @@ c_library(
         "//systems/venue/staff/catalog:catalog",
     ],
     exported_deps = [
-        ":system",
         "//lib/rt/evplan:evplan",
         "//lib/rt/evwire:evwire",
     ],

@@ -18,7 +18,6 @@ c_library(
     headers = ["approval_words.h", "src/approval_named.h", "src/approval_sheet_sum.h"],
     deps = [
         "//lib/base/core:core",
-        "//lib/fmt/jutf8:jutf8",
         "//lib/fmt/sha256:sha256",
         "//systems/posting/editorial/goes_out:goes_out",
         "//systems/posting/editorial/post_moves:post_moves",
@@ -92,7 +91,6 @@ c_test(
     srcs = ["tests/approval_words_advice_test.c"],
     deps = [
         ":approval_words",
-        "//systems/posting/shared/posting_event_times:posting_event_times",
         "//systems/posting/shared/posting_phase:posting_phase",
     ],
 )

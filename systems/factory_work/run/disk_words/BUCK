@@ -18,7 +18,6 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/core:core",
-        "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/disk_book:disk_book",
     ],
     visibility = ["PUBLIC"],

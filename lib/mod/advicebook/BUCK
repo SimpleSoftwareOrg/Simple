@@ -4,10 +4,9 @@ c_library(
     name = "advicebook",
     srcs = ["src/advicebook_glue.c", "src/advicebook_on.c"],
     headers = ["advicebook.h", "src/advicebook_glue.h"],
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/mod/advicebook/catalog:catalog", "//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/advicebook/catalog:book",
-        "//lib/mod/advicebook/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
     visibility = ["PUBLIC"],
@@ -17,10 +16,9 @@ c_library(
     name = "bench",
     srcs = ["tests/advicebook_bench.c"],
     headers = ["tests/advicebook_bench.h"],
+    deps = ["//lib/mod/advicebook/catalog:book"],
     exported_deps = [
         ":advicebook",
-        "//lib/mod/advicebook/catalog:book",
-        "//lib/rt/evcat:evcat",
         "//lib/rt/evtest:evtest",
     ],
 )

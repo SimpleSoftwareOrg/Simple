@@ -7,13 +7,12 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
+        "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/shifts:shifts",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
-        "//systems/venue/shared/venue_calendar:venue_calendar",
-        "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/catalog:catalog",
-        "//systems/venue/staff/shifts:shifts",
     ],
     visibility = ["PUBLIC"],
 )
@@ -21,7 +20,7 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/assign_bench.c", "tests/assign_bench_out.c", "tests/assign_direct.c"],
-    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/venue/staff/shifts:calendar_foreign", "gate//rt:require"],
     headers = ["tests/assign_bench.h", "tests/assign_direct.h"],
     exported_deps = [
         ":assign",
@@ -31,7 +30,6 @@ c_library(
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/catalog:catalog",
-        "//systems/venue/staff/shifts:calendar_foreign",
         "//systems/venue/staff/shifts:shifts",
     ],
 )

@@ -16,8 +16,9 @@ c_library(
         "desk_root_transport.h",
     ],
     deps = [
+        "//apps/desk/ctl_cfg:ctl_cfg",
+        "//apps/desk/ctl_status:ctl_status",
         "//lib/fmt/url:url",
-        "//lib/io/httpsx:httpsx",
         "//lib/io/posix_clock:posix_clock",
         "//lib/io/posix_fs:posix_fs",
         "//lib/io/posix_rand:posix_rand",
@@ -29,9 +30,8 @@ c_library(
     exported_deps = [
         "//apps/desk/app:app",
         "//apps/desk/ctl:ctl",
-        "//apps/desk/ctl_cfg:ctl_cfg",
-        "//apps/desk/ctl_status:ctl_status",
         "//lib/base/core:core",
+        "//lib/io/httpsx:httpsx",
         "//systems/desk/guest/guest_gate:guest_gate",
     ],
     visibility = ["PUBLIC"],
@@ -62,10 +62,9 @@ c_library(
         "tests/desk_root_kit_twins.c",
     ],
     headers = ["tests/desk_root_kit.h"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/sha256:sha256", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":root",
-        "//lib/fmt/sha256:sha256",
         "//lib/sim/qmpsim:qmpsim",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simforeign:simforeign",
@@ -97,7 +96,7 @@ c_test(
 c_test(
     name = "desk_root_e2e_test",
     srcs = ["tests/desk_root_e2e_test.c"],
-    deps = _TEST_DEPS,
+    deps = ["//lib/fmt/sha256:sha256"] + _TEST_DEPS,
 )
 
 c_test(
@@ -109,13 +108,13 @@ c_test(
 c_test(
     name = "desk_root_real_check_test",
     srcs = ["tests/desk_root_real_check_test.c"],
-    deps = _TEST_DEPS,
+    deps = ["//lib/fmt/sha256:sha256"] + _TEST_DEPS,
 )
 
 c_test(
     name = "desk_root_fault_test",
     srcs = ["tests/desk_root_fault_test.c"],
-    deps = _TEST_DEPS,
+    deps = ["//lib/fmt/sha256:sha256"] + _TEST_DEPS,
 )
 
 c_test(
@@ -169,7 +168,7 @@ c_test(
 c_test(
     name = "desk_root_ctl_test",
     srcs = ["tests/desk_root_ctl_test.c"],
-    deps = _TEST_DEPS,
+    deps = ["//lib/fmt/sha256:sha256"] + _TEST_DEPS,
 )
 
 c_test(
@@ -181,7 +180,7 @@ c_test(
 c_test(
     name = "desk_root_content_test",
     srcs = ["tests/desk_root_content_test.c"],
-    deps = _TEST_DEPS,
+    deps = ["//lib/fmt/sha256:sha256"] + _TEST_DEPS,
 )
 
 c_embed(
@@ -194,13 +193,13 @@ c_embed(
 c_test(
     name = "desk_root_framecheck_test",
     srcs = ["tests/desk_root_framecheck_test.c"],
-    deps = _TEST_DEPS + [":desk_root_fixture_rgb_1x1", "//lib/drv/framecheck:framecheck"],
+    deps = _TEST_DEPS + [":desk_root_fixture_rgb_1x1", "//lib/drv/framecheck:framecheck", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
     name = "desk_root_keys_test",
     srcs = ["tests/desk_root_keys_test.c"],
-    deps = _TEST_DEPS,
+    deps = ["//lib/fmt/sha256:sha256"] + _TEST_DEPS,
 )
 
 c_test(
@@ -237,6 +236,7 @@ c_test(
     deps = [
         ":desk_root_kit",
         ":root",
+        "//lib/fmt/sha256:sha256",
         "//lib/rt/rawfile:rawfile",
         "//systems/desk/work/verify_client:verify_client",
     ],
@@ -247,6 +247,7 @@ c_test(
     srcs = ["tests/desk_root_control_checks_test.c"],
     deps = _TEST_DEPS + [
         ":desk_test_site",
+        "//lib/fmt/sha256:sha256",
         "//lib/rt/rawfile:rawfile",
         "//systems/desk/work/verify_client:verify_client",
     ],
@@ -261,7 +262,7 @@ c_test(
 c_test(
     name = "desk_root_text_log_test",
     srcs = ["tests/desk_root_text_log_test.c"],
-    deps = _TEST_DEPS + ["//systems/desk/shared/key_plan:key_plan"],
+    deps = _TEST_DEPS + ["//lib/fmt/sha256:sha256", "//systems/desk/shared/key_plan:key_plan"],
 )
 
 c_test(

@@ -9,6 +9,9 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//systems/money/bank/catalog:catalog",
         "//systems/money/invoices/catalog:catalog",
+        "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
     ],
     exported_deps = [
         "//lib/base/core:core",
@@ -18,9 +21,6 @@ c_library(
         "//systems/money/books/monthend:monthend",
         "//systems/money/books/recon:recon",
         "//systems/money/books/rules:rules",
-        "//systems/money/shared/money_bank:money_bank",
-        "//systems/money/shared/money_invoices:money_invoices",
-        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
     ],
     visibility = ["PUBLIC"],
 )

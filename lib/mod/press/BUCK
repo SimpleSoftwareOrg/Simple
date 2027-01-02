@@ -7,12 +7,12 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
     ],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/press/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
@@ -24,12 +24,14 @@ c_library(
     name = "bench",
     srcs = ["tests/press_bench.c"],
     headers = ["tests/press_bench.h"],
-    deps = ["//lib/view/rows:rows"],
-    exported_deps = [
-        ":press",
+    deps = [
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/press/catalog:catalog",
+        "//lib/view/rows:rows",
+    ],
+    exported_deps = [
+        ":press",
         "//lib/rt/evtest:evtest",
     ],
 )

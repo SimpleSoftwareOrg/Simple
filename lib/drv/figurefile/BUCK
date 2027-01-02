@@ -30,14 +30,14 @@ c_library(
         "tests/figurefilehost.h",
         "tests/figurefilekit.h",
     ],
-    exported_deps = [
-        ":figurefile",
+    exported_deps = [":figurefile"],
+    deps = [
         "//lib/rt/evhost:evhost",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
 )
 
 _DEPS = [

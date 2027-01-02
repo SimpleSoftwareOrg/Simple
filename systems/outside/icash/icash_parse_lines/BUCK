@@ -6,16 +6,16 @@ c_library(
     headers = ["icash_parse_lines.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/eutime:eutime",
-        "//lib/rt/evcontract:evcontract",
-    ],
-    exported_deps = [
         "//lib/mod/outcall/catalog:catalog",
-        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/evcontract:evcontract",
         "//systems/outside/foreign:foreign",
         "//systems/outside/icash/catalog:catalog",
-        "//systems/outside/icash/icash_lines:icash_lines",
         "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
         "//systems/trade/mix/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/outside/icash/icash_lines:icash_lines",
     ],
     visibility = ["PUBLIC"],
 )
@@ -26,20 +26,27 @@ c_library(
     headers = ["tests/icash_parse_lines_bench.h"],
     exported_deps = [
         ":icash_parse_lines",
+        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
+        "//systems/trade/mix/catalog:catalog",
+    ],
+    deps = [
+        "//lib/sim/testfit:testfit",
+        "//systems/outside/foreign:foreign",
         "//systems/outside/icash/icash_lines:doc",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
 )
 
 c_test(
     name = "icash_parse_lines_answer_test",
     srcs = ["tests/icash_parse_lines_answer_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//systems/outside/icash/icash_lines:doc"],
 )
 
 c_test(
     name = "icash_parse_lines_claim_test",
     srcs = ["tests/icash_parse_lines_claim_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//systems/outside/icash/icash_lines:doc"],
 )

@@ -7,22 +7,21 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
+        "//lib/mod/call/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/words:words",
         "//lib/view/argday:argday",
         "//lib/view/argnum:argnum",
         "//lib/view/argpick:argpick",
-    ],
-    exported_deps = [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/rt/evdecl:evdecl",
-        "//lib/view/declare:declare",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_people:venue_people",
+        "//systems/venue/staff/shifts:shifts",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
         "//systems/venue/staff/catalog:catalog",
         "//systems/venue/staff/contracts:contracts",
-        "//systems/venue/staff/shifts:shifts",
     ],
     visibility = ["PUBLIC"],
 )
@@ -30,19 +29,22 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/ask_labour_bench.c", "tests/ask_labour_seed.c"],
-    deps = ["//lib/sim/testfit:testfit", "//lib/view/args:args"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
+        "//lib/view/args:args",
+        "//systems/venue/staff/shifts:calendar_foreign",
+    ],
     headers = ["tests/ask_labour_bench.h"],
     exported_deps = [
         ":ask_labour",
-        "//lib/base/core:core",
-        "//lib/fmt/eutime:eutime",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/catalog:catalog",
         "//systems/venue/staff/contracts:contracts",
-        "//systems/venue/staff/shifts:calendar_foreign",
         "//systems/venue/staff/shifts:shifts",
     ],
 )
@@ -91,15 +93,13 @@ c_library(
         "tests/ask_labour_model_expect.c",
         "tests/ask_labour_model_json.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
-    headers = ["tests/ask_labour_fuzz.h"],
-    exported_deps = [
-        ":bench",
-        "//lib/mod/call/catalog:catalog",
-        "//systems/venue/staff/catalog:catalog",
+    deps = [
+        "//lib/sim/testfit:testfit",
         "//systems/venue/staff/contracts:contracts",
         "//systems/venue/staff/shifts:shifts",
     ],
+    headers = ["tests/ask_labour_fuzz.h"],
+    exported_deps = [":bench"],
 )
 
 c_fuzz(
@@ -111,5 +111,5 @@ c_fuzz(
 c_test(
     name = "ask_labour_many_test",
     srcs = ["tests/ask_labour_many_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )

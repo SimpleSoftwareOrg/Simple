@@ -15,10 +15,13 @@ c_library(
         "src/phase3_state.c",
     ],
     headers = ["phase3_new.h"],
-    exported_deps = [
+    deps = [
         "//apps/club/app:app",
-        "//lib/base/core:core",
         "//lib/fmt/sha256:sha256",
+    ],
+    exported_deps = [
+        "//apps/club/app:head",
+        "//lib/base/core:core",
         "//lib/rt/evhost:evhost",
         "//lib/rt/evplan:evplan",
         "//lib/rt/evreplay:evreplay",
@@ -77,6 +80,7 @@ c_library(
     headers = ["phase3_summary.h"],
     deps = [
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//lib/fmt/sha256:sha256",
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",

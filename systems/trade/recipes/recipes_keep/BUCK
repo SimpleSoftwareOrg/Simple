@@ -7,11 +7,11 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
+        "//systems/trade/foreign:foreign",
         "//systems/trade/shared/trade_text:trade_text",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
-        "//systems/trade/foreign:foreign",
         "//systems/trade/recipes/catalog:catalog",
         "//systems/trade/recipes/trade_drain:trade_drain",
         "//systems/trade/supply/catalog:catalog",
@@ -23,10 +23,10 @@ c_library(
     name = "kit",
     srcs = ["tests/recipes_keep_kit.c"],
     headers = ["tests/recipes_keep_kit.h"],
+    deps = ["//systems/trade/recipes/trade_drain:trade_drain"],
     exported_deps = [
         ":recipes_keep",
         "//systems/trade/foreign:foreign",
-        "//systems/trade/recipes/trade_drain:trade_drain",
     ],
     visibility = ["//systems/trade/recipes/..."],
 )

@@ -15,7 +15,6 @@ c_library(
         "src/run_glue.h",
     ],
     deps = [
-        "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
@@ -35,33 +34,31 @@ c_library(
     name = "bench",
     srcs = ["tests/run_bench.c"],
     headers = ["tests/run_bench.h"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/desk/work/catalog:catalog"],
     exported_deps = [
         ":run",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evtest:evtest",
         "//systems/desk/guest/catalog:catalog",
-        "//systems/desk/work/catalog:catalog",
     ],
 )
 
 c_test(
     name = "run_stops_test",
     srcs = ["tests/run_stops_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "run_modes_test",
     srcs = ["tests/run_modes_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "run_caps_test",
     srcs = ["tests/run_caps_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -85,13 +82,13 @@ c_test(
 c_test(
     name = "run_mods_test",
     srcs = ["tests/run_mods_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "run_none_retry_test",
     srcs = ["tests/run_none_retry_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(

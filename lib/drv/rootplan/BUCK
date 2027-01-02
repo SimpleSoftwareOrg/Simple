@@ -19,7 +19,8 @@ c_library(
     name = "walk_kit",
     srcs = ["tests/walk_files.c", "tests/walk_judge.c", "tests/walk_life.c", "tests/walk_steps.c"],
     headers = ["tests/walk.h"],
-    exported_deps = [":rootplan", "//lib/base/core:core", "//lib/sim/simfs:simfs"],
+    deps = ["//lib/base/core:core"],
+    exported_deps = [":rootplan", "//lib/sim/simfs:simfs"],
 )
 
 c_test(name = "rootplan_walk_test", srcs = ["tests/rootplan_walk_test.c"], deps = [":walk_kit"])

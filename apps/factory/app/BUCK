@@ -30,6 +30,7 @@ c_library(
     deps = [
         ":group",
         "//lib/base/core:core",
+        "//lib/drv/root:root",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/caller/catalog:catalog",
         "//lib/mod/declare:declare",
@@ -54,7 +55,7 @@ c_library(
         "//systems/factory_work/task/task_ask:task_ask",
     ],
     exported_deps = [
-        "//lib/drv/root:root",
+        "//lib/drv/root:config",
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evhost:evhost",
         "//lib/view/declare:declare",
@@ -124,8 +125,6 @@ c_test(
     deps = [
         ":app",
         "//lib/drv/root:clockbind_kit",
-        "//lib/rt/evplan:evplan",
-        "//lib/rt/evwire:evwire",
     ],
 )
 c_library(

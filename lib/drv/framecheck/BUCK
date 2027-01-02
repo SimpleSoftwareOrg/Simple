@@ -44,6 +44,7 @@ c_library(
     ],
     headers = ["tests/kit.h"],
     deps = [
+        "//lib/mod/framecheck/catalog:catalog",
         "//lib/sim/simrng:simrng",
         "//lib/sim/testfit:testfit",
     ],
@@ -51,7 +52,6 @@ c_library(
         ":framecheck",
         "//lib/drv/blobs:blobs",
         "//lib/drv/loop:loop",
-        "//lib/mod/framecheck/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/rt/evhost:evhost",
         "//lib/sim/simclock:simclock",

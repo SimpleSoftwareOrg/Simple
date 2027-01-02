@@ -51,7 +51,6 @@ c_test(
     deps = [
         ":desk_pages_plan",
         ":pages",
-        "//lib/fmt/pagetree:pagetree",
     ],
 )
 

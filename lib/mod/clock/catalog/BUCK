@@ -46,9 +46,9 @@ c_test(
 c_library(
     name = "listing_kit",
     srcs = ["tests/listing_kit.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = [":catalog", "//lib/rt/evcat:evcat", "//lib/sim/testfit:testfit"],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
     headers = ["tests/listing_kit.h"],
-    exported_deps = [":catalog", "//lib/rt/evcat:evcat"],
     visibility = ["PUBLIC"],
 )
 

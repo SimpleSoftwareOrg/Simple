@@ -42,6 +42,8 @@ c_library(
         "//lib/base/ports:ports",
         "//lib/fmt/hmac:hmac",
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/sim/simrng:simrng",
         "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
@@ -49,11 +51,9 @@ c_library(
         "//lib/drv/blobs:blobs",
         "//lib/drv/secrets:secrets",
         "//lib/mod/hooks/catalog:catalog",
-        "//lib/mod/io/catalog:catalog",
         "//lib/rt/evhost:evhost",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
-        "//lib/sim/simrng:simrng",
     ],
     visibility = ["//lib/drv/hookserve/..."],
 )

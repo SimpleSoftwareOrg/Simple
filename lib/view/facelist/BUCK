@@ -44,8 +44,7 @@ c_library(
     name = "list_clean",
     srcs = ["src/face_list_clean.c"],
     headers = ["src/face_list_clean.h"],
-    deps = ["//lib/fmt/jutf8:jutf8"],
-    exported_deps = ["//lib/base/core:core"],
+    deps = ["//lib/base/core:core", "//lib/fmt/jutf8:jutf8"],
     visibility = ["//lib/view/facelist/..."],
 )
 
@@ -78,7 +77,6 @@ c_library(
     deps = [
         ":list_clean",
         "//lib/fmt/jw:jw",
-        "//lib/view/screendoc:screendoc",
     ],
     exported_deps = [
         ":list",

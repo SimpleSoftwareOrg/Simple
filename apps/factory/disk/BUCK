@@ -47,7 +47,6 @@ c_binary(
     srcs = ["src/main.c"],
     deps = [
         ":disk_cli",
-        ":disk_pace",
         ":disk_walk",
         "//apps/factory/disk_watch:disk_watch_cli",
         "//apps/factory/disk_watch:disk_watch_plan",
@@ -70,10 +69,7 @@ c_test(
 c_test(
     name = "disk_walk_real_test",
     srcs = ["tests/disk_walk_real_test.c"],
-    deps = [
-        ":disk_pace",
-        ":disk_walk",
-    ],
+    deps = [":disk_walk"],
 )
 
 c_test(
@@ -100,9 +96,5 @@ c_test(
 c_test(
     name = "disk_tag_real_test",
     srcs = ["tests/disk_tag_real_test.c"],
-    deps = [
-        ":disk_pace",
-        ":disk_tag",
-        ":disk_walk",
-    ],
+    deps = [":disk_walk"],
 )

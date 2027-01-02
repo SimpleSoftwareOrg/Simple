@@ -4,11 +4,13 @@ c_library(
     name = "projects_keep",
     srcs = ["src/projects_keep_fold.c", "src/projects_keep_glue.c"],
     headers = ["projects_keep.h", "src/projects_keep_glue.h"],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/projects/catalog:catalog",
+    ],
     exported_deps = [
         "//lib/mod/project/catalog:book",
-        "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
-        "//systems/factory_work/projects/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )
@@ -20,5 +22,16 @@ c_test(
         ":projects_keep",
         "//lib/rt/evtest:evtest",
         "//systems/factory_work/projects/catalog:catalog",
+    ],
+)
+
+c_test(
+    name = "projects_shared_test",
+    srcs = ["tests/projects_shared_test.c"],
+    deps = [
+        ":projects_keep",
+        "//lib/rt/evtest:evtest",
+        "//systems/factory_work/projects/catalog:catalog",
+        "//systems/factory_work/shared/factory_projects:factory_projects",
     ],
 )

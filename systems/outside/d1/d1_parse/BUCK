@@ -5,25 +5,25 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["d1_parse.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jnum:jnum",
-        "//lib/mod/clock/catalog:catalog",
-        "//lib/rt/evcontract:evcontract",
-        "//systems/outside/foreign:foreign",
-    ],
-    exported_deps = [
-        "//lib/base/core:core",
         "//lib/fmt/jpull:jpull",
-        "//lib/mod/clock/catalog:wake",
-        "//lib/rt/evdecl:evdecl",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
-        "//systems/outside/d1/catalog:catalog",
-        "//systems/outside/d1/d1_content:d1_content",
+        "//lib/rt/evcontract:evcontract",
         "//systems/outside/d1/d1_row:d1_row",
         "//systems/outside/d1/d1_seen:d1_seen",
         "//systems/outside/d1/d1_text:d1_text",
+        "//systems/outside/foreign:foreign",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:wake",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/outside/d1/catalog:catalog",
+        "//systems/outside/d1/d1_content:d1_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -38,6 +38,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
+        "//systems/outside/d1/d1_seen:d1_seen",
         "//systems/outside/foreign:foreign",
         "//systems/outside/sync/catalog:catalog",
     ],
@@ -130,7 +131,12 @@ c_test(
 c_test(
     name = "d1_parse_text_test",
     srcs = ["tests/d1_parse_text_test.c"],
-    deps = [":d1_parse", "//lib/fmt/eutime:eutime"],
+    deps = [
+        ":d1_parse",
+        "//lib/fmt/eutime:eutime",
+        "//systems/outside/d1/d1_row:d1_row",
+        "//systems/outside/d1/d1_seen:d1_seen",
+    ],
 )
 
 c_test(
@@ -172,15 +178,15 @@ c_test(
 c_library(
     name = "fuzzkit",
     srcs = ["tests/d1_parse_model.c", "tests/d1_parse_fuzz_raw.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = [":bench", "//lib/sim/testfit:testfit", "//systems/outside/d1/d1_seen:d1_seen"],
+    exported_deps = ["//systems/outside/d1/catalog:catalog"],
     headers = ["tests/d1_parse_model.h"],
-    exported_deps = [":bench"],
 )
 
 c_fuzz(
     name = "d1_parse_fuzz",
     srcs = ["tests/d1_parse_fuzz.c"],
-    deps = [":fuzzkit"],
+    deps = [":bench", ":fuzzkit", "//lib/base/core:core"],
 )
 
 c_test(

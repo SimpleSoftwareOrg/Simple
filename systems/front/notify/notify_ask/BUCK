@@ -6,6 +6,7 @@ c_library(
     headers = ["notify_ask.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/argday:argday",
@@ -14,7 +15,6 @@ c_library(
         "//systems/front/notify/alerts:alerts",
     ],
     exported_deps = [
-        "//lib/mod/call/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/front/mcp/catalog:catalog",
         "//systems/front/notify/catalog:catalog",
@@ -26,14 +26,18 @@ c_library(
     name = "bench",
     srcs = ["tests/notify_ask_bench.c"],
     headers = ["tests/notify_ask_bench.h"],
-    deps = ["//lib/rt/evcat:evcat", "//lib/sim/testfit:testfit", "//lib/view/args:args"],
+    deps = [
+        "//lib/rt/evcat:evcat",
+        "//lib/sim/testfit:testfit",
+        "//lib/view/args:args",
+        "//systems/front/mcp/catalog:catalog",
+        "//systems/front/notify/catalog:catalog",
+    ],
     exported_deps = [
         ":notify_ask",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evplan:evplan",
-        "//systems/front/mcp/catalog:catalog",
         "//systems/front/notify/alerts:alerts",
-        "//systems/front/notify/catalog:catalog",
     ],
 )
 

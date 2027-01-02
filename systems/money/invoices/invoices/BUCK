@@ -22,15 +22,15 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/invoices_bench.c", "tests/invoices_build.c", "tests/invoices_direct.c", "tests/invoices_flows.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/sim/testfit:testfit",
+        "//systems/money/invoices/catalog:catalog",
+        "//systems/money/shared/money_invoices:money_invoices",
+    ],
     headers = ["tests/invoices_bench.h", "tests/invoices_direct.h"],
     exported_deps = [
         ":invoices",
         "//lib/rt/evtest:evtest",
-        "//systems/money/invoices/catalog:catalog",
-        "//systems/money/shared/money_bank:money_bank",
-        "//systems/money/shared/money_invoices:money_invoices",
-        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
     ],
 )
 

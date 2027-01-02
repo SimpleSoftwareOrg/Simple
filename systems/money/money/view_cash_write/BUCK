@@ -6,12 +6,11 @@ c_library(
     headers = ["view_cash_write.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
-        "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
+        "//lib/view/words:words",
     ],
     exported_deps = [
-        "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/money/catalog:catalog",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
@@ -25,18 +24,23 @@ c_library(
     name = "bench",
     srcs = ["tests/view_cash_write_bench.c"],
     headers = ["tests/view_cash_write_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "gate//rt:require"],
-    exported_deps = [
-        ":view_cash_write",
-        "//lib/rt/evtest:evtest",
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
-        "//systems/money/money/ask_cash:ask_cash",
-        "//systems/money/money/ledger:ledger",
+        "//lib/view/words:words",
         "//systems/money/foreign:foreign",
+        "//systems/money/money/ask_cash:ask_cash",
         "//systems/money/money/catalog:catalog",
+        "//systems/money/money/ledger:ledger",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
         "//systems/money/shared/money_venue:money_venue",
+        "gate//rt:require",
+    ],
+    exported_deps = [
+        ":view_cash_write",
+        "//lib/rt/evtest:evtest",
     ],
 )
 
@@ -90,17 +94,17 @@ c_library(
         "tests/view_cash_write_model_refusal.c",
     ],
     headers = ["tests/view_cash_write_model.h"],
-    exported_deps = [
-        ":view_cash_write",
+    deps = [
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
         "//systems/money/shared/money_venue:money_venue",
     ],
+    exported_deps = [":view_cash_write"],
 )
 
 c_fuzz(
     name = "view_cash_write_fuzz",
     srcs = ["tests/view_cash_write_fuzz.c"],
     corpus = glob(["tests/corpus/**"]),
-    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":model"],
 )

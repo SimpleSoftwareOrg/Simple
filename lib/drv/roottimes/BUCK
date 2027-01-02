@@ -14,12 +14,10 @@ c_library(
     deps = [
         "//lib/drv/secrets:secrets",
         "//lib/fmt/jpull:jpull",
+        "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/http/catalog:catalog",
     ],
-    exported_deps = [
-        "//lib/drv/rootsetup:rootsetup",
-        "//lib/mod/endpoints/catalog:catalog",
-    ],
+    exported_deps = ["//lib/drv/rootsetup:rootsetup"],
     visibility = ["PUBLIC"],
 )
 

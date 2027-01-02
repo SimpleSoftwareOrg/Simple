@@ -128,6 +128,7 @@ c_test(
         "//lib/base/core:core",
         "//lib/view/rows:rows",
         "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
         "//systems/posting/editorial/posting_view:bench",
     ],
 )
@@ -143,6 +144,7 @@ c_test(
         "//lib/base/core:core",
         "//lib/view/rows:rows",
         "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
         "//systems/posting/editorial/posting_view:bench",
     ],
 )

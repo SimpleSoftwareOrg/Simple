@@ -7,19 +7,19 @@ c_library(
     deps = [
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/editorial/drafting:drafting",
+        "//systems/posting/editorial/message_number:message_number",
+        "//systems/posting/editorial/sent_place:sent_place",
     ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/catalog:catalog",
-        "//systems/posting/editorial/drafting:drafting",
-        "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/pub_follow_book:pub_follow_book",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/editorial/resolve_words:resolve_words",
-        "//systems/posting/editorial/sent_place:sent_place",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
@@ -30,9 +30,10 @@ c_library(
     srcs = ["tests/pub_follow_bench.c"],
     headers = ["tests/pub_follow_bench.h"],
     deps = [
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
         "gate//rt:require",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/rt/evcontract:evcontract",
         "//lib/rt/evplan:evplan",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/week_batch:week_batch",
@@ -41,8 +42,6 @@ c_library(
     exported_deps = [
         ":pub_follow",
         "//lib/rt/evtest:evtest",
-        "//systems/posting/channels/catalog:catalog",
-        "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
@@ -53,7 +52,10 @@ c_library(
 c_test(
     name = "pub_follow_fold_test",
     srcs = ["tests/pub_follow_fold_test.c"],
-    deps = [":bench"],
+    deps = [
+        ":pub_follow",
+        "//systems/posting/channels/catalog:catalog",
+    ],
 )
 
 c_test(

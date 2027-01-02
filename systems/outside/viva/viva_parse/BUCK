@@ -5,21 +5,21 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["viva_parse.h"] + glob(["src/*.h"]),
     deps = [
-        "//lib/fmt/eutime:eutime",
-        "//lib/view/argcode:argcode",
-    ],
-    exported_deps = [
         "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
         "//lib/fmt/jpull:jpull",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
-        "//lib/rt/evdecl:evdecl",
+        "//lib/view/argcode:argcode",
         "//systems/money/bank/catalog:catalog",
         "//systems/outside/foreign:foreign",
-        "//systems/outside/viva/catalog:catalog",
         "//systems/outside/viva/viva_text:viva_text",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:wake",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/outside/viva/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )
@@ -91,7 +91,13 @@ c_test(
 c_test(
     name = "viva_parse_text_test",
     srcs = ["tests/viva_parse_text_test.c"],
-    deps = [":viva_parse"],
+    deps = [
+        ":viva_parse",
+        "//lib/base/core:core",
+        "//lib/fmt/jpull:jpull",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/outside/viva/viva_text:viva_text",
+    ],
 )
 
 c_test(
@@ -138,9 +144,9 @@ c_library(
         "tests/viva_parse_fuzz_page.c",
         "tests/viva_parse_fuzz_state.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/rt/evcat:evcat", "//lib/sim/testfit:testfit"],
     headers = ["tests/viva_parse_fuzz.h"],
-    exported_deps = [":bench", "//lib/rt/evcat:evcat"],
+    exported_deps = [":bench"],
 )
 
 c_fuzz(

@@ -36,6 +36,8 @@ c_library(
         "tests/wide.c",
     ],
     deps = [
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simrng:simrng",
         "//lib/sim/testfit:testfit",
         "gate//rt:require",
     ],
@@ -48,14 +50,10 @@ c_library(
     ],
     exported_deps = [
         ":evhost",
-        "//lib/base/core:core",
-        "//lib/base/ports:ports",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
-        "//lib/rt/rawfile:rawfile",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
-        "//lib/sim/simrng:simrng",
     ],
 )
 
@@ -203,9 +201,9 @@ c_library(
     name = "unread_kit",
     srcs = ["tests/unread.c"],
     headers = ["tests/unread.h"],
+    deps = ["//lib/rt/evcontract:evcontract"],
     exported_deps = [
         ":host_kit",
-        "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
     ],
 )
@@ -221,13 +219,15 @@ c_library(
         "tests/fuzz_model.c",
     ],
     headers = ["tests/fuzz_model.h"],
-    deps = ["//lib/rt/evstep:evstep", "//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/rt/evstep:evstep",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/testfit:testfit",
+    ],
     exported_deps = [
         ":evhost",
         ":host_kit",
-        "//lib/base/ports:ports",
-        "//lib/rt/rawfile:rawfile",
-        "//lib/sim/simclock:simclock",
     ],
 )
 

@@ -4,12 +4,11 @@ c_library(
     name = "view_gaps",
     srcs = glob(["src/*.c"]),
     headers = ["view_gaps_sheet.h"] + glob(["src/*.h"]),
-    deps = [],
+    deps = ["//lib/view/words:words"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/rows:rows",
-        "//lib/view/words:words",
         "//systems/money/money/costs_gaps:costs_gaps",
         "//systems/money/money/costs_month:costs_month",
     ],
@@ -51,5 +50,5 @@ c_test(
 c_fuzz(
     name = "view_gaps_sheet_fuzz",
     srcs = ["tests/view_gaps_sheet_fuzz.c"],
-    deps = [":kit", "//lib/view/face:face"],
+    deps = [":view_gaps", "//lib/view/face:face"],
 )

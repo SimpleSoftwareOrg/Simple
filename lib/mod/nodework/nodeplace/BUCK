@@ -26,8 +26,8 @@ c_library(
     name = "bench",
     srcs = ["tests/nodeplace_bench.c"],
     headers = ["tests/nodeplace_bench.h"],
-    deps = ["//lib/mod/nodework/nodebook:nodebook"],
-    exported_deps = [":nodeplace", "//lib/mod/nodework/catalog:catalog", "//lib/rt/evtest:evtest"],
+    deps = ["//lib/mod/nodework/catalog:catalog", "//lib/mod/nodework/nodebook:nodebook"],
+    exported_deps = [":nodeplace", "//lib/rt/evtest:evtest"],
 )
 
 c_test(name = "nodeplace_place_test", srcs = ["tests/nodeplace_place_test.c"], deps = [":bench"])

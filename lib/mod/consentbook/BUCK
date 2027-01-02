@@ -4,10 +4,9 @@ c_library(
     name = "consentbook",
     srcs = ["src/consentbook_glue.c", "src/consentbook_on.c"],
     headers = ["consentbook.h", "src/consentbook_glue.h"],
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/mod/consentbook/catalog:catalog", "//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/consentbook/catalog:book",
-        "//lib/mod/consentbook/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
     visibility = ["PUBLIC"],
@@ -17,12 +16,10 @@ c_library(
     name = "bench",
     srcs = ["tests/consentbook_bench.c"],
     headers = ["tests/consentbook_bench.h"],
-    deps = ["//lib/fmt/sha256:sha256"],
+    deps = ["//lib/fmt/sha256:sha256", "//lib/mod/consentbook/catalog:book"],
     exported_deps = [
         ":consentbook",
-        "//lib/mod/consentbook/catalog:book",
         "//lib/mod/consentbook/consentgiven:consentgiven",
-        "//lib/rt/evcat:evcat",
         "//lib/rt/evtest:evtest",
     ],
 )

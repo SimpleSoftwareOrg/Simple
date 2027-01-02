@@ -4,15 +4,17 @@ c_library(
     name = "icash_seen",
     srcs = glob(["src/*.c"]),
     headers = ["icash_seen.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
-    exported_deps = [
+    deps = [
         "//lib/mod/outcall/catalog:catalog",
-        "//lib/rt/evdecl:evdecl",
-        "//systems/money/pos/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
         "//systems/outside/foreign:foreign",
         "//systems/outside/icash/catalog:catalog",
-        "//systems/outside/shared/outside_money:outside_money",
         "//systems/outside/sync/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/pos/catalog:catalog",
+        "//systems/outside/shared/outside_money:outside_money",
     ],
     visibility = ["PUBLIC"],
 )
@@ -20,11 +22,23 @@ c_library(
 c_test(
     name = "icash_seen_test",
     srcs = ["tests/icash_seen_test.c"],
-    deps = [":icash_seen"],
+    deps = [
+        ":icash_seen",
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/sync/catalog:catalog",
+    ],
 )
 
 c_test(
     name = "icash_seen_groups_test",
     srcs = ["tests/icash_seen_groups_test.c"],
-    deps = [":icash_seen"],
+    deps = [
+        ":icash_seen",
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/sync/catalog:catalog",
+    ],
 )

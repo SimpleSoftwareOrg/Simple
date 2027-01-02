@@ -4,12 +4,15 @@ c_library(
     name = "relbook",
     srcs = glob(["src/*.c"]),
     headers = ["relbook.h"] + glob(["src/*.h"]),
-    deps = ["//lib/base/core:core", "//lib/rt/evcontract:evcontract"],
-    exported_deps = [
+    deps = [
+        "//lib/base/core:core",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/relbook/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/relbook/catalog:book",
-        "//lib/mod/relbook/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
     visibility = ["PUBLIC"],
@@ -19,10 +22,9 @@ c_library(
     name = "bench",
     srcs = ["tests/relbook_bench.c", "tests/relbook_story.c"],
     headers = ["tests/relbook_bench.h", "tests/relbook_story.h"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/mod/clock/catalog:catalog", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":relbook",
-        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
     ],
 )

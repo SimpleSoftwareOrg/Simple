@@ -89,6 +89,7 @@ c_library(
     srcs = ["tests/trade_bench.c", "tests/trade_routes.c"],
     headers = ["tests/trade_bench.h"],
     deps = [
+        ":system",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/declare/catalog:catalog",
         "//systems/front/mcp/catalog:catalog",
@@ -104,7 +105,6 @@ c_library(
         "//systems/venue/staff/catalog:catalog",
     ],
     exported_deps = [
-        ":system",
         "//lib/rt/evplan:evplan",
         "//lib/rt/evwire:evwire",
     ],

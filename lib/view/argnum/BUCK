@@ -12,11 +12,8 @@ c_library(
         "argnum.h",
         "src/argnum_internal.h",
     ],
-    deps = [],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/view/args:args",
-    ],
+    deps = ["//lib/base/core:core"],
+    exported_deps = ["//lib/view/args:args"],
     visibility = ["PUBLIC"],
 )
 

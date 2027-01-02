@@ -27,7 +27,7 @@ static const char three_jobs[] =
     "9000\t8\ttest\tnorth\texit\t1000\t1000\t450000\t\t\t\t\n";
 
 static void t_the_first_job_of_a_kind_gets_the_value_of_its_class(ctest_t *test) {
-    run(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_STATISTICS);
+    run(test, kit_play_input(three_jobs, 1, 1), PLACEREPLAY_STATISTICS);
     memory_is(test, 0, 600000, COSTBOOK_FROM_FIRST);
     memory_is(test, 1, 500000 + MARGIN, COSTBOOK_FROM_CLASS);
     CHECK_EQ_U64(test, kit_work()->answers[1].value.memory_kib, 500000);
@@ -36,7 +36,7 @@ static void t_the_first_job_of_a_kind_gets_the_value_of_its_class(ctest_t *test)
 }
 
 static void t_a_fixed_prognosis_learns_nothing(ctest_t *test) {
-    run(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_FIXED);
+    run(test, kit_play_input(three_jobs, 1, 1), PLACEREPLAY_FIXED);
     memory_is(test, 1, 600000, COSTBOOK_FROM_FIRST);
     memory_is(test, 2, 600000, COSTBOOK_FROM_FIRST);
 }
@@ -47,10 +47,10 @@ static void guesses_are(ctest_t *test, placereplay_input *input, placereplay_gue
 }
 
 static void t_only_a_first_value_of_the_processor_time_is_a_guess(ctest_t *test) {
-    guesses_are(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_FIXED, "ggg");
-    guesses_are(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_STATISTICS, "g--");
-    guesses_are(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_TRUE_SPACE, "g--");
-    guesses_are(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_ALL_TRUE, "---");
+    guesses_are(test, kit_play_input(three_jobs, 1, 1), PLACEREPLAY_FIXED, "ggg");
+    guesses_are(test, kit_play_input(three_jobs, 1, 1), PLACEREPLAY_STATISTICS, "g--");
+    guesses_are(test, kit_play_input(three_jobs, 1, 1), PLACEREPLAY_TRUE_SPACE, "g--");
+    guesses_are(test, kit_play_input(three_jobs, 1, 1), PLACEREPLAY_ALL_TRUE, "---");
 }
 
 static void t_learnt_work_beside_assumed_memory_is_no_guess(ctest_t *test) {
@@ -58,13 +58,13 @@ static void t_learnt_work_beside_assumed_memory_is_no_guess(ctest_t *test) {
         "0\t7\ttest\tnorth\texit\t1000\t1000\t\t\t\t\t\n"
         "5000\t7\ttest\tnorth\texit\t1000\t1000\t\t\t\t\t\n"
         "9000\t7\ttest\tnorth\texit\t1000\t1000\t\t\t\t\t\n";
-    guesses_are(test, kit_input(rows, 1, 1), PLACEREPLAY_STATISTICS, "g--");
+    guesses_are(test, kit_play_input(rows, 1, 1), PLACEREPLAY_STATISTICS, "g--");
     memory_is(test, 1, 600000, COSTBOOK_FROM_FIRST);
 }
 
 static void t_a_class_without_a_first_value_is_a_guess_too(ctest_t *test) {
     static placereplay_classes classes;
-    placereplay_input *input = kit_input(three_jobs, 1, 1);
+    placereplay_input *input = kit_play_input(three_jobs, 1, 1);
     classes = *input->classes;
     for (uint32_t row = 0; row < classes.count; row++) classes.rows[row].first.processor_ms = DEMAND_UNKNOWN;
     input->classes = &classes;
@@ -73,12 +73,12 @@ static void t_a_class_without_a_first_value_is_a_guess_too(ctest_t *test) {
 }
 
 static void t_a_true_prognosis_takes_only_what_it_names(ctest_t *test) {
-    run(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_TRUE_SPACE);
+    run(test, kit_play_input(three_jobs, 1, 1), PLACEREPLAY_TRUE_SPACE);
     CHECK_EQ_U64(test, kit_work()->answers[0].value.safe_memory_kib, 500000);
     CHECK_EQ_U64(test, kit_work()->answers[0].value.memory_kib, 500000);
     CHECK_EQ_U64(test, kit_work()->answers[0].value.run_ms, 20000);
     CHECK_EQ_U64(test, kit_work()->answers[0].value.safe_space_kib, 20000);
-    run(test, kit_input(three_jobs, 1, 1), PLACEREPLAY_ALL_TRUE);
+    run(test, kit_play_input(three_jobs, 1, 1), PLACEREPLAY_ALL_TRUE);
     CHECK_EQ_U64(test, kit_work()->answers[0].value.safe_memory_kib, 500000);
     CHECK_EQ_U64(test, kit_work()->answers[0].value.run_ms, 1000);
     CHECK_EQ_U64(test, kit_work()->answers[0].value.processor_ms, 1000);
@@ -90,7 +90,7 @@ static void t_a_copy_does_not_teach_another_copy(ctest_t *test) {
         "900000\t\ttest\tnorth\texit\t10\t10\t\t\t\t\t\n";
     const placereplay *work = kit_work();
     uint32_t seen = 0;
-    run(test, kit_input(rows, 3, 1), PLACEREPLAY_STATISTICS);
+    run(test, kit_play_input(rows, 3, 1), PLACEREPLAY_STATISTICS);
     CHECK_EQ_U64(test, work->count, 6);
     for (uint32_t job = 0; job < work->count; job++) {
         CHECK(test, work->answers[job].source.of[COSTBOOK_MEMORY] != COSTBOOK_FROM_KIND);
@@ -116,7 +116,7 @@ static void t_copies_are_moved_inside_the_day_and_sorted(ctest_t *test) {
 }
 
 static void t_times_are_replayed_at_the_reference_speed(ctest_t *test) {
-    run(test, kit_input("0\t7\ttest\teast\texit\t1001\t3000\t\t\t\t\t\n", 1, 1), PLACEREPLAY_ALL_TRUE);
+    run(test, kit_play_input("0\t7\ttest\teast\texit\t1001\t3000\t\t\t\t\t\n", 1, 1), PLACEREPLAY_ALL_TRUE);
     CHECK_EQ_U64(test, kit_work()->jobs[0].truth.run_ms, 701);
     CHECK_EQ_U64(test, kit_work()->jobs[0].truth.processor_ms, 2100);
 }
@@ -137,7 +137,7 @@ static const char jobs_with_all_figures[] =
     "5000\t8\ttest\tnorth\texit\t2000\t2000\t800000\t90000\t32\t3000\t800\n";
 
 static void t_with_true_disk_space_no_job_is_stopped_for_it(ctest_t *test) {
-    const placereplay_input *input = kit_input(jobs_with_all_figures, 1, 1);
+    const placereplay_input *input = kit_play_input(jobs_with_all_figures, 1, 1);
     static const uint32_t true_kib[] = {50000, 90000};
     run(test, input, PLACEREPLAY_FIXED);
     CHECK(test, kit_work()->answers[0].allowed_space_kib != DEMAND_UNKNOWN);
@@ -153,7 +153,7 @@ static void t_with_true_disk_space_no_job_is_stopped_for_it(ctest_t *test) {
 
 static void t_all_true_takes_every_recorded_figure(ctest_t *test) {
     static const demand wanted = {1000, 1000, 700000, 50000, 64, 9000, 700, 700000, 50000};
-    run(test, kit_input(jobs_with_all_figures, 1, 1), PLACEREPLAY_ALL_TRUE);
+    run(test, kit_play_input(jobs_with_all_figures, 1, 1), PLACEREPLAY_ALL_TRUE);
     CHECK_EQ_MEM(test, &kit_work()->answers[0].value, sizeof wanted, &wanted, sizeof wanted);
     CHECK_EQ_U64(test, kit_work()->sim.result.stopped, 0);
 }
@@ -191,7 +191,7 @@ static void t_a_job_without_memory_teaches_nothing_and_has_no_truth(ctest_t *tes
     static kit_written table;
     placereplay_out out = kit_out(&table);
     placereplay_out decisions = kit_out(&g_written);
-    CHECK_EQ_U64(test, placereplay_play(kit_work(), kit_input(rows, 1, 1), &out, &decisions), PLACEREPLAY_OK);
+    CHECK_EQ_U64(test, placereplay_play(kit_work(), kit_play_input(rows, 1, 1), &out, &decisions), PLACEREPLAY_OK);
     CHECK_EQ_STR(test, g_written.text, wanted);
 }
 
@@ -202,7 +202,7 @@ static void t_a_stopped_job_has_a_line_with_its_row_for_each_try(ctest_t *test) 
     static kit_written table;
     placereplay_out out = kit_out(&table);
     placereplay_out decisions = kit_out(&g_written);
-    CHECK_EQ_U64(test, placereplay_play(kit_work(), kit_input(rows, 1, 1), &out, &decisions), PLACEREPLAY_OK);
+    CHECK_EQ_U64(test, placereplay_play(kit_work(), kit_play_input(rows, 1, 1), &out, &decisions), PLACEREPLAY_OK);
     CHECK(test, strstr(g_written.text, "\n2\t7\ttest\tnorth\t0\t\t\t20000\t40000\t300000\t10000\t\t\t\t600000\t") != NULL);
     CHECK(test, strstr(g_written.text, "\n2\t7\ttest\tnorth\t0\t600000\t\t20000\t40000\t300000\t10000\t\t\t\t1200000\t") != NULL);
     CHECK(test, strstr(g_written.text, "\tstop\tfirst\t1000\t1000\t700000\t") != NULL);

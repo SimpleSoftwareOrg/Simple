@@ -20,7 +20,6 @@ c_test(
     srcs = ["tests/mix_free_book_test.c"],
     deps = [
         ":mix_free",
-        "//lib/rt/evcontract:evcontract",
         "//lib/rt/evtest:evtest",
         "//lib/sim/testfit:testfit",
     ],

@@ -5,6 +5,7 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["mail_link.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
         "//lib/base/core:core",
         "//lib/fmt/jutf8:jutf8",
@@ -14,7 +15,6 @@ c_library(
         "//systems/inbox/mail/messages:messages",
     ],
     exported_deps = [
-        "//lib/mod/call/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/inbox/mail/catalog:catalog",
     ],
@@ -43,43 +43,43 @@ c_library(
 c_test(
     name = "mail_link_access_test",
     srcs = ["tests/mail_link_access_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "mail_link_actions_test",
     srcs = ["tests/mail_link_actions_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "mail_link_audit_gate_test",
     srcs = ["tests/mail_link_audit_gate_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "mail_link_audit_link_args_test",
     srcs = ["tests/mail_link_audit_link_args_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "mail_link_audit_confirm_link_test",
     srcs = ["tests/mail_link_audit_confirm_link_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "mail_link_audit_unlink_args_test",
     srcs = ["tests/mail_link_audit_unlink_args_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "mail_link_audit_state_test",
     srcs = ["tests/mail_link_audit_state_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -97,7 +97,7 @@ c_test(
 c_test(
     name = "mail_link_audit_direct_test",
     srcs = ["tests/mail_link_audit_direct_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(

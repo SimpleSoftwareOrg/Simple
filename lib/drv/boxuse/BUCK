@@ -12,9 +12,9 @@ c_library(
         "boxuse.h",
         "src/boxuse_parts.h",
     ],
+    deps = ["//lib/fmt/kernkeys:kernkeys"],
     exported_deps = [
         "//lib/base/core:core",
-        "//lib/fmt/kernkeys:kernkeys",
         "//lib/fmt/kerntables:kerntables",
     ],
     visibility = ["PUBLIC"],

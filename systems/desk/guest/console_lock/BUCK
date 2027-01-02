@@ -27,18 +27,18 @@ c_library(
     name = "bench",
     srcs = ["tests/console_lock_bench.c"],
     headers = ["tests/console_lock_bench.h"],
+    deps = ["//systems/desk/guest/catalog:catalog"],
     exported_deps = [
         ":console_lock",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
-        "//systems/desk/guest/catalog:catalog",
     ],
 )
 
 c_test(
     name = "console_lock_transitions_test",
     srcs = ["tests/console_lock_transitions_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(

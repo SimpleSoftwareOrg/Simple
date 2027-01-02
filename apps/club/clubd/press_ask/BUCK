@@ -18,6 +18,7 @@ c_library(
     ],
     deps = [
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//apps/club/face:collect_day",
         "//lib/base/core:core",
         "//lib/fmt/jutf8:jutf8",
@@ -43,7 +44,7 @@ c_library(
 c_library(
     name = "held",
     srcs = ["src/press_ask_held.c"],
-    exported_deps = [":press_ask"],
+    deps = [":press_ask"],
     visibility = ["//apps/club/clubd/press_ask/..."],
 )
 

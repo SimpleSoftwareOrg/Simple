@@ -24,10 +24,7 @@ c_library(
         "//apps/desk/app:app",
         "//apps/desk/guest_cfg:guest_cfg",
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
         "//lib/fmt/playbook:playbook",
-        "//systems/desk/guest/catalog:catalog",
-        "//systems/desk/work/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )

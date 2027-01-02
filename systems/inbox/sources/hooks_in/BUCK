@@ -22,44 +22,45 @@ c_library(
     name = "bench",
     srcs = ["tests/hooks_in_bench.c"],
     headers = ["tests/hooks_in_bench.h"],
-    exported_deps = [
-        ":hooks_in",
+    deps = [
         "//lib/base/core:core",
         "//lib/fmt/sha256:sha256",
-        "//lib/rt/evtest:evtest",
-        "//systems/inbox/mail/catalog:catalog",
         "//systems/inbox/sources/catalog:catalog",
+    ],
+    exported_deps = [
+        ":hooks_in",
+        "//lib/rt/evtest:evtest",
     ],
 )
 
 c_test(
     name = "hooks_in_parse_test",
     srcs = ["tests/hooks_in_parse_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/sha256:sha256", "//systems/inbox/mail/catalog:catalog"],
 )
 
 c_test(
     name = "hooks_in_rules_test",
     srcs = ["tests/hooks_in_rules_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "hooks_in_limits_test",
     srcs = ["tests/hooks_in_limits_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "hooks_in_privacy_test",
     srcs = ["tests/hooks_in_privacy_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "hooks_in_recipient_test",
     srcs = ["tests/hooks_in_recipient_test.c"],
-    deps = [":bench", "//lib/fmt/sha256:sha256", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/sha256:sha256"],
 )
 
 c_fuzz(

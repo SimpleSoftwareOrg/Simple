@@ -10,12 +10,12 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
+        "//systems/house/cases/cases_keep:cases_keep",
         "//systems/house/cases/cases_words:cases_words",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//lib/view/rows:rows",
-        "//systems/house/cases/cases_keep:cases_keep",
         "//systems/house/cases/catalog:catalog",
         "//systems/house/shared/house_roles:house_roles",
     ],

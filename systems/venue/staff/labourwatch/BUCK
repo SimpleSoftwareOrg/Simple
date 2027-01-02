@@ -33,6 +33,7 @@ c_library(
     ],
     headers = ["tests/labourwatch_bench.h", "tests/labourwatch_direct.h"],
     deps = [
+        "//systems/venue/staff/shifts:calendar_foreign",
         "gate//rt:require",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
@@ -55,7 +56,6 @@ c_library(
         "//systems/venue/shared/venue_money:venue_money",
         "//systems/venue/staff/catalog:catalog",
         "//systems/venue/staff/contracts:contracts",
-        "//systems/venue/staff/shifts:calendar_foreign",
         "//systems/venue/staff/shifts:shifts",
     ],
 )

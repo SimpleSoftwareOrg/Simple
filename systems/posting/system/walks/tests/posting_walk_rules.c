@@ -205,7 +205,7 @@ bool walk_take_named(ctest_t *test, const char *name) {
     for (uint32_t index = 0; index < lists.count; index++) {
         if (strcmp(lists.steps[index].name, name) != 0) continue;
         step = lists.steps[index];
-        return walk_take(test, &step);
+        return walk_take_step(test, &step);
     }
     return false;
 }
@@ -352,7 +352,7 @@ static void walk_follow(ctest_t *test, const char *first) {
             return;
         }
         step = *next;
-        if (walk_take(test, &step)) continue;
+        if (walk_take_step(test, &step)) continue;
         walk_follow_refused(first, &step);
         return;
     }
@@ -367,7 +367,7 @@ static void walk_try_steps(ctest_t *test, const char *story) {
         const walk_step *step = &named.steps[index];
         if (!walk_names_an_act(step) || !walk_play(test, story)) continue;
         walk_judge_advice(step);
-        if (walk_take(test, step)) {
+        if (walk_take_step(test, step)) {
             walk_follow(test, step->name);
             walk_keep_played();
             continue;

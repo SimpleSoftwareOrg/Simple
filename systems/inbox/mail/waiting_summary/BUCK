@@ -21,11 +21,13 @@ c_library(
     name = "bench",
     srcs = ["tests/waiting_summary_bench.c"],
     headers = ["tests/waiting_summary_bench.h"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//systems/inbox/foreign:foreign",
+    ],
     exported_deps = [
         ":waiting_summary",
-        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
-        "//systems/inbox/foreign:foreign",
         "//systems/inbox/mail/catalog:catalog",
         "//systems/inbox/mail/messages:messages",
         "//systems/inbox/mail/replies:replies",
@@ -35,7 +37,7 @@ c_library(
 c_test(
     name = "waiting_summary_test",
     srcs = ["tests/waiting_summary_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(

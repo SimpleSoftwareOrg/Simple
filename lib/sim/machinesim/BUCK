@@ -9,7 +9,6 @@ c_library(
     headers = ["machinesim.h"],
     deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [
-        "//lib/base/ports:ports",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",

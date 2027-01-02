@@ -19,10 +19,8 @@ c_library(
     name = "testsgone_kit",
     srcs = ["tests/testsgone_kit.c"],
     headers = ["tests/testsgone_kit.h"],
-    exported_deps = [
-        ":testsgone",
-        "//lib/base/core:core",
-    ],
+    deps = ["//lib/base/core:core"],
+    exported_deps = [":testsgone"],
 )
 
 c_test(name = "testsgone_word_test", srcs = ["tests/testsgone_word_test.c"], deps = [":testsgone_kit"])

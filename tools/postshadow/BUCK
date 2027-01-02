@@ -52,7 +52,7 @@ c_library(
     name = "house",
     srcs = ["src/postshadow_house.c"],
     headers = ["postshadow_house.h"],
-    deps = ["//apps/club/app:app"],
+    deps = ["//apps/club/app:app", "//apps/club/app:head"],
     exported_deps = ["//lib/rt/evreplay:evreplay"],
 )
 
@@ -101,10 +101,7 @@ c_library(
         "//systems/posting/system:system",
         "//systems/venue/calendar/catalog:catalog",
     ],
-    exported_deps = [
-        ":postshadow_lib",
-        "//lib/base/ports:ports",
-    ],
+    exported_deps = [":postshadow_lib"],
 )
 
 c_test(

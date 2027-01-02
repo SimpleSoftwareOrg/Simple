@@ -9,10 +9,10 @@ c_library(
         "//lib/fmt/cred:cred",
         "//lib/fmt/jpull:jpull",
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/inbox/sources/catalog:catalog",
@@ -24,84 +24,81 @@ c_library(
     name = "bench",
     srcs = ["tests/telegram_in_bench.c"],
     headers = ["tests/telegram_in_bench.h"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/sha256:sha256", "//lib/sim/testfit:testfit", "//systems/inbox/sources/catalog:catalog"],
     exported_deps = [
         ":telegram_in",
         "//lib/base/core:core",
         "//lib/fmt/cred:cred",
-        "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
-        "//systems/inbox/mail/catalog:catalog",
-        "//systems/inbox/sources/catalog:catalog",
     ],
 )
 
 c_test(
     name = "telegram_in_poll_test",
     srcs = ["tests/telegram_in_poll_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//systems/inbox/mail/catalog:catalog"],
 )
 
 c_test(
     name = "telegram_in_parse_test",
     srcs = ["tests/telegram_in_parse_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
     name = "telegram_in_error_test",
     srcs = ["tests/telegram_in_error_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "telegram_in_privacy_test",
     srcs = ["tests/telegram_in_privacy_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "telegram_in_refusal_envelope_test",
     srcs = ["tests/telegram_in_refusal_envelope_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "telegram_in_refusal_update_test",
     srcs = ["tests/telegram_in_refusal_update_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "telegram_in_refusal_answer_test",
     srcs = ["tests/telegram_in_refusal_answer_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "telegram_in_refusal_message_test",
     srcs = ["tests/telegram_in_refusal_message_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "telegram_in_refusal_fields_test",
     srcs = ["tests/telegram_in_refusal_fields_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "telegram_in_refusal_settings_test",
     srcs = ["tests/telegram_in_refusal_settings_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "telegram_in_refusal_argument_test",
     srcs = ["tests/telegram_in_refusal_argument_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(

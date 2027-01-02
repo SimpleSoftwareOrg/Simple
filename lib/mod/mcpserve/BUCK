@@ -5,29 +5,28 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["mcpserve.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/httproute:httproute",
         "//lib/fmt/jsonrpc:jsonrpc",
         "//lib/fmt/mcp:mcp",
         "//lib/fmt/sha256:sha256",
-        "//lib/view/caller:caller",
-        "//lib/view/served:served",
-    ],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/fmt/mcpwrap:mcpwrap",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/caller/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/clock/catalog:wake",
-        "//lib/mod/declare/catalog:catalog",
-        "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/endpoints/catalog:complete",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
-        "//lib/mod/mcpserve/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
-        "//lib/rt/evdecl:evdecl",
+        "//lib/view/caller:caller",
         "//lib/view/declare:declare",
+        "//lib/view/served:served",
+    ],
+    exported_deps = [
+        "//lib/fmt/mcpwrap:mcpwrap",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/mod/endpoints/catalog:catalog",
+        "//lib/mod/mcpserve/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
     ],
     visibility = ["PUBLIC"],
 )
@@ -39,6 +38,7 @@ c_library(
     deps = [
         "//lib/fmt/httpsrv:httpsrv",
         "//lib/fmt/jdom:jdom",
+        "//lib/mod/declare/catalog:catalog",
         "//lib/sim/testfit:testfit",
         "//lib/view/caller:caller",
     ],
@@ -49,12 +49,12 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/caller/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/declare/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/mcpserve/catalog:catalog",
         "//lib/rt/evtest:evtest",
+        "//lib/view/declare:declare",
     ],
 )
 
@@ -62,8 +62,8 @@ c_library(
     name = "pair",
     srcs = ["tests/mcpserve_pair.c"],
     headers = ["tests/mcpserve_pair.h"],
-    deps = ["//lib/mod/http:http", "//lib/sim/testfit:testfit"],
-    exported_deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = ["//lib/mod/http:http", "//lib/rt/evtest:evtest", "//lib/sim/testfit:testfit"],
+    exported_deps = [":bench"],
 )
 
 c_test(name = "mcpserve_pair_test", srcs = ["tests/mcpserve_pair_test.c"], deps = [":pair"])
@@ -72,11 +72,19 @@ c_fuzz(name = "mcpserve_pair_fuzz", srcs = ["tests/mcpserve_pair_fuzz.c"], deps 
 
 c_test(name = "mcpserve_answer_test", srcs = ["tests/mcpserve_answer_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 
-c_test(name = "mcpserve_call_test", srcs = ["tests/mcpserve_call_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+c_test(
+    name = "mcpserve_call_test",
+    srcs = ["tests/mcpserve_call_test.c"],
+    deps = [":bench"],
+)
 
 c_test(name = "mcpserve_service_test", srcs = ["tests/mcpserve_service_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 
-c_test(name = "mcpserve_hear_test", srcs = ["tests/mcpserve_hear_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+c_test(
+    name = "mcpserve_hear_test",
+    srcs = ["tests/mcpserve_hear_test.c"],
+    deps = [":bench"],
+)
 
 c_test(
     name = "mcpserve_park_test",
@@ -84,21 +92,29 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest", "//lib/view/caller:caller"],
 )
 
-c_test(name = "mcpserve_declaring_test", srcs = ["tests/mcpserve_declaring_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+c_test(
+    name = "mcpserve_declaring_test",
+    srcs = ["tests/mcpserve_declaring_test.c"],
+    deps = [":bench"],
+)
 
 c_test(
     name = "mcpserve_newer_test",
     srcs = ["tests/mcpserve_newer_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest", "//lib/view/caller:caller"],
+    deps = [":bench", "//lib/view/caller:caller"],
 )
 
 c_test(
     name = "mcpserve_send_test",
     srcs = ["tests/mcpserve_send_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest", "//lib/view/caller:caller", "//lib/view/served:served"],
+    deps = [":bench", "//lib/view/caller:caller", "//lib/view/declare:declare", "//lib/view/served:served"],
 )
 
-c_test(name = "mcpserve_clock_test", srcs = ["tests/mcpserve_clock_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+c_test(
+    name = "mcpserve_clock_test",
+    srcs = ["tests/mcpserve_clock_test.c"],
+    deps = [":bench"],
+)
 
 c_test(name = "mcpserve_wake_test", srcs = ["tests/mcpserve_wake_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 
@@ -110,7 +126,11 @@ c_test(
     deps = [":bench", "//lib/rt/evtest:evtest", "//lib/view/caller:caller"],
 )
 
-c_test(name = "mcpserve_parts_test", srcs = ["tests/mcpserve_parts_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+c_test(
+    name = "mcpserve_parts_test",
+    srcs = ["tests/mcpserve_parts_test.c"],
+    deps = [":bench"],
+)
 
 c_test(name = "mcpserve_stored_test", srcs = ["tests/mcpserve_stored_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 

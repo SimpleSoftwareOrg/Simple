@@ -8,11 +8,11 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
+        "//systems/trade/foreign:foreign",
         "//systems/trade/shared/trade_text:trade_text",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
-        "//systems/trade/foreign:foreign",
         "//systems/trade/mix/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
@@ -23,7 +23,7 @@ c_library(
     srcs = ["tests/mix_sales_kit.c"],
     headers = ["tests/mix_sales_kit.h"],
     deps = ["//lib/fmt/eutime:eutime"],
-    exported_deps = [":mix_sales"],
+    exported_deps = [":mix_sales", "//systems/trade/foreign:foreign"],
     visibility = ["//apps/club/face/...", "//systems/trade/mix/..."],
 )
 

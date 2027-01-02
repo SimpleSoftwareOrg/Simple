@@ -7,10 +7,10 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
+        "//lib/view/words:words",
     ],
     exported_deps = [
         "//lib/view/rows:rows",
-        "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/pos/catalog:catalog",
         "//systems/money/pos/items:items",
@@ -25,7 +25,7 @@ c_library(
         "tests/view_categories_bench_reply.c",
         "tests/view_categories_seed.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "//lib/view/words:words"],
     headers = ["tests/view_categories_bench.h"],
     exported_deps = [
         ":view_categories",
@@ -125,7 +125,7 @@ c_test(
 c_test(
     name = "view_categories_waits_test",
     srcs = ["tests/view_categories_waits_test.c"],
-    deps = [":data_kit", "//lib/fmt/jw:jw"],
+    deps = [":bench", "//lib/fmt/jw:jw", "//lib/view/rows:rows"],
 )
 
 c_library(
@@ -140,7 +140,6 @@ c_library(
     ],
     headers = ["tests/view_categories_model.h"],
     exported_deps = [
-        "//lib/base/core:core",
         "//systems/money/pos/catalog:catalog",
         "//systems/money/pos/items:items",
     ],

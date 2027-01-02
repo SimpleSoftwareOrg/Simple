@@ -42,10 +42,9 @@ c_library(
         "tests/desk_sys_kit_run.c",
     ],
     headers = ["tests/desk_sys_kit.h"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/sha256:sha256", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":system",
-        "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall:outcall",
@@ -74,19 +73,19 @@ c_library(
 c_test(
     name = "desk_page_run_test",
     srcs = ["tests/desk_page_run_test.c"],
-    deps = [":desk_sys_kit", ":system", "//lib/mod/pageread/catalog:catalog"],
+    deps = [":desk_sys_kit", "//lib/mod/pageread/catalog:catalog"],
 )
 
 c_test(
     name = "desk_system_test",
     srcs = ["tests/desk_system_test.c"],
-    deps = [":desk_sys_kit", ":system"],
+    deps = [":desk_sys_kit", ":system", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
     name = "desk_property_test",
     srcs = ["tests/desk_property_test.c"],
-    deps = [":desk_sys_kit", ":system"],
+    deps = [":desk_sys_kit", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
@@ -98,43 +97,43 @@ c_test(
 c_test(
     name = "desk_club_test",
     srcs = ["tests/desk_club_test.c"],
-    deps = [":desk_sys_kit", ":system"],
+    deps = [":desk_sys_kit", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
     name = "desk_steps_test",
     srcs = ["tests/desk_steps_test.c"],
-    deps = [":desk_sys_kit", ":system"],
+    deps = [":desk_sys_kit", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
     name = "desk_seams_test",
     srcs = ["tests/desk_seams_test.c"],
-    deps = [":desk_sys_kit", ":system", "//lib/mod/framecheck/catalog:catalog"],
+    deps = [":desk_sys_kit", ":system", "//lib/fmt/sha256:sha256", "//lib/mod/framecheck/catalog:catalog"],
 )
 
 c_test(
     name = "desk_content_test",
     srcs = ["tests/desk_content_test.c"],
-    deps = [":desk_sys_kit", ":system", "//lib/fmt/sha256:sha256"],
+    deps = [":desk_sys_kit", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
     name = "desk_refusal_test",
     srcs = ["tests/desk_refusal_test.c"],
-    deps = [":desk_sys_kit", ":system", "//lib/fmt/sha256:sha256"],
+    deps = [":desk_sys_kit", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
     name = "desk_landmark_test",
     srcs = ["tests/desk_landmark_test.c"],
-    deps = [":desk_sys_kit", ":system", "//lib/mod/framecheck/catalog:catalog"],
+    deps = [":desk_sys_kit", "//lib/mod/framecheck/catalog:catalog"],
 )
 
 c_test(
     name = "desk_locate_test",
     srcs = ["tests/desk_locate_test.c"],
-    deps = [":desk_sys_kit", ":system", "//lib/mod/framecheck/catalog:catalog"],
+    deps = [":desk_sys_kit", "//lib/mod/framecheck/catalog:catalog"],
 )
 
 c_test(

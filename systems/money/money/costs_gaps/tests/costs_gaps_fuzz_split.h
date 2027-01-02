@@ -27,6 +27,6 @@ __attribute__((warn_unused_result)) bool model_events_agree(uint32_t line, int32
 __attribute__((warn_unused_result)) bool model_day_priced(uint32_t line, int32_t day,
                                                           const uint8_t series[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES],
                                                           uint32_t n_series);
-void model_run(int32_t tonight, costs_gaps *out);
+void gaps_model_run(int32_t tonight, costs_gaps *out);
 
 #endif

@@ -12,10 +12,9 @@ c_library(
         "parts.h",
         "src/parts_internal.h",
     ],
-    deps = ["//lib/fmt/jw:jw"],
+    deps = ["//lib/base/core:core", "//lib/fmt/jw:jw"],
     exported_deps = [
         "//apps/factory/panels/panel:panel",
-        "//lib/base/core:core",
         "//lib/view/panels:panels",
     ],
     visibility = ["PUBLIC"],

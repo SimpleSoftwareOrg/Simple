@@ -22,6 +22,8 @@ c_library(
     srcs = ["tests/sales_bench.c", "tests/sales_direct.c", "tests/sales_model.c"],
     headers = ["tests/sales_bench.h", "tests/sales_direct.h", "tests/sales_model.h"],
     deps = [
+        "//systems/money/money/catalog:catalog",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
         "gate//rt:require",
         "//lib/ds/slotindex:slotindex",
         "//lib/fmt/eutime:eutime",
@@ -31,8 +33,6 @@ c_library(
     exported_deps = [
         ":sales",
         "//lib/rt/evtest:evtest",
-        "//systems/money/money/catalog:catalog",
-        "//systems/money/shared/money_sales_shared:money_sales_shared",
     ],
 )
 

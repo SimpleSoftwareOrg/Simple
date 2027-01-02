@@ -4,12 +4,14 @@ c_library(
     name = "app",
     srcs = ["tests/landline_app.c"],
     headers = ["landline_app.h"],
-    exported_deps = [
+    deps = [
         "//lib/mod/io/catalog:catalog",
+        "//lib/mod/proc/catalog:catalog",
+    ],
+    exported_deps = [
         "//lib/mod/landing/hands:hands",
         "//lib/mod/landing/intake:intake",
         "//lib/mod/landing/order:order",
-        "//lib/mod/proc/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )

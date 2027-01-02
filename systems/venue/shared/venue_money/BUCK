@@ -21,13 +21,12 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/venue_money_bench.c"],
-    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/venue/people/catalog:catalog", "gate//rt:require"],
     headers = ["tests/venue_money_bench.h"],
     exported_deps = [
         ":venue_money",
         "//lib/rt/evtest:evtest",
         "//systems/venue/foreign:foreign",
-        "//systems/venue/people/catalog:catalog",
     ],
 )
 

@@ -16,6 +16,8 @@ c_library(
         "desk_ctl.h",
     ],
     deps = [
+        "//apps/desk/pages:pages",
+        "//lib/base/core:core",
         "//lib/drv/blobs:blobs",
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evhost:evhost",
@@ -29,13 +31,10 @@ c_library(
         "//systems/desk/work/verify_client:verify_client",
     ],
     exported_deps = [
-        "//apps/desk/pages:pages",
         "//apps/desk/app:app",
         "//apps/desk/ctl_cfg:ctl_cfg",
         "//apps/desk/ctl_spool:ctl_spool",
         "//apps/desk/ctl_status:ctl_status",
-        "//lib/base/core:core",
-        "//lib/base/ports:ports",
         "//systems/desk/work/evidence:evidence",
         "//systems/desk/work/site_rest:site_rest",
     ],

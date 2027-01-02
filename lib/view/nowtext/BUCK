@@ -23,10 +23,8 @@ c_library(
     name = "nowtext_kit",
     srcs = ["tests/nowtext_kit.c"],
     headers = ["tests/nowtext_kit.h"],
-    exported_deps = [
-        ":nowtext",
-        "//lib/fmt/jutf8:jutf8",
-    ],
+    deps = ["//lib/fmt/jutf8:jutf8"],
+    exported_deps = [":nowtext"],
 )
 
 c_test(name = "nowtext_section_test", srcs = ["tests/nowtext_section_test.c"], deps = [":nowtext_kit"])

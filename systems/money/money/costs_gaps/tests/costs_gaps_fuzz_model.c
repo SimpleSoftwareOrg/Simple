@@ -224,7 +224,7 @@ static void model_emit_line_group(uint32_t line, uint32_t group, bool *use_day) 
         first_offset = model_first_bit(gap.nights);
         gap.priced = model_day_priced(line, GAPS_JAN + (int32_t)first_offset,
                                       fuzz_nights[first_offset].series, fuzz_nights[first_offset].n_series);
-        model_suggest(line, fuzz_nights, &gap);
+        gaps_model_suggest(line, fuzz_nights, &gap);
         if (*use_day) (void)snprintf(gap.key, sizeof gap.key, "line-%u-%02u", line, first_offset + 1u);
         else (void)snprintf(gap.key, sizeof gap.key, "line-%u", line);
         fuzz_list[fuzz_n_list] = gap;
@@ -250,7 +250,7 @@ static void model_add_lines(int32_t tonight) {
     }
 }
 
-__attribute__((noinline)) void model_run(int32_t tonight, costs_gaps *out) {
+__attribute__((noinline)) void gaps_model_run(int32_t tonight, costs_gaps *out) {
     int32_t upto = tonight - 1 < GAPS_LAST_JAN ? tonight - 1 : GAPS_LAST_JAN;
     memset(out, 0, sizeof *out);
     memset(fuzz_nights, 0, sizeof fuzz_nights);

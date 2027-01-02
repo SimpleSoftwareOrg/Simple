@@ -142,9 +142,8 @@ c_library(
         "//systems/front/shared/front_posting:front_posting",
         "//systems/front/shared/front_screens:front_screens",
         "//systems/front/shared/front_watch:front_watch",
-        "//systems/venue/people/catalog:areas",
     ],
-    exported_deps = ["//lib/view/may:may"],
+    exported_deps = ["//lib/view/may:may", "//systems/venue/people/catalog:areas"],
     visibility = ["PUBLIC"],
 )
 
@@ -171,7 +170,6 @@ c_library(
     name = "golden",
     srcs = ["tests/golden_rows.c"],
     deps = ["//lib/sim/testfit:testfit"],
-    headers = ["tests/golden_rows.h"],
     exported_deps = [
         "//tools/e2e/golden:rows_bank",
         "//tools/e2e/golden:rows_books",
@@ -190,6 +188,7 @@ c_library(
         "//tools/e2e/golden:rows_shifts",
         "//tools/e2e/golden:rows_sync",
     ],
+    headers = ["tests/golden_rows.h"],
 )
 
 c_test(
@@ -259,7 +258,17 @@ _NOTIFY = [
     "//systems/front/shared/front_people:front_people",
 ]
 
-c_test(name = "front_instances_test", srcs = ["tests/front_instances_test.c"], deps = _DEPS + _NOTIFY + ["//lib/mod/clock/catalog:catalog", "//lib/mod/io/catalog:catalog", "//lib/mod/outcall:outcall", "//systems/front/notify/catalog:catalog"])
+c_test(
+    name = "front_instances_test",
+    srcs = ["tests/front_instances_test.c"],
+    deps = _DEPS + _NOTIFY + [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/mod/outcall:outcall",
+        "//systems/front/notify/catalog:catalog",
+    ],
+)
 
 c_test(name = "front_initial_test", srcs = ["tests/front_initial_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
 

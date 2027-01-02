@@ -7,7 +7,6 @@ c_library(
     deps = ["//lib/base/core:core", "//lib/fmt/eutime:eutime"],
     exported_deps = [
         "//lib/mod/clock/catalog:wake",
-        "//lib/mod/outcall/catalog:catalog",
         "//systems/outside/icash/catalog:catalog",
         "//systems/outside/icash/icash_absent:icash_absent",
         "//systems/outside/icash/icash_backfill:icash_backfill",

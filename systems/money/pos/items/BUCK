@@ -20,12 +20,10 @@ c_library(
     name = "bench",
     srcs = ["tests/items_bench.c", "tests/items_bench_facts.c", "tests/items_direct.c"],
     headers = ["tests/items_bench.h", "tests/items_direct.h"],
-    deps = ["gate//rt:require"],
+    deps = ["//systems/money/pos/catalog:catalog", "gate//rt:require"],
     exported_deps = [
         ":items",
-        "//lib/base/core:core",
         "//lib/rt/evtest:evtest",
-        "//systems/money/pos/catalog:catalog",
     ],
 )
 
@@ -50,37 +48,37 @@ c_test(
 c_test(
     name = "items_name_test",
     srcs = ["tests/items_name_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "items_group_test",
     srcs = ["tests/items_group_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "items_fold_test",
     srcs = ["tests/items_fold_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "items_fold_change_test",
     srcs = ["tests/items_fold_change_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "items_fold_category_test",
     srcs = ["tests/items_fold_category_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "items_view_test",
     srcs = ["tests/items_view_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -92,19 +90,19 @@ c_test(
 c_test(
     name = "items_category_view_test",
     srcs = ["tests/items_category_view_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "items_capacity_test",
     srcs = ["tests/items_capacity_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "items_stored_test",
     srcs = ["tests/items_stored_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -117,10 +115,7 @@ c_library(
     name = "model",
     srcs = ["tests/items_fuzz_records.c", "tests/items_fuzz_model.c"],
     headers = ["tests/items_fuzz.h"],
-    exported_deps = [
-        ":bench",
-        "//lib/rt/evcat:evcat",
-    ],
+    exported_deps = [":bench"],
 )
 
 c_fuzz(

@@ -4,13 +4,15 @@ c_library(
     name = "knowhow_store",
     srcs = glob(["src/*.c"]),
     headers = ["knowhow_store.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = [
+        "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
+    ],
     exported_deps = [
         "//lib/base/core:core",
-        "//lib/mod/io/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/house/knowhow/catalog:catalog",
-        "//systems/house/knowhow/knowhow_keep:knowhow_keep",
     ],
     visibility = ["PUBLIC"],
 )
@@ -20,6 +22,7 @@ c_library(
     srcs = ["tests/knowhow_store_bench.c"],
     headers = ["tests/knowhow_store_bench.h"],
     deps = [
+        ":knowhow_store",
         "//lib/base/core:core",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evtest:evtest",
@@ -30,7 +33,6 @@ c_library(
         "//systems/house/shared/house_roles:house_roles",
     ],
     exported_deps = [
-        ":knowhow_store",
         "//lib/mod/io/catalog:catalog",
         "//systems/house/knowhow/catalog:catalog",
         "//systems/house/knowhow/knowhow_keep:knowhow_keep",
@@ -40,7 +42,7 @@ c_library(
 c_test(
     name = "knowhow_store_story_test",
     srcs = ["tests/knowhow_store_story_test.c"],
-    deps = [":bench"],
+    deps = [":bench", ":knowhow_store"],
 )
 
 c_library(

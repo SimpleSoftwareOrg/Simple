@@ -16,10 +16,10 @@ c_library(
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
+        "//systems/desk/guest/catalog:catalog",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
-        "//systems/desk/guest/catalog:catalog",
         "//systems/desk/work/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
@@ -29,12 +29,12 @@ c_library(
     name = "bench",
     srcs = ["tests/landmark_check_bench.c"],
     headers = ["tests/landmark_check_bench.h"],
+    deps = ["//systems/desk/work/catalog:catalog"],
     exported_deps = [
         ":landmark_check",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/desk/guest/catalog:catalog",
-        "//systems/desk/work/catalog:catalog",
     ],
 )
 

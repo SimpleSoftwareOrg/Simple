@@ -18,11 +18,11 @@ c_library(
         "src/explorebook_part.h",
     ],
     deps = [
+        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/explore/catalog:read",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/explore/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
@@ -37,10 +37,6 @@ c_library(
         "tests/explorebook_kit_events.c",
     ],
     headers = ["tests/explorebook_kit.h"],
-    deps = [
-        "//lib/mod/explore/catalog:read",
-        "//lib/rt/evcat:evcat",
-    ],
     exported_deps = [
         ":explorebook",
         "//lib/rt/evtest:evtest",

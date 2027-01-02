@@ -25,6 +25,7 @@ c_library(
     srcs = ["tests/chan_keys_bench.c"],
     headers = ["tests/chan_keys_bench.h"],
     deps = [
+        "//systems/posting/foreign:foreign",
         "gate//rt:require",
         "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
@@ -33,7 +34,6 @@ c_library(
     exported_deps = [
         ":chan_keys",
         "//lib/rt/evtest:evtest",
-        "//systems/posting/foreign:foreign",
     ],
 )
 

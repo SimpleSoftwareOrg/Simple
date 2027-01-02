@@ -6,10 +6,10 @@ c_library(
     headers = ["mix_sold.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/eutime:eutime",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evdecl:evdecl",
         "//systems/trade/mix/catalog:catalog",

@@ -12,13 +12,12 @@ c_library(
         "//lib/view/argday:argday",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
-        "//systems/trade/supply/catalog:catalog",
+        "//systems/trade/supply/supply_staff:supply_staff",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/trade/supply/supply_keep:supply_keep",
         "//systems/trade/supply/supply_nights:supply_nights",
-        "//systems/trade/supply/supply_staff:supply_staff",
     ],
     visibility = ["PUBLIC"],
 )
@@ -35,7 +34,7 @@ c_library(
         "//lib/view/args:args",
         "//lib/view/rows:rows",
     ],
-    exported_deps = [":supply_report"],
+    exported_deps = [":supply_report", "//systems/trade/supply/supply_staff:supply_staff"],
 )
 
 c_test(

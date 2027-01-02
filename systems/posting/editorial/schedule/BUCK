@@ -32,20 +32,22 @@ c_library(
     name = "bench",
     srcs = ["tests/schedule_bench.c"],
     headers = ["tests/schedule_bench.h"],
+    deps = [
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/editorial/publications:publications",
+    ],
     exported_deps = [
         ":schedule",
         "//lib/rt/evtest:evtest",
         "//lib/sim/simclock:simclock",
-        "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posts:posts",
-        "//systems/posting/editorial/publications:publications",
     ],
 )
 
 c_test(
     name = "schedule_due_test",
     srcs = ["tests/schedule_due_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -66,7 +68,7 @@ c_test(
 c_test(
     name = "schedule_quiet_test",
     srcs = ["tests/schedule_quiet_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -83,7 +85,7 @@ c_test(
 c_test(
     name = "schedule_again_test",
     srcs = ["tests/schedule_again_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -95,13 +97,13 @@ c_test(
 c_test(
     name = "schedule_capacity_test",
     srcs = ["tests/schedule_capacity_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "schedule_property_test",
     srcs = ["tests/schedule_property_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(
@@ -114,12 +116,8 @@ c_library(
     name = "choice_bench",
     srcs = ["tests/schedule_choice_bench.c"],
     headers = ["tests/schedule_choice_bench.h"],
-    deps = ["gate//rt:require"],
-    exported_deps = [
-        ":schedule",
-        "//systems/posting/editorial/posting_when:posting_when",
-        "//systems/posting/editorial/publications:publications",
-    ],
+    deps = ["//systems/posting/editorial/posting_when:posting_when", "gate//rt:require"],
+    exported_deps = [":schedule"],
     visibility = ["PUBLIC"],
 )
 

@@ -25,11 +25,10 @@ c_library(
     name = "bench",
     srcs = ["tests/ledger_bench.c"],
     headers = ["tests/ledger_bench.h"],
-    deps = ["gate//rt:require"],
+    deps = ["//systems/money/money/catalog:catalog", "gate//rt:require"],
     exported_deps = [
         ":scene",
         "//lib/rt/evtest:evtest",
-        "//systems/money/money/catalog:catalog",
     ],
 )
 

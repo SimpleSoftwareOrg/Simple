@@ -71,4 +71,8 @@ c_test(name = "resultsay_text_test", srcs = ["tests/resultsay_text_test.c"], dep
 
 c_test(name = "resultsay_limit_test", srcs = ["tests/resultsay_limit_test.c"], deps = [":resultsay_kit"])
 
-c_fuzz(name = "resultsay_fuzz", srcs = ["tests/resultsay_fuzz.c"], deps = [":resultsay_kit"])
+c_fuzz(
+    name = "resultsay_fuzz",
+    srcs = ["tests/resultsay_fuzz.c"],
+    deps = [":resultsay"],
+)

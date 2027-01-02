@@ -14,12 +14,12 @@ c_library(
     ],
     deps = [
         "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_crew/talk/catalog:said",
     ],
     exported_deps = [
         "//lib/ds/waitrule:waitrule",
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_crew/talk/catalog:catalog",
@@ -31,12 +31,11 @@ c_library(
     name = "bench",
     srcs = ["tests/waits_bench.c"],
     headers = ["tests/waits_bench.h"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/factory_crew/talk/catalog:catalog"],
     exported_deps = [
         ":waits",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
-        "//systems/factory_crew/talk/catalog:catalog",
     ],
 )
 

@@ -11,7 +11,6 @@ c_library(
         "//lib/view/argpick:argpick",
         "//lib/view/args:args",
         "//lib/view/words:words",
-        "//systems/trade/mix/catalog:catalog",
     ],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
@@ -30,11 +29,11 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evtest:evtest",
+        "//lib/view/rows:rows",
         "//systems/trade/foreign:foreign",
     ],
     exported_deps = [
         ":mix_views",
-        "//lib/view/rows:rows",
         "//systems/trade/mix/mix_sales:kit",
     ],
     visibility = ["//apps/club/face/...", "//systems/trade/mix/..."],

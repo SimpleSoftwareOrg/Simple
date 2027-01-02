@@ -27,6 +27,9 @@ c_library(
         "//lib/mod/declare:declare",
         "//lib/mod/screenbook/catalog:book",
         "//lib/view/blockpage/words:words",
+        "//lib/view/face:deed",
+        "//lib/view/may:may",
+        "//lib/view/screenblock:screenblock",
         "//lib/view/words:words",
         "//systems/front/system:needs",
         "//systems/money/money/ask_money:ask_money",
@@ -40,10 +43,7 @@ c_library(
         "//lib/drv/pageserve:pageserve",
         "//lib/drv/rootsetup:rootsetup",
         "//lib/mod/press:press",
-        "//lib/view/face:deed",
-        "//lib/view/may:may",
         "//lib/view/pressfields:pressfields",
-        "//lib/view/screenblock:screenblock",
         "//systems/front/system:system",
     ],
     visibility = ["//apps/club/clubd/..."],
@@ -53,12 +53,13 @@ c_library(
     name = "tell",
     srcs = ["src/press_form_tell.c"],
     deps = [
+        ":press_form",
         "//lib/fmt/jw:jw",
         "//lib/mod/call/catalog:catalog",
+        "//lib/view/face:deed",
         "//lib/view/may:may",
         "//systems/front/system:needs",
     ],
-    exported_deps = [":press_form"],
     visibility = ["//apps/club/clubd/press_form/..."],
 )
 
@@ -73,5 +74,14 @@ c_test(
     ],
 )
 
-c_test(name = "press_form_rights_test", srcs = ["tests/press_form_rights_test.c"], deps = [":press_form"])
-c_test(name = "press_form_merge_test", srcs = ["tests/press_form_merge_test.c"], deps = [":press_form"])
+c_test(
+    name = "press_form_rights_test",
+    srcs = ["tests/press_form_rights_test.c"],
+    deps = [":press_form", "//lib/view/face:deed"],
+)
+
+c_test(
+    name = "press_form_merge_test",
+    srcs = ["tests/press_form_merge_test.c"],
+    deps = [":press_form", "//lib/view/face:deed"],
+)

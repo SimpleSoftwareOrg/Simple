@@ -27,7 +27,6 @@ c_library(
     name = "buildbook_book",
     srcs = ["src/buildbook_book.c"],
     headers = ["buildbook_book.h"],
-    exported_deps = [":catalog", ":read", "//lib/rt/evcontract:evcontract"],
     visibility = ["PUBLIC"],
 )
 
@@ -37,7 +36,6 @@ c_library(
     name = "tellbook_book",
     srcs = ["src/tellbook_book.c"],
     headers = ["tellbook_book.h"],
-    exported_deps = [":catalog", ":read", "//lib/rt/evcontract:evcontract"],
     visibility = ["PUBLIC"],
 )
 

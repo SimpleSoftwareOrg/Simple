@@ -10,11 +10,11 @@ c_library(
         "//lib/view/args:args",
         "//lib/view/argday:argday",
         "//lib/view/argtext:argtext",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/venue/calendar/catalog:catalog",
-        "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     visibility = ["PUBLIC"],
 )
@@ -53,7 +53,7 @@ c_test(
 c_test(
     name = "calendar_ask_call_test",
     srcs = ["tests/calendar_ask_call_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(

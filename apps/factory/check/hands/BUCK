@@ -12,12 +12,12 @@ c_library(
     exported_deps = [
         "//apps/factory/app:programs",
         "//lib/drv/proc:proc",
-        "//lib/fmt/sha256:sha256",
         "//lib/mod/proc/catalog:catalog",
     ],
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/jutf8:jutf8",
+        "//lib/fmt/sha256:sha256",
     ],
     visibility = ["PUBLIC"],
 )
@@ -29,14 +29,16 @@ c_library(
         "src/hands_main.c",
     ],
     headers = ["hands_io.h"],
-    exported_deps = [
-        ":hands_pure",
+    deps = [
         "//apps/factory/app:app",
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
         "//lib/io/posix_fs:posix_fs",
-        "//lib/rt/rawfile:rawfile",
         "//systems/factory_work/run/catalog:catalog",
+    ],
+    exported_deps = [
+        ":hands_pure",
+        "//lib/base/ports:ports",
+        "//lib/rt/rawfile:rawfile",
     ],
     visibility = ["PUBLIC"],
 )
@@ -59,6 +61,7 @@ c_test(
     srcs = ["tests/hands_list_test.c"],
     deps = [
         ":hands_kit",
+        "//apps/factory/app:app",
         "//lib/io/posix_fs:posix_fs",
     ],
 )
@@ -88,6 +91,7 @@ c_test(
     srcs = ["tests/hands_words_test.c"],
     deps = [
         ":hands_kit",
+        "//apps/factory/app:app",
         "//lib/io/posix_fs:posix_fs",
     ],
 )

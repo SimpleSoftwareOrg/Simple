@@ -6,10 +6,10 @@ c_library(
     headers = ["desk_setup.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
-        "//lib/fmt/sha256:sha256",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
+        "//systems/posting/foreign:foreign",
     ],
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
@@ -17,7 +17,6 @@ c_library(
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/assist/desk_ask:desk_ask",
         "//systems/posting/assist/desk_jobs:desk_jobs",
-        "//systems/posting/foreign:foreign",
         "//systems/venue/people/catalog:catalog",
     ],
     visibility = ["PUBLIC"],

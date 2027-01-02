@@ -7,10 +7,12 @@ c_library(
         "assist_entries.c",
     ],
     headers = ["assist_catalog.h"],
-    exported_deps = [
-        "//lib/mod/call/catalog:catalog",
+    deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],

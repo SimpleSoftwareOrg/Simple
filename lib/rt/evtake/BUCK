@@ -11,13 +11,10 @@ c_library(
         "evtake.h",
         "src/evtake_internal.h",
     ],
-    deps = ["//lib/rt/evcat:evcat"],
+    deps = ["//lib/rt/evcat:evcat", "//lib/rt/rawfile:rawfile"],
     exported_deps = [
-        "//lib/rt/evcontract:evcontract",
-        "//lib/rt/evdecl:evdecl",
         "//lib/rt/evplan:evplan",
         "//lib/rt/evstep:evstep",
-        "//lib/rt/rawfile:rawfile",
     ],
     visibility = ["PUBLIC"],
 )
@@ -36,7 +33,6 @@ c_library(
     ],
     exported_deps = [
         ":evtake",
-        "//lib/rt/evcat:evcat",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evplan:evplan",

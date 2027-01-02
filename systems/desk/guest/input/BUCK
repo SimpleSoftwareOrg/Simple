@@ -27,10 +27,10 @@ c_library(
     name = "bench",
     srcs = ["tests/input_bench.c"],
     headers = ["tests/input_bench.h"],
+    deps = ["//systems/desk/guest/catalog:catalog"],
     exported_deps = [
         ":input",
         "//lib/rt/evtest:evtest",
-        "//systems/desk/guest/catalog:catalog",
     ],
     visibility = ["//systems/desk/guest/..."],
 )
@@ -38,25 +38,25 @@ c_library(
 c_test(
     name = "input_pointer_test",
     srcs = ["tests/input_pointer_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "input_typing_test",
     srcs = ["tests/input_typing_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "input_chords_test",
     srcs = ["tests/input_chords_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "input_caps_test",
     srcs = ["tests/input_caps_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -68,37 +68,37 @@ c_test(
 c_test(
     name = "input_audit_pointer_test",
     srcs = ["tests/input_audit_pointer_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "input_audit_keys_test",
     srcs = ["tests/input_audit_keys_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "input_audit_text_test",
     srcs = ["tests/input_audit_text_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "input_audit_blob_test",
     srcs = ["tests/input_audit_blob_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "input_audit_caps_test",
     srcs = ["tests/input_audit_caps_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "input_audit_driver_test",
     srcs = ["tests/input_audit_driver_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(

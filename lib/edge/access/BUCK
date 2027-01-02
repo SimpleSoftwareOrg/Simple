@@ -66,23 +66,55 @@ c_library(
     ],
 )
 
-c_test(name = "access_table_test", srcs = ["tests/access_table_test.c"], deps = [":access", ":kit"])
+c_test(
+    name = "access_table_test",
+    srcs = ["tests/access_table_test.c"],
+    deps = [":kit"],
+)
 
-c_test(name = "access_order_test", srcs = ["tests/access_order_test.c"], deps = [":access", ":kit"])
+c_test(
+    name = "access_order_test",
+    srcs = ["tests/access_order_test.c"],
+    deps = [":kit"],
+)
 
-c_test(name = "access_caller_test", srcs = ["tests/access_caller_test.c"], deps = [":access", ":kit"])
+c_test(
+    name = "access_caller_test",
+    srcs = ["tests/access_caller_test.c"],
+    deps = [":kit"],
+)
 
 c_test(name = "access_closed_test", srcs = ["tests/access_closed_test.c"], deps = [":access", ":kit"])
 
-c_test(name = "access_store_test", srcs = ["tests/access_store_test.c"], deps = [":access", ":kit"])
+c_test(
+    name = "access_store_test",
+    srcs = ["tests/access_store_test.c"],
+    deps = [":kit"],
+)
 
-c_test(name = "access_layout_test", srcs = ["tests/access_layout_test.c"], deps = [":access", ":kit"])
+c_test(
+    name = "access_layout_test",
+    srcs = ["tests/access_layout_test.c"],
+    deps = [":kit"],
+)
 
-c_test(name = "access_headers_test", srcs = ["tests/access_headers_test.c"], deps = [":access", ":kit"])
+c_test(
+    name = "access_headers_test",
+    srcs = ["tests/access_headers_test.c"],
+    deps = [":kit"],
+)
 
-c_test(name = "access_local_test", srcs = ["tests/access_local_test.c"], deps = [":access", ":kit"])
+c_test(
+    name = "access_local_test",
+    srcs = ["tests/access_local_test.c"],
+    deps = [":kit"],
+)
 
-c_test(name = "access_local_limits_test", srcs = ["tests/access_local_limits_test.c"], deps = [":access", ":kit"])
+c_test(
+    name = "access_local_limits_test",
+    srcs = ["tests/access_local_limits_test.c"],
+    deps = [":kit"],
+)
 
 c_test(name = "access_bounds_test", srcs = ["tests/access_bounds_test.c"], deps = [":access", ":kit"])
 
@@ -96,8 +128,16 @@ c_test(name = "access_door_wipe_test", srcs = ["tests/access_door_wipe_test.c"],
 
 c_test(name = "access_door_lines_test", srcs = ["tests/access_door_lines_test.c"], deps = [":door_kit"])
 
-c_fuzz(name = "access_request_fuzz", srcs = ["tests/access_request_fuzz.c"], deps = [":access", ":kit"])
+c_fuzz(
+    name = "access_request_fuzz",
+    srcs = ["tests/access_request_fuzz.c"],
+    deps = [":kit"],
+)
 
-c_fuzz(name = "access_store_fuzz", srcs = ["tests/access_store_fuzz.c"], deps = [":access", ":kit"])
+c_fuzz(
+    name = "access_store_fuzz",
+    srcs = ["tests/access_store_fuzz.c"],
+    deps = [":kit"],
+)
 
 c_fuzz(name = "access_door_fuzz", srcs = ["tests/access_door_fuzz.c"], deps = [":door_kit"])

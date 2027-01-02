@@ -25,46 +25,45 @@ c_library(
     srcs = ["tests/submit_ask_bench.c"],
     headers = ["tests/submit_ask_bench.h"],
     deps = [
+        "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
+        "//systems/inbox/sources/catalog:catalog",
     ],
     exported_deps = [
         ":submit_ask",
-        "//lib/base/core:core",
-        "//lib/mod/call/catalog:catalog",
         "//lib/rt/evtest:evtest",
-        "//systems/inbox/mail/catalog:catalog",
-        "//systems/inbox/sources/catalog:catalog",
     ],
 )
 
 c_test(
     name = "submit_ask_submit_test",
     srcs = ["tests/submit_ask_submit_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "submit_ask_auth_test",
     srcs = ["tests/submit_ask_auth_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "submit_ask_limits_test",
     srcs = ["tests/submit_ask_limits_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "submit_ask_privacy_test",
     srcs = ["tests/submit_ask_privacy_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "submit_ask_refusal_test",
     srcs = ["tests/submit_ask_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(

@@ -37,7 +37,6 @@ c_binary(
         ":hwwarn_lib",
         "//lib/io/posix_clock:posix_clock",
         "//lib/io/posix_fs:posix_fs",
-        "//tools/hwmeter:hwprint",
         "//tools/hwmeter:hwsys",
     ],
 )

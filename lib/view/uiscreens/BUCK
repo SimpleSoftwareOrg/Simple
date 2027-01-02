@@ -7,8 +7,8 @@ c_library(
         "src/uiscreens_next.c",
     ],
     headers = ["uiscreens.h"],
+    deps = ["//lib/base/core:core"],
     exported_deps = [
-        "//lib/base/core:core",
         "//lib/fmt/a2uiwire:a2uiwire",
         "//lib/view/a2ui:a2ui",
     ],

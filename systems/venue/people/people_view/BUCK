@@ -8,12 +8,12 @@ c_library(
         "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
+        "//systems/venue/people/people:people",
+        "//systems/venue/shared/venue_people:venue_people",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/venue/people/catalog:catalog",
-        "//systems/venue/people/people:people",
-        "//systems/venue/shared/venue_people:venue_people",
     ],
     visibility = ["PUBLIC"],
 )
@@ -37,37 +37,37 @@ c_library(
 c_test(
     name = "people_view_table_test",
     srcs = ["tests/people_view_table_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "people_view_list_test",
     srcs = ["tests/people_view_list_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "people_view_change_test",
     srcs = ["tests/people_view_change_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "people_view_refusal_test",
     srcs = ["tests/people_view_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "people_view_broken_test",
     srcs = ["tests/people_view_broken_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "people_view_text_test",
     srcs = ["tests/people_view_text_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -79,7 +79,7 @@ c_test(
 c_test(
     name = "people_view_owners_test",
     srcs = ["tests/people_view_owners_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(

@@ -14,8 +14,8 @@ c_library(
         "evdry.h",
         "src/evdry_internal.h",
     ],
+    deps = ["//lib/rt/evcat:evcat"],
     exported_deps = [
-        "//lib/rt/evcat:evcat",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evgraft:evgraft",
@@ -38,16 +38,13 @@ c_library(
         "tests/evdry_demo.h",
         "tests/evdry_kit.h",
     ],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/rawfile:rawfile",
+    ],
     exported_deps = [
         ":evdry",
-        "//lib/rt/evcat:evcat",
-        "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
-        "//lib/rt/evgraft:evgraft",
-        "//lib/rt/evplan:evplan",
-        "//lib/rt/evstep:evstep",
-        "//lib/rt/evwire:evwire",
-        "//lib/rt/rawfile:rawfile",
     ],
 )
 

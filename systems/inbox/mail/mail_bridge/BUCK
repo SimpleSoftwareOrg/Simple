@@ -6,11 +6,10 @@ c_library(
     headers = ["mail_bridge.h", "src/mail_bridge_internal.h"],
     deps = [
         "//lib/mod/io/catalog:catalog",
-        "//systems/inbox/mail/catalog:catalog",
         "//systems/inbox/mail/messages:messages",
         "//systems/inbox/sources/catalog:catalog",
     ],
-    exported_deps = ["//lib/rt/evdecl:evdecl"],
+    exported_deps = ["//lib/rt/evdecl:evdecl", "//systems/inbox/mail/catalog:catalog"],
     visibility = ["PUBLIC"],
 )
 

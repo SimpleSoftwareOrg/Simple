@@ -19,29 +19,29 @@ c_library(
         "src/handback_wire.h",
     ],
     deps = [
+        "//apps/factory/app:app",
         "//lib/base/core:core",
         "//lib/fmt/sha256:sha256",
         "//lib/io/posix_fs:posix_fs",
         "//lib/io/posix_rand:posix_rand",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/project/catalog:book",
         "//lib/mod/project/catalog:catalog",
         "//lib/mod/ui/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_work/projects/catalog:catalog",
         "//systems/factory_work/run/catalog:catalog",
+        "//systems/factory_work/run/run_ledger:run_ledger",
         "//systems/factory_work/screen/catalog:catalog",
         "//systems/factory_work/screen/screen_press:screen_press",
         "//systems/factory_work/task/catalog:catalog",
+        "//systems/factory_work/task/task_keep:task_keep",
     ],
     exported_deps = [
-        "//apps/factory/app:app",
         "//lib/io/posix_clock:posix_clock",
         "//lib/io/posix_proc:posix_proc",
-        "//lib/mod/project/catalog:book",
         "//lib/rt/evhandback:evhandback",
         "//lib/rt/evhost:evhost",
-        "//systems/factory_work/run/run_ledger:run_ledger",
-        "//systems/factory_work/task/task_keep:task_keep",
     ],
     visibility = ["PUBLIC"],
 )
@@ -63,6 +63,7 @@ c_library(
         "tests/handback_plant.h",
     ],
     deps = [
+        "//apps/factory/app:app",
         "//lib/mod/project/catalog:catalog",
         "//systems/factory_work/projects/catalog:catalog",
         "//systems/factory_work/projects/projects_keep:projects_keep",
@@ -80,6 +81,7 @@ c_test(
     deps = [
         ":handback",
         ":plant",
+        "//apps/factory/app:app",
         "//lib/mod/project/catalog:book",
         "//lib/rt/evwire:evwire",
         "//systems/factory_work/projects/catalog:catalog",
@@ -94,6 +96,7 @@ c_test(
     deps = [
         ":handback",
         ":plant",
+        "//apps/factory/app:app",
         "//lib/io/posix_fs:posix_fs",
         "//systems/factory_work/projects/catalog:catalog",
         "//systems/factory_work/run/catalog:catalog",
@@ -106,6 +109,10 @@ c_test(
     srcs = ["tests/handback_say_test.c"],
     deps = [
         ":handback",
+        "//apps/factory/app:app",
+        "//lib/mod/project/catalog:book",
+        "//systems/factory_work/run/run_ledger:run_ledger",
         "//systems/factory_work/screen/catalog:catalog",
+        "//systems/factory_work/task/task_keep:task_keep",
     ],
 )

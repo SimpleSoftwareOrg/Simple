@@ -86,7 +86,7 @@ c_test(
 c_test(
     name = "ask_money_call_test",
     srcs = ["tests/ask_money_call_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -104,25 +104,25 @@ c_test(
 c_test(
     name = "ask_money_costs_test",
     srcs = ["tests/ask_money_costs_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "ask_money_entry_test",
     srcs = ["tests/ask_money_entry_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "ask_money_night_costs_test",
     srcs = ["tests/ask_money_night_costs_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "ask_money_fill_costs_test",
     srcs = ["tests/ask_money_fill_costs_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -142,6 +142,7 @@ c_library(
     srcs = ["tests/ask_money_table_books_kit.c"],
     headers = ["tests/ask_money_table_books_kit.h"],
     deps = [
+        "//lib/view/rows:rows",
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jw:jw",
@@ -151,7 +152,6 @@ c_library(
     exported_deps = [
         ":ask_money",
         "//lib/fmt/jdom:jdom",
-        "//lib/view/rows:rows",
         "//systems/money/money/costs_gaps:costs_gaps",
         "//systems/money/money/costs_month:costs_month",
         "//systems/money/money/view_table:view_table",
@@ -167,15 +167,11 @@ c_test(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
-        "//lib/fmt/jw:jw",
         "//lib/view/args:args",
-        "//lib/view/face:face",
-        "//lib/view/rows:rows",
         "//lib/view/words:words",
         "//systems/money/money/costs_fill:costs_fill",
         "//systems/money/money/costs_gaps:costs_gaps",
         "//systems/money/money/costs_month:costs_month",
-        "//systems/money/money/view_table:view_table",
     ],
 )
 
@@ -189,13 +185,13 @@ c_library(
 c_test(
     name = "ask_money_gap_answer_test",
     srcs = ["tests/ask_money_gap_answer_test.c"],
-    deps = [":bench", ":gap_kit", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest", "//systems/money/money/costs_gaps:costs_gaps"],
+    deps = [":bench", ":gap_kit", "//lib/fmt/eutime:eutime", "//systems/money/money/costs_gaps:costs_gaps"],
 )
 
 c_test(
     name = "ask_money_gap_cure_test",
     srcs = ["tests/ask_money_gap_cure_test.c"],
-    deps = [":bench", ":gap_kit", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest", "//systems/money/money/costs_gaps:costs_gaps"],
+    deps = [":bench", ":gap_kit", "//lib/fmt/eutime:eutime", "//systems/money/money/costs_gaps:costs_gaps"],
 )
 
 c_library(
@@ -220,13 +216,13 @@ c_library(
     srcs = ["tests/ask_money_gaps_books_kit.c"],
     headers = ["tests/ask_money_gaps_books_kit.h"],
     deps = [
+        ":gaps_view_kit",
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/view/args:args",
     ],
     exported_deps = [
         ":ask_money",
-        ":gaps_view_kit",
         "//systems/money/money/costs_fill:costs_fill",
         "//systems/money/money/costs_gaps:costs_gaps",
         "//systems/money/money/costs_month:costs_month",
@@ -237,13 +233,8 @@ c_test(
     name = "ask_money_gaps_books_test",
     srcs = ["tests/ask_money_gaps_books_test.c"],
     deps = [
-        ":ask_money",
         ":gaps_books_kit",
-        ":gaps_view_kit",
         "//lib/base/core:core",
-        "//lib/fmt/eutime:eutime",
-        "//lib/view/args:args",
-        "//systems/money/money/costs_fill:costs_fill",
         "//systems/money/money/costs_gaps:costs_gaps",
         "//systems/money/money/costs_month:costs_month",
         "//systems/money/money/costs_words:costs_words",
@@ -259,25 +250,25 @@ c_fuzz(
 c_test(
     name = "ask_money_night_more_test",
     srcs = ["tests/ask_money_night_more_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "ask_money_night_edge_test",
     srcs = ["tests/ask_money_night_edge_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "ask_money_crowded_test",
     srcs = ["tests/ask_money_crowded_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "ask_money_salaried_test",
     srcs = ["tests/ask_money_salaried_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(

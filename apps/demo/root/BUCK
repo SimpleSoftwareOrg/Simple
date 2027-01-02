@@ -6,9 +6,11 @@ c_library(
     headers = ["demo_root.h"],
     deps = [
         "//apps/demo/app:app",
+        "//apps/demo/app:head",
+        "//lib/drv/root:root",
         "//systems/demo_front/mcp/catalog:catalog",
     ],
-    exported_deps = ["//lib/drv/root:root"],
+    exported_deps = ["//lib/drv/root:config"],
     visibility = ["PUBLIC"],
 )
 
@@ -27,13 +29,14 @@ c_library(
     ],
     headers = ["tests/kit.h"],
     deps = [
+        "//apps/demo/app:app",
         "//lib/fmt/mcp:mcp",
         "//lib/sim/testfit:testfit",
         "//systems/demo_tally/counts/counter:counter",
     ],
     exported_deps = [
         ":root",
-        "//apps/demo/app:app",
+        "//apps/demo/app:head",
         "//lib/base/core:core",
         "//lib/mod/signin/catalog:catalog",
         "//lib/sim/hostsim:hostsim",
@@ -53,7 +56,9 @@ c_library(
     deps = [
         ":root",
         "//apps/demo/app:app",
+        "//apps/demo/app:head",
         "//lib/base/core:core",
+        "//lib/drv/root:root",
         "//lib/fmt/httproute:httproute",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/declare:declare",
@@ -67,7 +72,7 @@ c_library(
         "//systems/demo_tally/counts/counts_ask:counts_ask",
         "//systems/demo_tally/system:system",
     ],
-    exported_deps = ["//lib/drv/root:root"],
+    exported_deps = ["//lib/drv/root:config"],
 )
 
 _DEPS = [
@@ -123,14 +128,16 @@ c_library(
     headers = ["tests/echo.h"],
     exported_deps = [
         ":kit",
-        "//lib/base/core:core",
         "//lib/drv/https:https",
-        "//lib/mod/outcall/catalog:catalog",
         "//systems/demo_front/mcp/catalog:catalog",
     ],
 )
 
-c_test(name = "echo_test", srcs = ["tests/echo_test.c", "tests/echo.c"], deps = [":echo"])
+c_test(
+    name = "echo_test",
+    srcs = ["tests/echo_test.c", "tests/echo.c"],
+    deps = [":echo", "//lib/mod/outcall/catalog:catalog"],
+)
 
 c_test(name = "served_test", srcs = ["tests/served_test.c"], deps = _DEPS)
 
