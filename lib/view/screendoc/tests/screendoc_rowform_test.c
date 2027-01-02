@@ -307,37 +307,38 @@ static void t_own_row_list_button_and_nested_input_pass(ctest_t *test) {
     CHECK_EQ_STR(test, rowform_check("\"items\":{\"read\":\"shop.nested\",\"rows\":1}", doc), "");
 }
 
+static const char rowform_ref_deep[] =
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"row\"}},"
+    "{\"id\":\"row\",\"component\":\"Column\",\"children\":[\"subs\",\"save\"]},"
+    "{\"id\":\"subs\",\"component\":\"Column\",\"children\":{\"path\":\"subs\",\"componentId\":\"sub\"}},"
+    "{\"id\":\"sub\",\"component\":\"Column\",\"children\":{\"path\":\"deep\",\"componentId\":\"leaf\"}},"
+    "{\"id\":\"leaf\",\"component\":\"TextField\",\"label\":\"Deep\",\"value\":{\"@path\":\"sub_note\"}},"
+    "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
+    "\"context\":{\"rows\":{\"@path\":\"subs\"}}}}},{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}";
+static const char rowform_ref_btn_in_sub[] =
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"row\"}},"
+    "{\"id\":\"row\",\"component\":\"Column\",\"children\":[\"subs\"]},"
+    "{\"id\":\"subs\",\"component\":\"Column\",\"children\":{\"path\":\"subs\",\"componentId\":\"save\"}},"
+    "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
+    "\"context\":{\"rows\":{\"@path\":\"subs\"}}}}},{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}";
+static const char rowform_ref_top_path[] =
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"save\"}},"
+    "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
+    "\"context\":{\"rows\":{\"@path\":\"/items/rows\"}}}}},{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}";
+static const char rowform_ref_col_not_list[] =
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"save\"}},"
+    "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
+    "\"context\":{\"rows\":{\"@path\":\"name\"}}}}},{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}";
+
 static void t_own_row_list_refusals(ctest_t *test) {
-    static const char deep[] =
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
-        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"row\"}},"
-        "{\"id\":\"row\",\"component\":\"Column\",\"children\":[\"subs\",\"save\"]},"
-        "{\"id\":\"subs\",\"component\":\"Column\",\"children\":{\"path\":\"subs\",\"componentId\":\"sub\"}},"
-        "{\"id\":\"sub\",\"component\":\"Column\",\"children\":{\"path\":\"deep\",\"componentId\":\"leaf\"}},"
-        "{\"id\":\"leaf\",\"component\":\"TextField\",\"label\":\"Deep\",\"value\":{\"@path\":\"sub_note\"}},"
-        "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
-        "\"context\":{\"rows\":{\"@path\":\"subs\"}}}}},{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}";
-    static const char btn_in_sub[] =
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
-        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"row\"}},"
-        "{\"id\":\"row\",\"component\":\"Column\",\"children\":[\"subs\"]},"
-        "{\"id\":\"subs\",\"component\":\"Column\",\"children\":{\"path\":\"subs\",\"componentId\":\"save\"}},"
-        "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
-        "\"context\":{\"rows\":{\"@path\":\"subs\"}}}}},{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}";
-    static const char top_path[] =
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
-        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"save\"}},"
-        "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
-        "\"context\":{\"rows\":{\"@path\":\"/items/rows\"}}}}},{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}";
-    static const char col_not_list[] =
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
-        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"save\"}},"
-        "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
-        "\"context\":{\"rows\":{\"@path\":\"name\"}}}}},{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}";
-    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.nested\",\"rows\":1}", deep), "one-level nested list"));
-    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.nested\",\"rows\":1}", btn_in_sub), "outside the nested list"));
-    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.nested\",\"rows\":1}", top_path), "relative path of a list"));
-    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.nested\",\"rows\":1}", col_not_list), "relative path of a list"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.nested\",\"rows\":1}", rowform_ref_deep), "one-level nested list"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.nested\",\"rows\":1}", rowform_ref_btn_in_sub), "outside the nested list"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.nested\",\"rows\":1}", rowform_ref_top_path), "relative path of a list"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.nested\",\"rows\":1}", rowform_ref_col_not_list), "relative path of a list"));
 }
 
 static void t_own_row_list_shape_and_cap_refusals(ctest_t *test) {
@@ -389,53 +390,54 @@ static void t_payload_sum_and_display_words_estimate(ctest_t *test) {
                     "more than 16384 bytes"));
 }
 
+static const char rowform_gap_dup_in[] =
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"row\"}},"
+    "{\"id\":\"row\",\"component\":\"Row\",\"children\":[\"in1\",\"in2\"]},"
+    "{\"id\":\"in1\",\"component\":\"TextField\",\"label\":\"A\",\"value\":{\"@path\":\"note\"}},"
+    "{\"id\":\"in2\",\"component\":\"TextField\",\"label\":\"B\",\"value\":{\"@path\":\"note\"}}";
+static const char rowform_gap_empty_sel[] =
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"sel\"}},"
+    "{\"id\":\"sel\",\"component\":\"Select\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"value\":{\"@path\":\"kind\"},\"children\":[]}";
+static const char rowform_gap_data_sel[] =
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"sel\"}},"
+    "{\"id\":\"sel\",\"component\":\"Select\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"value\":{\"@path\":\"kind\"},"
+    "\"children\":{\"path\":\"subs\",\"componentId\":\"opt\"}},"
+    "{\"id\":\"opt\",\"component\":\"SelectOption\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"label\":\"X\",\"value\":\"cash\"}";
+static const char rowform_gap_thirteen[] =
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"in\"}},"
+    "{\"id\":\"in\",\"component\":\"CheckBox\",\"label\":\"C\",\"value\":{\"@path\":\"c1\"}}";
+static const char rowform_gap_big_nobtn[] =
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"in\"}},"
+    "{\"id\":\"in\",\"component\":\"TextField\",\"label\":\"Note\",\"value\":{\"@path\":\"note\"}}";
+static const char rowform_gap_signin_in[] =
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"in\"}},"
+    "{\"id\":\"in\",\"component\":\"TextField\",\"label\":\"Secret\",\"value\":{\"@path\":\"secret_note\"}}";
+static const char rowform_gap_signin_btn[] =
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"btn\"}},"
+    "{\"id\":\"btn\",\"component\":\"Button\",\"child\":\"t\",\"action\":{\"event\":{\"name\":\"shop.pick\","
+    "\"context\":{\"item\":{\"@path\":\"signin_id\"}}}}},"
+    "{\"id\":\"t\",\"component\":\"Text\",\"text\":\"Pick\"}";
+static const char rowform_gap_signin_other[] =
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"in\"}},"
+    "{\"id\":\"in\",\"component\":\"TextField\",\"label\":\"Note\",\"value\":{\"@path\":\"note\"}}";
+
 static void t_row_form_gaps_without_button_or_with_open_id(ctest_t *test) {
-    static const char dup_in[] =
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
-        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"row\"}},"
-        "{\"id\":\"row\",\"component\":\"Row\",\"children\":[\"in1\",\"in2\"]},"
-        "{\"id\":\"in1\",\"component\":\"TextField\",\"label\":\"A\",\"value\":{\"@path\":\"note\"}},"
-        "{\"id\":\"in2\",\"component\":\"TextField\",\"label\":\"B\",\"value\":{\"@path\":\"note\"}}";
-    static const char empty_sel[] =
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
-        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"sel\"}},"
-        "{\"id\":\"sel\",\"component\":\"Select\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"value\":{\"@path\":\"kind\"},\"children\":[]}";
-    static const char data_sel[] =
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
-        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"sel\"}},"
-        "{\"id\":\"sel\",\"component\":\"Select\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"value\":{\"@path\":\"kind\"},"
-        "\"children\":{\"path\":\"subs\",\"componentId\":\"opt\"}},"
-        "{\"id\":\"opt\",\"component\":\"SelectOption\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"label\":\"X\",\"value\":\"cash\"}";
-    static const char thirteen[] =
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
-        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"in\"}},"
-        "{\"id\":\"in\",\"component\":\"CheckBox\",\"label\":\"C\",\"value\":{\"@path\":\"c1\"}}";
-    static const char big_nobtn[] =
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
-        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"in\"}},"
-        "{\"id\":\"in\",\"component\":\"TextField\",\"label\":\"Note\",\"value\":{\"@path\":\"note\"}}";
-    static const char signin_in[] =
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
-        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"in\"}},"
-        "{\"id\":\"in\",\"component\":\"TextField\",\"label\":\"Secret\",\"value\":{\"@path\":\"secret_note\"}}";
-    static const char signin_btn[] =
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
-        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"btn\"}},"
-        "{\"id\":\"btn\",\"component\":\"Button\",\"child\":\"t\",\"action\":{\"event\":{\"name\":\"shop.pick\","
-        "\"context\":{\"item\":{\"@path\":\"signin_id\"}}}}},"
-        "{\"id\":\"t\",\"component\":\"Text\",\"text\":\"Pick\"}";
-    static const char signin_other[] =
-        "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
-        "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"in\"}},"
-        "{\"id\":\"in\",\"component\":\"TextField\",\"label\":\"Note\",\"value\":{\"@path\":\"note\"}}";
-    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.rows\",\"rows\":2}", dup_in), "same column"));
-    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.rows\",\"rows\":2}", empty_sel), "SelectOption"));
-    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.rows\",\"rows\":2}", data_sel), "SelectOption"));
-    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.thirteen\",\"rows\":2}", thirteen), "more than 12 field columns"));
-    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.big\",\"rows\":7}", big_nobtn), "more than 16384 bytes"));
-    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.signin\",\"rows\":2}", signin_in), "sign-in"));
-    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.signin\",\"rows\":2}", signin_btn), "sign-in"));
-    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.signin\",\"rows\":2}", signin_other), "sign-in"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.rows\",\"rows\":2}", rowform_gap_dup_in), "same column"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.rows\",\"rows\":2}", rowform_gap_empty_sel), "SelectOption"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.rows\",\"rows\":2}", rowform_gap_data_sel), "SelectOption"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.thirteen\",\"rows\":2}", rowform_gap_thirteen), "more than 12 field columns"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.big\",\"rows\":7}", rowform_gap_big_nobtn), "more than 16384 bytes"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.signin\",\"rows\":2}", rowform_gap_signin_in), "sign-in"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.signin\",\"rows\":2}", rowform_gap_signin_btn), "sign-in"));
+    CHECK(test, screendoc_kit_holds(rowform_check("\"items\":{\"read\":\"shop.signin\",\"rows\":2}", rowform_gap_signin_other), "sign-in"));
 }
 
 static const char *rowform_number_choice(const char *value) {
@@ -445,7 +447,8 @@ static const char *rowform_number_choice(const char *value) {
                    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"sel\"}},"
                    "{\"id\":\"sel\",\"component\":\"Select\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"value\":{\"@path\":\"count\"},"
                    "\"children\":[\"opt\"]},"
-                   "{\"id\":\"opt\",\"component\":\"SelectOption\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\",\"label\":\"X\",\"value\":\"%s\"}",
+                   "{\"id\":\"opt\",\"component\":\"SelectOption\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.form.v1\","
+                   "\"label\":\"X\",\"value\":\"%s\"}",
                    value);
     return rowform_check("\"items\":{\"read\":\"shop.rows\",\"rows\":2}", parts);
 }

@@ -1,5 +1,7 @@
 #include "lib/view/screendoc/src/screendoc_internal.h"
 
+enum { TAKES_LIST_BITS = 32u };
+
 static const char *const takes_binding[] = {"@path"};
 
 static void takes_input(const screendoc_spot *spot, const screendoc_press *press, uint32_t place, core_str_t name) {
@@ -31,7 +33,7 @@ static void takes_path(const screendoc_spot *spot, const screendoc_press *press,
 
 static void takes_one(const screendoc_spot *spot, const screendoc_press *press, uint32_t place, const json_value_t *given) {
     json_type_t type = json_type(given);
-    if (place < 32u && (press->lists >> place & 1u) != 0) screendoc_list_take_judge(spot, given);
+    if (place < TAKES_LIST_BITS && (press->lists >> place & 1u) != 0) screendoc_list_take_judge(spot, given);
     else if (type == JSON_OBJECT) takes_path(spot, press, place, given);
     else if (type == JSON_STRING) screendoc_literal(spot->judge, spot->where, screendoc_text(given));
     else if (type != JSON_NUMBER && type != JSON_BOOL) screendoc_say(spot->judge, spot->where, "is one value: text, a number, true or false.");
