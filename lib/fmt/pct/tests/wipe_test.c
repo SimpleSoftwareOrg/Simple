@@ -11,12 +11,6 @@ enum { PROBE_BYTES = 384, TRIPLE = 3, STORE_BYTES = 64 };
 static char STORE[STORE_BYTES];
 static uint8_t NEEDLE[TRIPLE];
 
-const char *__asan_default_options(void);
-
-const char *__asan_default_options(void) {
-    return "detect_stack_use_after_return=0";
-}
-
 static bool area_holds(const volatile uint8_t *area, const uint8_t *needle, size_t length) {
     for (size_t index = 0; index + length <= PROBE_BYTES; index++) {
         size_t matched = 0;

@@ -15,12 +15,6 @@ static const char g_miss_text[] = "{\"m\":\"nothing here but xyz-not and l-tok3n
 
 static cred_index g_index;
 
-const char *__asan_default_options(void);
-
-const char *__asan_default_options(void) {
-    return "detect_stack_use_after_return=0";
-}
-
 static bool window_at(const volatile unsigned char *area, size_t index, const char *needle, size_t from) {
     for (size_t offset = 0; offset < WINDOW_BYTES; offset++) {
         if (area[index + offset] != (unsigned char)needle[from + offset]) {
