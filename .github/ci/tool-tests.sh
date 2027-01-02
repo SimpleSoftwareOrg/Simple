@@ -13,7 +13,7 @@
 set -euo pipefail
 base="$1"
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-list=.github/ci/tool-tests-not-run.txt folders=(tools/checks tools/findticket tools/graphask tools/lake tools/nightfind tools/pair)
+list=.github/ci/tool-tests-not-run.txt folders=(tools/checks tools/facts_rules tools/findticket tools/graphask tools/lake tools/nightfind tools/pair)
 start=$SECONDS failed=0
 [ "$base" = all ] || changed="$(git diff --ignore-submodules=none --name-only --no-renames "$base" HEAD)"
 work="$(mktemp -d)"
