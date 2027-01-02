@@ -425,22 +425,18 @@ const declare_tool money_rows[MONEY_TOOLS] = {
      .annotations = DECLARE_IDEMPOTENT},
     {.name = "answer_cost_gap",
      .title = "Answer one missing cost gap",
-     .description = "Answers one missing cost gap of a month with exactly one of usual true, number (one night, for a "
-                    "line gap), amount (one night or bill), or people_1 to people_8 (0 to 9, for a crew gap; omitted "
-                    "lines count as 0 people and 0.00). Turns the answer into fill_costs rows. A key that is no gap "
-                    "any more answers that it is filled in already. reason stays for ever. Two steps: without confirm "
-                    "it writes nothing and names seen; then call with confirm true and seen.",
+     .description = "Answers one missing cost gap of a month with exactly one of usual true or answers (1 to 8 rows "
+                    "of place 1 to 8 and number or amount; place is 1 for a line or bill). Crew: omitted places count "
+                    "as 0 people and at least one place must be above 0. A key that is no gap any more answers that "
+                    "it is filled in already. reason stays for ever. Two steps: without confirm it writes nothing "
+                    "and names seen; then call with confirm true and seen.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"description\":\"YYYY-MM.\"},"
                "\"gap\":{\"type\":\"string\",\"description\":\"Gap key such as crew-02, line-3 or bill-4.\"},"
-               "\"usual\":{\"type\":\"boolean\"},\"number\":{\"type\":\"number\",\"minimum\":0},"
-               "\"amount\":{\"type\":\"number\"},\"people_1\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
-               "\"people_2\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
-               "\"people_3\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
-               "\"people_4\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
-               "\"people_5\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
-               "\"people_6\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
-               "\"people_7\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
-               "\"people_8\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":9},"
+               "\"usual\":{\"type\":\"boolean\"},"
+               "\"answers\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":8,\"items\":{\"type\":\"object\","
+               "\"properties\":{\"place\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"
+               "\"number\":{\"type\":\"number\",\"minimum\":0},\"amount\":{\"type\":\"number\"}},"
+               "\"required\":[\"place\"],\"additionalProperties\":false}},"
                "\"reason\":{\"type\":\"string\",\"description\":\"Why; stays for ever.\"},"
                "\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write; leave out to look first.\"},"
                "\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave.\"}},"

@@ -61,16 +61,23 @@ typedef struct costs_fill_call {
     uint32_t write_count;
 } costs_fill_call;
 
-typedef struct costs_fill_gap_answer {
-    core_str_t key;
+typedef struct costs_fill_gap_item {
     int64_t amount;
     uint32_t number;
-    uint32_t people[COSTS_GAP_LINES_MAX];
-    bool has_usual;
-    bool usual_val;
+    uint8_t place;
     bool has_number;
     bool has_amount;
-    bool has_people;
+    uint8_t reserved;
+} costs_fill_gap_item;
+
+typedef struct costs_fill_gap_answer {
+    core_str_t key;
+    costs_fill_gap_item items[COSTS_GAP_LINES_MAX];
+    uint32_t item_count;
+    bool has_usual;
+    bool usual_val;
+    bool has_answers;
+    uint8_t reserved;
 } costs_fill_gap_answer;
 
 void costs_fill_refuse_row(costs_fill_call *call, uint32_t index, uint32_t line, const char *words);

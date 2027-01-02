@@ -64,9 +64,9 @@ static void compose_fill(const uint8_t *b) {
 static void compose_gap(const uint8_t *b) {
     const char *key = gap_keys[b[1] % 5u];
     const char *ans = (b[2] % 4u == 0u) ? "\"usual\":true"
-                      : (b[2] % 4u == 1u) ? "\"number\":4"
-                      : (b[2] % 4u == 2u) ? "\"amount\":50"
-                                          : "\"people_1\":2";
+                      : (b[2] % 4u == 1u) ? "\"answers\":[{\"place\":1,\"number\":4}]"
+                      : (b[2] % 4u == 2u) ? "\"answers\":[{\"place\":1,\"amount\":50}]"
+                                          : "\"answers\":[{\"place\":1,\"number\":0}]";
     uint32_t seen = written();
     (void)snprintf(arguments, sizeof arguments, "{\"month\":\"2027-01\",\"gap\":\"%s\",%s%s%s}", key, ans,
                    (b[0] & 64u) != 0u ? ",\"confirm\":true" : "",
