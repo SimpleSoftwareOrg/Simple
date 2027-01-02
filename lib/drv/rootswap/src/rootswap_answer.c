@@ -45,6 +45,7 @@ void rootswap_say_waited(rootswap *swap) {
     root_times_switched(&crew, &how);
     memset(&swap->before, 0, sizeof swap->before);
     drvloop_hurry(&swap->running.memory->loop, false);
+    drvloop_indoors(&swap->running.memory->loop, false);
     swap->step = ROOTSWAP_LOOKING;
 }
 
