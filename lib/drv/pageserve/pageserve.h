@@ -54,7 +54,7 @@ enum {
 };
 
 enum {
-    PAGESERVE_FILES = 9,
+    PAGESERVE_FILES = 10,
     PAGESERVE_NAMES = 32,
     PAGESERVE_NIGHT_PEOPLE = 128
 };

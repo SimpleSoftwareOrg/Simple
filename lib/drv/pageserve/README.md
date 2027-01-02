@@ -167,4 +167,4 @@ No name, number, body or address of a press is written to the journal; `presses`
 - A client that takes no byte of an answer for ten seconds is cut, and every answer ends after thirty seconds. Time in which the server itself was away is not counted against a client.
 - A refusal to somebody who is not signed in is closed at once, also when the client does not read it. So strangers hold no place.
 - A look has five seconds from the moment it waits, else 503.
-- At most 9 files; the shell has at most 4,096 bytes.
+- At most 10 files; the shell has at most 4,096 bytes.
