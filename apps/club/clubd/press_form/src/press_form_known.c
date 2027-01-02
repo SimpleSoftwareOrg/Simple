@@ -57,7 +57,10 @@ static const char press_fill_schema[] =
     "\"id\":{\"type\":\"string\"},"
     "\"number_1\":{\"type\":\"number\",\"minimum\":0},\"number_2\":{\"type\":\"number\",\"minimum\":0},"
     "\"number_3\":{\"type\":\"number\",\"minimum\":0},\"number_4\":{\"type\":\"number\",\"minimum\":0},"
-    "\"number_5\":{\"type\":\"number\",\"minimum\":0}"
+    "\"number_5\":{\"type\":\"number\",\"minimum\":0},"
+    "\"missing_1\":{\"type\":\"boolean\"},\"missing_2\":{\"type\":\"boolean\"},"
+    "\"missing_3\":{\"type\":\"boolean\"},\"missing_4\":{\"type\":\"boolean\"},"
+    "\"missing_5\":{\"type\":\"boolean\"}"
     "},\"required\":[\"id\"]}},"
     "\"lines\":{\"type\":\"array\",\"maxItems\":1,\"items\":{\"type\":\"object\",\"properties\":{"
     "\"id\":{\"type\":\"string\"},"
@@ -69,7 +72,8 @@ static const char press_fill_schema[] =
     "},\"required\":[\"id\"]}},"
     "\"bills\":{\"type\":\"array\",\"maxItems\":48,\"items\":{\"type\":\"object\",\"properties\":{"
     "\"id\":{\"type\":\"string\"},\"amount\":{\"type\":\"number\"},"
-    "\"vat\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100}"
+    "\"vat\":{\"type\":\"integer\",\"minimum\":0,\"maximum\":100},"
+    "\"missing\":{\"type\":\"boolean\"}"
     "},\"required\":[\"id\"]}},"
     "\"reason\":{\"type\":\"string\"},"
     "\"confirm\":{\"type\":\"boolean\"},\"seen\":{\"type\":\"integer\"}}}";
@@ -84,11 +88,6 @@ static const pressfields_hint press_fill_hints[] = {
     {.argument = "nights", .cell = "cost_3_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "nights", .cell = "cost_4_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "nights", .cell = "cost_5_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
-    {.argument = "nights", .cell = "missing_1", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
-    {.argument = "nights", .cell = "missing_2", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
-    {.argument = "nights", .cell = "missing_3", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
-    {.argument = "nights", .cell = "missing_4", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
-    {.argument = "nights", .cell = "missing_5", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .kind = PRESSFIELDS_ROWS, .flags = PRESSFIELDS_HINT_KEEP_ROW},
     {.argument = "lines", .cell = "month_day", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "lines", .cell = "left_out_count", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
@@ -114,7 +113,6 @@ static const pressfields_hint press_fill_hints[] = {
     {.argument = "bills", .cell = "known", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "bills", .cell = "cost_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "bills", .cell = "each_cents", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
-    {.argument = "bills", .cell = "missing", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "bills", .cell = "estimated", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "bills", .cell = "vat_known", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "reason", .byte_limit = KNOWN_REASON_BYTES},

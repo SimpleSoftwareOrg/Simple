@@ -13,6 +13,8 @@ _Static_assert((int)ASK_MONEY_SHEET_EVENT_BYTES == (int)COSTS_ASK_EVENT_BYTES, "
 _Static_assert((int)ASK_MONEY_SHEET_COLUMNS_MAX == (int)VIEW_TABLE_COLUMNS_MAX, "column count matches view_table");
 _Static_assert((int)ASK_MONEY_SHEET_SAVE_MAX == (int)COSTS_GAPS_SAVE_MAX, "save count matches costs_gaps");
 _Static_assert((int)ASK_MONEY_SHEET_HEAD_ID_BYTES == (int)VIEW_TABLE_HEAD_ID_BYTES, "head id size matches view_table");
+_Static_assert((int)ASK_MONEY_SHEET_NIGHTS_MAX == (int)COSTS_MONTH_NIGHTS_CAP, "night count matches costs_month");
+_Static_assert((int)COSTS_LINES_CAP <= 64, "missing_bills holds every cost line");
 
 ask_money_sheet_rc ask_money_sheet_set_cost(const ask_money_sheet_read *read, ask_money_sheet_cost *cost) {
     args_reader reader;
@@ -62,6 +64,34 @@ static int32_t sheet_month_last(int32_t first) {
     return next - 1;
 }
 
+static bool gap_names_line(const costs_gap *gap, uint32_t line) {
+    uint32_t limit = gap->n_lines < COSTS_GAP_LINES_MAX ? gap->n_lines : COSTS_GAP_LINES_MAX;
+    for (uint32_t slot = 0u; slot < limit; slot++) {
+        if (gap->line[slot] == line) return true;
+    }
+    return false;
+}
+
+static void record_missing_from_gap(const costs_gap *gap, ask_money_sheet_table_plan *columns) {
+    if (gap->kind == COSTS_GAP_BILL) {
+        if (gap->n_lines > 0u && gap->line[0] > 0u && gap->line[0] <= COSTS_LINES_CAP) {
+            columns->missing_bills |= UINT64_C(1) << (gap->line[0] - 1u);
+        }
+        return;
+    }
+    if (gap->kind != COSTS_GAP_CREW && gap->kind != COSTS_GAP_LINE) return;
+    for (uint32_t col = 0u; col < columns->count; col++) {
+        if (gap_names_line(gap, columns->line[col])) columns->missing_nights[col] |= gap->nights;
+    }
+}
+
+static void record_table_missing(const costs_gaps *gaps, ask_money_sheet_table_plan *columns) {
+    uint32_t count = gaps->count < COSTS_GAPS_MAX ? gaps->count : COSTS_GAPS_MAX;
+    for (uint32_t index = 0u; index < count; index++) {
+        record_missing_from_gap(&gaps->gap[index], columns);
+    }
+}
+
 bool ask_money_sheet_table_columns(const ask_money_sheet_read *read, int32_t first, ask_money_sheet_table_plan *columns) {
     costs_month *month = core_arena_alloc(read->arena, sizeof *month, _Alignof(costs_month));
     costs_gaps *gaps = core_arena_alloc(read->arena, sizeof *gaps, _Alignof(costs_gaps));
@@ -78,6 +108,7 @@ bool ask_money_sheet_table_columns(const ask_money_sheet_read *read, int32_t fir
         columns->line[col] = scratch->columns[col];
         columns->unit[col] = view_table_sheet_unit(read->book, gaps, columns->line[col]);
     }
+    record_table_missing(gaps, columns);
     view_table_columns cols = {.line = columns->line, .count = columns->count, .first = first};
     return view_table_sheet_head_id(read->book, &cols, columns->head_id);
 }
