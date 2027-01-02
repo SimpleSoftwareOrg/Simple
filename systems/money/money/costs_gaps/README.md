@@ -12,6 +12,7 @@ Pure functions: find what is missing in the costs of one month, and suggest figu
   - `since_day`: the day from which the suggestion (or monthly estimate) holds in the book; 0 when `suggested` is false.
   - `kind`: `COSTS_GAP_CREW` (1), `COSTS_GAP_LINE` (2), or `COSTS_GAP_BILL` (3).
   - `suggested`: true when the book supplied a suggestion (or monthly estimate).
+  - `vat_known`: true when every unfilled place in this gap already has a VAT from an entry, a standing rate without VAT or payment-way conflict (amounts may differ), or all standing rates of the line having 0% VAT.
   - `key`: NUL-terminated identifier (`crew-DD` with the 1-based first day of the month, `line-N` or `line-N-DD`, or `bill-N`).
 - `costs_gaps`: up to `COSTS_GAPS_MAX` (64) gaps ordered by most nights first, then crew by first day, then lines (by line, then first day), then bills. Any extra gaps are counted in `left_out`.
 

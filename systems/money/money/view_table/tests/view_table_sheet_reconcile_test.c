@@ -123,12 +123,15 @@ static bool check_head_suggestion(const json_value_t *row, int64_t missing_count
     core_str_t gap_key = {0};
     int64_t each_cents = 0;
     int64_t together_cents = 0;
+    int64_t nights_count = 0;
     if (!json_get_str(json_obj_get(row, core_str_from_cstr("gap")), &gap_key)) return true;
     const costs_gap *gap = costs_gaps_named(&table_test_gaps, gap_key);
     if (gap == NULL || !gap->suggested) return false;
     if (!json_get_i64(json_obj_get(row, core_str_from_cstr("each_cents")), &each_cents) || each_cents != gap->each_cents) return false;
+    if (!json_get_i64(json_obj_get(row, core_str_from_cstr("nights_count")), &nights_count) || nights_count <= 0) return false;
+    if (nights_count > missing_count) return false;
     if (!json_get_i64(json_obj_get(row, core_str_from_cstr("together_cents")), &together_cents)) return false;
-    return together_cents == gap->each_cents * missing_count;
+    return together_cents == gap->each_cents * nights_count;
 }
 
 static bool check_head_and_missing(const json_value_t *head, const uint32_t missing_tally[VIEW_TABLE_COLUMNS_MAX], bool *saw_complete) {

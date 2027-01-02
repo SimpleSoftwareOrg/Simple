@@ -53,21 +53,23 @@ static void t_picture_writes_head_with_suggestion(ctest_t *test) {
     picture_setup();
     const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_HEAD);
     CHECK(test, table_test_says(head, "\"id\":\"col-1\",\"place\":1,\"name\":\"Host\",\"unit\":\"people\",\"missing_count\":2,"
-                                      "\"left_out_count\":0"));
+                                      "\"left_out_count\":0,\"vat_known\":false"));
     CHECK(test, table_test_says(head, "\"id\":\"col-2\",\"place\":2,\"name\":\"Barman\",\"unit\":\"hours\",\"missing_count\":1,"
-                                      "\"left_out_count\":0,\"gap\":\"line-2\",\"each_cents\":8000,\"together_cents\":8000"));
+                                      "\"left_out_count\":0,\"gap\":\"line-2\",\"each_cents\":8000,\"together_cents\":8000,"
+                                      "\"nights_count\":1,\"vat_known\":true"));
     CHECK(test, table_test_says(head, "\"id\":\"col-3\",\"place\":3,\"name\":\"Deejay\",\"unit\":\"money\",\"missing_count\":0,"
-                                      "\"left_out_count\":0"));
+                                      "\"left_out_count\":0,\"vat_known\":true"));
 }
 
 static void t_picture_writes_bills_states(ctest_t *test) {
     picture_setup();
     const char *bills = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_BILLS);
-    CHECK(test, table_test_says(bills, "\"id\":\"bill-4\",\"name\":\"Power\",\"known\":false,\"missing\":true,\"estimated\":false"));
+    CHECK(test, table_test_says(bills, "\"id\":\"bill-4\",\"name\":\"Power\",\"known\":false,\"missing\":true,\"estimated\":false,"
+                                       "\"vat_known\":false"));
     CHECK(test, table_test_says(bills, "\"id\":\"bill-5\",\"name\":\"Rent\",\"known\":true,\"cost_cents\":150000,"
-                                       "\"missing\":false,\"estimated\":false"));
+                                       "\"missing\":false,\"estimated\":false,\"vat_known\":true"));
     CHECK(test, table_test_says(bills, "\"id\":\"bill-6\",\"name\":\"Water\",\"known\":true,\"cost_cents\":30000,"
-                                       "\"missing\":true,\"estimated\":true"));
+                                       "\"missing\":true,\"estimated\":true,\"vat_known\":true"));
     CHECK(test, table_test_says(bills, "\"amount\":null"));
 }
 

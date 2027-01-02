@@ -64,6 +64,10 @@ typedef struct costs_fill_call {
     int32_t last;
     uint32_t count;
     uint32_t write_count;
+    uint16_t vat;
+    bool has_vat;
+    bool is_gap;
+    bool gap_vat_known;
 } costs_fill_call;
 
 typedef struct costs_fill_gap_item {

@@ -67,13 +67,14 @@ static bool amount_missing(const costs_gaps_span *span, uint32_t line) {
     return (flags & COSTS_GAPS_SAID_LATER) == 0u && book->line[line - 1].added_day <= span->last;
 }
 
-static void add_bill_gap(costs_gaps *out, uint32_t line, const costs_rate_answer *estimate) {
+static void add_bill_gap(const costs_gaps_span *span, costs_gaps *out, uint32_t line, const costs_rate_answer *estimate) {
     costs_gap gap = {.line = {line}, .kind = COSTS_GAP_BILL, .n_lines = 1};
     if (estimate != NULL) {
         gap.each_cents = estimate->amount;
         gap.since_day = estimate->since_day;
         gap.suggested = true;
     }
+    gap.vat_known = costs_gaps_vat_known(span, &gap);
     costs_gaps_key(gap.key, "bill-", line, false);
     costs_gaps_insert(out, &gap);
 }
@@ -83,7 +84,7 @@ static void check_estimate(const costs_gaps_span *span, uint32_t line, const cos
     costs_rate_answer rate;
     if (span->input->tonight <= span->last || row->from != COSTS_FROM_RATE || !row->estimated) return;
     rate = costs_rate_for(span->input->book, line, &when);
-    if (rate.kind == COSTS_RATE_AMOUNT && rate.estimated) add_bill_gap(out, line, &rate);
+    if (rate.kind == COSTS_RATE_AMOUNT && rate.estimated) add_bill_gap(span, out, line, &rate);
 }
 
 static void check_line(const costs_gaps_span *span, uint32_t line, costs_gaps *out) {
@@ -94,9 +95,9 @@ static void check_line(const costs_gaps_span *span, uint32_t line, costs_gaps *o
     if (book->line[line - 1].how != MONEY_COSTS_PER_MONTH || costs_comes_once(book, line)) return;
     if (costs_below_result(&book->line[line - 1]) || costs_line_ended(book, line, span->input->first)) return;
     if (!costs_night_month_row(&one, line, &row)) {
-        if (amount_missing(span, line)) add_bill_gap(out, line, NULL);
+        if (amount_missing(span, line)) add_bill_gap(span, out, line, NULL);
     } else if (costs_gaps_row_missing(&row)) {
-        add_bill_gap(out, line, NULL);
+        add_bill_gap(span, out, line, NULL);
     } else {
         check_estimate(span, line, &row, out);
     }

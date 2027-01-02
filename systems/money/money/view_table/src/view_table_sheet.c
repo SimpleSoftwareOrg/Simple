@@ -51,6 +51,7 @@ static void put_suggestion(rows *builder, const costs_gap *gap) {
     if (count > 0 && !__builtin_mul_overflow(gap->each_cents, (int64_t)count, &together)) {
         view_table_put_cents(builder, VIEW_TABLE_KEY_TOGETHER, together);
     }
+    rows_unsigned(builder, VIEW_TABLE_KEY_GAP_NIGHTS, count);
 }
 
 static void fill_head(rows *builder, const view_table_sheet_read *read) {
@@ -66,6 +67,7 @@ static void fill_head(rows *builder, const view_table_sheet_read *read) {
         rows_unsigned(builder, VIEW_TABLE_KEY_MISSING_COUNT, scratch->line_missing[line - 1u]);
         rows_unsigned(builder, VIEW_TABLE_KEY_LEFT_OUT, scratch->left_out_count);
         if (gap_slot > 0u) put_suggestion(builder, &read->gaps->gap[gap_slot - 1u]);
+        view_table_put_switch(builder, VIEW_TABLE_KEY_VAT_KNOWN, view_table_line_vat_known(read->gaps, line));
     }
 }
 
@@ -82,6 +84,7 @@ static void fill_bills(rows *builder, const view_table_sheet_read *read) {
         if (row->known) view_table_put_cents(builder, VIEW_TABLE_KEY_COST, row->cents);
         view_table_put_switch(builder, VIEW_TABLE_KEY_MISSING, view_table_bill_missing(read->gaps, row->line));
         view_table_put_switch(builder, VIEW_TABLE_KEY_ESTIMATED, row->estimated);
+        view_table_put_switch(builder, VIEW_TABLE_KEY_VAT_KNOWN, view_table_bill_vat_known(read, row->line));
     }
 }
 

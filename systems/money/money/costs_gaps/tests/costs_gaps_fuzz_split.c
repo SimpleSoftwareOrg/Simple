@@ -118,3 +118,33 @@ bool model_line_use_day(uint32_t line, uint32_t nights) {
     }
     return prior > 0u && prior + remaining > COSTS_GAPS_SAVE_MAX;
 }
+
+static bool model_place_vat_known(uint32_t line, int32_t day, const uint8_t event[MONEY_COSTS_ID_BYTES]) {
+    costs_fit_ask ask = {.book = &gaps_book, .venue = &gaps_venue, .only_event = event,
+                         .line = line, .day = day, .month_last = GAPS_LAST_JAN};
+    return costs_gaps_vat_of(&ask, NULL, NULL);
+}
+
+static bool model_day_line_vat_known(uint32_t line, int32_t day) {
+    costs_night_cursor cursor = {.step = 0};
+    costs_night_event met;
+    bool checked = false;
+    if (gaps_book.line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) return model_place_vat_known(line, day, NULL);
+    while (costs_night_next_event(&gaps_venue, day, &cursor, &met)) {
+        if (met.cancelled || model_place_filled(line, day, met.held.identity)) continue;
+        checked = true;
+        if (!model_place_vat_known(line, day, met.held.identity)) return false;
+    }
+    return checked ? true : model_place_vat_known(line, day, NULL);
+}
+
+bool model_gap_vat_known(const costs_gap *gap) {
+    if (gap->kind == COSTS_GAP_BILL) return model_place_vat_known(gap->line[0], GAPS_JAN, NULL);
+    for (uint32_t off = 0u; off < COSTS_MONTH_NIGHTS_CAP; off++) {
+        if ((gap->nights & (1u << off)) == 0u) continue;
+        for (uint32_t slot = 0u; slot < gap->n_lines && slot < COSTS_GAP_LINES_MAX; slot++) {
+            if (!model_day_line_vat_known(gap->line[slot], GAPS_JAN + (int32_t)off)) return false;
+        }
+    }
+    return true;
+}

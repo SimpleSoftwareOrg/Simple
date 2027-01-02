@@ -397,6 +397,34 @@ static void t_line_thirty_nights_split_keeps_later_key(ctest_t *test) {
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 30);
 }
 
+static bool seed_mixed_vat_crew(bool second_rated) {
+    if (!ask_money_bench_reset()) return false;
+    if (!ask_money_bench_event(night_1, "2027-01-02", 23, 6) || !ask_money_bench_draft(night_1, "One")) return false;
+    if (!done_tool(ADD, "\"name\":\"Bar\",\"how\":\"per_person_night\"")) return false;
+    if (!done_tool(ADD, "\"name\":\"Door\",\"how\":\"per_person_night\"")) return false;
+    if (!fold_position(1, "Bar") || !fold_position(2, "Door")) return false;
+    if (!done_tool(POS, "\"line\":\"Bar\",\"position\":\"Bar\",\"from\":\"2027-01-01\"")) return false;
+    if (!done_tool(POS, "\"line\":\"Door\",\"position\":\"Door\",\"from\":\"2027-01-01\"")) return false;
+    if (!done_tool(RATE, "\"line\":\"Bar\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":20")) return false;
+    return !second_rated || done_tool(RATE, "\"line\":\"Door\",\"from\":\"2027-01-01\",\"amount\":40,\"vat\":0");
+}
+
+static void t_crew_vat_shared_and_known_vat_refused_when_different(ctest_t *test) {
+    static const char crew_vat9[] =
+        "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"vat\":9,\"answers\":[{\"place\":1,\"number\":2}]";
+    static const char line_wrong[] =
+        "\"month\":\"2027-01\",\"gap\":\"line-1\",\"vat\":9,\"usual\":true";
+    CHECK(test, seed_mixed_vat_crew(false) && has_gap("crew-02"));
+    CHECK(test, !gap_out.gap[0].vat_known && done_ans(crew_vat9));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 900);
+    CHECK(test, seed_mixed_vat_crew(true) && has_gap("crew-02"));
+    CHECK(test, gap_out.gap[0].vat_known);
+    CHECK(test, answers(ANS, crew_vat9, MONEY_OUTCOME_REFUSED, "already known as 20.00 %"));
+    CHECK(test, setup_month() && has_gap("line-1"));
+    CHECK(test, answers(ANS, line_wrong, MONEY_OUTCOME_REFUSED, "already known as 0.00 %"));
+}
+
 CTEST_SUITE("ask_money_gap_answer",
             {"answer_line_usual_removes_gap", t_answer_line_usual_removes_gap},
             {"answer_line_number_and_amount_remove_gap", t_answer_line_number_and_amount_remove_gap},
@@ -411,4 +439,6 @@ CTEST_SUITE("ask_money_gap_answer",
             {"crew_per_event_enters_each_live_event", t_crew_per_event_enters_each_live_event},
             {"usual_true_writes_exact_gap_figures", t_usual_true_writes_exact_gap_figures},
             {"crew_seventy_two_entries_split_and_all_answer", t_crew_seventy_two_entries_split_and_all_answer},
-            {"line_thirty_nights_split_keeps_later_key", t_line_thirty_nights_split_keeps_later_key})
+            {"line_thirty_nights_split_keeps_later_key", t_line_thirty_nights_split_keeps_later_key},
+            {"crew_vat_shared_and_known_vat_refused_when_different",
+             t_crew_vat_shared_and_known_vat_refused_when_different})

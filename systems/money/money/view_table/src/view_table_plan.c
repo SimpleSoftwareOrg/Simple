@@ -58,6 +58,27 @@ bool view_table_bill_missing(const costs_gaps *gaps, uint32_t line) {
     return false;
 }
 
+bool view_table_line_vat_known(const costs_gaps *gaps, uint32_t line) {
+    uint32_t count = gaps->count < COSTS_GAPS_MAX ? gaps->count : COSTS_GAPS_MAX;
+    for (uint32_t index = 0; index < count; index++) {
+        const costs_gap *gap = &gaps->gap[index];
+        if (gap->kind != COSTS_GAP_CREW && gap->kind != COSTS_GAP_LINE) continue;
+        if (gap_has_line(gap, line) && !gap->vat_known) return false;
+    }
+    return true;
+}
+
+bool view_table_bill_vat_known(const view_table_sheet_read *read, uint32_t line) {
+    uint32_t count = read->gaps->count < COSTS_GAPS_MAX ? read->gaps->count : COSTS_GAPS_MAX;
+    costs_fit_ask ask = {.book = read->input->book, .venue = read->input->venue, .line = line,
+                         .day = read->input->first, .month_last = view_table_month_last(read->input->first)};
+    for (uint32_t index = 0; index < count; index++) {
+        const costs_gap *gap = &read->gaps->gap[index];
+        if (gap->kind == COSTS_GAP_BILL && gap->n_lines > 0 && gap->line[0] == line) return gap->vat_known;
+    }
+    return costs_gaps_vat_of(&ask, NULL, NULL);
+}
+
 uint32_t view_table_gap_nights(const costs_gap *gap) {
     uint32_t total = 0;
     uint32_t mask = gap->kind == COSTS_GAP_BILL ? 0u : (gap->nights & UINT32_C(0x7FFFFFFF));

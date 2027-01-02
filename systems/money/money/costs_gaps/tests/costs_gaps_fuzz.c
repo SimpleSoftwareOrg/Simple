@@ -399,6 +399,7 @@ __attribute__((noinline)) static void model_run(int32_t tonight, costs_gaps *out
     model_scan_days(upto);
     model_add_crew(upto);
     model_add_lines(tonight);
+    for (uint32_t i = 0; i < fuzz_n_list; i++) fuzz_list[i].vat_known = model_gap_vat_known(&fuzz_list[i]);
     model_sort_gaps(fuzz_list, fuzz_n_list);
     out->count = fuzz_n_list < COSTS_GAPS_MAX ? fuzz_n_list : COSTS_GAPS_MAX;
     out->left_out = fuzz_n_list > COSTS_GAPS_MAX ? fuzz_n_list - COSTS_GAPS_MAX : 0u;

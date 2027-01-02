@@ -69,7 +69,9 @@ enum {
     VIEW_TABLE_KEY_COST,
     VIEW_TABLE_KEY_MISSING,
     VIEW_TABLE_KEY_ESTIMATED,
-    VIEW_TABLE_KEY_AMOUNT
+    VIEW_TABLE_KEY_AMOUNT,
+    VIEW_TABLE_KEY_GAP_NIGHTS,
+    VIEW_TABLE_KEY_VAT_KNOWN
 };
 
 __attribute__((warn_unused_result)) uint32_t view_table_stored_lines(const costs_book *book);
@@ -78,6 +80,8 @@ __attribute__((warn_unused_result)) bool view_table_took_place(const costs_month
 __attribute__((warn_unused_result)) const costs_night_row *view_table_find_row(const costs_night *night, uint32_t line);
 __attribute__((warn_unused_result)) bool view_table_cell_missing(const costs_gaps *gaps, uint32_t offset, uint32_t line);
 __attribute__((warn_unused_result)) bool view_table_bill_missing(const costs_gaps *gaps, uint32_t line);
+__attribute__((warn_unused_result)) bool view_table_line_vat_known(const costs_gaps *gaps, uint32_t line);
+__attribute__((warn_unused_result)) bool view_table_bill_vat_known(const view_table_sheet_read *read, uint32_t line);
 __attribute__((warn_unused_result)) uint32_t view_table_gap_nights(const costs_gap *gap);
 void view_table_plan(const view_table_sheet_read *read);
 

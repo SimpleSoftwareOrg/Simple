@@ -132,6 +132,7 @@ __attribute__((noinline)) static void add_crew_gap(const costs_gaps_span *span, 
         uint32_t part = take_crew_part(span, &base, nights);
         costs_gap gap = base;
         gap.nights = part;
+        gap.vat_known = costs_gaps_vat_known(span, &gap);
         costs_gaps_key(gap.key, "crew-", costs_gaps_first_day(part) + 1u, true);
         costs_gaps_insert(out, &gap);
         nights &= ~part;

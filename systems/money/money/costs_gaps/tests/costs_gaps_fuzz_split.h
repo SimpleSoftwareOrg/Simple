@@ -17,5 +17,6 @@ void model_sort_gaps(costs_gap *list, uint32_t count);
 void model_emit_crew_parts(fuzz_gap_list *out, costs_gap base, uint32_t nights);
 __attribute__((warn_unused_result)) uint32_t model_take_part(const costs_gap *base, uint32_t remaining, bool crew);
 __attribute__((warn_unused_result)) bool model_line_use_day(uint32_t line, uint32_t nights);
+__attribute__((warn_unused_result)) bool model_gap_vat_known(const costs_gap *gap);
 
 #endif

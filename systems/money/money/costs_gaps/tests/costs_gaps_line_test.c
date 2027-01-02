@@ -243,6 +243,62 @@ static void t_per_person_event_splits_by_live_events(ctest_t *test) {
     CHECK(test, gaps_get(gaps, "line-1") == NULL && gaps_get(gaps, "line-1-09") != NULL);
 }
 
+static void t_vat_known_checks_rates_conflicts_and_zero_only(ctest_t *test) {
+    uint32_t zero_line;
+    uint32_t vat_line;
+    uint32_t mix_line;
+    uint32_t r1;
+    uint32_t r2;
+    const costs_gaps *gaps;
+    gaps_kit_reset();
+    zero_line = gaps_line(MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    vat_line = gaps_line(MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    mix_line = gaps_line(MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    (void)gaps_rate_from(zero_line, GAPS_JAN + 10, 1000, MONEY_COSTS_WEEKDAYS_ALL);
+    r1 = gaps_rate_from(vat_line, GAPS_JAN + 10, 1000, MONEY_COSTS_WEEKDAYS_ALL);
+    gaps_book.rate[gaps_book.n_rates - 1u].said.vat = 1900u;
+    r1 = gaps_rate_from(mix_line, GAPS_JAN, 1000, MONEY_COSTS_WEEKDAYS_ALL);
+    gaps_rate_series(r1, 1u);
+    gaps_book.rate[gaps_book.n_rates - 1u].said.vat = 1900u;
+    r2 = gaps_rate_from(mix_line, GAPS_JAN, 0, 0);
+    gaps_rate_series(r2, 2u);
+    gaps_book.rate[gaps_book.n_rates - 1u].said.none_days = MONEY_COSTS_WEEKDAYS_ALL;
+    gaps_event(1, GAPS_JAN + 2, 1u);
+    gaps_event(2, GAPS_JAN + 2, 2u);
+    gaps = gaps_run(GAPS_JAN, GAPS_JAN + 20);
+    CHECK(test, gaps_get(gaps, "line-1") != NULL && gaps_get(gaps, "line-1")->vat_known);
+    CHECK(test, gaps_get(gaps, "line-2") != NULL && !gaps_get(gaps, "line-2")->vat_known);
+    CHECK(test, gaps_get(gaps, "line-3") != NULL && !gaps_get(gaps, "line-3")->vat_known);
+}
+
+static void t_vat_known_allows_amount_only_difference_not_vat_or_paid(ctest_t *test) {
+    uint32_t line;
+    uint32_t r1;
+    uint32_t r2;
+    const costs_gaps *gaps;
+    gaps_kit_reset();
+    line = gaps_line(MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    r1 = gaps_rate_from(line, GAPS_JAN, 1000, MONEY_COSTS_WEEKDAYS_ALL);
+    gaps_rate_series(r1, 1u);
+    gaps_book.rate[0].said.vat = 2000u;
+    gaps_book.rate[0].said.paid = MONEY_COSTS_PAID_CASH;
+    r2 = gaps_rate_from(line, GAPS_JAN, 2000, MONEY_COSTS_WEEKDAYS_ALL);
+    gaps_rate_series(r2, 2u);
+    gaps_book.rate[1].said.vat = 2000u;
+    gaps_book.rate[1].said.paid = MONEY_COSTS_PAID_CASH;
+    gaps_event(1, GAPS_JAN + 2, 1u);
+    gaps_event(2, GAPS_JAN + 2, 2u);
+    gaps = gaps_run(GAPS_JAN, GAPS_JAN + 20);
+    CHECK(test, gaps_get(gaps, "line-1") != NULL && gaps_get(gaps, "line-1")->vat_known);
+    gaps_book.rate[1].said.paid = MONEY_COSTS_PAID_BANK;
+    gaps = gaps_run(GAPS_JAN, GAPS_JAN + 20);
+    CHECK(test, gaps_get(gaps, "line-1") != NULL && !gaps_get(gaps, "line-1")->vat_known);
+    gaps_book.rate[1].said.paid = MONEY_COSTS_PAID_CASH;
+    gaps_book.rate[1].said.vat = 900u;
+    gaps = gaps_run(GAPS_JAN, GAPS_JAN + 20);
+    CHECK(test, gaps_get(gaps, "line-1") != NULL && !gaps_get(gaps, "line-1")->vat_known);
+}
+
 CTEST_SUITE("costs_gaps_line",
             {"silent_early_nights_before_first_rate_and_usual_are_a_gap",
              t_silent_early_nights_before_first_rate_and_usual_are_a_gap},
@@ -257,4 +313,7 @@ CTEST_SUITE("costs_gaps_line",
             {"suggestion_checks_weekday_and_all_events", t_suggestion_checks_weekday_and_all_events},
             {"conflicting_vat_or_paid_gives_no_suggestion", t_conflicting_vat_or_paid_gives_no_suggestion},
             {"thirty_nights_split_and_keep_later_key_after_first", t_thirty_nights_split_and_keep_later_key_after_first},
-            {"per_person_event_splits_by_live_events", t_per_person_event_splits_by_live_events})
+            {"per_person_event_splits_by_live_events", t_per_person_event_splits_by_live_events},
+            {"vat_known_checks_rates_conflicts_and_zero_only", t_vat_known_checks_rates_conflicts_and_zero_only},
+            {"vat_known_allows_amount_only_difference_not_vat_or_paid",
+             t_vat_known_allows_amount_only_difference_not_vat_or_paid})
