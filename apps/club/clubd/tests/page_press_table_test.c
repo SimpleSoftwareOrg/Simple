@@ -15,6 +15,7 @@
 
 enum {
     TABLE_EVENTS = 6,
+    TABLE_DOOR_KNOWN_NIGHT = 1,
     TABLE_ARENA_BYTES = 262144,
     TABLE_SYNC_MS = 30000,
     TABLE_MONTH_FIRST = 20605,
@@ -224,6 +225,10 @@ static void t_night_filled_meanwhile_is_refused(ctest_t *test) {
     table_check_filled_refused(test);
 }
 
+static bool table_offered(uint32_t night, uint32_t col) {
+    return night != TABLE_DOOR_KNOWN_NIGHT || col + 1u != TABLE_DOOR;
+}
+
 static void table_put_night(core_buf_t *buf, uint32_t night, uint32_t cells, uint32_t *placed) {
     char night_id[40];
     if (night > 0u) core_buf_put_char(buf, ',');
@@ -232,6 +237,7 @@ static void table_put_night(core_buf_t *buf, uint32_t night, uint32_t cells, uin
     core_buf_put_char(buf, '"');
     for (uint32_t col = 0u; col < 5u && *placed < cells; col++) {
         char cell[48];
+        if (!table_offered(night, col)) continue;
         (void)snprintf(cell, sizeof cell, ",\"number_%u\":\"1\",\"missing_%u\":true", col + 1u, col + 1u);
         core_buf_put_str(buf, core_str_from_cstr(cell));
         (*placed)++;
@@ -261,9 +267,9 @@ static void t_over_twenty_four_cells_and_no_owner_save_nothing(ctest_t *test) {
     CHECK(test, table_build_many(table_body, sizeof table_body, 25u));
     CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
     CHECK(test, page_kit_says("One save takes 24. You have filled in 25."));
-    CHECK(test, table_build_many(table_body, sizeof table_body, 31u));
+    CHECK(test, table_build_many(table_body, sizeof table_body, 30u));
     CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
-    CHECK(test, page_kit_says("One save takes 24. You have filled in 31."));
+    CHECK(test, page_kit_says("One save takes 24. You have filled in 30."));
     CHECK_EQ_U64(test, page_ask_send(table_body, "page02"), 200);
     CHECK_EQ_STR(test, page_kit_reply, "{\"outcome\":\"not_done\",\"words\":\"Refused: only an owner can do this. Nothing changed.\"}");
     CHECK_EQ_U64(test, page_ask_send(table_body, NULL), 401);
