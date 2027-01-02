@@ -169,11 +169,9 @@ static bool pick_event(costs_fill_call *call, uint32_t index, costs_enter_call *
     }
     if (count == 0u) {
         if (!pick_stored_event(call, index, sub)) return false;
-        memcpy(row->said.event, sub->said.event, MONEY_COSTS_ID_BYTES);
-        row->has_event = true;
-        return true;
+    } else {
+        memcpy(sub->said.event, found.n_live != 0u ? found.live : found.cancelled, MONEY_COSTS_ID_BYTES);
     }
-    memcpy(sub->said.event, found.n_live != 0u ? found.live : found.cancelled, MONEY_COSTS_ID_BYTES);
     memcpy(row->said.event, sub->said.event, MONEY_COSTS_ID_BYTES);
     row->has_event = true;
     return true;

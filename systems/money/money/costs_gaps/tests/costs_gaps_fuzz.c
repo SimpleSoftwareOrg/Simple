@@ -333,20 +333,27 @@ static void model_scan_days(int32_t upto) {
     }
 }
 
+static uint32_t model_collect_crew(uint32_t off, uint32_t count) {
+    uint32_t nights = 1u << off;
+    fuzz_assigned[off] = true;
+    for (uint32_t j = off + 1u; j < count; j++) {
+        if (fuzz_assigned[j] || fuzz_nights[j].crew_mask != fuzz_nights[off].crew_mask) continue;
+        if (!same_model_series(&fuzz_nights[off], &fuzz_nights[j])) continue;
+        if (!model_same_crew_fit(fuzz_nights[off].crew_mask, GAPS_JAN + (int32_t)off, GAPS_JAN + (int32_t)j)) continue;
+        nights |= 1u << j;
+        fuzz_assigned[j] = true;
+    }
+    return nights;
+}
+
 static void model_add_crew(int32_t upto) {
     fuzz_gap_list out = {.items = fuzz_list, .count = fuzz_n_list};
-    for (uint32_t off = 0; off < (uint32_t)(upto - GAPS_JAN + 1); off++) {
+    uint32_t count = (uint32_t)(upto - GAPS_JAN + 1);
+    for (uint32_t off = 0; off < count; off++) {
         costs_gap g = {.kind = COSTS_GAP_CREW};
-        uint32_t nights = 1u << off;
+        uint32_t nights;
         if (fuzz_assigned[off] || fuzz_nights[off].crew_mask == 0u) continue;
-        fuzz_assigned[off] = true;
-        for (uint32_t j = off + 1u; j < (uint32_t)(upto - GAPS_JAN + 1); j++) {
-            if (fuzz_assigned[j] || fuzz_nights[j].crew_mask != fuzz_nights[off].crew_mask) continue;
-            if (!same_model_series(&fuzz_nights[off], &fuzz_nights[j])) continue;
-            if (!model_same_crew_fit(fuzz_nights[off].crew_mask, GAPS_JAN + (int32_t)off, GAPS_JAN + (int32_t)j)) continue;
-            nights |= 1u << j;
-            fuzz_assigned[j] = true;
-        }
+        nights = model_collect_crew(off, count);
         for (uint32_t l = 1; l <= gaps_book.n_lines && g.n_lines < COSTS_GAP_LINES_MAX; l++) {
             if ((fuzz_nights[off].crew_mask & (1ULL << (l - 1u))) != 0u) g.line[g.n_lines++] = l;
         }

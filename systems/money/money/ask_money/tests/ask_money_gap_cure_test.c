@@ -202,7 +202,7 @@ static void t_seen_rejects_cancelled_event_and_added_shift(ctest_t *test) {
     staff_shift_row shift = {.position = 1u, .slot = 1u, .flags = STAFF_ROW_ADDED | STAFF_ROW_PAY_FIXED,
                              .person = 42u, .pay_cents = 5000};
     staff_position pos = {.position = 1u, .pay_cents = 4000, .name = "Bar"};
-    char confirm[ARGUMENTS_MAX];
+    static char confirm[ARGUMENTS_MAX];
     int64_t seen;
     CHECK(test, ask_money_bench_reset());
     CHECK(test, ask_money_bench_event(night_1, "2027-01-02", 20, 2) && ask_money_bench_draft(night_1, "A"));

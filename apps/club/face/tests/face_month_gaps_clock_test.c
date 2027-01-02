@@ -41,11 +41,8 @@ static bool ask_look(const face_look *look, const char *json, int64_t now_utc, f
     return face_collect_money(&from, &ask, answer);
 }
 
-static void setup_clock_state(int32_t jan, int32_t jan31) {
-    money_venue_event *event = &clock_venue.calendar.events[0];
+static void setup_clock_book(int32_t jan) {
     memset(&clock_book, 0, sizeof clock_book);
-    memset(&clock_venue, 0, sizeof clock_venue);
-    memset(&clock_sales, 0, sizeof clock_sales);
     clock_book.n_lines = 2u;
     clock_book.line[0] = (costs_line){.fact = 1u, .added_day = jan, .how = MONEY_COSTS_PER_MONTH,
                                       .result = MONEY_COSTS_IS_COST, .name_bytes = 5u, .name = "Power"};
@@ -59,6 +56,13 @@ static void setup_clock_state(int32_t jan, int32_t jan31) {
     clock_book.position[0] = (costs_position){.fact = 4u, .line = 2u, .since_day = jan, .position = 1u,
                                               .state = MONEY_COSTS_POSITION_IS_SET};
     clock_book.last_fact = 4u;
+}
+
+static void setup_clock_state(int32_t jan, int32_t jan31) {
+    money_venue_event *event = &clock_venue.calendar.events[0];
+    setup_clock_book(jan);
+    memset(&clock_venue, 0, sizeof clock_venue);
+    memset(&clock_sales, 0, sizeof clock_sales);
     clock_venue.calendar.n_events = 1u;
     event->used = 1u;
     event->core.brand = 1u;
