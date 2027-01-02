@@ -9,9 +9,9 @@ function el(t,x,kids=[]){
 }
 function asked(c) {
   return new Promise((done) => {
-    const no=el("button",String(c.no??"Not now")),yes=el("button",String(c.yes??"Yes"));
-    const ls=[...(c.lines??[]),...(c.more??[])].map((l)=>el("p",String(l)));
-    const box=el("dialog","",[el("h2",String(c.title??"")),el("div","",ls),no,yes]);
+    const no=el("button",c.no??"Not now"),yes=el("button",c.yes??"Yes");
+    const ls=[...(c.lines??[]),...(c.more??[])].map((l)=>el("p",l));
+    const box=el("dialog","",[el("h2",c.title??""),el("div","",ls),no,yes]);
     const end=(a)=>(box.remove(),done(a));
     yes.disabled=true;
     setTimeout(()=>(yes.disabled=false),Number(c.wait_ms)||1500);
@@ -41,8 +41,8 @@ async function through(a, tools, put) {
     sure = yes ? UNSURE : "";
     d = await send(yes ? { yes: c.number } : { no: c.number }, tools);
   }
-  if (d.outcome === "unknown") return { ...d, words: d.words || UNSURE };
-  return d.outcome === "lost" ? { ...d, words: sure } : d;
+  if(d.outcome==="unknown")d.words||=UNSURE;
+  return d.outcome==="lost"?{...d,words:sure}:d;
 }
 function unseen(d, id, blk, lines) {
   if (d.outcome !== "faults" || !d.faults || !Array.isArray(lines)) return "";
