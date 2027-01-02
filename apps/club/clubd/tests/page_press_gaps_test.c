@@ -193,6 +193,32 @@ static void t_crew_bill_last_later_and_done_page_work_end_to_end(ctest_t *test) 
     CHECK(test, page_kit_says("\"kind\":\"done\"") && page_kit_says("\"to_month\":\"/money/2026-06\""));
 }
 
+static int64_t gaps_read_seen(void) {
+    const char *mark = strstr(keys_kit_reply, "seen ");
+    int64_t value = 0;
+    if (mark == NULL) return -1;
+    mark += 5;
+    if (*mark < '0' || *mark > '9') return -1;
+    while (*mark >= '0' && *mark <= '9') {
+        if (value > (INT64_MAX - 9) / 10) return -1;
+        value = value * 10 + (int64_t)(*mark - '0');
+        mark++;
+    }
+    return value;
+}
+
+static bool gaps_confirm_usual_line(void) {
+    static const char look[] = "\"action\":\"answer_cost_gap\",\"month\":\"2026-06\",\"gap\":\"line-1\",\"usual\":true";
+    char confirm[192];
+    int64_t seen;
+    int written;
+    if (!gaps_call(look)) return false;
+    seen = gaps_read_seen();
+    if (seen < 0) return false;
+    written = snprintf(confirm, sizeof confirm, "%s,\"confirm\":true,\"seen\":%lld", look, (long long)seen);
+    return written > 0 && (size_t)written < sizeof confirm && gaps_call(confirm);
+}
+
 static void t_filled_meanwhile_and_double_yes_are_refused(ctest_t *test) {
     static const char line_body[] =
         "{\"tap\":\"money.answer_cost_gap\",\"fields\":{\"month\":\"2026-06-01\",\"gap\":\"line-1\",\"usual\":true},"
@@ -204,7 +230,7 @@ static void t_filled_meanwhile_and_double_yes_are_refused(ctest_t *test) {
     CHECK(test, gaps_stage());
     CHECK_EQ_U64(test, page_ask_send(line_body, "page01"), 200);
     CHECK(test, page_kit_says("\"outcome\":\"ask\"") && page_ask_read_number(page_ask_number));
-    CHECK(test, gaps_call("\"action\":\"answer_cost_gap\",\"month\":\"2026-06\",\"gap\":\"line-1\",\"usual\":true,\"confirm\":true,\"seen\":11"));
+    CHECK(test, gaps_confirm_usual_line());
     page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
     CHECK(test, page_kit_says("not_done") && page_kit_says("This is filled in already."));
