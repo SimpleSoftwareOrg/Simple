@@ -59,6 +59,13 @@ static void costs_book_thunk_entry_set(void *state, const ev_head *head, const u
     costs_book_on_entry_set(state, head, &event, tail);
 }
 
+static void costs_book_thunk_day_set(void *state, const ev_head *head, const unsigned char *payload) {
+    money_costs_day_set event;
+    (void)head;
+    memcpy(&event, payload, sizeof event);
+    costs_book_on_day_set(state, &event);
+}
+
 static const ev_fold costs_book_folds[] = {
     {.kind = MONEY_COSTS_LINE_ADDED, .least = sizeof(money_costs_line_added), .entry = &money_costs_line_added_entry,
      .fold = costs_book_thunk_line_added},
@@ -76,6 +83,8 @@ static const ev_fold costs_book_folds[] = {
      .fold = costs_book_thunk_person_set},
     {.kind = MONEY_COSTS_ENTRY_SET, .least = sizeof(money_costs_entry_set), .entry = &money_costs_entry_set_entry,
      .fold = costs_book_thunk_entry_set},
+    {.kind = MONEY_COSTS_DAY_SET, .least = sizeof(money_costs_day_set), .entry = &money_costs_day_set_entry,
+     .fold = costs_book_thunk_day_set},
 };
 
 static const ev_selector costs_selectors[] = {
