@@ -32,6 +32,7 @@ enum {
     TOOL_AGENT = 2,
     LONG_AGENT_MS = 60000,
     PATH_BYTES = 320,
+    BASE_MOST = 72,
     SETTINGS_BYTES = 2048,
     CALL_BYTES = 256,
     BLOB_DATA_BYTES = 67108864,
@@ -116,7 +117,8 @@ static bool scan_made(void) {
 
 static bool login_made(mode_t mode) {
     const char *base = getenv("TMPDIR");
-    (void)snprintf(folder, sizeof folder, "%s/factory-agy-%lld", base != NULL ? base : "/tmp", (long long)getpid());
+    if (base == NULL || strlen(base) > BASE_MOST) base = "/tmp";
+    (void)snprintf(folder, sizeof folder, "%s/factory-agy-%lld", base, (long long)getpid());
     (void)snprintf(inner, sizeof inner, "%s/antigravity-cli", folder);
     (void)snprintf(file, sizeof file, "%s/antigravity-oauth-token-unified", inner);
     (void)snprintf(login_word, sizeof login_word, "--volume=%s:/run/factory/agy-login:ro", folder);
