@@ -336,7 +336,7 @@ async function workerStartsAfterFirstPictureAndReceiptStaysMain() {
   assert.ok(fetches.some((f) => f.target === "/receipt" && f.keepalive === true), "pagehide receipt stays main");
 }
 
-const fireRenew = (page) => page.timers.filter((t) => !t.cleared && t.delay === 600).at(-1)?.callback();
+const fireRenew = (page, delay = 600) => page.timers.filter((t) => !t.cleared && t.delay === delay).at(-1).callback();
 
 async function aKeptPageTapMakesNoRequestBeforeThePicture() {
   const clock = { now: 1000 };
@@ -1212,7 +1212,7 @@ async function R2_F4_markChangeShowsOldMarkPageWithAgeAndRenews() {
   ver = 2; page.marks.push(2); page.every[0].callback(); await page.flush(4);
   seenLooks.length = 0; page.events.length = 0;
   page.sendAction({ name: "_go./nights", context: {} }); await page.flush(3);
-  fireRenew(page); await page.flush(3);
+  fireRenew(page, 0); await page.flush(3);
   const firstDraw = page.parsedLines().filter((l) => l.createSurface).map((l) => JSON.stringify(l)).join("");
   assert.ok(firstDraw.includes("VER_1"), "R2_F4: old-mark page shown while renewing");
   assert.equal(page.elements.get("notice-text").textContent, "From 0 minutes ago. Updating.");
@@ -1689,7 +1689,7 @@ async function R3_F4c_backToPageOlderThanFiveMinutesShowsAge() {
   clock.now += 1500000;
   page.sendAction({ name: "_go./nights", context: {} });
   await page.flush(3);
-  fireRenew(page);
+  fireRenew(page, 0);
   await page.flush(3);
   assert.equal(page.elements.get("notice-text").textContent, "From 25 minutes ago. Updating.");
   page.sendAction({ name: "_go./bar", context: {} });
@@ -1697,7 +1697,7 @@ async function R3_F4c_backToPageOlderThanFiveMinutesShowsAge() {
   clock.now += 2000;
   page.sendAction({ name: "_back./nights", context: {} });
   await page.flush(3);
-  fireRenew(page);
+  fireRenew(page, 0);
   await page.flush(3);
   assert.equal(page.elements.get("notice-text").textContent, "From 25 minutes ago. Updating.");
   gate.resolve();
@@ -2505,7 +2505,7 @@ async function R7_F7_ageBannerFollowsTopPageAndBack() {
   clock3.now += 1500000;
   p3.sendAction({ name: "_go./money", context: {} });
   await p3.flush(4);
-  fireRenew(p3);
+  fireRenew(p3, 0);
   await p3.flush(4);
   p3.sendAction({ name: "_go./bar", context: {} });
   await p3.flush(4);
@@ -3926,10 +3926,9 @@ async function review5_oldKeptPageRenewsAfterShortHide() {
   await clock.advance(360000, p.flush);
   counting = true;
   p.act({ name: "_go./a", context: {} });
-  await clock.advance(50, p.flush);
   p.hide(true);
   await clock.advance(10000, p.flush);
-  assert.equal(looks, 0, "hidden before 600ms sends no renewal");
+  assert.equal(looks, 0, "hidden at once: no renewal is sent");
   assert.match(p.notice(), /Updating\./);
   p.hide(false);
   await clock.advance(1500, p.flush);

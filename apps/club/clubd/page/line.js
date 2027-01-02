@@ -1,39 +1,20 @@
 const RETRY_WAITS_MS = [250, 1000, 3000, 5000, 15000];
-const MAX_MARK = "18446744073709551615";
-const MAX_MARK_DIGITS = 20;
+const MAX_MARK = "18446744073709551615", MAX_MARK_DIGITS = 20;
 const MARK_PATTERN = /^(?:0|[1-9][0-9]{0,19})$/;
-const MAX_ADDRESS_BYTES = 128;
-const MAX_HELD_PAGES = 12;
-const WINDOW_MS = 60000;
-const JITTER_RATIO = 0.2;
-const STABLE_MS = 30000;
-const GREET_TIMEOUT_MS = 5000;
-const QUIET_TIMEOUT_MS = 45000;
-const WOKE_RENEW_MS = 40000;
-const DOUBT_ASK_MS = 20000;
-const ASK_TIMEOUT_MS = 2000;
-const HELD_GAP_MS = 250;
-const MAX_SENT_PER_MINUTE = 59;
-const MAX_HELD_PER_MINUTE = 50;
-const PROTOCOL_VERSION = 1;
-const FIRST_UPDATE_SEQUENCE = 2;
-const CLOSE_NORMAL = 1000;
-const CLOSE_GOING_AWAY = 1001;
-const CLOSE_POLICY = 1008;
-const CLOSE_TRY_AGAIN = 1013;
-const CLOSE_PLACE_TAKEN = 4001;
-const CLOSE_BAD_ORDER = 4002;
-const CLOSE_BAD_MESSAGE = 4007;
-const GOING_AWAY_RETRY_MS = 250;
-const TRY_AGAIN_RETRY_MS = 15000;
+const MAX_ADDRESS_BYTES = 128, MAX_HELD_PAGES = 12;
+const WINDOW_MS = 60000, STABLE_MS = 30000, GREET_TIMEOUT_MS = 5000, QUIET_TIMEOUT_MS = 45000, WOKE_RENEW_MS = 40000, HELD_GAP_MS = 250;
+const DOUBT_ASK_MS = 20000, ASK_TIMEOUT_MS = 2000, SURE_MS = 22000; // A beat comes every 20 s.
+const MAX_SENT_PER_MINUTE = 59, MAX_HELD_PER_MINUTE = 50;
+const JITTER_RATIO = 0.2, PROTOCOL_VERSION = 1, FIRST_UPDATE_SEQUENCE = 2;
+const CLOSE_NORMAL = 1000, CLOSE_GOING_AWAY = 1001, CLOSE_POLICY = 1008, CLOSE_TRY_AGAIN = 1013;
+const CLOSE_PLACE_TAKEN = 4001, CLOSE_BAD_ORDER = 4002, CLOSE_BAD_MESSAGE = 4007;
+const GOING_AWAY_RETRY_MS = 250, TRY_AGAIN_RETRY_MS = 15000;
 const CONTROL_CHAR_PATTERN = /[\x00-\x1f\x7f]/;
 const BAD_HOST_PATTERN = /[\s/?#@]/;
 
-const hasOwn = Object.hasOwn;
-const isString = (value) => typeof value === "string";
+const hasOwn = Object.hasOwn, isString = (value) => typeof value === "string";
 const isPositiveInt = (value) => Number.isSafeInteger(value) && value > 0;
-const doNothing = () => {};
-const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const doNothing = () => {}, isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const isStringArray = (value) => Array.isArray(value) && value.every((item) => isString(item) && Boolean(item));
 const isLineMark = (value) => isString(value) && MARK_PATTERN.test(value) && (value.length < MAX_MARK_DIGITS || value <= MAX_MARK);
 const encoder = new TextEncoder();
@@ -75,23 +56,13 @@ export function makeLine({
   isOther = doNothing,
 }) {
   const address = liveUrl(location);
-  const sentTimes = [];
-  const timers = {};
-  let mode = "idle";
-  let socket = null;
-  let socketNumber = 0;
-  let backoffStep = 0;
-  let nextSequence = 0;
-  let lastSeenAt = null;
-  let greetedAt = null;
-  let dialedAt = null;
-  let lastHeldAt = null;
-  let lastMark = "0";
-  let wantedHeld = [];
-  let serverHeld = new Map();
+  const sentTimes = [], timers = {};
+  let socket = null, lastSeenAt = null, greetedAt = null, dialedAt = null, lastHeldAt = null;
+  let socketNumber = 0, backoffStep = 0, nextSequence = 0;
+  let mode = "idle", lastMark = "0";
+  let wantedHeld = [], serverHeld = new Map(), confirmed = serverHeld; // What was sent before the server last spoke.
 
-  const isOpen = () => mode === "open";
-  const isDone = () => mode === "stop" || mode === "block";
+  const isOpen = () => mode === "open", isDone = () => mode === "stop" || mode === "block";
 
   function clearTimer(key) {
     timers[key]?.();
@@ -101,18 +72,15 @@ export function makeLine({
   function setTimer(key, ms, action) {
     clearTimer(key);
     const cancel = after(ms > 0 ? ms : 0, () => {
-      if (timers[key] === cancel) {
-        delete timers[key];
-        action();
-      }
+      if (timers[key] !== cancel) return;
+      delete timers[key];
+      action();
     });
     timers[key] = cancel;
   }
 
   function sendWaitMs(limit, time) {
-    while (sentTimes.length && time - sentTimes[0] > WINDOW_MS) {
-      sentTimes.shift();
-    }
+    while (sentTimes.length && time - sentTimes[0] > WINDOW_MS) sentTimes.shift();
     if (sentTimes.length < limit) return 0;
     return WINDOW_MS + 1 - (time - sentTimes[sentTimes.length - limit]);
   }
@@ -149,19 +117,13 @@ export function makeLine({
   }
 
   function closeSocket(code, nextMode) {
-    const oldSocket = socket;
-    const wasOpen = isOpen();
+    const oldSocket = socket, wasOpen = isOpen();
     socket = null;
     socketNumber++;
-    lastSeenAt = null;
-    greetedAt = null;
-    dialedAt = null;
-    lastHeldAt = null;
+    lastSeenAt = greetedAt = dialedAt = lastHeldAt = null;
     nextSequence = 0;
     mode = nextMode;
-    for (const key in timers) {
-      clearTimer(key);
-    }
+    for (const key in timers) clearTimer(key);
     detachSocket(oldSocket, code);
     if (wasOpen) onState(false);
   }
@@ -206,27 +168,19 @@ export function makeLine({
   }
 
   function askAlive() {
-    if (isOpen() && !timers.ask && sendJson({ ask: true }, MAX_SENT_PER_MINUTE) === true) {
-      setTimer("ask", ASK_TIMEOUT_MS, renewSocket);
-    }
+    if (isOpen() && !timers.ask && sendJson({ ask: true }, MAX_SENT_PER_MINUTE) === true) setTimer("ask", ASK_TIMEOUT_MS, renewSocket);
   }
 
   function sendHeld() {
-    if (!isOpen() || heldMatchesServer()) {
-      clearTimer("held");
-      return;
-    }
+    if (!isOpen() || heldMatchesServer()) return clearTimer("held");
     const time = now();
     const heldWaitMs = lastHeldAt === null ? 0 : HELD_GAP_MS - (time - lastHeldAt);
     const waitMs = Math.max(heldWaitMs, sendWaitMs(MAX_HELD_PER_MINUTE, time)); // Leave 9 slots under 59/min.
-    if (waitMs > 0) {
-      if (!timers.held) setTimer("held", waitMs, sendHeld);
-      return;
-    }
-    if (sendJson({ held: wantedHeld }, MAX_HELD_PER_MINUTE) === true) {
+    if (waitMs > 0) return timers.held || setTimer("held", waitMs, sendHeld);
+    if (sendJson({ held: wantedHeld, ask: true }, MAX_HELD_PER_MINUTE) === true) {
       lastHeldAt = time;
       serverHeld = mapHeld(wantedHeld);
-      onTold();
+      if (!timers.ask) setTimer("ask", GREET_TIMEOUT_MS, renewSocket);
     }
   }
 
@@ -255,9 +209,9 @@ export function makeLine({
     if (!isValidUpdate(message, hasChanged, hasGone, hasAlive)) return failSocket(CLOSE_BAD_MESSAGE);
     nextSequence = message.n + 1;
     lastSeenAt = time;
-    clearTimer("ask");
     setTimer("quiet", QUIET_TIMEOUT_MS, renewSocket);
-    if (hasAlive) sendJson({ alive: message.n }, MAX_SENT_PER_MINUTE);
+    if (hasAlive && !timers.ask) sendJson({ alive: message.n }, MAX_SENT_PER_MINUTE); // An answer that was asked for needs none.
+    clearTimer("ask");
     const gone = hasGone ? [...new Set(message.gone)] : [];
     if (gone.length && isOpen()) {
       gone.forEach((goneAt) => serverHeld.delete(goneAt));
@@ -282,8 +236,10 @@ export function makeLine({
     if (message.n !== nextSequence) return failSocket(CLOSE_BAD_ORDER);
     if (hasOwn(message, "over")) return isString(message.over) ? blockLine(message.over) : failSocket(CLOSE_BAD_MESSAGE); // May arrive before hello.
     const time = now();
+    confirmed = serverHeld;
     if (mode === "greet") return readHello(message, time);
-    return readUpdate(message, time);
+    readUpdate(message, time);
+    onTold();
   }
 
   function attachSocket(nextSocket, isCurrent) {
@@ -323,8 +279,7 @@ export function makeLine({
       return waitToConnect(addJitter(nextRetryDelay()));
     }
     if (!nextSocket) return waitToConnect(addJitter(nextRetryDelay()));
-    const ticket = ++socketNumber;
-    const isCurrent = () => mode !== "stop" && ticket === socketNumber && socket === nextSocket;
+    const ticket = ++socketNumber, isCurrent = () => mode !== "stop" && ticket === socketNumber && socket === nextSocket;
     socket = nextSocket;
     dialedAt = now();
     mode = "dial";
@@ -371,5 +326,6 @@ export function makeLine({
     },
     state: isOpen,
     told: (at, mark) => isOpen() && serverHeld.get(at) === mark,
+    sure: (at, mark) => confirmed.get(at) === mark && now() - lastSeenAt <= SURE_MS,
   };
 }

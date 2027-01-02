@@ -427,8 +427,9 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
       function WorkerGlobalScope() {}
       const workerSelf = Object.create(WorkerGlobalScope.prototype);
       workerSelf.location = { protocol: loc.protocol, host: loc.host };
-      workerSelf.postMessage = (msg) => {
+      workerSelf.postMessage = (sent) => {
         if (this.terminated) return;
+        const msg = structuredClone(sent); // As a browser does: it throws for what cannot be sent.
         clock.setTimeout(() => { if (!this.terminated) this.onmessage?.({ data: msg }); }, rng ? rng.range(1, 3) : 1);
       };
       this.workerSelf = workerSelf;
@@ -540,6 +541,7 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
       events.tapped.push({ t: clock.now, number: num, staleAtTap: Boolean(top.stale) });
       send({ name: "_press", sourceComponentId: "btn1", surfaceId: top.surface, context: { tap: "act", thing: `${top.at}:item`, seen, named: true, kind: "Act" }, metadata: { extensions: { org_simplesoftware_jui_press: tag } } });
     },
+    words: () => elements.get("notice-text")?.textContent ?? "",
     touch() { (winListeners.get("pointerdown") ?? []).forEach((fn) => fn({})); },
     workerSays(data) { workers.at(-1).onmessage({ data }); },
     async workerAsk(cmd, args) {
@@ -1084,7 +1086,7 @@ function makeFaulted(law) {
   };
   if (law === "e") return {
     laterSource: laterSource.replace(
-      'if ("open" in message) {\n      setLive(message.open);\n      return;\n    }',
+      'if ("open" in message) return setLive(message.open);',
       'if ("open" in message) {\n      setLive(message.open);\n      if (!message.open) host.noted("refused", "Live line lost.");\n      return;\n    }',
     ),
   };
@@ -1757,6 +1759,77 @@ async function check52_aChangedRowThatNobodyOpenedIsLeftAlone() {
   tab.close();
 }
 
+// A held page that the line does not watch, or has not confirmed since it was read, is an old one: shown at once, marked, and renewed at once.
+async function openedRow(way) {
+  const { lists, rows, opts } = listsOf(1), { clock, server, tab } = await openLiveTab(opts);
+  giveRows(server, lists);
+  tab.tapGo(lists[0]);
+  await clock.advance(61000);
+  const held = [...server.slots.at(-1).held.keys()], isHeld = way !== "beside the line";
+  const row = rows.find((at) => held.includes(at) === isHeld && server.aheads.some((one) => one.at === at));
+  assert.ok(row, `${way}: there is such a row`);
+  if (way === "dead line") server.blackhole = true;
+  if (way === "dead line") await clock.advance(26000);
+  server.change(row, "liveOnly");
+  if (way === "dead line") await clock.advance(1000);
+  const from = clock.now, drawn = tab.events.drawn.length;
+  server.lookMs = 300;
+  tab.tapGo(row);
+  await clock.advance(250);
+  const first = tab.events.drawn[drawn], look = server.looks.find((one) => one.at === row);
+  assert.deepEqual([first?.at, first?.old, versionOfPage(first)], [row, true, 1], `${way}: the held one is shown at once, as an old one`);
+  assert.ok(first.t - from <= 10 && !look?.delivered, `${way}: before any answer`);
+  assert.match(tab.words(), /Updating\./, `${way}: and is marked`);
+  assert.ok(look && look.t - from <= 20, `${way}: the person's own look goes at once`);
+  await clock.advance(400);
+  assert.equal(versionOfPage(tab.dbg().top), 2, `${way}: and brings the new one`);
+  assert.doesNotMatch(tab.words(), /Updating/, `${way}: the mark is gone`);
+  tab.close();
+}
+
+async function check53_aRowBesideTheLineIsAnOldOne() {
+  await openedRow("beside the line");
+}
+
+async function check54_aRowOnASilentLineIsAnOldOne() {
+  await openedRow("dead line");
+}
+
+// The line says nothing any more, and does not close either.
+async function check55_thePageOnTheScreenIsRenewedWhenTheLineIsDead() {
+  for (const isJustOpened of [true, false]) {
+    const { clock, server, tab } = await openLiveTab({ enforceRate: true });
+    await clock.advance(30000);
+    server.blackhole = true;
+    if (isJustOpened) tab.tapGo("/u1");
+    await clock.advance(500);
+    const at = tab.dbg().top.at, from = clock.now, count = server.looks.length;
+    server.change(at, "liveOnly");
+    await clock.advance(isJustOpened ? 12000 : 55000);
+    assert.equal(versionOfPage(tab.dbg().top), 2, `${at} is renewed while the person looks at it`);
+    assert.ok(server.looks.length - count <= 2, "with few looks");
+    assert.equal(tab.words(), "", "in silence");
+    await clock.advance(120000);
+    assert.ok(server.looks.length - count <= 2, `and not again and again: ${server.looks.length - count} since ${from}`);
+    tab.close();
+  }
+}
+
+// What was read a moment ago and is on a line that lives is current: no mark, and no look.
+async function check56_aWatchedPageStaysCurrent() {
+  const { clock, server, tab } = await openLiveTab();
+  for (const at of ["/b", "/c", "/a"]) { tab.tapGo(at); await clock.advance(1000); }
+  const count = server.looks.length;
+  for (const at of ["/b", "/c", "/a"]) {
+    const drawn = tab.events.drawn.length;
+    tab.tapGo(at);
+    await clock.advance(1000);
+    assert.deepEqual([tab.dbg().top.at, tab.events.drawn.slice(drawn).some((one) => one.old), tab.words()], [at, false, ""]);
+  }
+  assert.equal(server.looks.length, count, "no look for any");
+  tab.close();
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -1811,6 +1884,10 @@ const checks = [
   check50_theLineHoldsTheOpenedPagesFirst,
   check51_rowsLeaveRoomForNews,
   check52_aChangedRowThatNobodyOpenedIsLeftAlone,
+  check53_aRowBesideTheLineIsAnOldOne,
+  check54_aRowOnASilentLineIsAnOldOne,
+  check55_thePageOnTheScreenIsRenewedWhenTheLineIsDead,
+  check56_aWatchedPageStaysCurrent,
 ];
 
 const only = process.env.ONLY;
