@@ -91,7 +91,63 @@ static void t_also_column_pushing_payload_over_16kb_is_refused(ctest_t *test) {
     CHECK(test, !brows_bind());
 }
 
+static const rows_field brows_nested_cols[] = {
+    {.name = "id", .shape = 1, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Id", .fact = "Id"},
+    {.name = "title", .shape = 1, .key = 2, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Title"},
+    {.name = "id", .shape = 2, .key = 1, .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Id", .fact = "Id"},
+    {.name = "note", .shape = 2, .key = 2, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY,
+     .field = ROWS_FIELD_WORDS, .field_bytes = 24, .label = "Note"},
+    {.name = "extra_body", .shape = 2, .key = 3, .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY,
+     .whole = 1, .label = "Extra"},
+};
+static const rows_list brows_nested_lists[] = {{.name = "subs", .shape = 2, .parent = 1, .row_limit = 8}};
+static const char *const brows_nested_also[] = {"id", "subs/id"};
+static const char *const brows_nested_also_big[] = {"id", "subs/id", "subs/extra_body"};
+static const char *const brows_nested_also_outer[] = {"id"};
+static const char brows_nested_doc[] =
+    "{\"surfaceId\":\"shop_grid\",\"catalogId\":\"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json\",\"metadata\":{\"extensions\":{"
+    "\"simple_screen\":{\"title\":\"Items\",\"icon\":\"edit\",\"sources\":{\"items\":{\"read\":\"shop.nested\",\"rows\":1}}}}},\"components\":["
+    "{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"list\"]},"
+    "{\"id\":\"list\",\"component\":\"Column\",\"children\":{\"path\":\"/items/rows\",\"componentId\":\"row\"}},"
+    "{\"id\":\"row\",\"component\":\"Column\",\"children\":[\"subs\",\"save\"]},"
+    "{\"id\":\"subs\",\"component\":\"Column\",\"children\":{\"path\":\"subs\",\"componentId\":\"sub\"}},"
+    "{\"id\":\"sub\",\"component\":\"TextField\",\"label\":\"Note\",\"value\":{\"@path\":\"note\"}},"
+    "{\"id\":\"save\",\"component\":\"Button\",\"child\":\"save_t\",\"action\":{\"event\":{\"name\":\"shop.save_rows\","
+    "\"context\":{\"rows\":{\"@path\":\"subs\"}}}}},"
+    "{\"id\":\"save_t\",\"component\":\"Text\",\"text\":\"Save rows\"}]}";
+
+static rows_field brows_nc[5];
+static rows_table brows_nt;
+
+static bool brows_nested_bind(const char *const *also, uint32_t also_count, uint8_t id_class) {
+    memcpy(brows_nc, brows_nested_cols, sizeof brows_nc);
+    brows_nc[0].class = id_class;
+    brows_nc[2].class = id_class;
+    brows_nt = (rows_table){.columns = brows_nc, .lists = brows_nested_lists, .shape = 1, .column_count = 5, .list_count = 1};
+    brows_look = (face_look){.read = "shop.nested", .thing = &brows_nt, .way = FACE_COLLECT, .class = FACE_QUIET};
+    brows_source = (face_source){.name = "items", .look = &brows_look, .also = also, .also_count = (uint16_t)also_count};
+    brows_drawn = (screenblock_drawn){.name = "shop_grid", .document = brows_nested_doc, .sources = &brows_source, .number = 1, .source_count = 1};
+    brows_part = (pageblocks_part){.drawn = &brows_drawn, .words = brows_words};
+    brows_read = (screendoc_read){.name = "shop.nested", .table = &brows_nt, .says = "title"};
+    brows_rules = (screendoc_rules){.reads = &brows_read, .presses = brows_presses, .read_count = 1, .press_count = 1, .moves = true};
+    return brows_bind();
+}
+
+static void t_own_row_list_with_pay_id_binds_and_records_class(ctest_t *test) {
+    CHECK(test, brows_nested_bind(brows_nested_also, 2, ROWS_CLASS_PAY));
+    CHECK(test, (brows_bound.sources[0].classes & (UINT32_C(1) << ROWS_CLASS_PAY)) != 0);
+    CHECK(test, !brows_bound.sources[0].pressed);
+}
+
+static void t_own_row_list_refuses_missing_id_signin_and_oversized_also(ctest_t *test) {
+    CHECK(test, !brows_nested_bind(brows_nested_also_outer, 1, ROWS_CLASS_PAY));
+    CHECK(test, !brows_nested_bind(brows_nested_also, 2, ROWS_CLASS_SIGNIN));
+    CHECK(test, !brows_nested_bind(brows_nested_also_big, 3, ROWS_CLASS_PAY));
+}
+
 CTEST_SUITE("pageblocks_bind_rows",
             {"row_inputs_with_open_id_bind_and_mark_pressed", t_row_inputs_with_open_id_bind_and_mark_pressed},
             {"missing_or_closed_id_is_refused", t_missing_or_closed_id_is_refused},
-            {"also_column_pushing_payload_over_16kb_is_refused", t_also_column_pushing_payload_over_16kb_is_refused})
+            {"also_column_pushing_payload_over_16kb_is_refused", t_also_column_pushing_payload_over_16kb_is_refused},
+            {"own_row_list_with_pay_id_binds_and_records_class", t_own_row_list_with_pay_id_binds_and_records_class},
+            {"own_row_list_refuses_missing_id_signin_and_oversized_also", t_own_row_list_refuses_missing_id_signin_and_oversized_also})

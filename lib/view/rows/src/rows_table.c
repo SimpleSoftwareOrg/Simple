@@ -97,6 +97,7 @@ static bool rows_column_good(const rows_table *table, const rows_field *column) 
 
 static bool rows_list_good(const rows_table *table, const rows_list *list) {
     if (!rows_name_sound(core_str_from_cstr(list->name)) || list->shape == table->shape || list->shape == ROWS_SHAPE_REST) return false;
+    if (list->row_limit > ROWS_BOUND_ROWS) return false;
     if (rows_shape_level(table, list->shape) == 0 || rows_list_of(table, list->shape) != list) return false;
     return rows_table_list(table, list->parent, core_str_from_cstr(list->name)) == list;
 }
