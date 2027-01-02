@@ -137,22 +137,17 @@ static bool rate_matches_any(const costs_fit_ask *ask, const money_costs_rate_se
 
 typedef struct fit_window {
     int32_t best_day;
-    bool later;
     bool found;
 } fit_window;
 
 static bool day_in_window(const costs_fit_ask *ask, int32_t since_day, const fit_window *win) {
-    if (win->later) {
-        if (since_day <= ask->day || since_day > ask->month_last) return false;
-        return !win->found || since_day < win->best_day;
-    }
-    if (since_day >= ask->day) return false;
-    return !win->found || since_day > win->best_day;
+    if (since_day <= ask->day || since_day > ask->month_last) return false;
+    return !win->found || since_day < win->best_day;
 }
 
-static bool rate_pick_day(const costs_fit_ask *ask, uint8_t weekday, bool later, int32_t *best_day) {
+static bool rate_pick_day(const costs_fit_ask *ask, uint8_t weekday, int32_t *best_day) {
     uint32_t bit = 1u << (weekday % MONEY_COSTS_WEEKDAYS);
-    fit_window win = {.later = later};
+    fit_window win = {0};
     for (uint32_t index = 0; index < stored_rates(ask->book); index++) {
         const money_costs_rate_set *rate = &ask->book->rate[index].said;
         if (rate->line != ask->line || rate->state != MONEY_COSTS_RATE_IS_SET) continue;
@@ -185,11 +180,8 @@ static costs_fit_rate fit_rate(const costs_fit_ask *ask, uint8_t weekday) {
     costs_fit_rate standing = rate_standing(ask, weekday);
     int32_t best_day = 0;
     if (standing.from != COSTS_FIT_FROM_NONE) return standing;
-    if (rate_pick_day(ask, weekday, true, &best_day)) {
+    if (rate_pick_day(ask, weekday, &best_day)) {
         return rate_collect_day(ask, best_day, weekday, COSTS_FIT_FROM_LATER);
-    }
-    if (rate_pick_day(ask, weekday, false, &best_day)) {
-        return rate_collect_day(ask, best_day, weekday, COSTS_FIT_FROM_BEFORE);
     }
     return standing;
 }
@@ -229,16 +221,13 @@ static bool usual_better(const costs_fit_usual *best, const costs_fit_usual *nex
     return next->fact > best->fact;
 }
 
-static costs_fit_usual usual_standing(const costs_fit_ask *ask, uint8_t weekday, bool *any_said) {
+static costs_fit_usual usual_standing(const costs_fit_ask *ask, uint8_t weekday) {
     fit_cursor cursor = open_cursor(ask);
     costs_fit_usual best = {0};
     uint8_t series[MONEY_COSTS_ID_BYTES];
-    *any_said = false;
     while (next_series(&cursor, series)) {
         costs_fit_usual ans = usual_eval(ask, series, ask->day, weekday);
-        if (!ans.said) continue;
-        *any_said = true;
-        if (ans.number == 0u || !usual_better(&best, &ans)) continue;
+        if (!ans.said || ans.number == 0u || !usual_better(&best, &ans)) continue;
         best = ans;
         best.from = COSTS_FIT_FROM_STANDING;
     }
@@ -257,9 +246,9 @@ static bool usual_matches_any(const costs_fit_ask *ask, const money_costs_usual_
     return false;
 }
 
-static bool usual_pick_day(const costs_fit_ask *ask, uint8_t weekday, bool later, int32_t *best_day) {
+static bool usual_pick_day(const costs_fit_ask *ask, uint8_t weekday, int32_t *best_day) {
     uint32_t bit = 1u << (weekday % MONEY_COSTS_WEEKDAYS);
-    fit_window win = {.later = later};
+    fit_window win = {0};
     for (uint32_t index = 0; index < stored_usual(ask->book); index++) {
         const money_costs_usual_set *usual = &ask->book->usual[index];
         if (usual->line != ask->line || usual->state != MONEY_COSTS_USUAL_IS_SET || usual->number == 0u) continue;
@@ -288,17 +277,13 @@ static costs_fit_usual usual_collect_day(const costs_fit_ask *ask, int32_t day, 
 }
 
 static costs_fit_usual fit_usual(const costs_fit_ask *ask, uint8_t weekday) {
-    bool any_said = false;
     costs_fit_usual standing;
     int32_t best_day = 0;
     if (ask->book->line[ask->line - 1u].how == MONEY_COSTS_SHARE_OF_DOOR) return (costs_fit_usual){0};
-    standing = usual_standing(ask, weekday, &any_said);
+    standing = usual_standing(ask, weekday);
     if (standing.said) return standing;
-    if (usual_pick_day(ask, weekday, true, &best_day)) {
+    if (usual_pick_day(ask, weekday, &best_day)) {
         return usual_collect_day(ask, best_day, weekday, COSTS_FIT_FROM_LATER);
-    }
-    if (!any_said && usual_pick_day(ask, weekday, false, &best_day)) {
-        return usual_collect_day(ask, best_day, weekday, COSTS_FIT_FROM_BEFORE);
     }
     return standing;
 }
@@ -314,17 +299,41 @@ costs_fit_result costs_gaps_fit(const costs_fit_ask *ask) {
     return result;
 }
 
-bool costs_gaps_all_rates_zero_vat(const costs_book *book, uint32_t line) {
+static bool rate_ordered_at_or_after(const money_costs_rate_set *end, const money_costs_rate_set *rate) {
+    if (end->since_day != rate->since_day) return end->since_day > rate->since_day;
+    return end->fact > rate->fact;
+}
+
+static bool rate_not_ended(const costs_book *book, const money_costs_rate_set *rate) {
+    if (!costs_rate_stands(book, rate)) return false;
+    for (uint32_t index = 0; index < stored_rates(book); index++) {
+        const money_costs_rate_set *end = &book->rate[index].said;
+        if (end->line != rate->line || end->state != MONEY_COSTS_RATE_IS_ENDED) continue;
+        if (!costs_no_id(end->series) && !costs_same_id(end->series, rate->series)) continue;
+        if (rate_ordered_at_or_after(end, rate) && costs_rate_stands(book, end)) return false;
+    }
+    return true;
+}
+
+static bool all_rates_agree_vat(const costs_book *book, uint32_t line, uint16_t *vat) {
     bool found = false;
+    uint16_t agreed = 0u;
     if (book == NULL || line == 0u || line > book->n_lines || line > COSTS_LINES_CAP) return false;
     for (uint32_t index = 0; index < stored_rates(book); index++) {
         const money_costs_rate_set *rate = &book->rate[index].said;
         if (rate->line != line || rate->state != MONEY_COSTS_RATE_IS_SET || rate->amount_days == 0u) continue;
-        if (!costs_rate_stands(book, rate)) continue;
-        if (rate->vat != 0u) return false;
+        if (!rate_not_ended(book, rate)) continue;
+        if (found && rate->vat != agreed) return false;
+        agreed = rate->vat;
         found = true;
     }
+    if (found && vat != NULL) *vat = agreed;
     return found;
+}
+
+bool costs_gaps_all_rates_zero_vat(const costs_book *book, uint32_t line) {
+    uint16_t vat = 0u;
+    return all_rates_agree_vat(book, line, &vat) && vat == 0u;
 }
 
 static const costs_entry *existing_entry_at(const costs_fit_ask *ask) {
@@ -346,9 +355,9 @@ static void tell_vat_and_paid(const costs_entry *entry, uint16_t *vat, uint8_t *
     if (paid != NULL) *paid = entry->said.paid;
 }
 
-static bool tell_standing_vat(const costs_fit_rate *rate, uint16_t *vat, uint8_t *paid) {
+static bool tell_fit_vat(const costs_fit_rate *rate, uint16_t *vat, uint8_t *paid) {
     if (paid != NULL && !rate->two_paid) *paid = rate->paid;
-    if (rate->two_vat || rate->two_paid) return false;
+    if (rate->two_vat) return false;
     if (vat != NULL) *vat = rate->vat;
     return true;
 }
@@ -365,8 +374,10 @@ bool costs_gaps_vat_of(const costs_fit_ask *ask, uint16_t *vat, uint8_t *paid) {
         return true;
     }
     fit = costs_gaps_fit(ask);
-    if (fit.rate.from == COSTS_FIT_FROM_STANDING) return tell_standing_vat(&fit.rate, vat, paid);
-    return costs_gaps_all_rates_zero_vat(ask->book, ask->line);
+    if (fit.rate.from == COSTS_FIT_FROM_STANDING || fit.rate.from == COSTS_FIT_FROM_LATER) {
+        return tell_fit_vat(&fit.rate, vat, paid);
+    }
+    return all_rates_agree_vat(ask->book, ask->line, vat);
 }
 
 __attribute__((noinline)) static bool day_line_vat_known(const costs_gaps_span *span, uint32_t line, int32_t day) {
@@ -383,6 +394,26 @@ __attribute__((noinline)) static bool day_line_vat_known(const costs_gaps_span *
         if (!costs_gaps_vat_of(&ask, NULL, NULL)) return false;
     }
     return checked ? true : costs_gaps_vat_of(&ask, NULL, NULL);
+}
+
+static bool same_rate_fit(const costs_fit_rate *left, const costs_fit_rate *right) {
+    if (left->from != right->from) return false;
+    if (left->from == COSTS_FIT_FROM_NONE) return true;
+    if (left->two_amount != right->two_amount || left->two_vat != right->two_vat || left->two_paid != right->two_paid) return false;
+    if (!left->two_amount && left->amount != right->amount) return false;
+    if (!left->two_vat && left->vat != right->vat) return false;
+    if (!left->two_paid && left->paid != right->paid) return false;
+    return (left->two_amount || left->two_vat || left->two_paid) || left->since_day == right->since_day;
+}
+
+static bool same_usual_fit(const costs_fit_usual *left, const costs_fit_usual *right) {
+    if (left->said != right->said) return false;
+    if (!left->said) return true;
+    return left->from == right->from && left->number == right->number && left->since_day == right->since_day;
+}
+
+bool costs_gaps_same_fit(const costs_fit_result *left, const costs_fit_result *right) {
+    return same_rate_fit(&left->rate, &right->rate) && same_usual_fit(&left->usual, &right->usual);
 }
 
 bool costs_gaps_vat_known(const costs_gaps_span *span, const costs_gap *gap) {

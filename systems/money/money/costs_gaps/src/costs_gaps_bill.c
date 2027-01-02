@@ -5,11 +5,11 @@
 
 #include "systems/money/money/costs_gaps/src/costs_gaps_part.h"
 
-enum { COSTS_GAPS_SAID_UNTIL = 1, COSTS_GAPS_SAID_LATER = 2, COSTS_GAPS_HALVES = 2 };
+enum { COSTS_GAPS_SAID_UNTIL = 1, COSTS_GAPS_HALVES = 2 };
 
 static void note_said(const costs_gaps_span *span, uint32_t line, int32_t day) {
-    if (line == 0 || line > COSTS_LINES_CAP) return;
-    span->scratch->said.line[line - 1] |= day > span->last ? COSTS_GAPS_SAID_LATER : COSTS_GAPS_SAID_UNTIL;
+    if (line == 0 || line > COSTS_LINES_CAP || day > span->last) return;
+    span->scratch->said.line[line - 1] |= COSTS_GAPS_SAID_UNTIL;
 }
 
 static void note_rates(const costs_gaps_span *span) {
@@ -63,12 +63,11 @@ static void note_bills(const costs_gaps_span *span) {
 static bool amount_missing(const costs_gaps_span *span, uint32_t line) {
     const costs_book *book = span->input->book;
     uint8_t flags = span->scratch->said.line[line - 1];
-    if ((flags & COSTS_GAPS_SAID_UNTIL) != 0u) return true;
-    return (flags & COSTS_GAPS_SAID_LATER) == 0u && book->line[line - 1].added_day <= span->last;
+    return (flags & COSTS_GAPS_SAID_UNTIL) != 0u || book->line[line - 1].added_day <= span->last;
 }
 
 static void add_bill_gap(const costs_gaps_span *span, costs_gaps *out, uint32_t line, const costs_rate_answer *estimate) {
-    costs_gap gap = {.line = {line}, .kind = COSTS_GAP_BILL, .n_lines = 1};
+    costs_gap gap = {.entries = 1u, .line = {line}, .kind = COSTS_GAP_BILL, .n_lines = 1};
     if (estimate != NULL) {
         gap.each_cents = estimate->amount;
         gap.since_day = estimate->since_day;

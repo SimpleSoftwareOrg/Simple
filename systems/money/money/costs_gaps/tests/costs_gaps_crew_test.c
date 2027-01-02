@@ -162,6 +162,40 @@ static void t_crew_event_line_counts_live_events_per_night(ctest_t *test) {
     CHECK_EQ_U64(test, gaps->gap[1].nights, 0x4u);
 }
 
+static void t_crew_nights_with_different_rate_fits_split(ctest_t *test) {
+    uint32_t bar;
+    const costs_gaps *gaps;
+    gaps_kit_reset();
+    bar = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    (void)gaps_position(bar, 1, GAPS_SINCE);
+    (void)gaps_rate_from(bar, GAPS_JAN, 4000, 1u << 5);
+    gaps_book.rate[0].said.vat = 2000u;
+    gaps_book.rate[0].said.paid = MONEY_COSTS_PAID_CASH;
+    (void)gaps_rate_from(bar, GAPS_JAN, 2500, 1u << 6);
+    gaps_book.rate[1].said.vat = 0u;
+    gaps_book.rate[1].said.paid = MONEY_COSTS_PAID_BANK;
+    gaps_event(1, GAPS_JAN + 1, 1);
+    gaps_event(2, GAPS_JAN + 2, 1);
+    gaps = gaps_run(GAPS_JAN, GAPS_FEB);
+    CHECK_EQ_U64(test, gaps->count, 2);
+    CHECK(test, gaps_get(gaps, "crew-02") != NULL && gaps_get(gaps, "crew-03") != NULL);
+}
+
+static void t_share_of_door_with_position_is_line_gap_not_crew(ctest_t *test) {
+    uint32_t share;
+    const costs_gaps *gaps;
+    gaps_kit_reset();
+    share = gaps_line(MONEY_COSTS_SHARE_OF_DOOR, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    (void)gaps_position(share, 1, GAPS_SINCE);
+    (void)gaps_rate_from(share, GAPS_JAN, 1500, MONEY_COSTS_WEEKDAYS_ALL);
+    gaps_book.rate[0].said.vat = 2000u;
+    gaps_event(1, GAPS_JAN + 1, 1);
+    gaps = gaps_run(GAPS_JAN, GAPS_FEB);
+    CHECK_EQ_U64(test, gaps->count, 1u);
+    CHECK_EQ_U64(test, gaps->gap[0].kind, COSTS_GAP_LINE);
+    CHECK_EQ_STR(test, gaps->gap[0].key, "line-1");
+}
+
 CTEST_SUITE("costs_gaps_crew",
             {"missing_positions_on_one_night_make_one_crew_gap", t_missing_positions_on_one_night_make_one_crew_gap},
             {"same_series_and_lines_merge_different_do_not", t_same_series_and_lines_merge_different_do_not},
@@ -171,4 +205,7 @@ CTEST_SUITE("costs_gaps_crew",
              t_sales_only_night_uses_zero_series_and_caps_eight_lines},
             {"nine_nights_of_eight_crew_lines_split_into_three_parts",
              t_nine_nights_of_eight_crew_lines_split_into_three_parts},
-            {"crew_event_line_counts_live_events_per_night", t_crew_event_line_counts_live_events_per_night})
+            {"crew_event_line_counts_live_events_per_night", t_crew_event_line_counts_live_events_per_night},
+            {"crew_nights_with_different_rate_fits_split", t_crew_nights_with_different_rate_fits_split},
+            {"share_of_door_with_position_is_line_gap_not_crew",
+             t_share_of_door_with_position_is_line_gap_not_crew})

@@ -9,9 +9,7 @@ enum {
     VIEW_GAPS_LINK_BYTES = 32,
     VIEW_GAPS_HUNDREDTHS_PER_QUARTER = 100 / MONEY_COSTS_QUARTERS,
     VIEW_GAPS_EVENT_CANCELLED = 3,
-    VIEW_GAPS_NAME_BYTES = MONEY_VENUE_TEXT + 3,
-    VIEW_GAPS_UTF8_MASK = 0xC0,
-    VIEW_GAPS_UTF8_NEXT = 0x80
+    VIEW_GAPS_NAME_BYTES = MONEY_VENUE_TEXT + 1
 };
 
 static const int64_t view_gaps_cents_most = 9007199254740991;
@@ -67,16 +65,6 @@ static bool view_gaps_event_shown(const money_venue_event *event, int32_t day) {
     return money_venue_event_night(event) == day;
 }
 
-static size_t view_gaps_cut_length(const char *name) {
-    size_t length = MONEY_VENUE_TEXT;
-    while (length > 0 && name[length - 1u] != ' ') length--;
-    while (length > 0 && name[length - 1u] == ' ') length--;
-    if (length > 0) return length;
-    length = MONEY_VENUE_TEXT - 1u;
-    while (length > 0 && ((unsigned char)name[length] & VIEW_GAPS_UTF8_MASK) == VIEW_GAPS_UTF8_NEXT) length--;
-    return length;
-}
-
 void view_gaps_put_event_name(rows *builder, const money_venue_venue *venue, int32_t day) {
     const money_venue_event *first = NULL;
     char shown[VIEW_GAPS_NAME_BYTES];
@@ -89,8 +77,7 @@ void view_gaps_put_event_name(rows *builder, const money_venue_venue *venue, int
     if (first == NULL || !core_buf_init(&out, shown, sizeof shown)) return;
     while (length < MONEY_VENUE_TEXT && first->name[length] != '\0') length++;
     if (length == 0) return;
-    core_buf_put(&out, first->name, length < MONEY_VENUE_TEXT ? length : view_gaps_cut_length(first->name));
-    if (length == MONEY_VENUE_TEXT) core_buf_put_str(&out, core_str_from_cstr("\xE2\x80\xA6"));
+    core_buf_put(&out, first->name, length);
     rows_text(builder, VIEW_GAPS_KEY_NAME, core_buf_str(&out));
 }
 

@@ -92,10 +92,40 @@ static void t_counts_above_the_cap_are_cut(ctest_t *test) {
     CHECK_EQ_U64(test, over, edge);
 }
 
+static void t_together_cents_counts_entries_not_nights(ctest_t *test) {
+    view_gaps_test_reset(COUNT_FIRST);
+    uint32_t line = view_gaps_test_line("Ushers", MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST);
+    costs_gaps *gaps = view_gaps_test_gaps();
+    gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {line}, .n_lines = 1, .nights = 1u, .entries = 2u,
+                               .each_cents = 10000, .each_number = 8u, .suggested = true, .key = "line-1"};
+    gaps->count = 1u;
+    const char *json = view_gaps_test_written(COUNT_FIRST, VIEW_GAPS_PART_QUESTIONS);
+    CHECK(test, view_gaps_test_says(json, "\"nights_count\":1,") && view_gaps_test_says(json, "\"each_cents\":10000,"));
+    CHECK(test, view_gaps_test_says(json, "\"together_cents\":20000,"));
+}
+
+static void t_counts_include_left_out(ctest_t *test) {
+    view_gaps_test_reset(COUNT_FIRST);
+    costs_gaps *gaps = view_gaps_test_gaps();
+    for (uint32_t index = 0; index < COSTS_GAPS_MAX; index++) {
+        gaps->gap[index].kind = COSTS_GAP_BILL;
+        (void)snprintf(gaps->gap[index].key, sizeof gaps->gap[index].key, "b%u", index);
+    }
+    gaps->count = COSTS_GAPS_MAX;
+    gaps->left_out = 2u;
+    const char *sum = view_gaps_test_written(COUNT_FIRST, VIEW_GAPS_PART_SUM);
+    CHECK(test, view_gaps_test_says(sum, "\"missing_count\":66,"));
+    const char *page = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr(""), 1);
+    CHECK(test, view_gaps_test_says(page, "\"of_count\":66,"));
+    CHECK_EQ_U64(test, view_gaps_test_rest(COUNT_FIRST, core_str_from_cstr(""), 1), 65u);
+}
+
 CTEST_SUITE("view_gaps_sheet_count",
             {"sum_has_no_row_when_nothing_is_missing", t_sum_has_no_row_when_nothing_is_missing},
             {"sum_lists_only_the_first_three_questions", t_sum_lists_only_the_first_three_questions},
             {"paging_steps_one_question_at_a_time", t_paging_steps_one_question_at_a_time},
             {"questions_emits_done_row_when_empty", t_questions_emits_done_row_when_empty},
             {"rest_counts_the_questions_still_ahead", t_rest_counts_the_questions_still_ahead},
-            {"counts_above_the_cap_are_cut", t_counts_above_the_cap_are_cut})
+            {"counts_above_the_cap_are_cut", t_counts_above_the_cap_are_cut},
+            {"together_cents_counts_entries_not_nights", t_together_cents_counts_entries_not_nights},
+            {"counts_include_left_out", t_counts_include_left_out})

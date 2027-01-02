@@ -15,6 +15,7 @@ static void t_unknown_monthly_line_is_a_bill_gap(ctest_t *test) {
     CHECK(test, gap != NULL);
     CHECK_EQ_U64(test, gap->kind, COSTS_GAP_BILL);
     CHECK_EQ_U64(test, gap->nights, 0);
+    CHECK_EQ_U64(test, gap->entries, 1);
     CHECK_EQ_U64(test, gap->line[0], rent);
     CHECK(test, !gap->suggested);
 }
@@ -77,9 +78,23 @@ static void t_partial_entry_leaves_monthly_bill_gap(ctest_t *test) {
     CHECK_EQ_I64(test, gap->each_cents, 0);
 }
 
+static void t_february_entry_does_not_hide_january_bill_gap(ctest_t *test) {
+    uint32_t rent;
+    const costs_gaps *gaps;
+    const costs_gap *gap;
+    gaps_kit_reset();
+    rent = gaps_line(MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST, GAPS_JAN);
+    (void)gaps_entry((gaps_said){.line = rent, .day = GAPS_FEB, .state = MONEY_COSTS_ENTRY_REAL, .cents = 50000});
+    gaps = gaps_run(GAPS_JAN, GAPS_FEB);
+    gap = gaps_get(gaps, "bill-1");
+    CHECK_EQ_U64(test, gaps->count, 1u);
+    CHECK(test, gap != NULL && gap->kind == COSTS_GAP_BILL);
+}
+
 CTEST_SUITE("costs_gaps_bill",
             {"unknown_monthly_line_is_a_bill_gap", t_unknown_monthly_line_is_a_bill_gap},
             {"estimated_monthly_rate_asks_only_after_month_ends", t_estimated_monthly_rate_asks_only_after_month_ends},
             {"bill_entry_fixed_once_investment_and_ended_not_gaps",
              t_bill_entry_fixed_once_investment_and_ended_not_gaps},
-            {"partial_entry_leaves_monthly_bill_gap", t_partial_entry_leaves_monthly_bill_gap})
+            {"partial_entry_leaves_monthly_bill_gap", t_partial_entry_leaves_monthly_bill_gap},
+            {"february_entry_does_not_hide_january_bill_gap", t_february_entry_does_not_hide_january_bill_gap})

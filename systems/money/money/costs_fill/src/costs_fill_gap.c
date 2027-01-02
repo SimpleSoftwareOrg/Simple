@@ -123,9 +123,20 @@ bool costs_fill_read_gap(costs_fill_call *call, costs_fill_gap_answer *answer) {
     return true;
 }
 
+static bool same_day_rows(const costs_fill_call *call, int32_t day) {
+    if (call->count == 0u) return false;
+    for (uint32_t index = 0u; index < call->count; index++) {
+        if (call->state->rows[index].day != day) return false;
+    }
+    return true;
+}
+
 static bool add_row(costs_fill_call *call, const costs_fill_row *row) {
+    static const char one_night[] =
+        "this gap needs more than 24 entries on this night; use set_cost for each event of this night. Nothing changed.";
+    static const char many_rows[] = "this gap needs more than 24 rows; enter the nights with fill_costs. Nothing changed.";
     if (call->count >= COSTS_ASK_FILL_MAX) {
-        costs_ask_refuse(&call->work, "this gap needs more than 24 rows; enter the nights with fill_costs. Nothing changed.");
+        costs_ask_refuse(&call->work, same_day_rows(call, row->day) ? one_night : many_rows);
         return false;
     }
     call->state->rows[call->count] = *row;
@@ -158,13 +169,6 @@ static bool add_line_rows(costs_fill_call *call, const costs_fill_row *base) {
     return added != 0u ? true : add_row(call, base);
 }
 
-static uint32_t first_night_offset(uint32_t nights) {
-    for (uint32_t off = 0; off < COSTS_MONTH_NIGHTS_CAP; off++) {
-        if ((nights & (1u << off)) != 0u) return off;
-    }
-    return 0u;
-}
-
 static void fill_line_row(costs_fill_row *row, const costs_gap *gap, const costs_fill_gap_item *item) {
     if (item != NULL && item->has_vat) {
         row->has_vat = true;
@@ -179,16 +183,18 @@ static void fill_line_row(costs_fill_row *row, const costs_gap *gap, const costs
     row->said.has_number = 1;
     row->said.number = item != NULL ? item->number : (uint32_t)gap->each_number;
     row->from_gap_usual = item == NULL;
-    if (item == NULL) row->said.amount_cents = gap->each_cents;
+    if (item == NULL) {
+        row->said.amount_cents = gap->each_cents;
+        row->gap_since_day = gap->since_day;
+    }
 }
 
 static bool expand_line(costs_fill_call *call, const costs_gap *gap, const costs_fill_gap_answer *answer) {
     uint32_t line = gap->line[0];
     uint8_t how = call->work.input->book->line[line - 1u].how;
     const costs_fill_gap_item *item = answer->has_answers ? &answer->items[0] : NULL;
-    int32_t gap_day = call->first + (int32_t)first_night_offset(gap->nights);
     for (uint32_t off = 0; off < COSTS_MONTH_NIGHTS_CAP; off++) {
-        costs_fill_row row = {.line = line, .day = call->first + (int32_t)off, .gap_day = gap_day, .how = how};
+        costs_fill_row row = {.line = line, .day = call->first + (int32_t)off, .how = how};
         if ((gap->nights & (1u << off)) == 0u) continue;
         fill_line_row(&row, gap, item);
         if (!add_line_rows(call, &row)) return false;
@@ -317,25 +323,29 @@ static bool answer_fits_gap(costs_fill_call *call, const costs_gap *gap, const c
     return false;
 }
 
-static const costs_gap *find_gap_now(costs_fill_call *call, core_str_t key) {
+static const costs_gap *find_gap_now(costs_fill_call *call, core_str_t key, uint32_t *left_out) {
     const costs_ask_in *input = call->work.input;
     costs_month_input month_in = {.book = input->book, .venue = input->venue, .sales = input->sales,
                                   .first = call->first, .tonight = input->today};
     costs_fill_gap_room *room = &call->state->work.gap;
     costs_gaps_find(&month_in, &room->scratch, &room->gaps);
+    *left_out = room->gaps.left_out;
     return costs_gaps_named(&room->gaps, key);
 }
 
 bool costs_fill_expand_gap(costs_fill_call *call, const costs_fill_gap_answer *answer) {
-    const costs_gap *found = find_gap_now(call, answer->key);
+    uint32_t left_out = 0u;
+    const costs_gap *found = find_gap_now(call, answer->key, &left_out);
     costs_gap copy;
     if (found == NULL) {
-        costs_ask_refuse(&call->work, "This is filled in already.");
+        costs_ask_refuse(&call->work, left_out != 0u
+                                          ? "There are more questions than fit on one page. Answer the first ones, then look again."
+                                          : "This is filled in already.");
         return false;
     }
     copy = *found;
-    if (!answer_fits_gap(call, &copy, answer)) return false;
     call->is_gap = true;
+    if (!answer_fits_gap(call, &copy, answer)) return false;
     call->gap_vat_known = copy.vat_known;
     if (copy.kind == COSTS_GAP_CREW) return expand_crew(call, &copy, answer);
     if (copy.kind == COSTS_GAP_BILL) return expand_bill(call, &copy, answer);

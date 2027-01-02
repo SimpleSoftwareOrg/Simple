@@ -17,7 +17,7 @@ static void t_units_match_how_the_line_is_counted(ctest_t *test) {
     gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {hours}, .n_lines = 1, .nights = 1u, .each_number = 6, .suggested = true, .key = "h"};
     gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {per_night}, .n_lines = 1, .nights = 1u, .each_number = 8, .suggested = true, .key = "n"};
     gaps->gap[2] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {per_event}, .n_lines = 1, .nights = 1u, .each_number = 4, .suggested = true, .key = "e"};
-    gaps->gap[3] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {flat}, .n_lines = 1, .nights = 1u, .each_number = 4, .suggested = true, .key = "f"};
+    gaps->gap[3] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {flat}, .n_lines = 1, .nights = 1u, .entries = 1u, .each_number = 4, .suggested = true, .key = "f"};
     gaps->count = 4;
     const char *json = view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS);
     CHECK(test, view_gaps_test_says(json, "\"id\":\"h\",\"kind\":\"line\",\"name\":\"Hours\",\"nights_count\":1,\"first_day\":\"2027-01-01\","
@@ -83,9 +83,9 @@ static void t_unsafe_amounts_and_bad_lines_stay_unknown(ctest_t *test) {
     view_gaps_test_reset(BRANCH_FIRST);
     uint32_t line = view_gaps_test_line("Hours", MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST);
     costs_gaps *gaps = view_gaps_test_gaps();
-    gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {99}, .n_lines = 1, .nights = 3u,
+    gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {99}, .n_lines = 1, .nights = 3u, .entries = 2u,
                                .each_cents = 9007199254740992, .each_number = UINT64_MAX, .since_day = 99999, .suggested = true, .key = "bad"};
-    gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {line}, .n_lines = 1, .nights = 3u,
+    gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {line}, .n_lines = 1, .nights = 3u, .entries = 2u,
                                .each_cents = 5000000000000000, .each_number = 9007199254740991u / 25u + 1u, .suggested = true, .key = "big"};
     gaps->gap[2] = (costs_gap){.kind = COSTS_GAP_BILL, .line = {line}, .n_lines = 1, .each_cents = 0, .key = "zero-bill"};
     gaps->count = 3;
@@ -107,15 +107,18 @@ static void t_unsafe_amounts_and_bad_lines_stay_unknown(ctest_t *test) {
     CHECK(test, view_gaps_test_says(json, "\"first_day\":null,\"last_day\":null,\"each_cents\":null"));
 }
 
-static void t_long_event_name_gets_ellipsis(ctest_t *test) {
+static void t_event_name_exact_56_bytes_not_cut(ctest_t *test) {
     char name[MONEY_VENUE_TEXT + 1];
+    const char *json;
     view_gaps_test_reset(BRANCH_FIRST);
     for (uint32_t index = 0; index < MONEY_VENUE_TEXT; index++) name[index] = 'A';
     name[MONEY_VENUE_TEXT] = '\0';
     view_gaps_test_event(1, BRANCH_FIRST, name);
     view_gaps_test_gaps()->gap[0] = (costs_gap){.kind = COSTS_GAP_CREW, .nights = 1u, .key = "long"};
     view_gaps_test_gaps()->count = 1;
-    CHECK(test, view_gaps_test_says(view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS), "\xE2\x80\xA6"));
+    json = view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS);
+    CHECK(test, view_gaps_test_says(json, name));
+    CHECK(test, !view_gaps_test_says(json, "\xE2\x80\xA6"));
 }
 
 static void t_crew_per_hour_field_unit_is_hours(ctest_t *test) {
@@ -159,6 +162,6 @@ CTEST_SUITE("view_gaps_sheet_branch",
             {"same_days_checks_only_real_nights_between", t_same_days_checks_only_real_nights_between},
             {"crew_picks_earliest_active_event_and_eight_labels", t_crew_picks_earliest_active_event_and_eight_labels},
             {"unsafe_amounts_and_bad_lines_stay_unknown", t_unsafe_amounts_and_bad_lines_stay_unknown},
-            {"long_event_name_gets_ellipsis", t_long_event_name_gets_ellipsis},
+            {"event_name_exact_56_bytes_not_cut", t_event_name_exact_56_bytes_not_cut},
             {"crew_per_hour_field_unit_is_hours", t_crew_per_hour_field_unit_is_hours},
             {"crew_asks_vat_per_line", t_crew_asks_vat_per_line})

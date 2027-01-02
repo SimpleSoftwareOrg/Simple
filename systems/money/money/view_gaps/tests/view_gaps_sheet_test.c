@@ -22,7 +22,7 @@ static void sheet_test_picture(void) {
     month->n_nights = 3;
     view_gaps_test_event(1, GAPS_FIRST + 4, "Friday Pulse");
     gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {barman}, .n_lines = 1, .nights = (1u << 2) | (1u << 3) | (1u << 4),
-                               .each_cents = 15000, .each_number = 24, .since_day = GAPS_SINCE, .suggested = true,
+                               .entries = 3u, .each_cents = 15000, .each_number = 24, .since_day = GAPS_SINCE, .suggested = true,
                                .vat_known = true, .key = "line-barman"};
     gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_CREW, .line = {barman, host}, .n_lines = 2, .nights = 1u << 4, .key = "crew-05"};
     gaps->gap[2] = (costs_gap){.kind = COSTS_GAP_BILL, .line = {power}, .n_lines = 1, .each_cents = 62000, .key = "bill-power"};
@@ -143,7 +143,7 @@ static void sheet_test_big_gaps(void) {
     costs_gaps *gaps = view_gaps_test_gaps();
     for (uint32_t index = 0; index < COSTS_GAPS_MAX; index++) {
         costs_gap *gap = &gaps->gap[index];
-        *gap = (costs_gap){.kind = COSTS_GAP_CREW, .n_lines = COSTS_GAP_LINES_MAX, .nights = UINT32_MAX,
+        *gap = (costs_gap){.kind = COSTS_GAP_CREW, .n_lines = COSTS_GAP_LINES_MAX, .nights = UINT32_MAX, .entries = 31u,
                            .each_cents = 9007199254740991 / 31, .each_number = 1000, .since_day = GAPS_SINCE, .suggested = true};
         for (uint32_t slot = 0; slot < COSTS_GAP_LINES_MAX; slot++) gap->line[slot] = slot + 1u;
         (void)snprintf(gap->key, sizeof gap->key, "gap-%02u", index);

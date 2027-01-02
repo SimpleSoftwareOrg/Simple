@@ -32,33 +32,45 @@ static uint16_t row_vat_of(const costs_fill_call *call, uint32_t index) {
 static bool check_given_vat(costs_fill_call *call, uint32_t index, uint16_t known_vat, bool force_check) {
     const costs_fill_row *row = &call->state->rows[index];
     if (!row_has_vat(call, index) || row_vat_of(call, index) == known_vat) return true;
-    if (!force_check && !row->has_vat && call->is_gap && !call->gap_vat_known) return true;
+    if (!force_check && !row->has_vat && call->is_gap && !call->gap_vat_known) {
+        if (!call->vat_mismatch) {
+            call->vat_mismatch = true;
+            call->vat_mismatch_row = index;
+            call->vat_mismatch_known = known_vat;
+        }
+        return true;
+    }
     return refuse_different_vat(call, index, known_vat);
 }
 
-static bool refuse_rate_conflict(costs_fill_call *call, uint32_t index, const costs_fit_rate *rate) {
+bool costs_fill_check_unused_vat(costs_fill_call *call) {
+    if (!call->has_vat || !call->vat_mismatch || call->vat_used) return true;
+    return refuse_different_vat(call, call->vat_mismatch_row, call->vat_mismatch_known);
+}
+
+static bool refuse_rate_conflict(costs_fill_call *call, uint32_t index, const costs_fit_rate *rate, bool has_old) {
     uint32_t line = call->state->rows[index].line;
     if (rate->two_amount) {
         costs_fill_refuse_row(call, index, line, "has two rates on this night; give amount.");
         return true;
     }
-    if (rate->two_vat) {
+    if (!has_old && rate->two_vat) {
         costs_fill_refuse_row(call, index, line, "has two rates with different VAT on this night; use set_cost.");
         return true;
     }
-    if (rate->two_paid) {
+    if (!has_old && rate->two_paid) {
         costs_fill_refuse_row(call, index, line, "has two rates with different payment ways on this night; use set_cost.");
         return true;
     }
     return false;
 }
 
-static costs_fit_ask ask_for_row(const costs_fill_call *call, const costs_fill_row *row, bool use_gap_day) {
+static costs_fit_ask ask_for_row(const costs_fill_call *call, const costs_fill_row *row) {
     return (costs_fit_ask){.book = call->work.input->book,
                            .venue = call->work.input->venue,
-                           .only_event = !use_gap_day && row->has_event ? row->said.event : NULL,
+                           .only_event = !row->from_gap_usual && row->has_event ? row->said.event : NULL,
                            .line = row->line,
-                           .day = use_gap_day ? row->gap_day : row->day,
+                           .day = row->day,
                            .month_last = call->last};
 }
 
@@ -75,21 +87,32 @@ static bool multiply_quarters(uint32_t number, int64_t unit_amount, int64_t *cen
 
 static bool apply_fit_rate(costs_fill_call *call, uint32_t index, costs_enter_call *sub, const costs_fit_rate *rate) {
     costs_fill_row *row = &call->state->rows[index];
-    if (refuse_rate_conflict(call, index, rate)) return false;
+    if (refuse_rate_conflict(call, index, rate, sub->old != NULL)) return false;
     if (rate->from == COSTS_FIT_FROM_NONE) {
         costs_fill_refuse_row(call, index, row->line, "has no rate; give amount.");
         return false;
     }
     row->rate_nearest = rate->from != COSTS_FIT_FROM_STANDING;
     row->nearest_day = rate->since_day;
-    sub->said.vat = rate->vat;
-    sub->said.paid = rate->paid;
+    sub->said.vat = sub->old != NULL ? sub->old->said.vat : rate->vat;
+    sub->said.paid = sub->old != NULL ? sub->old->said.paid : rate->paid;
     return true;
+}
+
+static bool matches_gap_usual(costs_fill_call *call, uint32_t index, const costs_fit_result *fit, int64_t amount) {
+    const costs_fill_row *row = &call->state->rows[index];
+    int32_t since = fit->rate.since_day > fit->usual.since_day ? fit->rate.since_day : fit->usual.since_day;
+    if (fit->usual.said && fit->usual.number == row->said.number && amount == row->said.amount_cents &&
+        since == row->gap_since_day) {
+        return true;
+    }
+    costs_fill_refuse_row(call, index, row->line, "the usual suggestion does not fit this night; use fill_costs.");
+    return false;
 }
 
 static bool resolve_by_number(costs_fill_call *call, uint32_t index, costs_enter_call *sub) {
     costs_fill_row *row = &call->state->rows[index];
-    costs_fit_ask ask = ask_for_row(call, row, row->from_gap_usual);
+    costs_fit_ask ask = ask_for_row(call, row);
     costs_fit_result fit;
     int64_t amount = 0;
     if (row->how == MONEY_COSTS_PER_MONTH || row->how == MONEY_COSTS_SHARE_OF_DOOR) {
@@ -99,11 +122,11 @@ static bool resolve_by_number(costs_fill_call *call, uint32_t index, costs_enter
     fit = costs_gaps_fit(&ask);
     if (!apply_fit_rate(call, index, sub, &fit.rate)) return false;
     if (!check_given_vat(call, index, sub->said.vat, row->from_gap_usual)) return false;
-    if (row->from_gap_usual) return true;
     if (!multiply_quarters(sub->said.number, fit.rate.amount, &amount)) {
         costs_fill_refuse_row(call, index, row->line, "number times rate is above the limit.");
         return false;
     }
+    if (row->from_gap_usual) return matches_gap_usual(call, index, &fit, amount);
     sub->said.amount_cents = amount;
     return true;
 }
@@ -113,10 +136,6 @@ static bool refuse_unknown_vat(costs_fill_call *call, uint32_t index, const cost
     costs_fit_result fit = costs_gaps_fit(ask);
     if (fit.rate.from == COSTS_FIT_FROM_STANDING && fit.rate.two_vat) {
         costs_fill_refuse_row(call, index, line, "has two rates with different VAT on this night; give vat, 0 for none.");
-        return false;
-    }
-    if (fit.rate.from == COSTS_FIT_FROM_STANDING && fit.rate.two_paid) {
-        costs_fill_refuse_row(call, index, line, "has two rates with different payment ways on this night; give vat, 0 for none.");
         return false;
     }
     costs_fill_refuse_row(call, index, line, "vat is not known for this line; give vat, 0 for none.");
@@ -138,7 +157,7 @@ static bool take_known_vat(const costs_fit_ask *ask, costs_enter_call *sub, uint
 
 static bool resolve_by_amount(costs_fill_call *call, uint32_t index, costs_enter_call *sub) {
     costs_fill_row *row = &call->state->rows[index];
-    costs_fit_ask ask = ask_for_row(call, row, false);
+    costs_fit_ask ask = ask_for_row(call, row);
     uint16_t known_vat = 0u;
     if (take_known_vat(&ask, sub, &known_vat)) {
         if (!check_given_vat(call, index, known_vat, false)) return false;
@@ -147,6 +166,7 @@ static bool resolve_by_amount(costs_fill_call *call, uint32_t index, costs_enter
     }
     if (row_has_vat(call, index)) {
         sub->said.vat = row_vat_of(call, index);
+        call->vat_used = call->vat_used || !call->state->rows[index].has_vat;
         return true;
     }
     return refuse_unknown_vat(call, index, &ask);

@@ -295,8 +295,10 @@ static void t_two_rates_vat_or_paid_refuse(ctest_t *test) {
     CHECK(test, setup_base() && link_series(early_uuid, 1) && link_series(late_uuid, 2));
     CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET));
     CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_BANK, 2, MONEY_COSTS_RATE_IS_SET));
-    CHECK(test, answers(FILL, by_amount, MONEY_OUTCOME_REFUSED, "different payment"));
     CHECK(test, answers(FILL, by_number, MONEY_OUTCOME_REFUSED, "different payment"));
+    CHECK(test, done_fill(by_amount));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_UNSAID);
 }
 
 static void t_amount_ignores_rate_amount_diff_and_accepts_vat(ctest_t *test) {

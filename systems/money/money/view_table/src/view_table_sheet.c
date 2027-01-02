@@ -48,7 +48,7 @@ static void put_suggestion(rows *builder, const costs_gap *gap) {
     while (length < COSTS_GAP_KEY_BYTES && gap->key[length] != '\0') length++;
     if (length > 0) rows_text(builder, VIEW_TABLE_KEY_GAP, (core_str_t){gap->key, length});
     view_table_put_cents(builder, VIEW_TABLE_KEY_EACH, gap->each_cents);
-    if (count > 0 && !__builtin_mul_overflow(gap->each_cents, (int64_t)count, &together)) {
+    if (gap->entries > 0u && !__builtin_mul_overflow(gap->each_cents, (int64_t)gap->entries, &together)) {
         view_table_put_cents(builder, VIEW_TABLE_KEY_TOGETHER, together);
     }
     rows_unsigned(builder, VIEW_TABLE_KEY_GAP_NIGHTS, count);

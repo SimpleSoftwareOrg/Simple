@@ -16,6 +16,9 @@ enum {
     COSTS_FILL_DIGEST_HEAD = 16,
     COSTS_FILL_DIGEST_ROW = 45,
     COSTS_FILL_DIGEST_BYTES = COSTS_FILL_DIGEST_HEAD + COSTS_ASK_FILL_MAX * COSTS_FILL_DIGEST_ROW,
+    COSTS_FILL_EVENT_BYTES = 56,
+    COSTS_FILL_SHIFT_BYTES = 32,
+    COSTS_FILL_CHAIN_BYTES = 32 + COSTS_FILL_EVENT_BYTES + MONEY_VENUE_PER_EVENT * COSTS_FILL_SHIFT_BYTES,
     COSTS_FILL_ERR_BYTES = 512
 };
 
@@ -27,7 +30,7 @@ typedef struct costs_fill_row {
     uint32_t line;
     int32_t day;
     int32_t nearest_day;
-    int32_t gap_day;
+    int32_t gap_since_day;
     uint16_t vat;
     uint8_t how;
     bool has_vat;
@@ -54,6 +57,9 @@ typedef struct costs_fill_state {
     costs_enter_call scratch_call;
     args_reader inner_reader;
     costs_ask_in inner_input;
+    costs_night_event seen_event;
+    money_venue_shifts_shift seen_shifts[MONEY_VENUE_PER_EVENT];
+    uint8_t seen_chain[COSTS_FILL_CHAIN_BYTES];
     uint8_t digest_buf[COSTS_FILL_DIGEST_BYTES];
     char err_saved[COSTS_FILL_ERR_BYTES];
 } costs_fill_state;
@@ -66,8 +72,12 @@ typedef struct costs_fill_call {
     int32_t last;
     uint32_t count;
     uint32_t write_count;
+    uint32_t vat_mismatch_row;
     uint16_t vat;
+    uint16_t vat_mismatch_known;
     bool has_vat;
+    bool vat_used;
+    bool vat_mismatch;
     bool is_gap;
     bool gap_vat_known;
 } costs_fill_call;
@@ -102,6 +112,7 @@ void costs_fill_finish(costs_fill_call *call);
 __attribute__((warn_unused_result)) bool costs_fill_read_rows(costs_fill_call *call);
 __attribute__((warn_unused_result)) bool costs_fill_settle_rows(costs_fill_call *call);
 __attribute__((warn_unused_result)) bool costs_fill_resolve_figures(costs_fill_call *call, uint32_t index, costs_enter_call *sub);
+__attribute__((warn_unused_result)) bool costs_fill_check_unused_vat(costs_fill_call *call);
 
 __attribute__((warn_unused_result)) bool costs_fill_read_gap(costs_fill_call *call, costs_fill_gap_answer *answer);
 __attribute__((warn_unused_result)) bool costs_fill_expand_gap(costs_fill_call *call, const costs_fill_gap_answer *answer);

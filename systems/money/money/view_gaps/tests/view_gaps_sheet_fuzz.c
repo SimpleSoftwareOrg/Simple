@@ -85,6 +85,7 @@ static void view_gaps_fuzz_fill_gap(costs_gap *gap, uint32_t index, view_gaps_fu
     gap->each_cents = view_gaps_fuzz_amount(source);
     gap->each_number = (uint64_t)view_gaps_fuzz_amount(source);
     gap->nights = view_gaps_fuzz_word(source);
+    gap->entries = view_gaps_fuzz_word(source);
     gap->since_day = (int32_t)view_gaps_fuzz_word(source);
     gap->kind = (uint8_t)(view_gaps_fuzz_take(source) % 4u);
     gap->n_lines = (uint8_t)(view_gaps_fuzz_take(source) % (COSTS_GAP_LINES_MAX + 2u));

@@ -58,7 +58,7 @@ static uint64_t crew_mask_of_day(const costs_gaps_span *span, int32_t day) {
     costs_night_reckon(&one, &span->scratch->gathered, &span->scratch->reckoned);
     if (!costs_gaps_took_place(span->input, &span->scratch->gathered, day)) return 0;
     for (uint32_t line = 1; line <= book->n_lines && line <= COSTS_LINES_CAP; line++) {
-        if (costs_gaps_line_skipped(book, line, day) || !costs_line_has_position(book, line, day)) continue;
+        if (costs_gaps_line_skipped(book, line, day) || !costs_gaps_is_crew(book, line, day)) continue;
         if (costs_gaps_row_missing(costs_gaps_row_of(&span->scratch->reckoned, line))) mask |= 1ULL << (line - 1u);
     }
     return mask;
@@ -79,39 +79,52 @@ __attribute__((noinline)) static bool day_matches_series(const costs_gaps_span *
     return same_series(want, &other);
 }
 
+__attribute__((noinline)) static bool same_crew_fit(const costs_gaps_span *span, uint64_t mask, int32_t first_day,
+                                                    int32_t other_day) {
+    uint32_t count = 0u;
+    for (uint32_t line = 1u; line <= COSTS_LINES_CAP && count < COSTS_GAP_LINES_MAX; line++) {
+        costs_fit_ask left;
+        costs_fit_ask right;
+        costs_fit_result lf;
+        costs_fit_result rf;
+        if ((mask & (1ULL << (line - 1u))) == 0u) continue;
+        count++;
+        left = (costs_fit_ask){.book = span->input->book, .venue = span->input->venue, .line = line,
+                               .day = first_day, .month_last = span->last};
+        right = left;
+        right.day = other_day;
+        lf = costs_gaps_fit(&left);
+        rf = costs_gaps_fit(&right);
+        if (!costs_gaps_same_fit(&lf, &rf)) return false;
+    }
+    return true;
+}
+
 __attribute__((noinline)) static uint32_t collect_group(const costs_gaps_span *span, const uint64_t masks[COSTS_MONTH_NIGHTS_CAP],
                                                         uint32_t start, uint32_t assigned) {
     uint32_t count = (uint32_t)(span->upto - span->input->first + 1);
+    int32_t first_day = span->input->first + (int32_t)start;
     series_set want;
     uint32_t nights = 1u << start;
-    gather_series(span, span->input->first + (int32_t)start, &want);
+    gather_series(span, first_day, &want);
     for (uint32_t offset = start + 1u; offset < count; offset++) {
+        int32_t other_day = span->input->first + (int32_t)offset;
         if ((assigned & (1u << offset)) != 0u || masks[offset] != masks[start]) continue;
-        if (day_matches_series(span, span->input->first + (int32_t)offset, &want)) nights |= 1u << offset;
+        if (!day_matches_series(span, other_day, &want)) continue;
+        if (same_crew_fit(span, masks[start], first_day, other_day)) nights |= 1u << offset;
     }
     return nights;
 }
 
 static uint32_t crew_night_cost(const costs_gaps_span *span, const costs_gap *base, int32_t day) {
     uint32_t total = 0u;
-    uint32_t live = 0u;
-    bool live_known = false;
     for (uint32_t index = 0u; index < base->n_lines; index++) {
-        uint32_t line = base->line[index];
-        if (span->input->book->line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) {
-            total += 1u;
-            continue;
-        }
-        if (!live_known) {
-            live = costs_gaps_live_events(span->input->venue, day);
-            live_known = true;
-        }
-        total += live != 0u ? live : 1u;
+        total += costs_gaps_line_cost(span, base->line[index], day);
     }
     return total;
 }
 
-static uint32_t take_crew_part(const costs_gaps_span *span, const costs_gap *base, uint32_t remaining) {
+static uint32_t take_crew_part(const costs_gaps_span *span, const costs_gap *base, uint32_t remaining, uint32_t *entries) {
     uint32_t part = 0u;
     uint32_t used = 0u;
     for (uint32_t offset = 0u; offset < COSTS_MONTH_NIGHTS_CAP; offset++) {
@@ -122,6 +135,7 @@ static uint32_t take_crew_part(const costs_gaps_span *span, const costs_gap *bas
         part |= 1u << offset;
         used += need;
     }
+    *entries = used;
     return part;
 }
 
@@ -129,9 +143,11 @@ __attribute__((noinline)) static void add_crew_gap(const costs_gaps_span *span, 
     costs_gap base = {.kind = COSTS_GAP_CREW};
     fill_lines(&base, mask);
     while (nights != 0u) {
-        uint32_t part = take_crew_part(span, &base, nights);
+        uint32_t entries = 0u;
+        uint32_t part = take_crew_part(span, &base, nights, &entries);
         costs_gap gap = base;
         gap.nights = part;
+        gap.entries = entries;
         gap.vat_known = costs_gaps_vat_known(span, &gap);
         costs_gaps_key(gap.key, "crew-", costs_gaps_first_day(part) + 1u, true);
         costs_gaps_insert(out, &gap);

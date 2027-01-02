@@ -292,9 +292,10 @@ static void t_seen_rejects_venue_shift_race(ctest_t *test) {
 }
 
 static void t_usual_true_writes_exact_gap_figures(ctest_t *test) {
-    static const char args[] = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"usual\":true";
-    const costs_gap *gap;
-    int64_t seen;
+    static const char sat_args[] = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"usual\":true";
+    static const char sun_args[] = "\"month\":\"2027-01\",\"gap\":\"line-1-03\",\"usual\":true";
+    const costs_gap *sat;
+    const costs_gap *sun;
     CHECK(test, ask_money_bench_reset());
     CHECK(test, ask_money_bench_event(night_1, "2027-01-02", 23, 6) && ask_money_bench_draft(night_1, "Sat"));
     CHECK(test, ask_money_bench_event(night_2, "2027-01-03", 23, 6) && ask_money_bench_draft(night_2, "Sun"));
@@ -302,17 +303,20 @@ static void t_usual_true_writes_exact_gap_figures(ctest_t *test) {
     CHECK(test, done(RATE, "\"line\":\"Clean\",\"from\":\"2027-01-10\",\"days\":\"sat\",\"amount\":10,\"vat\":20", 1));
     CHECK(test, done(RATE, "\"line\":\"Clean\",\"from\":\"2027-01-10\",\"days\":\"sun\",\"amount\":25,\"vat\":0", 2));
     CHECK(test, done(CREW, "\"from\":\"2027-01-10\",\"lines\":[{\"line\":\"Clean\",\"number\":4}]", 3));
-    CHECK(test, has_gap("line-1"));
-    gap = costs_gaps_named(&gap_out, core_str_from_cstr("line-1"));
-    CHECK(test, gap != NULL && gap->suggested);
-    CHECK_EQ_I64(test, gap->each_cents, 4000);
-    CHECK(test, answers(ANS, args, MONEY_OUTCOME_READ, "40.00 EUR each, 80.00 EUR together"));
-    seen = read_seen_value();
-    CHECK(test, done_seen(ANS, args, seen));
+    CHECK(test, has_gap("line-1") && has_gap("line-1-03"));
+    sat = costs_gaps_named(&gap_out, core_str_from_cstr("line-1"));
+    sun = costs_gaps_named(&gap_out, core_str_from_cstr("line-1-03"));
+    CHECK(test, sat != NULL && sat->suggested && sat->each_cents == 4000);
+    CHECK(test, sun != NULL && sun->suggested && sun->each_cents == 10000);
+    CHECK(test, answers(ANS, sat_args, MONEY_OUTCOME_READ, "40.00 EUR each, 40.00 EUR together"));
+    CHECK(test, done_seen(ANS, sat_args, read_seen_value()));
+    CHECK(test, answers(ANS, sun_args, MONEY_OUTCOME_READ, "100.00 EUR each, 100.00 EUR together"));
+    CHECK(test, done_seen(ANS, sun_args, read_seen_value()));
     CHECK_EQ_I64(test, ask_money_bench_costs()->entry[0].said.amount_cents, 4000);
-    CHECK_EQ_I64(test, ask_money_bench_costs()->entry[1].said.amount_cents, 4000);
-    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 2000);
-    CHECK(test, !has_gap("line-1"));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000);
+    CHECK_EQ_I64(test, ask_money_bench_costs()->entry[1].said.amount_cents, 10000);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 0);
+    CHECK(test, !has_gap("line-1") && !has_gap("line-1-03"));
 }
 
 static bool done_tool(uint16_t tool, const char *arguments) {

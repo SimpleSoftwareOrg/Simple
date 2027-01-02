@@ -159,10 +159,91 @@ static void encode_row(unsigned char *out, const money_costs_entry_set *said) {
 
 static void encode_head(unsigned char *buf, const costs_fill_call *call) {
     const costs_book *book = call->work.input->book;
-    memcpy(buf, "CF01", 4u);
+    memcpy(buf, "CF02", 4u);
     core_store_le32(buf + 4u, book->last_fact);
     core_store_le32(buf + 8u, costs_entry_last(book));
     core_store_le32(buf + 12u, call->write_count);
+}
+
+static void store_i64(unsigned char *out, int64_t value) {
+    uint64_t bits = 0u;
+    memcpy(&bits, &value, sizeof bits);
+    core_store_le64(out, bits);
+}
+
+static void store_i32(unsigned char *out, int32_t value) {
+    uint32_t bits = 0u;
+    memcpy(&bits, &value, sizeof bits);
+    core_store_le32(out, bits);
+}
+
+static void store_i16(unsigned char *out, int16_t value) {
+    uint16_t bits = 0u;
+    memcpy(&bits, &value, sizeof bits);
+    core_store_le16(out, bits);
+}
+
+static void encode_event(unsigned char *out, const costs_night_event *met, int32_t day, uint8_t n_shifts) {
+    uint8_t status = met->held.calendar != NULL ? met->held.calendar->core.status : 0u;
+    memcpy(out, met->held.identity, MONEY_VENUE_ID_BYTES);
+    memcpy(out + 16u, met->held.series, MONEY_VENUE_ID_BYTES);
+    store_i64(out + 32u, met->held.start_utc);
+    store_i64(out + 40u, met->held.end_utc);
+    out[48u] = met->held.state;
+    out[49u] = met->cancelled ? 1u : 0u;
+    out[50u] = status;
+    store_i32(out + 51u, day);
+    out[55u] = n_shifts;
+}
+
+static void encode_shift(unsigned char *out, const money_venue_shifts_shift *shift) {
+    out[0u] = shift->position;
+    out[1u] = shift->slot;
+    out[2u] = shift->source;
+    out[3u] = shift->flags;
+    core_store_le32(out + 4u, shift->person);
+    store_i64(out + 8u, shift->start_utc);
+    store_i64(out + 16u, shift->end_utc);
+    store_i32(out + 24u, shift->pay_cents);
+    store_i16(out + 28u, shift->start_offset);
+    store_i16(out + 30u, shift->end_offset);
+}
+
+static bool day_already_mixed(const costs_fill_call *call, uint32_t index) {
+    int32_t day = call->state->rows[index].day;
+    for (uint32_t before = 0u; before < index; before++) {
+        const costs_fill_row *prev = &call->state->rows[before];
+        if (prev->how != MONEY_COSTS_PER_MONTH && prev->day == day) return true;
+    }
+    return false;
+}
+
+static bool mix_one_night(costs_fill_call *call, int32_t day, uint8_t digest[SHA256_BYTES]) {
+    costs_fill_state *state = call->state;
+    const money_venue_venue *venue = call->work.input->venue;
+    costs_night_cursor cursor = {.step = 0u};
+    while (costs_night_next_event(venue, day, &cursor, &state->seen_event)) {
+        size_t count = money_venue_shifts_view(venue, &state->seen_event.held, state->seen_shifts, MONEY_VENUE_PER_EVENT);
+        size_t total = SHA256_BYTES + COSTS_FILL_EVENT_BYTES;
+        if (count > MONEY_VENUE_PER_EVENT) count = MONEY_VENUE_PER_EVENT;
+        memcpy(state->seen_chain, digest, SHA256_BYTES);
+        encode_event(state->seen_chain + SHA256_BYTES, &state->seen_event, day, (uint8_t)count);
+        for (size_t idx = 0u; idx < count; idx++) {
+            encode_shift(state->seen_chain + total, &state->seen_shifts[idx]);
+            total += COSTS_FILL_SHIFT_BYTES;
+        }
+        if (!sha256_of(state->seen_chain, total, digest)) return false;
+    }
+    return true;
+}
+
+static bool mix_venue_nights(costs_fill_call *call, uint8_t digest[SHA256_BYTES]) {
+    for (uint32_t index = 0u; index < call->count; index++) {
+        const costs_fill_row *row = &call->state->rows[index];
+        if (row->how == MONEY_COSTS_PER_MONTH || day_already_mixed(call, index)) continue;
+        if (!mix_one_night(call, row->day, digest)) return false;
+    }
+    return true;
 }
 
 bool costs_fill_seen_of(costs_fill_call *call, int64_t *out) {
@@ -177,7 +258,7 @@ bool costs_fill_seen_of(costs_fill_call *call, int64_t *out) {
         encode_row(buf + offset, &call->state->rows[index].said);
         offset += COSTS_FILL_DIGEST_ROW;
     }
-    if (!sha256_of(buf, offset, digest)) return false;
+    if (!sha256_of(buf, offset, digest) || !mix_venue_nights(call, digest)) return false;
     value = core_load_le64(digest) & costs_fill_seen_mask;
     memcpy(out, &value, sizeof value);
     return true;

@@ -30,6 +30,10 @@ bool costs_gaps_line_skipped(const costs_book *book, uint32_t line, int32_t day)
     return costs_line_ended(book, line, day);
 }
 
+bool costs_gaps_is_crew(const costs_book *book, uint32_t line, int32_t day) {
+    return book->line[line - 1u].how != MONEY_COSTS_SHARE_OF_DOOR && costs_line_has_position(book, line, day);
+}
+
 const costs_night_row *costs_gaps_row_of(const costs_night *night, uint32_t line) {
     for (uint32_t index = 0; index < night->n_rows; index++) {
         if (night->row[index].line == line) return &night->row[index];
@@ -71,21 +75,15 @@ static size_t format_number(char digits[COSTS_GAP_KEY_BYTES], uint32_t number, b
     return count;
 }
 
-uint32_t costs_gaps_live_events(const money_venue_venue *venue, int32_t day) {
+uint32_t costs_gaps_line_cost(const costs_gaps_span *span, uint32_t line, int32_t day) {
     costs_night_cursor cursor = {.step = 0};
     costs_night_event met;
     uint32_t count = 0u;
-    while (costs_night_next_event(venue, day, &cursor, &met)) {
-        if (!met.cancelled) count++;
-    }
-    return count;
-}
-
-uint32_t costs_gaps_line_cost(const costs_gaps_span *span, uint32_t line, int32_t day) {
-    uint32_t live;
     if (span->input->book->line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) return 1u;
-    live = costs_gaps_live_events(span->input->venue, day);
-    return live != 0u ? live : 1u;
+    while (costs_night_next_event(span->input->venue, day, &cursor, &met)) {
+        if (!met.cancelled && !costs_gaps_place_filled(span->input->book, line, day, met.held.identity)) count++;
+    }
+    return count != 0u ? count : 1u;
 }
 
 void costs_gaps_key(char out[COSTS_GAP_KEY_BYTES], const char *prefix, uint32_t number, bool two_digits) {
