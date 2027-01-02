@@ -99,9 +99,8 @@ static costs_month_goods money_goods(const face_day_from *from, const face_day_a
     return face_goods_month(&states, input->first, input->tonight, &from->scratch->goods);
 }
 
-static bool money_month_inputs(const face_day_from *from, const face_day_ask *ask, costs_month_input *input) {
+static bool money_month_inputs(const face_day_from *from, const face_day_ask *ask, int32_t tonight, costs_month_input *input) {
     core_str_t text = {0};
-    int32_t tonight = words_shown_day(ask->now_utc, MONEY_SALES_SHARED_UTC_OFFSET_S);
     view_costs_sheet_read states = money_costs(from, tonight);
     *input = (costs_month_input){.book = states.book, .venue = states.venue, .sales = states.sales, .tonight = tonight};
     if (!json_get_str(json_obj_get(ask->arguments, core_str_from_cstr("month")), &text)) return false;
@@ -114,7 +113,7 @@ static bool money_month_inputs(const face_day_from *from, const face_day_ask *as
 static bool money_month(const face_day_from *from, const face_day_ask *ask, face_day_answer *answer) {
     costs_month_input input;
     costs_month *month = &from->scratch->month;
-    if (!money_month_inputs(from, ask, &input)) return false;
+    if (!money_month_inputs(from, ask, words_shown_day(ask->now_utc, MONEY_SALES_SHARED_UTC_OFFSET_S), &input)) return false;
     costs_month_reckon(&input, &from->scratch->month_scratch, month);
     month->has_lines = month->has_lines && ask->costs;
     month->left_known = month->left_known && ask->costs;
@@ -142,7 +141,7 @@ static bool money_month_gaps(const face_day_from *from, const face_day_ask *ask,
     costs_month_input input;
     if (!json_get_i64(json_obj_get(ask->arguments, core_str_from_cstr("part")), &part)) return false;
     if (part != VIEW_GAPS_PART_QUESTIONS && part != VIEW_GAPS_PART_SUM) return false;
-    if (!money_month_inputs(from, ask, &input)) return false;
+    if (!money_month_inputs(from, ask, eutime_night(ask->now_utc, MONEY_VENUE_UTC_OFFSET_S), &input)) return false;
     if (!ask->costs) {
         answer->bytes = 0;
         return true;
