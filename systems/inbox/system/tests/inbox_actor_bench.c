@@ -231,7 +231,7 @@ static bool actor_pump_driver(drv *http_port, drv *blob_port) {
         blob_port->ops->turn(blob_port->self, &turn);
         return true;
     }
-    if (!actor_bench_twin()->pause_send && http_port->ops->busy(http_port->self)) {
+    if (!actor_bench_twin()->pause_send && !http_port->ops->rests(http_port->self)) {
         http_port->ops->turn(http_port->self, &turn);
         return true;
     }
