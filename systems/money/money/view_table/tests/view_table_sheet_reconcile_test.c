@@ -139,15 +139,19 @@ static bool check_head_suggestion(const json_value_t *sug, int64_t missing_count
     return together_cents == gap->each_cents * (int64_t)gap->entries;
 }
 
-static const json_value_t *find_head_sug(const json_value_t *sugs, uint32_t col) {
-    char wanted[16];
-    core_str_t id = {0};
-    (void)snprintf(wanted, sizeof wanted, "col-%u", col + 1u);
+static bool check_all_suggestions(const json_value_t *sugs, const uint32_t missing_tally[VIEW_TABLE_COLUMNS_MAX]) {
+    if (json_len(sugs) > VIEW_TABLE_SUGS_MAX) return false;
     for (size_t idx = 0u; idx < json_len(sugs); idx++) {
         const json_value_t *sug = json_at(sugs, idx);
-        if (json_get_str(json_obj_get(sug, core_str_from_cstr("id")), &id) && core_str_eq(id, core_str_from_cstr(wanted))) return sug;
+        core_str_t gap_key = {0};
+        if (!json_get_str(json_obj_get(sug, core_str_from_cstr("gap")), &gap_key)) return false;
+        const costs_gap *gap = costs_gaps_named(&table_test_gaps, gap_key);
+        if (gap == NULL || gap->n_lines == 0u) return false;
+        uint32_t col = 0u;
+        while (col < table_test_scratch.column_count && table_test_scratch.columns[col] != gap->line[0]) col++;
+        if (col >= table_test_scratch.column_count || !check_head_suggestion(sug, missing_tally[col])) return false;
     }
-    return NULL;
+    return true;
 }
 
 static uint32_t head_col_count(const json_value_t *head) {
@@ -175,11 +179,10 @@ static bool check_head_and_missing(const json_value_t *head, const json_value_t 
         (void)snprintf(key, sizeof key, "missing_%u", col + 1u);
         if (!json_get_i64(json_obj_get(row, core_str_from_cstr(key)), &missing_count)) return false;
         if ((uint32_t)missing_count != missing_tally[col]) return false;
-        const json_value_t *sug = find_head_sug(sugs, col);
         if (missing_count == 0) *saw_complete = true;
-        else if (*saw_complete || (sug != NULL && !check_head_suggestion(sug, missing_count))) return false;
+        else if (*saw_complete) return false;
     }
-    return true;
+    return check_all_suggestions(sugs, missing_tally);
 }
 
 static bool check_one_bill(const json_value_t *row, const costs_night_row *month_row, int64_t *sum) {

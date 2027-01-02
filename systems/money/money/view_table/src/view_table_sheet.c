@@ -95,15 +95,25 @@ static void put_head_column(rows *builder, const view_table_sheet_read *read, ui
     rows_unsigned(builder, (uint8_t)(VIEW_TABLE_KEY_MISS_1 + column), read->scratch->line_missing[line - 1u]);
 }
 
-static void put_head_sug(rows *builder, const view_table_sheet_read *read, uint32_t column) {
-    uint32_t line = read->scratch->columns[column];
-    uint32_t gap_slot = read->scratch->line_gap[line - 1u];
-    if (gap_slot == 0u) return;
+static void put_one_sug(rows *builder, const view_table_sheet_read *read, uint32_t line, const costs_gap *gap) {
+    size_t length = 0u;
+    while (length < COSTS_GAP_KEY_BYTES && gap->key[length] != '\0') length++;
     rows_begin(builder, VIEW_TABLE_SHAPE_SUGS);
-    view_table_put_prefixed(builder, "col-", column + 1u);
+    if (length > 0u) rows_text(builder, VIEW_TABLE_KEY_ID, (core_str_t){gap->key, length});
     view_table_put_line_name(builder, read->input->book, line);
     rows_signed(builder, VIEW_TABLE_KEY_MONTH_DAY, read->input->first);
-    put_suggestion(builder, read->input->book, &read->gaps->gap[gap_slot - 1u]);
+    put_suggestion(builder, read->input->book, gap);
+}
+
+static void put_col_sugs(rows *builder, const view_table_sheet_read *read, uint32_t column, uint32_t *emitted) {
+    uint32_t line = read->scratch->columns[column];
+    uint32_t count = read->gaps->count < COSTS_GAPS_MAX ? read->gaps->count : COSTS_GAPS_MAX;
+    for (uint32_t index = 0u; index < count && *emitted < VIEW_TABLE_SUGS_MAX; index++) {
+        const costs_gap *gap = &read->gaps->gap[index];
+        if (gap->kind != COSTS_GAP_LINE || !gap->suggested || gap->n_lines == 0u || gap->line[0] != line) continue;
+        put_one_sug(builder, read, line, gap);
+        (*emitted)++;
+    }
 }
 
 static void fill_head(rows *builder, const view_table_sheet_read *read) {
@@ -122,7 +132,10 @@ static void fill_head(rows *builder, const view_table_sheet_read *read) {
 }
 
 static void fill_sugs(rows *builder, const view_table_sheet_read *read) {
-    for (uint32_t column = 0u; column < read->scratch->column_count; column++) put_head_sug(builder, read, column);
+    uint32_t emitted = 0u;
+    for (uint32_t column = 0u; column < read->scratch->column_count && emitted < VIEW_TABLE_SUGS_MAX; column++) {
+        put_col_sugs(builder, read, column, &emitted);
+    }
 }
 
 static bool bill_line_before(const costs_gaps *gaps, uint32_t left_line, uint32_t right_line) {

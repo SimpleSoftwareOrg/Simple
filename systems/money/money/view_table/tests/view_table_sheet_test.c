@@ -61,7 +61,7 @@ static void t_picture_writes_head_with_suggestion(ctest_t *test) {
     CHECK(test, table_test_says(head, "\"missing_1\":2") && table_test_says(head, "\"missing_2\":1") &&
                 table_test_says(head, "\"missing_3\":0") && !table_test_says(head, "\"sugs\""));
     const char *sugs = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_SUGS);
-    CHECK(test, table_test_says(sugs, "[{\"id\":\"col-2\",\"name\":\"Barman\",\"month_day\":\"2027-01-01\","
+    CHECK(test, table_test_says(sugs, "[{\"id\":\"line-2\",\"name\":\"Barman\",\"month_day\":\"2027-01-01\","
                                       "\"gap\":\"line-2\",\"each_cents\":8000,\"together_cents\":8000,\"nights_count\":1,"
                                       "\"per\":\"night\",\"entries_count\":1}]"));
 }

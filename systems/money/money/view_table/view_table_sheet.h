@@ -16,6 +16,7 @@ enum {
     VIEW_TABLE_COLUMNS_MAX = 5,
     VIEW_TABLE_NIGHTS_PAGE_MAX = 12,
     VIEW_TABLE_BILLS_PAGE_MAX = 8,
+    VIEW_TABLE_SUGS_MAX = 5,
     VIEW_TABLE_HEAD_ID_BYTES = 28
 };
 
@@ -30,7 +31,6 @@ typedef struct view_table_scratch {
     costs_month_scratch month_work;
     int64_t line_cents[COSTS_LINES_CAP];
     uint32_t line_missing[COSTS_LINES_CAP];
-    uint32_t line_gap[COSTS_LINES_CAP];
     uint8_t line_seen[COSTS_LINES_CAP];
     uint8_t line_overflow[COSTS_LINES_CAP];
     uint32_t columns[VIEW_TABLE_COLUMNS_MAX];

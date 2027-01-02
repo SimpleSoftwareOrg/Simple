@@ -162,8 +162,8 @@ static const rows_field view_table_head_columns[] = {
 
 static const rows_field view_table_sugs_columns[] = {
     {.name = "id", .shape = VIEW_TABLE_SHAPE_SUGS, .key = VIEW_TABLE_KEY_ID,
-     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Column",
-     .fact = "The key of the suggested column"},
+     .kind = ROWS_COLUMN_IDENTITY, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_OPEN, .label = "Gap",
+     .fact = "The key of the suggested gap"},
     {.name = "name", .shape = VIEW_TABLE_SHAPE_SUGS, .key = VIEW_TABLE_KEY_NAME,
      .kind = ROWS_COLUMN_WORDS, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "Name",
      .fact = "The cost line name of the suggestion"},

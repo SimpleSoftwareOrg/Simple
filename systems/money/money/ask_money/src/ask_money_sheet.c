@@ -107,6 +107,16 @@ static void record_live_events(const ask_money_sheet_read *read, view_table_scra
     }
 }
 
+static void fill_column_info(const ask_money_sheet_read *read, const costs_gaps *gaps, const view_table_scratch *scratch,
+                             ask_money_sheet_table_plan *columns) {
+    columns->count = scratch->column_count;
+    for (uint32_t col = 0u; col < columns->count; col++) {
+        columns->line[col] = scratch->columns[col];
+        columns->unit[col] = view_table_sheet_unit(read->book, gaps, columns->line[col]);
+    }
+    record_table_missing(gaps, columns);
+}
+
 bool ask_money_sheet_table_columns(const ask_money_sheet_read *read, int32_t first, ask_money_sheet_table_plan *columns) {
     costs_month *month = core_arena_alloc(read->arena, sizeof *month, _Alignof(costs_month));
     costs_gaps *gaps = core_arena_alloc(read->arena, sizeof *gaps, _Alignof(costs_gaps));
@@ -118,12 +128,7 @@ bool ask_money_sheet_table_columns(const ask_money_sheet_read *read, int32_t fir
     costs_gaps_find(&input, &scratch->month_work, gaps);
     view_table_sheet_read table_read = {.input = &input, .month = month, .gaps = gaps, .scratch = scratch, .part = VIEW_TABLE_PART_HEAD};
     if (!view_table_sheet_plan(&table_read)) return false;
-    columns->count = scratch->column_count;
-    for (uint32_t col = 0u; col < columns->count; col++) {
-        columns->line[col] = scratch->columns[col];
-        columns->unit[col] = view_table_sheet_unit(read->book, gaps, columns->line[col]);
-    }
-    record_table_missing(gaps, columns);
+    fill_column_info(read, gaps, scratch, columns);
     record_live_events(read, scratch, first, columns);
     view_table_columns cols = {.line = columns->line, .gaps = gaps, .count = columns->count, .first = first};
     return view_table_sheet_head_id(read->book, &cols, columns->head_id);

@@ -126,16 +126,6 @@ static bool nightly_candidate(const costs_book *book, uint32_t line) {
     return said->how != MONEY_COSTS_PER_MONTH && !costs_below_result(said);
 }
 
-static void record_suggestions(view_table_scratch *scratch, const costs_book *book, const costs_gaps *gaps) {
-    uint32_t count = gaps->count < COSTS_GAPS_MAX ? gaps->count : COSTS_GAPS_MAX;
-    for (uint32_t index = 0; index < count; index++) {
-        const costs_gap *gap = &gaps->gap[index];
-        if (gap->kind != COSTS_GAP_LINE || !gap->suggested || gap->n_lines == 0) continue;
-        uint32_t line = gap->line[0];
-        if (nightly_candidate(book, line) && scratch->line_gap[line - 1u] == 0u) scratch->line_gap[line - 1u] = index + 1u;
-    }
-}
-
 static void add_row_cost(view_table_scratch *scratch, const costs_night_row *row) {
     uint32_t slot = row->line - 1u;
     int64_t next = 0;
@@ -234,7 +224,6 @@ void view_table_plan(const view_table_sheet_read *read) {
     uint32_t lines = view_table_stored_lines(read->input->book);
     memset(scratch, 0, sizeof *scratch);
     costs_pick(read->input->book, read->input->first, last, &scratch->month_work.picked);
-    record_suggestions(scratch, read->input->book, read->gaps);
     if (read->input->tonight > read->input->first) {
         int32_t upto = read->input->tonight - 1 < last ? read->input->tonight - 1 : last;
         for (int32_t day = read->input->first; day <= upto; day++) tally_day(read, day);
