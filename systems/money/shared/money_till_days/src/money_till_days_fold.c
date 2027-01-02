@@ -52,28 +52,27 @@ static void insert_day(money_till_days_table *table, uint32_t index, uint32_t co
     table->n_days = count + 1u;
 }
 
+static bool keep_day(money_till_days_table *table, const money_costs_day_set *said) {
+    uint32_t offset = (uint32_t)(said->day - MONEY_TILL_DAYS_FIRST);
+    uint32_t count = clamped_count(table);
+    uint32_t packed = offset * MONEY_TILL_DAYS_STATES + (said->state == MONEY_COSTS_DAY_IS_NIGHT ? 1u : 0u);
+    uint32_t index = 0;
+    if (find_day(table, offset, count, &index)) {
+        table->days[index] = packed & UINT16_MAX;
+        return true;
+    }
+    if (count >= MONEY_TILL_DAYS_CAP) return false;
+    insert_day(table, index, count, packed & UINT16_MAX);
+    return true;
+}
+
 void money_till_days_table_on_day_set(money_till_days_table *table, const ev_head *head,
                                       const money_costs_day_set *said) {
-    uint32_t offset;
-    uint32_t count;
-    uint32_t index = 0;
-    uint32_t packed;
-    bool found;
     (void)head;
-    if (!numbered(table, said->fact) || !day_fact_holds(said)) {
+    if (!numbered(table, said->fact) || !day_fact_holds(said) || !keep_day(table, said)) {
         refuse(table);
         return;
     }
-    offset = (uint32_t)(said->day - MONEY_TILL_DAYS_FIRST);
-    count = clamped_count(table);
-    found = find_day(table, offset, count, &index);
-    if (!found && count >= MONEY_TILL_DAYS_CAP) {
-        refuse(table);
-        return;
-    }
-    packed = offset * MONEY_TILL_DAYS_STATES + (said->state == MONEY_COSTS_DAY_IS_NIGHT ? 1u : 0u);
-    if (found) table->days[index] = packed & UINT16_MAX;
-    else insert_day(table, index, count, packed & UINT16_MAX);
     table->last_fact = said->fact;
 }
 
