@@ -289,6 +289,13 @@ static form_rc rows_cell_parse(pressfields_work *work, const pressfields_field *
     return rows_parse(cell, val, &out);
 }
 
+static void rows_cell_emit(rows_ctx *ctx, const pressfields_field *cell, const json_value_t *sent_val, const core_buf_t *trial) {
+    if (ctx->sent_row != NULL && rows_matches_sent(cell, sent_val, core_buf_str(trial), &ctx->faults->work)) return;
+    pressfields_put_key(ctx->arguments, cell->name, true);
+    core_buf_put_str(ctx->arguments, core_buf_str(trial));
+    ctx->changed++;
+}
+
 __attribute__((noinline)) static void rows_cell_one(rows_ctx *ctx, const pressfields_field *cell) {
     pressfields_work *work = &ctx->faults->work;
     pressfields_row_spot spot = {.field = ctx->field->name, .cell = cell->name, .row = ctx->row_index, .has_row = true};
@@ -306,10 +313,7 @@ __attribute__((noinline)) static void rows_cell_one(rows_ctx *ctx, const pressfi
         ctx->valid = false;
         return;
     }
-    if (ctx->sent_row != NULL && rows_matches_sent(cell, sent_val, core_buf_str(&trial), work)) return;
-    pressfields_put_key(ctx->arguments, cell->name, true);
-    core_buf_put_str(ctx->arguments, core_buf_str(&trial));
-    ctx->changed++;
+    rows_cell_emit(ctx, cell, sent_val, &trial);
 }
 
 static bool rows_id_prepare(rows_ctx *ctx, uint32_t *seen_ids) {
