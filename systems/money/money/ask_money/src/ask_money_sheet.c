@@ -4,6 +4,7 @@
 
 #include "lib/base/core/narrow.h"
 #include "lib/view/args/args.h"
+#include "systems/money/money/costs_ask/costs_ask.h"
 #include "systems/money/money/costs_enter/costs_enter.h"
 #include "systems/money/money/costs_fill/costs_fill.h"
 #include "systems/money/money/costs_gaps/costs_gaps.h"
@@ -59,6 +60,21 @@ ask_money_sheet_rc ask_money_sheet_answer_gap(const ask_money_sheet_read *read, 
 
 ask_money_sheet_rc ask_money_sheet_fill_costs(const ask_money_sheet_read *read, ask_money_sheet_gap *filled) {
     return ask_money_sheet_fill_tool(read, MONEY_TOOL_FILL_COSTS, filled);
+}
+
+ask_money_sheet_rc ask_money_sheet_set_till_day(const ask_money_sheet_read *read, ask_money_sheet_gap *day) {
+    args_reader reader;
+    costs_ask_in input = {.reader = &reader, .person = read->person, .tool = MONEY_TOOL_SET_TILL_DAY, .book = read->book,
+                          .venue = read->venue, .sales = read->sales, .today = read->today};
+    costs_ask_plan *plan = core_arena_alloc(read->arena, sizeof *plan, _Alignof(costs_ask_plan));
+    memset(day, 0, sizeof *day);
+    if (plan == NULL || input.book == NULL || input.venue == NULL || input.sales == NULL) return ASK_MONEY_SHEET_UNREADABLE;
+    if (!args_open(&reader, read->arena, read->arguments, read->text)) return ASK_MONEY_SHEET_UNREADABLE;
+    costs_ask_plan_tool(&input, plan);
+    if (!plan->look.stands || args_failing(&reader)) return ASK_MONEY_SHEET_REFUSED;
+    core_buf_truncate(read->text, plan->look.said_bytes);
+    day->seen = plan->look.seen;
+    return ASK_MONEY_SHEET_STANDS;
 }
 
 static int32_t sheet_month_last(int32_t first) {

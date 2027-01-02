@@ -208,6 +208,26 @@ bool press_form_answer_gap_look(const press_form_looking *looking) {
     return found == ASK_MONEY_SHEET_STANDS && look_gap_sets(looking, &gap, replaced);
 }
 
+static bool look_seen_sets(core_buf_t *sets, int64_t seen) {
+    press_form_say(sets, "{\"confirm\":true,\"seen\":");
+    core_buf_put_u64(sets, (uint64_t)seen);
+    press_form_say(sets, "}");
+    return !core_buf_overflow(sets);
+}
+
+bool press_form_till_day_look(const press_form_looking *looking) {
+    press_form_room *room = looking->room;
+    ask_money_sheet_gap day;
+    const ask_money_sheet_read read = {.book = clubd_page_state(looking->ports, "money.costs", sizeof(costs_book)),
+                                       .venue = clubd_page_state(looking->ports, "money.venue", sizeof(money_venue_venue)),
+                                       .sales = clubd_page_state(looking->ports, "money.sales_shared", sizeof(money_sales_shared_sales)),
+                                       .arena = &room->arena, .text = &room->words, .arguments = core_buf_str(&room->args),
+                                       .person = looking->person, .today = eutime_night(looking->now_utc, MONEY_VENUE_UTC_OFFSET_S)};
+    ask_money_sheet_rc found = ask_money_sheet_set_till_day(&read, &day);
+    if (found == ASK_MONEY_SHEET_UNREADABLE) return press_form_look_refuse(looking, "The costs cannot be read now. Nothing changed.");
+    return found == ASK_MONEY_SHEET_STANDS && look_seen_sets(&room->sets, day.seen);
+}
+
 static bool look_free_stands(core_buf_t *words, const mix_free_night *night) {
     press_form_say(words, "Stands now: ");
     core_buf_put_u64(words, night->people);

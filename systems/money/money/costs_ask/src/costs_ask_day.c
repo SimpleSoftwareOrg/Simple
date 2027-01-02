@@ -74,6 +74,18 @@ static void write_day(costs_ask_work *work, money_costs_day_set said) {
     work->plan->count = 1;
 }
 
+static void finish_day(costs_ask_work *work, money_costs_day_set said, uint32_t current) {
+    size_t said_bytes = core_buf_len(work->text);
+    if (costs_ask_settle(work, current)) {
+        write_day(work, said);
+        return;
+    }
+    if (work->plan->outcome != MONEY_OUTCOME_READ) return;
+    work->plan->look.stands = true;
+    work->plan->look.seen = current;
+    work->plan->look.said_bytes = said_bytes;
+}
+
 static void apply_day(costs_ask_work *work, money_costs_day_set said) {
     const money_sales_shared_night *sales = NULL;
     uint8_t current = costs_day_said(work->input->book, said.day);
@@ -85,7 +97,7 @@ static void apply_day(costs_ask_work *work, money_costs_day_set said) {
     }
     if (!costs_ask_room(work, used, COSTS_DAYS_CAP, 1)) return;
     describe_day(work, &said, sales);
-    if (costs_ask_settle(work, work->input->book->last_fact)) write_day(work, said);
+    finish_day(work, said, work->input->book->last_fact);
 }
 
 void costs_ask_day(costs_ask_work *work) {
