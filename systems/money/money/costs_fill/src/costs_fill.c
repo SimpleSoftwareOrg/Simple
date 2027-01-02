@@ -23,7 +23,23 @@ static bool flag(costs_fill_call *call, const char *name) {
     return args_bool(call->work.input->reader, &field, &value) == ARGS_GIVEN && value;
 }
 
+static void refuse_gap_line(costs_fill_call *call, uint32_t index, uint32_t line, const char *words) {
+    costs_ask_refuse(&call->work, "");
+    core_buf_put_str(call->work.text, costs_words_name(call->work.input->book, line));
+    if (index < call->count && call->state->rows[index].how != MONEY_COSTS_PER_MONTH) {
+        costs_words_text(call->work.text, " on ");
+        costs_words_day(call->work.text, call->state->rows[index].day);
+    }
+    costs_words_text(call->work.text, ": ");
+    costs_words_text(call->work.text, words);
+    costs_words_text(call->work.text, " Nothing changed.");
+}
+
 void costs_fill_refuse_row(costs_fill_call *call, uint32_t index, uint32_t line, const char *words) {
+    if (call->is_gap && line != 0u) {
+        refuse_gap_line(call, index, line, words);
+        return;
+    }
     costs_ask_refuse(&call->work, "row ");
     costs_words_number(call->work.text, index + 1u);
     if (line != 0u) {
@@ -58,6 +74,7 @@ static void put_row_label(core_buf_t *text, uint32_t index, core_str_t line_name
 
 void costs_fill_prefix_error(costs_fill_call *call, uint32_t index, core_str_t line_name, bool raw_name) {
     static const char prefix[] = "Refused: ";
+    static const char no_line[] = "there is no cost line ";
     size_t len = copy_saved_error(call);
     const char *rest = call->state->err_saved;
     bool refused = len >= COSTS_FILL_REFUSED_LEN && memcmp(rest, prefix, COSTS_FILL_REFUSED_LEN) == 0;
@@ -67,6 +84,10 @@ void costs_fill_prefix_error(costs_fill_call *call, uint32_t index, core_str_t l
         rest += COSTS_FILL_REFUSED_LEN;
     }
     put_row_label(call->work.text, index, line_name, raw_name);
+    if (line_name.len > 0u && strncmp(rest, no_line, sizeof no_line - 1u) == 0) {
+        costs_words_text(call->work.text, "there is no such cost line. Nothing changed.");
+        return;
+    }
     costs_words_text(call->work.text, rest);
 }
 

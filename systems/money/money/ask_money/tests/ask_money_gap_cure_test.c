@@ -247,6 +247,44 @@ static void t_share_of_door_with_position_answerable_as_line(ctest_t *test) {
     CHECK_EQ_I64(test, ask_money_bench_costs()->entry[0].said.amount_cents, 10000);
 }
 
+static void t_gap_refusal_names_line_and_day_not_row_number(ctest_t *test) {
+    staff_position pos = {.position = 1u, .pay_cents = 4000, .name = "Door"};
+    const char *req = "\"month\":\"2027-01\",\"gap\":\"crew-09\",\"vat\":9,\"answers\":[{\"place\":1,\"number\":2}]";
+    const char *bad_people = "\"month\":\"2027-01\",\"gap\":\"crew-09\",\"answers\":[{\"place\":1,\"number\":20}]";
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, ask_money_bench_event(night_1, "2027-01-09", 23, 6) && ask_money_bench_draft(night_1, "Sat"));
+    CHECK(test, done_tool(ADD, "\"name\":\"Door\",\"how\":\"per_person_night\""));
+    CHECK(test, ask_money_bench_fold(MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET, &pos, sizeof pos, true) == EVTEST_OK);
+    CHECK(test, done_tool(POS, "\"line\":\"Door\",\"position\":\"Door\",\"from\":\"2027-01-01\""));
+    CHECK(test, done_tool(RATE, "\"line\":\"Door\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":20"));
+    CHECK(test, answers(ANS, req, MONEY_OUTCOME_REFUSED, "Door on 2027-01-09: vat is already known as 20.00 %"));
+    CHECK(test, strstr(said, "row ") == NULL);
+    CHECK(test, answers(ANS, bad_people, MONEY_OUTCOME_REFUSED, "Door: people must be a whole number from 0 to 9."));
+    CHECK(test, strstr(said, "row ") == NULL);
+}
+
+static void t_over_24_events_on_one_night_says_use_set_cost(ctest_t *test) {
+    char id[40];
+    const char *req = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"answers\":[{\"place\":1,\"number\":1}]";
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, done_tool(ADD, "\"name\":\"Stage\",\"how\":\"per_person_event\""));
+    CHECK(test, done_tool(RATE, "\"line\":\"Stage\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":20"));
+    for (uint32_t i = 1u; i <= 25u; i++) {
+        (void)snprintf(id, sizeof id, "44444444-4444-4444-8444-%012u", i);
+        CHECK(test, ask_money_bench_event(id, "2027-01-09", 20, 1) && ask_money_bench_draft(id, "Set"));
+    }
+    CHECK(test, answers(ANS, req, MONEY_OUTCOME_REFUSED, "use set_cost for each event of this night."));
+}
+
+static void t_unknown_line_name_appears_once_in_refusal(ctest_t *test) {
+    const char *req = "\"month\":\"2027-01\",\"rows\":[{\"line\":\"Ghost\",\"date\":\"2027-01-02\",\"amount\":10}]";
+    const char *first;
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, answers(FILL, req, MONEY_OUTCOME_REFUSED, "Ghost"));
+    first = strstr(said, "Ghost");
+    CHECK(test, first != NULL && strstr(first + 5, "Ghost") == NULL);
+}
+
 CTEST_SUITE("ask_money_gap_cure",
             {"answer_gap_number_never_ignores_given_vat", t_answer_gap_number_never_ignores_given_vat},
             {"correcting_entry_by_number_keeps_old_vat_and_paid", t_correcting_entry_by_number_keeps_old_vat_and_paid},
@@ -257,4 +295,10 @@ CTEST_SUITE("ask_money_gap_cure",
             {"seen_rejects_cancelled_event_and_added_shift",
              t_seen_rejects_cancelled_event_and_added_shift},
             {"share_of_door_with_position_answerable_as_line",
-             t_share_of_door_with_position_answerable_as_line})
+             t_share_of_door_with_position_answerable_as_line},
+            {"gap_refusal_names_line_and_day_not_row_number",
+             t_gap_refusal_names_line_and_day_not_row_number},
+            {"over_24_events_on_one_night_says_use_set_cost",
+             t_over_24_events_on_one_night_says_use_set_cost},
+            {"unknown_line_name_appears_once_in_refusal",
+             t_unknown_line_name_appears_once_in_refusal})

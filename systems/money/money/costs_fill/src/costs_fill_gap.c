@@ -114,9 +114,20 @@ bool costs_fill_read_gap(costs_fill_call *call, costs_fill_gap_answer *answer) {
     return true;
 }
 
+static bool same_day_rows(const costs_fill_call *call, int32_t day) {
+    if (call->count == 0u) return false;
+    for (uint32_t index = 0u; index < call->count; index++) {
+        if (call->state->rows[index].day != day) return false;
+    }
+    return true;
+}
+
 static bool add_row(costs_fill_call *call, const costs_fill_row *row) {
+    static const char one_night[] =
+        "this gap needs more than 24 entries on this night; use set_cost for each event of this night. Nothing changed.";
+    static const char many_rows[] = "this gap needs more than 24 rows; enter the nights with fill_costs. Nothing changed.";
     if (call->count >= COSTS_ASK_FILL_MAX) {
-        costs_ask_refuse(&call->work, "this gap needs more than 24 rows; enter the nights with fill_costs. Nothing changed.");
+        costs_ask_refuse(&call->work, same_day_rows(call, row->day) ? one_night : many_rows);
         return false;
     }
     call->state->rows[call->count] = *row;
@@ -305,8 +316,8 @@ bool costs_fill_expand_gap(costs_fill_call *call, const costs_fill_gap_answer *a
         return false;
     }
     copy = *found;
-    if (!answer_fits_gap(call, &copy, answer)) return false;
     call->is_gap = true;
+    if (!answer_fits_gap(call, &copy, answer)) return false;
     call->gap_vat_known = copy.vat_known;
     if (copy.kind == COSTS_GAP_CREW) return expand_crew(call, &copy, answer);
     if (copy.kind == COSTS_GAP_BILL) return expand_bill(call, &copy, answer);
