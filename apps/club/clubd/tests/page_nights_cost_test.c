@@ -13,7 +13,18 @@ enum { NIGHTS_COST_TURNS = 3, NIGHTS_COST_MOST = 9000000 };
 static const int64_t THREE_NIGHTS_ARE_OVER = 1800334800;
 
 extern int64_t syscall(int64_t number, ...);
-extern void __asan_init(void) __attribute__((weak));
+
+#if defined(__SANITIZE_ADDRESS__)
+static const bool is_release = false;
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+static const bool is_release = false;
+#else
+static const bool is_release = true;
+#endif
+#else
+static const bool is_release = true;
+#endif
 
 static int32_t nights_cost_counter(void) {
     struct perf_event_attr wanted = {.type = PERF_TYPE_HARDWARE, .size = sizeof wanted, .config = PERF_COUNT_HW_INSTRUCTIONS,
@@ -43,7 +54,6 @@ static void nights_cost_open(ctest_t *test, const char *target) {
 }
 
 static void nights_cost_check(ctest_t *test, const char *target) {
-    const bool is_release = __asan_init == NULL;
     int32_t counter;
     uint64_t counted;
     nights_cost_open(test, target);

@@ -26,12 +26,6 @@ static fx_template auth_part;
 static fx_template rules_part;
 static const char *probe_needle;
 
-const char *__asan_default_options(void);
-
-const char *__asan_default_options(void) {
-    return "detect_stack_use_after_return=0";
-}
-
 static bool area_holds(const volatile unsigned char *area) {
     size_t run = CRED_ECHO_MIN;
     size_t len = probe_needle == NULL ? 0 : strlen(probe_needle);
