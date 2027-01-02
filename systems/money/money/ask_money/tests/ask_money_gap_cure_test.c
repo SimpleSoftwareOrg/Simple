@@ -196,10 +196,49 @@ static void t_missing_key_when_over_64_gaps_tells_to_answer_first(ctest_t *test)
     CHECK(test, answers(ANS, req, MONEY_OUTCOME_REFUSED, want));
 }
 
+static void t_seen_rejects_cancelled_event_and_added_shift(ctest_t *test) {
+    const char *gap_req = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"answers\":[{\"place\":1,\"number\":4}]";
+    const char *fill_req = "\"month\":\"2027-01\",\"rows\":[{\"line\":\"Bar\",\"date\":\"2027-01-02\",\"number\":2}]";
+    staff_shift_row shift = {.position = 1u, .slot = 1u, .flags = STAFF_ROW_ADDED | STAFF_ROW_PAY_FIXED,
+                             .person = 42u, .pay_cents = 5000};
+    staff_position pos = {.position = 1u, .pay_cents = 4000, .name = "Bar"};
+    char confirm[ARGUMENTS_MAX];
+    int64_t seen;
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, ask_money_bench_event(night_1, "2027-01-02", 20, 2) && ask_money_bench_draft(night_1, "A"));
+    CHECK(test, ask_money_bench_event(night_2, "2027-01-02", 23, 2) && ask_money_bench_draft(night_2, "B"));
+    CHECK(test, done_tool(ADD, "\"name\":\"Ushers\",\"how\":\"per_person_event\""));
+    CHECK(test, done_tool(RATE, "\"line\":\"Ushers\",\"from\":\"2027-01-10\",\"amount\":10,\"vat\":20"));
+    CHECK(test, answers(ANS, gap_req, MONEY_OUTCOME_READ, "seen "));
+    seen = read_seen_value();
+    CHECK(test, cancel_event(night_2));
+    (void)snprintf(confirm, sizeof confirm, "%s,\"confirm\":true,\"seen\":%lld", gap_req, (long long)seen);
+    CHECK(test, answers(ANS, confirm, MONEY_OUTCOME_REFUSED, "New look:"));
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, ask_money_bench_event(night_1, "2027-01-02", 23, 6) && ask_money_bench_draft(night_1, "Sat"));
+    CHECK(test, done_tool(ADD, "\"name\":\"Bar\",\"how\":\"per_person_night\""));
+    CHECK(test, ask_money_bench_fold(MONEY_FOREIGN_STAFF_SHIFTS_POSITION_SET, &pos, sizeof pos, true) == EVTEST_OK);
+    CHECK(test, done_tool(POS, "\"line\":\"Bar\",\"position\":\"Bar\",\"from\":\"2027-01-01\""));
+    CHECK(test, done_tool(RATE, "\"line\":\"Bar\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":20"));
+    CHECK(test, answers(FILL, fill_req, MONEY_OUTCOME_READ, "seen "));
+    seen = read_seen_value();
+    CHECK(test, bench_identity(night_1, shift.event));
+    CHECK(test, ask_money_bench_fold(MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET, &shift, sizeof shift, true) == EVTEST_OK);
+    (void)snprintf(confirm, sizeof confirm, "%s,\"confirm\":true,\"seen\":%lld", fill_req, (long long)seen);
+    CHECK(test, answers(FILL, confirm, MONEY_OUTCOME_REFUSED, "New look:"));
+    CHECK(test, answers(FILL, fill_req, MONEY_OUTCOME_READ, "seen "));
+    seen = read_seen_value();
+    CHECK(test, cancel_event(night_1));
+    (void)snprintf(confirm, sizeof confirm, "%s,\"confirm\":true,\"seen\":%lld", fill_req, (long long)seen);
+    CHECK(test, answers(FILL, confirm, MONEY_OUTCOME_REFUSED, "New look:"));
+}
+
 CTEST_SUITE("ask_money_gap_cure",
             {"answer_gap_number_never_ignores_given_vat", t_answer_gap_number_never_ignores_given_vat},
             {"correcting_entry_by_number_keeps_old_vat_and_paid", t_correcting_entry_by_number_keeps_old_vat_and_paid},
             {"fill_cancelled_event_keeps_series_vat_and_paid", t_fill_cancelled_event_keeps_series_vat_and_paid},
             {"two_paid_same_vat_known_and_refuses_other_vat", t_two_paid_same_vat_known_and_refuses_other_vat},
             {"missing_key_when_over_64_gaps_tells_to_answer_first",
-             t_missing_key_when_over_64_gaps_tells_to_answer_first})
+             t_missing_key_when_over_64_gaps_tells_to_answer_first},
+            {"seen_rejects_cancelled_event_and_added_shift",
+             t_seen_rejects_cancelled_event_and_added_shift})

@@ -16,6 +16,9 @@ enum {
     COSTS_FILL_DIGEST_HEAD = 16,
     COSTS_FILL_DIGEST_ROW = 45,
     COSTS_FILL_DIGEST_BYTES = COSTS_FILL_DIGEST_HEAD + COSTS_ASK_FILL_MAX * COSTS_FILL_DIGEST_ROW,
+    COSTS_FILL_EVENT_BYTES = 56,
+    COSTS_FILL_SHIFT_BYTES = 32,
+    COSTS_FILL_CHAIN_BYTES = 32 + COSTS_FILL_EVENT_BYTES + MONEY_VENUE_PER_EVENT * COSTS_FILL_SHIFT_BYTES,
     COSTS_FILL_ERR_BYTES = 512
 };
 
@@ -52,6 +55,9 @@ typedef struct costs_fill_state {
     costs_enter_call scratch_call;
     args_reader inner_reader;
     costs_ask_in inner_input;
+    costs_night_event seen_event;
+    money_venue_shifts_shift seen_shifts[MONEY_VENUE_PER_EVENT];
+    uint8_t seen_chain[COSTS_FILL_CHAIN_BYTES];
     uint8_t digest_buf[COSTS_FILL_DIGEST_BYTES];
     char err_saved[COSTS_FILL_ERR_BYTES];
 } costs_fill_state;
