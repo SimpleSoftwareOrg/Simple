@@ -40,48 +40,79 @@ static void picture_setup(void) {
 static void t_picture_writes_nights_oldest_first(ctest_t *test) {
     picture_setup();
     const char *nights = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_NIGHTS);
-    const char *first_pos = strstr(nights, "\"id\":\"2027-01-01\"");
-    const char *second_pos = strstr(nights, "\"id\":\"2027-01-03\"");
+    const char *first_pos = strstr(nights, "\"id\":\"2027-01-01-");
+    const char *second_pos = strstr(nights, "\"id\":\"2027-01-03-");
     CHECK(test, first_pos != NULL && second_pos != NULL && first_pos < second_pos);
-    CHECK(test, table_test_says(nights, "\"name\":\"Friday Pulse\",\"came_in_cents\":100000,"));
-    CHECK(test, table_test_says(nights, "\"name\":\"Early Set, Late Set\",\"came_in_cents\":200000,"));
-    CHECK(test, table_test_says(nights, "\"known_1\":false,\"missing_1\":true,\"known_2\":false,\"missing_2\":true,"));
-    CHECK(test, table_test_says(nights, "\"known_3\":true,\"cost_3_cents\":40000,\"missing_3\":false"));
+    CHECK(test, table_test_says(nights, "\"name\":\"Friday Pulse\",\"came_in_cents\":119000,"));
+    CHECK(test, table_test_says(nights, "\"name\":\"Early Set, Late Set\",\"came_in_cents\":238000,"));
+    CHECK(test, table_test_says(nights, "\"missing_1\":true,\"missing_2\":true,\"cost_3_cents\":40000,\"missing_3\":false"));
+    CHECK(test, table_test_says(nights, "\"cost_1_cents\":null,\"cost_2_cents\":null,"));
+}
+
+static void check_picture_head_columns(ctest_t *test, const char *head) {
+    CHECK(test, table_test_says(head, "\"name_1\":\"Host\""));
+    CHECK(test, table_test_says(head, "\"name_2\":\"Barman\""));
+    CHECK(test, table_test_says(head, "\"name_3\":\"Deejay\""));
+    CHECK(test, table_test_says(head, "\"unit_1\":\"money\""));
+    CHECK(test, table_test_says(head, "\"unit_2\":\"hours\""));
+    CHECK(test, table_test_says(head, "\"unit_3\":\"money\""));
+}
+
+static void check_picture_head_missing(ctest_t *test, const char *head) {
+    CHECK(test, table_test_says(head, "\"missing_1\":2"));
+    CHECK(test, table_test_says(head, "\"missing_2\":1"));
+    CHECK(test, table_test_says(head, "\"missing_3\":0"));
+    CHECK(test, !table_test_says(head, "\"sugs\""));
 }
 
 static void t_picture_writes_head_with_suggestion(ctest_t *test) {
     picture_setup();
     const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_HEAD);
-    CHECK(test, table_test_says(head, "\"id\":\"col-1\",\"place\":1,\"name\":\"Host\",\"unit\":\"money\",\"missing_count\":2,"
-                                      "\"left_out_count\":0,\"vat_known\":false"));
-    CHECK(test, table_test_says(head, "\"id\":\"col-2\",\"place\":2,\"name\":\"Barman\",\"unit\":\"hours\",\"missing_count\":1,"
-                                      "\"left_out_count\":0,\"gap\":\"line-2\",\"each_cents\":8000,\"together_cents\":8000,"
-                                      "\"nights_count\":1,\"vat_known\":true"));
-    CHECK(test, table_test_says(head, "\"id\":\"col-3\",\"place\":3,\"name\":\"Deejay\",\"unit\":\"money\",\"missing_count\":0,"
-                                      "\"left_out_count\":0,\"vat_known\":true"));
+    CHECK(test, table_test_says(head, "\"id\":\"2027-01-01-"));
+    CHECK(test, table_test_says(head, "\"month_day\":\"2027-01-01\",\"left_out_count\":0,\"miss_nights\":0,\"more_bills\":0,"));
+    check_picture_head_columns(test, head);
+    check_picture_head_missing(test, head);
+    const char *sugs = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_SUGS);
+    CHECK(test, table_test_says(sugs, "[{\"id\":\"line-2\",\"name\":\"Barman\",\"month_day\":\"2027-01-01\","
+                                      "\"gap\":\"line-2\",\"each_cents\":8000,\"together_cents\":8000,\"nights_count\":1,"
+                                      "\"per\":\"night\",\"entries_count\":1}]"));
 }
 
-static void t_picture_writes_bills_states(ctest_t *test) {
+static void t_picture_writes_bills_missing_first(ctest_t *test) {
     picture_setup();
     const char *bills = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_BILLS);
+    const char *power = strstr(bills, "\"id\":\"bill-4\"");
+    const char *water = strstr(bills, "\"id\":\"bill-6\"");
+    const char *rent = strstr(bills, "\"id\":\"bill-5\"");
+    CHECK(test, power != NULL && water != NULL && rent != NULL && power < water && water < rent);
     CHECK(test, table_test_says(bills, "\"id\":\"bill-4\",\"name\":\"Power\",\"known\":false,\"missing\":true,\"estimated\":false,"
                                        "\"vat_known\":false"));
-    CHECK(test, table_test_says(bills, "\"id\":\"bill-5\",\"name\":\"Rent\",\"known\":true,\"cost_cents\":150000,"
-                                       "\"missing\":false,\"estimated\":false,\"vat_known\":true"));
-    CHECK(test, table_test_says(bills, "\"id\":\"bill-6\",\"name\":\"Water\",\"known\":true,\"cost_cents\":30000,"
+    CHECK(test, table_test_says(bills, "\"id\":\"bill-6\",\"name\":\"Water\",\"known\":true,\"cost_cents\":30000,\"each_cents\":30000,"
                                        "\"missing\":true,\"estimated\":true,\"vat_known\":true"));
-    CHECK(test, table_test_says(bills, "\"amount\":null"));
+    CHECK(test, table_test_says(bills, "\"id\":\"bill-5\",\"name\":\"Rent\",\"known\":true,\"cost_cents\":150000,"
+                                       "\"missing\":false,\"estimated\":false,\"vat_known\":true,\"each_cents\":null,\"amount\":null,\"vat\":null"));
 }
 
-static void t_every_column_is_a_fact_about_pay(ctest_t *test) {
-    CHECK(test, rows_table_facts(&view_table_sheet_table));
-    CHECK(test, rows_table_ids(&view_table_sheet_table, view_table_sheet_table.shape));
-    for (uint32_t index = 0; index < view_table_sheet_table.column_count; index++) {
-        CHECK_EQ_U64(test, view_table_sheet_table.columns[index].class, ROWS_CLASS_PAY);
+static void check_one_table(ctest_t *test, const rows_table *table) {
+    CHECK(test, rows_table_facts(table));
+    CHECK(test, rows_table_ids(table, table->shape));
+    for (uint32_t index = 0; index < table->column_count; index++) {
+        bool is_id = strcmp(table->columns[index].name, "id") == 0;
+        CHECK_EQ_U64(test, table->columns[index].class, is_id ? ROWS_CLASS_OPEN : ROWS_CLASS_PAY);
     }
-    const rows_field *input = rows_table_column(&view_table_sheet_table, view_table_sheet_table.shape, core_str_from_cstr("number_1"));
-    const rows_field *amount = rows_table_column(&view_table_sheet_table, view_table_sheet_table.shape, core_str_from_cstr("amount"));
-    CHECK(test, input != NULL && input->field == ROWS_FIELD_WORDS && amount != NULL && amount->field == ROWS_FIELD_MONEY);
+    const rows_field *identity = rows_table_column(table, table->shape, core_str_from_cstr("id"));
+    CHECK(test, identity != NULL && identity->rank == ROWS_RANK_ALWAYS && identity->class == ROWS_CLASS_OPEN);
+}
+
+static void t_every_table_is_facts_about_pay(ctest_t *test) {
+    check_one_table(test, &view_table_nights_table);
+    check_one_table(test, &view_table_head_table);
+    check_one_table(test, &view_table_bills_table);
+    check_one_table(test, &view_table_sugs_table);
+    const rows_field *input = rows_table_column(&view_table_nights_table, view_table_nights_table.shape, core_str_from_cstr("number_1"));
+    const rows_field *amount = rows_table_column(&view_table_bills_table, view_table_bills_table.shape, core_str_from_cstr("amount"));
+    CHECK(test, input != NULL && input->kind == ROWS_COLUMN_NUMBER && input->field == ROWS_FIELD_NUMBER);
+    CHECK(test, amount != NULL && amount->field == ROWS_FIELD_MONEY);
 }
 
 static void t_module_reads_handles_and_stores_nothing(ctest_t *test) {
@@ -102,7 +133,7 @@ static void t_refused_reads_and_edge_days(ctest_t *test) {
     view_table_sheet_read read = {.input = &input, .month = &table_test_month, .gaps = &table_test_gaps,
                                   .scratch = &table_test_scratch, .part = VIEW_TABLE_PART_NIGHTS};
     CHECK(test, !view_table_sheet_collect(NULL, place, sizeof place, &bytes) && bytes == 0u);
-    read.part = 4u;
+    read.part = 5u;
     bytes = 99u;
     CHECK(test, !view_table_sheet_collect(&read, place, sizeof place, &bytes) && bytes == 0u);
     read.part = VIEW_TABLE_PART_NIGHTS;
@@ -155,11 +186,35 @@ static void t_largest_reply_fits(ctest_t *test) {
     printf("largest table reply bytes nights=%u head=%u bills=%u\n", nights_bytes, head_bytes, bills_bytes);
 }
 
+static void t_came_in_shows_gross_without_sales_vat(ctest_t *test) {
+    table_test_reset();
+    table_test_event(1u, TABLE_TEST_FIRST, "NoVat", 0u);
+    table_test_event(2u, TABLE_TEST_FIRST + 1, "Empty", 0u);
+    table_test_sales_add(TABLE_TEST_FIRST, 50000, 12500);
+    table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 2);
+    const char *nights = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 2, VIEW_TABLE_PART_NIGHTS);
+    CHECK(test, table_test_says(nights, "\"name\":\"NoVat\",\"came_in_cents\":62500"));
+    CHECK(test, table_test_says(nights, "\"name\":\"Empty\",\"came_in_cents\":null"));
+}
+
+static void t_estimated_bill_reports_gross_with_vat(ctest_t *test) {
+    table_test_reset();
+    uint32_t rent = table_test_line("Gas", MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST);
+    table_test_rate(rent, TABLE_TEST_SINCE, 45000, true);
+    table_test_book.rate[table_test_book.n_rates - 1u].said.vat = 2000u;
+    table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32);
+    const char *bills = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_BILLS);
+    CHECK(test, table_test_says(bills, "\"id\":\"bill-1\",\"name\":\"Gas\",\"known\":true,\"cost_cents\":37500,\"each_cents\":45000,"
+                                       "\"missing\":true,\"estimated\":true,\"vat_known\":true"));
+}
+
 CTEST_SUITE("view_table_sheet",
             {"picture_writes_nights_oldest_first", t_picture_writes_nights_oldest_first},
             {"picture_writes_head_with_suggestion", t_picture_writes_head_with_suggestion},
-            {"picture_writes_bills_states", t_picture_writes_bills_states},
-            {"every_column_is_a_fact_about_pay", t_every_column_is_a_fact_about_pay},
+            {"picture_writes_bills_missing_first", t_picture_writes_bills_missing_first},
+            {"came_in_shows_gross_without_sales_vat", t_came_in_shows_gross_without_sales_vat},
+            {"estimated_bill_reports_gross_with_vat", t_estimated_bill_reports_gross_with_vat},
+            {"every_table_is_facts_about_pay", t_every_table_is_facts_about_pay},
             {"module_reads_handles_and_stores_nothing", t_module_reads_handles_and_stores_nothing},
             {"refused_reads_and_edge_days", t_refused_reads_and_edge_days},
             {"largest_reply_fits", t_largest_reply_fits})

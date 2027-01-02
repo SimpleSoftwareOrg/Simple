@@ -193,8 +193,26 @@ static void blocks_width(uint8_t width, screenblock_row *row) {
     row->broad = width == SCREENFILE_BROAD;
 }
 
+static bool blocks_room_broad(blockpage_page *page) {
+    bool was = page->broad;
+    page->broad = true;
+    uint32_t room = blockpage_room(page);
+    page->broad = was;
+    return room >= BLOCKPAGE_ROOM_BROAD;
+}
+
+static bool blocks_when_fits(blockpage_page *page, uint8_t when) {
+    bool narrow = page->wide < BLOCKPAGE_NARROW_BELOW;
+    if (when == SCREENFILE_WHEN_WIDE) return !narrow;
+    if (when == SCREENFILE_WHEN_NARROW) return narrow;
+    if (when == SCREENFILE_WHEN_BROAD) return blocks_room_broad(page);
+    if (when == SCREENFILE_WHEN_NOT_BROAD) return !blocks_room_broad(page);
+    return true;
+}
+
 static bool blocks_stands(const blocks_work *work, const screenfile_entry *entry, const screenfile_glance *glance) {
     const clubd_plan_facts *facts = work->asked->facts;
+    if (!blocks_when_fits(&work->plan->page, entry->when)) return false;
     if (!work->asked->outside && blocks_named(entry->block, "links")) return false;
     if (facts->viewer && !blocks_viewer_gets(glance)) return false;
     return clubd_plan_sees(work->asked->asking, &glance->need) && face_costs_keeps(work->asked->page->address.name, entry->block, facts->costs);

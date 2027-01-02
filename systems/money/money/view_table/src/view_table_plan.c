@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/view/words/words.h"
 #include "systems/money/money/view_table/src/view_table_part.h"
 
 uint32_t view_table_stored_lines(const costs_book *book) {
@@ -45,6 +46,17 @@ bool view_table_cell_missing(const costs_gaps *gaps, uint32_t offset, uint32_t l
         const costs_gap *gap = &gaps->gap[index];
         if (gap->kind != COSTS_GAP_CREW && gap->kind != COSTS_GAP_LINE) continue;
         if (((gap->nights >> offset) & 1u) != 0u && gap_has_line(gap, line)) return true;
+    }
+    return false;
+}
+
+bool view_table_day_has_gap(const costs_gaps *gaps, uint32_t offset) {
+    uint32_t count = gaps->count < COSTS_GAPS_MAX ? gaps->count : COSTS_GAPS_MAX;
+    if (offset >= COSTS_MONTH_NIGHTS_CAP) return false;
+    for (uint32_t index = 0; index < count; index++) {
+        const costs_gap *gap = &gaps->gap[index];
+        if (gap->kind != COSTS_GAP_CREW && gap->kind != COSTS_GAP_LINE) continue;
+        if (((gap->nights >> offset) & 1u) != 0u) return true;
     }
     return false;
 }
@@ -98,20 +110,20 @@ uint32_t view_table_gap_nights(const costs_gap *gap) {
     return total;
 }
 
+uint32_t view_table_find_after(const view_table_scratch *scratch, const char head_id[VIEW_TABLE_HEAD_ID_BYTES], core_str_t after) {
+    char identity[VIEW_TABLE_HEAD_ID_BYTES];
+    if (after.len == 0u) return 0u;
+    for (uint32_t index = 0; index < scratch->night_count; index++) {
+        size_t length = view_table_night_id(scratch->nights[index], head_id, identity);
+        if (length > 0u && core_str_eq((core_str_t){identity, length}, after)) return index + 1u;
+    }
+    return 0u;
+}
+
 static bool nightly_candidate(const costs_book *book, uint32_t line) {
     if (line == 0 || line > view_table_stored_lines(book)) return false;
     const costs_line *said = &book->line[line - 1u];
     return said->how != MONEY_COSTS_PER_MONTH && !costs_below_result(said);
-}
-
-static void record_suggestions(view_table_scratch *scratch, const costs_book *book, const costs_gaps *gaps) {
-    uint32_t count = gaps->count < COSTS_GAPS_MAX ? gaps->count : COSTS_GAPS_MAX;
-    for (uint32_t index = 0; index < count; index++) {
-        const costs_gap *gap = &gaps->gap[index];
-        if (gap->kind != COSTS_GAP_LINE || !gap->suggested || gap->n_lines == 0) continue;
-        uint32_t line = gap->line[0];
-        if (nightly_candidate(book, line) && scratch->line_gap[line - 1u] == 0u) scratch->line_gap[line - 1u] = index + 1u;
-    }
 }
 
 static void add_row_cost(view_table_scratch *scratch, const costs_night_row *row) {
@@ -127,23 +139,32 @@ static void add_row_cost(view_table_scratch *scratch, const costs_night_row *row
     scratch->line_cents[slot] = next;
 }
 
-static void tally_day(const view_table_sheet_read *read, int32_t day) {
+static void tally_day_missing(const view_table_sheet_read *read, uint32_t offset) {
     view_table_scratch *scratch = read->scratch;
-    costs_night_input one = {.book = read->input->book, .venue = read->input->venue, .sales = read->input->sales,
-                             .picked = &scratch->month_work.picked, .day = day};
-    uint32_t offset = (uint32_t)(day - read->input->first);
     uint32_t lines = view_table_stored_lines(read->input->book);
-    costs_night_reckon(&one, &scratch->month_work.gathered, &scratch->month_work.reckoned);
-    if (!view_table_took_place(read->input, &scratch->month_work.gathered, day)) return;
-    for (uint32_t index = 0; index < scratch->month_work.reckoned.n_rows; index++) {
-        const costs_night_row *row = &scratch->month_work.reckoned.row[index];
-        if (nightly_candidate(read->input->book, row->line)) add_row_cost(scratch, row);
-    }
     for (uint32_t line = 1; line <= lines; line++) {
         if (!nightly_candidate(read->input->book, line) || !view_table_cell_missing(read->gaps, offset, line)) continue;
         scratch->line_seen[line - 1u] = 1u;
         scratch->line_missing[line - 1u]++;
     }
+}
+
+static void tally_day(const view_table_sheet_read *read, int32_t day) {
+    view_table_scratch *scratch = read->scratch;
+    costs_night_input one = {.book = read->input->book, .venue = read->input->venue, .sales = read->input->sales,
+                             .picked = &scratch->month_work.picked, .day = day};
+    uint32_t offset = (uint32_t)(day - read->input->first);
+    costs_night_reckon(&one, &scratch->month_work.gathered, &scratch->month_work.reckoned);
+    if (!view_table_took_place(read->input, &scratch->month_work.gathered, day)) return;
+    if (scratch->night_count < COSTS_MONTH_NIGHTS_CAP) {
+        scratch->nights[scratch->night_count] = day;
+        scratch->night_count++;
+    }
+    for (uint32_t index = 0; index < scratch->month_work.reckoned.n_rows; index++) {
+        const costs_night_row *row = &scratch->month_work.reckoned.row[index];
+        if (nightly_candidate(read->input->book, row->line)) add_row_cost(scratch, row);
+    }
+    tally_day_missing(read, offset);
 }
 
 static bool line_before(const view_table_scratch *scratch, uint32_t candidate, uint32_t held) {
@@ -169,21 +190,61 @@ static void insert_column(view_table_scratch *scratch, uint32_t line) {
     scratch->columns[position] = line;
 }
 
+static uint32_t count_gap_nights(const view_table_sheet_read *read) {
+    const view_table_scratch *scratch = read->scratch;
+    uint32_t gaps = 0u;
+    for (uint32_t index = 0u; index < scratch->night_count; index++) {
+        uint32_t offset = (uint32_t)(scratch->nights[index] - read->input->first);
+        if (view_table_day_has_gap(read->gaps, offset)) gaps++;
+    }
+    return gaps;
+}
+
+static void order_nights(const view_table_sheet_read *read) {
+    view_table_scratch *scratch = read->scratch;
+    int32_t ordered[COSTS_MONTH_NIGHTS_CAP];
+    uint32_t placed = 0u;
+    scratch->gap_night_count = count_gap_nights(read);
+    if (scratch->gap_night_count > VIEW_TABLE_NIGHTS_PAGE_MAX) scratch->miss_nights = scratch->gap_night_count;
+    if (scratch->night_count <= VIEW_TABLE_NIGHTS_PAGE_MAX) return;
+    for (uint32_t pass = 0u; pass < VIEW_TABLE_ORDER_PASSES; pass++) {
+        bool want_gap = pass == 0u;
+        for (uint32_t index = 0u; index < scratch->night_count; index++) {
+            uint32_t offset = (uint32_t)(scratch->nights[index] - read->input->first);
+            if (view_table_day_has_gap(read->gaps, offset) == want_gap) {
+                ordered[placed] = scratch->nights[index];
+                placed++;
+            }
+        }
+    }
+    memcpy(scratch->nights, ordered, placed * sizeof ordered[0]);
+}
+
+static void count_more_bills(const view_table_sheet_read *read) {
+    uint32_t lines = view_table_stored_lines(read->input->book);
+    uint32_t missing = 0u;
+    for (uint32_t line = 1u; line <= lines; line++) {
+        if (view_table_bill_missing(read->gaps, line)) missing++;
+    }
+    if (missing > VIEW_TABLE_BILLS_PAGE_MAX) read->scratch->more_bills = missing - VIEW_TABLE_BILLS_PAGE_MAX;
+}
+
 void view_table_plan(const view_table_sheet_read *read) {
     view_table_scratch *scratch = read->scratch;
     int32_t last = view_table_month_last(read->input->first);
     uint32_t lines = view_table_stored_lines(read->input->book);
     memset(scratch, 0, sizeof *scratch);
     costs_pick(read->input->book, read->input->first, last, &scratch->month_work.picked);
-    record_suggestions(scratch, read->input->book, read->gaps);
     if (read->input->tonight > read->input->first) {
         int32_t upto = read->input->tonight - 1 < last ? read->input->tonight - 1 : last;
         for (int32_t day = read->input->first; day <= upto; day++) tally_day(read, day);
     }
+    order_nights(read);
     for (uint32_t line = 1; line <= lines; line++) {
         if (scratch->line_seen[line - 1u] == 0u) continue;
         scratch->total_lines++;
         insert_column(scratch, line);
     }
     if (scratch->total_lines > VIEW_TABLE_COLUMNS_MAX) scratch->left_out_count = scratch->total_lines - VIEW_TABLE_COLUMNS_MAX;
+    count_more_bills(read);
 }

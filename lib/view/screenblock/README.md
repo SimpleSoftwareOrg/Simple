@@ -18,7 +18,7 @@ the application's; no code and no table is here. The document half and the check
 
 ## The document half and the checks (`screenblock_drawn.h`, target `:drawn`)
 
-`screenblock_drawn` has the same number and name as the words half, the document, its sources (`face_source`, at most three) and, for a joined list, `join`
+`screenblock_drawn` has the same number and name as the words half, the document, its sources (`face_source`, at most four) and, for a joined list, `join`
 with the columns it writes (`joined`). It is pure.
 
 | Function | Says |

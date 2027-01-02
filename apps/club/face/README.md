@@ -5,7 +5,7 @@ The pages of the club: what their blocks are built from.
 ## Layout
 
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
-  Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`, except `money.month_gaps`, which uses `eutime_night` to match the tool.
+  Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`, except `money.month_gaps`, `money.month_table`, `money.month_table_head`, `money.month_table_bills`, and `money.month_table_sugs`, which use `eutime_night` to match the tool.
 - `standard/`: one file for each built-in page: address, title, need, place in the menu, and its blocks in their order with their width. A kept page of
   the same name takes its place, a kept page of another name is a new page (`apps/club/screens`). `address` may have places in braces (`/night/{night}`), `parent`
   says where Back leads, `thing` which links of a list lead there.
@@ -81,7 +81,7 @@ at each look. So the file of a built-in block is also a valid document for `try`
   is no person, `closed`: no role that reads posts, `tonight`: the person works tonight), `{"setting": "later", "is": "1", "text": ...}`, and last
   `{"text": ...}` alone. `${days}` in a text is the value of that setting. The cases choose words only; who may read what is decided by the server.
 - **A page** has `name`, `title`, `address`, `need` and `blocks`, a list of `{"block": name}` in their order with, when wished, `width` (`full`, `half`,
-  `third`, `broad`), `title` and `settings`; and when wished `short_title`, `says`, `parent`, `thing` and `menu` (`place`, `icon`;
+  `third`, `broad`), `when` (`wide` or `narrow`), `title` and `settings`; and when wished `short_title`, `says`, `parent`, `thing` and `menu` (`place`, `icon`;
   `with`: `page` and `place`, the place of the entry for a reader whose menu leads to that page too).
 - `weight`, `pages`, `needs_place` and `family` are read by the tool only; a kept document may leave them out.
 - The words stand here as long as only the pages read them. When a system answers with them too, they move below `systems/`, which may take nothing

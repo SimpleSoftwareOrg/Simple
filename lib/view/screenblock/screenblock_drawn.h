@@ -11,7 +11,7 @@
 #include "lib/view/screenblock/screenblock.h"
 #include "lib/view/screendoc/screendoc.h"
 
-enum { SCREENBLOCK_SOURCES = 3, SCREENBLOCK_CLASSES = 9, SCREENBLOCK_TITLE_BYTES = 40 };
+enum { SCREENBLOCK_SOURCES = 4, SCREENBLOCK_CLASSES = 9, SCREENBLOCK_TITLE_BYTES = 40 };
 
 typedef struct screenblock_joining {
     rows_data sources[SCREENBLOCK_SOURCES];

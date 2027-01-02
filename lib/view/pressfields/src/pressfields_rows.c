@@ -49,7 +49,7 @@ static bool rows_collect_ignored(pressfields_cells *cells, const json_value_t *p
         if (hint->cell == NULL || hint->kind != PRESSFIELDS_NOT_HERE || (hint->flags & PRESSFIELDS_HINT_DISPLAY) == 0) continue;
         if (!core_str_eq(field, core_str_from_cstr(hint->argument))) continue;
         if (rows_get(props, hint->cell) != NULL) continue;
-        if (cells->ignored_count >= PRESSFIELDS_CELLS_MAX) return false;
+        if (cells->ignored_count >= PRESSFIELDS_IGNORED_MAX) return false;
         cells->ignored[cells->ignored_count] = core_str_from_cstr(hint->cell);
         cells->ignored_count++;
     }
@@ -106,6 +106,14 @@ static bool rows_add_cell(rows_cell_spec *spec, core_str_t name, const json_valu
     return true;
 }
 
+static bool rows_keep_flag(const pressfields_action *action, core_str_t field) {
+    for (uint32_t index = 0; index < action->hint_count; index++) {
+        const pressfields_hint *hint = &action->hints[index];
+        if (hint->cell == NULL && core_str_eq(field, core_str_from_cstr(hint->argument))) return (hint->flags & PRESSFIELDS_HINT_KEEP_ROW) != 0;
+    }
+    return false;
+}
+
 bool pressfields_describe_rows(pressfields_field *field, const json_value_t *property, const pressfields_action *action, core_arena_t *arena) {
     const json_value_t *item = rows_get(property, "items");
     const json_value_t *props = rows_get(item, "properties");
@@ -119,6 +127,7 @@ bool pressfields_describe_rows(pressfields_field *field, const json_value_t *pro
         if (!rows_add_cell(&spec, json_key_at(props, index), json_at(props, index))) return false;
     }
     if (!rows_collect_ignored(cells, props, action, field->name)) return false;
+    cells->keep_row = rows_keep_flag(action, field->name);
     field->cells = cells;
     return cells->row_id.name.len > 0;
 }
@@ -134,7 +143,7 @@ const pressfields_field *pressfields_cell_named(const pressfields_field *field, 
 }
 
 static bool rows_cell_ignored(const pressfields_cells *cells, core_str_t name) {
-    for (uint32_t index = 0; index < cells->ignored_count && index < PRESSFIELDS_CELLS_MAX; index++) {
+    for (uint32_t index = 0; index < cells->ignored_count && index < PRESSFIELDS_IGNORED_MAX; index++) {
         if (core_str_eq(cells->ignored[index], name)) return true;
     }
     return false;
@@ -342,7 +351,7 @@ static bool rows_put_cells(rows_ctx *ctx, bool comma) {
     ctx->changed = 0;
     ctx->valid = true;
     for (uint32_t index = 0; index < ctx->field->cells->count; index++) rows_cell_one(ctx, &ctx->field->cells->items[index]);
-    if (!ctx->valid || ctx->changed == 0) {
+    if (!ctx->valid || (ctx->changed == 0 && !ctx->field->cells->keep_row)) {
         core_buf_truncate(ctx->arguments, mark);
         return false;
     }

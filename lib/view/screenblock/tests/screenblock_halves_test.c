@@ -39,13 +39,13 @@ static void t_a_block_has_a_document(ctest_t *test) {
     CHECK_EQ_U64(test, halves_fault(kit), SCREENBLOCK_DOCUMENT_MISSING);
 }
 
-static void t_a_block_has_at_most_three_sound_sources(ctest_t *test) {
+static void t_a_block_has_at_most_four_sound_sources(ctest_t *test) {
     drawn_kit *kit = drawn_kit_begin();
-    kit->row.reads = 3;
-    kit->drawn.source_count = 3;
-    CHECK_EQ_U64(test, halves_fault(kit), SCREENBLOCK_SOUND);
     kit->row.reads = 4;
     kit->drawn.source_count = 4;
+    CHECK_EQ_U64(test, halves_fault(kit), SCREENBLOCK_SOUND);
+    kit->row.reads = 5;
+    kit->drawn.source_count = 5;
     CHECK_EQ_U64(test, halves_fault(kit), SCREENBLOCK_WORDS_BROKEN);
     kit = drawn_kit_begin();
     kit->sources[0].name = "Loans";
@@ -123,7 +123,7 @@ static void t_a_setting_stands_once(ctest_t *test) {
 
 CTEST_SUITE("screenblock_halves", {"both_halves_of_a_block_agree", t_both_halves_of_a_block_agree},
             {"a_block_has_a_document", t_a_block_has_a_document},
-            {"a_block_has_at_most_three_sound_sources", t_a_block_has_at_most_three_sound_sources},
+            {"a_block_has_at_most_four_sound_sources", t_a_block_has_at_most_four_sound_sources},
             {"only_a_join_takes_values_by_name", t_only_a_join_takes_values_by_name},
             {"a_join_and_its_columns_come_together", t_a_join_and_its_columns_come_together},
             {"says_has_at_most_80_bytes_and_a_title_40", t_says_has_at_most_80_bytes_and_a_title_40},

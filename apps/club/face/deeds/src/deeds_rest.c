@@ -60,7 +60,7 @@ const face_deed club_deeds_rest[CLUB_DEEDS_REST] = {
     {.action = "money.set_night_costs", .verb = "Save the night costs", .danger = FACE_ASKED_WITH_CARE,
      .twice = FACE_HARMLESS, .finish = FACE_AT_ONCE, .proof_read = "money.list_costs",
      .ask = "To enter several costs of one night, ask Claude: \"On 14 March the DJ cost 150 euro and cleaning 80, no VAT.\""},
-    {.action = "money.fill_costs", .verb = "Save the costs", .danger = FACE_ASKED_WITH_CARE,
+    {.action = "money.fill_costs", .verb = "Save", .danger = FACE_ASKED_WITH_CARE,
      .twice = FACE_HARMLESS, .finish = FACE_AT_ONCE, .proof_read = "money.list_costs",
      .ask = "To fill several costs of a month, ask Claude: \"Fill the March cleaning nights with 6 hours each.\""},
     {.action = "money.answer_cost_gap", .verb = "Save", .danger = FACE_ASKED_WITH_CARE,

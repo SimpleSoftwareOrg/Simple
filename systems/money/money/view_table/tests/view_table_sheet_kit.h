@@ -16,6 +16,13 @@ typedef struct table_test_entry {
     int64_t cents;
 } table_test_entry;
 
+typedef struct table_test_ask {
+    int32_t first;
+    int32_t tonight;
+    uint32_t part;
+    core_str_t after;
+} table_test_ask;
+
 extern costs_book table_test_book;
 extern money_venue_venue table_test_venue;
 extern money_sales_shared_sales table_test_sales;
@@ -37,7 +44,9 @@ void table_test_sales_add(int32_t day, int64_t bar, int64_t door);
 void table_test_event(uint8_t number, int32_t day, const char *name, uint8_t series);
 void table_test_event_cancel(uint8_t number);
 void table_test_reckon(int32_t first, int32_t tonight);
+__attribute__((warn_unused_result)) uint32_t table_test_collect_after(const table_test_ask *ask, bool *accepted);
 __attribute__((warn_unused_result)) uint32_t table_test_collect(int32_t first, int32_t tonight, uint32_t part, bool *accepted);
+__attribute__((warn_unused_result)) const char *table_test_written_after(int32_t first, int32_t tonight, uint32_t part, core_str_t after);
 __attribute__((warn_unused_result)) const char *table_test_written(int32_t first, int32_t tonight, uint32_t part);
 __attribute__((warn_unused_result)) bool table_test_says(const char *json, const char *words);
 
