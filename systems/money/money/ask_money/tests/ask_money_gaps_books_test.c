@@ -368,22 +368,24 @@ static void note_gap_kind(const costs_gap *gap, uint32_t seen[4]) {
     if (gap->kind == COSTS_GAP_LINE && strchr(gap->key + 5, '-') != NULL) seen[3]++;
 }
 
+static void answer_first_question(ctest_t *test, bool use_usual, uint32_t seen[4]) {
+    char key[COSTS_GAP_KEY_BYTES] = {0};
+    book_picked_gap = book_gaps.gap[0];
+    note_gap_kind(&book_picked_gap, seen);
+    CHECK(test, answer_via_view(use_usual, key));
+    CHECK_EQ_STR(test, key, book_picked_gap.key);
+    find_gaps();
+    CHECK(test, costs_gaps_named(&book_gaps, core_str_from_cstr(key)) == NULL);
+}
+
 static void check_answerable_range(ctest_t *test, uint64_t first_seed, uint64_t last_seed) {
     uint32_t seen[4] = {0};
     for (uint64_t seed = first_seed; seed <= last_seed; seed++) {
-        uint32_t steps = 0u;
         build_answerable_book(seed);
         reckon_month();
         find_gaps();
-        while (book_gaps.count > 0u && steps < 64u) {
-            char key[COSTS_GAP_KEY_BYTES] = {0};
-            book_picked_gap = book_gaps.gap[0];
-            note_gap_kind(&book_picked_gap, seen);
-            CHECK(test, answer_via_view((steps & 1u) == 0u, key));
-            CHECK_EQ_STR(test, key, book_picked_gap.key);
-            find_gaps();
-            CHECK(test, costs_gaps_named(&book_gaps, core_str_from_cstr(key)) == NULL);
-            steps++;
+        for (uint32_t step = 0u; book_gaps.count > 0u && step < 64u; step++) {
+            answer_first_question(test, (step & 1u) == 0u, seen);
         }
         CHECK_EQ_U64(test, book_gaps.count, 0u);
         CHECK_EQ_U64(test, book_gaps.left_out, 0u);
@@ -408,21 +410,24 @@ static void t_answerable_1626_to_1750(ctest_t *test) { check_answerable_range(te
 static void t_answerable_1751_to_1875(ctest_t *test) { check_answerable_range(test, 1751u, 1875u); }
 static void t_answerable_1876_to_2000(ctest_t *test) { check_answerable_range(test, 1876u, 2000u); }
 
+static bool pick_suggested_gap(void) {
+    for (uint32_t pick = 0u; pick < book_gaps.count; pick++) {
+        if (book_gaps.gap[pick].kind != COSTS_GAP_LINE || !book_gaps.gap[pick].suggested) continue;
+        book_picked_gap = book_gaps.gap[pick];
+        return true;
+    }
+    return false;
+}
+
 static void check_agree_range(ctest_t *test, uint64_t first_seed, uint64_t last_seed) {
     uint32_t answered = 0u;
     for (uint64_t seed = first_seed; seed <= last_seed; seed++) {
         char each_words[48];
         core_buf_t each_buf;
-        uint32_t pick = 0u;
         build_book(seed);
         reckon_month();
         find_gaps();
-        while (pick < book_gaps.count) {
-            if (book_gaps.gap[pick].kind == COSTS_GAP_LINE && book_gaps.gap[pick].suggested) break;
-            pick++;
-        }
-        if (pick >= book_gaps.count) continue;
-        book_picked_gap = book_gaps.gap[pick];
+        if (!pick_suggested_gap()) continue;
         CORE_BUF_START(&each_buf, each_words);
         costs_words_cents(&each_buf, book_picked_gap.each_cents);
         costs_words_text(&each_buf, " EUR each");

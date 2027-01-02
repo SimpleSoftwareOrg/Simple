@@ -178,11 +178,23 @@ static const char *view_gaps_per_word(const costs_book *book, const costs_gap *g
     return "event";
 }
 
+static void view_gaps_put_links(rows *builder, const view_gaps_sheet_read *read, uint32_t index, uint32_t count) {
+    bool last = index + 1u == view_gaps_count(read->gaps) && count > 1u;
+    view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_MONTH, read->first, "money_month:");
+    if (last) view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_GAPS, read->first, "money_gaps:");
+}
+
+static void view_gaps_put_per(rows *builder, const view_gaps_sheet_read *read, const costs_gap *gap) {
+    const char *per = view_gaps_per_word(read->book, gap);
+    if (per == NULL) return;
+    view_gaps_put_words(builder, VIEW_GAPS_KEY_PER, per);
+    rows_unsigned(builder, VIEW_GAPS_KEY_ENTRIES, gap->entries);
+}
+
 static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *read, uint32_t index, uint32_t count) {
     const costs_gap *gap = &read->gaps->gap[index];
     view_gaps_span span = view_gaps_measure(read, gap);
     uint8_t unit = view_gaps_unit_of(read->book, gap);
-    const char *per = view_gaps_per_word(read->book, gap);
     rows_begin(builder, VIEW_GAPS_SHAPE_ROOT);
     rows_text(builder, VIEW_GAPS_KEY_ID, view_gaps_key(gap));
     view_gaps_put_words(builder, VIEW_GAPS_KEY_KIND, view_gaps_kind_word(gap->kind));
@@ -194,13 +206,9 @@ static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *re
     rows_signed(builder, VIEW_GAPS_KEY_MONTH_DAY, read->first);
     rows_unsigned(builder, VIEW_GAPS_KEY_PLACE, index + 1u);
     rows_unsigned(builder, VIEW_GAPS_KEY_OF_COUNT, count);
-    view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_MONTH, read->first, "money_month:");
-    if (index + 1u == view_gaps_count(read->gaps) && count > 1u) view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_GAPS, read->first, "money_gaps:");
+    view_gaps_put_links(builder, read, index, count);
     view_gaps_put_switch(builder, VIEW_GAPS_KEY_VAT_KNOWN, gap->vat_known);
-    if (per != NULL) {
-        view_gaps_put_words(builder, VIEW_GAPS_KEY_PER, per);
-        rows_unsigned(builder, VIEW_GAPS_KEY_ENTRIES, gap->entries);
-    }
+    view_gaps_put_per(builder, read, gap);
     view_gaps_put_fields(builder, read, gap, unit);
 }
 

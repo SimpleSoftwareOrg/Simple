@@ -53,6 +53,19 @@ static bool next_only_series(fit_cursor *cursor, uint8_t out[MONEY_COSTS_ID_BYTE
     return true;
 }
 
+static bool next_night_series(fit_cursor *cursor, uint8_t out[MONEY_COSTS_ID_BYTES]) {
+    while (costs_night_next_event(cursor->ask->venue, cursor->ask->day, &cursor->night, &cursor->met)) {
+        if (cursor->met.cancelled) continue;
+        cursor->used_any = true;
+        memcpy(out, cursor->met.held.series, MONEY_COSTS_ID_BYTES);
+        return true;
+    }
+    cursor->done = true;
+    if (cursor->used_any) return false;
+    memset(out, 0, MONEY_COSTS_ID_BYTES);
+    return true;
+}
+
 static bool next_series(fit_cursor *cursor, uint8_t out[MONEY_COSTS_ID_BYTES]) {
     uint8_t how = cursor->ask->book->line[cursor->ask->line - 1u].how;
     if (cursor->done) return false;
@@ -66,17 +79,7 @@ static bool next_series(fit_cursor *cursor, uint8_t out[MONEY_COSTS_ID_BYTES]) {
         cursor->done = true;
         return true;
     }
-    if (cursor->only) return next_only_series(cursor, out);
-    while (costs_night_next_event(cursor->ask->venue, cursor->ask->day, &cursor->night, &cursor->met)) {
-        if (cursor->met.cancelled) continue;
-        cursor->used_any = true;
-        memcpy(out, cursor->met.held.series, MONEY_COSTS_ID_BYTES);
-        return true;
-    }
-    cursor->done = true;
-    if (cursor->used_any) return false;
-    memset(out, 0, MONEY_COSTS_ID_BYTES);
-    return true;
+    return cursor->only ? next_only_series(cursor, out) : next_night_series(cursor, out);
 }
 
 static costs_fit_rate rate_from_answer(const costs_book *book, const costs_rate_answer *ans, uint8_t from) {
