@@ -38,7 +38,7 @@ static bool defer_vat_mismatch(costs_fill_call *call, uint32_t index, uint16_t k
         }
         return true;
     }
-    if (!call->gap_is_line) return false;
+    if (!call->gap_is_line && !call->state->rows[index].vat_shared_ok) return false;
     if (!call->row_vat_mismatch) {
         call->row_vat_mismatch = true;
         call->row_vat_mismatch_row = index;

@@ -58,6 +58,7 @@ static bool view_month_whole(const costs_month *month) {
 static bool view_month_income_whole(const costs_month *month) {
     for (uint32_t index = 0; index < view_month_nights(month); index++) {
         const costs_month_night *night = &month->night[index];
+        if (night->income_state == COSTS_NIGHT_SALES_NO_VAT) return false;
         if (night->took_place && night->income_state != COSTS_NIGHT_SALES_KNOWN) return false;
     }
     return true;

@@ -77,6 +77,7 @@ bool view_gaps_sheet_has(const costs_gaps *gaps, uint32_t part) {
 
 static const char *view_gaps_kind_word(uint8_t kind) {
     if (kind == COSTS_GAP_CREW) return "crew";
+    if (kind == COSTS_GAP_NIGHT) return "night";
     return kind == COSTS_GAP_BILL ? "bill" : "line";
 }
 
@@ -87,6 +88,16 @@ static const char *view_gaps_unit_word(uint8_t unit) {
 
 static uint32_t view_gaps_line_limit(const costs_book *book) {
     return book->n_lines < COSTS_LINES_CAP ? book->n_lines : COSTS_LINES_CAP;
+}
+
+static const char *view_gaps_night_slot_unit(const costs_fit_ask *ask) {
+    uint8_t how;
+    if (ask->line == 0u || ask->line > view_gaps_line_limit(ask->book)) return "money";
+    how = ask->book->line[ask->line - 1u].how;
+    if (!costs_gaps_priced(ask)) return "money";
+    if (how == MONEY_COSTS_PER_HOUR) return "hours";
+    if (how == MONEY_COSTS_PER_PERSON_NIGHT || how == MONEY_COSTS_PER_PERSON_EVENT) return "people";
+    return "money";
 }
 
 static const char *view_gaps_slot_unit(const costs_book *book, const costs_gap *gap, uint32_t slot, uint8_t unit) {
@@ -131,7 +142,7 @@ __attribute__((noinline)) static bool view_gaps_day_vat_known(const view_gaps_sh
 }
 
 static bool view_gaps_slot_asks_vat(const view_gaps_sheet_read *read, const costs_gap *gap, uint32_t slot, int32_t month_last) {
-    if (gap->kind != COSTS_GAP_CREW) return !gap->vat_known;
+    if (gap->kind != COSTS_GAP_CREW && gap->kind != COSTS_GAP_NIGHT) return !gap->vat_known;
     uint32_t line = gap->line[slot];
     if (line == 0u || line > view_gaps_line_limit(read->book)) return true;
     for (uint32_t offset = 0u; offset < VIEW_GAPS_MONTH_BITS; offset++) {
@@ -141,16 +152,41 @@ static bool view_gaps_slot_asks_vat(const view_gaps_sheet_read *read, const cost
     return false;
 }
 
+static int32_t view_gaps_first_mask_day(int32_t first, uint32_t nights) {
+    for (uint32_t offset = 0u; offset < VIEW_GAPS_MONTH_BITS; offset++) {
+        if (((nights >> offset) & 1u) != 0u) return first + (int32_t)offset;
+    }
+    return first;
+}
+
 static void view_gaps_put_fields(rows *builder, const view_gaps_sheet_read *read, const costs_gap *gap, uint8_t unit) {
-    uint32_t count = gap->kind == COSTS_GAP_CREW ? gap->n_lines : 1u;
+    bool multi = gap->kind == COSTS_GAP_CREW || gap->kind == COSTS_GAP_NIGHT;
+    uint32_t count = multi ? gap->n_lines : 1u;
     int32_t month_last = view_gaps_month_last(read->first);
+    int32_t day = view_gaps_first_mask_day(read->first, gap->nights);
     if (count > COSTS_GAP_LINES_MAX) count = COSTS_GAP_LINES_MAX;
     for (uint32_t slot = 0; slot < count; slot++) {
+        costs_fit_ask ask = {.book = read->book, .venue = read->venue, .line = gap->line[slot],
+                             .day = day, .month_last = month_last};
+        const char *unit_word = gap->kind == COSTS_GAP_NIGHT ? view_gaps_night_slot_unit(&ask)
+                                                             : view_gaps_slot_unit(read->book, gap, slot, unit);
         rows_begin(builder, VIEW_GAPS_SHAPE_FIELDS);
         rows_unsigned(builder, VIEW_GAPS_KEY_ID, slot + 1u);
         view_gaps_put_line_name(builder, read->book, VIEW_GAPS_KEY_LABEL, gap->line[slot]);
-        view_gaps_put_words(builder, VIEW_GAPS_KEY_FIELD_UNIT, view_gaps_slot_unit(read->book, gap, slot, unit));
+        view_gaps_put_words(builder, VIEW_GAPS_KEY_FIELD_UNIT, unit_word);
         view_gaps_put_switch(builder, VIEW_GAPS_KEY_ASKS_VAT, view_gaps_slot_asks_vat(read, gap, slot, month_last));
+        if (gap->kind == COSTS_GAP_NIGHT) view_gaps_put_night_start(builder, &ask, unit_word);
+    }
+}
+
+static void view_gaps_put_income(rows *builder, const view_gaps_sheet_read *read, const costs_gap *gap, const view_gaps_span *span) {
+    uint32_t nights = read->month->n_nights < COSTS_MONTH_NIGHTS_CAP ? read->month->n_nights : COSTS_MONTH_NIGHTS_CAP;
+    if (gap->kind != COSTS_GAP_NIGHT || span->count == 0u) return;
+    for (uint32_t index = 0u; index < nights; index++) {
+        const costs_month_night *night = &read->month->night[index];
+        if (night->day != span->first_day) continue;
+        if (night->income_state != COSTS_NIGHT_SALES_ABSENT) view_gaps_put_cents(builder, VIEW_GAPS_KEY_INCOME, night->gross_cents);
+        return;
     }
 }
 
@@ -192,11 +228,13 @@ static void view_gaps_put_links(rows *builder, const view_gaps_sheet_read *read,
     if (last) view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_GAPS, read->first, "money_gaps:");
 }
 
-static void view_gaps_put_per(rows *builder, const view_gaps_sheet_read *read, const costs_gap *gap) {
+static void view_gaps_put_per(rows *builder, const view_gaps_sheet_read *read, const costs_gap *gap, const view_gaps_span *span) {
     const char *per = view_gaps_per_word(read->book, gap);
-    if (per == NULL) return;
-    view_gaps_put_words(builder, VIEW_GAPS_KEY_PER, per);
-    rows_unsigned(builder, VIEW_GAPS_KEY_ENTRIES, gap->entries);
+    if (per != NULL) {
+        view_gaps_put_words(builder, VIEW_GAPS_KEY_PER, per);
+        rows_unsigned(builder, VIEW_GAPS_KEY_ENTRIES, gap->entries);
+    }
+    view_gaps_put_income(builder, read, gap, span);
 }
 
 static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *read, uint32_t index, uint32_t count) {
@@ -216,7 +254,7 @@ static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *re
     rows_unsigned(builder, VIEW_GAPS_KEY_OF_COUNT, count);
     view_gaps_put_links(builder, read, index, count);
     view_gaps_put_switch(builder, VIEW_GAPS_KEY_VAT_KNOWN, gap->vat_known);
-    view_gaps_put_per(builder, read, gap);
+    view_gaps_put_per(builder, read, gap, &span);
     view_gaps_put_fields(builder, read, gap, unit);
 }
 
@@ -263,6 +301,7 @@ static void view_gaps_fill_sum(rows *builder, const view_gaps_sheet_read *read) 
         rows_begin(builder, VIEW_GAPS_SHAPE_FIRST);
         view_gaps_put_name(builder, read, gap, &span);
         rows_unsigned(builder, VIEW_GAPS_KEY_NIGHTS, span.count);
+        if (gap->kind == COSTS_GAP_NIGHT && span.count > 0u) rows_signed(builder, VIEW_GAPS_KEY_FIRST_DAY, span.first_day);
     }
 }
 

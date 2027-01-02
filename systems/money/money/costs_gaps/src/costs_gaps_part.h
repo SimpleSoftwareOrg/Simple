@@ -33,8 +33,15 @@ void costs_gaps_key(char out[COSTS_GAP_KEY_BYTES], const char *prefix, uint32_t 
 void costs_gaps_line_key(char out[COSTS_GAP_KEY_BYTES], uint32_t line, uint32_t first_offset, bool with_day);
 void costs_gaps_insert(costs_gaps *out, const costs_gap *gap);
 
+typedef struct costs_gaps_day_masks {
+    uint64_t crew;
+    uint64_t other;
+} costs_gaps_day_masks;
+
+__attribute__((warn_unused_result)) bool costs_gaps_scan_day(const costs_gaps_span *span, int32_t day, costs_gaps_day_masks *masks);
 void costs_gaps_take_crew(const costs_gaps_span *span, costs_gaps *out);
 void costs_gaps_take_lines(const costs_gaps_span *span, costs_gaps *out);
+void costs_gaps_take_nights(const costs_gaps_span *span, costs_gaps *out);
 void costs_gaps_take_bills(const costs_gaps_span *span, costs_gaps *out);
 
 #endif

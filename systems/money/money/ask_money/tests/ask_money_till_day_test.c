@@ -111,7 +111,7 @@ static void t_till_day_refusals_in_words(ctest_t *test) {
     core.start_utc = ask_money_bench_local("2026-12-07", 23, 0);
     core.end_utc = ask_money_bench_local("2026-12-08", 3, 0);
     CHECK(test, ask_money_bench_core(&core));
-    CHECK(test, answers("\"date\":\"2026-12-07\",\"only_till\":true", MONEY_OUTCOME_READ, "only the till"));
+    CHECK(test, answers("\"date\":\"2026-12-07\",\"only_till\":true", MONEY_OUTCOME_REFUSED, "was cancelled"));
     CHECK(test, answers("\"date\":\"2026-12-07\"", MONEY_OUTCOME_BAD_ARGUMENTS, "only_till: required"));
 }
 

@@ -427,10 +427,11 @@ const declare_tool money_rows[MONEY_TOOLS] = {
      .description = "Answers one month gap with usual true or answers (1 to 8 rows: place 1 to 8, number or amount, "
                     "and optional vat 0 to 100 for that line; top-level vat fills rows without one; "
                     "place is 1 for line or bill). Crew: omitted places are 0 people; 0 in every place is fine too. "
+                    "Night: omitted places stay open; usual true fills lines that have one and leaves others open. "
                     "No longer a gap answers filled in already. reason stays for ever. Without confirm, shows summary "
                     "and seen; then pass confirm true and seen.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"description\":\"YYYY-MM.\"},"
-               "\"gap\":{\"type\":\"string\",\"description\":\"Gap key (crew-02, line-3, bill-4).\"},"
+               "\"gap\":{\"type\":\"string\",\"description\":\"Gap key (crew-02, line-3, bill-4, night-07).\"},"
                "\"usual\":{\"type\":\"boolean\"},"
                "\"answers\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":8,\"items\":{\"type\":\"object\","
                "\"properties\":{\"place\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"

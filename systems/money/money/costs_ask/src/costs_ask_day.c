@@ -5,13 +5,14 @@
 #include "systems/money/money/costs_ask/src/costs_ask_part.h"
 #include "systems/money/money/costs_night/costs_night.h"
 
-static bool has_live_event(const money_venue_venue *venue, int32_t day) {
+static bool has_event(const money_venue_venue *venue, int32_t day, bool *cancelled) {
     costs_night_cursor cursor = {.step = 0};
     costs_night_event met;
     while (costs_night_next_event(venue, day, &cursor, &met)) {
+        *cancelled = met.cancelled;
         if (!met.cancelled) return true;
     }
-    return false;
+    return *cancelled;
 }
 
 static bool gross_of(const money_sales_shared_night *sales, int64_t *gross) {
@@ -29,7 +30,7 @@ static void describe_till(costs_ask_work *work, const money_sales_shared_night *
     } else {
         costs_words_text(work->text, "The income counts");
     }
-    costs_words_text(work->text, ", no staff and no costs are asked.");
+    costs_words_text(work->text, ", no staff and no costs are asked. Costs that are entered already stay.");
 }
 
 static void describe_day(costs_ask_work *work, const money_costs_day_set *said,
@@ -40,6 +41,7 @@ static void describe_day(costs_ask_work *work, const money_costs_day_set *said,
 }
 
 static bool day_refused(costs_ask_work *work, int32_t day, const money_sales_shared_night **sales) {
+    bool cancelled = false;
     if (day > work->input->today) {
         costs_ask_refuse(work, "this day is later than today. Nothing changed.");
         return true;
@@ -48,8 +50,9 @@ static bool day_refused(costs_ask_work *work, int32_t day, const money_sales_sha
         costs_ask_refuse(work, "only days from 2020-01-01 on can be marked. Nothing changed.");
         return true;
     }
-    if (has_live_event(work->input->venue, day)) {
-        costs_ask_refuse(work, "this day has an event in the calendar. Nothing changed.");
+    if (has_event(work->input->venue, day, &cancelled)) {
+        costs_ask_refuse(work, cancelled ? "the event of this day was cancelled, so no staff and no costs are asked. Nothing changed."
+                                         : "this day has an event in the calendar. Nothing changed.");
         return true;
     }
     *sales = money_sales_shared_night_of(work->input->sales, day);

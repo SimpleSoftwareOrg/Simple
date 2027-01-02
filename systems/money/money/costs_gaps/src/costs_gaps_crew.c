@@ -51,20 +51,8 @@ static bool same_series(const series_set *left, const series_set *right) {
 }
 
 static uint64_t crew_mask_of_day(const costs_gaps_span *span, int32_t day) {
-    costs_night_input one = {.book = span->input->book, .venue = span->input->venue, .sales = span->input->sales,
-                             .picked = &span->scratch->picked, .day = day};
-    const costs_book *book = span->input->book;
-    uint64_t mask = 0;
-    costs_night_reckon(&one, &span->scratch->gathered, &span->scratch->reckoned);
-    if (!costs_night_took_place(&one, &span->scratch->gathered) ||
-        costs_night_day_open(&one, &span->scratch->gathered)) {
-        return 0;
-    }
-    for (uint32_t line = 1; line <= book->n_lines && line <= COSTS_LINES_CAP; line++) {
-        if (costs_gaps_line_skipped(book, line, day) || !costs_gaps_is_crew(span, line, day)) continue;
-        if (costs_gaps_row_missing(costs_gaps_row_of(&span->scratch->reckoned, line))) mask |= 1ULL << (line - 1u);
-    }
-    return mask;
+    costs_gaps_day_masks masks;
+    return costs_gaps_scan_day(span, day, &masks) ? masks.crew : 0u;
 }
 
 static void fill_lines(costs_gap *gap, uint64_t mask) {

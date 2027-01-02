@@ -64,13 +64,21 @@ static bool bill_hits_day(const costs_bill *bill, int32_t day) {
     return false;
 }
 
-static bool picked_has_day(const costs_book *book, const costs_picked *picked, int32_t day) {
-    for (uint32_t index = picked->entry_from[1]; index < picked->entry_from[COSTS_LINES_CAP + 1]; index++) {
+static bool line_has_day(const costs_book *book, const costs_picked *picked, uint32_t line, int32_t day) {
+    for (uint32_t index = picked->entry_from[line]; index < picked->entry_from[line + 1u]; index++) {
         const money_costs_entry_set *entry = &book->entry[picked->entry[index]].said;
         if (entry->day == day && entry->state != MONEY_COSTS_ENTRY_TAKEN_BACK) return true;
     }
-    for (uint32_t index = picked->bill_from[1]; index < picked->bill_from[COSTS_LINES_CAP + 1]; index++) {
+    for (uint32_t index = picked->bill_from[line]; index < picked->bill_from[line + 1u]; index++) {
         if (bill_hits_day(&book->bill[picked->bill[index]], day)) return true;
+    }
+    return false;
+}
+
+static bool picked_has_day(const costs_book *book, const costs_picked *picked, int32_t day) {
+    for (uint32_t line = 1; line <= book->n_lines && line <= COSTS_LINES_CAP; line++) {
+        if (book->line[line - 1u].how == MONEY_COSTS_PER_MONTH) continue;
+        if (line_has_day(book, picked, line, day)) return true;
     }
     return false;
 }

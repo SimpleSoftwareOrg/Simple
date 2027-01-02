@@ -112,7 +112,21 @@ static void t_day_open_checks_shifts_entries_and_bills(ctest_t *test) {
     CHECK(test, costs_night_day_open(&input, &scratch));
 }
 
+static void t_a_monthly_cost_dated_the_same_day_leaves_it_open(ctest_t *test) {
+    uint32_t rent;
+    costs_night_input input;
+    costs_night_kit_reset();
+    rent = costs_night_kit_line(MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST);
+    kit_sales(KIT_DAY, 1600, 0, 0);
+    (void)kit_entry((kit_said){rent, KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 90000});
+    (void)kit_bill((kit_said){rent, KIT_DAY, 0, 0, 0, 90000});
+    input = input_for(KIT_DAY, true);
+    costs_night_gather(&input, &scratch);
+    CHECK(test, costs_night_day_open(&input, &scratch));
+}
+
 CTEST_SUITE("costs_night_day",
             {"took_place_follows_the_rule_table", t_took_place_follows_the_rule_table},
             {"day_open_requires_sales_no_event_no_shift_no_answer", t_day_open_requires_sales_no_event_no_shift_no_answer},
-            {"day_open_checks_shifts_entries_and_bills", t_day_open_checks_shifts_entries_and_bills})
+            {"day_open_checks_shifts_entries_and_bills", t_day_open_checks_shifts_entries_and_bills},
+            {"a_monthly_cost_dated_the_same_day_leaves_it_open", t_a_monthly_cost_dated_the_same_day_leaves_it_open})
