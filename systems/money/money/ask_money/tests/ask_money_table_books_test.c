@@ -243,11 +243,35 @@ static void table_run_range(ctest_t *test, uint64_t first, uint64_t last) {
     CHECK(test, table_saved_total > 0u && table_skipped_multi > 0u);
 }
 
-static void t_table_books_1_to_500(ctest_t *test) { table_run_range(test, 1u, 500u); }
-static void t_table_books_501_to_1000(ctest_t *test) { table_run_range(test, 501u, 1000u); }
-static void t_table_books_1001_to_1500(ctest_t *test) { table_run_range(test, 1001u, 1500u); }
+static void t_table_books_1_to_100(ctest_t *test) { table_run_range(test, 1u, 100u); }
+static void t_table_books_101_to_200(ctest_t *test) { table_run_range(test, 101u, 200u); }
+static void t_table_books_201_to_300(ctest_t *test) { table_run_range(test, 201u, 300u); }
+static void t_table_books_301_to_400(ctest_t *test) { table_run_range(test, 301u, 400u); }
+static void t_table_books_401_to_500(ctest_t *test) { table_run_range(test, 401u, 500u); }
+static void t_table_books_501_to_600(ctest_t *test) { table_run_range(test, 501u, 600u); }
+static void t_table_books_601_to_700(ctest_t *test) { table_run_range(test, 601u, 700u); }
+static void t_table_books_701_to_800(ctest_t *test) { table_run_range(test, 701u, 800u); }
+static void t_table_books_801_to_900(ctest_t *test) { table_run_range(test, 801u, 900u); }
+static void t_table_books_901_to_1000(ctest_t *test) { table_run_range(test, 901u, 1000u); }
+static void t_table_books_1001_to_1100(ctest_t *test) { table_run_range(test, 1001u, 1100u); }
+static void t_table_books_1101_to_1200(ctest_t *test) { table_run_range(test, 1101u, 1200u); }
+static void t_table_books_1201_to_1300(ctest_t *test) { table_run_range(test, 1201u, 1300u); }
+static void t_table_books_1301_to_1400(ctest_t *test) { table_run_range(test, 1301u, 1400u); }
+static void t_table_books_1401_to_1500(ctest_t *test) { table_run_range(test, 1401u, 1500u); }
 
 CTEST_SUITE("ask_money_table_books",
-            {"table_books_1_to_500", t_table_books_1_to_500},
-            {"table_books_501_to_1000", t_table_books_501_to_1000},
-            {"table_books_1001_to_1500", t_table_books_1001_to_1500})
+            {"table_books_1_to_100", t_table_books_1_to_100},
+            {"table_books_101_to_200", t_table_books_101_to_200},
+            {"table_books_201_to_300", t_table_books_201_to_300},
+            {"table_books_301_to_400", t_table_books_301_to_400},
+            {"table_books_401_to_500", t_table_books_401_to_500},
+            {"table_books_501_to_600", t_table_books_501_to_600},
+            {"table_books_601_to_700", t_table_books_601_to_700},
+            {"table_books_701_to_800", t_table_books_701_to_800},
+            {"table_books_801_to_900", t_table_books_801_to_900},
+            {"table_books_901_to_1000", t_table_books_901_to_1000},
+            {"table_books_1001_to_1100", t_table_books_1001_to_1100},
+            {"table_books_1101_to_1200", t_table_books_1101_to_1200},
+            {"table_books_1201_to_1300", t_table_books_1201_to_1300},
+            {"table_books_1301_to_1400", t_table_books_1301_to_1400},
+            {"table_books_1401_to_1500", t_table_books_1401_to_1500})
