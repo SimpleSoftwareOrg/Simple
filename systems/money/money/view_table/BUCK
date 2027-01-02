@@ -37,19 +37,19 @@ c_test(
 c_test(
     name = "view_table_sheet_columns_test",
     srcs = ["tests/view_table_sheet_columns_test.c"],
-    deps = [":kit"],
+    deps = [":kit", "//lib/view/words:words"],
 )
 
 c_test(
     name = "view_table_sheet_reconcile_test",
     srcs = ["tests/view_table_sheet_reconcile_test.c"],
-    deps = [":kit", "//lib/fmt/jdom:jdom"],
+    deps = [":kit", "//lib/fmt/jdom:jdom", "//lib/view/words:words"],
 )
 
 c_test(
     name = "view_table_sheet_cure_test",
     srcs = ["tests/view_table_sheet_cure_test.c"],
-    deps = [":kit"],
+    deps = [":kit", "//lib/view/words:words"],
 )
 
 c_fuzz(
