@@ -75,26 +75,12 @@ static bool picked_has_day(const costs_book *book, const costs_picked *picked, i
     return false;
 }
 
-static bool book_has_day(const costs_book *book, int32_t day) {
-    uint32_t entries = book->n_entries < COSTS_ENTRIES_CAP ? book->n_entries : COSTS_ENTRIES_CAP;
-    uint32_t bills = book->n_bills < COSTS_BILLS_CAP ? book->n_bills : COSTS_BILLS_CAP;
-    for (uint32_t index = 0; index < entries; index++) {
-        const money_costs_entry_set *entry = &book->entry[index].said;
-        if (entry->day == day && entry->state != MONEY_COSTS_ENTRY_TAKEN_BACK) return true;
-    }
-    for (uint32_t index = 0; index < bills; index++) {
-        if (bill_hits_day(&book->bill[index], day)) return true;
-    }
-    return false;
-}
-
 bool costs_night_day_open(const costs_night_input *input, const costs_night_scratch *gathered) {
     const money_sales_shared_night *sales;
-    if (input == NULL || gathered == NULL || input->book == NULL || input->sales == NULL) return false;
+    if (input == NULL || gathered == NULL || input->book == NULL || input->sales == NULL || input->picked == NULL) return false;
     if (!costs_night_day_fits(input->day) || gathered->n_events != 0) return false;
     if (day_has_shift(input, gathered) || costs_day_said(input->book, input->day) != 0) return false;
     sales = money_sales_shared_night_of(input->sales, input->day);
     if (sales == NULL || sales->source == MONEY_SOURCE_NONE) return false;
-    if (input->picked != NULL) return !picked_has_day(input->book, input->picked, input->day);
-    return !book_has_day(input->book, input->day);
+    return !picked_has_day(input->book, input->picked, input->day);
 }

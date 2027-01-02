@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/costs_gaps/tests/costs_gaps_kit.h"
 
@@ -170,6 +171,14 @@ void gaps_sale(int32_t day, int64_t bar) {
     night->night = day;
     night->source = MONEY_SOURCE_TOTALS;
     night->bar_cents = bar;
+}
+
+void gaps_day_said(int32_t day, uint8_t state) {
+    uint32_t packed = (uint32_t)(day - MONEY_COSTS_DAYS_FIRST) * 2u + (state == MONEY_COSTS_DAY_IS_NIGHT ? 1u : 0u);
+    uint32_t slot = 0;
+    while (slot < gaps_book.n_days && gaps_book.days[slot] / 2u != packed / 2u) slot++;
+    if (slot == gaps_book.n_days) gaps_book.n_days++;
+    gaps_book.days[slot] = core_at_most_u16(packed, UINT16_MAX);
 }
 
 static money_venue_held *held_of(uint8_t number) {

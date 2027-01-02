@@ -39,6 +39,7 @@ __attribute__((warn_unused_result)) uint32_t gaps_bill(gaps_said given);
 void gaps_event(uint8_t number, int32_t day, uint8_t series);
 void gaps_cancel(uint8_t number);
 void gaps_sale(int32_t day, int64_t bar);
+void gaps_day_said(int32_t day, uint8_t state);
 void gaps_shift(uint8_t event, uint8_t position, uint32_t person, int32_t pay_cents);
 __attribute__((warn_unused_result)) const costs_gaps *gaps_run(int32_t first, int32_t tonight);
 __attribute__((warn_unused_result)) const costs_month *gaps_month_run(int32_t first, int32_t tonight);
