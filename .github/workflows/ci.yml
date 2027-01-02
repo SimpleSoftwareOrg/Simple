@@ -1117,7 +1117,7 @@ jobs:
     if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.test.result == 'success' }}
     runs-on: ubuntu-24.04
     concurrency:
-      group: rb-pr-mutants
+      group: rb-pr-checks-2
       queue: max
     timeout-minutes: 120
     permissions:
