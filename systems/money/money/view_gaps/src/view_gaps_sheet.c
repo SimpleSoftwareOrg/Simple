@@ -210,7 +210,7 @@ static void view_gaps_fill_questions(rows *builder, const view_gaps_sheet_read *
     }
     if (read->limit > 0 && read->limit < count - start) end = start + read->limit;
     for (uint32_t index = start; index < end; index++) view_gaps_put_question(builder, read, index, total);
-    if (end < total) rows_rest(builder, VIEW_GAPS_SHAPE_ROOT, total - end);
+    if (end < count) rows_rest(builder, VIEW_GAPS_SHAPE_ROOT, count - end);
 }
 
 static void view_gaps_fill_sum(rows *builder, const view_gaps_sheet_read *read) {
