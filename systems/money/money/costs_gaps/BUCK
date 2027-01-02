@@ -36,6 +36,8 @@ c_test(name = "costs_gaps_order_test", srcs = ["tests/costs_gaps_order_test.c"],
 
 c_test(name = "costs_gaps_vat_test", srcs = ["tests/costs_gaps_vat_test.c"], deps = [":kit"])
 
+c_test(name = "costs_gaps_nights_test", srcs = ["tests/costs_gaps_nights_test.c"], deps = [":kit"])
+
 c_library(
     name = "fuzz_split",
     srcs = [

@@ -85,3 +85,15 @@ c_test(
     srcs = ["tests/press_form_merge_test.c"],
     deps = [":press_form", "//lib/view/face:deed"],
 )
+
+c_test(
+    name = "press_form_night_test",
+    srcs = ["tests/press_form_night_test.c"],
+    deps = [
+        ":press_form",
+        "//lib/fmt/eutime:eutime",
+        "//systems/money/money/costs_rules:costs_rules",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
+        "//systems/money/shared/money_venue:money_venue",
+    ],
+)

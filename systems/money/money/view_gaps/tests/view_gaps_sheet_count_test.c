@@ -36,8 +36,8 @@ static void t_sum_lists_only_the_first_three_questions(ctest_t *test) {
     CHECK(test, view_gaps_sheet_has(view_gaps_test_gaps(), VIEW_GAPS_PART_SUM));
     const char *json = view_gaps_test_written(COUNT_FIRST, VIEW_GAPS_PART_SUM);
     CHECK(test, view_gaps_test_says(json, "{\"id\":\"missing\",\"missing_count\":5,\"to_gaps\":\"money_gaps:2027-01\","));
-    CHECK(test, view_gaps_test_says(json, "\"first\":[{\"name\":\"Bar\",\"nights_count\":2},{\"name\":\"Bar\",\"nights_count\":2},"
-                                          "{\"name\":\"Bar\",\"nights_count\":2}]"));
+    CHECK(test, view_gaps_test_says(json, "\"first\":[{\"name\":\"Bar\",\"nights_count\":2,\"first_day\":null},{\"name\":\"Bar\",\"nights_count\":2,\"first_day\":null},"
+                                          "{\"name\":\"Bar\",\"nights_count\":2,\"first_day\":null}]"));
 }
 
 static void t_paging_steps_one_question_at_a_time(ctest_t *test) {
