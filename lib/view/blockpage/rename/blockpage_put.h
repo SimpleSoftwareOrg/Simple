@@ -14,7 +14,8 @@ typedef struct blockpage_put_list {
     core_str_t source;
     bool head;
     bool more;
-    uint8_t reserved[6];
+    bool one;
+    uint8_t reserved[5];
 } blockpage_put_list;
 
 void blockpage_list_name(core_buf_t *out, core_str_t key, core_str_t source, bool first);

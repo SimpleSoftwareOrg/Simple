@@ -66,6 +66,7 @@ void blockpage_keep(blockpage_work *work, blockpage_piece *piece);
 void blockpage_document(blockpage_work *work);
 __attribute__((warn_unused_result)) bool blockpage_part_plain(const blockpage_work *work, uint32_t index);
 __attribute__((warn_unused_result)) bool blockpage_link_gone(const blockpage_work *work, const screendoc_part *part);
+__attribute__((warn_unused_result)) bool blockpage_one_row(const screendoc_source *source);
 __attribute__((warn_unused_result)) bool blockpage_name_gone(const blockpage_work *work, core_str_t name);
 __attribute__((warn_unused_result)) bool blockpage_link_put(blockpage_work *work, const json_value_t *action);
 

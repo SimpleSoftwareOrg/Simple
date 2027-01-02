@@ -63,6 +63,7 @@ static void put_column(const screens_ask_run *run, const rows_field *column) {
     screens_ask_say(run, column->name);
     screens_ask_say(run, ": ");
     screens_ask_say(run, column_words(column->kind));
+    if (column->field != ROWS_FIELD_NONE) screens_ask_say(run, ", field");
     if (column->states != NULL) {
         screens_ask_say(run, " (");
         screens_ask_say(run, column->states);

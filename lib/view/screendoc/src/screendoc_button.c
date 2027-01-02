@@ -83,6 +83,7 @@ static void button_one_filled(screendoc_judge *judge) {
 void screendoc_buttons(screendoc_judge *judge) {
     const screendoc *doc = judge->doc;
     button_one_filled(judge);
+    screendoc_row_forms_judge(judge);
     for (uint32_t index = 0; index < doc->part_count; index++) {
         const screendoc_part *part = &doc->parts[index];
         if (!screendoc_is(part->value, "Button")) continue;

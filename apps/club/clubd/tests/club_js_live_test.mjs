@@ -10,10 +10,12 @@ const notesSource = fs.readFileSync(path.join(pageDir, "notes.js"), "utf8");
 const laterSource = fs.readFileSync(path.join(pageDir, "later.js"), "utf8");
 const pagesSource = fs.readFileSync(path.join(pageDir, "pages.js"), "utf8");
 const lineSource = fs.readFileSync(path.join(pageDir, "line.js"), "utf8");
+const typedSource = fs.readFileSync(path.join(pageDir, "typed.js"), "utf8");
+const formSource = fs.readFileSync(path.join(pageDir, "form.js"), "utf8");
 
 function patchPages(pSrc = pagesSource, lSrc = lineSource) {
-  const lineMod = `const { makeLine } = (() => {\n${lSrc.replace("export function makeLine", "function makeLine")}\nreturn { makeLine };\n})();`;
-  return pSrc.replace('import { makeLine } from "./line.js";', lineMod);
+  const lineMod = `const { makeLine } = (() => {\n${lSrc.replace("export function makeLine", "function makeLine")}\nreturn { makeLine };\n})();\nconst { makeTyped, withLeft, withValue } = (() => {\n${typedSource.replace(/^export /gm, "")}\nreturn { makeTyped, withLeft, withValue };\n})();`;
+  return pSrc.replace('import { makeLine } from "./line.js";\nimport { makeTyped, withLeft, withValue } from "./typed.js";', lineMod);
 }
 
 function makeRng(seed) {
@@ -209,7 +211,7 @@ function makeLiveServer(clock, rng, opts = {}) {
       if (own) {
         const same = stay && holds?.includes(`.${p.stamp}.`) && from === at;
         const head = { at, title: `Page ${at} v${p.version}`, how: same ? "stay" : "new", surface: same ? /^p\d+/.exec(holds)[0] : holds ? "p2" : "p1", stamp: p.stamp, weight: [10, 10, 100, 100], drop: same || !holds ? [] : [/^p\d+/.exec(holds)[0]], me, ...liveField, ...own.head };
-        const values = Object.entries(own.dataModel).filter(([key]) => !["nav", "answers"].includes(key)).map(([key, value]) => ({ version: "1.0", updateDataModel: { surfaceId: head.surface, path: `/${key}`, value } }));
+        const values = own.stayUpdates ? own.stayUpdates(head.surface) : Object.entries(own.dataModel).filter(([key]) => !["nav", "answers"].includes(key)).map(([key, value]) => ({ version: "1.0", updateDataModel: { surfaceId: head.surface, path: `/${key}`, value } }));
         const body = same ? values : [{ version: "1.0", createSurface: { surfaceId: head.surface, ...own.settings, components: own.components, dataModel: own.dataModel } }, ...head.drop.map((surfaceId) => ({ version: "1.0", deleteSurface: { surfaceId } }))];
         return { status: 200, text: `${[head, ...body].map((one) => JSON.stringify(one)).join("\n")}\n`, snap: { at, me, version: p.version, allowed: true, seen: p.seen, ok: p.ok, btn: p.btn, ended: false, live: liveVal } };
       }
@@ -484,6 +486,7 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
     addEventListener: (e, fn) => (winListeners.get(e) ?? winListeners.set(e, []).get(e)).push(fn),
     fetch: (u, init) => server.handleFetch(u, init),
     loadLaterMod: () => laterFn(),
+    loadFormMod: () => opts.loadForm ? opts.loadForm() : loadForm(),
     startJui: async (_el, cfg) => {
       onJui = cfg.onMessage;
       return {
@@ -496,6 +499,7 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
               if (parsed.juiAnswered) events.answered.set(parsed.juiAnswered.press, (events.answered.get(parsed.juiAnswered.press) ?? 0) + 1);
             }
             events.fed.push(lines);
+            opts.onFeed?.(lines);
             const drawsPage = lines.some((l) => { const p = JSON.parse(l); return Boolean(p.createSurface || (p.updateDataModel && p.updateDataModel.path !== "/answers")); });
             const top = ctx.dbg?.()?.pages?.at(-1);
             if (drawsPage && top) events.drawn.push({ t: clock.now, at: top.at, title: top.title, stale: Boolean(top.stale), old: Boolean(top.old), fresh: Boolean(top.fresh), lines: top.lines });
@@ -510,10 +514,16 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
     .replace("return { add, resume, dropChecks, hasOn, holds: (n) => waited.has(n) };", "globalThis.dbgPress = () => ({ qLen: q.length, active: Boolean(active) }); return { add, resume, dropChecks, hasOn, holds: (n) => waited.has(n) };");
   const laterCode = sources.later.replace('const pagesUrl = typeof import.meta?.url === "string" ? new URL("./pages.js", import.meta.url) : null;', 'const pagesUrl = "/app/0/pages.js";').replace("export function open(", "function open(");
   laterFn = () => vm.runInContext(`(() => {\n${laterCode}\nreturn { open };\n})()`, ctx, { filename: "later.js" });
+  let cachedForm = null;
+  const loadForm = () => {
+    const fCode = (opts.formSource ?? formSource).replace("export async function fill(", "async function fill(");
+    return (cachedForm ??= vm.runInContext(`(() => {\nconst document = { createElement: () => ({ children: [], heard: {}, append(...c) { this.children.push(...c); }, addEventListener(n, f) { this.heard[n] = f; }, remove() {}, showModal() {} }), body: { append() {} } };\n${fCode}\nreturn { fill };\n})()`, ctx, { filename: "form.js" }));
+  };
   const clubCode = sources.club
     .replace('import { makeNotes, makeRate } from "./notes.js";', `const { makeNotes, makeRate } = (() => {\n${notesCode}\nreturn { makeNotes, makeRate };\n})();`)
     .replace('import { makePressLine } from "./press.js";', `const { makePressLine } = (() => {\n${pressCode}\nreturn { makePressLine };\n})();`)
     .replace('import("./later.js")', "Promise.resolve(globalThis.loadLaterMod())")
+    .replace('import("./form.js")', "Promise.resolve(globalThis.loadFormMod())")
     .replace("import(`${base}js/main.js`)", "Promise.resolve({ startJui: globalThis.startJui })")
     .replace("ready = start();", "globalThis.dbg = () => ({ pages, goal, busy, notes, live, press: globalThis.dbgPress?.(), top: pages.at(-1), asking: Boolean(asking) }); ready = start();");
   vm.runInContext(clubCode, ctx, { filename: "club.js" });
@@ -523,7 +533,9 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
     setHidden(v) { if (hidden !== v) { hidden = v; (docListeners.get("visibilitychange") ?? []).forEach((fn) => fn({})); } },
     setOnline(v) { online = v; if (v) (winListeners.get("online") ?? []).forEach((fn) => fn({})); },
     pageshow(persisted = false) { (winListeners.get("pageshow") ?? []).forEach((fn) => fn({ persisted })); },
+    sendAction: send,
     tapGo(at) { const tag = `0123456789abcdef-${++tapSeq}`; events.activeTags.set(tag, { name: `_go.${at}`, at }); send({ name: `_go.${at}`, metadata: { extensions: { org_simplesoftware_jui_press: tag } } }); },
+    tapNext(list, after) { const tag = `0123456789abcdef-${++tapSeq}`; events.activeTags.set(tag, { name: "_next", at: currentPath }); send({ name: "_next", context: { list, after }, metadata: { extensions: { org_simplesoftware_jui_press: tag } } }); },
     tapBack() { const tag = `0123456789abcdef-${++tapSeq}`; events.activeTags.set(tag, { name: "_back", at: currentPath }); send({ name: "_back", metadata: { extensions: { org_simplesoftware_jui_press: tag } } }); },
     tapPress() {
       const top = ctx.dbg?.()?.pages?.at(-1);
@@ -1959,6 +1971,338 @@ async function check62_theMostLooksInAMinuteStay() {
   tab.close();
 }
 
+function applyTestPtr(root, p, v) {
+  if (!p || p === "/") return structuredClone(v);
+  const ks = p.slice(1).split("/").map((k) => k.replace(/~1/g, "/").replace(/~0/g, "~"));
+  const out = root && typeof root === "object" ? root : {};
+  let cur = out;
+  for (let i = 0; i < ks.length - 1; i++) {
+    const k = ks[i];
+    if (!cur[k] || typeof cur[k] !== "object") cur[k] = {};
+    cur = cur[k];
+  }
+  cur[ks.at(-1)] = structuredClone(v);
+  return out;
+}
+
+function makeModelTracker() {
+  const surfaces = new Map();
+  return {
+    surfaces,
+    model: () => [...surfaces.values()].at(-1)?.model,
+    comps: () => [...surfaces.values()].at(-1)?.comps,
+    surfaceId: () => [...surfaces.keys()].at(-1),
+    onFeed(lines) {
+      for (const raw of lines) {
+        const msg = JSON.parse(raw);
+        if (msg.createSurface) {
+          const cs = msg.createSurface;
+          surfaces.set(cs.surfaceId, { model: structuredClone(cs.dataModel ?? {}), comps: new Map((cs.components ?? []).map((c) => [c.id, structuredClone(c)])) });
+        } else if (msg.updateDataModel) {
+          const u = msg.updateDataModel, s = surfaces.get(u.surfaceId);
+          if (s) s.model = applyTestPtr(s.model, u.path, u.value);
+        } else if (msg.updateComponents) {
+          const u = msg.updateComponents, s = surfaces.get(u.surfaceId);
+          if (s) for (const c of u.components ?? []) s.comps.set(c.id, structuredClone(c));
+        } else if (msg.deleteSurface) {
+          surfaces.delete(msg.deleteSurface.surfaceId);
+        }
+      }
+    },
+  };
+}
+
+const NIGHTS_ROW_COMPS = [
+  { id: "root", component: "Column", children: ["b3__list", "b3__save", "b3__form_in", "b4__list", "b4__save", "btn1"] },
+  { id: "b3__list", component: "Column", children: { path: "/b3/nights/rows", componentId: "b3__row" } },
+  { id: "b3__row", component: "Row", children: ["b3__num", "b3__amt", "b3__sel", "b3__chk"] },
+  { id: "b3__num", component: "TextField", variant: "number", value: { "@path": "number_1" } },
+  { id: "b3__amt", component: "MoneyInput", value: { "@path": "amount" } },
+  { id: "b3__sel", component: "Select", value: { "@path": "choice" } },
+  { id: "b3__chk", component: "CheckBox", value: { "@path": "paid" } },
+  { id: "b3__form_in", component: "TextField", value: { "@path": "/b3/form/words" } },
+  { id: "b3__save", component: "Button", action: { event: { name: "money.save_nights", context: { rows: { "@path": "/b3/nights/rows" } } } } },
+  { id: "b4__list", component: "Column", children: { path: "/b4/bills/rows", componentId: "b4__row" } },
+  { id: "b4__row", component: "Row", children: ["b4__amt"] },
+  { id: "b4__amt", component: "MoneyInput", value: { "@path": "amount" } },
+  { id: "b4__save", component: "Button", action: { event: { name: "money.save_bills", context: { rows: { "@path": "/b4/bills/rows" } } } } },
+  { id: "btn1", component: "Button", action: { event: { name: "_press", context: { tap: "act", thing: "/a:item", seen: "1" } } } },
+];
+
+const nightRow = (id, extra = {}) => ({ id, day: "2027-01-01", known_1: false, cost_1_cents: null, number_1: "", amount: null, choice: "", paid: false, ...extra });
+const nightsPage = (rows, more = {}, extraComps = []) => ({
+  dataModel: {
+    _: { title: "Table" }, nav: { route: "/a" }, answers: [],
+    b3: { _state: [], form: { words: "server" }, nights: { rows, none: [], may: [{}] } },
+    b4: { bills: { rows: [{ id: "bill-1", amount: null }] } },
+    ...more,
+  },
+  components: [...NIGHTS_ROW_COMPS, ...extraComps],
+});
+
+const GAP_ROW_COMPS = [
+  { id: "root", component: "Column", children: ["b3__gaps"] },
+  { id: "b3__gaps", component: "Column", children: { path: "/b3/gaps/rows", componentId: "b3__card" } },
+  { id: "b3__card", component: "Card", child: "b3__all" },
+  { id: "b3__all", component: "Column", children: ["b3__fields", "b3__save", "b3__later"] },
+  { id: "b3__fields", component: "Column", children: { path: "fields", componentId: "b3__fld" } },
+  { id: "b3__fld", component: "Row", children: ["b3__num", "b3__amt"] },
+  { id: "b3__num", component: "TextField", variant: "number", value: { "@path": "number" } },
+  { id: "b3__amt", component: "MoneyInput", value: { "@path": "amount" } },
+  { id: "b3__save", component: "Button", action: { event: { name: "money.answer_cost_gap", context: { gap: { "@path": "id" }, answers: { "@path": "fields" } } } } },
+  { id: "b3__later", component: "Button", action: { event: { name: "_next" } } },
+];
+const gapRow = (id, fields, extra = {}) => ({ id, kind: "crew", name: `Gap ${id}`, fields, ...extra });
+const fieldRow = (id, label, extra = {}) => ({ id, label, unit: "people", number: "", amount: null, ...extra });
+const gapsPage = (rows) => ({ dataModel: { _: { title: "Gaps" }, nav: { route: "/a" }, answers: [], b3: { gaps: { rows, none: [], may: [{}] } } }, components: GAP_ROW_COMPS });
+const byIdRow = (rows, id) => (rows ?? []).find((r) => r?.id === id);
+
+async function check64_rowTypedValuesStayAcrossRedraws() {
+  for (const kind of ["liveOnly", "stamp"]) {
+    const tracker = makeModelTracker();
+    const { clock, server, tab } = await openLiveTab({ onFeed: tracker.onFeed });
+    server.stays = true;
+    const show = async (custom, changeKind = kind, stayUpdates) => {
+      server.pages["/a"].custom = stayUpdates ? { ...custom, stayUpdates } : custom;
+      server.change("/a", changeKind);
+      await clock.advance(9000);
+    };
+    await show(nightsPage([nightRow("n1"), nightRow("n2")]), "stamp");
+    tab.touch();
+    tracker.model().b3.form = { words: "typed form" };
+    const r0 = tracker.model().b3.nights.rows[0], r1 = tracker.model().b3.nights.rows[1];
+    Object.assign(r0, { number_1: "11", amount: 1100, choice: "cash", paid: true });
+    Object.assign(r1, { number_1: "22", amount: 2200, choice: "card", paid: false });
+
+    await show(nightsPage([nightRow("n1", { known_1: true, cost_1_cents: 500 }), nightRow("n2")]));
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1").known_1, true, `${kind}: fact updated`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1").cost_1_cents, 500, `${kind}: cost updated`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1").number_1, "11", `${kind}: typed number kept`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1").amount, 1100, `${kind}: typed amount kept`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1").choice, "cash", `${kind}: typed choice kept`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1").paid, true, `${kind}: typed checkbox kept`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").number_1, "22", `${kind}: n2 typed kept`);
+    assert.equal(tracker.model().b3.form.words, "typed form", `${kind}: form words kept`);
+
+    await show(nightsPage([nightRow("n0"), nightRow("n1", { known_1: true, cost_1_cents: 500 }), nightRow("n2")]));
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n0").number_1, "", `${kind}: added row starts empty`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1").number_1, "11", `${kind}: n1 kept after prepend`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").number_1, "22", `${kind}: n2 kept after prepend`);
+    byIdRow(tracker.model().b3.nights.rows, "n0").number_1 = "33";
+
+    await show(nightsPage([nightRow("n2"), nightRow("n0", { day: "2027-01-09" }), nightRow("n1", { known_1: true, cost_1_cents: 500 })]));
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n0").day, "2027-01-09", `${kind}: second stay keeps added row fact`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n0").number_1, "33", `${kind}: second stay keeps added row typed value`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1").number_1, "11", `${kind}: reorder keeps n1`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").number_1, "22", `${kind}: reorder keeps n2`);
+
+    await show(nightsPage([nightRow("n2"), nightRow("n0", { day: "2027-01-09" })]));
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1"), undefined, `${kind}: deleted n1 is gone`);
+    assert.ok(!tracker.model().b3.nights.rows.some((r) => r?.number_1 === "11"), `${kind}: deleted n1 typed value gone`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").number_1, "22", `${kind}: n2 kept after n1 delete`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n0").number_1, "33", `${kind}: n0 kept after n1 delete`);
+    assert.ok(tracker.comps().get("b3__row")?.juiShown, `${kind}: tombstone row template guarded with juiShown`);
+
+    await show(nightsPage([nightRow("n3"), nightRow("n2"), nightRow("n0", { day: "2027-01-09" })]));
+    assert.equal(tracker.model().b3.nights.rows.length, 3, `${kind}: added row reuses tombstone slot`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n3").number_1, "", `${kind}: reused slot starts empty`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").number_1, "22", `${kind}: n2 still kept`);
+
+    await show(nightsPage([nightRow("n3"), nightRow("n2"), nightRow("n0")]), "liveOnly", (s) => [{ version: "1.0", updateDataModel: { surfaceId: s, path: "/", value: nightsPage([nightRow("n3", { day: "2027-02-02" }), nightRow("n2"), nightRow("n0")]).dataModel } }]);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n3").day, "2027-02-02", `${kind}: root stay updates facts`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").number_1, "22", `${kind}: root stay keeps typed`);
+
+    await show(nightsPage([nightRow("n3"), nightRow("n2"), nightRow("n0")]), "liveOnly", (s) => [{ version: "1.0", updateDataModel: { surfaceId: s, path: "/b3/nights", value: { rows: [nightRow("n3"), nightRow("n2", { day: "2027-03-03" }), nightRow("n0")], none: [], may: [{}] } } }]);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").day, "2027-03-03", `${kind}: source stay updates facts`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").number_1, "22", `${kind}: source stay keeps typed`);
+
+    await show(nightsPage([nightRow("n3"), nightRow("n2"), nightRow("n0")]), "liveOnly", (s) => [{ version: "1.0", updateDataModel: { surfaceId: s, path: "/b3/nights/rows", value: [nightRow("n3"), nightRow("n2", { day: "2027-04-04" }), nightRow("n0")] } }]);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").day, "2027-04-04", `${kind}: rows stay updates facts`);
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").number_1, "22", `${kind}: rows stay keeps typed`);
+
+    await show({ components: [{ id: "root", component: "Text", text: "Failed" }], dataModel: { _: {} } }, "stamp");
+    assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").number_1, "22", `${kind}: failed block keeps typed rows`);
+
+    await show(nightsPage([]));
+    assert.deepEqual(tracker.model().b3.nights.rows, [], `${kind}: empty list clears all rows`);
+    tab.close();
+  }
+
+  const tracker = makeModelTracker();
+  const { clock, server, tab } = await openLiveTab({ onFeed: tracker.onFeed });
+  server.stays = true;
+  const show = async (custom, kind = "stamp") => {
+    server.pages["/a"].custom = custom;
+    server.change("/a", kind);
+    await clock.advance(9000);
+  };
+  await show(gapsPage([gapRow("g1", [fieldRow("1", "Bar"), fieldRow("2", "Door")]), gapRow("g2", [fieldRow("1", "Clean")])]));
+  tab.touch();
+  byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g1").fields, "1").number = "5";
+  byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g1").fields, "2").amount = 900;
+  byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g2").fields, "1").number = "8";
+
+  await show(gapsPage([gapRow("g2", [fieldRow("1", "Clean")]), gapRow("g1", [fieldRow("0", "Sound"), fieldRow("2", "Door 2"), fieldRow("1", "Bar 2")])]), "liveOnly");
+  assert.equal(byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g1").fields, "1").number, "5", "nested: outer swap + inner reorder keeps g1.1");
+  assert.equal(byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g1").fields, "1").label, "Bar 2", "nested: inner fact updated");
+  assert.equal(byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g1").fields, "2").amount, 900, "nested: inner amount kept");
+  assert.equal(byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g1").fields, "0").number, "", "nested: added inner row empty");
+  assert.equal(byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g2").fields, "1").number, "8", "nested: g2.1 kept");
+
+  await show(gapsPage([gapRow("g3", [fieldRow("1", "Other")])]), "stamp");
+  assert.equal(byIdRow(tracker.model().b3.gaps.rows, "g1"), undefined, "replaced outer row gone");
+  assert.equal(byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g3").fields, "1").number, "", "same inner id on new outer row never leaks typed value");
+
+  await show(gapsPage([gapRow("g3", [fieldRow("1", "A"), fieldRow("1", "B")])]), "liveOnly");
+  await show(gapsPage([gapRow("g3", [fieldRow("1", "B2")])]), "liveOnly");
+  assert.equal(byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g3").fields, "1").number, "", "duplicate id never leaks typed value");
+  tab.close();
+}
+
+async function check65_laterNextNeverMovesTypedValueToAnotherRow() {
+  const tracker = makeModelTracker();
+  const { clock, server, tab } = await openLiveTab({ onFeed: tracker.onFeed });
+  server.stays = true;
+  server.pages["/a"].custom = gapsPage([gapRow("g1", [fieldRow("1", "Bar")])]);
+  server.change("/a", "stamp");
+  await clock.advance(9000);
+  byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g1").fields, "1").number = "6";
+  server.pages["/a"].custom = gapsPage([gapRow("g2", [fieldRow("1", "Door")])]);
+  tab.tapNext("b3", "g1");
+  await clock.advance(2000);
+  assert.equal(byIdRow(tracker.model().b3.gaps.rows, "g1"), undefined, "_next leaves old row behind");
+  assert.equal(byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g2").fields, "1").number, "", "_next never carries typed value to g2");
+
+  const tracker2 = makeModelTracker();
+  const all2 = await openLiveTab({ onFeed: tracker2.onFeed });
+  all2.server.stays = true;
+  all2.server.pages["/a"].custom = gapsPage([gapRow("g1", [fieldRow("1", "Bar")])]);
+  all2.server.change("/a", "stamp");
+  await all2.clock.advance(9000);
+  byIdRow(byIdRow(tracker2.model().b3.gaps.rows, "g1").fields, "1").number = "6";
+  all2.server.pages["/a"].custom = gapsPage([gapRow("g2", [fieldRow("1", "Door")])]);
+  all2.server.change("/a", "liveOnly");
+  await all2.clock.advance(9000);
+  assert.equal(byIdRow(byIdRow(tracker2.model().b3.gaps.rows, "g2").fields, "1").number, "", "same-url replacement never carries typed value to g2");
+  tab.close();
+  all2.tab.close();
+}
+
+async function check66_rowPressClearsOnlySentListAndTwoPressesBackground() {
+  const tracker = makeModelTracker();
+  const clock = makeClock();
+  const server = makeLiveServer(clock, null, { sendLive: true });
+  server.stays = true;
+  const origFetch = server.handleFetch.bind(server);
+  let pressMode = "refused", formCalls = 0, pressGate = null;
+  server.handleFetch = (target, init) => {
+    if (target === "/press") {
+      const body = JSON.parse(init.body || "{}");
+      if (body.tap?.startsWith("money.")) {
+        formCalls++;
+        const reply = () => (pressMode === "done"
+          ? responseOf(200, '{"outcome":"done","words":"Done."}')
+          : pressMode === "faults"
+            ? responseOf(200, '{"outcome":"faults","words":"Fix.","faults":{}}')
+            : responseOf(200, '{"outcome":"refused","words":"No."}'));
+        if (pressGate) return pressGate.promise.then(reply);
+        return Promise.resolve(reply());
+      }
+    }
+    return origFetch(target, init);
+  };
+  const tab = spawnLiveTab("/a", clock, null, server, { onFeed: tracker.onFeed });
+  await clock.advance(5000);
+  server.pages["/a"].custom = nightsPage([nightRow("n1"), nightRow("n2")]);
+  server.change("/a", "stamp");
+  await clock.advance(9000);
+  tab.touch();
+  tracker.model().b3.form = { words: "keep form" };
+  tracker.model().b4.bills.rows[0].amount = 777;
+  byIdRow(tracker.model().b3.nights.rows, "n1").number_1 = "4";
+  byIdRow(tracker.model().b3.nights.rows, "n2").number_1 = "9";
+
+  const sendSave = (rows) => tab.sendAction({
+    name: "money.save_nights", surfaceId: tracker.surfaceId(), sourceComponentId: "b3__save", context: { rows },
+  });
+  pressMode = "refused";
+  sendSave(structuredClone(tracker.model().b3.nights.rows));
+  await clock.advance(500);
+  assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1").number_1, "4", "refused keeps n1");
+  assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").number_1, "9", "refused keeps n2");
+  assert.equal(tracker.model().b4.bills.rows[0].amount, 777, "refused keeps b4");
+
+  pressMode = "faults";
+  sendSave(structuredClone(tracker.model().b3.nights.rows));
+  await clock.advance(500);
+  assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1").number_1, "4", "faults keeps n1");
+
+  tab.tapPress();
+  tab.tapPress();
+  await clock.advance(2000);
+  assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1").number_1, "4", "two _press keep typed rows");
+  assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").number_1, "9", "two _press keep n2");
+
+  let releasePress;
+  pressGate = { promise: new Promise((r) => { releasePress = r; }) };
+  pressMode = "done";
+  sendSave([{ id: "n1", number_1: "4" }]);
+  sendSave([{ id: "n1", number_1: "4" }]);
+  await clock.advance(200);
+  assert.equal(formCalls, 3, "double save while in flight sends only once");
+
+  tab.setHidden(true);
+  server.pages["/a"].custom = nightsPage([nightRow("n3"), nightRow("n1", { known_1: true, cost_1_cents: 500 }), nightRow("n2")]);
+  server.change("/a", "liveOnly");
+  await clock.advance(25000);
+  tab.setHidden(false);
+  await clock.advance(2000);
+  assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1").number_1, "4", "bg return keeps n1 while press waits");
+  assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").number_1, "9", "bg return keeps n2");
+  assert.equal(byIdRow(tracker.model().b3.nights.rows, "n3").number_1, "", "bg return adds n3 empty");
+
+  releasePress();
+  pressGate = null;
+  await clock.advance(2000);
+  assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1").number_1, "", "done clears sent n1");
+  assert.equal(byIdRow(tracker.model().b3.nights.rows, "n1").known_1, true, "done shows updated n1 fact");
+  assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2").number_1, "9", "done keeps unsent n2");
+  assert.equal(byIdRow(tracker.model().b3.nights.rows, "n3").number_1, "", "done leaves added n3 empty");
+  assert.equal(tracker.model().b3.form.words, "keep form", "done keeps unrelated /b3/form");
+  assert.equal(tracker.model().b4.bills.rows[0].amount, 777, "done keeps unrelated b4 list");
+
+  pressGate = { promise: new Promise((r) => { releasePress = r; }) };
+  pressMode = "done";
+  sendSave([{ id: "n2", number_1: "9" }]);
+  await clock.advance(200);
+  server.pages["/a"].custom = nightsPage([nightRow("n4"), nightRow("n3"), nightRow("n1", { known_1: true, cost_1_cents: 500 })]);
+  server.change("/a", "liveOnly");
+  await clock.advance(2000);
+  byIdRow(tracker.model().b3.nights.rows, "n4").number_1 = "55";
+  releasePress();
+  pressGate = null;
+  await clock.advance(2000);
+  assert.equal(byIdRow(tracker.model().b3.nights.rows, "n2"), undefined, "replaced n2 gone");
+  assert.equal(byIdRow(tracker.model().b3.nights.rows, "n4").number_1, "55", "remap never clears replacement row n4 at old slot of n2");
+
+  server.pages["/a"].custom = gapsPage([gapRow("g1", [fieldRow("1", "Bar")]), gapRow("g2", [fieldRow("1", "Door"), fieldRow("2", "Clean")])]);
+  server.change("/a", "stamp");
+  await clock.advance(9000);
+  byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g1").fields, "1").number = "3";
+  byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g2").fields, "1").number = "9";
+  byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g2").fields, "2").amount = 400;
+  pressMode = "done";
+  tab.sendAction({
+    name: "money.answer_cost_gap", surfaceId: tracker.surfaceId(), sourceComponentId: "b3__save",
+    context: { gap: "g2", answers: [{ id: "1", number: "9" }, {}] },
+  });
+  await clock.advance(2000);
+  assert.equal(byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g1").fields, "1").number, "3", "nested done keeps g1");
+  assert.equal(byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g2").fields, "1").number, "", "nested done clears sent g2.1");
+  assert.equal(byIdRow(byIdRow(tracker.model().b3.gaps.rows, "g2").fields, "2").amount, 400, "nested done keeps unsent g2.2");
+  tab.close();
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -2024,6 +2368,9 @@ const checks = [
   check61_theSecondOldPageIsAskedForAtOnce,
   check62_theMostLooksInAMinuteStay,
   check63_wakingIsNotPatient,
+  check64_rowTypedValuesStayAcrossRedraws,
+  check65_laterNextNeverMovesTypedValueToAnotherRow,
+  check66_rowPressClearsOnlySentListAndTwoPressesBackground,
 ];
 
 const only = process.env.ONLY;

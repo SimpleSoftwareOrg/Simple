@@ -82,5 +82,6 @@ bool press_form_look(const press_form_looking *looking, const front_press_name *
     if (name->family == FRONT_PRESS_SALES) return press_form_free_look(looking);
     if (name->family == FRONT_PRESS_SCREENS) return name->action == FRONT_PRESS_SCREENS_DROP ? press_form_drop_look(looking) : press_form_keep_look(looking);
     if (name->family != FRONT_PRESS_MONEY) return true;
+    if (name->action == FRONT_PRESS_MONEY_ANSWER_COST_GAP) return press_form_answer_gap_look(looking);
     return name->action == FRONT_PRESS_MONEY_SET_COST ? press_form_cost_look(looking) : press_form_income_look(looking);
 }

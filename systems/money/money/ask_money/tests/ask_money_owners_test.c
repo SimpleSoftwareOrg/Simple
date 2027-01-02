@@ -100,7 +100,7 @@ static void t_the_cost_tools_are_for_owners_in_person(ctest_t *test) {
     money_answered_money fixed;
     asker owner = {BENCH_OWNER, CALL_CALLER_PERSON};
     CHECK(test, venue());
-    for (uint16_t tool = MONEY_TOOL_ADD_COST_LINE; tool <= MONEY_TOOL_SET_NIGHT_COSTS; tool++) {
+    for (uint16_t tool = MONEY_TOOL_ADD_COST_LINE; tool <= MONEY_TOOL_ANSWER_COST_GAP; tool++) {
         for (size_t index = 0; index < sizeof turned_away / sizeof turned_away[0]; index++) {
             CHECK(test, costs_refused(turned_away[index], tool));
         }

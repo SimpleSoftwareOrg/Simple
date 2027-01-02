@@ -35,7 +35,7 @@ static void words_of(screenfile_work *work, const json_value_t *source, uint32_t
     if (given != NULL) words_given(work, given, block->row.title, words);
     if (given != NULL) screenfile_calms_read(work, given, &block->row, calms);
     if (calms->count > 0) words->calm = calms->cases[calms->count - 1].text;
-    if (!words_one_row(source)) return;
+    if (!words_one_row(source) || words->more != NULL) return;
     words->one = NULL;
     words->many = NULL;
 }

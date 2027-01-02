@@ -1,0 +1,57 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "costs_gaps",
+    srcs = glob(["src/*.c"]),
+    headers = ["costs_gaps.h"] + glob(["src/*.h"]),
+    exported_deps = [
+        "//lib/base/core:core",
+        "//systems/money/money/costs_month:costs_month",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/costs_gaps_kit.c"],
+    headers = ["tests/costs_gaps_kit.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = [
+        ":costs_gaps",
+        "//systems/money/money/costs_month:costs_month",
+    ],
+)
+
+c_test(name = "costs_gaps_crew_test", srcs = ["tests/costs_gaps_crew_test.c"], deps = [":kit"])
+
+c_library(
+    name = "line_seed",
+    srcs = ["tests/costs_gaps_line_seed.c"],
+    headers = ["tests/costs_gaps_line_seed.h"],
+    exported_deps = [":kit"],
+)
+
+c_test(name = "costs_gaps_line_test", srcs = ["tests/costs_gaps_line_test.c"], deps = [":line_seed", ":kit"])
+
+c_test(name = "costs_gaps_bill_test", srcs = ["tests/costs_gaps_bill_test.c"], deps = [":kit"])
+
+c_test(name = "costs_gaps_order_test", srcs = ["tests/costs_gaps_order_test.c"], deps = [":kit"])
+
+c_test(name = "costs_gaps_vat_test", srcs = ["tests/costs_gaps_vat_test.c"], deps = [":kit"])
+
+c_library(
+    name = "fuzz_split",
+    srcs = [
+        "tests/costs_gaps_fuzz_events.c",
+        "tests/costs_gaps_fuzz_fit.c",
+        "tests/costs_gaps_fuzz_model.c",
+        "tests/costs_gaps_fuzz_split.c",
+    ],
+    headers = [
+        "tests/costs_gaps_fuzz_fit.h",
+        "tests/costs_gaps_fuzz_split.h",
+    ],
+    exported_deps = [":kit"],
+)
+
+c_fuzz(name = "costs_gaps_fuzz", srcs = ["tests/costs_gaps_fuzz.c"], deps = [":fuzz_split", ":kit"])

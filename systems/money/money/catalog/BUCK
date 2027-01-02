@@ -17,6 +17,7 @@ c_library(
     headers = [
         "money_catalog.h",
         "money_costs.h",
+        "money_forecast.h",
         "money_income.h",
         "money_owners.h",
     ],

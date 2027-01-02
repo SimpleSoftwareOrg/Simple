@@ -5,7 +5,7 @@
 #include "lib/view/blockpage/tests/blockpage_kit.h"
 #include "lib/view/screendoc/tests/screendoc_kit.h"
 
-enum { LISTS_WORDS_BYTES = 40 };
+enum { LISTS_WORDS_BYTES = 40, LISTS_DOCUMENT_BYTES = 8192 };
 
 static core_str_t lists_str(const char *words) {
     return core_str_from_cstr(words);
@@ -124,6 +124,25 @@ static void t_a_list_that_starts_later_says_where(ctest_t *test) {
     CHECK_EQ_STR(test, blockpage_kit_words(kit, "b2/nights/head/0/words"),
                  "This list has changed, so it starts at the first one again. You see 1 to 3 of 3.");
     CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b2/nights/head/0/first")), 0);
+}
+
+static void t_a_list_of_one_row_has_only_the_way_back(ctest_t *test) {
+    static char document[LISTS_DOCUMENT_BYTES];
+    blockpage_kit *kit = blockpage_kit_begin(1);
+    const char *made = screendoc_kit_small("\"nights\":{\"read\":\"diary.upcoming\",\"rows\":1}", blockpage_kit_one);
+    CHECK(test, strlen(made) < sizeof document);
+    memcpy(document, made, strlen(made) + 1);
+    kit->documents[0] = document;
+    kit->count = 1;
+    kit->rows.before = 1;
+    kit->rows.cut = true;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_STR(test, blockpage_kit_words(kit, "b1/nights/head/0/list"), "b1");
+    CHECK(test, !blockpage_kit_shows(kit, "You see") && blockpage_kit_shows(kit, "/nights/head\",\"componentId\":\"_first\""));
+    kit->rows.before = 0;
+    kit->rows.gone = true;
+    CHECK(test, blockpage_kit_write(kit));
+    CHECK_EQ_U64(test, json_len(blockpage_kit_at(kit, "b1/nights/head")), 0);
 }
 
 static void t_the_next_rows_do_not_change_the_page(ctest_t *test) {
@@ -438,6 +457,7 @@ CTEST_SUITE("blockpage_lists",
             {"an_id_that_fits_no_address_has_no_button", t_an_id_that_fits_no_address_has_no_button},
             {"a_list_of_forty_one_rows_could_not_be_read", t_a_list_of_forty_one_rows_could_not_be_read},
             {"a_list_that_starts_later_says_where", t_a_list_that_starts_later_says_where},
+            {"a_list_of_one_row_has_only_the_way_back", t_a_list_of_one_row_has_only_the_way_back},
             {"the_next_rows_do_not_change_the_page", t_the_next_rows_do_not_change_the_page},
             {"pictures_are_counted_over_the_whole_page", t_pictures_are_counted_over_the_whole_page},
             {"a_note_has_up_to_two_buttons", t_a_note_has_up_to_two_buttons},

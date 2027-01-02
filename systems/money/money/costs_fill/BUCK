@@ -1,0 +1,20 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "costs_fill",
+    srcs = glob(["src/*.c"]),
+    headers = ["costs_fill.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/sha256:sha256",
+        "//lib/view/argday:argday",
+        "//lib/view/argnum:argnum",
+        "//systems/money/money/costs_gaps:costs_gaps",
+        "//systems/money/money/costs_words:costs_words",
+    ],
+    exported_deps = [
+        "//systems/money/money/costs_ask_shared:costs_ask_shared",
+        "//systems/money/money/costs_enter:costs_enter",
+    ],
+    visibility = ["PUBLIC"],
+)

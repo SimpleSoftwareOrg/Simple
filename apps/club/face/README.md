@@ -5,7 +5,7 @@ The pages of the club: what their blocks are built from.
 ## Layout
 
 - `face_hours.h`: the hours, in venue time, at which a phase of the day starts, and at which "tonight" changes.
-  Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`.
+  Day 12, evening 18, night 23, close 4, morning 7. "Tonight" changes at 07:00; which day that is, is told by `words_shown_day` of `lib/view/words`, except `money.month_gaps`, which uses `eutime_night` to match the tool.
 - `standard/`: one file for each built-in page: address, title, need, place in the menu, and its blocks in their order with their width. A kept page of
   the same name takes its place, a kept page of another name is a new page (`apps/club/screens`). `address` may have places in braces (`/night/{night}`), `parent`
   says where Back leads, `thing` which links of a list lead there.

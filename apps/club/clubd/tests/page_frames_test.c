@@ -39,7 +39,7 @@ typedef struct frames_look {
 static const frames_kind frames_kinds[] = {
     {"/", NULL}, {"/nights", NULL}, {"/night/{night}", NULL}, {"/money", NULL}, {"/money/{month}", NULL}, {"/bar", NULL}, {"/bar/{till}", NULL},
     {"/bar/group/{till}", NULL}, {"/menu", NULL}, {"/knowhow", NULL}, {"/knowhow/{line}", NULL}, {"/shifts", NULL}, {"/posts", NULL},
-    {"/posts/{form}", NULL}, {"/system", NULL},
+    {"/posts/{form}", NULL}, {"/system", NULL}, {"/money/{month}/gaps", "\"_back./money/2027-01\""},
     {"/night/{night}/money", "\"_back./night/2027-01-13\""}, {"/night/{night}/sold", "\"_back./night/2027-01-13\""}};
 
 static const frames_look frames_looks[] = {

@@ -97,8 +97,9 @@ A column of the kind link holds `<thing>:<id>` and names in the table the one th
 
 - A button in rows that only leads (`_go`) sends nothing, so a table whose rows cannot all send their `id` takes it too. A button whose action takes named fields
   and is asked first (`screendoc_press.fields` without `at_once`, never `_press`) is also taken there when every row column in its context (beside `/form/<name>`
-  fields and written values) is of its own row, has rank `ROWS_RANK_ALWAYS`, and matches the field's kind (`ROWS_COLUMN_DAY` for a field in `screendoc_press.days`);
+  fields and written values) is of its own row, has rank `ROWS_RANK_ALWAYS`, is not `ROWS_CLASS_SIGNIN`, and matches the field's kind (`ROWS_COLUMN_DAY` for `screendoc_press.days`, `ROWS_COLUMN_IDENTITY` for `screendoc_press.ids`);
   it leaves `pressed` false and the server still checks rights, fields and the question as before. Any other button there needs the `id` of its row and of each row around it.
+- Sources with inputs inside rows or referenced by a `screendoc_press.lists` button must send an open `id` column (`pressed = true`), have at most 12 field columns and no `ROWS_CLASS_SIGNIN` field column on that shape, and stay within the 16,384-byte browser payload limit including `also` columns (summed across all lists and other context of each button, and checked per row input even without a button). Row buttons never pass a `ROWS_CLASS_SIGNIN` column even when the row has an open `id`.
 - `leads(context, ask, page)` says whether this person may open that page. It is asked **once for each page a block links to**, never for a row, in the
   look's own steps; when the page begins anew it is asked again. Without `leads` nothing is a link.
 - Open: the cell becomes the address of the page row with that `thing`, whose pattern has exactly one value.

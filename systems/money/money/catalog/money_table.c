@@ -405,6 +405,44 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "pe\":\"boolean\",\"description\":\"True to write them; leave out to look first.\"},\"seen\":{\"type\":\""
                "integer\",\"description\":\"The number the look before gave.\"}},\"required\":[\"date\",\"costs\"]}",
      .annotations = DECLARE_IDEMPOTENT},
+    {.name = "fill_costs",
+     .title = "Fill costs of a month",
+     .description = "Enters or corrects 1 to 24 cost rows of a month: line, date (omit for monthly lines), and amount "
+                    "(euro, VAT included; 0.00 ok) or number (times that day's rate or nearest rate). VAT and paid come "
+                    "from that rate or existing entry, else VAT is 0 only if all rates say 0. Unchanged rows write "
+                    "nothing. reason stays for ever, even if refused: no people names or health. Without confirm, "
+                    "shows summary and seen; then pass confirm true and seen.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"description\":\"YYYY-MM.\"},"
+               "\"rows\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":24,\"items\":{\"type\":\"object\","
+               "\"properties\":{\"line\":{\"type\":\"string\"},\"date\":{\"type\":\"string\"},\"amount\":{\"type\":"
+               "\"number\"},\"number\":{\"type\":\"number\",\"minimum\":0}},\"required\":[\"line\"],"
+               "\"additionalProperties\":false}},\"vat\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100,"
+               "\"description\":\"Percent inside the amount.\"},\"reason\":{\"type\":\"string\",\"description\":\"Why; stays for "
+               "ever.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write; omit to look first.\"},"
+               "\"seen\":{\"type\":\"integer\",\"description\":\"Number from the look.\"}},\"required\":[\"month\","
+               "\"rows\"]}",
+     .annotations = DECLARE_IDEMPOTENT},
+    {.name = "answer_cost_gap",
+     .title = "Answer one missing cost gap",
+     .description = "Answers one month gap with usual true or answers (1 to 8 rows: place 1 to 8, number or amount, "
+                    "and optional vat 0 to 100 for that line; top-level vat fills rows without one; "
+                    "place is 1 for line or bill). Crew: omitted places are 0 people; at least one must be above 0. "
+                    "No longer a gap answers filled in already. reason stays for ever. Without confirm, shows summary "
+                    "and seen; then pass confirm true and seen.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"description\":\"YYYY-MM.\"},"
+               "\"gap\":{\"type\":\"string\",\"description\":\"Gap key (crew-02, line-3, bill-4).\"},"
+               "\"usual\":{\"type\":\"boolean\"},"
+               "\"answers\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":8,\"items\":{\"type\":\"object\","
+               "\"properties\":{\"place\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"
+               "\"number\":{\"type\":\"number\",\"minimum\":0},\"amount\":{\"type\":\"number\"},"
+               "\"vat\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100,\"description\":\"Percent inside the amount.\"}},"
+               "\"required\":[\"place\"],\"additionalProperties\":false}},"
+               "\"vat\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100,\"description\":\"Percent inside the amount.\"},"
+               "\"reason\":{\"type\":\"string\",\"description\":\"Why; stays for ever.\"},"
+               "\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write; omit to look first.\"},"
+               "\"seen\":{\"type\":\"integer\",\"description\":\"Number from the look.\"}},"
+               "\"required\":[\"month\",\"gap\"]}",
+     .annotations = DECLARE_IDEMPOTENT},
 };
 
 const declare_table money_table = {

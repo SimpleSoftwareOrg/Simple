@@ -382,7 +382,8 @@ export function open(host) {
     else if (kind === "remap") {
       const c = top(), { ls, h, s } = data;
       return c?.at === h.at && c.surface !== s ? ls.map((l) => l.replace(`"surfaceId":"${s}"`, `"surfaceId":"${c.surface}"`)) : ls;
-    } else if (kind === "tint") tint(FRAMES);
+    } else if (kind === "clearRows") return wCall("clearRows", { ...data, c: top() }, null, LONG_MS);
+    else if (kind === "tint") tint(FRAMES);
     else if (kind === "taken") {
       const p = data.page; ws.opened.set(p.at, Date.now());
       if (p.at) wSend("setState", { activeAt: p.at, shownLive: p.live });

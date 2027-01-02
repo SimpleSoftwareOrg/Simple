@@ -12,6 +12,7 @@ typedef struct table_counts {
     uint32_t offered;
     uint32_t money;
     uint32_t days;
+    uint32_t lists;
 } table_counts;
 
 static pressfields table_fields;
@@ -49,16 +50,22 @@ static bool table_unique_takes(const screendoc_press *press) {
     return true;
 }
 
+static void table_check_bit_flags(ctest_t *test, const screendoc_press *press, const pressfields_field *field, table_counts *counts) {
+    uint32_t place = table_place(press, field->name);
+    bool day_bit = (press->days >> place & 1u) != 0;
+    CHECK_EQ_U64(test, press->money >> place & 1u, field->kind == PRESSFIELDS_MONEY);
+    CHECK_EQ_U64(test, press->lists >> place & 1u, field->kind == PRESSFIELDS_ROWS);
+    CHECK(test, day_bit == (field->kind == PRESSFIELDS_DAY) || (day_bit && field->kind == PRESSFIELDS_MONTH));
+    if (field->kind == PRESSFIELDS_MONEY) counts->money |= UINT32_C(1) << place;
+    if (day_bit) counts->days |= UINT32_C(1) << place;
+    if (field->kind == PRESSFIELDS_ROWS) counts->lists |= UINT32_C(1) << place;
+}
+
 static void table_check_one(ctest_t *test, const screendoc_press *press, const pressfields_field *field, table_counts *counts) {
     uint32_t place = table_place(press, field->name);
     CHECK(test, place < (uint32_t)press->take_count + press->may_count && place < TABLE_BITS_MAX);
     CHECK_EQ_U64(test, place < press->take_count, field->required);
-    if (place < TABLE_BITS_MAX) {
-        CHECK_EQ_U64(test, press->money >> place & 1u, field->kind == PRESSFIELDS_MONEY);
-        CHECK_EQ_U64(test, press->days >> place & 1u, field->kind == PRESSFIELDS_DAY);
-        if (field->kind == PRESSFIELDS_MONEY) counts->money |= UINT32_C(1) << place;
-        if (field->kind == PRESSFIELDS_DAY) counts->days |= UINT32_C(1) << place;
-    }
+    if (place < TABLE_BITS_MAX) table_check_bit_flags(test, press, field, counts);
     counts->needed += field->required ? 1u : 0u;
     counts->offered++;
 }
@@ -81,8 +88,9 @@ static void table_check(ctest_t *test, const screendoc_press *press, const front
     CHECK_EQ_U64(test, (uint32_t)press->take_count + press->may_count, counts.offered);
     CHECK_EQ_U64(test, press->money, counts.money);
     CHECK_EQ_U64(test, press->days, counts.days);
+    CHECK_EQ_U64(test, press->lists, counts.lists);
     CHECK(test, table_unique_takes(press));
-    CHECK(test, press->fields || (press->money == 0 && press->days == 0));
+    CHECK(test, press->fields || (press->money == 0 && press->days == 0 && press->lists == 0));
     CHECK_EQ_U64(test, press->at_once != NULL, name->opened == FRONT_PRESS_AT_ONCE);
     CHECK_EQ_STR(test, press->word, face_deed_named(&club_deeds, name->deed)->verb);
 }

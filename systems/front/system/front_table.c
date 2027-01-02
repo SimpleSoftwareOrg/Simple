@@ -73,7 +73,7 @@ const declare_family front_families[FRONT_FAMILIES] = {
     {.name = "feedback", .title = "Feedback",
      .summary = "Feature requests and bug reports about this server, with comments and statuses. Changes are immediate.", .order = 3},
     {.name = "money", .title = "Money",
-     .summary = "Income, forecasts and costs of the nights, in euro, VAT included. Changes are immediate.",
+     .summary = "Income, forecasts, costs.",
      .order = 4},
     {.name = "pos", .title = "Point of sale",
      .summary = "The bar and door menu on the point-of-sale system (POS): products and categories. Changes wait until the "
@@ -151,13 +151,13 @@ const declare_action front_actions[FRONT_ACTIONS] = {
     {.family = "feedback", .name = "withdraw", .summary = "Withdraw your own open request.", .tool = "withdraw_request"},
     {.family = "feedback", .name = "set_status", .summary = "Move a request to another status.", .tool = "set_request_status"},
     {.family = "money", .name = "get",
-     .summary = "Income of one night, with its forecast.",
+     .summary = "One night.",
      .tool = "get_night_income"},
     {.family = "money", .name = "list",
-     .summary = "Income over at most 62 nights, with totals.",
+     .summary = "Up to 62 nights.",
      .tool = "list_income"},
     {.family = "money", .name = "set_forecast",
-     .summary = "Set the forecast of one night by hand.",
+     .summary = "Set forecast.",
      .tool = "set_night_forecast"},
     {.family = "pos", .name = "list_products",
      .summary = "Products with price, category and sync state.",
@@ -461,6 +461,10 @@ const declare_action front_actions[FRONT_ACTIONS] = {
     {.family = "money", .name = "set_night_costs", .tool = "set_night_costs",
      .summary = "Several costs of one night at once (owners)."},
     {.family = "sales", .name = "set_free", .summary = "Set free entrances entered by hand for a night.", .tool = "set_free_entrances"},
+    {.family = "money", .name = "fill_costs", .tool = "fill_costs",
+     .summary = "Fill up to 24."},
+    {.family = "money", .name = "answer_cost_gap", .tool = "answer_cost_gap",
+     .summary = "Answer a gap."},
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

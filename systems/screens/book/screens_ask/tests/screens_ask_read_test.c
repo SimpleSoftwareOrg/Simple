@@ -84,6 +84,9 @@ static void t_the_guide_shows_how_a_chart_is_written(ctest_t *test) {
     CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"document\"}", "\nBarChart: rows* (list of the row) label* (day, words or juiPick)"));
     CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"document\"}", " with \"@catalogId\": \"io.github.simplesoftwareorg.jui.chart.v1\""));
     CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"document\"}", "\"component\":\"Series\""));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"document\"}", "field in days (kind day) or ids"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"document\"}", "Fields inside rows:"));
+    CHECK(test, screens_bench_done(SCREENS_TOOL_GUIDE, "{\"about\":\"document\"}", "{\"@path\":\"/<source>/rows\"}"));
 }
 
 static void t_bad_arguments_change_nothing(ctest_t *test) {
