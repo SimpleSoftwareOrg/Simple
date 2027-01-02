@@ -1842,17 +1842,21 @@ async function check56_aWatchedPageStaysCurrent() {
 }
 
 // The greeting is fast and the answers are slow: the line stays. One that is dead is found all the same.
+async function browse({ clock, server, tab }, taps) {
+  for (let tap = 0; tap < taps; tap++) {
+    const at = ["/b", "/c", "/u1", "/a", "/d", "/u2"][tap % 6];
+    server.change(at, "liveOnly");
+    tab.tapGo(at);
+    await clock.advance(10000);
+  }
+}
+
 async function check57_aSlowLineIsNotClosedAgainAndAgain() {
-  const rng = makeRng(3);
-  for (const answerMs of [() => 6000, () => rng.range(0, 7000)]) {
-    const { clock, server, tab } = await openLiveTab({ enforceRate: true }), before = server.sockets.length;
+  const chances = Array.from({ length: 30 }, (_, seed) => makeRng(seed + 1));
+  for (const answerMs of [() => 6000, ...chances.map((rng) => () => rng.range(0, 7000))]) {
+    const live = await openLiveTab({ enforceRate: true }), { clock, server, tab } = live, before = server.sockets.length;
     server.answerMs = answerMs;
-    for (let tap = 0; tap < 60; tap++) {
-      const at = ["/b", "/c", "/u1", "/a", "/d", "/u2"][tap % 6];
-      server.change(at, "liveOnly");
-      tab.tapGo(at);
-      await clock.advance(10000);
-    }
+    await browse(live, 60);
     assert.ok(server.sockets.length - before <= 3, `${server.sockets.length - before} new lines in ten minutes`);
     server.blackhole = true;
     tab.tapGo("/b");
@@ -1874,6 +1878,41 @@ async function check58_thePageOnTheScreenIsCurrentOnlyWhenConfirmed() {
   tab.tapGo("/u2");
   await clock.advance(1000);
   assert.deepEqual([tab.dbg().top.at, Boolean(tab.dbg().top.fresh)], ["/u2", false], "sent, and not confirmed");
+  tab.close();
+}
+
+// A phone in a pocket: the socket is dead, and the network is not slow.
+async function check59_wakingWithADeadSocketOpensANewLineAtOnce() {
+  for (const sleepMs of [21000, 27000, 34000]) {
+    const live = await openLiveTab({ enforceRate: true }), { clock, server, tab } = live;
+    for (let time = 1; time <= 5; time++) {
+      await browse(live, 1);
+      tab.setHidden(true);
+      server.slots.at(-1).dead = true;
+      await clock.advance(sleepMs);
+      const before = server.sockets.length;
+      tab.setHidden(false);
+      await clock.advance(200);
+      tab.tapGo(["/b", "/c", "/u1", "/a", "/d"][time - 1]);
+      await clock.advance(2800);
+      assert.deepEqual([server.sockets.length - before, server.slots.at(-1).greeted, tab.dbg().live], [1, true, true], `${time}: a new line in three seconds after ${sleepMs}`);
+    }
+    tab.close();
+  }
+}
+
+async function check60_aLineThatIsFastAgainIsTrustedAsBefore() {
+  const live = await openLiveTab({ enforceRate: true }), { clock, server, tab } = live;
+  server.answerMs = () => 6000;
+  await browse(live, 30);
+  server.answerMs = null;
+  await browse(live, 6);
+  const before = server.sockets.length;
+  server.slots.at(-1).dead = true;
+  server.change("/b", "liveOnly");
+  tab.tapGo("/f");
+  await clock.advance(5600);
+  assert.equal(server.sockets.length - before, 1, "a dead line is found in five seconds again");
   tab.close();
 }
 
@@ -1937,6 +1976,8 @@ const checks = [
   check56_aWatchedPageStaysCurrent,
   check57_aSlowLineIsNotClosedAgainAndAgain,
   check58_thePageOnTheScreenIsCurrentOnlyWhenConfirmed,
+  check59_wakingWithADeadSocketOpensANewLineAtOnce,
+  check60_aLineThatIsFastAgainIsTrustedAsBefore,
 ];
 
 const only = process.env.ONLY;

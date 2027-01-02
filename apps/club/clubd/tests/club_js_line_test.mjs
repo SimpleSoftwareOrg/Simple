@@ -418,10 +418,8 @@ function rule4_wokeAndDoubtAndSingleAsk() {
   assert.equal(first.sent.length, 3);
   assert.deepEqual(JSON.parse(first.sent[2]), { ask: true });
   rig.clock.advance(1999);
-  assert.equal(rig.line.state(), true);
+  assert.equal(rig.sockets.length, 1);
   rig.clock.advance(1);
-  assert.equal(rig.line.state(), false);
-  rig.clock.advance(250);
   assert.equal(rig.sockets.length, 2);
 
   // woke() at 40,001 ms reconnects at once without sending ask.

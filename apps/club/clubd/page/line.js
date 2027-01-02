@@ -3,7 +3,7 @@ const MAX_MARK = "18446744073709551615", MAX_MARK_DIGITS = 20;
 const MARK_PATTERN = /^(?:0|[1-9][0-9]{0,19})$/;
 const MAX_ADDRESS_BYTES = 128, MAX_HELD_PAGES = 12;
 const WINDOW_MS = 60000, STABLE_MS = 30000, GREET_TIMEOUT_MS = 5000, QUIET_TIMEOUT_MS = 45000, WOKE_RENEW_MS = 40000, HELD_GAP_MS = 250;
-const DOUBT_ASK_MS = 20000, ASK_TIMEOUT_MS = 2000, PATIENT_MS = 15000, SURE_MS = 22000; // A beat comes every 20 s.
+const DOUBT_ASK_MS = 20000, ASK_TIMEOUT_MS = 2000, PATIENT_MS = 15000, QUICK_WORDS = 5, SURE_MS = 22000; // A beat comes every 20 s.
 const MAX_SENT_PER_MINUTE = 59, MAX_HELD_PER_MINUTE = 50;
 const JITTER_RATIO = 0.2, PROTOCOL_VERSION = 1, FIRST_UPDATE_SEQUENCE = 2;
 const CLOSE_NORMAL = 1000, CLOSE_GOING_AWAY = 1001, CLOSE_POLICY = 1008, CLOSE_TRY_AGAIN = 1013;
@@ -59,7 +59,7 @@ export function makeLine({
   const sentTimes = [], timers = {};
   let socket = null, lastSeenAt = null, greetedAt = null, dialedAt = null, lastHeldAt = null;
   let socketNumber = 0, backoffStep = 0, nextSequence = 0;
-  let mode = "idle", lastMark = "0", patienceMs = 0;
+  let mode = "idle", lastMark = "0", patienceMs = 0, askedAt = 0, quickWords = 0;
   let wantedHeld = [], serverHeld = new Map(), confirmed = serverHeld; // What was sent before the server last spoke.
 
   const isOpen = () => mode === "open", isDone = () => mode === "stop" || mode === "block";
@@ -167,17 +167,28 @@ export function makeLine({
     return true;
   }
 
-  // Any word of the server, also a late one, proves the line. After one that missed its time the network may only be slow: from then on more patience.
-  function expectWord(ms) {
+  // Any word of the server, also a late one, proves the line. After one that missed its time the network may only be slow: more patience, until words come quickly again.
+  // At waking the socket is dead, not slow.
+  function expectWord(ms, isWaking) {
     if (timers.ask) return;
+    askedAt = now();
     setTimer("ask", Math.max(ms, patienceMs), () => {
+      if (isWaking) return renewSocket();
       patienceMs = PATIENT_MS;
+      quickWords = 0;
       failSocket(CLOSE_NORMAL);
     });
   }
 
-  function askAlive() {
-    if (isOpen() && !timers.ask && sendJson({ ask: true }, MAX_SENT_PER_MINUTE) === true) expectWord(ASK_TIMEOUT_MS);
+  function noteWord(time) {
+    if (!timers.ask) return;
+    clearTimer("ask");
+    quickWords = time - askedAt <= ASK_TIMEOUT_MS ? quickWords + 1 : 0;
+    if (quickWords >= QUICK_WORDS) patienceMs = 0;
+  }
+
+  function askAlive(isWaking) {
+    if (isOpen() && !timers.ask && sendJson({ ask: true }, MAX_SENT_PER_MINUTE) === true) expectWord(ASK_TIMEOUT_MS, isWaking);
   }
 
   function sendHeld() {
@@ -220,7 +231,7 @@ export function makeLine({
     lastSeenAt = time;
     setTimer("quiet", QUIET_TIMEOUT_MS, renewSocket);
     if (hasAlive && !timers.ask) sendJson({ alive: message.n }, MAX_SENT_PER_MINUTE); // An answer that was asked for needs none.
-    clearTimer("ask");
+    noteWord(time);
     const gone = hasGone ? [...new Set(message.gone)] : [];
     if (gone.length && isOpen()) {
       gone.forEach((goneAt) => serverHeld.delete(goneAt));
@@ -321,7 +332,7 @@ export function makeLine({
       if (isDone()) return;
       if (mode === "wait") return connect();
       if (mode === "dial" || mode === "greet") return dialedAt !== null && now() - dialedAt >= GREET_TIMEOUT_MS && renewSocket();
-      if (isOpen()) return lastSeenAt !== null && now() - lastSeenAt > WOKE_RENEW_MS ? renewSocket() : askAlive();
+      if (isOpen()) return lastSeenAt !== null && now() - lastSeenAt > WOKE_RENEW_MS ? renewSocket() : askAlive(true);
     },
     doubt() {
       if (isOpen() && lastSeenAt !== null && now() - lastSeenAt > DOUBT_ASK_MS) askAlive();

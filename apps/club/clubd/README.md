@@ -106,7 +106,7 @@ event (`live`) and says nothing about the line to anybody: a line that does not 
   them, over the room of the renderer, or with other settings of the surface (another catalog) is made as a new surface, as every page is without the worker. From a renewal by the line that is not drawn once the
   reader has touched the page: it counts as stale, and the next look for it (a press, coming back) shows the new one. A page that is no longer allowed is always replaced.
 - What the phone has sent proves nothing. Each list of held pages asks for an answer (`ask`), and a page is current only when the server has spoken since the page's mark was sent, and in the last 22 s.
-  A held page that is not is an old one on a tap. No word in 5 s: the line is closed and asked for again with the growing waits, and from then on the phone waits 15 s, because the network may only be slow. Any word, also a late one, proves the line.
+  A held page that is not is an old one on a tap. No word in 5 s: the line is closed and asked for again with the growing waits, and then the phone waits 15 s, because the network may only be slow, until five answers in a row have come within 2 s. A miss right after waking says nothing of the network: the socket is dead, and a new line is opened at once. Any word, also a late one, proves the line.
 - A page that was true on the line until the line closed ages from that moment. When the line has not come back in 5 s, the page on the screen is renewed once, in silence. A renewal that fails for want of an answer is tried again in silence for 30 seconds.
 
 **How long a tap took** (`tapWatch` in `page/later.js`, `tests/club_js_felt_test.mjs`). When the server numbers its answers (`Request-Number`) and JUI
