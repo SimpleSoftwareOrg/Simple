@@ -1139,13 +1139,14 @@ async function pageOfAPressHasTheMarkOfItsTime() {
 // A page is held only when no field of it has a value of the server: a renewal leaves a field as it stands, so a held value would stay from before.
 const FORM_HEAD = { title: "Form", surface: "p1", stamp: "1111111111111111", weight: [9, 9, 99, 99], drop: [], me: ME };
 // A page with a form, as the server sends it. `isLater`: the values come with the data alone.
-function formWorker({ at, kind, value, form = {}, more = [], isLater = false, written = (text) => text }) {
+function formWorker({ at, kind, value, form = {}, more = [], isLater = false, isSplit = false, written = (text) => text }) {
   const asks = { count: 0 }, components = [{ id: "form", component: "Form", children: ["item"] }, { id: "item", component: "FormItem", child: "f" }, { id: "f", component: kind, value }, ...more];
+  const parts = (given) => `${JSON.stringify({ version: "1.0", updateComponents: { surfaceId: "p1", components: given } })}\n`;
   const w = makeDirectWorker(async () => {
     asks.count++;
     const isData = isLater && asks.count > 1, model = { _: { as_of: "12:00" }, b3: { form: isLater && !isData ? {} : form } };
-    const body = isData ? { updateDataModel: { surfaceId: "p1", path: "/b3/form", value: form } } : { createSurface: { surfaceId: "p1", components, dataModel: model } };
-    return okResponse(200, `${JSON.stringify({ ...FORM_HEAD, at, how: isData ? "stay" : "new" })}\n${written(JSON.stringify({ version: "1.0", ...body }))}\n`);
+    const body = isData ? { updateDataModel: { surfaceId: "p1", path: "/b3/form", value: form } } : { createSurface: { surfaceId: "p1", components: isSplit ? [] : components, dataModel: model } };
+    return okResponse(200, `${JSON.stringify({ ...FORM_HEAD, at, how: isData ? "stay" : "new" })}\n${written(JSON.stringify({ version: "1.0", ...body }))}\n${isSplit && !isData ? parts(components) : ""}`);
   });
   const look = () => w.ask("request", { target: `/look?at=${at}&${LAYOUT}`, parse: true, at, layout: LAYOUT, held: isLater && asks.count ? [{ at, surface: "p1", stamp: "1111111111111111", weight: [9, 9, 99, 99] }] : [] });
   return { asks, look, isHeld: async () => Boolean(await w.ask("getPage", { at, layout: LAYOUT })), ahead: async () => { await w.ask("schedulePrefetch", { at: "/", addresses: [at], layout: LAYOUT, mark: "1" }); await tick(4); } };
@@ -1179,10 +1180,15 @@ async function R2_F2_everyOtherFormIsNotKept() {
     await page.look();
     assert.equal(await page.isHeld(), false, `R2_F2: a form at ${at}`);
   }
-  for (const kind of ["Slider", "ChoicePicker", "AutoComplete", "DateRangePicker", "Keypad", "textfield", { TextField: {} }, null]) for (const form of [{}, { sum: "5" }]) {
+  for (const kind of ["Slider", "ChoicePicker", "AutoComplete", "DateRangePicker", "Keypad", "textfield", "RichText", "Texts", "MultiSelect", "Selects", { TextField: {} }, null]) for (const form of [{}, { sum: "5" }]) {
     const page = formWorker({ at: night, kind, value, form });
     await page.look();
     assert.equal(await page.isHeld(), false, `R2_F2: a part that is not known, ${JSON.stringify(kind)}`);
+  }
+  for (const [form, isHeld] of [[{}, true], [{ sum: "5" }, false]]) {
+    const page = formWorker({ at: night, kind: "MoneyInput", value, form, isSplit: true });
+    await page.look();
+    assert.equal(await page.isHeld(), isHeld, "R2_F2: the fields come in a line of their own");
   }
   for (const written of [spaced, escaped]) for (const [form, isHeld] of [[{}, true], [{ sum: "5" }, false]]) {
     const page = formWorker({ at: night, kind: "MoneyInput", value, form, written });

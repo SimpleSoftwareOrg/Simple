@@ -205,6 +205,10 @@ async function aFrameWithAValueInItIsNotStored() {
     const { asks } = await held(given), again = await held(given);
     assert.ok(!given.site.frames().some(([key]) => key.startsWith("/night/*")), name);
     assert.ok([...asks, ...again.asks].filter((ask) => ask.includes("/night/")).every((ask) => !isData(ask)), name);
+    const first = world(); // The first page is not held by the worker, and its frame is taken all the same.
+    first.server.parts["/night/*"] = spoil;
+    await held(first, { first: "/night/2027-01-02" });
+    assert.ok(!first.site.frames().some(([key]) => key.startsWith("/night/*")), `${name}, on the first page`);
   }
   const sizes = world();
   sizes.server.parts["/system"] = () => [{ id: "x", text: "${juiDivide(a: file_bytes_count, b: 1000000)} MB", "@if": { a: { "@path": "away_ms_count" }, b: 120000 } }];

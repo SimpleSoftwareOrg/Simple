@@ -418,10 +418,7 @@ export function open(host) {
     else if (kind === "changed") { const [h, fg] = Array.isArray(data) ? data : [data]; if (!fg && h?.at && top()?.at === h.at && !sn().userLook) host.renew(h.at); host.noted("refused", CHANGED); }
     else if (kind === "behind") settleLook(lookWait?.at === data.at ? { page: data } : { retryNow: true });
     else if (kind === "age") return isOld(data) && data.at !== calmAt ? ageText(knownAt(data), " Updating.") : "";
-    else if (kind === "remap") {
-      const c = top(), { ls, h, s } = data;
-      return c?.at === h.at && c.surface !== s ? ls.map((l) => l.replace(`"surfaceId":"${s}"`, `"surfaceId":"${c.surface}"`)) : ls;
-    } else if (kind === "clearRows") return wCall("clearRows", { ...data, c: top() }, null, LONG_MS);
+    else if (kind === "clearRows") return wCall("clearRows", { ...data, c: host.pages().findLast((page) => page.at === data.here.at) }, null, LONG_MS);
     else if (kind === "tint") tint(FRAMES);
     else if (kind === "taken") {
       const p = data.page; ws.opened.set(p.at, Date.now());

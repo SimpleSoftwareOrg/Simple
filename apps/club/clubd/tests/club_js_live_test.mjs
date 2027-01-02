@@ -520,8 +520,8 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
     document: { get hidden() { return hidden; }, title: "Club", documentElement: { style: { setProperty() {} } }, getElementById: getEl, querySelector: () => ({ content: "/ui/0/" }), elementFromPoint: () => null, addEventListener: (e, fn) => (docListeners.get(e) ?? docListeners.set(e, []).get(e)).push(fn) },
     addEventListener: (e, fn) => (winListeners.get(e) ?? winListeners.set(e, []).get(e)).push(fn),
     fetch: (u, init) => server.handleFetch(u, init),
-    loadLaterMod: () => laterFn(),
-    loadFormMod: () => opts.loadForm ? opts.loadForm() : loadForm(),
+    loadLaterMod: () => opts.laterWait ? opts.laterWait.then(() => laterFn()) : laterFn(),
+    loadFormMod: async () => { if (opts.formMs) await new Promise((go) => clock.setTimeout(go, opts.formMs)); return opts.loadForm ? opts.loadForm() : loadForm(); },
     startJui: async (_el, cfg) => {
       onJui = cfg.onMessage;
       return {
@@ -568,7 +568,7 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
   return {
     events, workers, storage, dbg: () => ctx.dbg?.(),
     setHidden(v) { if (hidden !== v) { hidden = v; (docListeners.get("visibilitychange") ?? []).forEach((fn) => fn({})); } },
-    turn(wide) { ctx.innerWidth = wide; },
+    turn(wide, high = ctx.innerHeight) { ctx.innerWidth = wide; ctx.innerHeight = high; },
     setOnline(v) { online = v; if (v) (winListeners.get("online") ?? []).forEach((fn) => fn({})); },
     pageshow(persisted = false) { (winListeners.get("pageshow") ?? []).forEach((fn) => fn({ persisted })); },
     sendAction: send,
@@ -3043,6 +3043,7 @@ async function openForms(opts = {}) {
     const body = JSON.parse(init.body);
     sent.push(body);
     if (body.no) return Promise.resolve(responseOf(200, '{"outcome":"closed"}'));
+    if (all.faults) return Promise.resolve(responseOf(200, JSON.stringify({ outcome: "faults", faults: all.faults })));
     if (!body.yes) return Promise.resolve(responseOf(200, JSON.stringify({ outcome: "ask", number: (++asked).toString(16).padStart(32, "0"), title: "Save?" })));
     const end = ends.shift() ?? "done";
     server.pressText = end === "lost" ? null : JSON.stringify({ outcome: end, words: "" });
@@ -3123,10 +3124,18 @@ async function check109_aFormThatFailsAfterItsEndIsLookedAtOnce() {
     const from = server.looks.length;
     save(); await clock.advance(pressMs + 50); await new Promise((go) => setImmediate(go));
     assert.deepEqual([pairOf(server.looks.slice(from)), model().b3.says, lost], ["with look", "after", []], `${name}, ${pressMs} ms`);
+    assert.ok(!tab.dbg().notes.refused, `${name}: something was sent, so nobody says that nothing was`);
     await clock.advance(1000);
     assert.equal(await open(two), 0, `${name}: and a tap is answered as before`);
     tab.close();
   }
+  const words = "const w=[", all = await openForms({ formSource: formSource.replace(words, `${fails}${words}`) }), { clock, server, open, type, save } = all;
+  assert.ok(formSource.includes(words));
+  await open(one); type(); server.pressMs = 10; server.pairMs = 2;
+  const from = server.looks.length;
+  save(); await clock.advance(3000); await new Promise((go) => setImmediate(go));
+  assert.deepEqual([pairOf(server.looks.slice(from)), lost], ["with", []], "what fails after the look asks for no other");
+  all.tab.close();
   process.off("unhandledRejection", note);
 }
 
@@ -3146,14 +3155,17 @@ async function check110_aTapWhileThePageOfTheYesIsOnItsWayIsAnswered() {
 }
 
 async function check111_aSecondTapOnSaveTakesNothingFromTheFirst() {
-  const [one] = NIGHTS, all = await openForms({ checkMs: 60, ...afterDone((clears) => `await new Promise((go) => setTimeout(go, 20));${clears}`) }), { clock, server, tab, show, model, open, type, save, sent } = all;
+  const [one] = NIGHTS, all = await openForms({ checkMs: 60, ...afterDone((clears) => `await new Promise((go) => setTimeout(go, 1500));${clears}`) }), { clock, server, tab, show, model, open, type, save, sent } = all;
   await open(one); type();
   Object.assign(server, { pressMs: 10, pairMs: 2, lookMs: 5, onPress: () => { show(one, { says: "after" }, "liveOnly"); return [one]; } });
   const from = server.looks.length;
   save(); await clock.advance(20);
   assert.equal(server.presses.length, 1, "done, and the look is not asked for yet");
-  save(); await clock.advance(3000);
-  assert.deepEqual([pairOf(server.looks.slice(from)), sent.length, model().b3.says], ["with", 2, "after"]);
+  save(); await clock.advance(20);
+  show(one, { says: "after" }, "liveOnly"); await clock.advance(1000); // News in between would renew the page, and take the one of the yes.
+  assert.equal(pairOf(server.looks.slice(from)), "with", "nothing is renewed before the fields are emptied");
+  await clock.advance(5000);
+  assert.deepEqual([pairOf(server.looks.slice(from)).split(" ")[0], sent.length, model().b3.says, model().b3.form], ["with", 2, "after", {}]);
   tab.close();
 }
 
@@ -3170,6 +3182,149 @@ async function check112_aFormOnAPageOfTheDayIsNotHeld() {
     server.pages[at].custom = night("2026-12-05"); server.change(at, "liveOnly");
     assert.equal(await open(at), 1, at);
     assert.deepEqual(sends(), { date: "2026-12-05" }, at);
+    tab.close();
+  }
+}
+
+// The line knows one mark of an address, so the pages of one layout are held: that of now.
+async function check113_aPageOfAnotherLayoutFromBeforeAPressIsNotShown() {
+  for (const pressMs of [10, 200]) for (const checkMs of [5, 60, 400]) for (const back of ["after the save", "while the line compares"]) {
+    const all = await openForms({ checkMs }), { clock, server, tab, show, model, open, type, save } = all, [one, two] = NIGHTS, name = `${pressMs}, ${checkMs}, ${back}`;
+    await open(two); await open(one); type();
+    tab.turn(800);
+    Object.assign(server, { pressMs, pairMs: 2, onPress: () => { show(one, { says: "after" }, "liveOnly"); return [one]; } });
+    save(); await clock.advance(back === "after the save" ? 3000 : pressMs + 3);
+    tab.turn(400);
+    await open("/nights", 1000);
+    const fed = tab.events.fed.length;
+    await open(one, 1000);
+    assert.equal(model().b3.says, "after", name);
+    assert.ok(!tab.events.fed.slice(fed).some((lines) => lines.filter((line) => line.includes('"says"')).at(-1)?.includes('"first"')), `form, ${name}: nothing from before is drawn`);
+    tab.close();
+  }
+  for (const stays of [true, false]) for (const waitMs of [45, 3000]) {
+    const all = await openForPress({ checkMs: 20, pairMs: 2, pressMs: 40 }), { clock, server, tab, opens } = all;
+    server.stays = stays;
+    tab.turn(800); tab.tapPress(); await clock.advance(waitMs);
+    tab.turn(400); await opens("/c", 1000);
+    assert.equal((await opens("/a", 1000)).first, 2, `a button, ${stays}, ${waitMs}`);
+    tab.close();
+  }
+}
+
+async function check118_newsWhileThePhoneIsTurnedReachThePage() {
+  for (const stays of [true, false]) {
+    const all = await openLiveTab(), { clock, server, tab } = all;
+    server.stays = stays;
+    for (const at of ["/b", "/a", "/c"]) { tab.tapGo(at); await clock.advance(3000); }
+    tab.turn(800); tab.tapGo("/a"); await clock.advance(300);
+    tab.setHidden(true); await clock.advance(15000);
+    server.change("/b", "liveOnly"); await clock.advance(15000);
+    tab.setHidden(false); await clock.advance(200);
+    tab.turn(400); tab.tapGo("/b"); await clock.advance(20000);
+    assert.deepEqual([tab.dbg().top.at, versionOfPage(tab.dbg().top)], ["/b", 2], `${stays}`);
+    tab.close();
+  }
+}
+
+// A keyboard and the bar of the address change the height alone, and a phone is as wide as before.
+async function check119_onlyATurnDropsWhatIsHeld() {
+  const rounds = async (wide) => {
+    const all = await openNights(), { clock, server, tab, open } = all, from = [server.looks.length, server.aheads.length];
+    await open(NIGHTS[0]);
+    for (const high of [760, 660, 420, 660, 330, 760]) { tab.turn(wide(), high); await open(NIGHTS[1]); await open(NIGHTS[2]); await open(NIGHTS[0]); }
+    tab.close();
+    return [server.looks.length - from[0], server.aheads.length - from[1]];
+  };
+  assert.deepEqual(await rounds(() => 400), [0, 0]);
+  const all = await openNights(), { clock, server, tab, open } = all;
+  for (const [wide, looks] of [[800, 1], [400, 1], [400, 0]]) {
+    tab.turn(wide);
+    assert.equal(await open(NIGHTS[0], 9000), looks, `${wide}: the first page after a turn is asked for`);
+    for (const at of NIGHTS.slice(1)) assert.equal(await open(at), 0, `${wide}: and the others are held again`);
+  }
+  tab.close();
+}
+
+// The worker may start while a yes is on its way. It fetches nothing before the end, and all that it should after it.
+async function check114_aWorkerThatStartsDuringAYesGoesOnAfterIt() {
+  const [one, two, three] = NIGHTS;
+  for (const end of ["done", "refused", "lost"]) {
+    let start;
+    const all = await openForms({ isHeld: false, laterWait: new Promise((go) => { start = go; }) }), { clock, server, tab, kept, open, show, type, save, ends } = all;
+    server.failAhead = null;
+    await open(one); type(); ends.push(end);
+    Object.assign(server, { pressMs: 500, onPress: () => { for (const at of NIGHTS) show(at, { says: "after" }, "liveOnly"); return NIGHTS; } });
+    save(); await clock.advance(200);
+    assert.equal(tab.workers.length, 0, "no worker yet");
+    start(); await clock.advance(290);
+    assert.deepEqual([tab.workers.length, server.aheads.length], [1, 0], `${end}: nothing that was read before the end`);
+    await clock.advance(70000);
+    if (end === "done") for (const at of [two, three]) assert.ok(JSON.stringify(await kept(at)).includes("after"), `${end}: ${at} is held`);
+    await open(two, 9000);
+    assert.ok(server.aheads.length > 0, `${end}: fetched ahead`);
+    tab.close();
+  }
+}
+
+// A page may have come since the tap, also before the form was even loaded. What the form says belongs to its own page.
+async function check115_aFormSaysNothingToThePageAfterIt() {
+  const [one, two] = NIGHTS, mine = { amount: 999, words: "of the other night" };
+  for (const formMs of [0, 400]) for (const isLate of [false, true]) for (const faults of [undefined, { amount: "Too much." }]) {
+    const all = await openForms({ formMs, checkMs: 60 }), { clock, server, tab, model, open, type, sends } = all, name = `${formMs}, ${isLate}, ${Boolean(faults)}`;
+    await open(one); type();
+    Object.assign(server, { pressMs: 300 }); all.faults = faults;
+    const save = { name: "money.set_night", surfaceId: tab.dbg().top.surface, sourceComponentId: "b3__save", context: sends() };
+    if (isLate) { tab.tapGo(two); await clock.advance(20); tab.sendAction(save); } else { tab.sendAction(save); await open(two, 20); }
+    assert.equal(tab.dbg().top.at, two);
+    await clock.advance(50); tab.touch(); model().b3.form = { ...mine };
+    await clock.advance(5000);
+    assert.deepEqual([all.sent[0].fields, model().b3.form], [{ date: "2026-12-04", ...TYPED }, mine], name);
+    tab.close();
+  }
+  const below = `${one}/bar`, deep = await openForms({ addrs: ["/a", "/nights", ...NIGHTS, below] });
+  deep.server.pages[below].custom = { components: [{ id: "root", component: "Button", action: { event: { name: `_back.${one}` } } }], dataModel: { _: {}, nav: { route: "/" }, answers: [] }, head: { drop: [] } };
+  deep.server.pressMs = 300;
+  await deep.open(one); deep.type(); deep.save(); await deep.open(below, 1000);
+  assert.equal(deep.tab.dbg().pages.length, 2);
+  deep.tab.tapBack(); await deep.clock.advance(1000);
+  assert.deepEqual([deep.tab.dbg().top.at, deep.model().b3.form], [one, {}], "under another page its fields are emptied too");
+  deep.tab.close();
+  const all = await openForms(), { clock, model, open, type, save } = all;
+  await open(one); type(); all.faults = { amount: "Too much." };
+  save(); await clock.advance(500);
+  assert.deepEqual(model().b3.form, { ...TYPED, faults: all.faults }, "on its own page they are seen");
+  all.tab.close();
+}
+
+async function check116_aFormThatNeverWentOutSaysSo() {
+  const words = "Nothing was sent. Try again.", puts = 'await put("/faults",d.faults??{});', [one] = NIGHTS;
+  assert.ok(formSource.includes(puts));
+  const fails = { formSource: formSource.replace(puts, 'throw new Error("no way on");') };
+  for (const [name, opts, text, told] of [["the faults", fails, null, words], ["no form.js", { loadForm: () => { throw new Error("no form.js"); } }, null, words], ["saved without a question", fails, '{"outcome":"done"}', undefined], ["an end that is not known", fails, "{}", undefined]]) {
+    const all = await openForms(opts), { clock, server, tab, open, type, save, model } = all;
+    await open(one); type();
+    const { handleFetch } = server;
+    if (text) server.handleFetch = (target, init) => (target === "/press" ? Promise.resolve(responseOf(200, text)) : handleFetch(target, init));
+    save(); await clock.advance(1000);
+    assert.equal(tab.dbg().notes.refused?.words, told, name);
+    assert.equal(model().b3.form.amount, TYPED.amount, `${name}: the words of the person stay`);
+    tab.close();
+  }
+}
+
+// A look that is on its way, or a page that somebody tries out, is not the page of the yes.
+async function check117_aYesTakesNoLookAlongBesideALookOrATry() {
+  const [one] = NIGHTS, tried = `${one}?try=abc`;
+  for (const at of [one, tried]) {
+    const all = await openForms({ addrs: ["/a", "/nights", ...NIGHTS, tried] }), { clock, server, tab, model, show, open, type, save } = all;
+    show(tried);
+    await open(at); type();
+    Object.assign(server, { pressMs: 50, pairMs: 2, lookMs: at === one ? 400 : 5, onPress: () => { show(at, { says: "after" }); return []; } });
+    if (at === one) { tab.sendAction({ name: "_again", surfaceId: tab.dbg().top.surface, sourceComponentId: "b3__says", context: {} }); await clock.advance(5); assert.ok(tab.dbg().asking); }
+    const from = server.looks.length;
+    save(); await clock.advance(3000);
+    assert.deepEqual([pairOf(server.looks.slice(from)), model().b3.says], ["look", "after"], at);
     tab.close();
   }
 }
@@ -3288,6 +3443,13 @@ const checks = [
   check110_aTapWhileThePageOfTheYesIsOnItsWayIsAnswered,
   check111_aSecondTapOnSaveTakesNothingFromTheFirst,
   check112_aFormOnAPageOfTheDayIsNotHeld,
+  check113_aPageOfAnotherLayoutFromBeforeAPressIsNotShown,
+  check114_aWorkerThatStartsDuringAYesGoesOnAfterIt,
+  check115_aFormSaysNothingToThePageAfterIt,
+  check116_aFormThatNeverWentOutSaysSo,
+  check117_aYesTakesNoLookAlongBesideALookOrATry,
+  check118_newsWhileThePhoneIsTurnedReachThePage,
+  check119_onlyATurnDropsWhatIsHeld,
 ];
 
 const only = process.env.ONLY;
