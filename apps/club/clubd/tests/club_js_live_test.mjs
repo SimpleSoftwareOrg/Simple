@@ -10,11 +10,12 @@ const notesSource = fs.readFileSync(path.join(pageDir, "notes.js"), "utf8");
 const laterSource = fs.readFileSync(path.join(pageDir, "later.js"), "utf8");
 const pagesSource = fs.readFileSync(path.join(pageDir, "pages.js"), "utf8");
 const lineSource = fs.readFileSync(path.join(pageDir, "line.js"), "utf8");
+const typedSource = fs.readFileSync(path.join(pageDir, "typed.js"), "utf8");
 const formSource = fs.readFileSync(path.join(pageDir, "form.js"), "utf8");
 
 function patchPages(pSrc = pagesSource, lSrc = lineSource) {
-  const lineMod = `const { makeLine } = (() => {\n${lSrc.replace("export function makeLine", "function makeLine")}\nreturn { makeLine };\n})();`;
-  return pSrc.replace('import { makeLine } from "./line.js";', lineMod);
+  const lineMod = `const { makeLine } = (() => {\n${lSrc.replace("export function makeLine", "function makeLine")}\nreturn { makeLine };\n})();\nconst { makeTyped, withLeft, withValue } = (() => {\n${typedSource.replace(/^export /gm, "")}\nreturn { makeTyped, withLeft, withValue };\n})();`;
+  return pSrc.replace('import { makeLine } from "./line.js";\nimport { makeTyped, withLeft, withValue } from "./typed.js";', lineMod);
 }
 
 function makeRng(seed) {
@@ -214,7 +215,7 @@ function makeLiveServer(clock, rng, opts = {}) {
         const body = same ? values : [{ version: "1.0", createSurface: { surfaceId: head.surface, ...own.settings, components: own.components, dataModel: own.dataModel } }, ...head.drop.map((surfaceId) => ({ version: "1.0", deleteSurface: { surfaceId } }))];
         return { status: 200, text: `${[head, ...body].map((one) => JSON.stringify(one)).join("\n")}\n`, snap: { at, me, version: p.version, allowed: true, seen: p.seen, ok: p.ok, btn: p.btn, ended: false, live: liveVal } };
       }
-      const model = { items: [{ id: `${at}:item`, s: p.seen, can: p.ok, v: p.version }], as_of: "10:00" };
+      const model = { items: [{ id: `${at}:item`, s: p.seen, can: p.ok, v: p.version }], ...(p.rows ? { rows: p.rows.map((to_row) => ({ to_row })) } : {}), as_of: "10:00" };
       const useStay = stay && holds && holds.includes(`.${p.stamp}.`) && from === at && !p.form;
       const ended = p.mode === "ended" ? { ended: "Ended." } : {};
       const head = { at, title: `Page ${at} v${p.version}`, how: useStay ? "stay" : "new", surface: "p1", stamp: p.stamp, weight: [10, 10, 100, 100], drop: [], me, ...ended, ...liveField, ...(opts.next && ["/a", "/b"].includes(at) ? { next: opts.next } : {}), ...(opts.names?.[at] ? { next: opts.names[at] } : {}) };
@@ -231,7 +232,7 @@ function makeLiveServer(clock, rng, opts = {}) {
       sock._onClientSend = (raw) => {
         if (slot.closed || slot.dead) return;
         if (server.blackhole) { slot.dead = true; return; }
-        const m = JSON.parse(raw);
+        const m = JSON.parse(raw), answerMs = server.answerMs?.() ?? (rng ? rng.range(5, 30) : 5);
         slot.lastHeard = clock.now;
         if (!slot.greeted && m.v === 1 && m.hello) {
           slot.greeted = true;
@@ -255,7 +256,7 @@ function makeLiveServer(clock, rng, opts = {}) {
             if (slot.closed || server.blackhole) return;
             slot.lastSent = clock.now;
             sock.serverJson({ n: ++slot.n, alive: true, mark: String(server.liveMark) });
-          }, rng ? rng.range(5, 30) : 5);
+          }, answerMs);
         }
       };
       sock._onClientClose = () => { slot.closed = true; };
@@ -321,7 +322,7 @@ function makeLiveServer(clock, rng, opts = {}) {
         else if (opts.enforceRate) {
           const bucket = ahead ? server.aheads : server.looks;
           const recent = bucket.filter((r) => started - r.t < 60000 && !r.firstUnkept && r.status !== 429);
-          const cap = ahead ? 10 : 30;
+          const cap = 30;
           if (recent.length >= cap) { status = 429; after = 10; }
         }
         if (status === 200 && !server.healthy && rng) {
@@ -428,8 +429,9 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
       function WorkerGlobalScope() {}
       const workerSelf = Object.create(WorkerGlobalScope.prototype);
       workerSelf.location = { protocol: loc.protocol, host: loc.host };
-      workerSelf.postMessage = (msg) => {
+      workerSelf.postMessage = (sent) => {
         if (this.terminated) return;
+        const msg = structuredClone(sent); // As a browser does: it throws for what cannot be sent.
         clock.setTimeout(() => { if (!this.terminated) this.onmessage?.({ data: msg }); }, rng ? rng.range(1, 3) : 1);
       };
       this.workerSelf = workerSelf;
@@ -551,6 +553,7 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
       events.tapped.push({ t: clock.now, number: num, staleAtTap: Boolean(top.stale) });
       send({ name: "_press", sourceComponentId: "btn1", surfaceId: top.surface, context: { tap: "act", thing: `${top.at}:item`, seen, named: true, kind: "Act" }, metadata: { extensions: { org_simplesoftware_jui_press: tag } } });
     },
+    words: () => elements.get("notice-text")?.textContent ?? "",
     touch() { (winListeners.get("pointerdown") ?? []).forEach((fn) => fn({})); },
     workerSays(data) { workers.at(-1).onmessage({ data }); },
     async workerAsk(cmd, args) {
@@ -953,7 +956,7 @@ async function check17_looksAheadStayInTheirRoomAndNeverHoldATap() {
   for (let round = 0; round < 60; round++) { server.change("/b", "liveOnly"); server.change("/c", "liveOnly"); await clock.advance(1000); }
   for (const one of server.aheads) {
     const count = server.aheads.filter((other) => other.t >= one.t && other.t - one.t < 60000).length;
-    assert.ok(count <= 10, `${count} looks ahead in a minute`);
+    assert.ok(count <= 14, `${count} looks ahead in a minute: four of the opening and ten for news`);
   }
   await clock.advance(61000);
   server.forceLook = { status: 429, after: 10 };
@@ -1095,7 +1098,7 @@ function makeFaulted(law) {
   };
   if (law === "e") return {
     laterSource: laterSource.replace(
-      'if ("open" in message) {\n      setLive(message.open);\n      return;\n    }',
+      'if ("open" in message) return setLive(message.open);',
       'if ("open" in message) {\n      setLive(message.open);\n      if (!message.open) host.noted("refused", "Live line lost.");\n      return;\n    }',
     ),
   };
@@ -1673,8 +1676,8 @@ async function check47_aMisfitARefusalAndABrokenAnswerEachGoTheirWay() {
   }
 }
 
-// Two open pages of one person share the ten: each keeps a share, and few looks are refused.
-async function check48_twoOpenPagesShareTheTenWithFewRefusals() {
+// Two open pages of one person share the thirty: each keeps a share, and few looks are refused.
+async function check48_twoOpenPagesShareTheThirtyWithFewRefusals() {
   const { clock, server, tab } = await openLiveTab({ enforceRate: true });
   const other = spawnLiveTab("/a", clock, null, server), pages = ["/b", "/c", "/d"];
   await clock.advance(60000);
@@ -1695,7 +1698,276 @@ async function check48_twoOpenPagesShareTheTenWithFewRefusals() {
     await clock.advance(15000);
   }
   const last = server.aheads.slice(alone).filter((one) => clock.now - one.t <= 300000);
-  assert.deepEqual([last.length, last.filter((one) => one.status === 429).length], [50, 0], "left alone it has all ten again");
+  assert.deepEqual([last.length, last.filter((one) => one.status === 429).length], [50, 0], "left alone it has all ten for news again");
+  tab.close();
+}
+
+// A busy night: the pages that the person opened change all the time. News leave room to what is not held yet.
+async function check49_newsLeaveRoomForThePagesThatAreNotHeld() {
+  const names = ["/r1", "/r2", "/r3", "/r4"], { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b", "/c", "/d", "/e", ...names], names: { "/e": names }, enforceRate: true });
+  const busy = async (turns) => { for (let turn = 0; turn < turns; turn++) { for (const at of ["/a", "/b", "/c", "/d"]) server.change(at, "liveOnly"); await clock.advance(5000); } };
+  for (const at of names) server.pages[at].nav = ["/a"];
+  await busy(36);
+  tab.tapGo("/e");
+  await busy(1);
+  for (const at of names) assert.ok(await pageAsKept(tab, at), `${at} is held five seconds later`);
+  assert.equal(server.aheads.filter((one) => one.status === 429).length, 0, "and nothing was refused");
+  tab.close();
+}
+
+// The line holds twelve pages, the store more: those that the person opened are among the twelve, however many came ahead after them.
+async function check50_theLineHoldsTheOpenedPagesFirst() {
+  const rows = Array.from({ length: 12 }, (_, i) => `/r${i}`), { clock, server, tab } = await openLiveTab({ addrs: ["/a", "/b", "/c", "/d", "/e", ...rows] });
+  server.pages["/e"].rows = rows;
+  for (const at of ["/b", "/c", "/d", "/e"]) { tab.tapGo(at); await clock.advance(500); }
+  await clock.advance(61000);
+  for (const at of rows) assert.ok(server.aheads.some((one) => one.at === at), `${at} was asked for`);
+  const held = [...server.slots.at(-1).held.keys()];
+  assert.equal(held.length, 12);
+  for (const at of ["/a", "/b", "/c", "/d", "/e"]) assert.ok(held.includes(at), `${at} is on the line: ${held}`);
+  tab.close();
+}
+
+// Lists of twelve rows, and a page that the person has opened: news of it do not wait behind the rows, with one open page or two.
+const listsOf = (count, more = {}) => {
+  const lists = Array.from({ length: count }, (_, i) => `/l${i}`), rows = lists.flatMap((at) => Array.from({ length: 12 }, (_, i) => `${at}/${i}`));
+  return { lists, rows, opts: { addrs: ["/a", "/b", "/c", "/d", ...lists, ...rows], enforceRate: true, ...more } };
+};
+function giveRows(server, lists) {
+  for (const at of lists) server.pages[at].rows = Array.from({ length: 12 }, (_, i) => `${at}/${i}`);
+}
+const waitOf = (server, at, from) => (server.aheads.find((one) => one.at === at && one.t >= from && one.status === 200)?.t ?? Infinity) - from;
+
+async function check51_rowsLeaveRoomForNews() {
+  for (const [pages, wait] of [[1, 0], [1, 61000], [2, 0], [2, 61000]]) {
+    const { lists, rows, opts } = listsOf(3), { clock, server, tab } = await openLiveTab(opts), tabs = [tab], name = `${pages} open, ${wait} ms after the opening`;
+    giveRows(server, lists);
+    if (pages === 2) tabs.push(spawnLiveTab("/a", clock, null, server));
+    await clock.advance(1000);
+    for (const one of tabs) one.tapGo("/b");
+    await clock.advance(1000 + wait);
+    for (const at of lists) { for (const one of tabs) one.tapGo(at); await clock.advance(4000); }
+    const from = clock.now, looks = server.aheads.filter((one) => from - one.t < 60000);
+    assert.equal(looks.filter((one) => rows.includes(one.at)).length, 8 * pages, `${name}: each has its share of rows`);
+    server.change("/b", "liveOnly");
+    await clock.advance(2000);
+    assert.ok(waitOf(server, "/b", from) <= 1000, `${name}: news of an opened page waited ${waitOf(server, "/b", from)} after ${looks.length} looks`);
+    for (const one of tabs) assert.deepEqual(await pageAsKept(one, "/b"), pageAsWhole(server, "/b"));
+    assert.equal(server.aheads.filter((one) => one.status === 429).length, 0, `${name}: and none is refused`);
+    for (const one of tabs) one.close();
+  }
+}
+
+// All pages change all the time: a row that nobody opened is not fetched again for that.
+async function check52_aChangedRowThatNobodyOpenedIsLeftAlone() {
+  const { lists, rows, opts } = listsOf(1), { clock, server, tab } = await openLiveTab(opts);
+  giveRows(server, lists);
+  tab.tapGo("/l0");
+  for (let turn = 0; turn < 120; turn++) { for (const at of opts.addrs) server.change(at, "liveOnly"); await clock.advance(5000); }
+  for (const at of rows) assert.equal(server.aheads.filter((one) => one.at === at).length, 1, `${at} is fetched once in ten minutes`);
+  tab.tapGo(rows[3]);
+  await clock.advance(1000);
+  assert.equal(versionOfPage(tab.dbg().top), server.pages[rows[3]].version, "and is new when it comes on the screen");
+  tab.close();
+}
+
+// A held page that the line does not watch, or has not confirmed since it was read, is an old one: shown at once and renewed at once.
+// Words say so only when the answer takes longer than a second.
+async function openedRow(way, lookMs) {
+  const { lists, rows, opts } = listsOf(1), { clock, server, tab } = await openLiveTab(opts);
+  giveRows(server, lists);
+  tab.tapGo(lists[0]);
+  await clock.advance(61000);
+  const held = [...server.slots.at(-1).held.keys()], isHeld = way !== "beside the line";
+  const row = rows.find((at) => held.includes(at) === isHeld && server.aheads.some((one) => one.at === at));
+  assert.ok(row, `${way}: there is such a row`);
+  if (way === "dead line") server.blackhole = true;
+  if (way === "dead line") await clock.advance(26000);
+  server.change(row, "liveOnly");
+  if (way === "dead line") await clock.advance(1000);
+  const from = clock.now, drawn = tab.events.drawn.length, notices = tab.events.notices.length;
+  server.lookMs = lookMs;
+  tab.tapGo(row);
+  await clock.advance(250);
+  const first = tab.events.drawn[drawn], look = server.looks.find((one) => one.at === row);
+  assert.deepEqual([first?.at, first?.old, versionOfPage(first)], [row, true, 1], `${way}: the held one is shown at once, as an old one`);
+  assert.ok(first.t - from <= 10 && !look?.delivered, `${way}: before any answer`);
+  assert.ok(look && look.t - from <= 20, `${way}: the person's own look goes at once`);
+  assert.ok(tab.dbg().top.old && tab.dbg().top.stale, `${way}: nothing takes it for current`);
+  await clock.advance(from + 980 - clock.now);
+  assert.equal(tab.events.notices.length, notices, `${way}: no word in the first second`);
+  if (lookMs > 1000) {
+    await clock.advance(50);
+    assert.equal(tab.words(), "From 1 minutes ago. Updating.");
+    await clock.advance(from + lookMs - 50 - clock.now);
+    assert.match(tab.words(), /Updating\./, `${way}: the words stay until the answer`);
+    await clock.advance(150);
+  }
+  assert.equal(versionOfPage(tab.dbg().top), 2, `${way}: the answer brings the new one`);
+  assert.equal(tab.words(), "", `${way}: no word with it`);
+  await clock.advance(3000);
+  assert.equal(tab.events.notices.length, notices + Number(lookMs > 1000), `${way}: and none after it`);
+  tab.close();
+}
+
+async function check53_aRowBesideTheLineIsAnOldOne() {
+  for (const lookMs of [300, 3000]) await openedRow("beside the line", lookMs);
+}
+
+async function check54_aRowOnASilentLineIsAnOldOne() {
+  for (const lookMs of [300, 3000]) await openedRow("dead line", lookMs);
+}
+
+// The line says nothing any more, and does not close either.
+async function check55_thePageOnTheScreenIsRenewedWhenTheLineIsDead() {
+  for (const isJustOpened of [true, false]) {
+    const { clock, server, tab } = await openLiveTab({ enforceRate: true });
+    await clock.advance(30000);
+    server.blackhole = true;
+    if (isJustOpened) tab.tapGo("/u1");
+    await clock.advance(500);
+    const at = tab.dbg().top.at, from = clock.now, count = server.looks.length;
+    server.change(at, "liveOnly");
+    await clock.advance(isJustOpened ? 12000 : 55000);
+    assert.equal(versionOfPage(tab.dbg().top), 2, `${at} is renewed while the person looks at it`);
+    assert.ok(server.looks.length - count <= 2, "with few looks");
+    assert.equal(tab.words(), "", "in silence");
+    await clock.advance(120000);
+    assert.ok(server.looks.length - count <= 2, `and not again and again: ${server.looks.length - count} since ${from}`);
+    tab.close();
+  }
+}
+
+// What was read a moment ago and is on a line that lives is current: no mark, and no look.
+async function check56_aWatchedPageStaysCurrent() {
+  const { clock, server, tab } = await openLiveTab();
+  for (const at of ["/b", "/c", "/a"]) { tab.tapGo(at); await clock.advance(1000); }
+  const count = server.looks.length;
+  for (const at of ["/b", "/c", "/a"]) {
+    const drawn = tab.events.drawn.length;
+    tab.tapGo(at);
+    await clock.advance(1000);
+    assert.deepEqual([tab.dbg().top.at, tab.events.drawn.slice(drawn).some((one) => one.old), tab.words()], [at, false, ""]);
+  }
+  assert.equal(server.looks.length, count, "no look for any");
+  tab.close();
+}
+
+// The greeting is fast and the answers are slow: the line stays. One that is dead is found all the same.
+async function browse({ clock, server, tab }, taps) {
+  for (let tap = 0; tap < taps; tap++) {
+    const at = ["/b", "/c", "/u1", "/a", "/d", "/u2"][tap % 6];
+    server.change(at, "liveOnly");
+    tab.tapGo(at);
+    await clock.advance(10000);
+  }
+}
+
+async function check57_aSlowLineIsNotClosedAgainAndAgain() {
+  const chances = Array.from({ length: 30 }, (_, seed) => makeRng(seed + 1));
+  for (const answerMs of [() => 6000, ...chances.map((rng) => () => rng.range(0, 7000))]) {
+    const live = await openLiveTab({ enforceRate: true }), { clock, server, tab } = live, before = server.sockets.length;
+    server.answerMs = answerMs;
+    await browse(live, 60);
+    assert.ok(server.sockets.length - before <= 3, `${server.sockets.length - before} new lines in ten minutes`);
+    server.blackhole = true;
+    tab.tapGo("/b");
+    await clock.advance(1000);
+    server.change("/b", "liveOnly");
+    await clock.advance(55000);
+    assert.equal(versionOfPage(tab.dbg().top), server.pages["/b"].version, "the dead line is found, and the page on the screen renewed");
+    tab.close();
+  }
+}
+
+// What the phone has only sent makes no page on the screen current: a press would not look first.
+async function check58_thePageOnTheScreenIsCurrentOnlyWhenConfirmed() {
+  const { clock, server, tab } = await openLiveTab();
+  tab.tapGo("/u1");
+  await clock.advance(1000);
+  assert.equal(tab.dbg().top.fresh, 1, "confirmed");
+  server.blackhole = true;
+  tab.tapGo("/u2");
+  await clock.advance(1000);
+  assert.deepEqual([tab.dbg().top.at, Boolean(tab.dbg().top.fresh)], ["/u2", false], "sent, and not confirmed");
+  tab.close();
+}
+
+// A phone in a pocket: the socket is dead, and the network is not slow.
+async function check59_wakingWithADeadSocketOpensANewLineAtOnce() {
+  for (const sleepMs of [21000, 27000, 34000]) {
+    const live = await openLiveTab({ enforceRate: true }), { clock, server, tab } = live;
+    for (let time = 1; time <= 5; time++) {
+      await browse(live, 1);
+      tab.setHidden(true);
+      server.slots.at(-1).dead = true;
+      await clock.advance(sleepMs);
+      const before = server.sockets.length;
+      tab.setHidden(false);
+      await clock.advance(200);
+      tab.tapGo(["/b", "/c", "/u1", "/a", "/d"][time - 1]);
+      await clock.advance(2800);
+      assert.deepEqual([server.sockets.length - before, server.slots.at(-1).greeted, tab.dbg().live], [1, true, true], `${time}: a new line in three seconds after ${sleepMs}`);
+    }
+    tab.close();
+  }
+}
+
+async function check63_wakingIsNotPatient() {
+  const live = await openLiveTab({ enforceRate: true }), { clock, server, tab } = live, first = server.sockets.length;
+  server.answerMs = () => 6000;
+  await browse(live, 12);
+  assert.equal(server.sockets.length - first, 1, "one miss: patience is on");
+  tab.setHidden(true);
+  server.slots.at(-1).dead = true;
+  await clock.advance(15000);
+  const before = server.sockets.length;
+  tab.setHidden(false);
+  await clock.advance(3000);
+  assert.deepEqual([server.sockets.length - before, tab.dbg().live], [1, true], "a new line in three seconds");
+  tab.close();
+}
+
+async function check60_aLineThatIsFastAgainIsTrustedAsBefore() {
+  const live = await openLiveTab({ enforceRate: true }), { clock, server, tab } = live;
+  server.answerMs = () => 6000;
+  await browse(live, 30);
+  server.answerMs = null;
+  await browse(live, 6);
+  const before = server.sockets.length;
+  server.slots.at(-1).dead = true;
+  server.change("/b", "liveOnly");
+  tab.tapGo("/f");
+  await clock.advance(5600);
+  assert.equal(server.sockets.length - before, 1, "a dead line is found in five seconds again");
+  tab.close();
+}
+
+// Two old pages one after the other: the second does not wait for the gap between looks that nobody asked for.
+async function check61_theSecondOldPageIsAskedForAtOnce() {
+  const { clock, server, tab } = await openLiveTab({ enforceRate: true });
+  for (const at of ["/b", "/c", "/a"]) { tab.tapGo(at); await clock.advance(5000); }
+  server.blackhole = true;
+  await clock.advance(80000);
+  for (const at of ["/b", "/c"]) {
+    const from = clock.now;
+    tab.tapGo(at);
+    await clock.advance(300);
+    assert.ok(server.looks.some((one) => one.at === at && one.t >= from && one.t - from <= 20), `${at} is asked for at once`);
+  }
+  tab.close();
+}
+
+// Somebody who taps as fast as they can, and every page is an old one.
+async function check62_theMostLooksInAMinuteStay() {
+  const { clock, server, tab } = await openLiveTab({ enforceRate: true }), all = ["/b", "/c", "/u1", "/d", "/a"];
+  for (const at of all) { tab.tapGo(at); await clock.advance(5000); }
+  server.blackhole = true;
+  await clock.advance(80000);
+  const count = server.looks.length;
+  for (let tap = 0; tap < 1500; tap++) { tab.tapGo(all[tap % 5]); await clock.advance(100); }
+  const times = server.looks.slice(count).map(({ t }) => t), most = Math.max(...times.map((from) => times.filter((t) => t >= from && t - from < 60000).length));
+  assert.ok(most <= 28 && times.length >= 20, `${most} looks in a minute, ${times.length} in all`);
   tab.close();
 }
 
@@ -1785,7 +2057,7 @@ const fieldRow = (id, label, extra = {}) => ({ id, label, unit: "people", number
 const gapsPage = (rows) => ({ dataModel: { _: { title: "Gaps" }, nav: { route: "/a" }, answers: [], b3: { gaps: { rows, none: [], may: [{}] } } }, components: GAP_ROW_COMPS });
 const byIdRow = (rows, id) => (rows ?? []).find((r) => r?.id === id);
 
-async function check49_rowTypedValuesStayAcrossRedraws() {
+async function check64_rowTypedValuesStayAcrossRedraws() {
   for (const kind of ["liveOnly", "stamp"]) {
     const tracker = makeModelTracker();
     const { clock, server, tab } = await openLiveTab({ onFeed: tracker.onFeed });
@@ -1887,7 +2159,7 @@ async function check49_rowTypedValuesStayAcrossRedraws() {
   tab.close();
 }
 
-async function check50_laterNextNeverMovesTypedValueToAnotherRow() {
+async function check65_laterNextNeverMovesTypedValueToAnotherRow() {
   const tracker = makeModelTracker();
   const { clock, server, tab } = await openLiveTab({ onFeed: tracker.onFeed });
   server.stays = true;
@@ -1916,7 +2188,7 @@ async function check50_laterNextNeverMovesTypedValueToAnotherRow() {
   all2.tab.close();
 }
 
-async function check51_rowPressClearsOnlySentListAndTwoPressesBackground() {
+async function check66_rowPressClearsOnlySentListAndTwoPressesBackground() {
   const tracker = makeModelTracker();
   const clock = makeClock();
   const server = makeLiveServer(clock, null, { sendLive: true });
@@ -2080,10 +2352,25 @@ const checks = [
   check45_aNamedPageWhoseDataDoesNotFitIsFetchedWholeAtOnce,
   check46_theFirstPageNamesItsOwnPages,
   check47_aMisfitARefusalAndABrokenAnswerEachGoTheirWay,
-  check48_twoOpenPagesShareTheTenWithFewRefusals,
-  check49_rowTypedValuesStayAcrossRedraws,
-  check50_laterNextNeverMovesTypedValueToAnotherRow,
-  check51_rowPressClearsOnlySentListAndTwoPressesBackground,
+  check48_twoOpenPagesShareTheThirtyWithFewRefusals,
+  check49_newsLeaveRoomForThePagesThatAreNotHeld,
+  check50_theLineHoldsTheOpenedPagesFirst,
+  check51_rowsLeaveRoomForNews,
+  check52_aChangedRowThatNobodyOpenedIsLeftAlone,
+  check53_aRowBesideTheLineIsAnOldOne,
+  check54_aRowOnASilentLineIsAnOldOne,
+  check55_thePageOnTheScreenIsRenewedWhenTheLineIsDead,
+  check56_aWatchedPageStaysCurrent,
+  check57_aSlowLineIsNotClosedAgainAndAgain,
+  check58_thePageOnTheScreenIsCurrentOnlyWhenConfirmed,
+  check59_wakingWithADeadSocketOpensANewLineAtOnce,
+  check60_aLineThatIsFastAgainIsTrustedAsBefore,
+  check61_theSecondOldPageIsAskedForAtOnce,
+  check62_theMostLooksInAMinuteStay,
+  check63_wakingIsNotPatient,
+  check64_rowTypedValuesStayAcrossRedraws,
+  check65_laterNextNeverMovesTypedValueToAnotherRow,
+  check66_rowPressClearsOnlySentListAndTwoPressesBackground,
 ];
 
 const only = process.env.ONLY;

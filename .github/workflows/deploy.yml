@@ -1,13 +1,8 @@
 # Redeploy of main's newest green, attested release (the artifact `clubd` of ci.yml's newest push run whose `ci green` and
 # `reproducible` succeeded) through the same path as ci.yml's `deploy` job (.github/ci/deploy.sh). Same environment, and one of
 # the two concurrency groups of ci.yml's deploys. Runs only on main (the environment `production` allows nothing else).
-# It also starts by itself in the early morning. A newer club_host waits on the VM for the hours between 4 and 7 in Sofia, and only a deploy that
-# arrives then lets it in (one stop of a few seconds, at most one a day, never during an event). Four tries, since GitHub starts schedules late or
-# not at all; all of them are inside those hours in winter and in summer time. With nothing waiting a try ends as already_live.
 name: deploy
 on:
-  schedule:
-    - cron: "11,41 2,3 * * *"
   workflow_dispatch:
 permissions:
   contents: read

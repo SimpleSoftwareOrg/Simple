@@ -336,7 +336,7 @@ async function workerStartsAfterFirstPictureAndReceiptStaysMain() {
   assert.ok(fetches.some((f) => f.target === "/receipt" && f.keepalive === true), "pagehide receipt stays main");
 }
 
-const fireRenew = (page) => page.timers.filter((t) => !t.cleared && t.delay === 600).at(-1)?.callback();
+const fireRenew = (page, delay = 600) => page.timers.filter((t) => !t.cleared && t.delay === delay).at(-1).callback();
 
 async function aKeptPageTapMakesNoRequestBeforeThePicture() {
   const clock = { now: 1000 };
@@ -458,7 +458,7 @@ async function pagesOlderThanThirtyMinutesAreNotDrawnFromCache() {
   assert.equal(await w.ask("getPage", { at: "/nights", layout: LAYOUT }), null, "older than 30 min dropped");
 }
 
-async function lruEvictsAtTwelvePagesAndOneMegabyte() {
+async function lruEvictsAtTwentyFourPagesAndOneMegabyte() {
   const w = makeDirectWorker(async (target) => {
     const at = new URLSearchParams(String(target).slice(6)).get("at");
     if (at === "/big") return lookResponse(at, "sb", "1111111111111111", "12:00", { me: ME, components: [{ id: "t", component: "Text", text: "x".repeat(300000) }] });
@@ -466,11 +466,11 @@ async function lruEvictsAtTwelvePagesAndOneMegabyte() {
     if (at === "/huge") return lookResponse(at, "sh", "1111111111111111", "12:00", { me: ME, components: [{ id: "t", component: "Text", text: "z".repeat(1100000) }] });
     return lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME });
   });
-  for (let i = 1; i <= 13; i++) {
+  for (let i = 1; i <= 25; i++) {
     await w.ask("request", { target: `/look?at=/p${i}&${LAYOUT}`, parse: true, at: `/p${i}`, layout: LAYOUT });
-    if (i === 12) assert.ok(await w.ask("getPage", { at: "/p1", layout: LAYOUT }));
+    if (i === 24) assert.ok(await w.ask("getPage", { at: "/p1", layout: LAYOUT }));
   }
-  assert.equal((await w.ask("stats", {})).count, 12);
+  assert.equal((await w.ask("stats", {})).count, 24);
   assert.equal(await w.ask("getPage", { at: "/p2", layout: LAYOUT }), null);
   assert.ok(await w.ask("getPage", { at: "/p1", layout: LAYOUT }));
 
@@ -1212,9 +1212,11 @@ async function R2_F4_markChangeShowsOldMarkPageWithAgeAndRenews() {
   ver = 2; page.marks.push(2); page.every[0].callback(); await page.flush(4);
   seenLooks.length = 0; page.events.length = 0;
   page.sendAction({ name: "_go./nights", context: {} }); await page.flush(3);
-  fireRenew(page); await page.flush(3);
+  fireRenew(page, 0); await page.flush(3);
   const firstDraw = page.parsedLines().filter((l) => l.createSurface).map((l) => JSON.stringify(l)).join("");
   assert.ok(firstDraw.includes("VER_1"), "R2_F4: old-mark page shown while renewing");
+  assert.equal(page.elements.get("notice-text").textContent, "", "R2_F4: no words in the first second");
+  page.timers.filter((t) => !t.cleared && t.delay === 1000).forEach((t) => t.callback());
   assert.equal(page.elements.get("notice-text").textContent, "From 0 minutes ago. Updating.");
   assert.ok(seenLooks.some((u) => u.includes("at=/nights") && !u.includes("ahead=1") && u.includes("&holds=") && u.includes("&from=/nights")), "R2_F4: renewal sends from and holds");
   renewGate.resolve(); holdPrefetch.resolve(); await page.flush(4);
@@ -1689,7 +1691,7 @@ async function R3_F4c_backToPageOlderThanFiveMinutesShowsAge() {
   clock.now += 1500000;
   page.sendAction({ name: "_go./nights", context: {} });
   await page.flush(3);
-  fireRenew(page);
+  fireRenew(page, 0);
   await page.flush(3);
   assert.equal(page.elements.get("notice-text").textContent, "From 25 minutes ago. Updating.");
   page.sendAction({ name: "_go./bar", context: {} });
@@ -1697,7 +1699,7 @@ async function R3_F4c_backToPageOlderThanFiveMinutesShowsAge() {
   clock.now += 2000;
   page.sendAction({ name: "_back./nights", context: {} });
   await page.flush(3);
-  fireRenew(page);
+  fireRenew(page, 0);
   await page.flush(3);
   assert.equal(page.elements.get("notice-text").textContent, "From 25 minutes ago. Updating.");
   gate.resolve();
@@ -2505,7 +2507,7 @@ async function R7_F7_ageBannerFollowsTopPageAndBack() {
   clock3.now += 1500000;
   p3.sendAction({ name: "_go./money", context: {} });
   await p3.flush(4);
-  fireRenew(p3);
+  fireRenew(p3, 0);
   await p3.flush(4);
   p3.sendAction({ name: "_go./bar", context: {} });
   await p3.flush(4);
@@ -2673,7 +2675,7 @@ async function next_pagesBehindRowsComeAfterTheListsOneByOne() {
   assert.deepEqual(asked.filter((at) => NEXT.includes(at)), [], "a page without names leaves the held ones alone");
 }
 
-// Another page of the same person has used some of the ten looks ahead in a minute, which the server counts for both.
+// Another page of the same person has used some of the thirty looks ahead in a minute, which the server counts for both.
 const refusal = () => ({ ...okResponse(429, ""), headers: { get: (name) => (name === "retry-after" ? "10" : null) } });
 
 function limitedWorker(used, next) {
@@ -2683,19 +2685,19 @@ function limitedWorker(used, next) {
       if (!url.includes("&ahead=1")) return null;
       const now = worker.clock.nowFn();
       while (taken.length && now - taken[0] >= 60000) taken.shift();
-      if (taken.length < 10) return void taken.push(now);
+      if (taken.length < 30) return void taken.push(now);
       refused.push(now);
       return refusal();
     },
   });
-  return { ...worker, refused, fill: () => { taken.splice(0, taken.length, ...Array(10).fill(worker.clock.nowFn())); } };
+  return { ...worker, refused, fill: () => { taken.splice(0, taken.length, ...Array(30).fill(worker.clock.nowFn())); } };
 }
 
 const OLDER = "/night/2027-01-02", MONEY = { "/": NEXT, "/nights": NEXT, [NEXT[1]]: NEXT.slice(2), [OLDER]: [`${OLDER}/money`, `${OLDER}/sold`] };
 
 async function next_besideAnotherPageTheNightsAreHeldWhereverThePersonStarts() {
   for (const at of ["/", ...NEXT, "/shifts", OLDER]) {
-    const { aheads, open, rest, held } = limitedWorker(5, MONEY);
+    const { aheads, open, rest, held } = limitedWorker(25, MONEY);
     await open(at);
     await rest(100);
     const missing = [];
@@ -2716,13 +2718,13 @@ async function next_theOrderForEachStart() {
   }
 }
 
-// Ten pages that somebody opened, and two nights that nobody did: the next one takes the place of a night.
+// 22 pages that somebody opened, and two nights that nobody did: the next one takes the place of a night.
 async function next_aNightThatNobodyOpenedGoesBeforeAUsedPage() {
-  const used = Array.from({ length: 9 }, (_, i) => `/u${i}`), { look, open, rest, held } = nextWorker({ menu: [] });
+  const used = Array.from({ length: 21 }, (_, i) => `/u${i}`), { look, open, rest, held } = nextWorker({ menu: [] });
   for (const at of used) await look(at);
   await open("/");
   await rest(40);
-  await look("/u9");
+  await look("/u21");
   assert.equal(await held(NEXT[0]), null);
   for (const at of ["/", ...used, NEXT[1]]) assert.ok(await held(at), `${at} stays`);
 }
@@ -2730,7 +2732,7 @@ async function next_aNightThatNobodyOpenedGoesBeforeAUsedPage() {
 // A full store: what is fetched of the menu takes no place of a night, nor of the list that names them.
 async function next_theRestOfTheMenuPushesOutNoNight() {
   const menu = ["/nights", ...Array.from({ length: 5 }, (_, i) => `/m${i}`)], { look, open, rest, held } = nextWorker({ menu });
-  for (const at of ["/u1", "/u2", "/u3", "/u4"]) await look(at);
+  for (let i = 1; i <= 16; i++) await look(`/u${i}`);
   await open("/");
   await rest(40);
   for (const at of ["/nights", ...NEXT]) assert.ok(await held(at), `${at} stays`);
@@ -2748,7 +2750,7 @@ async function next_theMoneyOfTheNightOnTheScreenComesFirst() {
   await tapped.rest();
   const order = tapped.aheads.slice(tapped.aheads.indexOf(MONEY[OLDER][0]));
   for (const at of NEXT.slice(1)) assert.ok(order.includes(at), `before the nights of the list: ${tapped.aheads}`);
-  const beside = limitedWorker(5, MONEY);
+  const beside = limitedWorker(25, MONEY);
   await beside.open(OLDER);
   await beside.rest(10);
   assert.ok(await beside.held(MONEY[OLDER][0]), "beside another page too");
@@ -2757,7 +2759,7 @@ async function next_theMoneyOfTheNightOnTheScreenComesFirst() {
 }
 
 async function next_aRefusedLookGoesOnByItself() {
-  for (const used of [5, 7, 10]) {
+  for (const used of [25, 27, 30]) {
     const { aheads, open, rest, refused, w } = limitedWorker(used, MONEY);
     await open(NEXT[0]);
     await rest(100);
@@ -2769,7 +2771,7 @@ async function next_aRefusedLookGoesOnByItself() {
     await rest(600);
     assert.equal(aheads.length, asked, "and then there is rest");
   }
-  const { open, rest, refused, w, clock, fill } = limitedWorker(10, MONEY);
+  const { open, rest, refused, w, clock, fill } = limitedWorker(30, MONEY);
   await open(NEXT[0]);
   await rest(1000);
   await w.ask("dropStore");
@@ -2808,7 +2810,7 @@ async function next_aPageThatIsOnlyCheckedNamesNone() {
 
 async function next_theNextPersonHasAWholeShare() {
   let isFull = true, me = ME;
-  const menu = ["/nights", ...Array.from({ length: 11 }, (_, i) => `/menu/${i}`)];
+  const menu = ["/nights", ...Array.from({ length: 31 }, (_, i) => `/menu/${i}`)];
   const { w, aheads, open, rest, clock } = nextWorker({ menu, answer: (url, at) => (isFull && url.includes("&ahead=1") ? refusal() : lookResponse(at, "p1", "1111111111111111", "12:00", { me })) });
   await open("/");
   await rest(900);
@@ -2819,10 +2821,10 @@ async function next_theNextPersonHasAWholeShare() {
   me = "another";
   await open("/");
   await rest(40);
-  assert.equal(aheads.length, 10);
+  assert.equal(aheads.length, 28);
   isFull = true;
   await rest(660);
-  assert.equal(aheads.length, 12, "refused when the minute is over, and asked again after the short wait");
+  assert.equal(aheads.length, 30, "refused when the minute is over, and asked again after the short wait");
   await w.ask("clear");
   clock.advance(1000);
   me = ME;
@@ -2837,7 +2839,7 @@ async function next_aBrokenNightHoldsBackNoOtherPage() {
   await open(OLDER);
   await rest(100);
   assert.equal(aheads.filter((at) => at === NEXT[0]).length, 1);
-  assert.equal((await w.ask("stats", {})).count, 10, `all but one of ten in a minute: ${aheads}`);
+  assert.equal((await w.ask("stats", {})).count, 11, `all but one: ${aheads}`);
 }
 
 async function next_aServerThatAlwaysRefusesIsAskedSeldom() {
@@ -2855,14 +2857,97 @@ async function next_dataSavingAsksForNone() {
   assert.deepEqual(aheads, []);
 }
 
-async function next_onlyTenLooksInAMinuteAndTheRestFollows() {
-  const menu = Array.from({ length: 7 }, (_, i) => `/m${i}`), { aheads, open, rest, clock } = nextWorker({ menu });
+async function next_only28LooksInAMinuteAndTheRestFollows() {
+  const menu = Array.from({ length: 25 }, (_, i) => `/m${i}`), { aheads, open, rest, clock } = nextWorker({ menu });
   await open("/");
   await rest(40);
-  assert.deepEqual(aheads, [...NEXT, ...menu.slice(0, 6)], "ten looks in a minute");
+  assert.deepEqual(aheads, [...NEXT, ...menu.slice(0, 24)], "28 looks in a minute");
   clock.advance(60000);
   await rest(8);
   assert.deepEqual(aheads, [...NEXT, ...menu], "the rest follows when there is room again");
+}
+
+// A club as a phone sees it: four pages in the bar, the others behind the page of all pages, and rows that lead on, as data or fixed in a part.
+const BAR = ["/", "/nights", "/money", "/bar", "/menu"], BEHIND = ["/shifts", "/knowhow", "/posts"], ARTICLES = Array.from({ length: 15 }, (_, i) => `/knowhow/${i}`);
+function clubWorker({ answer } = {}) {
+  const going = (at, component) => ({ id: `g${at}`, component, action: { event: { name: `_go.${at}` } } });
+  const club = nextWorker({
+    menu: BAR,
+    answer: (url, at, init) => {
+      const rows = at === "/knowhow" ? ARTICLES.map((one) => ({ to_article: one })) : at === "/money" ? [{ to_month: "/money/2026-12", to_form: "/press?x=1", to: "link:site" }] : [];
+      const components = [...BAR.map((one) => going(one, "NavItem")), ...(at === "/menu" ? BEHIND.map((one) => going(one, "Button")) : []), { id: "list", component: "List", rows }];
+      return answer?.(url, at, init) ?? lookResponse(at, "p1", "1111111111111111", "12:00", { me: ME, components, ...(at === "/" ? { next: NEXT } : {}) });
+    },
+  });
+  const heldOf = async (list) => { const found = []; for (const at of list) if (await club.held(at)) found.push(at); return found; };
+  return { ...club, heldOf };
+}
+
+async function next_aFreshOpeningHoldsAllThatTheMenuLeadsTo() {
+  const { w, aheads, open, look, rest, heldOf, clock } = clubWorker(), all = ["/nights", ...NEXT, "/money", "/bar", "/menu", ...BEHIND];
+  await open("/");
+  await rest(40);
+  assert.deepEqual(aheads, all, "what is tapped first comes first, and then there is rest");
+  assert.deepEqual(await heldOf(all), all);
+  await look("/knowhow");
+  await w.ask("schedulePrefetch", { at: "/knowhow", addresses: BAR, layout: LAYOUT, mark: "1" });
+  await rest(40);
+  assert.deepEqual(aheads.slice(all.length).filter((at) => at !== "/"), ARTICLES.slice(0, 8), "rows of the page on the screen, in the same minute");
+  clock.advance(60000);
+  await rest(40);
+  assert.deepEqual(aheads.slice(all.length).filter((at) => at.startsWith("/knowhow/")), ARTICLES.slice(0, 12), "and by the next one the first twelve");
+  assert.deepEqual(await heldOf([...all, ...ARTICLES.slice(0, 12)]), [...all, ...ARTICLES.slice(0, 12)], "and none of the others had to go");
+}
+
+async function next_aRowTakesThePlaceOfOneThatNobodyOpened() {
+  const { w, aheads, asked, open, look, rest, heldOf, clock } = clubWorker();
+  await open("/");
+  await rest(40);
+  for (const at of ["/knowhow", "/p1"]) await look(at);
+  await w.ask("schedulePrefetch", { at: "/knowhow", addresses: BAR, layout: LAYOUT, mark: "1" });
+  await rest(640);
+  assert.equal((await w.ask("stats", {})).count, 24, "all places are taken");
+  await look("/money");
+  await w.ask("schedulePrefetch", { at: "/money", addresses: BAR, layout: LAYOUT, mark: "1" });
+  await rest(40);
+  assert.equal(aheads.at(-1), "/money/2026-12", "a row of the next page");
+  assert.deepEqual(await heldOf([ARTICLES[0], "/shifts", ...NEXT]), ["/shifts", ...NEXT], "in the place of a row of the page before");
+  assert.ok(!asked.some((at) => at.startsWith("/press") || at.startsWith("link")), "no form and no way out");
+  const count = aheads.length;
+  clock.advance(60000);
+  await rest(40);
+  assert.equal(aheads.length, count, "what is held is not asked for again");
+}
+
+// Two phones of one person, opened at once: the server counts both, and neither is refused.
+async function next_twoFreshOpeningsFitInOneMinute() {
+  const taken = [], refused = [], answer = (url) => { if (url.includes("&ahead=1")) (taken.length < 30 ? taken : refused).push(url); return refused.at(-1) === url ? refusal() : null; };
+  for (const one of [clubWorker({ answer }), clubWorker({ answer })]) {
+    await one.open("/");
+    await one.rest(40);
+    assert.equal((await one.heldOf([...BAR, ...NEXT, ...BEHIND])).length, 12);
+  }
+  assert.deepEqual([taken.length, refused.length], [22, 0]);
+}
+
+// The server works on one look after another, so what stands before a tap is counted in looks: at most one, whatever the room, and the tap cuts it.
+async function next_aBurstPutsAtMostOneLookBeforeATap() {
+  let running = 0, most = 0, left = 0, cut = 0;
+  const answer = (url, at, init) => {
+    if (!url.includes("&ahead=1")) return void (left = Math.max(left, running));
+    most = Math.max(most, ++running);
+    return new Promise((resolve, reject) => init.signal.addEventListener("abort", () => { running--; cut++; reject(new Error("cut")); }));
+  };
+  const { w, aheads, open, look, rest } = clubWorker({ answer });
+  await open("/");
+  for (let turn = 0; turn < 20; turn++) {
+    await rest(3);
+    await w.ask("nav");
+    await look(`/p${turn}`);
+    await w.ask("schedulePrefetch", { at: `/p${turn}`, addresses: BAR, layout: LAYOUT, mark: "1" });
+  }
+  assert.deepEqual([most, left], [1, 0], "one on its way, and none any more when the tap is there");
+  assert.ok(cut >= 20 && aheads.length <= 28, `${cut} cut of ${aheads.length}`);
 }
 
 async function next_aTapGoesFirstAndTheCutPageFollows() {
@@ -2894,12 +2979,12 @@ async function next_aTapGoesFirstAndTheCutPageFollows() {
 
 async function next_neverPushesOutAnotherPage() {
   const { aheads, open, look, rest, held, w } = nextWorker({ menu: [] });
-  const mine = Array.from({ length: 10 }, (_, i) => `/p${i}`);
+  const mine = Array.from({ length: 22 }, (_, i) => `/p${i}`);
   for (const at of mine) await look(at);
   await open("/");
   await rest();
   assert.deepEqual(aheads, [NEXT[0]], "one place is free, so one page is asked for");
-  assert.equal((await w.ask("stats", {})).count, 12, "twelve places");
+  assert.equal((await w.ask("stats", {})).count, 24, "24 places");
   for (const at of ["/", ...mine]) assert.ok(await held(at), `${at} was used and stays`);
   assert.ok(await held(NEXT[0]), "the free place is taken");
   assert.equal(await held(NEXT[1]), null, "no place for the next");
@@ -2911,16 +2996,16 @@ async function next_pastPagesGoFirst() {
   await open("/");
   await rest();
   assert.ok(await held(NEXT[1]), "the last night is used");
-  for (const at of ["/u1", "/u2"]) await look(at);
+  for (let i = 1; i <= 14; i++) await look(`/u${i}`);
   clock.advance(60000);
   await open("/night/2027-01-09");
   await rest();
-  assert.equal((await w.ask("stats", {})).count, 12);
+  assert.equal((await w.ask("stats", {})).count, 24);
   for (const at of other) assert.ok(await held(at), `${at} takes the place of a page that is no longer named`);
   assert.equal(await held(NEXT[0]), null, "the past page that lay longest went");
   assert.equal(await held(NEXT[2]), null, "then the next past page");
   for (const at of ["/", NEXT[1], "/u1", "/u2", "/night/2027-01-09"]) assert.ok(await held(at), `${at} was used and stays`);
-  await look("/u3");
+  await look("/v3");
   const kept = new Set();
   for (const at of [NEXT[3], ...menu]) if (await held(at)) kept.add(at);
   assert.deepEqual([...kept], menu, "a past page goes before one of the menu");
@@ -2928,12 +3013,11 @@ async function next_pastPagesGoFirst() {
 
 async function next_aUsedPageStaysThoughItLaysLongest() {
   const menu = ["/m1", "/m2", "/m3", "/m4"], { open, look, rest, held } = nextWorker({ menu });
-  await look("/u1");
-  await look("/u2");
+  for (let i = 1; i <= 14; i++) await look(`/u${i}`);
   await open("/");
   await rest();
-  for (const at of ["/u3", "/u4", "/u5"]) await look(at);
-  for (const at of ["/u1", "/u2", "/", "/u3", "/u4", "/u5"]) assert.ok(await held(at), `${at} was used and stays`);
+  for (const at of ["/v3", "/v4", "/v5"]) await look(at);
+  for (const at of ["/u1", "/u2", "/", "/v3", "/v4", "/v5"]) assert.ok(await held(at), `${at} was used and stays`);
   for (const at of menu.slice(0, 2)) assert.equal(await held(at), null, `${at} was never used and goes first`);
 }
 
@@ -3091,7 +3175,7 @@ async function next_aRenewedPageThatGrewPushesOutNoOther() {
 }
 
 async function met_eachTapSaysWhatItFound() {
-  const { w, clock, open, look, rest, held } = nextWorker({ menu: ["/m1"], next: {} });
+  const { w, clock, open, look, rest, held } = nextWorker({ menu: ["/m1"], next: {}, answer: (url, at) => (at.startsWith("/gone") ? okResponse(404, "") : null) });
   const met = async (at) => { const from = w.events.length; await held(at); return w.events.slice(from).filter((one) => one.event === "met").map((one) => one.met); };
   await open("/");
   await rest();
@@ -3100,15 +3184,15 @@ async function met_eachTapSaysWhatItFound() {
   assert.deepEqual(await met("/m1"), [2], "held but old");
   clock.advance(1800000);
   assert.deepEqual(await met("/m1"), [3], "too old to be shown is not held");
-  await w.ask("schedulePrefetch", { at: "/", addresses: Array.from({ length: 12 }, (_, i) => `/n${i}`), layout: LAYOUT, mark: "1" });
-  await rest(20);
-  assert.deepEqual([await met("/n0"), await met("/n11")], [[5], [7]], "ten looks ahead in this minute");
+  await w.ask("schedulePrefetch", { at: "/", addresses: Array.from({ length: 30 }, (_, i) => (i < 10 ? `/gone${i}` : `/n${i}`)), layout: LAYOUT, mark: "1" });
+  await rest(40);
+  assert.deepEqual([await met("/n10"), await met("/n29")], [[5], [7]], "28 looks ahead in this minute");
   clock.advance(60001);
   await rest(4);
   await look("/");
-  assert.deepEqual(await met("/n11"), [1], "the rest came when there was room");
+  assert.deepEqual(await met("/n29"), [1], "the rest came when there was room");
   clock.advance(300001);
-  assert.deepEqual(await met("/n11"), [2]);
+  assert.deepEqual(await met("/n29"), [2]);
 }
 
 async function met_aRefusalOfTheServerIsALimitToo() {
@@ -3844,10 +3928,9 @@ async function review5_oldKeptPageRenewsAfterShortHide() {
   await clock.advance(360000, p.flush);
   counting = true;
   p.act({ name: "_go./a", context: {} });
-  await clock.advance(50, p.flush);
   p.hide(true);
   await clock.advance(10000, p.flush);
-  assert.equal(looks, 0, "hidden before 600ms sends no renewal");
+  assert.equal(looks, 0, "hidden at once: no renewal is sent");
   assert.match(p.notice(), /Updating\./);
   p.hide(false);
   await clock.advance(1500, p.flush);
@@ -4129,7 +4212,11 @@ const checks = [
   next_aBrokenNightHoldsBackNoOtherPage,
   next_aServerThatAlwaysRefusesIsAskedSeldom,
   next_dataSavingAsksForNone,
-  next_onlyTenLooksInAMinuteAndTheRestFollows,
+  next_only28LooksInAMinuteAndTheRestFollows,
+  next_aFreshOpeningHoldsAllThatTheMenuLeadsTo,
+  next_aRowTakesThePlaceOfOneThatNobodyOpened,
+  next_twoFreshOpeningsFitInOneMinute,
+  next_aBurstPutsAtMostOneLookBeforeATap,
   next_aTapGoesFirstAndTheCutPageFollows,
   next_neverPushesOutAnotherPage,
   next_pastPagesGoFirst,
@@ -4194,7 +4281,7 @@ const checks = [
   inPlaceRefreshDoesNotJumpOrRecreate,
   staleBannerShowsMinutesClearsAndChecksPress,
   pagesOlderThanThirtyMinutesAreNotDrawnFromCache,
-  lruEvictsAtTwelvePagesAndOneMegabyte,
+  lruEvictsAtTwentyFourPagesAndOneMegabyte,
   pressesStayInOrderDirectlyFromPage,
   workerDeathMidPressDoesNotAffectDirectPress,
   withoutWorkerWorksAsLaneBaseNoCacheOrPrefetch,

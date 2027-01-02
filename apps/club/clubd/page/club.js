@@ -241,7 +241,7 @@ function parted(p) {
 const named = (p) => { document.title = p.title || document.title; clock = p.clock; goal = { at: p.at }; };
 const untry = (w) => { for (const p of [goal, ...pages]) p.at = untried(p.at); noted("left", w); };
 
-const open=()=>{const{at,stamp,surface,lines,left}=top()??{};return stamp&&at===goal.at&&!goal.turn&&!trial&&!mode(at)&&{surface,lines,left};};
+const open = () => { const { at, stamp, surface, lines, left } = top() ?? {}; return stamp && at === goal.at && !goal.turn && !trial && !mode(at) && { surface, lines, left }; };
 const holdsBack = (p, ans, tag) => goal.auto && !p.put && !tag && p.stamp && p.how !== "stay" && !p.ended && !ans.notAllowed && top()?.at === goal.at && top().touched;
 function stayBehind(p, sent, began) {
   Object.assign(top(), { behind: 1, fresh: 0, stale: 1 }); goal = { at: goal.at }; learn(p); flushDeferred(); ls("behind", { ...p, at: goal.at, mark }); pressLine.resume(true); settle(sent, began);
@@ -302,7 +302,7 @@ function answered(asked) {
 function settled() {
   asking?.abort();
   asking = null;
-  clearTimeout(retry);
+  stopT(retry);
   slow.forEach(stopT); bar(false);
   flags({ userLook: false }); showAge();
 }
@@ -488,7 +488,7 @@ async function filled(action) {
   const here = top(), { fill } = await import("./form.js");
   if (gone) return;
   const put = (ls2) => feed(ls("remap", { ls: ls2, h: here, s: action.surfaceId }) ?? ls2);
-  fill(action, { request, feed: put, noted, hex, over: refused, here, clear: (a) => ls("clearRows", { a, h: here }), look: (at = goal.at) => { clear("own"); return look({ at }); } });
+  fill(action, { request, feed: put, noted, hex, over: refused, here, clear: (a) => ls("clearRows", { a, here }), look: (at = goal.at) => { clear("own"); return look({ at }); } });
 }
 
 function acted({ action, error }) {
@@ -524,7 +524,7 @@ async function loadLater(isOver) {
     if (isOver) return mod.open();
     if (later) return;
     later = mod.open({
-      net: request, rate, layout: layoutQuery, pages: () => pages, release, noted, keep, forget, press: pressLine,
+      net: request, rate, layout: layoutQuery, pages: () => pages, showAge, release, noted, keep, forget, press: pressLine,
       renew: (at, auto) => { if (keptSeq === navSeq) return; if (goal?.at !== at) { navSeq++; dropAskTag("left"); } look({ at, revalidate: true, auto }); },
       emoji: () => emoji, setEmoji: (told) => { if (emoji === null) emoji = told; },
       snap: () => ({ down, hidden: hid(), pressing: !!busy, userLook: !!asking, goalAt: goal?.at, stopped: !!(notes.over || notes.cannot),

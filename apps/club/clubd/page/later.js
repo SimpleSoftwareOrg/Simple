@@ -1,6 +1,6 @@
 const AGAIN_MS = 60000;
 const IDLE_MS = 200, LONG_MS = 10000, READ_MS = 20000, WATCH_SLACK_MS = 3000, PING_MS = 2000;
-const RENEW_MS = 600, FRESH_MS = 5000, MAX_RESTARTS = 2, TAPS_KEPT = 8, TAPS_SENT = 4;
+const RENEW_MS = 600, CALM_MS = 1000, FRESH_MS = 5000, MAX_RESTARTS = 2, TAPS_KEPT = 8, TAPS_SENT = 4;
 const CHANGED = "The page has changed. Tap again.";
 const TAP_MS = 3600000, TAP_MET = 100000, FRAMES = 60, STALE_MS = 300000;
 const LIVE_MAX_AGE_MS = 1800000;
@@ -163,33 +163,33 @@ const END = { cmd: "setState", args: { stopped: true } };
 
 export function open(host) {
   if (!host) return void new globalThis.Worker(pagesUrl, { type: "module" }).postMessage(END); // The sign-in was over before there was a page.
-  const pending = new Map(), judgeCache = new Map(), judgeInFlight = new Map();
-  const ws = { aheadOk: true, blocked: new Set(), opened: new Map() };
-  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, renewTimer = 0, lookWait = null, judgeGen = 0, doubts = 0, quietPage = null;
-  const sn = host.snap, rt = host.rate;
+  const pending = new Map(), judgeCache = new Map(), judgeInFlight = new Map(), ws = { aheadOk: true, blocked: new Set(), opened: new Map() };
+  let worker = null, restarts = 0, dead = false, nextId = 1, emojiSettled = false, probing = false, pendingMenu = null, renewTimer = 0, lookWait = null, judgeGen = 0, doubts = 0, quietPage = null, calmAt = "", calmTimer = 0;
+  const { snap: sn, rate: rt } = host;
   let taps = tapWatch(sn().numbered);
-  const top = () => host.pages().at(-1);
-  const held = () => host.pages().map(({ at, surface, stamp, weight }) => ({ at, surface, stamp, weight }));
+  const top = () => host.pages().at(-1), held = () => host.pages().map(({ at, surface, stamp, weight }) => ({ at, surface, stamp, weight }));
   const stateMsg = () => ({ ...ws, activeAt: top()?.at ?? "", shownLive: top()?.live, blocked: [...ws.blocked], opened: [...ws.opened] });
   const stopRenew = () => { clearTimeout(renewTimer); renewTimer = 0; };
-  const settleLook = (r) => { const w = lookWait; lookWait = null; w?.res(r); };
-  const knownAt = (page) => Math.max(page?.fetchedAt || 0, page?.knownAt || 0);
+  const settleLook = (r) => { const w = lookWait; lookWait = null; w?.res(r); }, knownAt = (page) => Math.max(page?.fetchedAt || 0, page?.knownAt || 0);
   const isLiveFresh = (page, now = Date.now()) => Boolean(ws.live && page?.fresh && now - page.fetchedAt <= LIVE_MAX_AGE_MS);
   const isOld = (page) => {
     if (isLiveFresh(page)) return false;
-    const mark = sn().activeMark;
-    const markChanged = page?.mark !== undefined && mark !== undefined && page.mark !== mark;
+    const mark = sn().activeMark, markChanged = page?.mark !== undefined && mark !== undefined && page.mark !== mark;
     return Boolean(page?.old || markChanged || (page?.fetchedAt && Date.now() - knownAt(page) > STALE_MS));
   };
   function setLive(open) {
+    const page = ws.live && !open && top();
     ws.live = Boolean(open);
     host.event("live", ws.live);
-    if (!open && top()?.fresh) loseFresh(top());
+    if (page) loseFresh(page);
   }
   // The line held this page for true until now: from now on it ages as every page does.
   function loseFresh(page) {
-    Object.assign(page, { fresh: 0, stale: 1, knownAt: Date.now() });
-    if (page.mark !== undefined) page.mark = sn().activeMark;
+    if (page.fresh) {
+      Object.assign(page, { fresh: 0, stale: 1, knownAt: Date.now() });
+      if (page.mark !== undefined) page.mark = sn().activeMark;
+    }
+    if (!renewTimer) scheduleRenew(quietPage = page, FRESH_MS);
   }
 
   function felt(step, ...given) { try { return taps?.[step](...given); } catch { taps = null; return null; } }
@@ -206,16 +206,16 @@ export function open(host) {
     if (stop) ws.stopped = true;
   }
   const fits = (r, x) => Boolean(x.here.me && r?.me === x.here.me && !r.notAllowed && !r.ended && r.how !== "over" && matchPress(r.comp, x.sent, r.mod ? [r.mod] : []));
-  function scheduleRenew(p) {
+  function scheduleRenew(p, ms = p?.old ? 0 : RENEW_MS) {
     stopRenew();
     const at = p?.at, m = sn().activeMark;
-    if (!at || sn().stopped || (!ws.unsure && p.mark !== undefined && m !== undefined && p.mark === m && Date.now() - (p.fetchedAt || 0) < FRESH_MS)) return;
+    if (!at || sn().stopped || (!ws.unsure && ms === RENEW_MS && p.mark !== undefined && m !== undefined && p.mark === m && Date.now() - (p.fetchedAt || 0) < FRESH_MS)) return;
     renewTimer = setTimeout(() => {
       renewTimer = 0;
       const snap = sn(), current = top();
-      if (snap.userLook) return void (ws.unsure && scheduleRenew(current));
+      if (snap.userLook) return void (ws.unsure && scheduleRenew(current, RENEW_MS));
       if (!snap.stopped && !snap.hidden && current?.at === at && (ws.unsure || !ws.live || !current.fresh || current.stale)) host.renew(at, current === quietPage);
-    }, RENEW_MS);
+    }, ms);
   }
   async function judge(x) {
     stopRenew();
@@ -270,13 +270,10 @@ export function open(host) {
     return ex ? { ok: fits({ ...ex, me: src.me, ended: src.ended, how: src.how, notAllowed: src.notAllowed }, x), fg, began } : { st: 0 };
   }
   function handleLiveEvent(message) {
-    if ("open" in message) {
-      setLive(message.open);
-      return;
-    }
+    if ("open" in message) return setLive(message.open);
     const current = top();
     if (current?.at !== message.at) return;
-    if (message.fresh) return void (current.behind || Object.assign(current, { fresh: 1, stale: 0, old: 0 }));
+    if (message.fresh) return void (current.behind || current.old || Object.assign(current, { fresh: 1, stale: 0, old: 0 }));
     if (current.fresh) loseFresh(current);
     if (!message.renew) return;
     current.stale = 1;
@@ -350,9 +347,11 @@ export function open(host) {
     const cached = await Promise.race([wCall("getPage", { at, layout: host.layout(), held: held(), tap: felt("newest") }, null, LONG_MS), new Promise((r) => (kt = setTimeout(r, 400, null)))]);
     clearTimeout(kt);
     if (!cached) return null;
-    const { page, fetchedAt, mark, freshLive } = cached;
-    const fresh = Boolean(ws.live && freshLive && cached.ageMs <= LIVE_MAX_AGE_MS);
-    const old = !fresh && (cached.stale || (Boolean(freshLive) && (cached.ageMs > STALE_MS || mark !== sn().activeMark)));
+    const { page, fetchedAt, mark, freshLive } = cached, fresh = Boolean(ws.live && freshLive && cached.ageMs <= LIVE_MAX_AGE_MS);
+    const old = !fresh && Boolean(cached.stale || freshLive);
+    clearTimeout(calmTimer); // No words when the answer comes within a second.
+    calmAt = old && cached.ageMs <= STALE_MS ? at : "";
+    if (calmAt) calmTimer = setTimeout(() => { calmAt = ""; host.showAge(); }, CALM_MS);
     return { page: { ...page, how: "other", stale: !fresh || !!ws.unsure, fetchedAt, old, mark, fresh }, age: old };
   }
   function ask(a, s) {
@@ -379,7 +378,7 @@ export function open(host) {
     else if (kind === "renew") scheduleRenew(data);
     else if (kind === "changed") { const [h, fg] = Array.isArray(data) ? data : [data]; if (!fg && h?.at && top()?.at === h.at && !sn().userLook) host.renew(h.at); host.noted("refused", CHANGED); }
     else if (kind === "behind") settleLook(lookWait?.at === data.at ? { page: data } : { retryNow: true });
-    else if (kind === "age") return isOld(data) ? ageText(knownAt(data), " Updating.") : "";
+    else if (kind === "age") return isOld(data) && data.at !== calmAt ? ageText(knownAt(data), " Updating.") : "";
     else if (kind === "remap") {
       const c = top(), { ls, h, s } = data;
       return c?.at === h.at && c.surface !== s ? ls.map((l) => l.replace(`"surfaceId":"${s}"`, `"surfaceId":"${c.surface}"`)) : ls;

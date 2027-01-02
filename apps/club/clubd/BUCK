@@ -22,13 +22,15 @@ c_embed(name = "club_notes", src = "page/notes.js", symbol = "clubd_club_notes",
 
 c_embed(name = "club_pages", src = "page/pages.js", symbol = "clubd_club_pages", max_bytes = 58368)
 
-c_embed(name = "club_line", src = "page/line.js", symbol = "clubd_club_line", max_bytes = 12544)
+c_embed(name = "club_line", src = "page/line.js", symbol = "clubd_club_line", max_bytes = 13312)
+
+c_embed(name = "club_typed", src = "page/typed.js", symbol = "clubd_club_typed", max_bytes = 20480)
 
 c_embed(name = "club_form", src = "page/form.js", symbol = "clubd_club_form", max_bytes = 4096)
 
 c_embed(name = "club_try", src = "page/try.js", symbol = "clubd_club_try", max_bytes = 4096)
 
-c_embed(name = "club_later", src = "page/later.js", symbol = "clubd_club_later", max_bytes = 23040)
+c_embed(name = "club_later", src = "page/later.js", symbol = "clubd_club_later", max_bytes = 23552)
 
 c_embed(name = "club_style", src = "page/club.css", symbol = "clubd_club_style", max_bytes = 8192)
 
@@ -94,6 +96,7 @@ c_library(
         ":club_press",
         ":club_script",
         ":club_try",
+        ":club_typed",
         ":club_page",
         ":club_style",
         ":club_style_wide",
@@ -1084,7 +1087,7 @@ c_test(
 c_test(
     name = "club_page_test",
     srcs = ["tests/club_page_test.c"],
-    deps = [":club_later", ":club_line", ":club_notes", ":club_page", ":club_pages", ":club_press", ":club_script", ":club_style", ":club_style_wide", "//lib/base/core:core", "//lib/io/reqtime/sums:sums", "//lib/view/drawnsigns:drawnsigns", "//lib/view/screenframe:screenframe"],
+    deps = [":club_later", ":club_line", ":club_notes", ":club_page", ":club_pages", ":club_press", ":club_script", ":club_style", ":club_style_wide", ":club_typed", "//lib/base/core:core", "//lib/io/reqtime/sums:sums", "//lib/view/drawnsigns:drawnsigns", "//lib/view/screenframe:screenframe"],
 )
 
 c_test(
@@ -1102,6 +1105,7 @@ c_test(
         ":club_style",
         ":club_style_wide",
         ":club_try",
+        ":club_typed",
         ":keys",
         ":keys_page",
         ":keys_script",

@@ -32,6 +32,28 @@ static void t_greeting_ask_unknown_fields_and_sequence(ctest_t *test) {
     CHECK(test, !pageline_kit_next_frame(client, &offset, &frame));
 }
 
+static void t_held_and_ask_in_one_message_are_answered_once(ctest_t *test) {
+    pageline_kit_client *client;
+    size_t offset;
+    pageline_kit_frame frame;
+    CHECK(test, pageline_kit_start());
+    client = pageline_kit_greet("page01", "{\"v\":1,\"hello\":{\"mark\":\"1\"}}");
+    offset = client->out_len;
+    CHECK(test, pageline_kit_feed_text(client, "{\"held\":[{\"at\":\"/nights\",\"mark\":\"1\"}],\"ask\":true}"));
+    pageline_kit_turns(3);
+    CHECK(test, pageline_kit_next_frame(client, &offset, &frame));
+    CHECK(test, pageline_kit_frame_contains(&frame, "{\"n\":2,\"alive\":true,\"mark\":\"1\"}"));
+    CHECK(test, !pageline_kit_next_frame(client, &offset, &frame));
+    pageline_kit_set_page("/nights", 2u, false);
+    pageline_kit_state.mark = 2u;
+    pageline_kit_wait(PAGELINE_POLL_MS);
+    pageline_kit_turns(4);
+    CHECK(test, pageline_kit_next_frame(client, &offset, &frame));
+    CHECK(test, pageline_kit_frame_contains(&frame, "{\"n\":3,\"changed\":[\"/nights\"],\"mark\":\"2\"}"));
+    CHECK(test, !pageline_kit_next_frame(client, &offset, &frame));
+    CHECK(test, !client->closed);
+}
+
 static void t_hello_names_the_person_when_the_application_does(ctest_t *test) {
     static const char hello[] = "{\"v\":1,\"hello\":{\"mark\":\"1\"}}";
     CHECK(test, pageline_kit_start());
@@ -133,6 +155,7 @@ static void t_cut_in_middle_of_message_and_held_replace(ctest_t *test) {
 
 CTEST_SUITE("pageline_protocol",
             {"greeting_ask_unknown_fields_and_sequence", t_greeting_ask_unknown_fields_and_sequence},
+            {"held_and_ask_in_one_message_are_answered_once", t_held_and_ask_in_one_message_are_answered_once},
             {"hello_names_the_person_when_the_application_does", t_hello_names_the_person_when_the_application_does},
             {"invalid_messages_close_1007_and_binary_1003", t_invalid_messages_close_1007_and_binary_1003},
             {"no_answer_before_greeting", t_no_answer_before_greeting},

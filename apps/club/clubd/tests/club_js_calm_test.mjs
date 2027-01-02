@@ -10,7 +10,8 @@ const notesSource = fs.readFileSync(path.join(pageDir, "notes.js"), "utf8");
 const laterSource = fs.readFileSync(path.join(pageDir, "later.js"), "utf8");
 const pagesSource = fs.readFileSync(path.join(pageDir, "pages.js"), "utf8");
 const lineSource = fs.readFileSync(path.join(pageDir, "line.js"), "utf8");
-const patchedPagesSource = pagesSource.replace('import { makeLine } from "./line.js";', `const { makeLine } = (() => {\n${lineSource.replace("export function makeLine", "function makeLine")}\nreturn { makeLine };\n})();`);
+const typedSource = fs.readFileSync(path.join(pageDir, "typed.js"), "utf8");
+const patchedPagesSource = pagesSource.replace('import { makeLine } from "./line.js";\nimport { makeTyped, withLeft, withValue } from "./typed.js";', `const { makeLine } = (() => {\n${lineSource.replace("export function makeLine", "function makeLine")}\nreturn { makeLine };\n})();\nconst { makeTyped, withLeft, withValue } = (() => {\n${typedSource.replace(/^export /gm, "")}\nreturn { makeTyped, withLeft, withValue };\n})();`);
 
 function makeRng(seed) {
   let state = (seed >>> 0) || 1;
