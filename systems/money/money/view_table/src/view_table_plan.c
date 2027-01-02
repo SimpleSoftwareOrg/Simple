@@ -147,7 +147,10 @@ static void tally_day(const view_table_sheet_read *read, int32_t day) {
     uint32_t lines = view_table_stored_lines(read->input->book);
     costs_night_reckon(&one, &scratch->month_work.gathered, &scratch->month_work.reckoned);
     if (!view_table_took_place(read->input, &scratch->month_work.gathered, day)) return;
-    if (scratch->night_count < COSTS_MONTH_NIGHTS_CAP) scratch->nights[scratch->night_count++] = day;
+    if (scratch->night_count < COSTS_MONTH_NIGHTS_CAP) {
+        scratch->nights[scratch->night_count] = day;
+        scratch->night_count++;
+    }
     for (uint32_t index = 0; index < scratch->month_work.reckoned.n_rows; index++) {
         const costs_night_row *row = &scratch->month_work.reckoned.row[index];
         if (nightly_candidate(read->input->book, row->line)) add_row_cost(scratch, row);
@@ -199,11 +202,14 @@ static void order_nights(const view_table_sheet_read *read) {
     scratch->gap_night_count = count_gap_nights(read);
     if (scratch->gap_night_count > VIEW_TABLE_NIGHTS_PAGE_MAX) scratch->more_miss = scratch->gap_night_count - VIEW_TABLE_NIGHTS_PAGE_MAX;
     if (scratch->night_count <= VIEW_TABLE_NIGHTS_PAGE_MAX) return;
-    for (uint32_t pass = 0u; pass < 2u; pass++) {
+    for (uint32_t pass = 0u; pass < VIEW_TABLE_ORDER_PASSES; pass++) {
         bool want_gap = pass == 0u;
         for (uint32_t index = 0u; index < scratch->night_count; index++) {
             uint32_t offset = (uint32_t)(scratch->nights[index] - read->input->first);
-            if (view_table_day_has_gap(read->gaps, offset) == want_gap) ordered[placed++] = scratch->nights[index];
+            if (view_table_day_has_gap(read->gaps, offset) == want_gap) {
+                ordered[placed] = scratch->nights[index];
+                placed++;
+            }
         }
     }
     memcpy(scratch->nights, ordered, placed * sizeof ordered[0]);

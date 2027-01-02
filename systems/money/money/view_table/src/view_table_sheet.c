@@ -1,15 +1,24 @@
 #include <stdint.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/view/words/words.h"
 #include "systems/money/money/view_table/src/view_table_part.h"
+
+static bool column_key(uint32_t base, uint32_t column, uint8_t *out) {
+    return core_narrow_u8((uint64_t)base + column, out);
+}
 
 static void put_cell(rows *builder, const view_table_sheet_read *read, uint32_t offset, uint32_t column) {
     uint32_t line = read->scratch->columns[column];
     const costs_night_row *row = view_table_find_row(&read->scratch->month_work.reckoned, line);
     bool known = row != NULL && row->known;
     bool missing = view_table_cell_missing(read->gaps, offset, line);
-    if (known) view_table_put_cents(builder, (uint8_t)(VIEW_TABLE_KEY_COST_1 + column), row->cents);
-    view_table_put_switch(builder, (uint8_t)(VIEW_TABLE_KEY_MISSING_1 + column), missing);
+    uint8_t cost_key = 0u;
+    uint8_t missing_key = 0u;
+    if (!column_key(VIEW_TABLE_KEY_COST_1, column, &cost_key) ||
+        !column_key(VIEW_TABLE_KEY_MISSING_1, column, &missing_key)) return;
+    if (known) view_table_put_cents(builder, cost_key, row->cents);
+    view_table_put_switch(builder, missing_key, missing);
 }
 
 static void put_night(rows *builder, const view_table_sheet_read *read, int32_t day, const char head_id[VIEW_TABLE_HEAD_ID_BYTES]) {
@@ -89,10 +98,16 @@ const char *view_table_sheet_unit(const costs_book *book, const costs_gaps *gaps
 
 static void put_head_column(rows *builder, const view_table_sheet_read *read, uint32_t column) {
     uint32_t line = read->scratch->columns[column];
-    view_table_put_line_name_at(builder, (uint8_t)(VIEW_TABLE_KEY_NAME_1 + column), read->input->book, line);
-    view_table_put_words(builder, (uint8_t)(VIEW_TABLE_KEY_UNIT_1 + column), view_table_sheet_unit(read->input->book, read->gaps, line));
-    view_table_put_switch(builder, (uint8_t)(VIEW_TABLE_KEY_VAT_KNOWN_1 + column), view_table_line_vat_known(read->gaps, line));
-    rows_unsigned(builder, (uint8_t)(VIEW_TABLE_KEY_MISS_1 + column), read->scratch->line_missing[line - 1u]);
+    uint8_t name_key = 0u;
+    uint8_t unit_key = 0u;
+    uint8_t vat_key = 0u;
+    uint8_t miss_key = 0u;
+    if (!column_key(VIEW_TABLE_KEY_NAME_1, column, &name_key) || !column_key(VIEW_TABLE_KEY_UNIT_1, column, &unit_key) ||
+        !column_key(VIEW_TABLE_KEY_VAT_KNOWN_1, column, &vat_key) || !column_key(VIEW_TABLE_KEY_MISS_1, column, &miss_key)) return;
+    view_table_put_line_name_at(builder, name_key, read->input->book, line);
+    view_table_put_words(builder, unit_key, view_table_sheet_unit(read->input->book, read->gaps, line));
+    view_table_put_switch(builder, vat_key, view_table_line_vat_known(read->gaps, line));
+    rows_unsigned(builder, miss_key, read->scratch->line_missing[line - 1u]);
 }
 
 static void put_one_sug(rows *builder, const view_table_sheet_read *read, uint32_t line, const costs_gap *gap) {
@@ -250,8 +265,13 @@ static void view_table_fill(rows *builder, const void *subject) {
     else fill_nights(builder, read);
 }
 
+static bool read_has_objects(const view_table_sheet_read *read) {
+    if (read == NULL || read->input == NULL || read->month == NULL) return false;
+    return read->gaps != NULL && read->scratch != NULL;
+}
+
 static bool read_sound(const view_table_sheet_read *read) {
-    if (read == NULL || read->input == NULL || read->month == NULL || read->gaps == NULL || read->scratch == NULL) return false;
+    if (!read_has_objects(read)) return false;
     if (read->input->book == NULL || read->input->venue == NULL || read->input->sales == NULL) return false;
     if (read->input->first < VIEW_TABLE_SHEET_NIGHT_MIN || read->input->first > VIEW_TABLE_SHEET_NIGHT_MAX) return false;
     if (!costs_month_start(read->input->first)) return false;

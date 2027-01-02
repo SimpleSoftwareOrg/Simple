@@ -197,12 +197,12 @@ static bool check_one_bill(const json_value_t *row, const costs_night_row *month
     return true;
 }
 
-static const costs_night_row *find_bill_row(core_str_t id) {
+static const costs_night_row *find_bill_row(core_str_t identity) {
     uint32_t line = 0u;
-    if (id.len < 6u || memcmp(id.ptr, "bill-", 5u) != 0) return NULL;
-    for (size_t idx = 5u; idx < id.len; idx++) {
-        if (id.ptr[idx] < '0' || id.ptr[idx] > '9') return NULL;
-        line = line * 10u + (uint32_t)(id.ptr[idx] - '0');
+    if (identity.len < 6u || memcmp(identity.ptr, "bill-", 5u) != 0) return NULL;
+    for (size_t idx = 5u; idx < identity.len; idx++) {
+        if (identity.ptr[idx] < '0' || identity.ptr[idx] > '9') return NULL;
+        line = line * 10u + (uint32_t)(identity.ptr[idx] - '0');
     }
     for (uint32_t idx = 0u; idx < table_test_month.n_rows; idx++) {
         if (!table_test_month.row[idx].below && table_test_month.row[idx].line == line) return &table_test_month.row[idx];
@@ -211,9 +211,9 @@ static const costs_night_row *find_bill_row(core_str_t id) {
 }
 
 static bool check_bill_row(const json_value_t *row, bool *saw_present, int64_t *sum) {
-    core_str_t id = {0};
-    if (!json_get_str(json_obj_get(row, core_str_from_cstr("id")), &id)) return false;
-    const costs_night_row *month_row = find_bill_row(id);
+    core_str_t identity = {0};
+    if (!json_get_str(json_obj_get(row, core_str_from_cstr("id")), &identity)) return false;
+    const costs_night_row *month_row = find_bill_row(identity);
     if (month_row == NULL || !check_one_bill(row, month_row, sum)) return false;
     if (!has_bill_gap(month_row->line)) *saw_present = true;
     else if (*saw_present) return false;
@@ -264,21 +264,28 @@ static const costs_month_night *find_month_night(core_str_t identity) {
     return NULL;
 }
 
-static void check_small_nights_page(ctest_t *test, const json_value_t *nights, uint32_t cols, uint32_t tally[VIEW_TABLE_COLUMNS_MAX],
-                                    uint32_t *seen, int64_t *total_nights, char last_id[VIEW_TABLE_HEAD_ID_BYTES]) {
+typedef struct nights_walk {
+    uint32_t cols;
+    uint32_t tally[VIEW_TABLE_COLUMNS_MAX];
+    uint32_t seen;
+    int64_t total_nights;
+    char last_id[VIEW_TABLE_HEAD_ID_BYTES];
+} nights_walk;
+
+static void check_small_nights_page(ctest_t *test, const json_value_t *nights, nights_walk *walk) {
     for (size_t idx = 0; idx < json_len(nights); idx++) {
         const json_value_t *row = json_at(nights, idx);
         int64_t row_sum = 0;
         core_str_t identity = {0};
         CHECK(test, json_get_str(json_obj_get(row, core_str_from_cstr("id")), &identity));
         const costs_month_night *night = find_month_night(identity);
-        CHECK(test, night != NULL && sum_night_row(row, cols, &row_sum, tally));
+        CHECK(test, night != NULL && sum_night_row(row, walk->cols, &row_sum, walk->tally));
         if (night != NULL) CHECK_EQ_I64(test, row_sum, night->cost_cents);
-        *total_nights += row_sum;
-        (*seen)++;
+        walk->total_nights += row_sum;
+        walk->seen++;
         if (identity.len > 0u && identity.len < VIEW_TABLE_HEAD_ID_BYTES) {
-            memcpy(last_id, identity.ptr, identity.len);
-            last_id[identity.len] = '\0';
+            memcpy(walk->last_id, identity.ptr, identity.len);
+            walk->last_id[identity.len] = '\0';
         }
     }
 }
@@ -287,24 +294,20 @@ static const json_value_t *parse_nights_after(core_str_t after, core_arena_t *ar
     return parse_part_after(VIEW_TABLE_PART_NIGHTS, after, arena);
 }
 
-static void check_small_nights(ctest_t *test, const json_value_t *first_page, uint32_t cols, uint32_t tally[VIEW_TABLE_COLUMNS_MAX],
-                               core_arena_t *arena) {
-    int64_t total_nights = 0;
-    uint32_t seen = 0u;
-    char last_id[VIEW_TABLE_HEAD_ID_BYTES] = {0};
+static void check_small_nights(ctest_t *test, const json_value_t *first_page, nights_walk *walk, core_arena_t *arena) {
     const json_value_t *page = first_page;
     while (page != NULL && json_len(page) > 0u) {
-        check_small_nights_page(test, page, cols, tally, &seen, &total_nights, last_id);
+        check_small_nights_page(test, page, walk);
         if (json_len(page) < VIEW_TABLE_NIGHTS_PAGE_MAX) break;
-        page = parse_nights_after(core_str_from_cstr(last_id), arena);
+        page = parse_nights_after(core_str_from_cstr(walk->last_id), arena);
     }
-    CHECK_EQ_U64(test, seen, table_test_month.n_nights);
-    CHECK_EQ_I64(test, total_nights, table_test_month.night_cents);
+    CHECK_EQ_U64(test, walk->seen, table_test_month.n_nights);
+    CHECK_EQ_I64(test, walk->total_nights, table_test_month.night_cents);
 }
 
 static void check_small_month(ctest_t *test, uint64_t *seed) {
     core_arena_t arena;
-    uint32_t missing_tally[VIEW_TABLE_COLUMNS_MAX] = {0};
+    nights_walk walk = {0};
     int64_t total_bills = 0;
     bool saw_complete = false;
     CHECK(test, core_arena_init(&arena, rec_arena_bytes, sizeof rec_arena_bytes));
@@ -314,8 +317,9 @@ static void check_small_month(ctest_t *test, uint64_t *seed) {
     const json_value_t *sugs = parse_part(VIEW_TABLE_PART_SUGS, &arena);
     const json_value_t *bills = parse_part(VIEW_TABLE_PART_BILLS, &arena);
     CHECK(test, nights != NULL && head != NULL && bills != NULL);
-    check_small_nights(test, nights, head_col_count(head), missing_tally, &arena);
-    CHECK(test, check_head_and_missing(head, sugs, missing_tally, &saw_complete));
+    walk.cols = head_col_count(head);
+    check_small_nights(test, nights, &walk, &arena);
+    CHECK(test, check_head_and_missing(head, sugs, walk.tally, &saw_complete));
     CHECK(test, check_bills(bills, &total_bills));
     CHECK_EQ_I64(test, total_bills, table_test_month.month_cents);
 }
@@ -333,11 +337,11 @@ static bool tally_all_wide_nights(const json_value_t *first_page, uint32_t cols,
         for (size_t idx = 0; idx < json_len(page); idx++) {
             const json_value_t *row = json_at(page, idx);
             int64_t row_sum = 0;
-            core_str_t id = {0};
-            if (!sum_night_row(row, cols, &row_sum, tally) || !json_get_str(json_obj_get(row, core_str_from_cstr("id")), &id)) return false;
-            if (id.len > 0u && id.len < VIEW_TABLE_HEAD_ID_BYTES) {
-                memcpy(last_id, id.ptr, id.len);
-                last_id[id.len] = '\0';
+            core_str_t identity = {0};
+            if (!sum_night_row(row, cols, &row_sum, tally) || !json_get_str(json_obj_get(row, core_str_from_cstr("id")), &identity)) return false;
+            if (identity.len > 0u && identity.len < VIEW_TABLE_HEAD_ID_BYTES) {
+                memcpy(last_id, identity.ptr, identity.len);
+                last_id[identity.len] = '\0';
             }
         }
         if (json_len(page) < VIEW_TABLE_NIGHTS_PAGE_MAX) break;

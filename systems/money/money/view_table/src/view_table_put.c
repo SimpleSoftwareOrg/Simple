@@ -16,7 +16,13 @@ enum {
     VIEW_TABLE_MIX_META_BYTES = 8,
     VIEW_TABLE_MIX_UNIT_AT = 4,
     VIEW_TABLE_MIX_VAT_AT = 5,
-    VIEW_TABLE_MIX_LEN_AT = 6
+    VIEW_TABLE_MIX_LEN_AT = 6,
+    VIEW_TABLE_HEAD_HEX_BYTES = 8,
+    VIEW_TABLE_HEX_PAIR = 2,
+    VIEW_TABLE_NIBBLE_BITS = 4,
+    VIEW_TABLE_NIBBLE_MASK = 0x0F,
+    VIEW_TABLE_SEED_BYTES = 8,
+    VIEW_TABLE_SEED_COUNT_AT = 4
 };
 
 static const int64_t view_table_cents_most = 9007199254740991;
@@ -73,9 +79,10 @@ static bool head_id_mix_line(const costs_book *book, const costs_gaps *gaps, uin
 static void head_id_hex(const uint8_t digest[SHA256_BYTES], char out[VIEW_TABLE_HEAD_ID_BYTES]) {
     static const char digits[] = "0123456789abcdef";
     out[WORDS_DATE_BYTES] = '-';
-    for (size_t index = 0u; index < 8u; index++) {
-        out[WORDS_DATE_BYTES + 1u + index * 2u] = digits[(digest[index] >> 4u) & 0x0Fu];
-        out[WORDS_DATE_BYTES + 2u + index * 2u] = digits[digest[index] & 0x0Fu];
+    for (size_t index = 0u; index < VIEW_TABLE_HEAD_HEX_BYTES; index++) {
+        size_t slot = WORDS_DATE_BYTES + 1u + index * VIEW_TABLE_HEX_PAIR;
+        out[slot] = digits[(digest[index] >> VIEW_TABLE_NIBBLE_BITS) & VIEW_TABLE_NIBBLE_MASK];
+        out[slot + 1u] = digits[digest[index] & VIEW_TABLE_NIBBLE_MASK];
     }
     out[VIEW_TABLE_HEAD_ID_BYTES - 1u] = '\0';
 }
@@ -86,16 +93,20 @@ size_t view_table_night_id(int32_t day, const char head_id[VIEW_TABLE_HEAD_ID_BY
     return VIEW_TABLE_HEAD_ID_BYTES - 1u;
 }
 
+static bool head_id_inputs_ok(const costs_book *book, const view_table_columns *columns, const char *out) {
+    if (book == NULL || columns == NULL || out == NULL || columns->count > VIEW_TABLE_COLUMNS_MAX) return false;
+    return columns->count == 0u || columns->line != NULL;
+}
+
 bool view_table_sheet_head_id(const costs_book *book, const view_table_columns *columns, char out[VIEW_TABLE_HEAD_ID_BYTES]) {
     uint8_t digest[SHA256_BYTES];
-    unsigned char seed[8];
+    unsigned char seed[VIEW_TABLE_SEED_BYTES];
     uint32_t day_bits = 0u;
-    if (book == NULL || columns == NULL || out == NULL || columns->count > VIEW_TABLE_COLUMNS_MAX) return false;
-    if (columns->count > 0u && columns->line == NULL) return false;
+    if (!head_id_inputs_ok(book, columns, out)) return false;
     if (words_date_text(columns->first, out, WORDS_DATE_BYTES) != WORDS_DATE_BYTES) return false;
     memcpy(&day_bits, &columns->first, sizeof day_bits);
     core_store_le32(seed, day_bits);
-    core_store_le32(seed + 4u, columns->count);
+    core_store_le32(seed + VIEW_TABLE_SEED_COUNT_AT, columns->count);
     if (!sha256_of(seed, sizeof seed, digest)) return false;
     for (uint32_t col = 0u; col < columns->count; col++) {
         if (!head_id_mix_line(book, columns->gaps, columns->line[col], digest)) return false;

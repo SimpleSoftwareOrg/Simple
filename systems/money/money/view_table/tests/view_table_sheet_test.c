@@ -8,20 +8,20 @@
 #include "systems/money/money/view_table/tests/view_table_sheet_kit.h"
 #include "systems/money/money/view_table/view_table_sheet.h"
 
-static void picture_events(uint32_t dj) {
+static void picture_events(uint32_t deejay) {
     table_test_event(1u, TABLE_TEST_FIRST, "Friday Pulse", 1u);
     table_test_event(2u, TABLE_TEST_FIRST + 2, "Early Set", 1u);
     table_test_event(3u, TABLE_TEST_FIRST + 2, "Late Set", 1u);
     table_test_sales_add(TABLE_TEST_FIRST, 119000, 0);
     table_test_sales_add(TABLE_TEST_FIRST + 2, 238000, 0);
-    table_test_entry_add((table_test_entry){.line = dj, .day = TABLE_TEST_FIRST, .event = 0u, .cents = 40000});
-    table_test_entry_add((table_test_entry){.line = dj, .day = TABLE_TEST_FIRST + 2, .event = 0u, .cents = 50000});
-    table_test_entry_add((table_test_entry){.line = dj, .day = TABLE_TEST_FIRST + 2, .event = 0u, .cents = 25000});
+    table_test_entry_add((table_test_entry){.line = deejay, .day = TABLE_TEST_FIRST, .event = 0u, .cents = 40000});
+    table_test_entry_add((table_test_entry){.line = deejay, .day = TABLE_TEST_FIRST + 2, .event = 0u, .cents = 50000});
+    table_test_entry_add((table_test_entry){.line = deejay, .day = TABLE_TEST_FIRST + 2, .event = 0u, .cents = 25000});
 }
 
 static void picture_setup(void) {
     table_test_reset();
-    uint32_t dj = table_test_line("Deejay", MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
+    uint32_t deejay = table_test_line("Deejay", MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
     uint32_t barman = table_test_line("Barman", MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST);
     uint32_t host = table_test_line("Host", MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
     (void)table_test_line("Power", MONEY_COSTS_PER_MONTH, MONEY_COSTS_IS_COST);
@@ -33,7 +33,7 @@ static void picture_setup(void) {
     table_test_position(host, 1u);
     table_test_rate(rent, TABLE_TEST_SINCE, 150000, false);
     table_test_rate(water, TABLE_TEST_SINCE, 30000, true);
-    picture_events(dj);
+    picture_events(deejay);
     table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32);
 }
 
@@ -49,17 +49,29 @@ static void t_picture_writes_nights_oldest_first(ctest_t *test) {
     CHECK(test, table_test_says(nights, "\"cost_1_cents\":null,\"cost_2_cents\":null,"));
 }
 
+static void check_picture_head_columns(ctest_t *test, const char *head) {
+    CHECK(test, table_test_says(head, "\"name_1\":\"Host\""));
+    CHECK(test, table_test_says(head, "\"name_2\":\"Barman\""));
+    CHECK(test, table_test_says(head, "\"name_3\":\"Deejay\""));
+    CHECK(test, table_test_says(head, "\"unit_1\":\"money\""));
+    CHECK(test, table_test_says(head, "\"unit_2\":\"hours\""));
+    CHECK(test, table_test_says(head, "\"unit_3\":\"money\""));
+}
+
+static void check_picture_head_missing(ctest_t *test, const char *head) {
+    CHECK(test, table_test_says(head, "\"missing_1\":2"));
+    CHECK(test, table_test_says(head, "\"missing_2\":1"));
+    CHECK(test, table_test_says(head, "\"missing_3\":0"));
+    CHECK(test, !table_test_says(head, "\"sugs\""));
+}
+
 static void t_picture_writes_head_with_suggestion(ctest_t *test) {
     picture_setup();
     const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_HEAD);
     CHECK(test, table_test_says(head, "\"id\":\"2027-01-01-"));
     CHECK(test, table_test_says(head, "\"month_day\":\"2027-01-01\",\"left_out_count\":0,\"more_miss\":0,\"more_bills\":0,"));
-    CHECK(test, table_test_says(head, "\"name_1\":\"Host\"") && table_test_says(head, "\"name_2\":\"Barman\"") &&
-                table_test_says(head, "\"name_3\":\"Deejay\""));
-    CHECK(test, table_test_says(head, "\"unit_1\":\"money\"") && table_test_says(head, "\"unit_2\":\"hours\"") &&
-                table_test_says(head, "\"unit_3\":\"money\""));
-    CHECK(test, table_test_says(head, "\"missing_1\":2") && table_test_says(head, "\"missing_2\":1") &&
-                table_test_says(head, "\"missing_3\":0") && !table_test_says(head, "\"sugs\""));
+    check_picture_head_columns(test, head);
+    check_picture_head_missing(test, head);
     const char *sugs = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 32, VIEW_TABLE_PART_SUGS);
     CHECK(test, table_test_says(sugs, "[{\"id\":\"line-2\",\"name\":\"Barman\",\"month_day\":\"2027-01-01\","
                                       "\"gap\":\"line-2\",\"each_cents\":8000,\"together_cents\":8000,\"nights_count\":1,"

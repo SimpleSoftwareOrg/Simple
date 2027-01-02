@@ -174,11 +174,11 @@ void table_test_reckon(int32_t first, int32_t tonight) {
     costs_gaps_find(&input, &table_test_scratch.month_work, &table_test_gaps);
 }
 
-uint32_t table_test_collect_after(int32_t first, int32_t tonight, uint32_t part, core_str_t after, bool *accepted) {
+uint32_t table_test_collect_after(const table_test_ask *ask, bool *accepted) {
     costs_month_input input = {.book = &table_test_book, .venue = &table_test_venue, .sales = &table_test_sales,
-                               .first = first, .tonight = tonight};
+                               .first = ask->first, .tonight = ask->tonight};
     view_table_sheet_read read = {.input = &input, .month = &table_test_month, .gaps = &table_test_gaps,
-                                  .scratch = &table_test_scratch, .after = after, .part = part};
+                                  .scratch = &table_test_scratch, .after = ask->after, .part = ask->part};
     uint32_t bytes = 0;
     bool collected = view_table_sheet_collect(&read, table_test_reply, sizeof table_test_reply, &bytes);
     if (accepted != NULL) *accepted = collected;
@@ -186,7 +186,8 @@ uint32_t table_test_collect_after(int32_t first, int32_t tonight, uint32_t part,
 }
 
 uint32_t table_test_collect(int32_t first, int32_t tonight, uint32_t part, bool *accepted) {
-    return table_test_collect_after(first, tonight, part, (core_str_t){0}, accepted);
+    const table_test_ask ask = {.first = first, .tonight = tonight, .part = part};
+    return table_test_collect_after(&ask, accepted);
 }
 
 static core_str_t test_shown(void *context, uint8_t kind, core_str_t text) {
@@ -237,7 +238,8 @@ static const char *render_reply(uint32_t bytes, uint32_t part) {
 
 const char *table_test_written_after(int32_t first, int32_t tonight, uint32_t part, core_str_t after) {
     bool accepted = false;
-    uint32_t bytes = table_test_collect_after(first, tonight, part, after, &accepted);
+    const table_test_ask ask = {.first = first, .tonight = tonight, .part = part, .after = after};
+    uint32_t bytes = table_test_collect_after(&ask, &accepted);
     return accepted ? render_reply(bytes, part) : "refused";
 }
 

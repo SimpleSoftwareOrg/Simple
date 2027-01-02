@@ -8,6 +8,20 @@
 #include "systems/money/money/view_table/tests/view_table_sheet_kit.h"
 #include "systems/money/money/view_table/view_table_sheet.h"
 
+static void check_head_names_and_units(ctest_t *test, const char *head) {
+    CHECK(test, table_test_says(head, "\"name_1\":\"MissTwo\"") && table_test_says(head, "\"name_2\":\"MissOne\""));
+    CHECK(test, table_test_says(head, "\"name_3\":\"Big\"") && table_test_says(head, "\"name_4\":\"Small\""));
+    CHECK(test, table_test_says(head, "\"unit_1\":\"money\"") && table_test_says(head, "\"unit_2\":\"money\""));
+    CHECK(test, table_test_says(head, "\"unit_3\":\"money\"") && table_test_says(head, "\"unit_4\":\"money\""));
+}
+
+static void check_head_missing(ctest_t *test, const char *head) {
+    CHECK(test, table_test_says(head, "\"missing_1\":2"));
+    CHECK(test, table_test_says(head, "\"missing_2\":1"));
+    CHECK(test, table_test_says(head, "\"missing_3\":0"));
+    CHECK(test, table_test_says(head, "\"missing_4\":0"));
+}
+
 static void t_missing_lines_come_first_then_by_cost(ctest_t *test) {
     table_test_reset();
     uint32_t big = table_test_line("Big", MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
@@ -26,12 +40,8 @@ static void t_missing_lines_come_first_then_by_cost(ctest_t *test) {
     table_test_entry_add((table_test_entry){.line = miss_two, .day = TABLE_TEST_FIRST, .event = 0u, .cents = 500});
     table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 4);
     const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 4, VIEW_TABLE_PART_HEAD);
-    CHECK(test, table_test_says(head, "\"name_1\":\"MissTwo\"") && table_test_says(head, "\"name_2\":\"MissOne\"") &&
-                table_test_says(head, "\"name_3\":\"Big\"") && table_test_says(head, "\"name_4\":\"Small\""));
-    CHECK(test, table_test_says(head, "\"unit_1\":\"money\"") && table_test_says(head, "\"unit_2\":\"money\"") &&
-                table_test_says(head, "\"unit_3\":\"money\"") && table_test_says(head, "\"unit_4\":\"money\""));
-    CHECK(test, table_test_says(head, "\"missing_1\":2") && table_test_says(head, "\"missing_2\":1") &&
-                table_test_says(head, "\"missing_3\":0") && table_test_says(head, "\"missing_4\":0"));
+    check_head_names_and_units(test, head);
+    check_head_missing(test, head);
 }
 
 static void t_left_out_count_and_missing_never_dropped(ctest_t *test) {
