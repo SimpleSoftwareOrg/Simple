@@ -161,6 +161,7 @@ void costs_fill_plan_tool(const costs_ask_in *input, costs_ask_plan *plan) {
         costs_ask_refuse(&call.work, "this cannot be worked out now. Nothing changed.");
         return;
     }
+    call.state->enter = NULL;
     if (input->tool == MONEY_TOOL_FILL_COSTS) plan_fill(&call);
     else if (input->tool == MONEY_TOOL_ANSWER_COST_GAP) plan_gap(&call);
 }

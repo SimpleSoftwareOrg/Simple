@@ -61,7 +61,10 @@ static bool read_item_fields(costs_ask_work *work, costs_fill_gap_item *item, bo
     int64_t place_val = 0;
     if (!costs_ask_known(work, names, sizeof names / sizeof names[0])) return false;
     if (args_i64(work->input->reader, &place, &place_val) != ARGS_GIVEN) return false;
-    item->place = (uint8_t)place_val;
+    if (place_val < 0 || !core_narrow_u8((uint64_t)place_val, &item->place)) {
+        args_fail(work->input->reader, place.wrong);
+        return false;
+    }
     if (duplicate_check && place_taken(answer, answer->item_count, item->place)) {
         args_fail(work->input->reader, "place stands twice in answers.");
         return false;
@@ -74,7 +77,7 @@ static bool read_item(costs_fill_call *call, costs_fill_gap_answer *answer, cons
     costs_ask_in *own = &call->state->inner_input;
     costs_ask_work sub = call->work;
     costs_fill_gap_item *item = &answer->items[answer->item_count];
-    bool ok = false;
+    bool parsed = false;
     *item = (costs_fill_gap_item){0};
     *inner = *call->work.input->reader;
     inner->root = element;
@@ -82,12 +85,12 @@ static bool read_item(costs_fill_call *call, costs_fill_gap_answer *answer, cons
     own->reader = inner;
     sub.input = own;
     if (json_type(element) != JSON_OBJECT) args_fail(inner, "answers: each row needs place and number or amount.");
-    else ok = read_item_fields(&sub, item, answer->item_count > 0u, answer);
-    if (!ok) {
+    else parsed = read_item_fields(&sub, item, answer->item_count > 0u, answer);
+    if (!parsed) {
         call->work.input->reader->failed = inner->failed;
         costs_fill_prefix_error(call, answer->item_count, (core_str_t){0}, false);
     }
-    return ok;
+    return parsed;
 }
 
 static bool read_answers(costs_fill_call *call, costs_fill_gap_answer *answer) {
@@ -170,7 +173,7 @@ static bool add_line_rows(costs_fill_call *call, const costs_fill_row *base) {
     return added != 0u ? true : add_row(call, base);
 }
 
-static void fill_line_row(costs_fill_row *row, const costs_gap *gap, const costs_fill_gap_item *item) {
+static void fill_line_row(costs_fill_row *row, const costs_gap *gap, const costs_fill_gap_item *item, uint32_t usual_number) {
     if (item != NULL && item->has_vat) {
         row->has_vat = true;
         row->vat = item->vat;
@@ -182,7 +185,7 @@ static void fill_line_row(costs_fill_row *row, const costs_gap *gap, const costs
     }
     row->has_number = true;
     row->said.has_number = 1;
-    row->said.number = item != NULL ? item->number : (uint32_t)gap->each_number;
+    row->said.number = item != NULL ? item->number : usual_number;
     row->from_gap_usual = item == NULL;
     if (item == NULL) {
         row->said.amount_cents = gap->each_cents;
@@ -194,10 +197,15 @@ static bool expand_line(costs_fill_call *call, const costs_gap *gap, const costs
     uint32_t line = gap->line[0];
     uint8_t how = call->work.input->book->line[line - 1u].how;
     const costs_fill_gap_item *item = answer->has_answers ? &answer->items[0] : NULL;
+    uint32_t usual_number = 0u;
+    if (item == NULL && !core_narrow_u32(gap->each_number, &usual_number)) {
+        costs_ask_refuse(&call->work, "this gap has no usual suggestion. Nothing changed.");
+        return false;
+    }
     for (uint32_t off = 0; off < COSTS_MONTH_NIGHTS_CAP; off++) {
         costs_fill_row row = {.line = line, .day = call->first + (int32_t)off, .how = how};
         if ((gap->nights & (1u << off)) == 0u) continue;
-        fill_line_row(&row, gap, item);
+        fill_line_row(&row, gap, item, usual_number);
         if (!add_line_rows(call, &row)) return false;
     }
     return true;
@@ -324,27 +332,45 @@ static bool answer_fits_gap(costs_fill_call *call, const costs_gap *gap, const c
     return false;
 }
 
-static const costs_gap *find_gap_now(costs_fill_call *call, core_str_t key, uint32_t *left_out) {
+typedef enum costs_gap_lookup {
+    COSTS_GAP_FOUND,
+    COSTS_GAP_MISSING,
+    COSTS_GAP_NO_ROOM
+} costs_gap_lookup;
+
+static costs_gap_lookup find_gap_now(costs_fill_call *call, core_str_t key, costs_gap *copy, uint32_t *left_out) {
     const costs_ask_in *input = call->work.input;
+    core_arena_t *arena = input->reader->arena;
+    size_t mark = core_arena_mark(arena);
     costs_month_input month_in = {.book = input->book, .venue = input->venue, .sales = input->sales,
                                   .first = call->first, .tonight = input->today};
-    costs_fill_gap_room *room = &call->state->work.gap;
+    costs_fill_gap_room *room = core_arena_alloc(arena, sizeof *room, _Alignof(costs_fill_gap_room));
+    const costs_gap *found;
+    if (room == NULL) return COSTS_GAP_NO_ROOM;
     costs_gaps_find(&month_in, &room->scratch, &room->gaps);
     *left_out = room->gaps.left_out;
-    return costs_gaps_named(&room->gaps, key);
+    found = costs_gaps_named(&room->gaps, key);
+    if (found != NULL) *copy = *found;
+    if (!core_arena_reset_to(arena, mark)) return COSTS_GAP_NO_ROOM;
+    return found != NULL ? COSTS_GAP_FOUND : COSTS_GAP_MISSING;
+}
+
+static bool refuse_gap_lookup(costs_fill_call *call, costs_gap_lookup lookup, uint32_t left_out) {
+    if (lookup == COSTS_GAP_NO_ROOM) {
+        costs_ask_refuse(&call->work, "this cannot be worked out now. Nothing changed.");
+        return false;
+    }
+    costs_ask_refuse(&call->work, left_out != 0u
+                                      ? "There are more questions than fit on one page. Answer the first ones, then look again."
+                                      : "This is filled in already.");
+    return false;
 }
 
 bool costs_fill_expand_gap(costs_fill_call *call, const costs_fill_gap_answer *answer) {
     uint32_t left_out = 0u;
-    const costs_gap *found = find_gap_now(call, answer->key, &left_out);
-    costs_gap copy;
-    if (found == NULL) {
-        costs_ask_refuse(&call->work, left_out != 0u
-                                          ? "There are more questions than fit on one page. Answer the first ones, then look again."
-                                          : "This is filled in already.");
-        return false;
-    }
-    copy = *found;
+    costs_gap copy = {0};
+    costs_gap_lookup lookup = find_gap_now(call, answer->key, &copy, &left_out);
+    if (lookup != COSTS_GAP_FOUND) return refuse_gap_lookup(call, lookup, left_out);
     call->is_gap = true;
     call->gap_is_line = copy.kind == COSTS_GAP_LINE;
     if (!answer_fits_gap(call, &copy, answer)) return false;

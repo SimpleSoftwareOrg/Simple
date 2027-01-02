@@ -49,10 +49,7 @@ typedef struct costs_fill_gap_room {
 } costs_fill_gap_room;
 
 typedef struct costs_fill_state {
-    union {
-        costs_enter_room enter;
-        costs_fill_gap_room gap;
-    } work;
+    costs_enter_room *enter;
     costs_fill_row rows[COSTS_ASK_FILL_MAX];
     costs_enter_call scratch_call;
     args_reader inner_reader;
