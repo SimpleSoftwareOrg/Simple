@@ -207,9 +207,8 @@ static bool check_month_total(ctest_t *test, const costs_gap *gap, uint32_t coun
     return total.gross == want.gross && total.number == want.number;
 }
 
-static bool read_gap_look(const costs_gap *gap, const char *each_words, int64_t *seen_out) {
-    char req[256];
-    (void)snprintf(req, sizeof req, "{\"month\":\"2027-01\",\"gap\":\"%s\",\"usual\":true}", gap->key);
+static bool read_gap_look(const costs_gap *gap, const char *each_words, char req[256], int64_t *seen_out) {
+    (void)snprintf(req, 256u, "{\"month\":\"2027-01\",\"gap\":\"%s\",\"usual\":true}", gap->key);
     if (!call_fill(MONEY_TOOL_ANSWER_COST_GAP, req) || book_plan.outcome != MONEY_OUTCOME_READ) return false;
     if (strstr(book_text, each_words) == NULL || !book_plan.look.stands) return false;
     *seen_out = book_plan.look.seen;
@@ -220,7 +219,7 @@ __attribute__((noinline)) static bool check_look_and_store(ctest_t *test, const 
     char req[256];
     int64_t look_seen = 0;
     uint32_t before = book_state.n_entries;
-    if (!read_gap_look(gap, each_words, &look_seen)) return false;
+    if (!read_gap_look(gap, each_words, req, &look_seen)) return false;
     (void)snprintf(req, sizeof req, "{\"month\":\"2027-01\",\"gap\":\"%s\",\"usual\":true,\"confirm\":true,\"seen\":%lld}",
                    gap->key, (long long)look_seen);
     if (!call_fill(MONEY_TOOL_ANSWER_COST_GAP, req) || book_plan.outcome != MONEY_OUTCOME_CHANGED) return false;
