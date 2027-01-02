@@ -170,8 +170,36 @@ static void t_two_paid_same_vat_known_and_refuses_other_vat(ctest_t *test) {
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_UNSAID);
 }
 
+static bool fold_line(uint32_t number, uint8_t how) {
+    char arg[64];
+    (void)snprintf(arg, sizeof arg, "\"name\":\"L%02u\",\"how\":\"%s\"",
+                   number, how == MONEY_COSTS_PER_NIGHT ? "per_night" : "per_person_night");
+    return done_tool(ADD, arg);
+}
+
+static void t_missing_key_when_over_64_gaps_tells_to_answer_first(ctest_t *test) {
+    char id[40];
+    char day[16];
+    int32_t late = ask_money_bench_night("2027-01-26");
+    const char *req = "\"month\":\"2027-01\",\"gap\":\"line-48-25\",\"answers\":[{\"place\":1,\"amount\":10}]";
+    const char *want = "There are more questions than fit on one page. Answer the first ones, then look again.";
+    CHECK(test, ask_money_bench_reset());
+    for (uint32_t i = 1u; i <= 48u; i++) {
+        CHECK(test, fold_line(i, MONEY_COSTS_PER_NIGHT));
+        CHECK(test, fold_rate(i, late, 0u, MONEY_COSTS_PAID_UNSAID, 0u));
+    }
+    for (uint32_t d = 1u; d <= 25u; d++) {
+        (void)snprintf(id, sizeof id, "33333333-3333-4333-8333-%012u", d);
+        (void)snprintf(day, sizeof day, "2027-01-%02u", d);
+        CHECK(test, ask_money_bench_event(id, day, 23, 6) && ask_money_bench_draft(id, "Night"));
+    }
+    CHECK(test, answers(ANS, req, MONEY_OUTCOME_REFUSED, want));
+}
+
 CTEST_SUITE("ask_money_gap_cure",
             {"answer_gap_number_never_ignores_given_vat", t_answer_gap_number_never_ignores_given_vat},
             {"correcting_entry_by_number_keeps_old_vat_and_paid", t_correcting_entry_by_number_keeps_old_vat_and_paid},
             {"fill_cancelled_event_keeps_series_vat_and_paid", t_fill_cancelled_event_keeps_series_vat_and_paid},
-            {"two_paid_same_vat_known_and_refuses_other_vat", t_two_paid_same_vat_known_and_refuses_other_vat})
+            {"two_paid_same_vat_known_and_refuses_other_vat", t_two_paid_same_vat_known_and_refuses_other_vat},
+            {"missing_key_when_over_64_gaps_tells_to_answer_first",
+             t_missing_key_when_over_64_gaps_tells_to_answer_first})

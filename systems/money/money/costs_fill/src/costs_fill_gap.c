@@ -284,20 +284,24 @@ static bool answer_fits_gap(costs_fill_call *call, const costs_gap *gap, const c
     return false;
 }
 
-static const costs_gap *find_gap_now(costs_fill_call *call, core_str_t key) {
+static const costs_gap *find_gap_now(costs_fill_call *call, core_str_t key, uint32_t *left_out) {
     const costs_ask_in *input = call->work.input;
     costs_month_input month_in = {.book = input->book, .venue = input->venue, .sales = input->sales,
                                   .first = call->first, .tonight = input->today};
     costs_fill_gap_room *room = &call->state->work.gap;
     costs_gaps_find(&month_in, &room->scratch, &room->gaps);
+    *left_out = room->gaps.left_out;
     return costs_gaps_named(&room->gaps, key);
 }
 
 bool costs_fill_expand_gap(costs_fill_call *call, const costs_fill_gap_answer *answer) {
-    const costs_gap *found = find_gap_now(call, answer->key);
+    uint32_t left_out = 0u;
+    const costs_gap *found = find_gap_now(call, answer->key, &left_out);
     costs_gap copy;
     if (found == NULL) {
-        costs_ask_refuse(&call->work, "This is filled in already.");
+        costs_ask_refuse(&call->work, left_out != 0u
+                                          ? "There are more questions than fit on one page. Answer the first ones, then look again."
+                                          : "This is filled in already.");
         return false;
     }
     copy = *found;
