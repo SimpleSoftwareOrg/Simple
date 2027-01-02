@@ -414,9 +414,9 @@ static void check_line_without_price_takes_vat(ctest_t *test) {
 }
 
 static void t_row_vat_reaches_entry_and_a_line_without_price_asks(ctest_t *test) {
-    char step_url[128];
     CHECK(test, gaps_stage_mixed_vat());
-    check_next_gap_step(test, GAPS_LOOK, "\"id\":\"night-06\"", step_url);
+    CHECK_EQ_U64(test, page_kit_get(GAPS_LOOK, "page01"), 200);
+    CHECK(test, page_kit_says("\"id\":\"night-06\""));
     CHECK(test, page_kit_says("\"label\":\"Sound\",\"unit\":\"people\",\"asks_vat\":false"));
     CHECK(test, page_kit_says("\"@path\":\"vat\"") && !page_kit_says("/form/vat"));
     check_line_without_price_takes_vat(test);

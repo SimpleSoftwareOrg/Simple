@@ -92,6 +92,7 @@ c_test(
     deps = [
         ":press_form",
         "//lib/fmt/eutime:eutime",
+        "//lib/view/face:deed",
         "//systems/money/money/costs_rules:costs_rules",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
         "//systems/money/shared/money_venue:money_venue",
