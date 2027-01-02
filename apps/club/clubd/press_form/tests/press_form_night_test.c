@@ -36,10 +36,33 @@ static const void *fake_state(void *context, uint16_t system, const char *name, 
 
 static const root_page_ports fake_ports = {.state = fake_state};
 
+static void seed_night_rates(int32_t jan) {
+    night_book.n_rates = 2u;
+    night_book.rate[0].said = (money_costs_rate_set){.fact = 4u, .line = 1u, .since_day = jan,
+                                                     .amount_days = MONEY_COSTS_WEEKDAYS_ALL,
+                                                     .amounts = {5000, 5000, 5000, 5000, 5000, 5000, 5000},
+                                                     .state = MONEY_COSTS_RATE_IS_SET};
+    night_book.rate[1].said = (money_costs_rate_set){.fact = 5u, .line = 2u, .since_day = jan + 10,
+                                                     .amount_days = MONEY_COSTS_WEEKDAYS_ALL,
+                                                     .amounts = {10000, 10000, 10000, 10000, 10000, 10000, 10000},
+                                                     .state = MONEY_COSTS_RATE_IS_SET};
+    night_book.last_fact = 5u;
+}
+
+static void seed_night_event(int32_t jan2) {
+    money_venue_event *event = &night_venue.calendar.events[0];
+    night_venue.calendar.n_events = 1u;
+    event->used = 1u;
+    event->core.brand = 1u;
+    event->core.event_id[0] = 1u;
+    event->core.start_utc = eutime_night_start_utc(jan2, MONEY_VENUE_UTC_OFFSET_S) + 36000;
+    event->core.end_utc = event->core.start_utc + 21600;
+    memcpy(event->name, "Pulse", 5u);
+}
+
 static void seed_night(void) {
     int32_t jan = 0;
     int32_t jan2 = 0;
-    money_venue_event *event = &night_venue.calendar.events[0];
     memset(&night_book, 0, sizeof night_book);
     memset(&night_venue, 0, sizeof night_venue);
     memset(&night_sales, 0, sizeof night_sales);
@@ -53,23 +76,8 @@ static void seed_night(void) {
     night_book.n_positions = 1u;
     night_book.position[0] = (costs_position){.fact = 3u, .line = 1u, .since_day = jan,
                                               .position = 1u, .state = MONEY_COSTS_POSITION_IS_SET};
-    night_book.n_rates = 2u;
-    night_book.rate[0].said = (money_costs_rate_set){.fact = 4u, .line = 1u, .since_day = jan,
-                                                     .amount_days = MONEY_COSTS_WEEKDAYS_ALL,
-                                                     .amounts = {5000, 5000, 5000, 5000, 5000, 5000, 5000},
-                                                     .state = MONEY_COSTS_RATE_IS_SET};
-    night_book.rate[1].said = (money_costs_rate_set){.fact = 5u, .line = 2u, .since_day = jan + 10,
-                                                     .amount_days = MONEY_COSTS_WEEKDAYS_ALL,
-                                                     .amounts = {10000, 10000, 10000, 10000, 10000, 10000, 10000},
-                                                     .state = MONEY_COSTS_RATE_IS_SET};
-    night_book.last_fact = 5u;
-    night_venue.calendar.n_events = 1u;
-    event->used = 1u;
-    event->core.brand = 1u;
-    event->core.event_id[0] = 1u;
-    event->core.start_utc = eutime_night_start_utc(jan2, MONEY_VENUE_UTC_OFFSET_S) + 36000;
-    event->core.end_utc = event->core.start_utc + 21600;
-    memcpy(event->name, "Pulse", 5u);
+    seed_night_rates(jan);
+    seed_night_event(jan2);
 }
 
 static bool run_look(press_form_looking *looking, const char *json) {

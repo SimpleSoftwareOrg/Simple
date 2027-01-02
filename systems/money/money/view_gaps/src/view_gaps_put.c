@@ -150,25 +150,26 @@ static void view_gaps_put_quarters(core_buf_t *out, uint64_t quarters) {
     core_buf_put_str(out, core_str_from_cstr(parts[quarters % MONEY_COSTS_QUARTERS]));
 }
 
-void view_gaps_put_night_hint(rows *builder, const costs_fit_suggestion *sug, bool fractional, const char *unit_word) {
+static void view_gaps_put_hint_day(core_buf_t *out, int32_t since_day, bool fractional) {
     char day_text[WORDS_DAY_BYTES];
+    size_t day_len = 0u;
+    if (since_day > 0 && since_day <= WORDS_LAST_DAY) day_len = words_day_text(since_day, day_text, sizeof day_text);
+    if (day_len == 0u) return;
+    if (fractional) core_buf_put_str(out, core_str_from_cstr(", "));
+    core_buf_put_str(out, core_str_from_cstr("as on "));
+    core_buf_put(out, day_text, day_len);
+}
+
+void view_gaps_put_night_hint(rows *builder, const costs_fit_suggestion *sug, bool fractional, const char *unit_word) {
     char hint[VIEW_GAPS_HINT_BYTES];
     core_buf_t out;
-    size_t day_len = 0u;
     if (!core_buf_init(&out, hint, sizeof hint)) return;
     if (fractional) {
         view_gaps_put_quarters(&out, sug->number);
         core_buf_put_char(&out, ' ');
         core_buf_put_str(&out, core_str_from_cstr(unit_word));
     }
-    if (sug->since_day > 0 && sug->since_day <= WORDS_LAST_DAY) {
-        day_len = words_day_text(sug->since_day, day_text, sizeof day_text);
-    }
-    if (day_len > 0u) {
-        if (fractional) core_buf_put_str(&out, core_str_from_cstr(", "));
-        core_buf_put_str(&out, core_str_from_cstr("as on "));
-        core_buf_put(&out, day_text, day_len);
-    }
+    view_gaps_put_hint_day(&out, sug->since_day, fractional);
     if (core_buf_len(&out) > 0u && !core_buf_overflow(&out)) rows_text(builder, VIEW_GAPS_KEY_HINT, core_buf_str(&out));
 }
 

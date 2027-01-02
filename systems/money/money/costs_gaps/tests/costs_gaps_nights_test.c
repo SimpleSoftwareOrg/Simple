@@ -184,23 +184,26 @@ static void t_suggest_matches_line_gap(ctest_t *test) {
     CHECK(test, !costs_gaps_suggest(&ask).known);
 }
 
+static uint64_t random_normal_pairs[COSTS_MONTH_NIGHTS_CAP];
+static uint64_t random_night_pairs[COSTS_MONTH_NIGHTS_CAP];
+
 static void t_random_months_same_pairs(ctest_t *test) {
     uint64_t rng = UINT64_C(0x9e3779b97f4a7c15);
     uint32_t checked = 0u;
     for (uint32_t trial = 0u; trial < 100u; trial++) {
-        uint64_t a[COSTS_MONTH_NIGHTS_CAP] = {0};
-        uint64_t b[COSTS_MONTH_NIGHTS_CAP] = {0};
         const costs_gaps *normal;
         const costs_gaps *nights;
+        memset(random_normal_pairs, 0, sizeof random_normal_pairs);
+        memset(random_night_pairs, 0, sizeof random_night_pairs);
         seed_random_month(&rng);
         normal = run_normal(GAPS_JAN, GAPS_LAST_JAN + 1);
         nights = run_nights(GAPS_JAN, GAPS_LAST_JAN + 1);
         if (normal->left_out != 0u || nights->left_out != 0u) continue;
-        record_pairs(normal, a);
-        record_pairs(nights, b);
+        record_pairs(normal, random_normal_pairs);
+        record_pairs(nights, random_night_pairs);
         for (uint32_t off = 0u; off < COSTS_MONTH_NIGHTS_CAP; off++) {
-            CHECK(test, (b[off] & ~a[off]) == 0u);
-            if (!night_hits_cap(nights, off)) CHECK_EQ_U64(test, a[off], b[off]);
+            CHECK(test, (random_night_pairs[off] & ~random_normal_pairs[off]) == 0u);
+            if (!night_hits_cap(nights, off)) CHECK_EQ_U64(test, random_normal_pairs[off], random_night_pairs[off]);
         }
         checked++;
     }
