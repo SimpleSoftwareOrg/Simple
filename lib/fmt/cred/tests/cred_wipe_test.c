@@ -17,12 +17,6 @@ static const char g_shared_body[] =
 static credfx_template g_rules;
 static cred_captured g_captured;
 
-const char *__asan_default_options(void);
-
-const char *__asan_default_options(void) {
-    return "detect_stack_use_after_return=0";
-}
-
 static void add_plain(uint8_t kind, uint32_t most, const char *name) {
     unsigned char payload[PAYLOAD_ROOM];
     size_t length = strlen(name);

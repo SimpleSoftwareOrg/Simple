@@ -117,6 +117,25 @@ def step_faults: # the steps of every job
       elif passed_read then must(optional; "the fuzz-passed-read step in \($name) needs continue-on-error and a time limit")
       else must($name == "ci-green" or (has("continue-on-error") | not); "\($name) has a step that may fail and is no upload of a report: \(.name // .uses)") end);
 
+def facts_faults: # the job facts, and what the test jobs leave for it
+  "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'" as $whole
+  | def one($job; $words; $if): [.[$job].steps[] | select(runs($words))]
+      | must(length == 1 and (.[0].run | test("[|&;]|\n") | not) and .[0].if == $if; "\($job) must have one step that runs \($words) and nothing else, on every whole run");
+    must((.facts | there).needs == "test" and .facts.if == "${{ !cancelled() && (\($whole)) && needs.test.result == 'success' }}"; "facts must run after the tests of every whole run"),
+    one("test"; ".github/ci/facts.sh pack"; "matrix.mode == 'release' && (\($whole))"),
+    one("facts"; ".github/ci/facts.sh judge"; null),
+    one("facts"; ".github/ci/facts.sh threads"; "${{ !cancelled() }}");
+def planted_facts:
+  def without($words): .steps |= map(select(runs($words) | not));
+  ["a job facts that judges nothing", "facts must have one step that runs .github/ci/facts.sh judge and nothing else, on every whole run", (.facts |= without("facts.sh judge"))],
+  ["a job facts without the tests with threads", "facts must have one step that runs .github/ci/facts.sh threads and nothing else, on every whole run", (.facts |= without("facts.sh threads"))],
+  ["test jobs that leave no facts", "test must have one step that runs .github/ci/facts.sh pack and nothing else, on every whole run", (.test |= without("facts.sh pack"))],
+  ["a judgement that may be red", "facts must have one step that runs .github/ci/facts.sh judge and nothing else, on every whole run",
+    (.facts.steps |= map(if runs("facts.sh judge") then .run += " || true" else . end))],
+  ["a judgement with a condition", "facts must have one step that runs .github/ci/facts.sh judge and nothing else, on every whole run",
+    (.facts.steps |= map(if runs("facts.sh judge") then .if = "${{ github.event_name == 'schedule' }}" else . end))],
+  ["facts in the nightly alone", "facts must run after the tests of every whole run", (.facts.if = "${{ github.event_name == 'schedule' }}")];
+
 # In a merge group a red job stops the others: by a job of its own for each job that ci green needs, the only ones beside `supersede` that may cancel.
 def stop_if($job): "${{ !cancelled() && github.event_name == 'merge_group' && (needs.\($job).result == 'failure' || needs.\($job).result == 'cancelled') }}";
 def stops: with_entries(select(.key | startswith("stop-")));
@@ -158,7 +177,7 @@ def planted_stops:
     ["a ci green that a cancel skips", "ci green must run after a cancel, and wait for no stop job", (."ci-green".if = "${{ !cancelled() }}")];
 
 input.jobs
-| if $part == "workflow" then verdict([leg_faults, green_faults, name_faults, plan_faults, number_faults, step_faults, refused(planted_names; name_faults)]; "workflow")
+| if $part == "workflow" then verdict([leg_faults, green_faults, name_faults, plan_faults, number_faults, step_faults, facts_faults, refused(planted_names; name_faults), refused(planted_facts; facts_faults)]; "workflow")
   elif $part == "texts" then [., planted_stops[2] | stops[].steps | select(length == 3) | .[2].run // ""] | unique[]
   elif $part == "stops" then [planted_stops] as $planted | verdict([stop_faults, refused($planted[]; stop_faults)]; "a red job stops its merge group, \($planted | length) faults refused")
   else error("no such part: \($part)") end

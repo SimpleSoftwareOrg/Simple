@@ -22,12 +22,6 @@ typedef struct probe_needle {
     size_t length;
 } probe_needle;
 
-const char *__asan_default_options(void);
-
-const char *__asan_default_options(void) {
-    return "detect_stack_use_after_return=0";
-}
-
 static bool area_holds(const volatile unsigned char *area, probe_needle needle) {
     for (size_t index = 0; index + needle.length <= PROBE_BYTES; index++) {
         size_t matched = 0;

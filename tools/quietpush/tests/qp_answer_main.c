@@ -12,5 +12,5 @@ int main(int argc, char **argv) {
     if (port_fd < 0) return 1;
     (void)snprintf(answer_room.rec, sizeof answer_room.rec, "%s", argv[2]);
     (void)snprintf(answer_room.code_file, sizeof answer_room.code_file, "%s", argv[3]);
-    qp_kit_serve(&answer_room, port_fd);
+    return qp_kit_serve(&answer_room, port_fd);
 }

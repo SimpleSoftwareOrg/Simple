@@ -9,10 +9,6 @@ static const char *const secrets_made[] = {kit_value_one, kit_value_two, made_to
 enum { SECRETS = sizeof secrets_made / sizeof secrets_made[0] };
 static const char *probe_needle;
 
-const char *__asan_default_options(void);
-
-const char *__asan_default_options(void) { return "detect_stack_use_after_return=0"; }
-
 static bool area_holds(const volatile unsigned char *area) {
     size_t len = strlen(probe_needle);
     for (size_t start = 0; start + RUN <= len; start++) {
