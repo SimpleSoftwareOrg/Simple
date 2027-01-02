@@ -46,7 +46,7 @@ void view_gaps_put_line_name(rows *builder, const costs_book *book, uint8_t key,
 }
 
 uint8_t view_gaps_unit_of(const costs_book *book, const costs_gap *gap) {
-    if (gap->kind != COSTS_GAP_LINE || gap->n_lines == 0) return VIEW_GAPS_UNIT_NONE;
+    if (gap->kind != COSTS_GAP_LINE || gap->n_lines == 0 || !gap->priced) return VIEW_GAPS_UNIT_NONE;
     uint32_t line = gap->line[0];
     if (line == 0 || line > view_gaps_stored_lines(book)) return VIEW_GAPS_UNIT_NONE;
     uint8_t how = book->line[line - 1u].how;

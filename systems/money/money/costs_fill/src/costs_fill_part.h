@@ -73,13 +73,18 @@ typedef struct costs_fill_call {
     uint32_t count;
     uint32_t write_count;
     uint32_t vat_mismatch_row;
+    uint32_t row_vat_mismatch_row;
     uint16_t vat;
     uint16_t vat_mismatch_known;
+    uint16_t row_vat_mismatch_known;
     bool has_vat;
     bool has_any_row_vat;
     bool vat_used;
     bool vat_mismatch;
+    bool row_vat_used;
+    bool row_vat_mismatch;
     bool is_gap;
+    bool gap_is_line;
     bool gap_vat_known;
 } costs_fill_call;
 

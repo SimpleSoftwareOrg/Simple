@@ -11,7 +11,7 @@ question comes again, so the skipped ones are never lost. When nothing is missin
 Part 2 (`VIEW_GAPS_PART_SUM`) emits one row with `missing_count` (including `left_out`), `to_gaps`, and the first three questions in `first`, or no row at all when
 nothing is missing.
 
-`together_cents` multiplies `each_cents` by `gap->entries` when non-zero (counting entries to be written, not nights). An event name of 56 bytes is emitted in full without cutting or appending an ellipsis. What is not known is left out and arrives as not known, never as 0 (also amounts and hundredths beyond 9007199254740991). Quarter-units of
+`together_cents` multiplies `each_cents` by `gap->entries` when non-zero (counting entries to be written, not nights). An unpriced line gap (`!gap->priced`) emits `unit` as `none` and its field `unit` as `money`, with `asks_vat` set when VAT is unknown. An event name of 56 bytes is emitted in full without cutting or appending an ellipsis. What is not known is left out and arrives as not known, never as 0 (also amounts and hundredths beyond 9007199254740991). Quarter-units of
 `costs_gap.each_number` are scaled by 25 to hundredths for `hours` and `people`. Field labels come from the book when present and in range.
 
 It is a module only so that the border check lets the page read it; it reads, handles and stores nothing.

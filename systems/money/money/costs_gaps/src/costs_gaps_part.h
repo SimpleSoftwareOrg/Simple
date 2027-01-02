@@ -18,7 +18,7 @@ typedef struct costs_gaps_span {
 __attribute__((warn_unused_result)) int32_t costs_gaps_last(int32_t first);
 __attribute__((warn_unused_result)) bool costs_gaps_took_place(const costs_month_input *input, const costs_night_scratch *gathered, int32_t day);
 __attribute__((warn_unused_result)) bool costs_gaps_line_skipped(const costs_book *book, uint32_t line, int32_t day);
-__attribute__((warn_unused_result)) bool costs_gaps_is_crew(const costs_book *book, uint32_t line, int32_t day);
+__attribute__((warn_unused_result)) bool costs_gaps_is_crew(const costs_gaps_span *span, uint32_t line, int32_t day);
 __attribute__((warn_unused_result)) const costs_night_row *costs_gaps_row_of(const costs_night *night, uint32_t line);
 __attribute__((warn_unused_result)) bool costs_gaps_row_missing(const costs_night_row *row);
 __attribute__((warn_unused_result)) uint32_t costs_gaps_first_day(uint32_t nights);

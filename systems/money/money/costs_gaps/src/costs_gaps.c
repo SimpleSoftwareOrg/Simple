@@ -30,8 +30,27 @@ bool costs_gaps_line_skipped(const costs_book *book, uint32_t line, int32_t day)
     return costs_line_ended(book, line, day);
 }
 
-bool costs_gaps_is_crew(const costs_book *book, uint32_t line, int32_t day) {
-    return book->line[line - 1u].how != MONEY_COSTS_SHARE_OF_DOOR && costs_line_has_position(book, line, day);
+static bool counted_by_number(uint8_t how) {
+    return how == MONEY_COSTS_PER_HOUR || how == MONEY_COSTS_PER_PERSON_NIGHT ||
+           how == MONEY_COSTS_PER_PERSON_EVENT;
+}
+
+bool costs_gaps_priced(const costs_fit_ask *ask) {
+    costs_fit_result fit;
+    if (ask == NULL || ask->book == NULL || ask->line == 0u) return false;
+    if (ask->line > ask->book->n_lines || ask->line > COSTS_LINES_CAP) return false;
+    if (!counted_by_number(ask->book->line[ask->line - 1u].how)) return false;
+    fit = costs_gaps_fit(ask);
+    return fit.rate.from != COSTS_FIT_FROM_NONE && !fit.rate.two_amount &&
+           !fit.rate.two_vat && !fit.rate.two_paid;
+}
+
+bool costs_gaps_is_crew(const costs_gaps_span *span, uint32_t line, int32_t day) {
+    const costs_book *book = span->input->book;
+    costs_fit_ask ask = {.book = book, .venue = span->input->venue, .line = line,
+                         .day = day, .month_last = span->last};
+    return book->line[line - 1u].how != MONEY_COSTS_SHARE_OF_DOOR &&
+           costs_line_has_position(book, line, day) && costs_gaps_priced(&ask);
 }
 
 const costs_night_row *costs_gaps_row_of(const costs_night *night, uint32_t line) {

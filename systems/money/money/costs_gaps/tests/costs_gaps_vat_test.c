@@ -43,6 +43,22 @@ static void t_none_days_all_keeps_later_rate_vat(ctest_t *test) {
     CHECK_EQ_U64(test, vat, 900u);
 }
 
+static void t_per_event_mixed_later_usual_keeps_silent_gap(ctest_t *test) {
+    uint32_t line;
+    const costs_gaps *gaps;
+    const costs_gap *gap;
+    gaps_kit_reset();
+    line = gaps_line(MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    gaps_usual_series(gaps_usual_from(line, GAPS_JAN + 20, 8u, MONEY_COSTS_WEEKDAYS_ALL), 3u);
+    gaps_event(1u, GAPS_JAN + 6, 3u);
+    gaps_event(2u, GAPS_JAN + 6, 2u);
+    gaps = gaps_run(GAPS_JAN, GAPS_JAN + 25);
+    gap = gaps_get(gaps, "line-1");
+    CHECK_EQ_U64(test, gaps->count, 1u);
+    CHECK(test, gap != NULL && !gap->suggested && !gap->priced);
+}
+
 CTEST_SUITE("costs_gaps_vat",
             {"none_days_all_ends_earlier_vat", t_none_days_all_ends_earlier_vat},
-            {"none_days_all_keeps_later_rate_vat", t_none_days_all_keeps_later_rate_vat})
+            {"none_days_all_keeps_later_rate_vat", t_none_days_all_keeps_later_rate_vat},
+            {"per_event_mixed_later_usual_keeps_silent_gap", t_per_event_mixed_later_usual_keeps_silent_gap})

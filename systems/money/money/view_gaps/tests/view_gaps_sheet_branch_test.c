@@ -14,9 +14,9 @@ static void t_units_match_how_the_line_is_counted(ctest_t *test) {
     uint32_t per_event = view_gaps_test_line("Host", MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST);
     uint32_t flat = view_gaps_test_line("DJ", MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
     costs_gaps *gaps = view_gaps_test_gaps();
-    gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {hours}, .n_lines = 1, .nights = 1u, .each_number = 6, .suggested = true, .key = "h"};
-    gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {per_night}, .n_lines = 1, .nights = 1u, .each_number = 8, .suggested = true, .key = "n"};
-    gaps->gap[2] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {per_event}, .n_lines = 1, .nights = 1u, .each_number = 4, .suggested = true, .key = "e"};
+    gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {hours}, .n_lines = 1, .nights = 1u, .each_number = 6, .suggested = true, .priced = true, .key = "h"};
+    gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {per_night}, .n_lines = 1, .nights = 1u, .each_number = 8, .suggested = true, .priced = true, .key = "n"};
+    gaps->gap[2] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {per_event}, .n_lines = 1, .nights = 1u, .each_number = 4, .suggested = true, .priced = true, .key = "e"};
     gaps->gap[3] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {flat}, .n_lines = 1, .nights = 1u, .entries = 1u, .each_number = 4, .suggested = true, .key = "f"};
     gaps->count = 4;
     const char *json = view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS);
@@ -86,7 +86,7 @@ static void t_unsafe_amounts_and_bad_lines_stay_unknown(ctest_t *test) {
     gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {99}, .n_lines = 1, .nights = 3u, .entries = 2u,
                                .each_cents = 9007199254740992, .each_number = UINT64_MAX, .since_day = 99999, .suggested = true, .key = "bad"};
     gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {line}, .n_lines = 1, .nights = 3u, .entries = 2u,
-                               .each_cents = 5000000000000000, .each_number = 9007199254740991u / 25u + 1u, .suggested = true, .key = "big"};
+                               .each_cents = 5000000000000000, .each_number = 9007199254740991u / 25u + 1u, .suggested = true, .priced = true, .key = "big"};
     gaps->gap[2] = (costs_gap){.kind = COSTS_GAP_BILL, .line = {line}, .n_lines = 1, .each_cents = 0, .key = "zero-bill"};
     gaps->count = 3;
     const char *json = view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS);
@@ -157,6 +157,23 @@ static void t_crew_asks_vat_per_line(ctest_t *test) {
                                     "\"number\":null,\"amount\":null,\"vat\":null}]"));
 }
 
+static void t_unpriced_line_asks_money_with_vat_when_unknown(ctest_t *test) {
+    view_gaps_test_reset(BRANCH_FIRST);
+    uint32_t hours = view_gaps_test_line("Hours", MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST);
+    uint32_t door = view_gaps_test_line("Door", MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
+    costs_gaps *gaps = view_gaps_test_gaps();
+    gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {hours}, .n_lines = 1, .nights = 1u,
+                               .entries = 1u, .priced = false, .vat_known = false, .key = "h-unp"};
+    gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {door}, .n_lines = 1, .nights = 1u,
+                               .entries = 1u, .priced = false, .vat_known = true, .key = "d-unp"};
+    gaps->count = 2;
+    const char *json = view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS);
+    CHECK(test, view_gaps_test_says(json, "\"id\":\"h-unp\",\"kind\":\"line\",\"name\":\"Hours\",\"nights_count\":1,"));
+    CHECK(test, view_gaps_test_says(json, "\"unit\":\"none\",\"month_day\":\"2027-01-01\",\"place\":1,\"of_count\":2,"));
+    CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"Hours\",\"unit\":\"money\",\"asks_vat\":true,"));
+    CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"Door\",\"unit\":\"money\",\"asks_vat\":false,"));
+}
+
 CTEST_SUITE("view_gaps_sheet_branch",
             {"units_match_how_the_line_is_counted", t_units_match_how_the_line_is_counted},
             {"same_days_checks_only_real_nights_between", t_same_days_checks_only_real_nights_between},
@@ -164,4 +181,5 @@ CTEST_SUITE("view_gaps_sheet_branch",
             {"unsafe_amounts_and_bad_lines_stay_unknown", t_unsafe_amounts_and_bad_lines_stay_unknown},
             {"event_name_exact_56_bytes_not_cut", t_event_name_exact_56_bytes_not_cut},
             {"crew_per_hour_field_unit_is_hours", t_crew_per_hour_field_unit_is_hours},
-            {"crew_asks_vat_per_line", t_crew_asks_vat_per_line})
+            {"crew_asks_vat_per_line", t_crew_asks_vat_per_line},
+            {"unpriced_line_asks_money_with_vat_when_unknown", t_unpriced_line_asks_money_with_vat_when_unknown})

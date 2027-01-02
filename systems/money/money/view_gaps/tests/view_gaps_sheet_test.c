@@ -23,7 +23,7 @@ static void sheet_test_picture(void) {
     view_gaps_test_event(1, GAPS_FIRST + 4, "Friday Pulse");
     gaps->gap[0] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {barman}, .n_lines = 1, .nights = (1u << 2) | (1u << 3) | (1u << 4),
                                .entries = 3u, .each_cents = 15000, .each_number = 24, .since_day = GAPS_SINCE, .suggested = true,
-                               .vat_known = true, .key = "line-barman"};
+                               .vat_known = true, .priced = true, .key = "line-barman"};
     gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_CREW, .line = {barman, host}, .n_lines = 2, .nights = 1u << 4, .key = "crew-05"};
     gaps->gap[2] = (costs_gap){.kind = COSTS_GAP_BILL, .line = {power}, .n_lines = 1, .each_cents = 62000, .key = "bill-power"};
     gaps->count = 3;

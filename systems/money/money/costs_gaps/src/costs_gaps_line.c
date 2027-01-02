@@ -14,7 +14,7 @@ static bool line_missing_today(const costs_gaps_span *span, uint32_t line, int32
                          .day = day, .month_last = span->last};
     costs_fit_result fit;
     if (costs_gaps_line_skipped(book, line, day)) return false;
-    if (costs_gaps_is_crew(book, line, day)) return false;
+    if (costs_gaps_is_crew(span, line, day)) return false;
     if (book->line[line - 1u].how == MONEY_COSTS_PER_PERSON_EVENT && span->scratch->gathered.n_live == 0u) return false;
     if (row != NULL) return costs_gaps_row_missing(row);
     fit = costs_gaps_fit(&ask);
@@ -134,8 +134,11 @@ static void emit_line_group(const costs_gaps_span *span, uint32_t line, uint32_t
         uint32_t entries = 0u;
         uint32_t part = take_line_part(span, line, group, &entries);
         costs_gap gap = {.nights = part, .entries = entries, .line = {line}, .kind = COSTS_GAP_LINE, .n_lines = 1};
+        costs_fit_ask ask = {.book = span->input->book, .venue = span->input->venue, .line = line,
+                             .day = span->input->first + (int32_t)costs_gaps_first_day(part), .month_last = span->last};
         suggest(span, line, &gap);
         gap.vat_known = costs_gaps_vat_known(span, &gap);
+        gap.priced = costs_gaps_priced(&ask);
         costs_gaps_line_key(gap.key, line, costs_gaps_first_day(part), *use_day);
         costs_gaps_insert(out, &gap);
         *use_day = true;

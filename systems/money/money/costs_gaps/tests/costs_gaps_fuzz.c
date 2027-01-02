@@ -306,7 +306,8 @@ static uint32_t fuzz_n_list;
 static void model_scan_line(int32_t d, uint32_t off, uint32_t l) {
     if (gaps_book.line[l - 1].how == MONEY_COSTS_PER_MONTH) return;
     if (costs_comes_once(&gaps_book, l) || costs_below_result(&gaps_book.line[l - 1]) || costs_line_ended(&gaps_book, l, d)) return;
-    if (gaps_book.line[l - 1].how != MONEY_COSTS_SHARE_OF_DOOR && costs_line_has_position(&gaps_book, l, d)) {
+    if (gaps_book.line[l - 1].how != MONEY_COSTS_SHARE_OF_DOOR && costs_line_has_position(&gaps_book, l, d) &&
+        model_day_priced(l, d, fuzz_nights[off].series, fuzz_nights[off].n_series)) {
         if (model_missing_row(&fuzz_reckoned, l)) fuzz_nights[off].crew_mask |= 1ULL << (l - 1u);
     } else if (gaps_book.line[l - 1].how == MONEY_COSTS_PER_PERSON_EVENT && fuzz_nights[off].n_series == 0u) {
         return;
@@ -388,6 +389,8 @@ static void model_emit_line_group(uint32_t l, uint32_t group, bool *use_day) {
     while (group != 0u) {
         costs_gap g = {.kind = COSTS_GAP_LINE, .n_lines = 1, .line = {l}};
         g.nights = model_take_part(&g, group, false, &g.entries);
+        uint32_t f0 = model_first_bit(g.nights);
+        g.priced = model_day_priced(l, GAPS_JAN + (int32_t)f0, fuzz_nights[f0].series, fuzz_nights[f0].n_series);
         model_suggest(l, fuzz_nights, &g);
         if (*use_day) (void)snprintf(g.key, sizeof g.key, "line-%u-%02u", l, model_first_bit(g.nights) + 1u);
         else (void)snprintf(g.key, sizeof g.key, "line-%u", l);

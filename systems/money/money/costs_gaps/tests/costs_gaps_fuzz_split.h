@@ -24,5 +24,8 @@ __attribute__((warn_unused_result)) uint32_t model_line_group(uint32_t line, uin
 __attribute__((warn_unused_result)) bool model_events_agree(uint32_t line, int32_t day,
                                                               const uint8_t series[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES],
                                                               uint32_t n_series);
+__attribute__((warn_unused_result)) bool model_day_priced(uint32_t line, int32_t day,
+                                                          const uint8_t series[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES],
+                                                          uint32_t n_series);
 
 #endif

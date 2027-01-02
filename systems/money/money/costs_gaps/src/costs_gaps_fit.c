@@ -337,6 +337,15 @@ static costs_fit_result fit_with_series(const costs_fit_ask *ask, const uint8_t 
                               .usual = fit_usual(ask, only_series, weekday)};
 }
 
+static void merge_event_usual(costs_fit_usual *best, const costs_fit_usual *next) {
+    if (costs_gaps_same_usual(best, next)) return;
+    if (best->from == COSTS_FIT_FROM_LATER || next->from == COSTS_FIT_FROM_LATER) {
+        *best = (costs_fit_usual){.from = COSTS_FIT_FROM_LATER};
+        return;
+    }
+    *best = (costs_fit_usual){0};
+}
+
 __attribute__((noinline)) static costs_fit_result fit_all_events(const costs_fit_ask *ask, uint8_t weekday) {
     costs_night_cursor cursor = {.step = 0u};
     costs_night_event met;
@@ -352,7 +361,7 @@ __attribute__((noinline)) static costs_fit_result fit_all_events(const costs_fit
             continue;
         }
         merge_event_rate(&combined.rate, &one.rate);
-        if (!costs_gaps_same_usual(&combined.usual, &one.usual)) combined.usual = (costs_fit_usual){0};
+        merge_event_usual(&combined.usual, &one.usual);
     }
     return seen ? combined : fit_with_series(ask, NULL, weekday);
 }

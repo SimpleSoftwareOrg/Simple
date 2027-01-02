@@ -86,6 +86,7 @@ void model_emit_crew_parts(fuzz_gap_list *out, costs_gap base, uint32_t nights) 
         costs_gap item = base;
         item.nights = part;
         item.entries = entries;
+        item.priced = true;
         (void)snprintf(item.key, sizeof item.key, "crew-%02u", model_first_bit(part) + 1u);
         out->items[out->count++] = item;
         nights &= ~part;
@@ -334,4 +335,106 @@ bool model_events_agree(uint32_t line, int32_t day,
         if (!ev_same_fit(&first, &next)) return false;
     }
     return true;
+}
+
+static bool ev_same_rate(const ev_fit_one *left, const ev_fit_one *right) {
+    if (left->r_from != right->r_from || left->amount != right->amount) return false;
+    return left->vat == right->vat && left->paid == right->paid && left->r_since == right->r_since;
+}
+
+static bool model_standing_priced(uint32_t line, int32_t day,
+                                  const uint8_t series[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES],
+                                  uint32_t n_series, bool *any_amt) {
+    static const uint8_t every[MONEY_COSTS_ID_BYTES];
+    uint8_t wd = costs_weekday(day);
+    uint32_t count = n_series != 0u ? n_series : 1u;
+    ev_fit_one first = {0};
+    bool any_non = false;
+    bool ok = true;
+    *any_amt = false;
+    for (uint32_t s = 0u; s < count; s++) {
+        costs_rate_answer ans = ev_rate_eval(line, day, wd, n_series != 0u ? series[s] : every);
+        ev_fit_one next = {0};
+        if (ans.kind != COSTS_RATE_AMOUNT) { any_non = true; continue; }
+        set_ev_rate(&next, &ans, COSTS_FIT_FROM_STANDING);
+        if (!*any_amt) { first = next; *any_amt = true; }
+        else if (next.amount != first.amount || next.vat != first.vat || next.paid != first.paid) ok = false;
+    }
+    return ok && !any_non;
+}
+
+static bool model_later_day_matches(uint32_t line, const money_costs_rate_set *r,
+                                    const uint8_t series[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES],
+                                    uint32_t n_series, uint8_t wd) {
+    static const uint8_t every[MONEY_COSTS_ID_BYTES];
+    uint32_t count = n_series != 0u ? n_series : 1u;
+    for (uint32_t s = 0u; s < count; s++) {
+        const uint8_t *ser = n_series != 0u ? series[s] : every;
+        costs_rate_answer ans;
+        if (!costs_no_id(r->series) && !costs_same_id(r->series, ser)) continue;
+        ans = ev_rate_eval(line, r->since_day, wd, ser);
+        if (ans.kind == COSTS_RATE_AMOUNT && ans.since_day == r->since_day) return true;
+    }
+    return false;
+}
+
+static bool model_later_agree(uint32_t line, int32_t day, int32_t best,
+                              const uint8_t series[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES],
+                              uint32_t n_series) {
+    static const uint8_t every[MONEY_COSTS_ID_BYTES];
+    uint8_t wd = costs_weekday(day);
+    uint32_t count = n_series != 0u ? n_series : 1u;
+    ev_fit_one first = {0};
+    bool has = false;
+    for (uint32_t s = 0u; s < count; s++) {
+        costs_rate_answer ans = ev_rate_eval(line, best, wd, n_series != 0u ? series[s] : every);
+        ev_fit_one next = {0};
+        if (ans.kind != COSTS_RATE_AMOUNT || ans.since_day != best) continue;
+        set_ev_rate(&next, &ans, COSTS_FIT_FROM_LATER);
+        if (!has) { first = next; has = true; }
+        else if (next.amount != first.amount || next.vat != first.vat || next.paid != first.paid) return false;
+    }
+    return has;
+}
+
+static bool model_later_priced(uint32_t line, int32_t day,
+                               const uint8_t series[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES],
+                               uint32_t n_series) {
+    uint8_t wd = costs_weekday(day);
+    uint32_t bit = 1u << (wd % MONEY_COSTS_WEEKDAYS);
+    int32_t best = 0;
+    for (uint32_t i = 0u; i < gaps_book.n_rates; i++) {
+        const money_costs_rate_set *r = &gaps_book.rate[i].said;
+        if (r->line != line || r->state != MONEY_COSTS_RATE_IS_SET || (r->amount_days & bit) == 0u) continue;
+        if (r->since_day <= day || r->since_day > GAPS_LAST_JAN || (best != 0 && r->since_day >= best)) continue;
+        if (model_later_day_matches(line, r, series, n_series, wd)) best = r->since_day;
+    }
+    return best != 0 && model_later_agree(line, day, best, series, n_series);
+}
+
+static bool model_event_priced(uint32_t line, int32_t day,
+                               const uint8_t series[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES],
+                               uint32_t n_series) {
+    static const uint8_t every[MONEY_COSTS_ID_BYTES];
+    ev_fit_one first = {0};
+    ev_rate_fit(line, day, n_series != 0u ? series[0] : every, &first);
+    if (first.r_from == COSTS_FIT_FROM_NONE) return false;
+    for (uint32_t s = 1u; s < n_series; s++) {
+        ev_fit_one next = {0};
+        ev_rate_fit(line, day, series[s], &next);
+        if (!ev_same_rate(&first, &next)) return false;
+    }
+    return true;
+}
+
+bool model_day_priced(uint32_t line, int32_t day,
+                      const uint8_t series[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES],
+                      uint32_t n_series) {
+    uint8_t how = gaps_book.line[line - 1u].how;
+    bool any_amt = false;
+    if (how != MONEY_COSTS_PER_HOUR && how != MONEY_COSTS_PER_PERSON_NIGHT &&
+        how != MONEY_COSTS_PER_PERSON_EVENT) return false;
+    if (how == MONEY_COSTS_PER_PERSON_EVENT) return model_event_priced(line, day, series, n_series);
+    if (model_standing_priced(line, day, series, n_series, &any_amt) && any_amt) return true;
+    return !any_amt && model_later_priced(line, day, series, n_series);
 }
