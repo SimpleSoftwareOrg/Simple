@@ -178,7 +178,9 @@ static void t_split_suggestion_reports_part_nights_and_sum(ctest_t *test) {
     const char *sugs = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 31, VIEW_TABLE_PART_SUGS);
     CHECK(test, table_test_says(sugs, "[{\"id\":\"line-1\",\"name\":\"Cleaning\",\"month_day\":\"2027-01-01\","
                                       "\"gap\":\"line-1\",\"each_cents\":4000,\"together_cents\":96000,\"nights_count\":24,"
-                                      "\"per\":\"night\",\"entries_count\":24}]"));
+                                      "\"per\":\"night\",\"entries_count\":24},{\"id\":\"line-1-25\",\"name\":\"Cleaning\","
+                                      "\"month_day\":\"2027-01-01\",\"gap\":\"line-1-25\",\"each_cents\":4000,"
+                                      "\"together_cents\":24000,\"nights_count\":6,\"per\":\"night\",\"entries_count\":6}]"));
 }
 
 static void t_together_cents_counts_entries_not_nights(ctest_t *test) {
