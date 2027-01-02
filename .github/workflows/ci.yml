@@ -1134,6 +1134,9 @@ jobs:
         run: |
           .github/ci/setup.sh
           .github/ci/image.sh
+      # Ubuntu starts its crash reporter for every test that a change makes crash, also with a core limit of 0; they filled the 16 GB of the machine.
+      - name: No crash reporter
+        run: sudo sysctl -q -w kernel.core_pattern=core
       - name: One library, broken on purpose one place at a time - which changes does no test notice? (.github/ci/mutants.sh)
         run: .github/ci/mutants.sh "$RUNNER_TEMP/mutants"
 
