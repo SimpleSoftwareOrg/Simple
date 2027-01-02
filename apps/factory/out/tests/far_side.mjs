@@ -33,7 +33,7 @@ async function talk(line) {
     line.end("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n");
     return;
   }
-  if (path.endsWith("fetchAdminControls")) await new Promise((done) => process.once("SIGUSR1", done)); // the test says when
+  if (path.endsWith("fetchAdminControls")) await new Promise((done) => process.once("SIGUSR2", done)); // the test says when
   if (path.endsWith("countTokens")) return last("HTTP/1.1 403 Forbidden\r\nContent-Length: 6\r\nConnection: close\r\n\r\nearly\n");
   const low = head.toString("latin1").toLowerCase(), length = /content-length: *([0-9]+)/.exec(low);
   if (length) while (size < Number(length[1])) await read();

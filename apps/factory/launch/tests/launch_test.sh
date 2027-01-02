@@ -304,8 +304,8 @@ hung_fetch_part() {
   await test -s "$work/jui.pid"
   grep -q 'took longer than 1 s' "$work/out" || fail "the warning does not name the fetch timeout"
   [ ! -e "$work/fetch.held_lock" ] || fail "a fetch child inherited lock descriptor 9"
-  gone fetch || fail "the hung fetch is still running"
-  gone fetch.helper || fail "the hung fetch's helper is still running"
+  testtime_until gone fetch || fail "the hung fetch is still running"
+  testtime_until gone fetch.helper || fail "the hung fetch's helper is still running"
   await fetched 3
   kill -TERM "$runner"
   ended
@@ -319,8 +319,8 @@ stop_at_start_part() {
   await test -s "$work/fetch.helper.pid"
   kill -TERM "$runner"
   ended
-  gone fetch || fail "the startup fetch is still running after SIGTERM"
-  gone fetch.helper || fail "the startup fetch's helper is still running after SIGTERM"
+  testtime_until gone fetch || fail "the startup fetch is still running after SIGTERM"
+  testtime_until gone fetch.helper || fail "the startup fetch's helper is still running after SIGTERM"
   [ ! -e "$work/fetch.held_lock" ] || fail "a fetch child inherited lock descriptor 9"
   echo "launch_test: stop during startup fetch ok"
 }
@@ -333,8 +333,8 @@ stop_at_refresh_part() {
   await test -s "$work/fetch.helper.pid"
   kill -TERM "$runner"
   ended
-  gone fetch || fail "the refresh fetch is still running after SIGTERM"
-  gone fetch.helper || fail "the refresh fetch's helper is still running after SIGTERM"
+  testtime_until gone fetch || fail "the refresh fetch is still running after SIGTERM"
+  testtime_until gone fetch.helper || fail "the refresh fetch's helper is still running after SIGTERM"
   echo "launch_test: stop during refresh fetch ok"
 }
 

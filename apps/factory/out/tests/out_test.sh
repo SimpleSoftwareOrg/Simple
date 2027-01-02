@@ -12,7 +12,8 @@ dir="$work/out"
 log="$dir/private/requests.log"
 turns=0
 far="" out="" bridge=""
-trap 'kill $far $out $bridge 2> /dev/null; rm -rf "$work"' EXIT
+says_when=""
+trap 'kill $says_when $far $out $bridge 2> /dev/null; rm -rf "$work"' EXIT
 sign=oauth2.googleapis.com
 model=daily-cloudcode-pa.googleapis.com
 other=storage.googleapis.com
@@ -191,9 +192,12 @@ rm -f "$work/body_in.fifo"
 check "a body that does not come" 400 "$body_code"
 [ $((SECONDS - begin)) -lt 70 ] || fail "a body that does not come holds its place for $((SECONDS - begin)) s"
 begin="$(date +%s)"
-(TESTTIME_UNTIL_TRIES=1220 testtime_until false || kill -USR1 "$far") &
+(TESTTIME_UNTIL_TRIES=1260 testtime_until testtime_pid_gone "$far" || kill -USR2 "$far") > /dev/null 2>&1 &
+says_when=$!
 check "an answer after 60 s of silence comes through" 200 "$(ask "$model" /v1internal:fetchAdminControls -m 90 -d a=b)"
 [ $(($(date +%s) - begin)) -ge 60 ] || fail "the slow answer was not slow"
+wait "$says_when" || true
+says_when=""
 settled
 at="$(sed -n "s/^\([0-9]*\) passed 200 POST $model \/v1internal:fetchAdminControls .*/\1/p" "$log")"
 check "its line has the time it came in, not the time it ended" yes "$([ "${at:-0}" -ge "$begin" ] && [ "$at" -le $((begin + 5)) ] && echo yes)"
@@ -211,7 +215,10 @@ for _ in $(seq 40); do
   [ "$(ask "$model" /v1internal:countTokens --data-binary "@$work/large")" != 403 ] || seen=$((seen + 1))
 done
 check "an answer before the end of the request is seen, 40 times" 40 "$seen"
-curl -sN -m 20 --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 "https://$model/v1internal:streamGenerateContent" -d a=b 2> /dev/null | head -n 1 > "$work/first" || true
+curl -sN -m 20 --cacert "$dir/box/ca.crt" --connect-to ::127.0.0.1:443 "https://$model/v1internal:streamGenerateContent" -d a=b > "$work/first" 2> /dev/null &
+streaming=$!
+wait_for grep -q '^data: 0$' "$work/first"
+stop "$streaming"
 check "the first part of a stream" "data: 0" "$(cat "$work/first")"
 wait_for grep -q 'streamGenerateContent' "$work/arrived"
 clients=()
@@ -586,7 +593,7 @@ place_start() {
 declare -a places
 place_start 1
 place_start 2
-trap 'kill $far $out $bridge "${places[@]}" 2> /dev/null; rm -rf "$work"' EXIT
+trap 'kill $says_when $far $out $bridge "${places[@]}" 2> /dev/null; rm -rf "$work"' EXIT
 check "two places side by side" "200 200" "$(place_ask 1) $(place_ask 2)"
 node "$here/tests/flood.mjs" "$work/place1/box" "$sign" 0 0 200 > "$work/held" &
 holder=$!
