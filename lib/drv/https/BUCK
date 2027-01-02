@@ -110,7 +110,7 @@ c_test(name = "https_init_test", srcs = ["tests/https_init_test.c"], deps = _DEP
 
 c_test(name = "https_sink_test", srcs = ["tests/https_sink_test.c"], deps = _DEPS)
 
-c_test(name = "https_wipe_test", srcs = ["tests/https_wipe_test.c"], deps = _DEPS + [":https_store_kit"], real_stack = True)
+c_test(name = "https_wipe_test", srcs = ["tests/https_wipe_test.c"], deps = _DEPS + [":https_store_kit", "//lib/drv/https/blobenc:blobenc"], real_stack = True)
 
 c_test(
     name = "https_store_test",
