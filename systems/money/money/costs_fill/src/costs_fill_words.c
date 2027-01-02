@@ -1,10 +1,17 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
+#include "lib/base/core/bytes.h"
+#include "lib/fmt/sha256/sha256.h"
 #include "systems/money/money/costs_fill/src/costs_fill_part.h"
 
 enum { COSTS_FILL_FOOTER_ROOM = 160, COSTS_FILL_LINE_BYTES = 256, COSTS_FILL_MONTH_TEXT = 7 };
+
+static const uint64_t costs_fill_seen_mask = UINT64_C(9007199254740991);
+static const char costs_fill_stale_head[] =
+    "Refused: not the newest state. Something changed meanwhile. New look:\n";
 
 static bool same_group(const costs_fill_row *left, const costs_fill_row *right) {
     if (left->line != right->line || left->how == MONEY_COSTS_PER_MONTH || right->how == MONEY_COSTS_PER_MONTH) return false;
@@ -54,6 +61,11 @@ static void put_group_tail(core_buf_t *text, const costs_fill_row *row) {
     costs_words_text(text, ".");
 }
 
+static const char *span_word(uint8_t how, uint32_t count) {
+    if (how == MONEY_COSTS_PER_PERSON_EVENT) return count == 1u ? " event: " : " events: ";
+    return count == 1u ? " night: " : " nights: ";
+}
+
 static void put_group_body(core_buf_t *text, const costs_fill_call *call, const costs_fill_row *row, uint32_t count) {
     if (row->how == MONEY_COSTS_PER_MONTH) {
         costs_words_text(text, " for ");
@@ -65,7 +77,7 @@ static void put_group_body(core_buf_t *text, const costs_fill_call *call, const 
     }
     costs_words_text(text, " on ");
     costs_words_number(text, count);
-    costs_words_text(text, count == 1u ? " night: " : " nights: ");
+    costs_words_text(text, span_word(row->how, count));
     if (row->said.has_number != 0u) {
         costs_words_quarters(text, row->said.number);
         costs_words_text(text, unit_words(row->how, row->said.number));
@@ -101,10 +113,11 @@ static uint32_t count_group(costs_fill_call *call, uint32_t start) {
     return count;
 }
 
-void costs_fill_describe(costs_fill_call *call) {
+void costs_fill_describe(costs_fill_call *call, const char *head) {
     core_buf_t *text = call->work.text;
     uint32_t shown = 0u;
     core_buf_truncate(text, 0);
+    if (head != NULL) costs_words_text(text, head);
     costs_words_text(text, "Costs for ");
     put_month(text, call->first);
     costs_words_text(text, ".");
@@ -122,8 +135,43 @@ void costs_fill_describe(costs_fill_call *call) {
     }
 }
 
-static int64_t seen_of(const costs_book *book) {
-    return (int64_t)book->last_fact + costs_entry_last(book);
+static void encode_row(unsigned char *out, const money_costs_entry_set *said) {
+    uint32_t day_bits = 0;
+    uint64_t cents_bits = 0;
+    memcpy(&day_bits, &said->day, sizeof day_bits);
+    memcpy(&cents_bits, &said->amount_cents, sizeof cents_bits);
+    core_store_le32(out, said->line);
+    core_store_le32(out + 4u, day_bits);
+    memcpy(out + 8u, said->event, MONEY_COSTS_ID_BYTES);
+    core_store_le64(out + 24u, cents_bits);
+    out[32u] = said->has_number;
+    core_store_le32(out + 33u, said->number);
+    core_store_le16(out + 37u, said->vat);
+    out[39u] = said->paid;
+    out[40u] = said->state;
+    core_store_le32(out + 41u, said->replaces);
+}
+
+bool costs_fill_seen_of(costs_fill_call *call, int64_t *out) {
+    const costs_book *book = call->work.input->book;
+    unsigned char *buf = call->state->digest_buf;
+    size_t offset = COSTS_FILL_DIGEST_HEAD;
+    uint8_t digest[SHA256_BYTES];
+    uint64_t value;
+    memcpy(buf, "CF01", 4u);
+    core_store_le32(buf + 4u, book->last_fact);
+    core_store_le32(buf + 8u, costs_entry_last(book));
+    core_store_le32(buf + 12u, call->write_count);
+    for (uint32_t index = 0; index < call->count; index++) {
+        if (call->state->rows[index].unchanged) continue;
+        if (offset + COSTS_FILL_DIGEST_ROW > COSTS_FILL_DIGEST_BYTES) return false;
+        encode_row(buf + offset, &call->state->rows[index].said);
+        offset += COSTS_FILL_DIGEST_ROW;
+    }
+    if (!sha256_of(buf, offset, digest)) return false;
+    value = core_load_le64(digest) & costs_fill_seen_mask;
+    memcpy(out, &value, sizeof value);
+    return true;
 }
 
 static uint32_t copy_changed(const costs_fill_call *call, uint32_t *first) {
@@ -154,22 +202,30 @@ static void write_entries(costs_fill_call *call) {
     costs_words_text(call->work.text, ".");
 }
 
-void costs_fill_settle(costs_fill_call *call) {
-    int64_t current = seen_of(call->work.input->book);
+static void put_seen_footer(costs_fill_call *call, int64_t current) {
+    costs_words_text(call->work.text, "\nNothing is changed yet. To do it, call again with confirm true and seen ");
+    costs_words_number(call->work.text, (uint64_t)current);
+    costs_words_text(call->work.text, ".");
+}
+
+void costs_fill_settle(costs_fill_call *call, int64_t current) {
     if (!call->work.confirmed) {
+        costs_fill_describe(call, NULL);
         call->work.plan->outcome = MONEY_OUTCOME_READ;
         call->work.plan->look.stands = true;
         call->work.plan->look.seen = current;
         call->work.plan->look.said_bytes = core_buf_len(call->work.text);
-        costs_words_text(call->work.text, "\nNothing is changed yet. To do it, call again with confirm true and seen ");
-        costs_words_number(call->work.text, (uint64_t)current);
-        costs_words_text(call->work.text, ".");
+        put_seen_footer(call, current);
     } else if (!call->work.has_seen) {
         costs_ask_refuse(&call->work, "confirm needs seen, the number the look before gave. Nothing changed.");
     } else if (call->work.seen != current) {
-        costs_ask_refuse(&call->work, "not the newest state. Something was stored in the costs meanwhile. "
-                                      "Look again without confirm. Nothing changed.");
+        call->work.plan->outcome = MONEY_OUTCOME_REFUSED;
+        call->work.plan->kind = 0;
+        call->work.plan->count = 0;
+        costs_fill_describe(call, costs_fill_stale_head);
+        put_seen_footer(call, current);
     } else {
+        costs_fill_describe(call, NULL);
         write_entries(call);
     }
 }

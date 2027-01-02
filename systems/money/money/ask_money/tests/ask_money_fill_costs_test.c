@@ -82,6 +82,30 @@ static bool setup_base(void) {
            done(RATE, "\"line\":\"Cleaning\",\"from\":\"2027-01-10\",\"amount\":10,\"vat\":0,\"paid\":\"bank\"", 1);
 }
 
+static int64_t read_seen_value(void) {
+    const char *mark = strstr(said, "seen ");
+    int64_t value = 0;
+    if (mark == NULL) return -1;
+    mark += 5;
+    if (*mark < '0' || *mark > '9') return -1;
+    while (*mark >= '0' && *mark <= '9') {
+        value = value * 10 + (int64_t)(*mark - '0');
+        mark++;
+    }
+    return value;
+}
+
+static bool done_seen(uint16_t tool, const char *arguments, int64_t seen) {
+    static char yes[ARGUMENTS_MAX];
+    (void)snprintf(yes, sizeof yes, "%s,\"confirm\":true,\"seen\":%lld", arguments, (long long)seen);
+    return answers(tool, yes, MONEY_OUTCOME_CHANGED, "\nDone");
+}
+
+static bool done_fill(const char *arguments) {
+    if (!answers(FILL, arguments, MONEY_OUTCOME_READ, "seen ")) return false;
+    return done_seen(FILL, arguments, read_seen_value());
+}
+
 static void t_two_steps_nearest_rate_and_same_call_twice(ctest_t *test) {
     const char *args = "\"month\":\"2027-01\",\"costs\":["
                        "{\"line\":\"Cleaning\",\"date\":\"2027-01-02\",\"number\":6},"
@@ -93,7 +117,7 @@ static void t_two_steps_nearest_rate_and_same_call_twice(ctest_t *test) {
     CHECK(test, strstr(said, "nearest rate from 2027-01-10") != NULL);
     CHECK(test, strstr(said, "paid by bank") != NULL);
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 0);
-    CHECK(test, done(FILL, args, 5));
+    CHECK(test, done_seen(FILL, args, read_seen_value()));
     CHECK_EQ_U64(test, facts, 3);
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 3);
     CHECK(test, answers(FILL, args, MONEY_OUTCOME_UNCHANGED, "Unchanged"));
@@ -102,15 +126,18 @@ static void t_two_steps_nearest_rate_and_same_call_twice(ctest_t *test) {
 static void t_any_change_in_costs_refuses_old_seen(ctest_t *test) {
     const char *args = "\"month\":\"2027-01\",\"costs\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-12\",\"number\":4}]";
     const char *other = "\"line\":\"DJ\",\"date\":\"2027-01-12\",\"amount\":50,\"vat\":0";
+    static char stale[ARGUMENTS_MAX];
+    int64_t first_seen;
     CHECK(test, setup_base());
-    CHECK(test, answers(FILL, args, MONEY_OUTCOME_READ, "seen 5."));
+    CHECK(test, answers(FILL, args, MONEY_OUTCOME_READ, "seen "));
+    first_seen = read_seen_value();
     CHECK(test, done(COST, other, 2));
     CHECK(test, answers(FILL, "\"month\":\"2027-01\",\"costs\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-12\",\"number\":4}],"
                               "\"confirm\":true", MONEY_OUTCOME_REFUSED, "confirm needs seen"));
-    CHECK(test, answers(FILL, "\"month\":\"2027-01\",\"costs\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-12\",\"number\":4}],"
-                              "\"confirm\":true,\"seen\":5", MONEY_OUTCOME_REFUSED, "Something was stored in the costs meanwhile"));
+    (void)snprintf(stale, sizeof stale, "%s,\"confirm\":true,\"seen\":%lld", args, (long long)first_seen);
+    CHECK(test, answers(FILL, stale, MONEY_OUTCOME_REFUSED, "New look:"));
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 1);
-    CHECK(test, done(FILL, args, 6));
+    CHECK(test, done_seen(FILL, args, read_seen_value()));
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 2);
 }
 
@@ -120,11 +147,11 @@ static void t_vat_and_paid_precedence_and_refusal(ctest_t *test) {
     const char *from_entry = "\"month\":\"2027-01\",\"costs\":[{\"line\":\"DJ\",\"date\":\"2027-01-08\",\"amount\":90}]";
     CHECK(test, setup_base());
     CHECK(test, answers(FILL, no_rate_no_vat, MONEY_OUTCOME_REFUSED, "row 1 (\"DJ\"): vat is not known"));
-    CHECK(test, done(FILL, zero_only, 5));
+    CHECK(test, done_fill(zero_only));
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 0);
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.amount_cents, 0);
     CHECK(test, done(COST, "\"line\":\"DJ\",\"date\":\"2027-01-08\",\"amount\":100,\"vat\":20,\"paid\":\"cash\"", 2));
-    CHECK(test, done(FILL, from_entry, 7));
+    CHECK(test, done_fill(from_entry));
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[2].said.vat, 2000);
     CHECK_EQ_U64(test, ask_money_bench_costs()->entry[2].said.paid, MONEY_COSTS_PAID_CASH);
 }
@@ -177,9 +204,9 @@ static void t_sixty_four_rows_fit_and_sixty_five_refused(ctest_t *test) {
     }
     (void)build_fill(sixty_four, sizeof sixty_four, SIXTY_FOUR);
     (void)build_fill(sixty_five, sizeof sixty_five, SIXTY_FOUR + 1u);
-    CHECK(test, answers(FILL, sixty_four, MONEY_OUTCOME_READ, "seen 8."));
+    CHECK(test, answers(FILL, sixty_four, MONEY_OUTCOME_READ, "seen "));
     CHECK(test, strlen(said) <= ASK_MONEY_TEXT_BYTES);
-    CHECK(test, done(FILL, sixty_four, 8));
+    CHECK(test, done_seen(FILL, sixty_four, read_seen_value()));
     CHECK_EQ_U64(test, facts, SIXTY_FOUR);
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, SIXTY_FOUR);
     CHECK(test, answers(FILL, sixty_five, MONEY_OUTCOME_BAD_ARGUMENTS, "at most 64 rows"));
@@ -234,10 +261,107 @@ static void t_full_book_refuses_and_writes_nothing(ctest_t *test) {
     CHECK(test, strstr((const char *)cap_buf + sizeof answered, "is full") != NULL);
 }
 
+static bool link_series(const char *uuid, uint8_t tag) {
+    calendar_put_event_series link = {0};
+    link.series_id[0] = tag;
+    return bench_identity(uuid, link.event_id) &&
+           ask_money_bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET, &link, sizeof link, true) == EVTEST_OK;
+}
+
+static bool fold_rate(uint32_t line, int32_t since, uint8_t amt_days, uint8_t none_days,
+                      int64_t cents, uint16_t vat, uint8_t paid, uint8_t series, uint8_t state) {
+    money_costs_rate_set rate = {.fact = ask_money_bench_costs()->last_fact + 1u, .line = line,
+                                 .since_day = since, .amount_days = amt_days, .none_days = none_days,
+                                 .vat = vat, .paid = paid, .state = state};
+    if (series != 0u) rate.series[0] = series;
+    for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) {
+        if ((amt_days & (1u << day)) != 0u) rate.amounts[day] = cents;
+    }
+    return ask_money_bench_fold(MONEY_COSTS_RATE_SET, &rate, sizeof rate, true) == EVTEST_OK;
+}
+
+static void t_two_rates_vat_or_paid_refuse(ctest_t *test) {
+    static const char by_amount[] =
+        "\"month\":\"2027-01\",\"costs\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-15\",\"amount\":10}]";
+    static const char by_number[] =
+        "\"month\":\"2027-01\",\"costs\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-15\",\"number\":1}]";
+    int32_t early = ask_money_bench_night("2027-01-01");
+    CHECK(test, setup_base() && link_series(early_uuid, 1) && link_series(late_uuid, 2));
+    CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, fold_rate(1, early, 127, 0, 1000, 0, MONEY_COSTS_PAID_CASH, 2, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, answers(FILL, by_amount, MONEY_OUTCOME_REFUSED, "different VAT"));
+    CHECK(test, answers(FILL, by_number, MONEY_OUTCOME_REFUSED, "different VAT"));
+    CHECK(test, setup_base() && link_series(early_uuid, 1) && link_series(late_uuid, 2));
+    CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_CASH, 1, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, fold_rate(1, early, 127, 0, 1000, 2000, MONEY_COSTS_PAID_BANK, 2, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, answers(FILL, by_amount, MONEY_OUTCOME_REFUSED, "different payment"));
+    CHECK(test, answers(FILL, by_number, MONEY_OUTCOME_REFUSED, "different payment"));
+}
+
+static void t_block_series_weekday_same_day_and_future_end(ctest_t *test) {
+    static const char fri_num[] =
+        "\"month\":\"2027-01\",\"costs\":[{\"line\":\"DJ\",\"date\":\"2027-01-08\",\"number\":1}]";
+    int32_t fri1 = ask_money_bench_night("2027-01-01");
+    int32_t tue5 = ask_money_bench_night("2027-01-05");
+    int32_t tue12 = ask_money_bench_night("2027-01-12");
+    CHECK(test, setup_base() && link_series(gala_uuid, 2));
+    CHECK(test, fold_rate(2, fri1, 0x1F, 0, 10000, 0, 0, 0, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, fold_rate(2, fri1, 0, 127, 0, 0, 0, 9, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, fold_rate(2, tue5, 0, 0x01, 0, 0, 0, 0, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, fold_rate(2, tue12, 0x02, 0, 50000, 0, 0, 0, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, answers(FILL, fri_num, MONEY_OUTCOME_READ, "100.00 EUR each"));
+    CHECK(test, setup_base());
+    CHECK(test, fold_rate(2, fri1, 0, 127, 0, 0, 0, 0, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, fold_rate(2, fri1, 1u << 4, 0, 10000, 0, 0, 0, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, answers(FILL, fri_num, MONEY_OUTCOME_READ, "100.00 EUR each"));
+    CHECK(test, setup_base());
+    CHECK(test, fold_rate(2, tue12, 1u << 4, 0, 7700, 0, 0, 0, MONEY_COSTS_RATE_IS_SET));
+    CHECK(test, fold_rate(2, tue12, 0, 0, 0, 0, 0, 0, MONEY_COSTS_RATE_IS_ENDED));
+    CHECK(test, answers(FILL, fri_num, MONEY_OUTCOME_REFUSED, "has no rate"));
+}
+
+static void t_row_parse_refusals_name_row_and_line(ctest_t *test) {
+    static const char missing_date[] =
+        "\"month\":\"2027-01\",\"costs\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-02\",\"amount\":10},"
+        "{\"line\":\"Cleaning\",\"amount\":10}]";
+    static const char bad_quarters[] =
+        "\"month\":\"2027-01\",\"costs\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-02\",\"amount\":10},"
+        "{\"line\":\"Cleaning\",\"date\":\"2027-01-03\",\"number\":2.1}]";
+    static const char unknown_key[] =
+        "\"month\":\"2027-01\",\"costs\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-02\",\"amount\":10},"
+        "{\"line\":\"Cleaning\",\"date\":\"2027-01-03\",\"amount\":10,\"extra\":1}]";
+    static const char no_line[] =
+        "\"month\":\"2027-01\",\"costs\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-02\",\"amount\":10},"
+        "{\"line\":\"Nope\",\"date\":\"2027-01-03\",\"amount\":10}]";
+    static const char not_object[] =
+        "\"month\":\"2027-01\",\"costs\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-02\",\"amount\":10},123]";
+    CHECK(test, setup_base());
+    CHECK(test, answers(FILL, missing_date, MONEY_OUTCOME_BAD_ARGUMENTS, "row 2 (\"Cleaning\")"));
+    CHECK(test, answers(FILL, bad_quarters, MONEY_OUTCOME_BAD_ARGUMENTS, "row 2 (\"Cleaning\")"));
+    CHECK(test, answers(FILL, unknown_key, MONEY_OUTCOME_BAD_ARGUMENTS, "row 2 (\"Cleaning\")"));
+    CHECK(test, answers(FILL, no_line, MONEY_OUTCOME_REFUSED, "row 2 (\"Nope\")"));
+    CHECK(test, answers(FILL, not_object, MONEY_OUTCOME_BAD_ARGUMENTS, "row 2:"));
+}
+
+static void t_seen_digest_rejects_counter_collision(ctest_t *test) {
+    static const char args[] =
+        "\"month\":\"2027-01\",\"costs\":[{\"line\":\"Cleaning\",\"date\":\"2027-01-02\",\"amount\":10}]";
+    static char req[ARGUMENTS_MAX];
+    CHECK(test, setup_base());
+    CHECK(test, answers(FILL, args, MONEY_OUTCOME_READ, "seen "));
+    CHECK(test, strstr(said, "seen 5.") == NULL);
+    (void)snprintf(req, sizeof req, "%s,\"confirm\":true,\"seen\":5", args);
+    CHECK(test, answers(FILL, req, MONEY_OUTCOME_REFUSED, "New look:"));
+}
+
 CTEST_SUITE("ask_money_fill_costs",
             {"two_steps_nearest_rate_and_same_call_twice", t_two_steps_nearest_rate_and_same_call_twice},
             {"any_change_in_costs_refuses_old_seen", t_any_change_in_costs_refuses_old_seen},
             {"vat_and_paid_precedence_and_refusal", t_vat_and_paid_precedence_and_refusal},
             {"refused_middle_row_writes_nothing", t_refused_middle_row_writes_nothing},
             {"sixty_four_rows_fit_and_sixty_five_refused", t_sixty_four_rows_fit_and_sixty_five_refused},
-            {"full_book_refuses_and_writes_nothing", t_full_book_refuses_and_writes_nothing})
+            {"full_book_refuses_and_writes_nothing", t_full_book_refuses_and_writes_nothing},
+            {"two_rates_vat_or_paid_refuse", t_two_rates_vat_or_paid_refuse},
+            {"block_series_weekday_same_day_and_future_end", t_block_series_weekday_same_day_and_future_end},
+            {"row_parse_refusals_name_row_and_line", t_row_parse_refusals_name_row_and_line},
+            {"seen_digest_rejects_counter_collision", t_seen_digest_rejects_counter_collision})

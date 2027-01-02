@@ -105,13 +105,37 @@ static bool add_positions(void) {
            done(POS, "\"line\":\"Door\",\"position\":\"Door\",\"from\":\"2027-01-01\"", 9);
 }
 
+static int64_t read_seen_value(void) {
+    const char *mark = strstr(said, "seen ");
+    int64_t value = 0;
+    if (mark == NULL) return -1;
+    mark += 5;
+    if (*mark < '0' || *mark > '9') return -1;
+    while (*mark >= '0' && *mark <= '9') {
+        value = value * 10 + (int64_t)(*mark - '0');
+        mark++;
+    }
+    return value;
+}
+
+static bool done_seen(uint16_t tool, const char *arguments, int64_t seen) {
+    static char yes[ARGUMENTS_MAX];
+    (void)snprintf(yes, sizeof yes, "%s,\"confirm\":true,\"seen\":%lld", arguments, (long long)seen);
+    return answers(tool, yes, MONEY_OUTCOME_CHANGED, "\nDone");
+}
+
+static bool done_ans(const char *arguments) {
+    if (!answers(ANS, arguments, MONEY_OUTCOME_READ, "seen ")) return false;
+    return done_seen(ANS, arguments, read_seen_value());
+}
+
 static void t_answer_line_usual_removes_gap(ctest_t *test) {
     const char *args = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"usual\":true";
     CHECK(test, setup_month());
     CHECK(test, has_gap("line-1"));
     CHECK(test, answers(ANS, args, MONEY_OUTCOME_READ,
                         "Cleaning on 3 nights: 6 hours, 60.00 EUR each, 180.00 EUR together"));
-    CHECK(test, done(ANS, args, 9));
+    CHECK(test, done_seen(ANS, args, read_seen_value()));
     CHECK_EQ_U64(test, facts, 3);
     CHECK(test, !has_gap("line-1"));
     CHECK(test, answers(ANS, args, MONEY_OUTCOME_REFUSED, "This is filled in already."));
@@ -122,11 +146,11 @@ static void t_answer_line_number_and_amount_remove_gap(ctest_t *test) {
     const char *by_amt = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"answers\":[{\"place\":1,\"amount\":55}]";
     CHECK(test, setup_month());
     CHECK(test, answers(ANS, by_num, MONEY_OUTCOME_READ, "4 hours, 40.00 EUR each, 120.00 EUR together"));
-    CHECK(test, done(ANS, by_num, 9));
+    CHECK(test, done_seen(ANS, by_num, read_seen_value()));
     CHECK(test, !has_gap("line-1"));
     CHECK(test, setup_month());
     CHECK(test, answers(ANS, by_amt, MONEY_OUTCOME_READ, "55.00 EUR each, 165.00 EUR together"));
-    CHECK(test, done(ANS, by_amt, 9));
+    CHECK(test, done_seen(ANS, by_amt, read_seen_value()));
     CHECK(test, !has_gap("line-1"));
 }
 
@@ -135,11 +159,12 @@ static void t_answer_bill_usual_and_amount_remove_gap(ctest_t *test) {
     const char *by_amt = "\"month\":\"2027-01\",\"gap\":\"bill-2\",\"answers\":[{\"place\":1,\"amount\":615.4}]";
     CHECK(test, setup_month());
     CHECK(test, has_gap("bill-2"));
-    CHECK(test, done(ANS, by_usual, 9));
+    CHECK(test, done_ans(by_usual));
     CHECK(test, !has_gap("bill-2"));
     CHECK_EQ_I64(test, ask_money_bench_costs()->entry[0].said.amount_cents, 62000);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.state, MONEY_COSTS_ENTRY_REAL);
     CHECK(test, setup_month());
-    CHECK(test, done(ANS, by_amt, 9));
+    CHECK(test, done_ans(by_amt));
     CHECK(test, !has_gap("bill-2"));
     CHECK_EQ_I64(test, ask_money_bench_costs()->entry[0].said.amount_cents, 61540);
 }
@@ -151,7 +176,7 @@ static void t_answer_crew_omitted_person_enters_zero_and_removes_gap(ctest_t *te
     CHECK(test, has_gap("crew-02"));
     CHECK(test, answers(ANS, args, MONEY_OUTCOME_READ, "Bar on 3 nights: 2 people, 100.00 EUR each, 300.00 EUR together"));
     CHECK(test, strstr(said, "Door on 3 nights: 0.00 EUR each, 0.00 EUR together") != NULL);
-    CHECK(test, done(ANS, args, 11));
+    CHECK(test, done_seen(ANS, args, read_seen_value()));
     CHECK(test, !has_gap("crew-02"));
     CHECK(test, answers(ANS, args, MONEY_OUTCOME_REFUSED, "This is filled in already."));
 }
@@ -195,6 +220,101 @@ static void t_gap_argument_checks_refuse_bad_combinations(ctest_t *test) {
     CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 0);
 }
 
+static void t_seen_rejects_event_race_with_new_look(ctest_t *test) {
+    static const char args[] = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"usual\":true";
+    static char confirm[ARGUMENTS_MAX];
+    int64_t seen;
+    CHECK(test, setup_month());
+    CHECK(test, answers(ANS, args, MONEY_OUTCOME_READ, "seen "));
+    seen = read_seen_value();
+    CHECK(test, seen >= 0 && ask_money_bench_event("44444444-4444-4444-8444-444444444444", "2027-01-12", 23, 6));
+    CHECK(test, ask_money_bench_draft("44444444-4444-4444-8444-444444444444", "Four"));
+    (void)snprintf(confirm, sizeof confirm, "%s,\"confirm\":true,\"seen\":%lld", args, (long long)seen);
+    CHECK(test, answers(ANS, confirm, MONEY_OUTCOME_REFUSED, "New look:"));
+    CHECK(test, strstr(said, "on 4 nights:") != NULL);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 0);
+}
+
+static void t_crew_per_hour_uses_hours_up_to_216(ctest_t *test) {
+    static const char ans_ok[] =
+        "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":12.5}]";
+    static const char ans_over[] =
+        "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":216.25}]";
+    static const char ans_max[] =
+        "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":216}]";
+    int64_t seen;
+    CHECK(test, setup_month());
+    CHECK(test, fold_position(1, "Bartender"));
+    CHECK(test, done(POS, "\"line\":\"Cleaning\",\"position\":\"Bartender\",\"from\":\"2027-01-01\"", 6));
+    CHECK(test, done(RATE, "\"line\":\"Cleaning\",\"from\":\"2027-01-01\",\"amount\":15,\"vat\":0", 10));
+    CHECK(test, answers(ANS, ans_ok, MONEY_OUTCOME_READ, "12.5 hours, 187.50 EUR each"));
+    seen = read_seen_value();
+    CHECK(test, answers(ANS, ans_over, MONEY_OUTCOME_REFUSED, "0 to 216"));
+    CHECK(test, answers(ANS, ans_max, MONEY_OUTCOME_READ, "216 hours"));
+    CHECK(test, done_seen(ANS, ans_ok, seen));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.number, 50);
+}
+
+static void t_crew_per_event_enters_each_live_event(ctest_t *test) {
+    static const char ans[] =
+        "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":2}]";
+    int64_t seen;
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, ask_money_bench_event(night_1, "2027-01-02", 20, 3) && ask_money_bench_draft(night_1, "One"));
+    CHECK(test, ask_money_bench_event(night_2, "2027-01-02", 23, 3) && ask_money_bench_draft(night_2, "Two"));
+    CHECK(test, done(ADD, "\"name\":\"Ushers\",\"how\":\"per_person_event\"", 0));
+    CHECK(test, fold_position(1, "Ushers"));
+    CHECK(test, done(POS, "\"line\":\"Ushers\",\"position\":\"Ushers\",\"from\":\"2027-01-01\"", 1));
+    CHECK(test, done(RATE, "\"line\":\"Ushers\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":0", 2));
+    CHECK(test, answers(ANS, ans, MONEY_OUTCOME_READ, "Ushers on 2 events: 2 people, 100.00 EUR each, 200.00 EUR together"));
+    seen = read_seen_value();
+    CHECK(test, done_seen(ANS, ans, seen));
+    CHECK_EQ_U64(test, facts, 2);
+    CHECK(test, !has_gap("crew-02"));
+}
+
+static void t_seen_rejects_venue_shift_race(ctest_t *test) {
+    static const char args[] =
+        "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":2}]";
+    static char confirm[ARGUMENTS_MAX];
+    staff_shift_row shift = {.position = 1, .slot = 1, .flags = STAFF_ROW_ADDED | STAFF_ROW_PAY_FIXED,
+                             .person = 42, .pay_cents = 5000};
+    int64_t seen;
+    CHECK(test, setup_month() && add_positions());
+    CHECK(test, answers(ANS, args, MONEY_OUTCOME_READ, "Bar on 3 nights:"));
+    seen = read_seen_value();
+    CHECK(test, bench_identity(night_1, shift.event));
+    CHECK(test, ask_money_bench_fold(MONEY_FOREIGN_STAFF_SHIFTS_ROW_SET, &shift, sizeof shift, true) == EVTEST_OK);
+    (void)snprintf(confirm, sizeof confirm, "%s,\"confirm\":true,\"seen\":%lld", args, (long long)seen);
+    CHECK(test, answers(ANS, confirm, MONEY_OUTCOME_REFUSED, "New look:"));
+    CHECK(test, strstr(said, "Door on 1 night:") != NULL);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 0);
+}
+
+static void t_usual_true_writes_exact_gap_figures(ctest_t *test) {
+    static const char args[] = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"usual\":true";
+    const costs_gap *gap;
+    int64_t seen;
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, ask_money_bench_event(night_1, "2027-01-02", 23, 6) && ask_money_bench_draft(night_1, "Sat"));
+    CHECK(test, ask_money_bench_event(night_2, "2027-01-03", 23, 6) && ask_money_bench_draft(night_2, "Sun"));
+    CHECK(test, done(ADD, "\"name\":\"Clean\",\"how\":\"per_hour\"", 0));
+    CHECK(test, done(RATE, "\"line\":\"Clean\",\"from\":\"2027-01-10\",\"days\":\"sat\",\"amount\":10,\"vat\":20", 1));
+    CHECK(test, done(RATE, "\"line\":\"Clean\",\"from\":\"2027-01-10\",\"days\":\"sun\",\"amount\":25,\"vat\":0", 2));
+    CHECK(test, done(CREW, "\"from\":\"2027-01-10\",\"lines\":[{\"line\":\"Clean\",\"number\":4}]", 3));
+    CHECK(test, has_gap("line-1"));
+    gap = costs_gaps_named(&gap_out, core_str_from_cstr("line-1"));
+    CHECK(test, gap != NULL && gap->suggested);
+    CHECK_EQ_I64(test, gap->each_cents, 4000);
+    CHECK(test, answers(ANS, args, MONEY_OUTCOME_READ, "40.00 EUR each, 80.00 EUR together"));
+    seen = read_seen_value();
+    CHECK(test, done_seen(ANS, args, seen));
+    CHECK_EQ_I64(test, ask_money_bench_costs()->entry[0].said.amount_cents, 4000);
+    CHECK_EQ_I64(test, ask_money_bench_costs()->entry[1].said.amount_cents, 4000);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 2000);
+    CHECK(test, !has_gap("line-1"));
+}
+
 CTEST_SUITE("ask_money_gap_answer",
             {"answer_line_usual_removes_gap", t_answer_line_usual_removes_gap},
             {"answer_line_number_and_amount_remove_gap", t_answer_line_number_and_amount_remove_gap},
@@ -202,4 +322,9 @@ CTEST_SUITE("ask_money_gap_answer",
             {"answer_crew_omitted_person_enters_zero_and_removes_gap",
              t_answer_crew_omitted_person_enters_zero_and_removes_gap},
             {"answer_crew_all_zero_is_refused", t_answer_crew_all_zero_is_refused},
-            {"gap_argument_checks_refuse_bad_combinations", t_gap_argument_checks_refuse_bad_combinations})
+            {"gap_argument_checks_refuse_bad_combinations", t_gap_argument_checks_refuse_bad_combinations},
+            {"seen_rejects_event_race_with_new_look", t_seen_rejects_event_race_with_new_look},
+            {"seen_rejects_venue_shift_race", t_seen_rejects_venue_shift_race},
+            {"crew_per_hour_uses_hours_up_to_216", t_crew_per_hour_uses_hours_up_to_216},
+            {"crew_per_event_enters_each_live_event", t_crew_per_event_enters_each_live_event},
+            {"usual_true_writes_exact_gap_figures", t_usual_true_writes_exact_gap_figures})

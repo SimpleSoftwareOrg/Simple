@@ -68,8 +68,19 @@ static const char *view_gaps_unit_word(uint8_t unit) {
     return unit == VIEW_GAPS_UNIT_PEOPLE ? "people" : "none";
 }
 
-static const char *view_gaps_field_unit(const costs_gap *gap, uint8_t unit) {
-    if (gap->kind == COSTS_GAP_CREW) return "people";
+static uint32_t view_gaps_line_limit(const costs_book *book) {
+    return book->n_lines < COSTS_LINES_CAP ? book->n_lines : COSTS_LINES_CAP;
+}
+
+static const char *view_gaps_slot_unit(const costs_book *book, const costs_gap *gap, uint32_t slot, uint8_t unit) {
+    uint32_t line;
+    if (gap->kind == COSTS_GAP_CREW) {
+        line = gap->line[slot];
+        if (line > 0u && line <= view_gaps_line_limit(book) && book->line[line - 1u].how == MONEY_COSTS_PER_HOUR) {
+            return "hours";
+        }
+        return "people";
+    }
     if (gap->kind == COSTS_GAP_BILL || unit == VIEW_GAPS_UNIT_NONE) return "money";
     return unit == VIEW_GAPS_UNIT_HOURS ? "hours" : "people";
 }
@@ -77,12 +88,11 @@ static const char *view_gaps_field_unit(const costs_gap *gap, uint8_t unit) {
 static void view_gaps_put_fields(rows *builder, const costs_book *book, const costs_gap *gap, uint8_t unit) {
     uint32_t count = gap->kind == COSTS_GAP_CREW ? gap->n_lines : 1u;
     if (count > COSTS_GAP_LINES_MAX) count = COSTS_GAP_LINES_MAX;
-    const char *field_unit = view_gaps_field_unit(gap, unit);
     for (uint32_t slot = 0; slot < count; slot++) {
         rows_begin(builder, VIEW_GAPS_SHAPE_FIELDS);
         rows_unsigned(builder, VIEW_GAPS_KEY_ID, slot + 1u);
         view_gaps_put_line_name(builder, book, VIEW_GAPS_KEY_LABEL, gap->line[slot]);
-        view_gaps_put_words(builder, VIEW_GAPS_KEY_FIELD_UNIT, field_unit);
+        view_gaps_put_words(builder, VIEW_GAPS_KEY_FIELD_UNIT, view_gaps_slot_unit(book, gap, slot, unit));
     }
 }
 

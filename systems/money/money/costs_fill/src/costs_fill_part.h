@@ -9,17 +9,15 @@
 #include "systems/money/money/costs_gaps/costs_gaps.h"
 #include "systems/money/money/costs_words/costs_words.h"
 
-enum { COSTS_FILL_PEOPLE_MAX = 9, COSTS_FILL_WEEK = 7 };
-
-typedef struct costs_fill_rate {
-    int64_t amount;
-    int32_t since_day;
-    uint32_t fact;
-    uint16_t vat;
-    uint8_t paid;
-    uint8_t kind;
-    bool estimated;
-} costs_fill_rate;
+enum {
+    COSTS_FILL_PEOPLE_MAX = 9,
+    COSTS_FILL_HOURS_PER_PERSON = 24,
+    COSTS_FILL_HOURS_QUARTERS_MAX = COSTS_FILL_HOURS_PER_PERSON * COSTS_FILL_PEOPLE_MAX * MONEY_COSTS_QUARTERS,
+    COSTS_FILL_DIGEST_HEAD = 16,
+    COSTS_FILL_DIGEST_ROW = 45,
+    COSTS_FILL_DIGEST_BYTES = COSTS_FILL_DIGEST_HEAD + COSTS_ASK_FILL_MAX * COSTS_FILL_DIGEST_ROW,
+    COSTS_FILL_ERR_BYTES = 512
+};
 
 typedef struct costs_fill_row {
     money_costs_entry_set said;
@@ -27,9 +25,12 @@ typedef struct costs_fill_row {
     uint32_t line;
     int32_t day;
     int32_t nearest_day;
+    int32_t gap_day;
     uint8_t how;
     bool has_amount;
     bool has_number;
+    bool has_event;
+    bool from_gap_usual;
     bool rate_nearest;
     bool unchanged;
     bool grouped;
@@ -49,6 +50,8 @@ typedef struct costs_fill_state {
     costs_enter_call scratch_call;
     args_reader inner_reader;
     costs_ask_in inner_input;
+    uint8_t digest_buf[COSTS_FILL_DIGEST_BYTES];
+    char err_saved[COSTS_FILL_ERR_BYTES];
 } costs_fill_state;
 
 typedef struct costs_fill_call {
@@ -81,6 +84,7 @@ typedef struct costs_fill_gap_answer {
 } costs_fill_gap_answer;
 
 void costs_fill_refuse_row(costs_fill_call *call, uint32_t index, uint32_t line, const char *words);
+void costs_fill_prefix_error(costs_fill_call *call, uint32_t index, core_str_t line_name, bool raw_name);
 __attribute__((warn_unused_result)) bool costs_fill_read_month(costs_fill_call *call);
 __attribute__((warn_unused_result)) bool costs_fill_read_common(costs_fill_call *call);
 void costs_fill_finish(costs_fill_call *call);
@@ -92,7 +96,8 @@ __attribute__((warn_unused_result)) bool costs_fill_resolve_figures(costs_fill_c
 __attribute__((warn_unused_result)) bool costs_fill_read_gap(costs_fill_call *call, costs_fill_gap_answer *answer);
 __attribute__((warn_unused_result)) bool costs_fill_expand_gap(costs_fill_call *call, const costs_fill_gap_answer *answer);
 
-void costs_fill_describe(costs_fill_call *call);
-void costs_fill_settle(costs_fill_call *call);
+void costs_fill_describe(costs_fill_call *call, const char *head);
+__attribute__((warn_unused_result)) bool costs_fill_seen_of(costs_fill_call *call, int64_t *out);
+void costs_fill_settle(costs_fill_call *call, int64_t current);
 
 #endif

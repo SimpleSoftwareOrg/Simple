@@ -11,9 +11,15 @@
 
 enum { COSTS_FILL_HUNDREDTHS = 100, COSTS_FILL_PER_QUARTER = COSTS_FILL_HUNDREDTHS / MONEY_COSTS_QUARTERS };
 
-static bool duplicate_row(const costs_fill_call *call, uint32_t index, uint32_t line, int32_t day) {
+static bool same_row_place(const costs_fill_row *left, const costs_fill_row *right) {
+    if (left->line != right->line || left->day != right->day) return false;
+    if (!left->has_event || !right->has_event) return true;
+    return costs_same_id(left->said.event, right->said.event);
+}
+
+static bool duplicate_row(const costs_fill_call *call, uint32_t index, const costs_fill_row *row) {
     for (uint32_t before = 0; before < index; before++) {
-        if (call->state->rows[before].line == line && call->state->rows[before].day == day) return true;
+        if (same_row_place(&call->state->rows[before], row)) return true;
     }
     return false;
 }
@@ -75,13 +81,25 @@ static void begin_row(costs_fill_call *call, const json_value_t *element) {
     sub->work.input = own;
 }
 
+static core_str_t row_label(const costs_fill_call *call, const json_value_t *element, bool *raw_name) {
+    const costs_enter_call *sub = &call->state->scratch_call;
+    const json_value_t *raw;
+    core_str_t label = {0};
+    *raw_name = false;
+    if (sub->line != 0u) return costs_words_name(call->work.input->book, sub->line);
+    if (json_type(element) != JSON_OBJECT) return label;
+    raw = json_obj_get(element, core_str_from_cstr("line"));
+    if (json_get_str(raw, &label)) *raw_name = true;
+    return label;
+}
+
 static bool parse_row_fields(costs_fill_call *call, uint32_t index, costs_fill_row *row) {
     static const char *const names[] = {"line", "date", "amount", "number"};
     costs_enter_call *sub = &call->state->scratch_call;
     if (!costs_ask_known(&sub->work, names, sizeof names / sizeof names[0])) return false;
     sub->line = costs_ask_line(&sub->work, "line");
     if (sub->line == 0u) return false;
-    sub->how = call->work.input->book->line[sub->line - 1].how;
+    sub->how = call->work.input->book->line[sub->line - 1u].how;
     if (!read_row_date(call, index, sub, &row->day)) return false;
     if (!read_row_value(call, index, sub, row)) return false;
     row->line = sub->line;
@@ -92,6 +110,7 @@ static bool parse_row_fields(costs_fill_call *call, uint32_t index, costs_fill_r
 static bool parse_row(costs_fill_call *call, uint32_t index, const json_value_t *element) {
     costs_fill_row *row = &call->state->rows[index];
     bool ok = false;
+    bool raw_name = false;
     memset(row, 0, sizeof *row);
     begin_row(call, element);
     if (json_type(element) != JSON_OBJECT) {
@@ -99,7 +118,12 @@ static bool parse_row(costs_fill_call *call, uint32_t index, const json_value_t 
     } else {
         ok = parse_row_fields(call, index, row);
     }
-    if (!ok) call->work.input->reader->failed = call->state->inner_reader.failed;
+    if (!ok) {
+        call->work.input->reader->failed = call->state->inner_reader.failed;
+        if (call->state->inner_reader.failed || call->state->scratch_call.line == 0u) {
+            costs_fill_prefix_error(call, index, row_label(call, element, &raw_name), raw_name);
+        }
+    }
     return ok;
 }
 
@@ -133,10 +157,10 @@ static bool pick_stored_event(costs_fill_call *call, uint32_t index, costs_enter
     return false;
 }
 
-static bool pick_event(costs_fill_call *call, uint32_t index, costs_enter_call *sub) {
+static bool pick_event(costs_fill_call *call, uint32_t index, costs_enter_call *sub, const costs_fill_row *row) {
     costs_enter_fitting found;
     uint32_t count;
-    if (sub->how != MONEY_COSTS_PER_PERSON_EVENT) return true;
+    if (sub->how != MONEY_COSTS_PER_PERSON_EVENT || row->has_event) return true;
     found = costs_enter_events_that_fit(sub);
     count = found.n_live != 0u ? found.n_live : found.n_cancelled;
     if (count > 1u) {
@@ -193,12 +217,12 @@ static bool settle_one(costs_fill_call *call, uint32_t index) {
     costs_fill_row *row = &call->state->rows[index];
     costs_enter_call *sub = &call->state->scratch_call;
     uint32_t holder;
-    if (duplicate_row(call, index, row->line, row->day)) {
+    if (duplicate_row(call, index, row)) {
         costs_fill_refuse_row(call, index, row->line, "is named twice on that night.");
         return false;
     }
     prepare_entry(call, row, sub);
-    if (!pick_event(call, index, sub)) return false;
+    if (!pick_event(call, index, sub, row)) return false;
     holder = costs_enter_holder_there(sub);
     if (holder != 0u) {
         sub->old = costs_entry_living(call->work.input->book, sub->line, holder);

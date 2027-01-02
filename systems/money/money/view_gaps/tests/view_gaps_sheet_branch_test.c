@@ -116,9 +116,23 @@ static void t_long_event_name_gets_ellipsis(ctest_t *test) {
     CHECK(test, view_gaps_test_says(view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS), "\xE2\x80\xA6"));
 }
 
+static void t_crew_per_hour_field_unit_is_hours(ctest_t *test) {
+    view_gaps_test_reset(BRANCH_FIRST);
+    uint32_t bar = view_gaps_test_line("Bar", MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
+    uint32_t bartender = view_gaps_test_line("Bartender", MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST);
+    costs_gap *gap = &view_gaps_test_gaps()->gap[0];
+    *gap = (costs_gap){.kind = COSTS_GAP_CREW, .line = {bar, bartender}, .n_lines = 2, .nights = 1u, .key = "crew-01"};
+    view_gaps_test_event(1, BRANCH_FIRST, "Opening");
+    view_gaps_test_gaps()->count = 1;
+    CHECK(test, view_gaps_test_says(view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS),
+                                    "\"fields\":[{\"id\":1,\"label\":\"Bar\",\"unit\":\"people\",\"number\":null,\"amount\":null},"
+                                    "{\"id\":2,\"label\":\"Bartender\",\"unit\":\"hours\",\"number\":null,\"amount\":null}]"));
+}
+
 CTEST_SUITE("view_gaps_sheet_branch",
             {"units_match_how_the_line_is_counted", t_units_match_how_the_line_is_counted},
             {"same_days_checks_only_real_nights_between", t_same_days_checks_only_real_nights_between},
             {"crew_picks_earliest_active_event_and_eight_labels", t_crew_picks_earliest_active_event_and_eight_labels},
             {"unsafe_amounts_and_bad_lines_stay_unknown", t_unsafe_amounts_and_bad_lines_stay_unknown},
-            {"long_event_name_gets_ellipsis", t_long_event_name_gets_ellipsis})
+            {"long_event_name_gets_ellipsis", t_long_event_name_gets_ellipsis},
+            {"crew_per_hour_field_unit_is_hours", t_crew_per_hour_field_unit_is_hours})
