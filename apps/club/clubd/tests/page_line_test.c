@@ -223,9 +223,8 @@ static void t_a_look_at_the_system_page_shows_the_newest_numbers(ctest_t *test) 
 
 static bool line_without_the_mark(void) {
     char *member = strstr(page_kit_reply, "\"live\":\"");
-    char *end = member == NULL ? NULL : strstr(member, "\",");
+    char *end = member == NULL ? NULL : strstr(member, "\"weight\"");
     if (end == NULL) return false;
-    end += 2;
     memmove(member, end, strlen(end) + 1u);
     return true;
 }

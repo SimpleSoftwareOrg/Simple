@@ -142,9 +142,13 @@ static bool pagewatch_non_event_moved(const clubd_pagewatch *watch, uint64_t sin
     return false;
 }
 
+static bool pagewatch_page_late(const clubd_pagewatch *watch, uint16_t page_index) {
+    return (watch->pages[page_index].flags & CLUBD_PAGEWATCH_OUTSIDE_SYSTEM) != 0;
+}
+
 static bool pagewatch_events_moved(const clubd_pagewatch *watch, const clubd_pagewatch_ask *ask, uint16_t page_index) {
     const uint64_t touched = watch->page_touched[page_index];
-    const bool waits = !ask->by_minute && (watch->pages[page_index].flags & CLUBD_PAGEWATCH_OUTSIDE_SYSTEM) != 0;
+    const bool waits = !ask->by_minute && pagewatch_page_late(watch, page_index);
     return touched > ask->since && (!waits || touched <= watch->system_told);
 }
 
@@ -250,6 +254,11 @@ bool clubd_pagewatch_page_index(const clubd_pagewatch *watch, core_str_t address
     if (watch == NULL || index == NULL || !watch->built) return false;
     if (!core_str_split_once(address, core_str_from_cstr("?"), &path, &query)) path = address;
     return pagewatch_address_page(watch, path, &parsed, index);
+}
+
+bool clubd_pagewatch_tells_late(const clubd_pagewatch *watch, core_str_t address) {
+    uint16_t page_index = 0;
+    return !clubd_pagewatch_page_index(watch, address, &page_index) || pagewatch_page_late(watch, page_index);
 }
 
 uint8_t clubd_pagewatch_page_flags(const clubd_pagewatch *watch, uint16_t page_index) {

@@ -448,15 +448,20 @@ bool sw_line_open_all(void) {
     return pageline_still_open(&rootswap_one.running.memory->pageline.server).answered == ((1u << SW_CLIENTS) - 1u);
 }
 
+bool sw_line_turn_once(void) {
+    simclock_advance(&fx_clock, PAGELINE_POLL_MS);
+    if (rootswap_turn(&rootswap_one) != ROOT_GOING) return false;
+    if (rootswap_one.step >= ROOTSWAP_OPENING) put_keys_into_running();
+    return true;
+}
+
 bool sw_line_turn_until(uint32_t wanted) {
     for (uint32_t turn = 0; swap_kit.ends < wanted && turn < SWAP_KIT_TURNS; turn++) {
         if (sw_drop_next_line_port && rootswap_one.step == ROOTSWAP_STARTING) {
             sw_drop_next_line_port = false;
             rootswap_one.running.memory->args.line_port = 0;
         }
-        simclock_advance(&fx_clock, PAGELINE_POLL_MS);
-        if (rootswap_turn(&rootswap_one) != ROOT_GOING) return false;
-        if (rootswap_one.step >= ROOTSWAP_OPENING) put_keys_into_running();
+        if (!sw_line_turn_once()) return false;
     }
     return swap_kit.ends >= wanted;
 }

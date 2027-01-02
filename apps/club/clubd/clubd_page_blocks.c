@@ -384,6 +384,7 @@ static bool blocks_begin_own(clubd_blocks_desk *desk, const pageserve_ask *ask) 
                          .door = MAY_DOOR_PAGE};
     pageblocks_ask own = {.asking = &asking, .address = ask->address, .from = ask->from, .holds = ask->holds, .now_utc = ask->now_utc, .charts = ask->charts,
                           .wide = ask->wide < CLUBD_BLOCKS_WIDEST ? ask->wide : CLUBD_BLOCKS_WIDEST, .live = blocks_live(desk, ask->address)};
+    own.late = own.live != 0 && clubd_pagewatch_tells_late(&desk->live.watch, ask->address);
     if (!viewer && !clubd_page_rights(desk->facts.ports, ask->person.number, &person)) return false;
     if (clubd_blocks_none(desk, CLUBD_SEAT_BLOCKS)) screenshelf_make_room(&desk->shelf);
     seat->person = viewer ? 0 : ask->person.number;
