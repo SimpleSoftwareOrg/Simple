@@ -79,7 +79,7 @@ static const rows_field view_table_head_columns[] = {
      .fact = "How many nightly lines are not shown past column 5"},
     {.name = "more_miss", .shape = VIEW_TABLE_SHAPE_HEAD, .key = VIEW_TABLE_KEY_MORE_MISS,
      .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "More missing",
-     .fact = "How many more nights miss something past the first page of 12"},
+     .fact = "How many more nights miss something past this and earlier pages"},
     {.name = "more_bills", .shape = VIEW_TABLE_SHAPE_HEAD, .key = VIEW_TABLE_KEY_MORE_BILLS,
      .kind = ROWS_COLUMN_NUMBER, .rank = ROWS_RANK_ALWAYS, .class = ROWS_CLASS_PAY, .label = "More bills",
      .fact = "How many more monthly bills are missing past the 8 shown"},

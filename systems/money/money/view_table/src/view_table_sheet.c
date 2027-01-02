@@ -116,6 +116,25 @@ static void put_col_sugs(rows *builder, const view_table_sheet_read *read, uint3
     }
 }
 
+static uint32_t more_miss_after(const view_table_sheet_read *read, const char head_id[VIEW_TABLE_HEAD_ID_BYTES]) {
+    const view_table_scratch *scratch = read->scratch;
+    uint32_t start = 0u;
+    uint32_t page = read->limit > 0u && read->limit < VIEW_TABLE_NIGHTS_PAGE_MAX ? read->limit : VIEW_TABLE_NIGHTS_PAGE_MAX;
+    uint32_t end = scratch->night_count;
+    uint32_t missing = 0u;
+    if (read->after.len > 0u) {
+        start = view_table_find_after(scratch, head_id, read->after);
+        if (start == 0u) return 0u;
+    }
+    if (start > scratch->night_count) start = scratch->night_count;
+    if (page < scratch->night_count - start) end = start + page;
+    for (uint32_t index = end; index < scratch->night_count; index++) {
+        uint32_t offset = (uint32_t)(scratch->nights[index] - read->input->first);
+        if (view_table_day_has_gap(read->gaps, offset)) missing++;
+    }
+    return missing;
+}
+
 static void fill_head(rows *builder, const view_table_sheet_read *read) {
     const view_table_scratch *scratch = read->scratch;
     char head_id[VIEW_TABLE_HEAD_ID_BYTES];
@@ -126,7 +145,7 @@ static void fill_head(rows *builder, const view_table_sheet_read *read) {
     rows_text(builder, VIEW_TABLE_KEY_ID, core_str_from_cstr(head_id));
     rows_signed(builder, VIEW_TABLE_KEY_MONTH_DAY, read->input->first);
     rows_unsigned(builder, VIEW_TABLE_KEY_LEFT_OUT, scratch->left_out_count);
-    rows_unsigned(builder, VIEW_TABLE_KEY_MORE_MISS, scratch->more_miss);
+    rows_unsigned(builder, VIEW_TABLE_KEY_MORE_MISS, more_miss_after(read, head_id));
     rows_unsigned(builder, VIEW_TABLE_KEY_MORE_BILLS, scratch->more_bills);
     for (uint32_t column = 0u; column < scratch->column_count; column++) put_head_column(builder, read, column);
 }
