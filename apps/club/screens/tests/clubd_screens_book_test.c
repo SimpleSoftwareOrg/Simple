@@ -211,6 +211,8 @@ static void t_a_form_with_a_page_value_needs_its_address_value(ctest_t *test) {
                        pageblocks_form_place_why) != NULL);
     CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, "own_night", book_page("own_night", "/own/{night}", "{\"block\":\"night_set_income\"}")), "");
     book_put(SCREENBOOK_PAGE, "one", book_page("one", "/own/one", "{\"block\":\"night_set_income\"}"), true);
+    book_put(SCREENBOOK_BLOCK, "unread", "{}", true);
+    CHECK_EQ_STR(test, book_check(SCREENBOOK_PAGE, "two", book_page("two", "/own/two", "{\"block\":\"unread\"}")), "");
     bool good = false;
     const clubd_screens_change change = {.book = &book, .name = core_str_from_cstr("night_set_income"), .text = income, .kind = SCREENBOOK_BLOCK};
     CHECK(test, strstr(book_said(&change, &good), pageblocks_form_place_why) != NULL && !good);

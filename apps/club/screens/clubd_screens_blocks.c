@@ -102,9 +102,10 @@ static bool blocks_form_fits(const screenfile_desk *desk, core_str_t name, core_
     size_t mark = core_arena_mark(quiet.room);
     screenfile_ask ask = {.name = name, .text = text, .form = SCREENFILE_WIDE};
     const screenfile_block *wide = screenfile_block_read(&quiet, &ask);
-    bool good = wide != NULL && pageblocks_bound_fits_place(&wide->bound, places);
-    bool narrow = wide != NULL && wide->has_narrow;
-    bool pressed = wide != NULL && wide->has_pressed;
+    if (wide == NULL) return core_arena_reset_to(quiet.room, mark);
+    bool good = pageblocks_bound_fits_place(&wide->bound, places);
+    bool narrow = wide->has_narrow;
+    bool pressed = wide->has_pressed;
     if (!core_arena_reset_to(quiet.room, mark)) return false;
     ask.form = SCREENFILE_NARROW;
     if (good && narrow) good = blocks_one_form_fits(&quiet, mark, &ask, places);
