@@ -58,7 +58,8 @@ static const char *const table_steps[] = {
     "\"action\":\"set_cost_rate\",\"line\":\"Light\",\"from\":\"2026-06-01\",\"amount\":40,\"vat\":0,\"paid\":\"cash\",\"confirm\":true,\"seen\":3",
     "\"action\":\"set_cost_rate\",\"line\":\"Stage\",\"from\":\"2026-06-01\",\"amount\":30,\"vat\":0,\"paid\":\"cash\",\"confirm\":true,\"seen\":4",
     "\"action\":\"set_cost_rate\",\"line\":\"Door\",\"from\":\"2026-06-01\",\"amount\":25,\"vat\":0,\"paid\":\"cash\",\"confirm\":true,\"seen\":5",
-    "\"action\":\"set_cost_rate\",\"line\":\"Power\",\"from\":\"2026-06-01\",\"amount\":620,\"vat\":0,\"about\":true,\"paid\":\"bank\",\"confirm\":true,\"seen\":6",
+    ("\"action\":\"set_cost_rate\",\"line\":\"Power\",\"from\":\"2026-06-01\",\"amount\":620,\"vat\":0,\"about\":true,"
+     "\"paid\":\"bank\",\"confirm\":true,\"seen\":6"),
     "\"action\":\"set_cost_position\",\"line\":\"Sound\",\"position\":\"Sound\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":9",
     "\"action\":\"set_cost_position\",\"line\":\"Light\",\"position\":\"Light\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":10",
     "\"action\":\"set_cost_position\",\"line\":\"Stage\",\"position\":\"Stage\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":11",
@@ -121,6 +122,19 @@ static const char *table_night_id(const char *day, char out[40]) {
     return out;
 }
 
+static bool table_entry_cents(uint32_t line, int32_t day, int64_t expected) {
+    const costs_entry *entry = costs_entered(table_book(), &(costs_place){.line = line, .day = day});
+    return entry != NULL && entry->said.amount_cents == expected;
+}
+
+static void table_check_several_saved(ctest_t *test) {
+    CHECK(test, table_entry_cents(TABLE_CLEAN, TABLE_NIGHT_1, 3500));
+    CHECK(test, table_entry_cents(TABLE_CLEAN, TABLE_NIGHT_2, 4000));
+    CHECK(test, table_entry_cents(TABLE_SOUND, TABLE_NIGHT_1, 10000));
+    CHECK(test, table_entry_cents(TABLE_LIGHT, TABLE_NIGHT_2, 4000));
+    CHECK(test, table_entry_cents(TABLE_POWER, TABLE_MONTH_FIRST, 61540));
+}
+
 static void t_several_nights_lines_and_bill_saved_together(ctest_t *test) {
     char night_one[40];
     char night_two[40];
@@ -136,14 +150,7 @@ static void t_several_nights_lines_and_bill_saved_together(ctest_t *test) {
     CHECK(test, written > 0 && (size_t)written < sizeof table_body);
     if (table_book() == NULL) return;
     CHECK(test, table_press_confirm(test, table_body, "Power"));
-    const costs_entry *c1 = costs_entered(table_book(), &(costs_place){.line = TABLE_CLEAN, .day = TABLE_NIGHT_1});
-    const costs_entry *c2 = costs_entered(table_book(), &(costs_place){.line = TABLE_CLEAN, .day = TABLE_NIGHT_2});
-    const costs_entry *s1 = costs_entered(table_book(), &(costs_place){.line = TABLE_SOUND, .day = TABLE_NIGHT_1});
-    const costs_entry *l2 = costs_entered(table_book(), &(costs_place){.line = TABLE_LIGHT, .day = TABLE_NIGHT_2});
-    const costs_entry *bill = costs_entered(table_book(), &(costs_place){.line = TABLE_POWER, .day = TABLE_MONTH_FIRST});
-    CHECK(test, c1 != NULL && c1->said.amount_cents == 3500 && c2 != NULL && c2->said.amount_cents == 4000);
-    CHECK(test, s1 != NULL && s1->said.amount_cents == 10000 && l2 != NULL && l2->said.amount_cents == 4000);
-    CHECK(test, bill != NULL && bill->said.amount_cents == 61540);
+    table_check_several_saved(test);
 }
 
 static void t_wrong_cell_empty_and_columns_changed_save_nothing(ctest_t *test) {
@@ -184,8 +191,26 @@ static int64_t table_read_seen(void) {
     return value;
 }
 
-static void t_night_filled_meanwhile_is_refused(ctest_t *test) {
+static void table_fill_door_now(ctest_t *test) {
     char fill_one[192];
+    CHECK(test, table_call("\"action\":\"set_cost\",\"line\":\"Door\",\"date\":\"2026-06-06\",\"amount\":99,\"vat\":0"));
+    int64_t seen = table_read_seen();
+    CHECK(test, seen >= 0);
+    (void)snprintf(fill_one, sizeof fill_one,
+                   "\"action\":\"set_cost\",\"line\":\"Door\",\"date\":\"2026-06-06\",\"amount\":99,\"vat\":0,\"confirm\":true,\"seen\":%lld",
+                   (long long)seen);
+    CHECK(test, table_call(fill_one));
+}
+
+static void table_check_filled_refused(ctest_t *test) {
+    page_ask_pass(PAGE_ASK_WAIT_MS);
+    CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
+    CHECK(test, page_kit_says("not_done") &&
+                page_kit_says("Door on 6 Jun has been filled meanwhile. Nothing changed. Look again."));
+    CHECK(test, table_entry_cents(TABLE_DOOR, TABLE_NIGHT_1, 9900));
+}
+
+static void t_night_filled_meanwhile_is_refused(ctest_t *test) {
     char night_one[40];
     CHECK(test, table_stage());
     (void)snprintf(table_body, sizeof table_body,
@@ -195,19 +220,8 @@ static void t_night_filled_meanwhile_is_refused(ctest_t *test) {
     if (table_book() == NULL) return;
     CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
     CHECK(test, page_kit_says("\"outcome\":\"ask\"") && page_ask_read_number(page_ask_number));
-    CHECK(test, table_call("\"action\":\"set_cost\",\"line\":\"Door\",\"date\":\"2026-06-06\",\"amount\":99,\"vat\":0"));
-    int64_t seen = table_read_seen();
-    CHECK(test, seen >= 0);
-    (void)snprintf(fill_one, sizeof fill_one,
-                   "\"action\":\"set_cost\",\"line\":\"Door\",\"date\":\"2026-06-06\",\"amount\":99,\"vat\":0,\"confirm\":true,\"seen\":%lld",
-                   (long long)seen);
-    CHECK(test, table_call(fill_one));
-    page_ask_pass(PAGE_ASK_WAIT_MS);
-    CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
-    CHECK(test, page_kit_says("not_done") &&
-                page_kit_says("Door on 6 Jun has been filled meanwhile. Nothing changed. Look again."));
-    const costs_entry *door = costs_entered(table_book(), &(costs_place){.line = TABLE_DOOR, .day = TABLE_NIGHT_1});
-    CHECK(test, door != NULL && door->said.amount_cents == 9900);
+    table_fill_door_now(test);
+    table_check_filled_refused(test);
 }
 
 static void table_put_night(core_buf_t *buf, uint32_t night, uint32_t cells, uint32_t *placed) {
@@ -265,9 +279,7 @@ static void table_format_one(const char *day, const char *typed, const char *num
                    table_night_id(day, night_id), typed, table_lines, number_hex);
 }
 
-static void t_comma_decimal_hours_and_wrong_text_refused(ctest_t *test) {
-    CHECK(test, table_stage());
-    if (table_book() == NULL) return;
+static void table_check_comma_refused(ctest_t *test) {
     table_format_one("2026-06-07", "abc", "88888888888888888888888888888888");
     CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
     CHECK(test, page_kit_says("\"outcome\":\"faults\"") && page_kit_says("\"Row 1, number_1\""));
@@ -275,10 +287,16 @@ static void t_comma_decimal_hours_and_wrong_text_refused(ctest_t *test) {
     CHECK_EQ_U64(test, page_ask_send(table_body, "page01"), 200);
     CHECK(test, page_kit_says("not_done") && page_kit_says("row 1") && page_kit_says("Cleaning"));
     CHECK_EQ_U64(test, table_book()->n_entries, 0u);
+}
+
+static void t_comma_decimal_hours_and_wrong_text_refused(ctest_t *test) {
+    CHECK(test, table_stage());
+    if (table_book() == NULL) return;
+    table_check_comma_refused(test);
     table_format_one("2026-06-06", "4,5", "77777777777777777777777777777777");
     CHECK(test, table_press_confirm(test, table_body, "Cleaning"));
-    const costs_entry *clean = costs_entered(table_book(), &(costs_place){.line = TABLE_CLEAN, .day = TABLE_NIGHT_1});
-    CHECK(test, clean != NULL && clean->said.amount_cents == 4500 && table_book()->n_entries == 1u);
+    CHECK(test, table_entry_cents(TABLE_CLEAN, TABLE_NIGHT_1, 4500));
+    CHECK_EQ_U64(test, table_book()->n_entries, 1u);
 }
 
 static void t_wide_and_narrow_windows_pick_one_block_each(ctest_t *test) {
@@ -312,13 +330,13 @@ static void t_every_width_step_picks_exactly_one_block(ctest_t *test) {
     CHECK(test, table_check_width(1095u) && table_check_width(1096u) && table_check_width(9999u));
 }
 
-static const json_value_t *table_dm_rows(const json_value_t *dm, core_str_t path) {
+static const json_value_t *table_dm_rows(const json_value_t *data_model, core_str_t path) {
     core_str_t rest = path;
     if (rest.len > 0u && rest.ptr[0] == '/') {
         rest.ptr++;
         rest.len--;
     }
-    const json_value_t *node = dm;
+    const json_value_t *node = data_model;
     while (rest.len > 0u && node != NULL) {
         core_str_t part = {0};
         core_str_t tail = {0};
@@ -332,8 +350,8 @@ static const json_value_t *table_dm_rows(const json_value_t *dm, core_str_t path
 static const json_value_t *table_save_context(const json_value_t *components) {
     for (size_t idx = 0u; idx < json_len(components); idx++) {
         const json_value_t *comp = json_at(components, idx);
-        core_str_t id = {0};
-        if (json_get_str(json_obj_get(comp, core_str_from_cstr("id")), &id) && core_str_eq(id, core_str_from_cstr("b59__save"))) {
+        core_str_t identity = {0};
+        if (json_get_str(json_obj_get(comp, core_str_from_cstr("id")), &identity) && core_str_eq(identity, core_str_from_cstr("b59__save"))) {
             return json_obj_get(json_obj_get(json_obj_get(comp, core_str_from_cstr("action")), core_str_from_cstr("event")),
                                 core_str_from_cstr("context"));
         }
@@ -377,11 +395,11 @@ static bool table_write_rows(core_buf_t *out, const json_value_t *rows, bool is_
     return !core_buf_overflow(out);
 }
 
-static bool table_write_ctx_field(core_buf_t *out, const json_value_t *dm, const json_value_t *ctx, size_t idx) {
+static bool table_write_ctx_field(core_buf_t *out, const json_value_t *data_model, const json_value_t *ctx, size_t idx) {
     core_str_t key = json_key_at(ctx, idx);
     core_str_t path = {0};
     if (!json_get_str(json_obj_get(json_at(ctx, idx), core_str_from_cstr("@path")), &path)) return false;
-    const json_value_t *rows = table_dm_rows(dm, path);
+    const json_value_t *rows = table_dm_rows(data_model, path);
     if (json_type(rows) != JSON_ARRAY) return false;
     core_buf_put_char(out, '"');
     core_buf_put_str(out, key);
@@ -390,14 +408,14 @@ static bool table_write_ctx_field(core_buf_t *out, const json_value_t *dm, const
 }
 
 static bool table_build_from_look(const json_value_t *surface) {
-    const json_value_t *dm = json_obj_get(surface, core_str_from_cstr("dataModel"));
+    const json_value_t *data_model = json_obj_get(surface, core_str_from_cstr("dataModel"));
     const json_value_t *ctx = table_save_context(json_obj_get(surface, core_str_from_cstr("components")));
     core_buf_t out;
-    if (dm == NULL || ctx == NULL || !core_buf_init(&out, table_body, sizeof table_body - 1u)) return false;
+    if (data_model == NULL || ctx == NULL || !core_buf_init(&out, table_body, sizeof table_body - 1u)) return false;
     core_buf_put_str(&out, core_str_from_cstr("{\"tap\":\"money.fill_costs\",\"fields\":{"));
     for (size_t idx = 0u; idx < json_len(ctx); idx++) {
         if (idx > 0u) core_buf_put_char(&out, ',');
-        if (!table_write_ctx_field(&out, dm, ctx, idx)) return false;
+        if (!table_write_ctx_field(&out, data_model, ctx, idx)) return false;
     }
     core_buf_put_str(&out, core_str_from_cstr("},\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"));
     if (core_buf_overflow(&out)) return false;
@@ -426,16 +444,22 @@ static const json_value_t *table_parse_reply(core_arena_t *arena) {
     return json_obj_get(root, core_str_from_cstr("createSurface"));
 }
 
+static void table_check_page_shaped_saved(ctest_t *test) {
+    CHECK(test, table_book() != NULL);
+    CHECK(test, table_press_confirm(test, table_body, "Cleaning"));
+    CHECK(test, table_entry_cents(TABLE_CLEAN, TABLE_NIGHT_1, 2000));
+    CHECK(test, table_entry_cents(TABLE_SOUND, TABLE_NIGHT_2, 10000));
+}
+
 static void t_page_shaped_press_with_suggestion_saves(ctest_t *test) {
     core_arena_t arena;
-    CHECK(test, table_stage() && core_arena_init(&arena, table_arena_bytes, sizeof table_arena_bytes));
+    CHECK(test, table_stage());
+    CHECK(test, core_arena_init(&arena, table_arena_bytes, sizeof table_arena_bytes));
     CHECK_EQ_U64(test, page_kit_get(TABLE_WIDE, "page01"), 200);
     const json_value_t *surface = table_parse_reply(&arena);
-    CHECK(test, surface != NULL && table_look_has_sug(surface) && table_build_from_look(surface));
-    CHECK(test, table_book() != NULL && table_press_confirm(test, table_body, "Cleaning"));
-    const costs_entry *clean = costs_entered(table_book(), &(costs_place){.line = TABLE_CLEAN, .day = TABLE_NIGHT_1});
-    const costs_entry *sound = costs_entered(table_book(), &(costs_place){.line = TABLE_SOUND, .day = TABLE_NIGHT_2});
-    CHECK(test, clean != NULL && clean->said.amount_cents == 2000 && sound != NULL && sound->said.amount_cents == 10000);
+    CHECK(test, surface != NULL && table_look_has_sug(surface));
+    CHECK(test, table_build_from_look(surface));
+    table_check_page_shaped_saved(test);
 }
 
 CTEST_SUITE("page_press_table",
