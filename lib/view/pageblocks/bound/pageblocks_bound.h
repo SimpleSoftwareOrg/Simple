@@ -17,7 +17,10 @@ enum {
     PAGEBLOCKS_GIVEN = 8,
     PAGEBLOCKS_SETTINGS = 8,
     PAGEBLOCKS_GIVEN_BYTES = 512,
-    PAGEBLOCKS_HANDED = 2
+    PAGEBLOCKS_HANDED = 2,
+    PAGEBLOCKS_PLACE_NIGHT = 1,
+    PAGEBLOCKS_PLACE_MONTH = 2,
+    PAGEBLOCKS_PLACE_THING = 4
 };
 
 typedef struct pageblocks_value {
@@ -57,7 +60,8 @@ typedef struct pageblocks_bound_source {
     uint32_t classes;
     uint8_t given_count;
     bool pressed;
-    uint8_t reserved[2];
+    uint8_t form_places;
+    uint8_t reserved;
     char text[PAGEBLOCKS_GIVEN_BYTES];
 } pageblocks_bound_source;
 
@@ -75,10 +79,13 @@ typedef struct pageblocks_binding {
     core_buf_t *why;
 } pageblocks_binding;
 
+extern const char pageblocks_form_place_why[];
+
 __attribute__((warn_unused_result)) bool pageblocks_bind_why(pageblocks_bound *bound, const pageblocks_part *part, const screenblock_need *need,
                                                              const pageblocks_binding *binding);
 __attribute__((warn_unused_result)) bool pageblocks_bind(pageblocks_bound *bound, const pageblocks_part *part, const screendoc_rules *documents,
                                                          core_arena_t *arena);
+__attribute__((warn_unused_result)) bool pageblocks_bound_fits_place(const pageblocks_bound *bound, uint8_t places);
 __attribute__((warn_unused_result)) bool pageblocks_joined(const pageblocks_bound *bound);
 __attribute__((warn_unused_result)) uint32_t pageblocks_shown(const pageblocks_part *part);
 __attribute__((warn_unused_result)) const rows_table *pageblocks_table(const pageblocks_bound *bound, uint32_t place);
