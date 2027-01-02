@@ -271,6 +271,12 @@ c_test(
     deps = [":bench"],
 )
 
+c_test(
+    name = "ask_money_till_day_test",
+    srcs = ["tests/ask_money_till_day_test.c"],
+    deps = [":bench"],
+)
+
 c_fuzz(
     name = "ask_money_costs_fuzz",
     srcs = ["tests/ask_money_costs_fuzz.c"],

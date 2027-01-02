@@ -86,7 +86,6 @@ enum {
 
 __attribute__((warn_unused_result)) uint32_t view_table_stored_lines(const costs_book *book);
 __attribute__((warn_unused_result)) int32_t view_table_month_last(int32_t first);
-__attribute__((warn_unused_result)) bool view_table_took_place(const costs_month_input *input, const costs_night_scratch *gathered, int32_t day);
 __attribute__((warn_unused_result)) const costs_night_row *view_table_find_row(const costs_night *night, uint32_t line);
 __attribute__((warn_unused_result)) bool view_table_cell_missing(const costs_gaps *gaps, uint32_t offset, uint32_t line);
 __attribute__((warn_unused_result)) bool view_table_day_has_gap(const costs_gaps *gaps, uint32_t offset);

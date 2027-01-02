@@ -134,6 +134,10 @@ typedef struct costs_night_list {
 } costs_night_list;
 
 void costs_night_pick(const costs_book *book, int32_t day, costs_picked *picked);
+__attribute__((warn_unused_result)) bool costs_night_took_place(const costs_night_input *input,
+                                                                const costs_night_scratch *gathered);
+__attribute__((warn_unused_result)) bool costs_night_day_open(const costs_night_input *input,
+                                                              const costs_night_scratch *gathered);
 __attribute__((warn_unused_result)) bool costs_night_next_event(const money_venue_venue *venue, int32_t day, costs_night_cursor *cursor,
                                                                costs_night_event *out);
 void costs_night_gather(const costs_night_input *input, costs_night_scratch *scratch);

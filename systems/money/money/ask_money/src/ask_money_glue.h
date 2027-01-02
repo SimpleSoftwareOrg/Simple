@@ -46,6 +46,7 @@ __attribute__((warn_unused_result)) unsigned char *ask_money_emit_costs_rate_set
 __attribute__((warn_unused_result)) unsigned char *ask_money_emit_costs_usual_set(ev_out *out, const money_costs_usual_set *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *ask_money_emit_costs_person_set(ev_out *out, const money_costs_person_set *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *ask_money_emit_costs_entry_set(ev_out *out, const money_costs_entry_set *event, uint32_t tail_bytes);
+__attribute__((warn_unused_result)) unsigned char *ask_money_emit_costs_day_set(ev_out *out, const money_costs_day_set *event, uint32_t tail_bytes);
 __attribute__((warn_unused_result)) unsigned char *ask_money_emit_costs_income_vat_set(ev_out *out, const money_costs_income_vat_set *event,
                                                                                        uint32_t tail_bytes);
 

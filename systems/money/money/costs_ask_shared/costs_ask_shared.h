@@ -45,6 +45,7 @@ typedef struct costs_ask_plan {
     money_costs_rate_set rate;
     money_costs_income_vat_set income;
     money_costs_person_set person;
+    money_costs_day_set day;
     money_costs_entry_set entry;
     money_costs_entry_set entries[COSTS_ASK_FILL_MAX];
     costs_ask_look look;

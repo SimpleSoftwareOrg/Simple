@@ -463,8 +463,8 @@ const declare_action front_actions[FRONT_ACTIONS] = {
     {.family = "sales", .name = "set_free", .summary = "Set free entrances entered by hand for a night.", .tool = "set_free_entrances"},
     {.family = "money", .name = "fill_costs", .tool = "fill_costs",
      .summary = "Fill up to 24."},
-    {.family = "money", .name = "answer_cost_gap", .tool = "answer_cost_gap",
-     .summary = "Answer a gap."},
+    {.family = "money", .name = "answer_cost_gap", .tool = "answer_cost_gap", .summary = "Answer a gap."},
+    {.family = "money", .name = "set_till_day", .tool = "set_till_day", .summary = "Mark till day."},
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

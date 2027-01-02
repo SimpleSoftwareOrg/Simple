@@ -17,7 +17,10 @@ enum {
     COSTS_BILLS_CAP = 1024,
     COSTS_INCOME_CAP = 64,
     COSTS_PERSONS_CAP = 64,
-    COSTS_SALARIED_CAP = 64
+    COSTS_SALARIED_CAP = 64,
+    COSTS_DAYS_CAP = 480,
+    MONEY_COSTS_DAYS_FIRST = 18262,
+    MONEY_COSTS_DAYS_MAX_OFFSET = 32767
 };
 
 enum { MONEY_COSTS_ROW_BYTES = 32, MONEY_COSTS_BILL_SET_BYTES = 232 };
@@ -105,7 +108,7 @@ typedef struct costs_book {
     uint32_t n_income;
     uint32_t n_refused;
     uint32_t n_salaried;
-    uint32_t reserved;
+    uint32_t n_days;
     costs_line line[COSTS_LINES_CAP];
     costs_position position[COSTS_POSITIONS_CAP];
     costs_rate rate[COSTS_RATES_CAP];
@@ -114,6 +117,7 @@ typedef struct costs_book {
     costs_bill bill[COSTS_BILLS_CAP];
     money_costs_income_vat_set income[COSTS_INCOME_CAP];
     money_costs_person_set salaried[COSTS_SALARIED_CAP];
+    uint16_t days[COSTS_DAYS_CAP];
 } costs_book;
 
 typedef struct costs_event {
@@ -214,6 +218,7 @@ __attribute__((warn_unused_result)) costs_income costs_income_vat(const costs_bo
 __attribute__((warn_unused_result)) bool costs_person_salaried(const costs_book *book, uint32_t whom, int32_t day);
 __attribute__((warn_unused_result)) bool costs_person_salaried_after(const costs_book *book, const money_costs_person_set *next, int32_t day);
 __attribute__((warn_unused_result)) bool costs_person_stands(const costs_book *book, const money_costs_person_set *said);
+__attribute__((warn_unused_result)) uint8_t costs_day_said(const costs_book *book, int32_t day);
 void costs_pick(const costs_book *book, int32_t first_day, int32_t last_day, costs_picked *picked);
 __attribute__((warn_unused_result)) const money_costs_bill_row *costs_billed_in(const costs_book *book, const costs_picked *picked, const costs_place *place,
                                                                                 uint32_t *fact);

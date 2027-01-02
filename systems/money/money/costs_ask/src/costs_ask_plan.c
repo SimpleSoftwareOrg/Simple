@@ -19,6 +19,11 @@ void costs_ask_plan_tool(const costs_ask_in *input, costs_ask_plan *plan) {
     costs_ask_work work = {.input = input, .plan = plan, .text = input->reader->text};
     uint32_t which = (uint32_t)input->tool - MONEY_TOOL_ADD_COST_LINE;
     *plan = (costs_ask_plan){.outcome = MONEY_OUTCOME_BAD_ARGUMENTS};
+    if (input->tool == MONEY_TOOL_SET_TILL_DAY) {
+        start(&work);
+        costs_ask_day(&work);
+        return;
+    }
     if (which >= sizeof tools / sizeof tools[0]) return;
     start(&work);
     tools[which](&work);

@@ -74,17 +74,9 @@ static void know_the_door(const costs_night_input *input, costs_around *around) 
     around->door_net_cents = door.net_cents;
 }
 
-static bool not_taken_place(const costs_night_input *input, const costs_night_scratch *scratch) {
-    const money_sales_shared_night *sales;
-    if (scratch->n_live != 0) return false;
-    if (scratch->n_events != 0) return true;
-    sales = money_sales_shared_night_of(input->sales, input->day);
-    return sales == NULL || sales->source == MONEY_SOURCE_NONE;
-}
-
 static costs_around around_of(const costs_night_walk *walk) {
     const costs_night_scratch *scratch = walk->scratch;
-    bool gone = not_taken_place(walk->input, scratch);
+    bool gone = !costs_night_took_place(walk->input, scratch);
     costs_around around = {.events = scratch->events, .shifts = scratch->shifts, .gone = gone, .picked = walk->input->picked,
                            .n_events = gone ? scratch->n_events : scratch->n_live,
                            .n_shifts = gone ? scratch->n_shifts : scratch->n_live_shifts};

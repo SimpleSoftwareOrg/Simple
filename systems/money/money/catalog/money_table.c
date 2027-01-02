@@ -443,6 +443,19 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "\"seen\":{\"type\":\"integer\",\"description\":\"Number from the look.\"}},"
                "\"required\":[\"month\",\"gap\"]}",
      .annotations = DECLARE_IDEMPOTENT},
+    {.name = "set_till_day",
+     .title = "Mark a day as only the till or a night",
+     .description = "Says whether a day with sales and no live event was only the till (income counts, no staff and no"
+                    " costs are asked) or a night (its staff and costs are asked). Refused for a day with an event in "
+                    "the calendar, without sales, or later than today. Two steps: without confirm it changes nothing, "
+                    "says what will stand and names seen; then call again with confirm true and that seen. Refused whe"
+                    "n something newer was stored meanwhile.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"The day, YYYY-MM-D"
+               "D.\"},\"only_till\":{\"type\":\"boolean\",\"description\":\"True: only the till, not a night. False: "
+               "a night.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave out to look fir"
+               "st.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave.\"}},\"requir"
+               "ed\":[\"date\",\"only_till\"]}",
+     .annotations = DECLARE_IDEMPOTENT},
 };
 
 const declare_table money_table = {

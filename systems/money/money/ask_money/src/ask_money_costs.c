@@ -31,6 +31,7 @@ static unsigned char *ask_money_reserve(const ask_money_run *run, const costs_as
             return ask_money_emit_costs_usual_set(run->out, &plan->usual[index], tail_bytes);
         case MONEY_COSTS_PERSON_SET: return ask_money_emit_costs_person_set(run->out, &plan->person, tail_bytes);
         case MONEY_COSTS_ENTRY_SET: return ask_money_emit_costs_entry_set(run->out, &plan->entries[index], tail_bytes);
+        case MONEY_COSTS_DAY_SET: return ask_money_emit_costs_day_set(run->out, &plan->day, tail_bytes);
         default: return ask_money_emit_costs_income_vat_set(run->out, &plan->income, tail_bytes);
     }
 }
@@ -44,6 +45,7 @@ static uint32_t ask_money_fixed_bytes(uint16_t kind) {
         case MONEY_COSTS_USUAL_SET: return MONEY_COSTS_USUAL_SET_BYTES;
         case MONEY_COSTS_PERSON_SET: return MONEY_COSTS_PERSON_SET_BYTES;
         case MONEY_COSTS_ENTRY_SET: return MONEY_COSTS_ENTRY_SET_BYTES;
+        case MONEY_COSTS_DAY_SET: return MONEY_COSTS_DAY_SET_BYTES;
         default: return MONEY_COSTS_INCOME_VAT_SET_BYTES;
     }
 }

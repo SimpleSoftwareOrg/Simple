@@ -306,5 +306,6 @@ declare front 4 1 action 246 money set_night_costs
 declare front 4 1 action 247 sales set_free
 declare front 4 1 action 248 money fill_costs
 declare front 4 1 action 249 money answer_cost_gap
+declare front 4 1 action 250 money set_till_day
 declare front 4 1 server 0 simple-club
 declare front 4 1 endpoint 0 /mcp

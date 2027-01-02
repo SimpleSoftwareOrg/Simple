@@ -15,7 +15,7 @@ static const ask_money_caller ask_money_callers[MONEY_TOOLS_OF_MONEY] = {ASK_MON
                                                                          ASK_MONEY_OWNER_IN_PERSON};
 
 static bool ask_money_of_costs(uint16_t tool) {
-    return tool >= MONEY_TOOL_ADD_COST_LINE && tool <= MONEY_TOOL_ANSWER_COST_GAP;
+    return tool >= MONEY_TOOL_ADD_COST_LINE && tool <= MONEY_TOOL_SET_TILL_DAY;
 }
 
 static bool ask_money_ours(uint16_t tool) {

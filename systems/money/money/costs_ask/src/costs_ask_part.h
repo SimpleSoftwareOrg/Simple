@@ -30,6 +30,7 @@ void costs_ask_rate(costs_ask_work *work);
 void costs_ask_usual(costs_ask_work *work);
 void costs_ask_vat(costs_ask_work *work);
 void costs_ask_person(costs_ask_work *work);
+void costs_ask_day(costs_ask_work *work);
 void costs_ask_list(costs_ask_work *work);
 void costs_ask_rate_back(costs_ask_work *work);
 void costs_ask_usual_back(costs_ask_work *work);

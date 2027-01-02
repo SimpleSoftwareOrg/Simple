@@ -41,7 +41,7 @@ static view_money_plan view_money_write(const money_answered_money *event) {
 }
 
 static bool view_money_tool_known(uint16_t tool) {
-    if (tool >= MONEY_TOOL_ADD_COST_LINE && tool <= MONEY_TOOL_ANSWER_COST_GAP) return true;
+    if (tool >= MONEY_TOOL_ADD_COST_LINE && tool <= MONEY_TOOL_SET_TILL_DAY) return true;
     return tool < MONEY_TOOLS_OF_MONEY || tool == MONEY_TOOL_SET_NIGHT_INCOME;
 }
 
