@@ -68,20 +68,21 @@ case listed
  \\u000a- list (list_income): Up to 62 nights. Arguments: from_date (required), to_date (required), offset.
  \\u000a- set_forecast (set_night_forecast): Set forecast. Arguments: date (required), expected (required), low, high, bar, door.
  \\u000a- set_income (set_night_income): Income of a past night without receipts. Arguments: date (required), bar (required), door (required), visitors.
- \\u000a- add_cost_line (add_cost_line): Add line. Arguments: name (required), how (required), result, confirm, seen.
- \\u000a- rename_cost_line (rename_cost_line): Rename. Arguments: line (required), name (required), confirm, seen.
- \\u000a- set_cost_position (set_cost_position): Position. Arguments: line (required), position (required), from (required), ended, confirm, seen.
- \\u000a- set_cost_rate (set_cost_rate): Rate. Arguments: line (required), from (required), amount, none, ends, about, vat, paid, reason, days, kind, take_back, confirm, seen.
- \\u000a- set_usual_crew (set_usual_crew): Crew. Arguments: lines, from (required), days, kind, take_back, line, confirm, seen.
- \\u000a- set_income_vat (set_income_vat): VAT. Arguments: from (required), bar_vat, door_vat, other, take_back, confirm, seen.
- \\u000a- list_costs (list_costs): List. Arguments: line, skip_rows.
- \\u000a- set_salaried_person (set_salaried_person): Monthly. Arguments: person (required), from (required), monthly (required), replaces, confirm, seen.
- \\u000a- set_cost (set_cost): Set. Arguments: line (required), date, month, event, amount, number, vat, paid, estimated, part, reason, moved_from, moved_event, take_back, confirm, seen.
- \\u000a- set_night_costs (set_night_costs): Several costs of one night at once (owners). Arguments: date (required), costs (required), reason, confirm, seen.
- \\u000a- fill_costs (fill_costs): Fill up to 24. Arguments: month (required), rows (required), vat, reason, confirm, seen.
- \\u000a- answer_cost_gap (answer_cost_gap): Answer a gap. Arguments: month (required), gap (required), usual, answers, vat, reason, confirm, seen.
- ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["get","list","set_forecast","set_income","add_cost_line","rename_cost_line","set_cost_position","set_cost_rate","set_usual_crew","set_income_vat","list_costs","set_salaried_person","set_cost","set_night_costs","fill_costs","answer_cost_gap"],"description":"What to do: one of the actions in the tool description."},
- "date":{"type":"string","description":"get, set_forecast, set_income: The night as YYYY-MM-DD, the local date it starts. set_cost, set_night_costs: The night, YYYY-MM-DD."},
+ \\u000a- add_cost_line: Add line. Arguments: name (required), how (required), result, confirm, seen.
+ \\u000a- rename_cost_line: Rename. Arguments: line (required), name (required), confirm, seen.
+ \\u000a- set_cost_position: Position. Arguments: line (required), position (required), from (required), ended, confirm, seen.
+ \\u000a- set_cost_rate: Rate. Arguments: line (required), from (required), amount, none, ends, about, vat, paid, reason, days, kind, take_back, confirm, seen.
+ \\u000a- set_usual_crew: Crew. Arguments: lines, from (required), days, kind, take_back, line, confirm, seen.
+ \\u000a- set_income_vat: VAT. Arguments: from (required), bar_vat, door_vat, other, take_back, confirm, seen.
+ \\u000a- list_costs: List. Arguments: line, skip_rows.
+ \\u000a- set_salaried_person: Monthly. Arguments: person (required), from (required), monthly (required), replaces, confirm, seen.
+ \\u000a- set_cost: Set. Arguments: line (required), date, month, event, amount, number, vat, paid, estimated, part, reason, moved_from, moved_event, take_back, confirm, seen.
+ \\u000a- set_night_costs: Several costs of one night at once (owners). Arguments: date (required), costs (required), reason, confirm, seen.
+ \\u000a- fill_costs: Fill up to 24. Arguments: month (required), rows (required), vat, reason, confirm, seen.
+ \\u000a- answer_cost_gap: Answer a gap. Arguments: month (required), gap (required), usual, answers, vat, reason, confirm, seen.
+ \\u000a- set_till_day: Mark till day. Arguments: date (required), only_till (required), confirm, seen.
+ ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["get","list","set_forecast","set_income","add_cost_line","rename_cost_line","set_cost_position","set_cost_rate","set_usual_crew","set_income_vat","list_costs","set_salaried_person","set_cost","set_night_costs","fill_costs","answer_cost_gap","set_till_day"],"description":"What to do: one of the actions in the tool description."},
+ "date":{"type":"string","description":"get, set_forecast, set_income: The night as YYYY-MM-DD, the local date it starts. set_cost, set_night_costs: The night, YYYY-MM-DD. set_till_day: The day, YYYY-MM-DD."},
  "event_id":{"type":"string","description":"get: UUID of a calendar event; its night is used."},
  "from_date":{"type":"string","description":"list: First night, YYYY-MM-DD."},
  "to_date":{"type":"string","description":"list: Last night, YYYY-MM-DD, at most 61 days after from_date."},
@@ -95,8 +96,8 @@ case listed
  "name":{"type":"string","description":"add_cost_line: Name of the line, at most 48 bytes. rename_cost_line: The new name."},
  "how":{"type":"string","enum":["per_person_night","per_person_event","per_hour","per_night","per_month","share_of_door"],"description":"add_cost_line: What a rate of this line is for."},
  "result":{"type":"string","enum":["cost","set_aside","investment","once"],"description":"add_cost_line: cost (default): comes again. set_aside: counts, not spent. investment: below the result. once: comes once."},
- "confirm":{"type":"boolean","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person, set_cost: True to write it; leave out to look first. set_night_costs: True to write them; leave out to look first. fill_costs, answer_cost_gap: True to write; omit to look first."},
- "seen":{"type":"integer","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person, set_cost, set_night_costs: The number the look before gave. fill_costs, answer_cost_gap: Number from the look."},
+ "confirm":{"type":"boolean","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person, set_cost, set_till_day: True to write it; leave out to look first. set_night_costs: True to write them; leave out to look first. fill_costs, answer_cost_gap: True to write; omit to look first."},
+ "seen":{"type":"integer","description":"add_cost_line, rename_cost_line, set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person, set_cost, set_night_costs, set_till_day: The number the look before gave. fill_costs, answer_cost_gap: Number from the look."},
  "line":{"type":"string","description":"rename_cost_line, set_cost_position, set_cost_rate: The line, by its name. set_usual_crew: The line, only with take_back. list_costs: One line by its name: all that is stored of it. set_cost: The cost line, by its name."},
  "position":{"type":"string","description":"set_cost_position: The position of the shift list, by its name."},
  "from":{"type":"string","description":"set_cost_position, set_cost_rate, set_usual_crew, set_income_vat, set_salaried_person: From which day it holds, YYYY-MM-DD."},
@@ -143,28 +144,29 @@ case listed
  "number":{"type":"number","minimum":0}},
  "required":["line"],"additionalProperties":false},
  "description":"fill_costs."},
- "gap":{"type":"string","description":"answer_cost_gap: Gap key (crew-02, line-3, bill-4)."},
+ "gap":{"type":"string","description":"answer_cost_gap: Gap key (crew-02, line-3, bill-4, night-07)."},
  "usual":{"type":"boolean","description":"answer_cost_gap."},
- "answers":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","properties":{"place":{"type":"integer","minimum":1,"maximum":8},
+ "answers":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","properties":{"place":{"type":"integer","minimum":1,"maximum":48},
  "number":{"type":"number","minimum":0},
  "amount":{"type":"number"},
  "vat":{"type":"number","minimum":0,"maximum":100,"description":"Percent inside the amount."}},
  "required":["place"],"additionalProperties":false},
- "description":"answer_cost_gap."}},
+ "description":"answer_cost_gap."},
+ "only_till":{"type":"boolean","description":"set_till_day: True: only the till, not a night. False: a night."}},
  "required":["action"],"additionalProperties":false},
  "annotations":{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":true}},
  {"name":"pos","title":"Point of sale","description":"The bar and door menu on the point-of-sale system (POS): products and categories. Changes wait until the POS accepts them.
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
- \\u000a- list_products (list_products): Products with price, category and sync state. Arguments: category, search, include_retired, offset.
- \\u000a- list_categories (list_categories): Menu categories with their counts and defaults. No arguments.
- \\u000a- add_product (add_product): Ask the POS to add a product. Arguments: name (required), category (required), price_eur, price_cents, tax_group, unit.
- \\u000a- update_product (update_product): Ask the POS to change a product's name, category or price. Arguments: product_id (required), name, category, price_eur, price_cents.
- \\u000a- remove_product (remove_product): Take a product off sale (it stays as retired). Arguments: product_id (required).
- \\u000a- restore_product (restore_product): Put a retired product back on sale. Arguments: product_id (required).
+ \\u000a- list_products: Products with price, category and sync state. Arguments: category, search, include_retired, offset.
+ \\u000a- list_categories: Menu categories with their counts and defaults. No arguments.
+ \\u000a- add_product: Ask the POS to add a product. Arguments: name (required), category (required), price_eur, price_cents, tax_group, unit.
+ \\u000a- update_product: Ask the POS to change a product's name, category or price. Arguments: product_id (required), name, category, price_eur, price_cents.
+ \\u000a- remove_product: Take a product off sale (it stays as retired). Arguments: product_id (required).
+ \\u000a- restore_product: Put a retired product back on sale. Arguments: product_id (required).
  \\u000a- check_changes (get_product_change): Whether changes asked for here reached the POS. Arguments: product_id, offset.
- \\u000a- add_category (add_category): Ask the POS to add a category. Arguments: name (required), order.
- \\u000a- update_category (update_category): Ask the POS to rename a category or change its order. Arguments: category (required), name, order.
- \\u000a- remove_category (remove_category): Say how to delete a category, or drop one not yet on the POS. Arguments: category (required).
+ \\u000a- add_category: Ask the POS to add a category. Arguments: name (required), order.
+ \\u000a- update_category: Ask the POS to rename a category or change its order. Arguments: category (required), name, order.
+ \\u000a- remove_category: Say how to delete a category, or drop one not yet on the POS. Arguments: category (required).
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["list_products","list_categories","add_product","update_product","remove_product","restore_product","check_changes","add_category","update_category","remove_category"],"description":"What to do: one of the actions in the tool description."},
  "category":{"type":"string","description":"list_products: Only products of this category: its name or number as list_categories shows it; case does not matter. add_product: Category name or number from list_categories. update_product: New category: name or number from list_categories. update_category: The category to change: its name or number from list_categories, for example 5 or new-2. remove_category: The category: its name or number from list_categories, for example 5 or new-2."},
  "search":{"type":"string","description":"list_products: Only products whose name contains this text; case does not matter for Latin and Cyrillic letters."},
@@ -214,8 +216,8 @@ case listed
  \\u000a- remove (remove_shift): Remove one open shift from one event. Arguments: event_id, date, position (required), slot.
  \\u000a- list_defaults (list_default_shifts): Default shifts of event series. Arguments: series_id, event_id, date, offset.
  \\u000a- set_defaults (set_default_shifts): Replace the default shifts of a series. Arguments: series_id, event_id, date, shifts (required).
- \\u000a- list_positions (list_positions): Staff positions with default pay. No arguments.
- \\u000a- set_position (set_position): Add a position or change its name or pay. Arguments: id, name, pay_cents.
+ \\u000a- list_positions: Staff positions with default pay. No arguments.
+ \\u000a- set_position: Add a position or change its name or pay. Arguments: id, name, pay_cents.
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["list","mine","assign","unassign","add","remove","list_defaults","set_defaults","list_positions","set_position"],"description":"What to do: one of the actions in the tool description."},
  "event_id":{"type":"string","description":"list, assign, unassign, add, remove, list_defaults, set_defaults: Event id (UUID) from list_shifts."},
  "date":{"type":"string","description":"list, assign, unassign, add, remove, list_defaults, set_defaults: Night as YYYY-MM-DD, the local date the night starts."},
@@ -298,7 +300,7 @@ case listed
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
  \\u000a- card_income (get_card_income): Viva card income against the receipts, per night or one night in detail. Arguments: date, from_date, to_date, offset.
  \\u000a- wallet (get_wallet): Wallet balances and saved beneficiaries as last read from Viva. Arguments: include_archived, from_date, to_date.
- \\u000a- request_payment (request_payment): Record a payment request to pay in the Viva app. Arguments: beneficiary_id, iban, amount (required), reason (required), due_date (required), invoice_ids.
+ \\u000a- request_payment: Record a payment request to pay in the Viva app. Arguments: beneficiary_id, iban, amount (required), reason (required), due_date (required), invoice_ids.
  \\u000a- list_requests (list_payment_requests): Payment requests, or one in detail. Arguments: status, request_id, offset.
  \\u000a- mark_paid (mark_payment_paid): Record that a request was paid in the Viva app. Arguments: request_id (required), paid_date.
  \\u000a- cancel_request (cancel_payment_request): Cancel an open payment request. Arguments: request_id (required).
@@ -449,9 +451,9 @@ case listed
  \\u000a- confirm (confirm_month_item): Confirm, waive or withdraw a step. Arguments: month, item (required), mark, account, device, kind, note.
  \\u000a- devices (list_fiscal_devices): Fiscal devices and their monthly reports. Arguments: month.
  \\u000a- set_device (set_fiscal_device): Add or change a fiscal device. Arguments: device, label, vendor, register, mirror, pos_register, serial, fiscal_memory, from_date, to_date.
- \\u000a- submit_fiscal_report (submit_fiscal_report): Record a device's monthly report. Arguments: device (required), month, kind (required), source, currency, figures, other_groups, first_z, last_z, z_count, file_id, review, checked.
+ \\u000a- submit_fiscal_report: Record a device's monthly report. Arguments: device (required), month, kind (required), source, currency, figures, other_groups, first_z, last_z, z_count, file_id, review, checked.
  \\u000a- fiscal (get_fiscal_month): Fiscal reports against receipts or Z sums. Arguments: month.
- \\u000a- set_supplier_class (set_supplier_class): Set a supplier's expense class. Arguments: eik (required), class (required).
+ \\u000a- set_supplier_class: Set a supplier's expense class. Arguments: eik (required), class (required).
  \\u000a- pnl (get_month_pnl): Profit and loss, accounting or real. Arguments: month, view.
  \\u000a- export (export_month): A part of a closed month's package, as CSV. Arguments: month (required), part (required), offset.
  \\u000a- close (close_month): Close a ready month, storing its figures. Arguments: month (required).
@@ -509,11 +511,11 @@ case listed
  {"name":"labour","title":"Labour records","description":"Labour records from the recorded shifts, never changed here. Changes are immediate.
  \\u000aGive action and that action's arguments; others are refused. Answers may name an action by its old tool name, shown in parentheses.
  \\u000a- contracts (list_contracts): Contracts and position roles. No arguments.
- \\u000a- set_contract (set_contract): Record or change a signed contract. Arguments: contract, person, kind, daily_hours, start_date, end_date, reference_months, period_start, break_minutes, register_date, medical_date, night_worker, position.
- \\u000a- set_role (set_role): Count a position as bar, door or neither. Arguments: position (required), role (required).
+ \\u000a- set_contract: Record or change a signed contract. Arguments: contract, person, kind, daily_hours, start_date, end_date, reference_months, period_start, break_minutes, register_date, medical_date, night_worker, position.
+ \\u000a- set_role: Count a position as bar, door or neither. Arguments: position (required), role (required).
  \\u000a- report (get_labour_report): Hours per declared person and week; findings. Arguments: month, to_month, person, offset.
  \\u000a- coverage (get_staff_coverage): Declared staff per hour against turnover. Arguments: date, from_date, to_date, offset.
- \\u000a- approve_schedule (approve_schedule): Approve a month's schedule as it stands. Arguments: month (required).
+ \\u000a- approve_schedule: Approve a month's schedule as it stands. Arguments: month (required).
  \\u000a- export (export_schedule): A month's approved schedule or hours, as CSV. Arguments: month (required), part (required), offset.
  ","inputSchema":{"type":"object","properties":{"action":{"type":"string","enum":["contracts","set_contract","set_role","report","coverage","approve_schedule","export"],"description":"What to do: one of the actions in the tool description."},
  "contract":{"type":"integer","minimum":1,"maximum":64,"description":"set_contract: Omit to add one."},
@@ -650,10 +652,10 @@ case listed
  \\u000a- set_invoice_lines (submit_invoice_lines): Record the article lines of one read supplier invoice. Arguments: invoice_id (required), lines (required).
  \\u000a- invoice_lines (get_invoice_lines): The kept article lines of one invoice, with their net total. Arguments: invoice_id (required).
  \\u000a- suppliers (list_suppliers): The suppliers whose prices are kept. No arguments.
- \\u000a- set_supplier (set_supplier): Add a supplier by its EIK, or rename it. Arguments: eik (required), name (required).
+ \\u000a- set_supplier: Add a supplier by its EIK, or rename it. Arguments: eik (required), name (required).
  \\u000a- articles (list_articles): One supplier's articles with pack, stock item and latest price. Arguments: supplier (required), offset.
- \\u000a- set_article (set_article): Add or change one article of a supplier. Arguments: supplier (required), code (required), name (required), unit (required), pack (required), stock.
- \\u000a- submit_prices (submit_prices): Record net pack prices from a supplier's price list. Arguments: supplier (required), effective (required), rows (required).
+ \\u000a- set_article: Add or change one article of a supplier. Arguments: supplier (required), code (required), name (required), unit (required), pack (required), stock.
+ \\u000a- submit_prices: Record net pack prices from a supplier's price list. Arguments: supplier (required), effective (required), rows (required).
  \\u000a- prices (get_prices): One article's price history, or each article's latest price. Arguments: supplier (required), code, offset.
  \\u000a- restock (get_restock_cost): What some nights' drained stock costs to restock, net and with VAT. Arguments: date, from_date, to_date.
  \\u000a- contribution (get_contribution): Net income less staff and restock per night, also per visitor. Arguments: date, from_date, to_date.
