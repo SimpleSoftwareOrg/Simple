@@ -25,7 +25,7 @@ Limits: `maxItems` in `1..64` (default `PRESSFIELDS_ROWS_MAX = 64`), at most `PR
 ## Browser 16 KB payload limit
 
 The browser action payload is capped at 16,384 bytes (`PRESSFIELDS_PAYLOAD_MAX`). Reserving 256 bytes for the envelope leaves 16,128 bytes for all lists and other context of one button:
-- `CheckBox`: 5 B (`false`); `MoneyInput` / numeric `TextField`: 17 B (`-9007199254740991`); `Select`: longest escaped state + 2 B; `TextField` words: `6 * field_bytes + 2` (up to `\u00xx` per byte); display-only non-`whole` words: 0 B; `whole` column: 8,194 B; `id` (or identity): 66 B.
+- `CheckBox`: 5 B (`false`); `MoneyInput` / numeric `TextField`: 17 B (`-9007199254740991`); `Select`: longest escaped state + 2 B; `TextField` words: `6 * field_bytes + 2` (up to `\u00xx` per byte); display-only non-`whole` words: 130 B, because the page sends them too; `whole` column: 8,194 B; `id` (or identity): 66 B.
 - With `field_bytes = 400`, a single editable word cell fits up to 6 rows (15,166 B); 7 rows (17,651 B) are refused by `screendoc` and `pageblocks_bind`.
 
 Tests: `pressfields_test`, `pressfields_rows_test` (including the 160-byte fuzz crash input and 64 rows by 12 cells), `pressfields_fuzz`, and `pressfields_rows_fuzz` (seeded from `tests/seeds/pressfields_rows_fuzz/`).

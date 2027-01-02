@@ -378,7 +378,7 @@ static void t_payload_sum_and_display_words_estimate(ctest_t *test) {
         "\"context\":{\"first\":{\"@path\":\"/items/rows\"},\"second\":{\"@path\":\"/other/rows\"},\"tag\":{\"@path\":\"/form/tag\"}}}}},"
         "{\"id\":\"t\",\"component\":\"Text\",\"text\":\"Save two\"}";
     uint64_t shown[1] = {0x7u};
-    CHECK_EQ_U64(test, screendoc_row_payload_bytes(&rowform_disp_table, shown, 1, 40), 3776u);
+    CHECK_EQ_U64(test, screendoc_row_payload_bytes(&rowform_disp_table, shown, 1, 40), 9296u);
     CHECK_EQ_STR(test, rowform_check("\"items\":{\"read\":\"shop.big\",\"rows\":3},\"other\":{\"read\":\"shop.otherbig\",\"rows\":3}", two_doc), "");
     CHECK(test, screendoc_kit_holds(
                     rowform_check("\"items\":{\"read\":\"shop.big\",\"rows\":4},\"other\":{\"read\":\"shop.otherbig\",\"rows\":4}", two_doc),
