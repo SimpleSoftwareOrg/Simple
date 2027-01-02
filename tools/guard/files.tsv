@@ -9,7 +9,6 @@ tools/checks/gone.tsv	sealed
 tools/checks/known.sh	sealed
 tools/nopython/check-test.sh	sealed
 tools/nopython/check.sh	sealed
-tools/facts_rules/BUCK	sealed
 tools/facts_rules/check.sh	sealed
 tools/facts_rules/links.sh	sealed
 tools/facts_rules/plants	sealed

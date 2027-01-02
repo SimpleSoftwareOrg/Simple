@@ -8,7 +8,7 @@ export LC_ALL=C
 here="$(cd "$(dirname "$0")" && pwd)"
 blocks_file="$(cd "$here/.." && pwd)/blocks.tsv"
 plants='//tools/facts_rules/plants:'
-judge='simple//tools/facts_rules:judge'
+judge='root//native:programs'
 modules=(//core:core //core:core_test "${plants}faults" "${plants}kit" "${plants}reaches" "${plants}thread_test" "${plants}alone_test")
 stages=(semantic-suppressions symbols)
 
