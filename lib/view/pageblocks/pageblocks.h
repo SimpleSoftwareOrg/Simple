@@ -61,7 +61,8 @@ typedef struct pageblocks_ask {
     int64_t now_utc;
     uint32_t wide;
     bool charts;
-    uint8_t reserved[3];
+    bool late;
+    uint8_t reserved[2];
     uint64_t live;
 } pageblocks_ask;
 

@@ -184,6 +184,7 @@ function makeLiveServer(clock, rng, opts = {}) {
     liveValue: opts.liveValue, forceLook: null, forcePress: null, pages, slots, sockets: [], knownLog,
     looks: [], aheads: [], markAsks: [], presses: [], visited: new Set(),
     blackhole: false, autoServer: opts.autoServer ?? true, stays: false, lookMs: 0, running: 0, mostRunning: 0,
+    hasLists: opts.hasLists ?? true, checkMs: opts.checkMs ?? 20, pressMs: 0, onPress: opts.onPress, pressText: null, floors: [],
     change(at, kind = "seen") {
       const p = pages[at];
       p.version++;
@@ -201,7 +202,7 @@ function makeLiveServer(clock, rng, opts = {}) {
     buildLook(at, me, from, holds, stay) {
       const p = pages[at] ?? pages["/a"];
       const liveVal = server.liveValue !== undefined ? server.liveValue : (server.sendLive ? String(server.liveMark) : undefined);
-      const liveField = liveVal !== undefined ? { live: liveVal } : {};
+      const liveField = liveVal !== undefined ? { live: liveVal, late: false } : {};
       if (!p.allowed) {
         const head = { at, title: "None", how: "new", surface: "p1", stamp: "2222222222222222", weight: [10, 10, 10, 10], drop: [], me, ...liveField };
         const body = { version: "1.0", createSurface: { surfaceId: "p1", components: [{ id: "n", name: "no_page", text: "There is no such page for you." }], dataModel: { _: { as_of: "10:00" } } } };
@@ -220,7 +221,7 @@ function makeLiveServer(clock, rng, opts = {}) {
       const ended = p.mode === "ended" ? { ended: "Ended." } : {};
       const head = { at, title: `Page ${at} v${p.version}`, how: useStay ? "stay" : "new", surface: "p1", stamp: p.stamp, weight: [10, 10, 100, 100], drop: [], me, ...ended, ...liveField, ...(opts.next && ["/a", "/b"].includes(at) ? { next: opts.next } : {}), ...(opts.names?.[at] ? { next: opts.names[at] } : {}) };
       const btns = p.btn ? [{ id: "btn1", component: "Button", "@checks": [{ condition: { "@path": "can" } }], action: { event: { name: "_press", context: { tap: "act", thing: { "@path": "id" }, seen: { "@path": "s" } } } } }] : [];
-      const formComp = p.form ? [{ id: "fld", component: "TextField" }] : [];
+      const parent = opts.parents?.[at], formComp = [...(p.form ? [{ id: "fld", component: "TextField" }] : []), ...(parent ? [{ id: "back", component: "Button", action: { event: { name: `_back.${parent}` } } }] : [])];
       const comps = [{ id: "root", component: "Column", children: [...btns.map((b) => b.id), ...formComp.map((f) => f.id), ...p.nav.map((n) => `nav_${n}`)] }, ...btns, ...formComp, ...p.nav.map((n) => ({ id: `nav_${n}`, component: "NavItem", action: { event: { name: `_go.${n}` } } }))];
       const body = useStay ? { version: "1.0", updateDataModel: { surfaceId: "p1", path: "/", value: model } } : { version: "1.0", createSurface: { surfaceId: "p1", components: comps, dataModel: model } };
       return { status: 200, text: `${JSON.stringify(head)}\n${JSON.stringify(body)}\n`, snap: { at, me, version: p.version, allowed: true, seen: p.seen, ok: p.ok, btn: p.btn, ended: p.mode === "ended", live: liveVal } };
@@ -249,6 +250,8 @@ function makeLiveServer(clock, rng, opts = {}) {
         }
         if (Array.isArray(m.held)) {
           slot.held = new Map(m.held.map((e) => [e.at, e.mark]));
+          slot.list = server.hasLists ? m.list : undefined;
+          if (slot.list) return void clock.setTimeout(() => server.checkList(slot, m.list), server.checkMs);
           if (server.autoServer) clock.setTimeout(() => server.scanSlot(slot), 250);
         }
         if (m.ask) {
@@ -290,6 +293,13 @@ function makeLiveServer(clock, rng, opts = {}) {
         slot.lastSent = clock.now;
         slot.sock.serverJson({ n: ++slot.n, changed, mark: server.isBlind ? "0" : cur });
       }
+    },
+    // What changed leaves before the word. A newer list takes the place of the older one.
+    checkList(slot, list) {
+      if (slot.closed || slot.dead || server.blackhole || slot.list !== list) return;
+      server.scanSlot(slot); server.scanSlot(slot);
+      slot.list = undefined; slot.lastSent = clock.now;
+      slot.sock.serverJson({ n: ++slot.n, alive: true, mark: String(server.liveMark), checked: true, list });
     },
     scanSockets() { for (const slot of slots) server.scanSlot(slot); },
     beatSockets() {
@@ -349,7 +359,7 @@ function makeLiveServer(clock, rng, opts = {}) {
       }
       if (target === "/press") {
         const body = JSON.parse(init.body || "{}");
-        let status = 200, after = 0, text = '{"outcome":"done","words":""}';
+        let status = 200, after = 0, text = server.pressText ?? '{"outcome":"done","words":""}';
         if (!server.signedIn) status = 401;
         else if (server.forcePress) ({ status, after } = server.forcePress);
         else if (!server.healthy && rng) {
@@ -362,8 +372,10 @@ function makeLiveServer(clock, rng, opts = {}) {
         const p = pages[at];
         const serverOk = Boolean(p && p.allowed && p.mode !== "ended" && p.btn && p.ok && p.seen === body.seen && server.signedIn && (!body.who || body.who === server.who));
         server.presses.push({ t: started, number: body.number, seen: body.seen, at, who: body.who, status, serverOk });
-        return delayResponse(clock, rng ? rng.range(5, 25) : 5, init.signal, () => {
+        const floors = status === 200 && server.onPress ? server.onPress(body).map((one) => ({ at: one, v: pages[one].version })) : [];
+        return delayResponse(clock, server.pressMs || (rng ? rng.range(5, 25) : 5), init.signal, () => {
           if (status === 0) throw new TypeError("offline");
+          for (const floor of floors) server.floors.push({ ...floor, t: clock.now });
           return responseOf(status, status === 200 ? text : "", after);
         });
       }
@@ -387,7 +399,7 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
     pages: opts.pagesSource ?? pagesSource,
     line: opts.lineSource ?? lineSource,
   };
-  const events = { answered: new Map(), activeTags: new Map(), notices: [], consoles: [], fed: [], busy: false, tapped: [], drawn: [], reloads: 0 };
+  const events = { answered: new Map(), activeTags: new Map(), notices: [], consoles: [], fed: [], busy: false, tapped: [], drawn: [], seen: [], reloads: 0 };
   const winListeners = new Map(), docListeners = new Map(), elements = new Map(), blobs = new Map(), workers = [];
   let currentPath = startAt, hidden = false, online = true, onJui = null, tapSeq = 0, blobSeq = 0, hexSeq = 0, lastNotice = "";
   const hist = [{ at: startAt, state: null }];
@@ -432,7 +444,7 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
       workerSelf.postMessage = (sent) => {
         if (this.terminated) return;
         const msg = structuredClone(sent); // As a browser does: it throws for what cannot be sent.
-        clock.setTimeout(() => { if (!this.terminated) this.onmessage?.({ data: msg }); }, rng ? rng.range(1, 3) : 1);
+        clock.setTimeout(() => { if (!this.terminated) this.onmessage?.({ data: msg }); }, (rng ? rng.range(1, 3) : 1) + (msg.event === "sure" ? opts.sureMs ?? 0 : 0));
       };
       this.workerSelf = workerSelf;
       const wCtx = vm.createContext({
@@ -503,6 +515,7 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
             const drawsPage = lines.some((l) => { const p = JSON.parse(l); return Boolean(p.createSurface || (p.updateDataModel && p.updateDataModel.path !== "/answers")); });
             const top = ctx.dbg?.()?.pages?.at(-1);
             if (drawsPage && top) events.drawn.push({ t: clock.now, at: top.at, title: top.title, stale: Boolean(top.stale), old: Boolean(top.old), fresh: Boolean(top.fresh), lines: top.lines });
+            if (top && (drawsPage || events.seen.at(-1)?.at !== top.at)) events.seen.push({ t: clock.now, at: top.at, lines: top.lines });
             clock.setTimeout(() => { onJui(null, { type: "streamed", tag: msg.tag, failures: 0 }); onJui(null, { type: "a11y" }); }, 1);
           },
         },
@@ -1103,6 +1116,7 @@ function makeFaulted(law) {
     ),
   };
   if (law === "f") return { clubSource: clubSource.replace("if (tag) { lines.push(answeredTo(tag)); if (askTag === tag) askTag = null; }", "if (tag) { if (askTag === tag) askTag = null; }") };
+  if (law === "g") return { laterSource: laterSource.replace("page.past = 1", "page.past = 0") };
   return {};
 }
 
@@ -1110,9 +1124,15 @@ async function runSeed(seed, overrides = {}) {
   const sendLive = overrides.forceNoLive ? false : (seed % 10 !== 0);
   const rng = makeRng(seed);
   const clock = makeClock();
-  const server = makeLiveServer(clock, rng, { sendLive, enforceRate: true });
+  const server = makeLiveServer(clock, rng, { sendLive, enforceRate: true, hasLists: seed % 3 !== 0 });
+  const quick = makeRng(seed + 1000);
+  server.onPress = ({ thing }) => {
+    const all = [String(thing).split(":")[0], quick.pick(["/a", "/b", "/c", "/d", "/f"])].filter((at) => server.pages[at]);
+    for (const at of all) server.change(at, quick.pick(["seen", "liveOnly"]));
+    return all;
+  };
   server.healthy = true;
-  const tab = spawnLiveTab("/a", clock, rng, server, overrides);
+  const tab = spawnLiveTab("/a", clock, rng, server, { sureMs: (seed % 4) * 20, ...overrides });
   await clock.advance(1500);
   tab.tapGo("/b"); await clock.advance(1000);
   tab.tapGo("/c"); await clock.advance(1000);
@@ -1206,6 +1226,14 @@ async function runSeed(seed, overrides = {}) {
     const dbg = tab.dbg();
     if (dbg?.top && !dbg.notes?.over && !dbg.notes?.cannot && server.pages[dbg.top.at] && curSlot?.held.has(dbg.top.at) && !(dbg.top.behind && dbg.top.stale)) {
       assert.equal(versionOfPage(dbg.top), server.pages[dbg.top.at].version, `seed=${seed} LAW_A screen ${dbg.top.at} v=${versionOfPage(dbg.top)} != ${server.pages[dbg.top.at].version}`);
+    }
+  }
+
+  // Law (g): after the answer to an own press nobody sees a page from before it
+  for (const { t: at, at: page, v } of server.floors) {
+    for (const one of tab.events.seen) {
+      const drawn = one.t > at && one.at === page ? versionOfPage(one) : null;
+      if (drawn !== null) assert.ok(drawn >= v, `seed=${seed} LAW_G drawn ${page} v=${drawn} < ${v}, ${one.t - at} ms after the answer`);
     }
   }
 
@@ -2359,6 +2387,195 @@ async function check67_gapTableThreeListsStayAcrossRedraws() {
   }
 }
 
+const OWN_PAGES = ["/a", "/b", "/c", "/d", "/f"];
+
+// Five held pages, /a is shown. A press there changes /a and /b.
+async function openForPress(opts = {}) {
+  const changes = ["/a", "/b"];
+  const all = await openLiveTab({ onPress: () => { for (const at of changes) all.server.change(at, "liveOnly"); return [...changes]; }, ...opts });
+  const { clock, server, tab } = all;
+  for (const at of ["/b", "/c", "/d", "/f", "/a"]) { tab.tapGo(at); await clock.advance(1500); }
+  await clock.advance(61000);
+  const kept = async () => {
+    const have = [];
+    for (const at of OWN_PAGES) { const one = await tab.workerAsk("getPage", { at, layout: LAYOUT }); if (one) have.push(`${at}${versionOfPage(one.page)}`); }
+    return have.join(" ");
+  };
+  const count = () => `${server.looks.length} ${server.aheads.length}`;
+  const opens = async (at, ms = 300) => {
+    const before = server.looks.length, seen = tab.events.seen.length;
+    tab.tapGo(at); await clock.advance(ms);
+    return { first: versionOfPage(tab.events.seen.slice(seen).find((one) => one.at === at)), asked: server.looks.length - before };
+  };
+  assert.equal(await kept(), "/a1 /b1 /c1 /d1", "a page with a form is not kept");
+  return { ...all, changes, kept, count, opens };
+}
+
+async function check68_aPressLeavesWhatItDidNotChange() {
+  const { clock, server, tab, kept, opens } = await openForPress({ checkMs: 200 });
+  const looks = server.looks.length, aheads = server.aheads.length;
+  tab.tapPress();
+  await clock.advance(60);
+  assert.equal(await kept(), "/a2", "until the line has answered, only what was fetched since counts as held");
+  await clock.advance(1000);
+  assert.equal(await kept(), "/a2 /b2 /c1 /d1");
+  assert.deepEqual([server.looks.length - looks, server.aheads.slice(aheads).map((one) => one.at)], [1, ["/b"]], "the changed page alone is fetched again");
+  assert.deepEqual([await opens("/c"), await opens("/b")], [{ first: 1, asked: 0 }, { first: 2, asked: 0 }], "both open at once");
+  tab.close();
+}
+
+async function check69_aTapBeforeTheLineAnswersAsksTheServer() {
+  for (const [at, version] of [["/b", 2], ["/c", 1]]) {
+    const { clock, tab, opens } = await openForPress({ checkMs: 400 });
+    tab.tapPress();
+    await clock.advance(40);
+    assert.deepEqual(await opens(at, 100), { first: version, asked: 1 }, at);
+    tab.close();
+  }
+}
+
+async function check70_withoutAnAnswerOfTheLineEverythingGoes() {
+  const dropped = async (name, opts, act = () => {}) => {
+    const { clock, server, tab, kept } = await openForPress(opts);
+    act(server, tab);
+    const aheads = server.aheads.length;
+    tab.tapPress();
+    await clock.advance(40);
+    assert.ok(!/[bcd]1/.test(await kept()), `${name}: nothing from before`);
+    if (name === "dies") { server.slots.at(-1).closed = true; server.slots.at(-1).sock.serverClose(1006); }
+    await clock.advance(6000);
+    assert.ok(server.aheads.length - aheads >= 3, `${name}: fetched again, ${server.aheads.length - aheads}`);
+    assert.equal((await kept()).split(" ").slice(0, 2).join(" "), "/a2 /b2", name);
+    await clock.advance(70000);
+    assert.equal(await kept(), "/a2 /b2 /c1 /d1", `${name}: all is back in a minute`);
+    tab.close();
+  };
+  await dropped("old server", { hasLists: false });
+  await dropped("slow", { checkMs: 5500 });
+  await dropped("dies", { checkMs: 3000 });
+  await dropped("closed", {}, (server) => { server.slots.at(-1).closed = true; server.slots.at(-1).sock.serverClose(4001); });
+}
+
+async function check71_twoQuickPressesWaitForTheSecondAnswer() {
+  const { clock, server, tab, changes, kept } = await openForPress({ checkMs: 150 });
+  tab.tapPress(); await clock.advance(100);
+  changes.splice(0, 9, "/a", "/c");
+  tab.tapPress(); await clock.advance(100);
+  const said = server.slots.at(-1).n;
+  assert.ok(!/[bcd]1/.test(await kept()), "the answer to the first list is not one to the second press");
+  await clock.advance(1500);
+  assert.ok(server.slots.at(-1).n > said);
+  assert.equal(await kept(), "/a3 /b2 /c2 /d1");
+  tab.close();
+}
+
+const stackOf = (tab) => tab.dbg().pages.map((page) => `${page.at}${versionOfPage(page)}`).join(" ");
+
+async function check72_aTapWhileThePressIsOnItsWayShowsNothingOld() {
+  const { clock, server, tab, opens } = await openForPress({ parents: { "/b": "/a" } });
+  server.stays = true;
+  tab.tapGo("/b"); await clock.advance(1500);
+  assert.equal(stackOf(tab), "/a1 /b1");
+  server.pressMs = 800; server.lookMs = 50;
+  tab.tapPress(); await clock.advance(100);
+  const before = server.looks.length, seen = tab.events.seen.length;
+  tab.tapBack(); await clock.advance(40);
+  assert.deepEqual([server.looks.length - before, tab.events.seen.length], [1, seen], "the way back asks too");
+  await clock.advance(2000);
+  assert.ok(tab.events.seen.slice(seen).every((one) => versionOfPage(one) === 2));
+  assert.equal((await opens("/c")).asked, 0, "and is as before when all is over");
+  tab.close();
+}
+
+async function check73_anUnknownEndEmptiesTheStoreAndARefusalDoesNot() {
+  for (const [text, status, left] of [['{"outcome":"unknown"}', 200, ""], ["{}", 0, ""], ['{"outcome":"refused","words":"No."}', 200, "/b1 /c1 /d1"]]) {
+    const { clock, server, tab, kept } = await openForPress();
+    server.failAhead = () => ({ status: 500 });
+    server.onPress = null; server.pressText = text; server.forcePress = { status, after: 0 };
+    tab.tapPress(); await clock.advance(100);
+    assert.equal((await kept()).replace(/^\/a\d ?/, ""), left, text);
+    tab.close();
+  }
+}
+
+async function check74_whatTheLineTellsLateIsNeverKeptOverAPress() {
+  for (const word of ['"late":true', '"other":1']) await lateIsDropped(word); // A server of before says nothing.
+}
+
+async function lateIsDropped(word) {
+  const { clock, server, tab, kept } = await openForPress();
+  const build = server.buildLook;
+  server.buildLook = (at, ...rest) => { const one = build(at, ...rest); return at === "/d" ? { ...one, text: one.text.replace('"late":false', word) } : one; };
+  server.change("/d", "liveOnly");
+  await clock.advance(61000);
+  assert.equal(await kept(), "/a1 /b1 /c1 /d2");
+  server.failAhead = (at) => (at === "/d" ? { status: 500 } : null);
+  tab.tapPress(); await clock.advance(1000);
+  assert.equal(await kept(), "/a2 /b2 /c1");
+  tab.close();
+}
+
+async function check75_aFormThatIsSavedIsAPressToo() {
+  for (const [text, left] of [['{"outcome":"done"}', "/c1 /d1"], ['{"outcome":"refused"}', "/b1 /c1 /d1"], ["?", ""]]) {
+    const { clock, server, tab, kept, opens } = await openForPress({ loadForm: async () => ({ fill: async (_, tools) => { await tools.request("/press", undefined, 0, "{}"); } }) });
+    server.failAhead = () => ({ status: 500 }); server.pressText = text;
+    tab.sendAction({ name: "money.set_cost", surfaceId: "p1", sourceComponentId: "b3__save", context: {} });
+    await clock.advance(200);
+    assert.equal((await kept()).replace(/^\/a\d ?/, ""), left, text);
+    if (left) assert.deepEqual(await opens("/c"), { first: 1, asked: 0 }, `${text}: the press is over, a held page opens at once`);
+    tab.close();
+  }
+}
+
+// What was drawn after the answer to a press and is from before it.
+const drawnOld = ({ server, tab }) => tab.events.seen.filter((one) => server.floors.some((floor) => floor.at === one.at && floor.t < one.t && versionOfPage(one) < floor.v)).map((one) => `${one.at}${versionOfPage(one)}`);
+
+async function check76_aLateWordOfThePressBeforeProvesNothing() {
+  const all = await openForPress({ checkMs: 60, sureMs: 20, parents: { "/d": "/b" } }), { clock, server, tab, changes } = all;
+  tab.tapGo("/b"); await clock.advance(1500);
+  tab.tapGo("/d"); await clock.advance(1500);
+  changes.splice(0, 9, "/d"); server.stays = true;
+  tab.tapPress(); await clock.advance(70);
+  assert.equal(stackOf(tab), "/b1 /d2");
+  changes.splice(0, 9, "/b", "/d");
+  tab.tapPress(); await clock.advance(20);
+  tab.tapBack(); await clock.advance(2000);
+  assert.deepEqual([server.presses.length, tab.dbg().top.at, versionOfPage(tab.dbg().top), drawnOld(all)], [2, "/b", 2, []]);
+  tab.close();
+}
+
+async function check77_theWordForAnOlderListProvesNothing() {
+  const { clock, server, tab, changes, kept } = await openForPress({ checkMs: 150 });
+  tab.tapPress(); await clock.advance(100);
+  const slot = server.slots.at(-1), { list } = slot, mark = String(server.liveMark);
+  changes.splice(0, 9, "/a", "/c");
+  server.autoServer = false;
+  tab.tapPress(); await clock.advance(20);
+  server.autoServer = true;
+  assert.ok(list > 0 && slot.list > list);
+  slot.sock.serverJson({ n: ++slot.n, alive: true, mark, checked: true, list });
+  await clock.advance(20);
+  assert.ok(!/[bcd]1/.test(await kept()), "it was sent before the second press");
+  await clock.advance(1500);
+  assert.equal(await kept(), "/a3 /b2 /c2 /d1");
+  tab.close();
+}
+
+async function check78_whatWasAskedForBeforeAFormWasSavedIsNotDrawnAfterIt() {
+  const saves = async () => ({ fill: async (_, tools) => { await tools.request("/press", undefined, 0, "{}"); } });
+  for (const [name, at, looks] of [["an answer on its way", "/f", 2], ["a held page on its way", "/b", 1], ["a tap while it is saved", "/b", 1]]) {
+    const all = await openForPress({ loadForm: saves, checkMs: 200 }), { clock, server, tab, changes } = all, before = server.looks.length, seen = tab.events.seen.length;
+    const save = () => tab.sendAction({ name: "money.set_cost", surfaceId: "p1", sourceComponentId: "b3__save", context: {} });
+    const isAfter = name.startsWith("a tap");
+    changes.splice(0, 9, at);
+    Object.assign(server, { lookMs: 50, pressMs: isAfter ? 100 : 1 });
+    if (isAfter) { save(); await clock.advance(20); tab.tapGo(at); } else { tab.tapGo(at); if (looks > 1) await clock.advance(10); save(); }
+    await clock.advance(3000);
+    assert.deepEqual([server.looks.length - before, tab.dbg().top.at, tab.events.seen.slice(seen).filter((one) => versionOfPage(one) < 2)], [looks, at, []], name);
+    tab.close();
+  }
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -2428,6 +2645,17 @@ const checks = [
   check65_laterNextNeverMovesTypedValueToAnotherRow,
   check66_rowPressClearsOnlySentListAndTwoPressesBackground,
   check67_gapTableThreeListsStayAcrossRedraws,
+  check68_aPressLeavesWhatItDidNotChange,
+  check69_aTapBeforeTheLineAnswersAsksTheServer,
+  check70_withoutAnAnswerOfTheLineEverythingGoes,
+  check71_twoQuickPressesWaitForTheSecondAnswer,
+  check72_aTapWhileThePressIsOnItsWayShowsNothingOld,
+  check73_anUnknownEndEmptiesTheStoreAndARefusalDoesNot,
+  check74_whatTheLineTellsLateIsNeverKeptOverAPress,
+  check75_aFormThatIsSavedIsAPressToo,
+  check76_aLateWordOfThePressBeforeProvesNothing,
+  check77_theWordForAnOlderListProvesNothing,
+  check78_whatWasAskedForBeforeAFormWasSavedIsNotDrawnAfterIt,
 ];
 
 const only = process.env.ONLY;
@@ -2437,7 +2665,7 @@ if (only) process.exit(0);
 const seedCount = Number(process.argv[2]) || 200;
 for (let seed = 1; seed <= seedCount; seed++) await runSeed(seed);
 
-const faults = ["a", "b", "c", "d", "e", "f"];
+const faults = ["a", "b", "c", "d", "e", "f", "g"];
 for (const law of faults) {
   let caught = false;
   const tag = `LAW_${law.toUpperCase()}`;

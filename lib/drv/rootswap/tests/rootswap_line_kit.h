@@ -60,6 +60,7 @@ extern unsigned char sw_frame_scratch[SW_FRAME_CAP];
 
 __attribute__((warn_unused_result)) bool sw_line_start(bool with_b_line);
 __attribute__((warn_unused_result)) bool sw_line_open_all(void);
+__attribute__((warn_unused_result)) bool sw_line_turn_once(void);
 __attribute__((warn_unused_result)) bool sw_line_turn_until(uint32_t wanted);
 __attribute__((warn_unused_result)) bool sw_line_has_old_app(const void *area, size_t len);
 __attribute__((warn_unused_result)) bool sw_line_feed(sw_client *client, const void *bytes, size_t len);

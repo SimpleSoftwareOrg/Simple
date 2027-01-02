@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -8,7 +9,7 @@
 #include "lib/fmt/wsframe/wsframe.h"
 #include "lib/io/posix_own/posix_own.h"
 
-enum { SW_FAKE_SO_BYTES = 4096, SW_FAKE_HEAD_BYTES = 256, SW_WS_LEN_16 = 126 };
+enum { SW_FAKE_SO_BYTES = 4096, SW_FAKE_HEAD_BYTES = 256, SW_WS_LEN_16 = 126, SW_TURNS_BEFORE = 3 };
 
 static const char HELD_TWO[] = "{\"held\":[{\"at\":\"/nights\",\"mark\":\"1\"},{\"at\":\"/bar\",\"mark\":\"1\"}]}";
 
@@ -177,6 +178,56 @@ static void t_exchange_back_keeps_all_twenty_open_lines(ctest_t *test) {
     CHECK_EQ_U64(test, sw_net_state.closes, 0);
 }
 
+static size_t sw_line_place(const sw_client *client, const char *needle) {
+    const size_t len = strlen(needle);
+    for (size_t index = 0; index + len <= client->output_len; index++) {
+        if (memcmp(client->output + index, needle, len) == 0) return index;
+    }
+    return 0;
+}
+
+static bool sw_exchange_with_a_list_in_each_turn(uint32_t *fed) {
+    static const char list[] = "{\"held\":[{\"at\":\"/nights\",\"mark\":\"1\"}],\"ask\":true,\"list\":7}";
+    const size_t len = sw_line_frame(list);
+    for (uint32_t turn = 0; turn < SWAP_KIT_TURNS && swap_kit.ends == 0; turn++) {
+        if (turn == SW_TURNS_BEFORE) sw_offer_cfg_b = true;
+        if (turn < SW_CLIENTS && !sw_line_feed(&sw_net_state.clients[turn], sw_frame_scratch, len)) return false;
+        *fed += turn < SW_CLIENTS ? 1u : 0u;
+        (void)sw_line_turn_once();
+    }
+    for (uint32_t index = 0; index < 2u * SW_CLIENTS; index++) (void)sw_line_turn_once();
+    return swap_kit.end == ROOTSWAP_SWITCHED;
+}
+
+typedef struct sw_list_count {
+    uint32_t by_old;
+    uint32_t by_new;
+    uint32_t told;
+} sw_list_count;
+
+static sw_list_count sw_count_lists(void) {
+    sw_list_count count = {0};
+    for (uint32_t index = 0; index < SW_CLIENTS; index++) {
+        const size_t checked = sw_line_place(&sw_net_state.clients[index], "\"checked\":true,\"list\":7");
+        const size_t gone = sw_line_place(&sw_net_state.clients[index], "\"gone\":[\"/nights\"]");
+        count.told += gone > 0 ? 1u : 0u;
+        count.by_old += checked > 0 && checked < gone ? 1u : 0u;
+        count.by_new += checked > gone ? 1u : 0u;
+    }
+    return count;
+}
+
+static void t_a_list_asked_in_an_exchange_is_checked_by_one_side(ctest_t *test) {
+    uint32_t fed = 0;
+    CHECK(test, sw_line_start(true) && sw_line_open_all());
+    CHECK(test, sw_exchange_with_a_list_in_each_turn(&fed));
+    const sw_list_count count = sw_count_lists();
+    fprintf(stderr, "list checked by the old application: %u, by the new one: %u\n", count.by_old, count.by_new);
+    CHECK_EQ_U64(test, count.told, SW_CLIENTS);
+    CHECK(test, count.by_old > 0 && count.by_new > 0);
+    CHECK_EQ_U64(test, count.by_old + count.by_new, fed);
+}
+
 static pown_search fake_search;
 static _Alignas(SW_FAKE_SO_BYTES) unsigned char fake_region[SW_FAKE_SO_BYTES];
 
@@ -256,6 +307,8 @@ CTEST_SUITE("rootswap_line",
             {"the_log_that_a_page_gets_can_only_be_read", t_the_log_that_a_page_gets_can_only_be_read},
             {"half_message_is_calm_and_carries_over", t_half_message_is_calm_and_carries_over},
             {"exchange_back_keeps_all_twenty_open_lines", t_exchange_back_keeps_all_twenty_open_lines},
+            {"a_list_asked_in_an_exchange_is_checked_by_one_side",
+             t_a_list_asked_in_an_exchange_is_checked_by_one_side},
             {"address_search_finds_no_old_app_pointer", t_address_search_finds_no_old_app_pointer},
             {"new_app_without_line_block_closes_with_1001", t_new_app_without_line_block_closes_with_1001},
             {"new_host_without_line_port_closes_with_1001", t_new_host_without_line_port_closes_with_1001})

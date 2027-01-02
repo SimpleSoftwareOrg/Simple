@@ -183,6 +183,7 @@ void clubd_pagewatch_note_store_mark(clubd_pagewatch *watch, uint64_t mark);
 __attribute__((warn_unused_result)) clubd_pagewatch_verdict clubd_pagewatch_state(const clubd_pagewatch *watch,
                                                                                   const clubd_pagewatch_ask *ask);
 __attribute__((warn_unused_result)) bool clubd_pagewatch_has_try(core_str_t address);
+__attribute__((warn_unused_result)) bool clubd_pagewatch_tells_late(const clubd_pagewatch *watch, core_str_t address);
 __attribute__((warn_unused_result)) uint64_t clubd_pagewatch_now(const clubd_pagewatch *watch);
 __attribute__((warn_unused_result)) clubd_pagewatch_counts clubd_pagewatch_get_counts(const clubd_pagewatch *watch);
 __attribute__((warn_unused_result)) uint64_t clubd_pagewatch_selector_touched(const clubd_pagewatch *watch, uint16_t system,

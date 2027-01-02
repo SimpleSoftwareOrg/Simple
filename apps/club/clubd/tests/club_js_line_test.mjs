@@ -1219,7 +1219,7 @@ async function verifyPlantedFaultsCatchEveryLaw() {
         const mutated = await loadMutated([
           ["sendWaitMs(MAX_HELD_PER_MINUTE, time)", "sendWaitMs(999, time)"],
           ["HELD_GAP_MS = 250", "HELD_GAP_MS = 25"],
-          ["sendJson({ held: wantedHeld, ask: true }, MAX_HELD_PER_MINUTE)", "sendJson({ held: wantedHeld, ask: true }, 999)"],
+          ["(isProving && { list: ++listNumber }) }, MAX_HELD_PER_MINUTE)", "(isProving && { list: ++listNumber }) }, 999)"],
           ["sendJson({ ask: true }, MAX_SENT_PER_MINUTE)", "sendJson({ ask: true }, 999)"],
           ["sendJson({ alive: message.n }, MAX_SENT_PER_MINUTE)", "sendJson({ alive: message.n }, 999)"],
           ["sendWaitMs(MAX_SENT_PER_MINUTE, now())", "sendWaitMs(999, now())"],

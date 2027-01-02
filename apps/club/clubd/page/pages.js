@@ -2,7 +2,7 @@ import { makeLine } from "./line.js";
 import { makeTyped, withLeft, withValue } from "./typed.js";
 
 const MAX_PAGES = 24, MAX_BYTES = 1048576; // The line holds twelve of them.
-const STALE_MS = 300000, MAX_AGE_MS = 1800000, PREFETCH_GAP_MS = 100, RECENT_MS = 600000, OWN_MS = 60000, OWN_PAGES = 3, READ_MS = 20000;
+const STALE_MS = 300000, MAX_AGE_MS = 1800000, PREFETCH_GAP_MS = 100, RECENT_MS = 600000, OWN_MS = 60000, OWN_PAGES = 3, OWN_WAIT_MS = 5000, READ_MS = 20000;
 const LINE_RETRY_MS = 5000, LINE_REQUEUE_GAP_MS = 1000, PASS_MS = 250;
 const AHEAD_ROOM = 28, AHEAD_SHARE = { news: 10, row: 8 }, AHEAD_WINDOW_MS = 60000, NEXT_MOST = 4, ROWS_MOST = 12;
 const NIGHT_LISTS = new Set(["/", "/nights"]); // They name the nights, so they go first.
@@ -161,7 +161,7 @@ function makePagesCore(onEvent, lineEnv) {
   let prefetching = false, prefetchStop = null, prefetchAt = "", prefetchIsChanged = false, prefetchTimer = 0, pauseTimer = 0, releaseGap = null, bgActive = 0;
   let layoutQuery = "", menuList = [], activeMark, recentOnly = false, queue = [], changedQueue = [], activeAt = "", ownUntil = 0, ownLimit = false;
   let line = null, lineMark = "", lineRefused = false, shownAt = "", shownMark = null, shownIsFresh = null, renewDue = false;
-  let passTimer = 0, passAt = 0, aheadPause = 0, aheadTimes = [];
+  let ownTimer = 0, ownPress = 0, passTimer = 0, passAt = 0, aheadPause = 0, aheadTimes = [];
   let nextList = [], homeNames = [], ownNames = [], ownRows = [], menuRows = [], ownFirst = "", refusals = 0, ownRoom = AHEAD_ROOM, roomAt = 0, prefetchIsNext = false;
   const frames = new Map(), toFrame = new Map(); // By kind and layout.
   let opened = null, disk = "new", turn = 0, saveTimer = 0, jui = "";
@@ -307,15 +307,64 @@ function makePagesCore(onEvent, lineEnv) {
     if (renewDue || changedQueue.length) startPass();
   }
 
-  function holdPages() {
-    if (!line) return;
+  function heldList() {
     const list = new Map();
     const add = (at, mark) => { if (at && !list.has(at) && !blocked.has(at) && isLineMark(mark)) list.set(at, { at, mark }); };
     add(shownAt, shownMark);
-    const all = [...kept.values()].reverse().sort((one, two) => (two.layout === layoutQuery) - (one.layout === layoutQuery) || rankOf(two) - rankOf(one));
+    const all = [...kept.values()].reverse().sort((one, two) => isOpenDoubt(two) - isOpenDoubt(one) || (two.layout === layoutQuery) - (one.layout === layoutQuery) || rankOf(two) - rankOf(one));
     for (const entry of all) add(entry.at, entry.live);
-    line.hold([...list.values()], lineMark);
+    return [...list.values()];
+  }
+
+  function holdPages() {
+    if (!line) return;
+    line.hold(heldList(), lineMark);
     tellShown();
+  }
+
+  const isOpenDoubt = (entry) => Boolean(entry.doubt && !changedSince.has(entry.at));
+  const isInDoubt = (at) => [...kept.values()].some((entry) => entry.at === at && entry.doubt);
+  const stopOwn = () => { clearTimeout(ownTimer); ownTimer = 0; };
+  const pauseOwn = () => { ownUntil = Date.now() + OWN_MS; ownLimit = true; };
+
+  function dropDoubted(isGone) {
+    for (const { key, at } of [...kept.values()].filter(isGone)) {
+      delKey(key); prefetched.delete(key); nextAsked.delete(at);
+      if (!isKept(at)) forgetNews(at);
+    }
+  }
+
+  // An own press was answered. What was kept before it is not shown until the line has compared it since. What the line tells late, or cannot tell, goes at once.
+  function askAfterPress(press) {
+    ownPress = press;
+    generation++; cancelPrefetch(true); stopOwn();
+    if (!line?.state()) return dropAfterPress();
+    shownMark = null;
+    dropDoubted((entry) => !entry.live || entry.live === NO_MARK || entry.page.late !== false || entry.layout !== layoutQuery);
+    for (const entry of kept.values()) entry.doubt = true;
+    ownTimer = setTimeout(giveUp, OWN_WAIT_MS);
+    if (!kept.size) return whenChecked(new Map());
+    if (!line.prove(heldList(), lineMark)) return dropAfterPress();
+    tellShown();
+  }
+
+  function dropAfterPress() { dropStore(); pauseOwn(); }
+
+  function giveUp() {
+    stopOwn(); pauseOwn();
+    dropDoubted((entry) => entry.doubt);
+    holdPages(); refillQueue(recentOnly); pumpPrefetch();
+  }
+
+  // The line named what changed before this word. The others are current again; a changed one is never shown, its new data are fetched first.
+  function whenChecked(list) {
+    if (!ownTimer) return;
+    if (!list) return giveUp();
+    const sure = [...kept.values()].filter((entry) => isOpenDoubt(entry) && list.get(entry.at) === entry.live);
+    for (const entry of sure) entry.doubt = false;
+    if (sure.length) onEvent({ event: "sure", press: ownPress, list: sure.map(({ at, live }) => [at, live]) });
+    if ([...kept.values()].some(isOpenDoubt)) return void (line.prove(heldList(), lineMark) || giveUp()); // The line holds twelve.
+    stopOwn(); holdPages(); pumpPrefetch();
   }
 
   function stopLine() {
@@ -362,7 +411,7 @@ function makePagesCore(onEvent, lineEnv) {
       if (!known || isBlind || isOlderMark(known.mark, mark)) {
         changedSince.set(address, { mark: isBlind && known ? known.mark : mark, heardAt: Date.now(), isBlind: isBlind || known?.isBlind });
       }
-      if (onScreen) { renewDue = true; tellShown(); } else if (keptCopy && !isUnopened(address) && !changedQueue.includes(address) && prefetchAt !== address) {
+      if (onScreen) { renewDue = true; tellShown(); } else if (keptCopy && (!isUnopened(address) || isInDoubt(address)) && !changedQueue.includes(address) && prefetchAt !== address) {
         prefetched.delete(makeKey(address, layoutQuery));
         changedQueue.push(address);
       }
@@ -379,7 +428,7 @@ function makePagesCore(onEvent, lineEnv) {
     tellShown();
   }
 
-  const onLineState = (open) => { onEvent({ event: "live", open }); tellShown(); };
+  const onLineState = (open) => { onEvent({ event: "live", open }); tellShown(); if (!open && ownTimer) giveUp(); };
 
   // Only a look decides who the person is: a greeting that names another one asks for it.
   function raiseDoubt(hello) {
@@ -395,6 +444,7 @@ function makePagesCore(onEvent, lineEnv) {
         ...lineEnv,
         onChanged: whenChanged,
         onGone: whenGone,
+        onChecked: whenChecked,
         onOver: () => { lineRefused = true; },
         onState: onLineState, onTold: () => tellShown(),
         isOther: raiseDoubt,
@@ -494,7 +544,7 @@ function makePagesCore(onEvent, lineEnv) {
   const nextKind = () => kindsLeft().find((kind) => !roomWaitMs(kind));
 
   function dropStore() {
-    generation++; cancelPrefetch();
+    generation++; cancelPrefetch(); stopOwn();
     clearPauseTimer();
     clearPass();
     for (const one of [kept, prefetched, nextAsked, wholeOnly, misfits, changedSince]) one.clear();
@@ -590,7 +640,7 @@ function makePagesCore(onEvent, lineEnv) {
 
   function getPage(at, layout, used, heldList) {
     const entry = kept.get(makeKey(at, layout));
-    if (!entry) return null;
+    if (!entry || entry.doubt) return null;
     const ageMs = Math.max(0, Date.now() - entry.fetchedAt);
     if (flags.stopped || blocked.has(at) || formPages.has(at) || !entry.me || (currentMe !== null && entry.me !== currentMe) || ageMs > MAX_AGE_MS) {
       delKey(entry.key);
@@ -827,7 +877,7 @@ function makePagesCore(onEvent, lineEnv) {
   }
 
   const canPrefetch = () =>
-    aheadOk && !aheadPaused && disk !== "read" && !bgActive && Date.now() >= pausedUntil() &&
+    aheadOk && !aheadPaused && !ownTimer && disk !== "read" && !bgActive && Date.now() >= pausedUntil() &&
     layoutQuery.length > 0 && activeMark !== undefined && FLAGS.every((k) => !flags[k]);
   const isRecent = (at) => {
     const seen = openedAt.get(at);
@@ -982,7 +1032,8 @@ function makePagesCore(onEvent, lineEnv) {
       if (typeof a.at === "string" && a.at) setShown(a.at, isLineMark(a.shownLive) ? a.shownLive : null);
     },
     clear: () => (clearAll(), true),
-    dropStore: () => (dropStore(), ownUntil = Date.now() + OWN_MS, ownLimit = true, true),
+    dropStore: () => (dropAfterPress(), true),
+    pressed: (a) => (askAfterPress(a.press), true),
     nav: () => (nav(), true),
     ping: () => true,
     woke: () => (line?.woke(), true),

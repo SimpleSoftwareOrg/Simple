@@ -137,7 +137,8 @@ Note on rights and legacy home:
   therefore read once in a minute, and with `by_minute` false the events of a page
   with a system block wait for that same moment: such a page is `CHANGED` at most
   once a minute. Configuration, rights and a new start are not held back, and an
-  ordinary look always reads the newest figures.
+  ordinary look always reads the newest figures. `clubd_pagewatch_tells_late` is
+  that same rule for the head of a page: `"late":true`, whatever its address is.
 
 ## Known limits
 
