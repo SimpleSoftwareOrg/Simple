@@ -139,12 +139,21 @@ static void add_row_cost(view_table_scratch *scratch, const costs_night_row *row
     scratch->line_cents[slot] = next;
 }
 
+static void tally_day_missing(const view_table_sheet_read *read, uint32_t offset) {
+    view_table_scratch *scratch = read->scratch;
+    uint32_t lines = view_table_stored_lines(read->input->book);
+    for (uint32_t line = 1; line <= lines; line++) {
+        if (!nightly_candidate(read->input->book, line) || !view_table_cell_missing(read->gaps, offset, line)) continue;
+        scratch->line_seen[line - 1u] = 1u;
+        scratch->line_missing[line - 1u]++;
+    }
+}
+
 static void tally_day(const view_table_sheet_read *read, int32_t day) {
     view_table_scratch *scratch = read->scratch;
     costs_night_input one = {.book = read->input->book, .venue = read->input->venue, .sales = read->input->sales,
                              .picked = &scratch->month_work.picked, .day = day};
     uint32_t offset = (uint32_t)(day - read->input->first);
-    uint32_t lines = view_table_stored_lines(read->input->book);
     costs_night_reckon(&one, &scratch->month_work.gathered, &scratch->month_work.reckoned);
     if (!view_table_took_place(read->input, &scratch->month_work.gathered, day)) return;
     if (scratch->night_count < COSTS_MONTH_NIGHTS_CAP) {
@@ -155,11 +164,7 @@ static void tally_day(const view_table_sheet_read *read, int32_t day) {
         const costs_night_row *row = &scratch->month_work.reckoned.row[index];
         if (nightly_candidate(read->input->book, row->line)) add_row_cost(scratch, row);
     }
-    for (uint32_t line = 1; line <= lines; line++) {
-        if (!nightly_candidate(read->input->book, line) || !view_table_cell_missing(read->gaps, offset, line)) continue;
-        scratch->line_seen[line - 1u] = 1u;
-        scratch->line_missing[line - 1u]++;
-    }
+    tally_day_missing(read, offset);
 }
 
 static bool line_before(const view_table_scratch *scratch, uint32_t candidate, uint32_t held) {
