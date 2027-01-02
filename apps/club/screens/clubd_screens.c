@@ -136,10 +136,10 @@ static bool screens_first_open(const screenfile_page *page, core_buf_t *why) {
 
 static bool screens_fits(clubd_screens_room *held, const screenfile_desk *desk, const clubd_screens_change *change) {
     const screenfile_ask ask = {.name = change->name, .text = change->text};
-    if (change->kind == SCREENBOOK_BLOCK) return screenfile_block_check(desk, &ask);
+    if (change->kind == SCREENBOOK_BLOCK) return screenfile_block_check(desk, &ask) && clubd_screens_block_placed(desk, change);
     const screenfile_page *page = change->kind == SCREENBOOK_PAGE ? screenfile_page_read(desk, &ask) : NULL;
     if (page == NULL || !screens_first_open(page, desk->why) || !screens_place_fits(held, page, change->book, desk)) return false;
-    return clubd_screens_blocks_there(page, change, desk->why);
+    return clubd_screens_blocks_there(desk, page, change);
 }
 
 static bool screens_menu_gives_way(clubd_screens_room *held, const clubd_screens_change *change, core_buf_t *why) {
@@ -175,7 +175,7 @@ static bool screens_line_fits(clubd_screens_room *held, const screens_line *line
     if (line->kind != SCREENBOOK_PAGE) return screens_fits(held, &desk, &itself);
     const screenfile_page *page = screenfile_page_read(&desk, &(screenfile_ask){.name = line->name, .text = line->text});
     if (page == NULL || !screens_first_open(page, NULL) || !screens_pages_fresh(held, NULL, &scratch)) return false;
-    return clubd_screens_blocks_there(page, &itself, NULL);
+    return clubd_screens_blocks_there(&desk, page, &itself);
 }
 
 core_str_t clubd_screens_unfit_in(clubd_screens_room *held, size_t room) {

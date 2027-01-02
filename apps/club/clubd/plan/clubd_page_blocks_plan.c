@@ -5,6 +5,7 @@
 #include "apps/club/face/reach/face_costs.h"
 #include "apps/club/face/reach/face_viewer.h"
 #include "apps/club/screens/clubd_screens.h"
+#include "apps/club/screens/clubd_screens_blocks.h"
 #include "systems/front/system/front_needs.h"
 
 enum { BLOCKS_NEW_FROM = 10000, BLOCKS_COPY_MOST = 9 };
@@ -341,11 +342,18 @@ static bool blocks_may(const blocks_work *work, const screenfile_block *block) {
     return clubd_plan_sees(work->asked->asking, &block->row.need);
 }
 
+static bool blocks_usable(blocks_work *work, const screenfile_block *found) {
+    if (found == NULL || !blocks_may(work, found)) return false;
+    if (pageblocks_bound_fits_place(&found->bound, clubd_screens_page_places(&work->asked->page->address))) return true;
+    blocks_note(work, core_str_from_cstr(found->row.name), BLOCKS_LEFT_OUT);
+    return false;
+}
+
 __attribute__((noinline)) static void blocks_put(blocks_work *work, uint32_t place) {
     const screenfile_entry *entry = &work->room->entries[place];
     const screenfile_block *found = blocks_read(work, entry);
     pageblocks_block *block = &work->plan->blocks[work->plan->block_count];
-    if (found == NULL || !blocks_may(work, found)) return;
+    if (!blocks_usable(work, found)) return;
     screenblock_row row = found->row;
     blocks_width(entry->width, &row);
     *block = (pageblocks_block){.bound = &found->bound, .card = row.card, .beside = row.beside, .aside = row.aside, .broad = row.broad};

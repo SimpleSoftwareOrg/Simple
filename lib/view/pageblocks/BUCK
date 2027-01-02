@@ -90,6 +90,8 @@ c_test(name = "pageblocks_bind_test", srcs = ["tests/pageblocks_bind_test.c"], d
 
 c_test(name = "pageblocks_bind_form_test", srcs = ["tests/pageblocks_bind_form_test.c"], deps = [":pageblocks"])
 
+c_test(name = "pageblocks_bind_place_test", srcs = ["tests/pageblocks_bind_place_test.c"], deps = [":pageblocks"])
+
 c_test(name = "pageblocks_bind_ids_test", srcs = ["tests/pageblocks_bind_ids_test.c"], deps = [":pageblocks"])
 
 c_test(name = "pageblocks_bind_rows_test", srcs = ["tests/pageblocks_bind_rows_test.c"], deps = [":pageblocks"])

@@ -4,6 +4,7 @@ c_library(
     name = "bound",
     srcs = [
         "src/pageblocks_bind.c",
+        "src/pageblocks_bind_place.c",
         "src/pageblocks_bind_rows.c",
         "src/pageblocks_setting.c",
     ],
