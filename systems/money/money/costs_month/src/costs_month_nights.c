@@ -29,11 +29,6 @@ static bool sold(const costs_month_input *input, int32_t day) {
     return sales != NULL && sales->source != MONEY_SOURCE_NONE;
 }
 
-static bool took_place(const costs_month_input *input, const costs_night_scratch *gathered, int32_t day) {
-    if (gathered->n_live != 0) return true;
-    return gathered->n_events == 0 && sold(input, day);
-}
-
 static void fill_night(costs_month_night *night, const costs_night *reckoned) {
     night->gross_cents = reckoned->income.gross_cents;
     night->net_cents = reckoned->income.state == COSTS_NIGHT_SALES_KNOWN ? reckoned->income.net_cents : 0;
@@ -114,7 +109,7 @@ __attribute__((noinline)) static void take_day(const costs_month_input *input, c
         costs_month_take_ahead(input, scratch, out, day);
         return;
     }
-    const bool held = took_place(input, &scratch->gathered, day);
+    const bool held = costs_night_took_place(&one, &scratch->gathered);
     if (!held && !sold(input, day) && !has_real_cost(&scratch->reckoned)) {
         keep_below_only(out, &scratch->reckoned);
         return;

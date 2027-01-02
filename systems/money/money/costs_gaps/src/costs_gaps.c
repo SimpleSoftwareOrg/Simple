@@ -13,16 +13,6 @@ int32_t costs_gaps_last(int32_t first) {
     return next - 1;
 }
 
-static bool sold(const costs_month_input *input, int32_t day) {
-    const money_sales_shared_night *sales = money_sales_shared_night_of(input->sales, day);
-    return sales != NULL && sales->source != MONEY_SOURCE_NONE;
-}
-
-bool costs_gaps_took_place(const costs_month_input *input, const costs_night_scratch *gathered, int32_t day) {
-    if (gathered->n_live != 0) return true;
-    return gathered->n_events == 0 && sold(input, day);
-}
-
 bool costs_gaps_line_skipped(const costs_book *book, uint32_t line, int32_t day) {
     if (line == 0 || line > book->n_lines || line > COSTS_LINES_CAP) return true;
     if (book->line[line - 1].how == MONEY_COSTS_PER_MONTH) return true;

@@ -59,7 +59,10 @@ __attribute__((noinline)) static void take_day(const costs_gaps_span *span, int3
                              .picked = &span->scratch->picked, .day = day};
     uint32_t bit = 1u << (uint32_t)(day - span->input->first);
     costs_night_reckon(&one, &span->scratch->gathered, &span->scratch->reckoned);
-    if (!costs_gaps_took_place(span->input, &span->scratch->gathered, day)) return;
+    if (!costs_night_took_place(&one, &span->scratch->gathered) ||
+        costs_night_day_open(&one, &span->scratch->gathered)) {
+        return;
+    }
     for (uint32_t line = 1; line <= span->input->book->n_lines && line <= COSTS_LINES_CAP; line++) {
         if (line_missing_today(span, line, day)) nights[line - 1u] |= bit;
     }

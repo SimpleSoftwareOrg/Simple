@@ -14,16 +14,6 @@ int32_t view_table_month_last(int32_t first) {
     return next - 1;
 }
 
-static bool night_sold(const costs_month_input *input, int32_t day) {
-    const money_sales_shared_night *sales = money_sales_shared_night_of(input->sales, day);
-    return sales != NULL && sales->source != MONEY_SOURCE_NONE;
-}
-
-bool view_table_took_place(const costs_month_input *input, const costs_night_scratch *gathered, int32_t day) {
-    if (gathered->n_live != 0) return true;
-    return gathered->n_events == 0 && night_sold(input, day);
-}
-
 const costs_night_row *view_table_find_row(const costs_night *night, uint32_t line) {
     for (uint32_t index = 0; index < night->n_rows && index < COSTS_LINES_CAP; index++) {
         if (night->row[index].line == line) return &night->row[index];
@@ -155,7 +145,10 @@ static void tally_day(const view_table_sheet_read *read, int32_t day) {
                              .picked = &scratch->month_work.picked, .day = day};
     uint32_t offset = (uint32_t)(day - read->input->first);
     costs_night_reckon(&one, &scratch->month_work.gathered, &scratch->month_work.reckoned);
-    if (!view_table_took_place(read->input, &scratch->month_work.gathered, day)) return;
+    if (!costs_night_took_place(&one, &scratch->month_work.gathered) ||
+        costs_night_day_open(&one, &scratch->month_work.gathered)) {
+        return;
+    }
     if (scratch->night_count < COSTS_MONTH_NIGHTS_CAP) {
         scratch->nights[scratch->night_count] = day;
         scratch->night_count++;

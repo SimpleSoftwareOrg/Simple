@@ -20,7 +20,7 @@ Pure functions: find what is missing in the costs of one month, and suggest figu
 
 ## Rules
 
-- Only nights that took place (`n_live != 0`, or no events and sales present) and lie strictly before `tonight` are checked.
+- Only nights that took place (`costs_night_took_place`) and are not open days (`costs_night_day_open`), lying strictly before `tonight`, are checked.
 - Never reports a gap for what is known, entered, billed, ended, below the result (investments), or comes once.
 - Every question groups only nights whose full fit is equal (rate in cents, VAT, paid, usual number, whether there is a fit, and the day it is from) and splits them into parts taking the earliest nights so that written entries (`per_person_event` counts unfilled live events on each night, at least 1) stay within `COSTS_GAPS_SAVE_MAX` (24).
 - Ended or replaced rates and usual numbers from before a night are never searched backwards or suggested; only standing or nearest later fits apply.
