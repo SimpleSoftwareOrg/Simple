@@ -72,6 +72,15 @@ static void setup_clock_state(int32_t jan, int32_t jan31) {
     memcpy(event->name, "Close", 5u);
 }
 
+static void check_gaps_noon_row(ctest_t *test, size_t bytes) {
+    rows_data data;
+    rows_place row = {0};
+    int64_t missing = 0;
+    CHECK(test, rows_data_open(&data, clock_reply, bytes, &view_gaps_sheet_table) && rows_data_next(&data, &row));
+    CHECK(test, rows_data_number(&data, row, core_str_from_cstr("missing_count"), &missing));
+    CHECK_EQ_I64(test, missing, 2);
+}
+
 static void t_month_gaps_uses_eutime_night_cutoff(ctest_t *test) {
     int32_t jan = 0;
     int32_t feb = 0;
@@ -80,9 +89,6 @@ static void t_month_gaps_uses_eutime_night_cutoff(ctest_t *test) {
     face_day_answer gaps_morning;
     face_day_answer gaps_noon;
     face_day_answer month_morning;
-    rows_data data;
-    rows_place row = {0};
-    int64_t missing = 0;
     CHECK(test, eutime_day_from_text(core_str_from_cstr("2027-01-01"), &jan));
     CHECK(test, eutime_day_from_text(core_str_from_cstr("2027-02-01"), &feb));
     setup_clock_state(jan, feb - 1);
@@ -92,9 +98,7 @@ static void t_month_gaps_uses_eutime_night_cutoff(ctest_t *test) {
     CHECK_EQ_U64(test, gaps_morning.bytes, 0u);
     CHECK(test, ask_look(&club_look_money_month_gaps, "{\"month\":\"2027-01\",\"part\":2}", noon, &gaps_noon));
     CHECK(test, gaps_noon.bytes > 0u);
-    CHECK(test, rows_data_open(&data, clock_reply, gaps_noon.bytes, &view_gaps_sheet_table) && rows_data_next(&data, &row));
-    CHECK(test, rows_data_number(&data, row, core_str_from_cstr("missing_count"), &missing));
-    CHECK_EQ_I64(test, missing, 2);
+    check_gaps_noon_row(test, gaps_noon.bytes);
     CHECK(test, ask_look(&club_look_money_month, "{\"month\":\"2027-01\",\"card\":1}", nine_am, &month_morning));
     CHECK(test, month_morning.bytes > 0u);
     CHECK_EQ_U64(test, clock_scratch.month.n_nights, 1u);
