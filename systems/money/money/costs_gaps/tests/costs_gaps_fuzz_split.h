@@ -1,0 +1,21 @@
+#ifndef SYSTEMS_MONEY_MONEY_COSTS_GAPS_TESTS_COSTS_GAPS_FUZZ_SPLIT_H
+#define SYSTEMS_MONEY_MONEY_COSTS_GAPS_TESTS_COSTS_GAPS_FUZZ_SPLIT_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "systems/money/money/costs_gaps/tests/costs_gaps_kit.h"
+
+typedef struct fuzz_gap_list {
+    costs_gap *items;
+    uint32_t count;
+} fuzz_gap_list;
+
+__attribute__((warn_unused_result)) uint32_t model_first_bit(uint32_t mask);
+__attribute__((warn_unused_result)) uint32_t model_count_bits(uint32_t mask);
+void model_sort_gaps(costs_gap *list, uint32_t count);
+void model_emit_crew_parts(fuzz_gap_list *out, costs_gap base, uint32_t nights);
+__attribute__((warn_unused_result)) uint32_t model_take_part(const costs_gap *base, uint32_t remaining, bool crew);
+__attribute__((warn_unused_result)) bool model_line_use_day(uint32_t line, uint32_t nights);
+
+#endif

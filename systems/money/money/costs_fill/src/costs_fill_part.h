@@ -19,6 +19,8 @@ enum {
     COSTS_FILL_ERR_BYTES = 512
 };
 
+_Static_assert(COSTS_GAPS_SAVE_MAX == COSTS_ASK_FILL_MAX, "one gap fits one fill save");
+
 typedef struct costs_fill_row {
     money_costs_entry_set said;
     const costs_entry *old;

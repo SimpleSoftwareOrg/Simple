@@ -12,13 +12,14 @@ Pure functions: find what is missing in the costs of one month, and suggest figu
   - `since_day`: the day from which the suggestion (or monthly estimate) holds in the book; 0 when `suggested` is false.
   - `kind`: `COSTS_GAP_CREW` (1), `COSTS_GAP_LINE` (2), or `COSTS_GAP_BILL` (3).
   - `suggested`: true when the book supplied a suggestion (or monthly estimate).
-  - `key`: NUL-terminated identifier (`crew-DD` with the 1-based first day of the month, `line-N`, or `bill-N`).
-- `costs_gaps`: up to `COSTS_GAPS_MAX` (64) gaps ordered by most nights first, then crew by first day, then lines, then bills. Any extra gaps are counted in `left_out`.
+  - `key`: NUL-terminated identifier (`crew-DD` with the 1-based first day of the month, `line-N` or `line-N-DD`, or `bill-N`).
+- `costs_gaps`: up to `COSTS_GAPS_MAX` (64) gaps ordered by most nights first, then crew by first day, then lines (by line, then first day), then bills. Any extra gaps are counted in `left_out`.
 
 ## Rules
 
 - Only nights that took place (`n_live != 0`, or no events and sales present) and lie strictly before `tonight` are checked.
 - Never reports a gap for what is known, entered, billed, ended, below the result (investments), or comes once.
-- `COSTS_GAP_CREW`: all unknown nightly lines with a shift position (`costs_line_has_position`) on a night form one gap. Nights whose live events share the same set of series and the same missing lines merge into one gap (key `crew-DD` from the first night). No suggestion.
-- `COSTS_GAP_LINE`: any other unknown nightly line forms one gap across all its missing nights (key `line-N`). A nightly line that comes again and is silently absent in `costs_month` on an earlier night because its first standing rate (with an amount) or positive usual number begins later in the same month (matching that night's weekday and series) is also reported here. Suggested when the book holds both a positive usual number and a rate with an amount (not for `share_of_door`) either later in the same month or standing before the first missing night.
+- Every question is split into parts taking the earliest nights so that nights times lines (times live events on each night for `per_person_event`, at least 1) stays within `COSTS_GAPS_SAVE_MAX` (24).
+- `COSTS_GAP_CREW`: all unknown nightly lines with a shift position (`costs_line_has_position`) on a night form one gap. Nights whose live events share the same set of series and the same missing lines merge into one gap, split into parts of at most 24 entries (key `crew-DD` from each part's first night). No suggestion.
+- `COSTS_GAP_LINE`: any other unknown nightly line forms one or more gaps of at most 24 entries. The first part uses key `line-N` unless earlier days of the month already have entries or bills for the line and prior plus remaining entries exceed 24; later parts (and the remaining part after the first is answered) use `line-N-DD` with the part's 1-based first night. A nightly line that comes again and is silently absent in `costs_month` on an earlier night because its first standing rate (with an amount) or positive usual number begins later in the same month (matching that night's weekday and series) is also reported here. Suggested per part when the book holds both a positive usual number and a rate with an amount (not for `share_of_door`) either later in the same month or standing before that part's first missing night.
 - `COSTS_GAP_BILL`: a monthly line (recurring, not an investment, not ended) whose amount is not known, or (once `tonight` is after the last day of the month) whose rate is an estimate and that has no entry and no bill for the month.

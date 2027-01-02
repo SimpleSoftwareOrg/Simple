@@ -7,7 +7,7 @@
 #include "lib/base/core/str.h"
 #include "systems/money/money/costs_month/costs_month.h"
 
-enum { COSTS_GAPS_MAX = 64, COSTS_GAP_LINES_MAX = 8, COSTS_GAP_KEY_BYTES = 16 };
+enum { COSTS_GAPS_MAX = 64, COSTS_GAPS_SAVE_MAX = 24, COSTS_GAP_LINES_MAX = 8, COSTS_GAP_KEY_BYTES = 16 };
 enum { COSTS_GAP_CREW = 1, COSTS_GAP_LINE, COSTS_GAP_BILL };
 
 typedef struct costs_gap {

@@ -112,10 +112,63 @@ static void t_sales_only_night_uses_zero_series_and_caps_eight_lines(ctest_t *te
     CHECK_EQ_U64(test, gap->line[7], 8);
 }
 
+static void t_nine_nights_of_eight_crew_lines_split_into_three_parts(ctest_t *test) {
+    const costs_gaps *gaps;
+    gaps_kit_reset();
+    for (uint8_t pos = 1; pos <= COSTS_GAP_LINES_MAX; pos++) {
+        uint32_t line = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
+        (void)gaps_position(line, pos, GAPS_SINCE);
+    }
+    for (uint8_t day = 0; day < 9; day++) gaps_event((uint8_t)(day + 1u), GAPS_JAN + day, 1);
+    gaps = gaps_run(GAPS_JAN, GAPS_JAN + 20);
+    CHECK_EQ_U64(test, gaps->count, 3);
+    CHECK_EQ_STR(test, gaps->gap[0].key, "crew-01");
+    CHECK_EQ_U64(test, gaps->gap[0].nights, 0x007u);
+    CHECK_EQ_STR(test, gaps->gap[1].key, "crew-04");
+    CHECK_EQ_U64(test, gaps->gap[1].nights, 0x038u);
+    CHECK_EQ_STR(test, gaps->gap[2].key, "crew-07");
+    CHECK_EQ_U64(test, gaps->gap[2].nights, 0x1c0u);
+    for (int32_t day = 0; day < 3; day++) {
+        for (uint32_t line = 1; line <= COSTS_GAP_LINES_MAX; line++) {
+            (void)gaps_entry((gaps_said){.line = line, .day = GAPS_JAN + day, .cents = 100});
+        }
+    }
+    gaps = gaps_run(GAPS_JAN, GAPS_JAN + 20);
+    CHECK_EQ_U64(test, gaps->count, 2);
+    CHECK(test, gaps_get(gaps, "crew-01") == NULL);
+    CHECK(test, gaps_get(gaps, "crew-04") != NULL && gaps_get(gaps, "crew-07") != NULL);
+}
+
+static void t_crew_event_line_counts_live_events_per_night(ctest_t *test) {
+    uint32_t line;
+    const costs_gaps *gaps;
+    gaps_kit_reset();
+    for (uint8_t pos = 1; pos <= 7; pos++) {
+        line = gaps_line(MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST, GAPS_SINCE);
+        (void)gaps_position(line, pos, GAPS_SINCE);
+    }
+    line = gaps_line(MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    (void)gaps_position(line, 8, GAPS_SINCE);
+    for (uint8_t day = 0; day < 3; day++) {
+        gaps_event((uint8_t)(day * 3u + 1u), GAPS_JAN + day, 1);
+        gaps_event((uint8_t)(day * 3u + 2u), GAPS_JAN + day, 1);
+        gaps_event((uint8_t)(day * 3u + 3u), GAPS_JAN + day, 1);
+    }
+    gaps = gaps_run(GAPS_JAN, GAPS_JAN + 10);
+    CHECK_EQ_U64(test, gaps->count, 2);
+    CHECK_EQ_STR(test, gaps->gap[0].key, "crew-01");
+    CHECK_EQ_U64(test, gaps->gap[0].nights, 0x3u);
+    CHECK_EQ_STR(test, gaps->gap[1].key, "crew-03");
+    CHECK_EQ_U64(test, gaps->gap[1].nights, 0x4u);
+}
+
 CTEST_SUITE("costs_gaps_crew",
             {"missing_positions_on_one_night_make_one_crew_gap", t_missing_positions_on_one_night_make_one_crew_gap},
             {"same_series_and_lines_merge_different_do_not", t_same_series_and_lines_merge_different_do_not},
             {"tonight_future_cancelled_and_quiet_nights_skipped", t_tonight_future_cancelled_and_quiet_nights_skipped},
             {"entered_billed_ended_once_and_investment_skipped", t_entered_billed_ended_once_and_investment_skipped},
             {"sales_only_night_uses_zero_series_and_caps_eight_lines",
-             t_sales_only_night_uses_zero_series_and_caps_eight_lines})
+             t_sales_only_night_uses_zero_series_and_caps_eight_lines},
+            {"nine_nights_of_eight_crew_lines_split_into_three_parts",
+             t_nine_nights_of_eight_crew_lines_split_into_three_parts},
+            {"crew_event_line_counts_live_events_per_night", t_crew_event_line_counts_live_events_per_night})

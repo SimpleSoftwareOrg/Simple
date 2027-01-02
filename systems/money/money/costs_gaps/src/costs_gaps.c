@@ -71,6 +71,23 @@ static size_t format_number(char digits[COSTS_GAP_KEY_BYTES], uint32_t number, b
     return count;
 }
 
+uint32_t costs_gaps_live_events(const money_venue_venue *venue, int32_t day) {
+    costs_night_cursor cursor = {.step = 0};
+    costs_night_event met;
+    uint32_t count = 0u;
+    while (costs_night_next_event(venue, day, &cursor, &met)) {
+        if (!met.cancelled) count++;
+    }
+    return count;
+}
+
+uint32_t costs_gaps_line_cost(const costs_gaps_span *span, uint32_t line, int32_t day) {
+    uint32_t live;
+    if (span->input->book->line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) return 1u;
+    live = costs_gaps_live_events(span->input->venue, day);
+    return live != 0u ? live : 1u;
+}
+
 void costs_gaps_key(char out[COSTS_GAP_KEY_BYTES], const char *prefix, uint32_t number, bool two_digits) {
     size_t len = strlen(prefix);
     char digits[COSTS_GAP_KEY_BYTES];
@@ -81,6 +98,19 @@ void costs_gaps_key(char out[COSTS_GAP_KEY_BYTES], const char *prefix, uint32_t 
     count = format_number(digits, number, two_digits);
     if (len + count >= COSTS_GAP_KEY_BYTES) count = COSTS_GAP_KEY_BYTES - 1u - len;
     memcpy(out + len, digits, count);
+}
+
+void costs_gaps_line_key(char out[COSTS_GAP_KEY_BYTES], uint32_t line, uint32_t first_offset, bool with_day) {
+    char digits[COSTS_GAP_KEY_BYTES];
+    size_t len;
+    size_t count;
+    costs_gaps_key(out, "line-", line, false);
+    if (!with_day) return;
+    len = strlen(out);
+    count = format_number(digits, first_offset + 1u, true);
+    if (len + 1u + count >= COSTS_GAP_KEY_BYTES) return;
+    out[len] = '-';
+    memcpy(out + len + 1u, digits, count);
 }
 
 static uint32_t night_count(uint32_t nights) {
@@ -97,7 +127,8 @@ static bool gap_before(const costs_gap *left, const costs_gap *right) {
     if (ln != rn) return ln > rn;
     if (left->kind != right->kind) return left->kind < right->kind;
     if (left->kind == COSTS_GAP_CREW) return costs_gaps_first_day(left->nights) < costs_gaps_first_day(right->nights);
-    return left->line[0] < right->line[0];
+    if (left->line[0] != right->line[0]) return left->line[0] < right->line[0];
+    return costs_gaps_first_day(left->nights) < costs_gaps_first_day(right->nights);
 }
 
 void costs_gaps_insert(costs_gaps *out, const costs_gap *gap) {

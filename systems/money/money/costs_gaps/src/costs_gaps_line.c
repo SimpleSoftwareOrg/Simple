@@ -1,6 +1,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "systems/money/money/costs_gaps/src/costs_gaps_part.h"
 
@@ -64,14 +65,77 @@ __attribute__((noinline)) static void take_day(const costs_gaps_span *span, int3
     }
 }
 
+static bool place_filled(const costs_book *book, uint32_t line, int32_t day, const uint8_t event[MONEY_COSTS_ID_BYTES]) {
+    costs_place place = {.line = line, .day = day, .part = 0u};
+    uint32_t bill_fact = 0u;
+    if (event != NULL) memcpy(place.event, event, MONEY_COSTS_ID_BYTES);
+    return costs_entered(book, &place) != NULL || costs_billed(book, &place, &bill_fact) != NULL;
+}
+
+static uint32_t filled_on_day(const costs_gaps_span *span, uint32_t line, int32_t day) {
+    const costs_book *book = span->input->book;
+    costs_night_cursor cursor = {.step = 0};
+    costs_night_event met;
+    uint32_t filled = 0u;
+    if (book->line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) {
+        return place_filled(book, line, day, NULL) ? 1u : 0u;
+    }
+    while (costs_night_next_event(span->input->venue, day, &cursor, &met)) {
+        if (!met.cancelled && place_filled(book, line, day, met.held.identity)) filled++;
+    }
+    return filled;
+}
+
+static uint32_t earlier_filled(const costs_gaps_span *span, uint32_t line, uint32_t first_offset) {
+    uint32_t total = 0u;
+    for (uint32_t offset = 0u; offset < first_offset; offset++) {
+        total += filled_on_day(span, line, span->input->first + (int32_t)offset);
+    }
+    return total;
+}
+
+static uint32_t line_total_cost(const costs_gaps_span *span, uint32_t line, uint32_t nights) {
+    uint32_t total = 0u;
+    for (uint32_t offset = 0u; offset < COSTS_MONTH_NIGHTS_CAP; offset++) {
+        if ((nights & (1u << offset)) == 0u) continue;
+        total += costs_gaps_line_cost(span, line, span->input->first + (int32_t)offset);
+    }
+    return total;
+}
+
+static uint32_t take_line_part(const costs_gaps_span *span, uint32_t line, uint32_t remaining) {
+    uint32_t part = 0u;
+    uint32_t used = 0u;
+    for (uint32_t offset = 0u; offset < COSTS_MONTH_NIGHTS_CAP; offset++) {
+        uint32_t need;
+        if ((remaining & (1u << offset)) == 0u) continue;
+        need = costs_gaps_line_cost(span, line, span->input->first + (int32_t)offset);
+        if (part != 0u && used + need > COSTS_GAPS_SAVE_MAX) break;
+        part |= 1u << offset;
+        used += need;
+    }
+    return part;
+}
+
+static void emit_line_gaps(const costs_gaps_span *span, uint32_t line, uint32_t nights, costs_gaps *out) {
+    uint32_t first_off = costs_gaps_first_day(nights);
+    uint32_t prior = earlier_filled(span, line, first_off);
+    bool use_day = prior > 0u && prior + line_total_cost(span, line, nights) > COSTS_GAPS_SAVE_MAX;
+    while (nights != 0u) {
+        uint32_t part = take_line_part(span, line, nights);
+        costs_gap gap = {.nights = part, .line = {line}, .kind = COSTS_GAP_LINE, .n_lines = 1};
+        suggest(span, line, &gap);
+        costs_gaps_line_key(gap.key, line, costs_gaps_first_day(part), use_day);
+        costs_gaps_insert(out, &gap);
+        use_day = true;
+        nights &= ~part;
+    }
+}
+
 void costs_gaps_take_lines(const costs_gaps_span *span, costs_gaps *out) {
     uint32_t nights[COSTS_LINES_CAP] = {0};
     for (int32_t day = span->input->first; day <= span->upto; day++) take_day(span, day, nights);
     for (uint32_t line = 1; line <= span->input->book->n_lines && line <= COSTS_LINES_CAP; line++) {
-        costs_gap gap = {.nights = nights[line - 1u], .line = {line}, .kind = COSTS_GAP_LINE, .n_lines = 1};
-        if (gap.nights == 0u) continue;
-        suggest(span, line, &gap);
-        costs_gaps_key(gap.key, "line-", line, false);
-        costs_gaps_insert(out, &gap);
+        if (nights[line - 1u] != 0u) emit_line_gaps(span, line, nights[line - 1u], out);
     }
 }

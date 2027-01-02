@@ -315,6 +315,85 @@ static void t_usual_true_writes_exact_gap_figures(ctest_t *test) {
     CHECK(test, !has_gap("line-1"));
 }
 
+static bool done_tool(uint16_t tool, const char *arguments) {
+    if (!answers(tool, arguments, MONEY_OUTCOME_READ, "seen ")) return false;
+    return done_seen(tool, arguments, read_seen_value());
+}
+
+static bool seed_seventy_two_crew(void) {
+    char id[40];
+    char day[16];
+    char arg[128];
+    if (!ask_money_bench_reset()) return false;
+    for (uint32_t idx = 1; idx <= 9; idx++) {
+        (void)snprintf(id, sizeof id, "11111111-1111-4111-8111-%012u", idx);
+        (void)snprintf(day, sizeof day, "2027-01-%02u", idx);
+        if (!ask_money_bench_event(id, day, 23, 6) || !ask_money_bench_draft(id, "Night")) return false;
+    }
+    for (uint32_t idx = 1; idx <= 8; idx++) {
+        char role[16];
+        (void)snprintf(role, sizeof role, "Role%u", idx);
+        (void)snprintf(arg, sizeof arg, "\"name\":\"Role%u\",\"how\":\"per_person_night\"", idx);
+        if (!done_tool(ADD, arg)) return false;
+        if (!fold_position((uint8_t)idx, role)) return false;
+        (void)snprintf(arg, sizeof arg, "\"line\":\"Role%u\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":0", idx);
+        if (!done_tool(RATE, arg)) return false;
+    }
+    return true;
+}
+
+static bool link_all_crew_positions(void) {
+    char arg[128];
+    for (uint32_t idx = 1; idx <= 8; idx++) {
+        (void)snprintf(arg, sizeof arg, "\"line\":\"Role%u\",\"position\":\"Role%u\",\"from\":\"2027-01-01\"", idx, idx);
+        if (!done_tool(POS, arg)) return false;
+    }
+    return true;
+}
+
+static void t_crew_seventy_two_entries_split_and_all_answer(ctest_t *test) {
+    static const char *const keys[3] = {"crew-01", "crew-04", "crew-07"};
+    char req[160];
+    CHECK(test, seed_seventy_two_crew() && link_all_crew_positions());
+    CHECK(test, has_gap("crew-01") && has_gap("crew-04") && has_gap("crew-07"));
+    CHECK_EQ_U64(test, gap_out.count, 3);
+    for (uint32_t idx = 0; idx < 3; idx++) {
+        (void)snprintf(req, sizeof req, "\"month\":\"2027-01\",\"gap\":\"%s\",\"answers\":[{\"place\":1,\"number\":2}]",
+                       keys[idx]);
+        CHECK(test, done_ans(req));
+        CHECK_EQ_U64(test, facts, 24);
+        CHECK(test, !has_gap(keys[idx]));
+        if (idx < 2) CHECK(test, has_gap(keys[idx + 1u]));
+    }
+    CHECK_EQ_U64(test, gap_out.count, 0);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 72);
+}
+
+static void t_line_thirty_nights_split_keeps_later_key(ctest_t *test) {
+    static const char first_req[] = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"usual\":true";
+    static const char next_req[] = "\"month\":\"2027-01\",\"gap\":\"line-1-25\",\"usual\":true";
+    char id[40];
+    char day[16];
+    CHECK(test, ask_money_bench_reset());
+    for (uint32_t idx = 1; idx <= 30; idx++) {
+        (void)snprintf(id, sizeof id, "22222222-2222-4222-8222-%012u", idx);
+        (void)snprintf(day, sizeof day, "2027-01-%02u", idx);
+        CHECK(test, ask_money_bench_event(id, day, 23, 6) && ask_money_bench_draft(id, "Night"));
+    }
+    CHECK(test, done(ADD, "\"name\":\"Cleaning\",\"how\":\"per_hour\"", 0));
+    CHECK(test, done(RATE, "\"line\":\"Cleaning\",\"from\":\"2027-01-31\",\"amount\":10,\"vat\":0", 1));
+    CHECK(test, done(CREW, "\"from\":\"2027-01-31\",\"lines\":[{\"line\":\"Cleaning\",\"number\":4}]", 2));
+    CHECK(test, has_gap("line-1") && has_gap("line-1-25"));
+    CHECK_EQ_U64(test, gap_out.count, 2);
+    CHECK(test, done_ans(first_req));
+    CHECK_EQ_U64(test, facts, 24);
+    CHECK(test, !has_gap("line-1") && has_gap("line-1-25"));
+    CHECK(test, done_ans(next_req));
+    CHECK_EQ_U64(test, facts, 6);
+    CHECK(test, !has_gap("line-1-25") && gap_out.count == 0);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 30);
+}
+
 CTEST_SUITE("ask_money_gap_answer",
             {"answer_line_usual_removes_gap", t_answer_line_usual_removes_gap},
             {"answer_line_number_and_amount_remove_gap", t_answer_line_number_and_amount_remove_gap},
@@ -327,4 +406,6 @@ CTEST_SUITE("ask_money_gap_answer",
             {"seen_rejects_venue_shift_race", t_seen_rejects_venue_shift_race},
             {"crew_per_hour_uses_hours_up_to_216", t_crew_per_hour_uses_hours_up_to_216},
             {"crew_per_event_enters_each_live_event", t_crew_per_event_enters_each_live_event},
-            {"usual_true_writes_exact_gap_figures", t_usual_true_writes_exact_gap_figures})
+            {"usual_true_writes_exact_gap_figures", t_usual_true_writes_exact_gap_figures},
+            {"crew_seventy_two_entries_split_and_all_answer", t_crew_seventy_two_entries_split_and_all_answer},
+            {"line_thirty_nights_split_keeps_later_key", t_line_thirty_nights_split_keeps_later_key})

@@ -189,6 +189,60 @@ static void t_conflicting_vat_or_paid_gives_no_suggestion(ctest_t *test) {
     CHECK(test, gap != NULL && !gap->suggested);
 }
 
+static void t_thirty_nights_split_and_keep_later_key_after_first(ctest_t *test) {
+    uint32_t clean;
+    const costs_gaps *gaps;
+    gaps_kit_reset();
+    clean = gaps_line(MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    (void)gaps_rate_from(clean, GAPS_JAN + 30, 1000, MONEY_COSTS_WEEKDAYS_ALL);
+    (void)gaps_usual_from(clean, GAPS_JAN + 30, 24, MONEY_COSTS_WEEKDAYS_ALL);
+    for (uint8_t day = 0; day < 30; day++) gaps_event((uint8_t)(day + 1u), GAPS_JAN + day, 1);
+    gaps = gaps_run(GAPS_JAN, GAPS_LAST_JAN + 1);
+    CHECK_EQ_U64(test, gaps->count, 2);
+    CHECK_EQ_STR(test, gaps->gap[0].key, "line-1");
+    CHECK_EQ_U64(test, gaps->gap[0].nights, (1u << 24) - 1u);
+    CHECK_EQ_STR(test, gaps->gap[1].key, "line-1-25");
+    CHECK_EQ_U64(test, gaps->gap[1].nights, ((1u << 6) - 1u) << 24);
+    for (int32_t day = 0; day < 24; day++) {
+        (void)gaps_entry((gaps_said){.line = clean, .day = GAPS_JAN + day, .cents = 6000});
+    }
+    gaps = gaps_run(GAPS_JAN, GAPS_LAST_JAN + 1);
+    CHECK_EQ_U64(test, gaps->count, 1);
+    CHECK(test, gaps_get(gaps, "line-1") == NULL);
+    CHECK(test, gaps_get(gaps, "line-1-25") != NULL);
+    CHECK_EQ_U64(test, gaps_get(gaps, "line-1-25")->nights, ((1u << 6) - 1u) << 24);
+}
+
+static void t_per_person_event_splits_by_live_events(ctest_t *test) {
+    uint32_t line;
+    const costs_gaps *gaps;
+    gaps_kit_reset();
+    line = gaps_line(MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    (void)gaps_rate_from(line, GAPS_SINCE, 5000, MONEY_COSTS_WEEKDAYS_ALL);
+    for (uint8_t day = 0; day < 10; day++) {
+        gaps_event((uint8_t)(day * 3u + 1u), GAPS_JAN + day, 1);
+        gaps_event((uint8_t)(day * 3u + 2u), GAPS_JAN + day, 1);
+        gaps_event((uint8_t)(day * 3u + 3u), GAPS_JAN + day, 1);
+    }
+    gaps_event(31, GAPS_JAN, 1);
+    gaps_cancel(31);
+    gaps = gaps_run(GAPS_JAN, GAPS_JAN + 20);
+    CHECK_EQ_U64(test, gaps->count, 2);
+    CHECK_EQ_STR(test, gaps->gap[0].key, "line-1");
+    CHECK_EQ_U64(test, gaps->gap[0].nights, 0xffu);
+    CHECK_EQ_STR(test, gaps->gap[1].key, "line-1-09");
+    CHECK_EQ_U64(test, gaps->gap[1].nights, 0x300u);
+    for (uint8_t day = 0; day < 8; day++) {
+        for (uint8_t idx = 1; idx <= 3; idx++) {
+            (void)gaps_entry((gaps_said){.line = line, .day = GAPS_JAN + day,
+                                         .event = (uint8_t)(day * 3u + idx), .cents = 5000});
+        }
+    }
+    gaps = gaps_run(GAPS_JAN, GAPS_JAN + 20);
+    CHECK_EQ_U64(test, gaps->count, 1);
+    CHECK(test, gaps_get(gaps, "line-1") == NULL && gaps_get(gaps, "line-1-09") != NULL);
+}
+
 CTEST_SUITE("costs_gaps_line",
             {"silent_early_nights_before_first_rate_and_usual_are_a_gap",
              t_silent_early_nights_before_first_rate_and_usual_are_a_gap},
@@ -201,4 +255,6 @@ CTEST_SUITE("costs_gaps_line",
             {"same_day_end_and_none_suppress_silent_gap", t_same_day_end_and_none_suppress_silent_gap},
             {"usual_zero_clears_earlier_usual", t_usual_zero_clears_earlier_usual},
             {"suggestion_checks_weekday_and_all_events", t_suggestion_checks_weekday_and_all_events},
-            {"conflicting_vat_or_paid_gives_no_suggestion", t_conflicting_vat_or_paid_gives_no_suggestion})
+            {"conflicting_vat_or_paid_gives_no_suggestion", t_conflicting_vat_or_paid_gives_no_suggestion},
+            {"thirty_nights_split_and_keep_later_key_after_first", t_thirty_nights_split_and_keep_later_key_after_first},
+            {"per_person_event_splits_by_live_events", t_per_person_event_splits_by_live_events})

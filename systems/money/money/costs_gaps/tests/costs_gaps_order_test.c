@@ -49,11 +49,13 @@ static void t_more_than_64_gaps_counts_left_out(ctest_t *test) {
     }
     gaps = gaps_run(GAPS_JAN, GAPS_LAST_JAN + 1);
     CHECK_EQ_U64(test, gaps->count, COSTS_GAPS_MAX);
-    CHECK_EQ_U64(test, gaps->left_out, 8);
+    CHECK_EQ_U64(test, gaps->left_out, 27);
     CHECK_EQ_STR(test, gaps->gap[0].key, "line-2");
     CHECK_EQ_STR(test, gaps->gap[19].key, "crew-01");
     CHECK_EQ_STR(test, gaps->gap[43].key, "crew-25");
-    CHECK_EQ_STR(test, gaps->gap[63].key, "bill-40");
+    CHECK_EQ_STR(test, gaps->gap[44].key, "line-2-25");
+    CHECK_EQ_STR(test, gaps->gap[62].key, "line-20-25");
+    CHECK_EQ_STR(test, gaps->gap[63].key, "bill-21");
 }
 
 static void t_invalid_month_and_future_month_are_empty(ctest_t *test) {

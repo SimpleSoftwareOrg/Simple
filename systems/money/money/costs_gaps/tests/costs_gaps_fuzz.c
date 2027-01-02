@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "systems/money/money/costs_gaps/tests/costs_gaps_fuzz_split.h"
 #include "systems/money/money/costs_gaps/tests/costs_gaps_kit.h"
 
 enum { FUZZ_LINES = 8, FUZZ_EVENTS = 12, FUZZ_DAYS = 35, FUZZ_MAX_GAPS = 96 };
@@ -60,40 +61,6 @@ static bool same_model_series(const model_night *left, const model_night *right)
         if (!found) return false;
     }
     return true;
-}
-
-static uint32_t count_bits(uint32_t mask) {
-    uint32_t count = 0;
-    for (uint32_t bit = 0; bit < COSTS_MONTH_NIGHTS_CAP; bit++) count += (mask >> bit) & 1u;
-    return count;
-}
-
-static uint32_t first_bit(uint32_t mask) {
-    for (uint32_t bit = 0; bit < COSTS_MONTH_NIGHTS_CAP; bit++) {
-        if ((mask & (1u << bit)) != 0u) return bit;
-    }
-    return 0;
-}
-
-static bool model_before(const costs_gap *a, const costs_gap *b) {
-    uint32_t ca = count_bits(a->nights);
-    uint32_t cb = count_bits(b->nights);
-    if (ca != cb) return ca > cb;
-    if (a->kind != b->kind) return a->kind < b->kind;
-    if (a->kind == COSTS_GAP_CREW) return first_bit(a->nights) < first_bit(b->nights);
-    return a->line[0] < b->line[0];
-}
-
-static void model_sort(costs_gap *list, uint32_t count) {
-    for (uint32_t i = 0; i < count; i++) {
-        for (uint32_t j = i + 1u; j < count; j++) {
-            if (model_before(&list[j], &list[i])) {
-                costs_gap tmp = list[i];
-                list[i] = list[j];
-                list[j] = tmp;
-            }
-        }
-    }
 }
 
 static bool model_rate_best_day(uint32_t line, int32_t d0, int32_t last, const model_night *night, bool later, int32_t *out_day) {
@@ -274,7 +241,7 @@ static bool model_usual_fit(uint32_t line, int32_t d0, const model_night *night,
 }
 
 __attribute__((noinline)) static void model_suggest(uint32_t line, const model_night *nights, costs_gap *gap) {
-    uint32_t first_off = first_bit(gap->nights);
+    uint32_t first_off = model_first_bit(gap->nights);
     int32_t d0 = GAPS_JAN + (int32_t)first_off;
     const money_costs_usual_set *u = NULL;
     costs_rate_answer r = {.kind = COSTS_RATE_SILENT};
@@ -359,24 +326,24 @@ static void model_scan_days(int32_t upto) {
 }
 
 static void model_add_crew(int32_t upto) {
+    fuzz_gap_list out = {.items = fuzz_list, .count = fuzz_n_list};
     for (uint32_t off = 0; off < (uint32_t)(upto - GAPS_JAN + 1); off++) {
-        costs_gap g = {0};
+        costs_gap g = {.kind = COSTS_GAP_CREW};
+        uint32_t nights = 1u << off;
         if (fuzz_assigned[off] || fuzz_nights[off].crew_mask == 0u) continue;
-        g.kind = COSTS_GAP_CREW;
-        g.nights = 1u << off;
         fuzz_assigned[off] = true;
         for (uint32_t j = off + 1u; j < (uint32_t)(upto - GAPS_JAN + 1); j++) {
             if (fuzz_assigned[j] || fuzz_nights[j].crew_mask != fuzz_nights[off].crew_mask) continue;
             if (!same_model_series(&fuzz_nights[off], &fuzz_nights[j])) continue;
-            g.nights |= 1u << j;
+            nights |= 1u << j;
             fuzz_assigned[j] = true;
         }
         for (uint32_t l = 1; l <= gaps_book.n_lines && g.n_lines < COSTS_GAP_LINES_MAX; l++) {
             if ((fuzz_nights[off].crew_mask & (1ULL << (l - 1u))) != 0u) g.line[g.n_lines++] = l;
         }
-        (void)snprintf(g.key, sizeof g.key, "crew-%02u", off + 1u);
-        fuzz_list[fuzz_n_list++] = g;
+        model_emit_crew_parts(&out, g, nights);
     }
+    fuzz_n_list = out.count;
 }
 
 static void model_add_bill(uint32_t l, int32_t tonight) {
@@ -399,16 +366,24 @@ static void model_add_bill(uint32_t l, int32_t tonight) {
     fuzz_list[fuzz_n_list++] = g;
 }
 
+static void model_emit_line(uint32_t l, uint32_t nights) {
+    bool use_day = model_line_use_day(l, nights);
+    while (nights != 0u) {
+        costs_gap g = {.kind = COSTS_GAP_LINE, .n_lines = 1, .line = {l}};
+        g.nights = model_take_part(&g, nights, false);
+        model_suggest(l, fuzz_nights, &g);
+        if (use_day) (void)snprintf(g.key, sizeof g.key, "line-%u-%02u", l, model_first_bit(g.nights) + 1u);
+        else (void)snprintf(g.key, sizeof g.key, "line-%u", l);
+        fuzz_list[fuzz_n_list++] = g;
+        use_day = true;
+        nights &= ~g.nights;
+    }
+}
+
 static void model_add_lines(int32_t tonight) {
     for (uint32_t l = 1; l <= gaps_book.n_lines; l++) {
-        if (gaps_book.line[l - 1].how == MONEY_COSTS_PER_MONTH) {
-            model_add_bill(l, tonight);
-        } else if (fuzz_line_masks[l - 1] != 0u) {
-            costs_gap g = {.kind = COSTS_GAP_LINE, .nights = fuzz_line_masks[l - 1], .n_lines = 1, .line = {l}};
-            model_suggest(l, fuzz_nights, &g);
-            (void)snprintf(g.key, sizeof g.key, "line-%u", l);
-            fuzz_list[fuzz_n_list++] = g;
-        }
+        if (gaps_book.line[l - 1].how == MONEY_COSTS_PER_MONTH) model_add_bill(l, tonight);
+        else if (fuzz_line_masks[l - 1] != 0u) model_emit_line(l, fuzz_line_masks[l - 1]);
     }
 }
 
@@ -424,7 +399,7 @@ __attribute__((noinline)) static void model_run(int32_t tonight, costs_gaps *out
     model_scan_days(upto);
     model_add_crew(upto);
     model_add_lines(tonight);
-    model_sort(fuzz_list, fuzz_n_list);
+    model_sort_gaps(fuzz_list, fuzz_n_list);
     out->count = fuzz_n_list < COSTS_GAPS_MAX ? fuzz_n_list : COSTS_GAPS_MAX;
     out->left_out = fuzz_n_list > COSTS_GAPS_MAX ? fuzz_n_list - COSTS_GAPS_MAX : 0u;
     for (uint32_t i = 0; i < out->count; i++) out->gap[i] = fuzz_list[i];

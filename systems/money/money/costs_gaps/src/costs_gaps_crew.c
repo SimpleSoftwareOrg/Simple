@@ -92,11 +92,50 @@ __attribute__((noinline)) static uint32_t collect_group(const costs_gaps_span *s
     return nights;
 }
 
-static void add_crew_gap(costs_gaps *out, uint32_t first_offset, uint32_t nights, uint64_t mask) {
-    costs_gap gap = {.nights = nights, .kind = COSTS_GAP_CREW};
-    fill_lines(&gap, mask);
-    costs_gaps_key(gap.key, "crew-", first_offset + 1u, true);
-    costs_gaps_insert(out, &gap);
+static uint32_t crew_night_cost(const costs_gaps_span *span, const costs_gap *base, int32_t day) {
+    uint32_t total = 0u;
+    uint32_t live = 0u;
+    bool live_known = false;
+    for (uint32_t index = 0u; index < base->n_lines; index++) {
+        uint32_t line = base->line[index];
+        if (span->input->book->line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) {
+            total += 1u;
+            continue;
+        }
+        if (!live_known) {
+            live = costs_gaps_live_events(span->input->venue, day);
+            live_known = true;
+        }
+        total += live != 0u ? live : 1u;
+    }
+    return total;
+}
+
+static uint32_t take_crew_part(const costs_gaps_span *span, const costs_gap *base, uint32_t remaining) {
+    uint32_t part = 0u;
+    uint32_t used = 0u;
+    for (uint32_t offset = 0u; offset < COSTS_MONTH_NIGHTS_CAP; offset++) {
+        uint32_t need;
+        if ((remaining & (1u << offset)) == 0u) continue;
+        need = crew_night_cost(span, base, span->input->first + (int32_t)offset);
+        if (part != 0u && used + need > COSTS_GAPS_SAVE_MAX) break;
+        part |= 1u << offset;
+        used += need;
+    }
+    return part;
+}
+
+static void add_crew_gap(const costs_gaps_span *span, costs_gaps *out, uint32_t nights, uint64_t mask) {
+    costs_gap base = {.kind = COSTS_GAP_CREW};
+    fill_lines(&base, mask);
+    while (nights != 0u) {
+        uint32_t part = take_crew_part(span, &base, nights);
+        costs_gap gap = base;
+        gap.nights = part;
+        costs_gaps_key(gap.key, "crew-", costs_gaps_first_day(part) + 1u, true);
+        costs_gaps_insert(out, &gap);
+        nights &= ~part;
+    }
 }
 
 void costs_gaps_take_crew(const costs_gaps_span *span, costs_gaps *out) {
@@ -111,6 +150,6 @@ void costs_gaps_take_crew(const costs_gaps_span *span, costs_gaps *out) {
         if ((assigned & (1u << offset)) != 0u || masks[offset] == 0u) continue;
         nights = collect_group(span, masks, offset, assigned);
         assigned |= nights;
-        add_crew_gap(out, offset, nights, masks[offset]);
+        add_crew_gap(span, out, nights, masks[offset]);
     }
 }
