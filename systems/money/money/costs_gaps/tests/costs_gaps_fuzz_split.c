@@ -196,3 +196,142 @@ uint32_t model_line_group(uint32_t line, uint32_t remaining, uint32_t start) {
     }
     return group;
 }
+
+typedef struct ev_fit_one {
+    int64_t amount;
+    int32_t r_since;
+    int32_t u_since;
+    uint32_t u_num;
+    uint16_t vat;
+    uint8_t paid;
+    uint8_t r_from;
+    uint8_t u_from;
+    bool u_said;
+} ev_fit_one;
+
+static uint8_t ev_paid_of(uint32_t fact) {
+    for (uint32_t i = 0u; i < gaps_book.n_rates; i++) {
+        if (gaps_book.rate[i].said.fact == fact) return gaps_book.rate[i].said.paid;
+    }
+    return MONEY_COSTS_PAID_UNSAID;
+}
+
+static costs_rate_answer ev_rate_eval(uint32_t line, int32_t day, uint8_t wd, const uint8_t ser[MONEY_COSTS_ID_BYTES]) {
+    costs_when when = {.day = day, .weekday = wd};
+    memcpy(when.series, ser, MONEY_COSTS_ID_BYTES);
+    return costs_rate_for(&gaps_book, line, &when);
+}
+
+static void set_ev_rate(ev_fit_one *out, const costs_rate_answer *ans, uint8_t from) {
+    out->r_from = from;
+    out->amount = ans->amount;
+    out->vat = ans->vat;
+    out->paid = ev_paid_of(ans->fact);
+    out->r_since = ans->since_day;
+}
+
+static int32_t ev_rate_later_day(uint32_t line, int32_t d0, uint8_t wd, const uint8_t ser[MONEY_COSTS_ID_BYTES]) {
+    uint32_t bit = 1u << (wd % MONEY_COSTS_WEEKDAYS);
+    int32_t best = 0;
+    for (uint32_t i = 0u; i < gaps_book.n_rates; i++) {
+        const money_costs_rate_set *r = &gaps_book.rate[i].said;
+        costs_rate_answer ans;
+        if (r->line != line || r->state != MONEY_COSTS_RATE_IS_SET || (r->amount_days & bit) == 0u) continue;
+        if (r->since_day <= d0 || r->since_day > GAPS_LAST_JAN || (best != 0 && r->since_day >= best)) continue;
+        if (!costs_no_id(r->series) && !costs_same_id(r->series, ser)) continue;
+        ans = ev_rate_eval(line, r->since_day, wd, ser);
+        if (ans.kind == COSTS_RATE_AMOUNT && ans.since_day == r->since_day) best = r->since_day;
+    }
+    return best;
+}
+
+static void ev_rate_fit(uint32_t line, int32_t d0, const uint8_t ser[MONEY_COSTS_ID_BYTES], ev_fit_one *out) {
+    uint8_t wd = costs_weekday(d0);
+    costs_rate_answer ans = ev_rate_eval(line, d0, wd, ser);
+    int32_t best;
+    if (ans.kind == COSTS_RATE_AMOUNT) {
+        set_ev_rate(out, &ans, COSTS_FIT_FROM_STANDING);
+        return;
+    }
+    best = ev_rate_later_day(line, d0, wd, ser);
+    if (best == 0) return;
+    ans = ev_rate_eval(line, best, wd, ser);
+    if (ans.kind == COSTS_RATE_AMOUNT && ans.since_day == best) set_ev_rate(out, &ans, COSTS_FIT_FROM_LATER);
+}
+
+static const money_costs_usual_set *ev_usual_of(uint32_t line, int32_t day, uint8_t wd, const uint8_t ser[MONEY_COSTS_ID_BYTES]) {
+    uint32_t bit = 1u << (wd % MONEY_COSTS_WEEKDAYS);
+    const money_costs_usual_set *best = NULL;
+    for (uint32_t i = 0u; i < gaps_book.n_usual; i++) {
+        const money_costs_usual_set *u = &gaps_book.usual[i];
+        if (u->line != line || u->state != MONEY_COSTS_USUAL_IS_SET || u->since_day > day) continue;
+        if ((u->days & bit) == 0u || !costs_same_id(u->series, ser) || !costs_usual_stands(&gaps_book, u)) continue;
+        if (best == NULL || u->since_day > best->since_day || (u->since_day == best->since_day && u->fact > best->fact)) best = u;
+    }
+    return best;
+}
+
+static const money_costs_usual_set *ev_usual_eval(uint32_t line, int32_t day, uint8_t wd, const uint8_t ser[MONEY_COSTS_ID_BYTES]) {
+    static const uint8_t every[MONEY_COSTS_ID_BYTES];
+    const money_costs_usual_set *top = ev_usual_of(line, day, wd, ser);
+    return top != NULL ? top : ev_usual_of(line, day, wd, every);
+}
+
+static void set_ev_usual(ev_fit_one *out, const money_costs_usual_set *top, uint8_t from) {
+    out->u_said = true;
+    out->u_from = from;
+    out->u_num = top->number;
+    out->u_since = top->since_day;
+}
+
+static int32_t ev_usual_later_day(uint32_t line, int32_t d0, uint8_t wd, const uint8_t ser[MONEY_COSTS_ID_BYTES]) {
+    uint32_t bit = 1u << (wd % MONEY_COSTS_WEEKDAYS);
+    int32_t best = 0;
+    for (uint32_t i = 0u; i < gaps_book.n_usual; i++) {
+        const money_costs_usual_set *u = &gaps_book.usual[i];
+        const money_costs_usual_set *top;
+        if (u->line != line || u->state != MONEY_COSTS_USUAL_IS_SET || u->number == 0u || (u->days & bit) == 0u) continue;
+        if (u->since_day <= d0 || u->since_day > GAPS_LAST_JAN || (best != 0 && u->since_day >= best)) continue;
+        if (!costs_no_id(u->series) && !costs_same_id(u->series, ser)) continue;
+        top = ev_usual_eval(line, u->since_day, wd, ser);
+        if (top != NULL && top->number > 0u && top->since_day == u->since_day) best = u->since_day;
+    }
+    return best;
+}
+
+static void ev_usual_fit(uint32_t line, int32_t d0, const uint8_t ser[MONEY_COSTS_ID_BYTES], ev_fit_one *out) {
+    uint8_t wd = costs_weekday(d0);
+    const money_costs_usual_set *top = ev_usual_eval(line, d0, wd, ser);
+    int32_t best;
+    if (top != NULL && top->number > 0u) {
+        set_ev_usual(out, top, COSTS_FIT_FROM_STANDING);
+        return;
+    }
+    best = ev_usual_later_day(line, d0, wd, ser);
+    if (best == 0) return;
+    top = ev_usual_eval(line, best, wd, ser);
+    if (top != NULL && top->number > 0u && top->since_day == best) set_ev_usual(out, top, COSTS_FIT_FROM_LATER);
+}
+
+static bool ev_same_fit(const ev_fit_one *left, const ev_fit_one *right) {
+    if (left->r_from != right->r_from || left->amount != right->amount || left->vat != right->vat) return false;
+    if (left->paid != right->paid || left->r_since != right->r_since) return false;
+    if (left->u_said != right->u_said) return false;
+    return !left->u_said || (left->u_from == right->u_from && left->u_num == right->u_num && left->u_since == right->u_since);
+}
+
+bool model_events_agree(uint32_t line, int32_t day,
+                        const uint8_t series[COSTS_NIGHT_EVENTS_CAP][MONEY_COSTS_ID_BYTES],
+                        uint32_t n_series) {
+    ev_fit_one first = {0};
+    if (n_series <= 1u) return true;
+    ev_rate_fit(line, day, series[0], &first);
+    ev_usual_fit(line, day, series[0], &first);
+    for (uint32_t s = 1u; s < n_series; s++) {
+        ev_fit_one next = {0};
+        ev_rate_fit(line, day, series[s], &next);
+        ev_usual_fit(line, day, series[s], &next);
+        if (!ev_same_fit(&first, &next)) return false;
+    }
+    return true;
+}

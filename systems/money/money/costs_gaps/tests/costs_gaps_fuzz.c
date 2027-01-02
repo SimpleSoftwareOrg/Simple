@@ -262,6 +262,8 @@ __attribute__((noinline)) static void model_suggest(uint32_t line, const model_n
     int64_t prod = 0;
     int64_t cents;
     if (gaps_book.line[line - 1].how == MONEY_COSTS_SHARE_OF_DOOR) return;
+    if (gaps_book.line[line - 1].how == MONEY_COSTS_PER_PERSON_EVENT &&
+        !model_events_agree(line, d0, nights[first_off].series, nights[first_off].n_series)) return;
     if (!model_rate_fit(line, d0, &nights[first_off], &r)) return;
     if (!model_usual_fit(line, d0, &nights[first_off], &u)) return;
     if (__builtin_mul_overflow((int64_t)u->number, r.amount, &prod)) return;

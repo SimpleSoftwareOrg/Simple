@@ -285,6 +285,34 @@ static void t_unknown_line_name_appears_once_in_refusal(ctest_t *test) {
     CHECK(test, first != NULL && strstr(first + 5, "Ghost") == NULL);
 }
 
+static void t_per_event_different_event_fits_suggest_nothing_and_price_each(ctest_t *test) {
+    const char *by_num = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"answers\":[{\"place\":1,\"number\":2}]";
+    const char *by_usual = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"usual\":true";
+    int32_t jan = ask_money_bench_night("2027-01-01");
+    money_costs_usual_set usual = {.fact = 0u, .line = 1u, .since_day = ask_money_bench_night("2027-01-10"),
+                                   .number = 8u, .days = MONEY_COSTS_WEEKDAYS_ALL, .state = MONEY_COSTS_USUAL_IS_SET};
+    costs_month_input in;
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, ask_money_bench_event(night_1, "2027-01-02", 20, 2) && ask_money_bench_draft(night_1, "Early"));
+    CHECK(test, ask_money_bench_event(night_2, "2027-01-02", 23, 2) && ask_money_bench_draft(night_2, "Late"));
+    CHECK(test, link_series(night_1, 1u) && link_series(night_2, 2u));
+    CHECK(test, done_tool(ADD, "\"name\":\"Ushers\",\"how\":\"per_person_event\""));
+    CHECK(test, fold_rate(1u, ask_money_bench_night("2027-01-10"), 2000u, MONEY_COSTS_PAID_CASH, 1u));
+    CHECK(test, fold_rate(1u, ask_money_bench_night("2027-01-15"), 0u, MONEY_COSTS_PAID_BANK, 2u));
+    usual.fact = ask_money_bench_costs()->last_fact + 1u;
+    CHECK(test, ask_money_bench_fold(MONEY_COSTS_USUAL_SET, &usual, sizeof usual, true) == EVTEST_OK);
+    in = (costs_month_input){.book = ask_money_bench_costs(), .venue = ask_money_bench_venue(), .sales = &empty_sales,
+                             .first = jan, .tonight = eutime_night(call_time_us / 1000000, MONEY_VENUE_UTC_OFFSET_S)};
+    costs_gaps_find(&in, &cure_scratch, &cure_gaps);
+    CHECK(test, cure_gaps.count == 1u && !cure_gaps.gap[0].suggested);
+    CHECK(test, answers(ANS, by_usual, MONEY_OUTCOME_REFUSED, "no usual suggestion"));
+    CHECK(test, done_tool(ANS, by_num));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000u);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 0u);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_CASH);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.paid, MONEY_COSTS_PAID_BANK);
+}
+
 CTEST_SUITE("ask_money_gap_cure",
             {"answer_gap_number_never_ignores_given_vat", t_answer_gap_number_never_ignores_given_vat},
             {"correcting_entry_by_number_keeps_old_vat_and_paid", t_correcting_entry_by_number_keeps_old_vat_and_paid},
@@ -301,4 +329,6 @@ CTEST_SUITE("ask_money_gap_cure",
             {"over_24_events_on_one_night_says_use_set_cost",
              t_over_24_events_on_one_night_says_use_set_cost},
             {"unknown_line_name_appears_once_in_refusal",
-             t_unknown_line_name_appears_once_in_refusal})
+             t_unknown_line_name_appears_once_in_refusal},
+            {"per_event_different_event_fits_suggest_nothing_and_price_each",
+             t_per_event_different_event_fits_suggest_nothing_and_price_each})

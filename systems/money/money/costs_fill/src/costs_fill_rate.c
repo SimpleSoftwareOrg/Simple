@@ -68,7 +68,7 @@ static bool refuse_rate_conflict(costs_fill_call *call, uint32_t index, const co
 static costs_fit_ask ask_for_row(const costs_fill_call *call, const costs_fill_row *row) {
     return (costs_fit_ask){.book = call->work.input->book,
                            .venue = call->work.input->venue,
-                           .only_event = !row->from_gap_usual && row->has_event ? row->said.event : NULL,
+                           .only_event = row->has_event ? row->said.event : NULL,
                            .line = row->line,
                            .day = row->day,
                            .month_last = call->last};
