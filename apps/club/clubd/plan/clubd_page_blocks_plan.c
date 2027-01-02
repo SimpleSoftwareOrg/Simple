@@ -195,6 +195,9 @@ static void blocks_width(uint8_t width, screenblock_row *row) {
 
 static bool blocks_stands(const blocks_work *work, const screenfile_entry *entry, const screenfile_glance *glance) {
     const clubd_plan_facts *facts = work->asked->facts;
+    bool narrow = work->plan->page.wide < BLOCKPAGE_NARROW_BELOW;
+    if (entry->when == SCREENFILE_WHEN_WIDE && narrow) return false;
+    if (entry->when == SCREENFILE_WHEN_NARROW && !narrow) return false;
     if (!work->asked->outside && blocks_named(entry->block, "links")) return false;
     if (facts->viewer && !blocks_viewer_gets(glance)) return false;
     return clubd_plan_sees(work->asked->asking, &glance->need) && face_costs_keeps(work->asked->page->address.name, entry->block, facts->costs);

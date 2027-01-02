@@ -66,6 +66,8 @@ static void t_words_of_a_refusal_without_an_entry(ctest_t *test) {
         {FRONT_PRESS_MONEY, FRONT_PRESS_MONEY_SET_COST, "The cost was not saved. Look at the night and enter it again."},
         {FRONT_PRESS_MONEY, FRONT_PRESS_MONEY_ANSWER_COST_GAP,
          "The answer was not saved. Look at what is missing and enter it again."},
+        {FRONT_PRESS_MONEY, FRONT_PRESS_MONEY_FILL_COSTS,
+         "The costs were not saved. Look at what is missing and enter them again."},
         {FRONT_PRESS_SCREENS, FRONT_PRESS_SCREENS_KEEP, "The try was not kept. Load the page again."},
         {FRONT_PRESS_SCREENS, FRONT_PRESS_SCREENS_DROP, "The try was not thrown away. Load the page again."},
         {FRONT_PRESS_SALES, FRONT_PRESS_SALES_SET_FREE,

@@ -21,7 +21,7 @@ typedef struct front_page_argument {
     const char *argument;
 } front_page_argument;
 
-enum { FRONT_PAGE_READS = 25, FRONT_PAGE_ARGUMENTS = 24 };
+enum { FRONT_PAGE_READS = 28, FRONT_PAGE_ARGUMENTS = 27 };
 
 extern const may_needs front_needs;
 extern const front_whys front_need_whys;

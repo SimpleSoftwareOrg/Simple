@@ -3,7 +3,7 @@
 
 #include "lib/view/screenfile/screenfile.h"
 
-enum { CLUBD_PROGRAM_LOOKS = 33 };
+enum { CLUBD_PROGRAM_LOOKS = 36 };
 
 typedef struct clubd_program_room {
     screenfile_program program;

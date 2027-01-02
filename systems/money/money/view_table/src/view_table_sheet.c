@@ -8,7 +8,6 @@ static void put_cell(rows *builder, const view_table_sheet_read *read, uint32_t 
     const costs_night_row *row = view_table_find_row(&read->scratch->month_work.reckoned, line);
     bool known = row != NULL && row->known;
     bool missing = view_table_cell_missing(read->gaps, offset, line);
-    view_table_put_switch(builder, (uint8_t)(VIEW_TABLE_KEY_KNOWN_1 + column), known);
     if (known) view_table_put_cents(builder, (uint8_t)(VIEW_TABLE_KEY_COST_1 + column), row->cents);
     view_table_put_switch(builder, (uint8_t)(VIEW_TABLE_KEY_MISSING_1 + column), missing);
 }
@@ -18,7 +17,7 @@ static void put_night(rows *builder, const view_table_sheet_read *read, int32_t 
     char date[WORDS_DATE_BYTES];
     size_t length = words_date_text(day, date, sizeof date);
     uint32_t offset = (uint32_t)(day - read->input->first);
-    rows_begin(builder, VIEW_TABLE_SHAPE_ROOT);
+    rows_begin(builder, VIEW_TABLE_SHAPE_NIGHTS);
     rows_text(builder, VIEW_TABLE_KEY_ID, (core_str_t){date, length});
     rows_signed(builder, VIEW_TABLE_KEY_DAY, day);
     view_table_put_events(builder, read->input->venue, day);
@@ -30,15 +29,23 @@ static void put_night(rows *builder, const view_table_sheet_read *read, int32_t 
 
 static void fill_nights(rows *builder, const view_table_sheet_read *read) {
     view_table_scratch *scratch = read->scratch;
-    int32_t last = view_table_month_last(read->input->first);
-    if (read->input->tonight <= read->input->first) return;
-    int32_t upto = read->input->tonight - 1 < last ? read->input->tonight - 1 : last;
-    for (int32_t day = read->input->first; day <= upto; day++) {
+    uint32_t start = 0u;
+    uint32_t page = read->limit > 0u && read->limit < VIEW_TABLE_NIGHTS_PAGE_MAX ? read->limit : VIEW_TABLE_NIGHTS_PAGE_MAX;
+    uint32_t end = scratch->night_count;
+    if (read->after.len > 0u) {
+        start = view_table_find_after(scratch, read->after);
+        if (start == 0u) return;
+    }
+    if (start > scratch->night_count) start = scratch->night_count;
+    if (page < scratch->night_count - start) end = start + page;
+    for (uint32_t index = start; index < end; index++) {
+        int32_t day = scratch->nights[index];
         costs_night_input one = {.book = read->input->book, .venue = read->input->venue, .sales = read->input->sales,
                                  .picked = &scratch->month_work.picked, .day = day};
         costs_night_reckon(&one, &scratch->month_work.gathered, &scratch->month_work.reckoned);
-        if (view_table_took_place(read->input, &scratch->month_work.gathered, day)) put_night(builder, read, day);
+        put_night(builder, read, day);
     }
+    if (end < scratch->night_count) rows_rest(builder, VIEW_TABLE_SHAPE_NIGHTS, scratch->night_count - end);
 }
 
 static void put_suggestion(rows *builder, const costs_gap *gap) {
@@ -59,25 +66,52 @@ static void fill_head(rows *builder, const view_table_sheet_read *read) {
     for (uint32_t column = 0; column < scratch->column_count; column++) {
         uint32_t line = scratch->columns[column];
         uint32_t gap_slot = scratch->line_gap[line - 1u];
-        rows_begin(builder, VIEW_TABLE_SHAPE_ROOT);
+        rows_begin(builder, VIEW_TABLE_SHAPE_HEAD);
         view_table_put_prefixed(builder, "col-", column + 1u);
         rows_unsigned(builder, VIEW_TABLE_KEY_PLACE, column + 1u);
         view_table_put_line_name(builder, read->input->book, line);
-        view_table_put_words(builder, VIEW_TABLE_KEY_UNIT, view_table_unit_word(read->input->book, line));
+        view_table_put_words(builder, VIEW_TABLE_KEY_UNIT, view_table_unit(read->input->book, line));
         rows_unsigned(builder, VIEW_TABLE_KEY_MISSING_COUNT, scratch->line_missing[line - 1u]);
         rows_unsigned(builder, VIEW_TABLE_KEY_LEFT_OUT, scratch->left_out_count);
+        rows_signed(builder, VIEW_TABLE_KEY_MONTH_DAY, read->input->first);
+        view_table_put_switch(builder, VIEW_TABLE_KEY_SUGGESTED, gap_slot > 0u);
         if (gap_slot > 0u) put_suggestion(builder, &read->gaps->gap[gap_slot - 1u]);
         view_table_put_switch(builder, VIEW_TABLE_KEY_VAT_KNOWN, view_table_line_vat_known(read->gaps, line));
     }
 }
 
-static void fill_bills(rows *builder, const view_table_sheet_read *read) {
+static bool bill_before(const view_table_sheet_read *read, uint32_t left_index, uint32_t right_index) {
+    const costs_night_row *left = &read->month->row[left_index];
+    const costs_night_row *right = &read->month->row[right_index];
+    bool left_miss = view_table_bill_missing(read->gaps, left->line);
+    bool right_miss = view_table_bill_missing(read->gaps, right->line);
+    if (left_miss != right_miss) return left_miss;
+    return left->line < right->line;
+}
+
+static uint32_t sort_bills(const view_table_sheet_read *read, uint32_t order[COSTS_LINES_CAP]) {
     uint32_t count = read->month->n_rows < COSTS_LINES_CAP ? read->month->n_rows : COSTS_LINES_CAP;
     uint32_t lines = view_table_stored_lines(read->input->book);
+    uint32_t kept = 0u;
     for (uint32_t index = 0; index < count; index++) {
         const costs_night_row *row = &read->month->row[index];
         if (row->below || row->line == 0 || row->line > lines) continue;
-        rows_begin(builder, VIEW_TABLE_SHAPE_ROOT);
+        uint32_t slot = kept++;
+        while (slot > 0u && bill_before(read, index, order[slot - 1u])) {
+            order[slot] = order[slot - 1u];
+            slot--;
+        }
+        order[slot] = index;
+    }
+    return kept;
+}
+
+static void fill_bills(rows *builder, const view_table_sheet_read *read) {
+    uint32_t order[COSTS_LINES_CAP];
+    uint32_t kept = sort_bills(read, order);
+    for (uint32_t slot = 0; slot < kept; slot++) {
+        const costs_night_row *row = &read->month->row[order[slot]];
+        rows_begin(builder, VIEW_TABLE_SHAPE_BILLS);
         view_table_put_prefixed(builder, "bill-", row->line);
         view_table_put_line_name(builder, read->input->book, row->line);
         view_table_put_switch(builder, VIEW_TABLE_KEY_KNOWN, row->known);
@@ -105,6 +139,18 @@ static bool read_sound(const view_table_sheet_read *read) {
     if (read->input->first < VIEW_TABLE_SHEET_NIGHT_MIN || read->input->first > VIEW_TABLE_SHEET_NIGHT_MAX) return false;
     if (!costs_month_start(read->input->first)) return false;
     return read->part >= VIEW_TABLE_PART_NIGHTS && read->part <= VIEW_TABLE_PART_BILLS;
+}
+
+bool view_table_sheet_plan(const view_table_sheet_read *read) {
+    if (!read_sound(read)) return false;
+    view_table_plan(read);
+    return true;
+}
+
+uint32_t view_table_sheet_before(const view_table_sheet_read *read, core_str_t after) {
+    if (!read_sound(read) || read->part != VIEW_TABLE_PART_NIGHTS || after.len == 0u) return 0u;
+    view_table_plan(read);
+    return view_table_find_after(read->scratch, after);
 }
 
 bool view_table_sheet_collect(const view_table_sheet_read *read, unsigned char *place, uint32_t capacity, uint32_t *bytes) {

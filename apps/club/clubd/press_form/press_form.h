@@ -13,7 +13,7 @@
 #include "lib/view/pressfields/pressfields.h"
 #include "systems/front/system/front_press.h"
 
-enum { PRESS_FORM_ARGS_MAX = 1536 };
+enum { PRESS_FORM_ARGS_MAX = 4096 };
 
 typedef struct press_form_command {
     uint8_t shown[PRESS_SHOWN_BYTES];

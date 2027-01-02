@@ -48,7 +48,7 @@ static bool rows_collect_ignored(pressfields_cells *cells, const json_value_t *p
         if (hint->cell == NULL || hint->kind != PRESSFIELDS_NOT_HERE || (hint->flags & PRESSFIELDS_HINT_DISPLAY) == 0) continue;
         if (!core_str_eq(field, core_str_from_cstr(hint->argument))) continue;
         if (rows_get(props, hint->cell) != NULL) continue;
-        if (cells->ignored_count >= PRESSFIELDS_CELLS_MAX) return false;
+        if (cells->ignored_count >= PRESSFIELDS_IGNORED_MAX) return false;
         cells->ignored[cells->ignored_count++] = core_str_from_cstr(hint->cell);
     }
     return true;
@@ -128,7 +128,7 @@ const pressfields_field *pressfields_cell_named(const pressfields_field *field, 
 }
 
 static bool rows_cell_ignored(const pressfields_cells *cells, core_str_t name) {
-    for (uint32_t index = 0; index < cells->ignored_count && index < PRESSFIELDS_CELLS_MAX; index++) {
+    for (uint32_t index = 0; index < cells->ignored_count && index < PRESSFIELDS_IGNORED_MAX; index++) {
         if (core_str_eq(cells->ignored[index], name)) return true;
     }
     return false;

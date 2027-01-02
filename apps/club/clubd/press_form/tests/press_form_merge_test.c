@@ -3,7 +3,7 @@
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
 #include "ctest/ctest.h"
 
-enum { MERGE_PAD_BYTES = 1510, MERGE_NOW_MS = 1000 };
+enum { MERGE_PAD_BYTES = PRESS_FORM_ARGS_MAX - 26, MERGE_NOW_MS = 1000 };
 
 static press_form_desk merge_desk;
 

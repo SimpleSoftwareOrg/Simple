@@ -65,6 +65,7 @@ static bool form_open_room(press_form_desk *desk, press_form_looking *looking, c
     core_buf_start(&room->args, room->args_bytes, sizeof room->args_bytes);
     core_buf_start(&room->words, room->words_bytes, sizeof room->words_bytes);
     core_buf_start(&room->sets, room->sets_bytes, sizeof room->sets_bytes);
+    room->sets_replaces = false;
     return core_arena_init(&room->arena, room->arena_bytes, sizeof room->arena_bytes);
 }
 
@@ -153,10 +154,26 @@ static bool form_is_kept(const press_form_desk *desk, uint32_t place, uint64_t n
     return kept->name != NULL && screenasks_look(&desk->book, &press, &held);
 }
 
-static uint32_t form_free_place(const press_form_desk *desk, uint64_t now_ms) {
-    uint32_t place = 0;
-    while (place < SCREENASKS_OPEN_MAX && form_is_kept(desk, place, now_ms)) place++;
-    return place;
+static void form_drop_kept(press_form_desk *desk, uint32_t place) {
+    uint32_t start = desk->kept[place].args_offset;
+    uint32_t len = desk->kept[place].args_bytes;
+    if (len > 0u && start + len <= desk->kept_used) {
+        memmove(desk->kept_args + start, desk->kept_args + start + len, desk->kept_used - (start + len));
+        for (uint32_t index = 0; index < SCREENASKS_OPEN_MAX; index++) {
+            if (desk->kept[index].name != NULL && desk->kept[index].args_offset > start) desk->kept[index].args_offset -= len;
+        }
+        desk->kept_used -= len;
+    }
+    desk->kept[place] = (press_form_kept){0};
+}
+
+static uint32_t form_free_place(press_form_desk *desk, uint64_t now_ms) {
+    uint32_t found = FORM_NOWHERE;
+    for (uint32_t place = 0; place < SCREENASKS_OPEN_MAX; place++) {
+        if (desk->kept[place].name != NULL && !form_is_kept(desk, place, now_ms)) form_drop_kept(desk, place);
+        if (found == FORM_NOWHERE && desk->kept[place].name == NULL) found = place;
+    }
+    return found;
 }
 
 static bool form_merge_fits(const press_form_looking *looking) {
@@ -170,13 +187,16 @@ const char *press_form_keep(press_form_desk *desk, const press_form_looking *loo
     *question = (screenasks_question){.person = looking->person, .action = press_ask_action_of(name->family, name->action), .part = 1, .parts = 1,
                                       .offers_yes = true};
     if (args.len > PRESS_FORM_ARGS_MAX || !form_merge_fits(looking) || !form_mark(looking->room, question->shown)) return FORM_UNABLE;
-    screenasks_opened opened = screenasks_open(&desk->book, question, number, looking->now_ms);
-    if (opened != SCREENASKS_OPENED) return opened == SCREENASKS_FULL ? FORM_FULL : FORM_UNABLE;
     uint32_t place = form_free_place(desk, looking->now_ms);
     if (place == FORM_NOWHERE) return FORM_UNABLE;
-    press_form_kept *kept = &desk->kept[place];
-    *kept = (press_form_kept){.number = *number, .name = name, .person = looking->person, .args_bytes = args.len & UINT32_MAX};
-    memcpy(kept->args, args.ptr, args.len);
+    if (args.len > FORM_KEPT_BYTES - desk->kept_used) return FORM_FULL;
+    screenasks_opened opened = screenasks_open(&desk->book, question, number, looking->now_ms);
+    if (opened != SCREENASKS_OPENED) return opened == SCREENASKS_FULL ? FORM_FULL : FORM_UNABLE;
+    uint32_t offset = desk->kept_used;
+    memcpy(desk->kept_args + offset, args.ptr, args.len);
+    desk->kept_used += (uint32_t)args.len;
+    desk->kept[place] = (press_form_kept){.number = *number, .name = name, .person = looking->person,
+                                          .args_offset = offset, .args_bytes = (uint32_t)args.len};
     return NULL;
 }
 
@@ -229,7 +249,7 @@ static screenasks_press form_press_of(const pageserve_press *press) {
 static press_form_step form_carry_out(press_form_desk *desk, const press_form_kept *kept, const pageserve_press *press, press_form_out *out) {
     press_form_looking looking;
     if (!form_open_room(desk, &looking, press)) return form_said(out, FORM_NO_QUESTION);
-    core_buf_put(&looking.room->args, kept->args, kept->args_bytes);
+    core_buf_put(&looking.room->args, desk->kept_args + kept->args_offset, kept->args_bytes);
     if (!form_read_args(&looking)) return form_said(out, FORM_NO_QUESTION);
     const char *words = press_form_right(&looking, kept->name);
     if (words != NULL) return form_said(out, words);
@@ -247,7 +267,7 @@ press_form_step press_form_yes(press_form_desk *desk, const pageserve_press *pre
     if (answer == SCREENASKS_EARLY) return PRESS_FORM_EARLY;
     if (answer != SCREENASKS_DONE) return form_said(out, FORM_NO_QUESTION);
     press_form_step step = form_carry_out(desk, &desk->kept[place], press, out);
-    desk->kept[place] = (press_form_kept){0};
+    form_drop_kept(desk, place);
     return step;
 }
 
@@ -255,6 +275,6 @@ screenasks_answer press_form_no(press_form_desk *desk, const pageserve_press *pr
     uint32_t place = form_kept_place(desk, press);
     if (place == FORM_NOWHERE) return SCREENASKS_GONE;
     const screenasks_press item = form_press_of(press);
-    desk->kept[place] = (press_form_kept){0};
+    form_drop_kept(desk, place);
     return screenasks_no(&desk->book, &item, &desk->question);
 }

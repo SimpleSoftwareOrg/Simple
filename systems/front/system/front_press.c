@@ -63,7 +63,10 @@ const front_press_name front_press_names[FRONT_PRESS_RULES] = {
     {.family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_ANSWER_COST_GAP, .deed = "money.answer_cost_gap", .tool = "answer_cost_gap",
      .opened = FRONT_PRESS_ASKED, .says_why = true, .hints = press_gap_hints,
      .hint_count = sizeof press_gap_hints / sizeof press_gap_hints[0],
-     .why = "Only owners, it stays in this system, and answering corrects the missing cost entries of that month."}};
+     .why = "Only owners, it stays in this system, and answering corrects the missing cost entries of that month."},
+    {.family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_FILL_COSTS, .deed = "money.fill_costs", .tool = "fill_costs",
+     .opened = FRONT_PRESS_ASKED, .says_why = true,
+     .why = "Only owners, it stays in this system, and saving fills missing costs of that month."}};
 
 const press_state front_press_initial = {
     .settings = {.row_count = FRONT_PRESS_RULES, .book_cap = FRONT_PRESS_BOOK, .open_cap = FRONT_PRESS_OPEN,
@@ -78,5 +81,6 @@ const press_state front_press_initial = {
                      {.address = {PRESS_AT_SCREENS, 1}, .family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_KEEP, .tool = 4},
                      {.address = {PRESS_AT_SCREENS, 1}, .family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_DROP, .tool = 7},
                      {.address = {PRESS_AT_TRADE, 1}, .family = FRONT_PRESS_SALES, .action = FRONT_PRESS_SALES_SET_FREE, .tool = 11},
-                     {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_ANSWER_COST_GAP, .tool = 23}}},
+                     {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_ANSWER_COST_GAP, .tool = 23},
+                     {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_FILL_COSTS, .tool = 22}}},
     .book = {.book_cap = FRONT_PRESS_BOOK, .open_cap = FRONT_PRESS_OPEN, .timeout_s = PRESS_DEFAULT_TIMEOUT_S}};

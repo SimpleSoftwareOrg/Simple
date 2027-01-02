@@ -107,3 +107,7 @@ block money 57 gap_question
 source money 48 money.month_gaps
 block money 58 month_missing
 page money 45 money_gaps
+block money 59 gap_table
+source money 49 money.month_table
+source money 50 money.month_table_head
+source money 51 money.month_table_bills
