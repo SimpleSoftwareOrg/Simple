@@ -55,7 +55,7 @@ static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, club_fits(clubd_club_notes_len, 5632));
     CHECK(test, club_fits(clubd_club_pages_len, 58368));
     CHECK(test, club_fits(clubd_club_line_len, 12544));
-    CHECK(test, club_fits(clubd_club_later_len, 23040));
+    CHECK(test, club_fits(clubd_club_later_len, 23296));
     CHECK(test, club_fits(clubd_club_style_len, 8192));
 }
 
@@ -226,7 +226,7 @@ static const char *const club_steps[] = {"  settled();\n  const stop = asking = 
                                           "{ parse: true, at: goal.at, layout: sentLayout, trial: Boolean(goal.turn), open: open() });\n"
                                           "  trial = await tools;\n"
                                           "  if (seq !== navSeq || stop !== asking) return felt(\"ended\", tag, \"left\");\n  settled();\n"),
-                                         "function settled() {\n  asking?.abort();\n  asking = null;\n  clearTimeout(retry);\n"};
+                                         "function settled() {\n  asking?.abort();\n  asking = null;\n  stopT(retry);\n"};
 
 static void t_a_press_during_a_look_ends_it_and_a_late_answer_is_dropped(ctest_t *test) {
     for (size_t index = 0; index < sizeof club_steps / sizeof club_steps[0]; index++) {

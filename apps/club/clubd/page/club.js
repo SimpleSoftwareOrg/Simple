@@ -303,7 +303,7 @@ function answered(asked) {
 function settled() {
   asking?.abort();
   asking = null;
-  clearTimeout(retry);
+  stopT(retry);
   slow.forEach(stopT); bar(false);
   flags({ userLook: false }); showAge();
 }
@@ -525,7 +525,7 @@ async function loadLater(isOver) {
     if (isOver) return mod.open();
     if (later) return;
     later = mod.open({
-      net: request, rate, layout: layoutQuery, pages: () => pages, release, noted, keep, forget, press: pressLine,
+      net: request, rate, layout: layoutQuery, pages: () => pages, showAge, release, noted, keep, forget, press: pressLine,
       renew: (at, auto) => { if (keptSeq === navSeq) return; if (goal?.at !== at) { navSeq++; dropAskTag("left"); } look({ at, revalidate: true, auto }); },
       emoji: () => emoji, setEmoji: (told) => { if (emoji === null) emoji = told; },
       snap: () => ({ down, hidden: hid(), pressing: !!busy, userLook: !!asking, goalAt: goal?.at, stopped: !!(notes.over || notes.cannot),

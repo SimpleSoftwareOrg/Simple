@@ -1759,8 +1759,9 @@ async function check52_aChangedRowThatNobodyOpenedIsLeftAlone() {
   tab.close();
 }
 
-// A held page that the line does not watch, or has not confirmed since it was read, is an old one: shown at once, marked, and renewed at once.
-async function openedRow(way) {
+// A held page that the line does not watch, or has not confirmed since it was read, is an old one: shown at once and renewed at once.
+// Words say so only when the answer takes longer than a second.
+async function openedRow(way, lookMs) {
   const { lists, rows, opts } = listsOf(1), { clock, server, tab } = await openLiveTab(opts);
   giveRows(server, lists);
   tab.tapGo(lists[0]);
@@ -1772,27 +1773,37 @@ async function openedRow(way) {
   if (way === "dead line") await clock.advance(26000);
   server.change(row, "liveOnly");
   if (way === "dead line") await clock.advance(1000);
-  const from = clock.now, drawn = tab.events.drawn.length;
-  server.lookMs = 300;
+  const from = clock.now, drawn = tab.events.drawn.length, notices = tab.events.notices.length;
+  server.lookMs = lookMs;
   tab.tapGo(row);
   await clock.advance(250);
   const first = tab.events.drawn[drawn], look = server.looks.find((one) => one.at === row);
   assert.deepEqual([first?.at, first?.old, versionOfPage(first)], [row, true, 1], `${way}: the held one is shown at once, as an old one`);
   assert.ok(first.t - from <= 10 && !look?.delivered, `${way}: before any answer`);
-  assert.match(tab.words(), /Updating\./, `${way}: and is marked`);
   assert.ok(look && look.t - from <= 20, `${way}: the person's own look goes at once`);
-  await clock.advance(400);
-  assert.equal(versionOfPage(tab.dbg().top), 2, `${way}: and brings the new one`);
-  assert.doesNotMatch(tab.words(), /Updating/, `${way}: the mark is gone`);
+  assert.ok(tab.dbg().top.old && tab.dbg().top.stale, `${way}: nothing takes it for current`);
+  await clock.advance(from + 980 - clock.now);
+  assert.equal(tab.events.notices.length, notices, `${way}: no word in the first second`);
+  if (lookMs > 1000) {
+    await clock.advance(50);
+    assert.equal(tab.words(), "From 1 minutes ago. Updating.");
+    await clock.advance(from + lookMs - 50 - clock.now);
+    assert.match(tab.words(), /Updating\./, `${way}: the words stay until the answer`);
+    await clock.advance(150);
+  }
+  assert.equal(versionOfPage(tab.dbg().top), 2, `${way}: the answer brings the new one`);
+  assert.equal(tab.words(), "", `${way}: no word with it`);
+  await clock.advance(3000);
+  assert.equal(tab.events.notices.length, notices + Number(lookMs > 1000), `${way}: and none after it`);
   tab.close();
 }
 
 async function check53_aRowBesideTheLineIsAnOldOne() {
-  await openedRow("beside the line");
+  for (const lookMs of [300, 3000]) await openedRow("beside the line", lookMs);
 }
 
 async function check54_aRowOnASilentLineIsAnOldOne() {
-  await openedRow("dead line");
+  for (const lookMs of [300, 3000]) await openedRow("dead line", lookMs);
 }
 
 // The line says nothing any more, and does not close either.

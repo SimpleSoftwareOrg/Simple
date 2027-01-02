@@ -1215,6 +1215,8 @@ async function R2_F4_markChangeShowsOldMarkPageWithAgeAndRenews() {
   fireRenew(page, 0); await page.flush(3);
   const firstDraw = page.parsedLines().filter((l) => l.createSurface).map((l) => JSON.stringify(l)).join("");
   assert.ok(firstDraw.includes("VER_1"), "R2_F4: old-mark page shown while renewing");
+  assert.equal(page.elements.get("notice-text").textContent, "", "R2_F4: no words in the first second");
+  page.timers.filter((t) => !t.cleared && t.delay === 1000).forEach((t) => t.callback());
   assert.equal(page.elements.get("notice-text").textContent, "From 0 minutes ago. Updating.");
   assert.ok(seenLooks.some((u) => u.includes("at=/nights") && !u.includes("ahead=1") && u.includes("&holds=") && u.includes("&from=/nights")), "R2_F4: renewal sends from and holds");
   renewGate.resolve(); holdPrefetch.resolve(); await page.flush(4);
