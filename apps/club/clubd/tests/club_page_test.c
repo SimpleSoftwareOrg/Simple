@@ -13,6 +13,7 @@
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style.h"
 #include "apps/club/clubd/club_style_wide.h"
+#include "apps/club/clubd/club_typed.h"
 #include "ctest/ctest.h"
 #include "lib/base/core/str.h"
 #include "lib/io/reqtime/sums/timesums.h"
@@ -28,6 +29,7 @@ static core_str_t club_press(void) { return (core_str_t){.ptr = (const char *)cl
 static core_str_t club_notes(void) { return (core_str_t){.ptr = (const char *)clubd_club_notes, .len = clubd_club_notes_len}; }
 static core_str_t club_pages(void) { return (core_str_t){.ptr = (const char *)clubd_club_pages, .len = clubd_club_pages_len}; }
 static core_str_t club_line(void) { return (core_str_t){.ptr = (const char *)clubd_club_line, .len = clubd_club_line_len}; }
+static core_str_t club_typed(void) { return (core_str_t){.ptr = (const char *)clubd_club_typed, .len = clubd_club_typed_len}; }
 static core_str_t club_css(void) { return (core_str_t){.ptr = (const char *)clubd_club_style, .len = clubd_club_style_len}; }
 
 static size_t club_next(core_str_t text, const char *words, size_t from) {
@@ -55,7 +57,8 @@ static void t_the_files_of_the_club_page_stay_small(ctest_t *test) {
     CHECK(test, club_fits(clubd_club_notes_len, 5632));
     CHECK(test, club_fits(clubd_club_pages_len, 58368));
     CHECK(test, club_fits(clubd_club_line_len, 13312));
-    CHECK(test, club_fits(clubd_club_later_len, 23296));
+    CHECK(test, club_fits(clubd_club_typed_len, 20480));
+    CHECK(test, club_fits(clubd_club_later_len, 23552));
     CHECK(test, club_fits(clubd_club_style_len, 8192));
 }
 
@@ -72,6 +75,7 @@ static void t_the_club_page_names_no_other_address_and_keeps_nothing(ctest_t *te
         CHECK_EQ_U64(test, club_count(club_notes(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_pages(), club_never[index]), strcmp(club_never[index], "indexedDB") == 0 ? 1 : 0);
         if (index >= 2) CHECK_EQ_U64(test, club_count(club_line(), club_never[index]), 0);
+        CHECK_EQ_U64(test, club_count(club_typed(), club_never[index]), 0);
         CHECK_EQ_U64(test, club_count(club_css(), club_never[index]), 0);
     }
     CHECK_EQ_U64(test, club_count(club_pages(), "const ask = indexedDB.open(\"frames\", 1);"), 1);
@@ -80,7 +84,7 @@ static void t_the_club_page_names_no_other_address_and_keeps_nothing(ctest_t *te
     CHECK_EQ_U64(test, club_count(club_html(), "localStorage") + club_count(club_css(), "localStorage"), 0);
     CHECK_EQ_U64(test, club_count(club_later(), "localStorage") + club_count(club_press(), "localStorage"), 0);
     CHECK_EQ_U64(test, club_count(club_js(), "localStorage") + club_count(club_pages(), "localStorage"), 0);
-    CHECK_EQ_U64(test, club_count(club_line(), "localStorage"), 0);
+    CHECK_EQ_U64(test, club_count(club_line(), "localStorage") + club_count(club_typed(), "localStorage"), 0);
 }
 
 static const char *const club_keeps[] = {"localStorage.setItem(`was.${number}`, text);", "localStorage.getItem(`was.${number}`) === text",
@@ -463,6 +467,7 @@ static void t_the_press_script_sends_and_handles_one_press(ctest_t *test) {
     CHECK_EQ_U64(test, club_count(club_js(), "line.js"), 0);
     CHECK_EQ_U64(test, club_count(club_later(), "line.js"), 0);
     CHECK_EQ_U64(test, club_count(club_pages(), "import { makeLine } from \"./line.js\";"), 1);
+    CHECK_EQ_U64(test, club_count(club_pages(), "from \"./typed.js\";"), 1);
     CHECK_EQ_U64(test, club_count(club_later(), "import(\"./pages.js\")"), 0);
     CHECK_EQ_U64(test, club_count(club_pages(), "export "), 0);
     CHECK_EQ_U64(test, club_count(club_body(script, "async function request("), "body ? LONG_MS : READ_MS"), 1);

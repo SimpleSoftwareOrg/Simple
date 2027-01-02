@@ -49,5 +49,18 @@ static void t_a_full_place_and_a_broken_table_are_told(ctest_t *test) {
     CHECK(test, core_buf_init(&out, bytes, sizeof bytes) && !rows_guide(&broken, &out));
 }
 
+static void t_an_editable_field_is_marked_in_the_guide(ctest_t *test) {
+    static const rows_field fields[] = {
+        {.name = "note", .shape = SHAPE_BILL, .key = 1, .kind = ROWS_COLUMN_WORDS, .rank = 1, .class = 1,
+         .field = ROWS_FIELD_WORDS, .field_bytes = 20, .label = "Note"},
+    };
+    const rows_table table = {.columns = fields, .shape = SHAPE_BILL, .column_count = 1};
+    static char bytes[GUIDE_BYTES];
+    core_buf_t out;
+    CHECK(test, core_buf_init(&out, bytes, sizeof bytes) && rows_guide(&table, &out));
+    CHECK_EQ_STR(test, core_buf_cstr(&out), "rows, a list. Each row:\n  note (words, field): Note\n");
+}
+
 CTEST_SUITE("rows_guide", {"a_read_is_a_tree_of_lists_and_facts", t_a_read_is_a_tree_of_lists_and_facts},
-            {"a_full_place_and_a_broken_table_are_told", t_a_full_place_and_a_broken_table_are_told})
+            {"a_full_place_and_a_broken_table_are_told", t_a_full_place_and_a_broken_table_are_told},
+            {"an_editable_field_is_marked_in_the_guide", t_an_editable_field_is_marked_in_the_guide})

@@ -22,12 +22,15 @@ static const may_need front_needs_money[] = {
     {.action = "money.set_salaried_person", .kind = MAY_OWNER, .writes = 1},
     {.action = "money.set_cost", .kind = MAY_OWNER, .writes = 1},
     {.action = "money.set_night_costs", .kind = MAY_OWNER, .writes = 1},
+    {.action = "money.fill_costs", .kind = MAY_OWNER, .writes = 1},
+    {.action = "money.answer_cost_gap", .kind = MAY_OWNER, .writes = 1},
     {.action = "money.night", .kind = MAY_OWNER},
     {.action = "money.night_bar", .kind = MAY_OWNER},
     {.action = "money.night_door", .kind = MAY_OWNER},
     {.action = "money.night_costs", .kind = MAY_OWNER},
     {.action = "money.night_tips", .kind = MAY_OWNER},
     {.action = "money.month", .kind = MAY_OWNER},
+    {.action = "money.month_gaps", .kind = MAY_OWNER},
 };
 
 static const front_why front_whys_money[] = {
@@ -45,12 +48,15 @@ static const front_why front_whys_money[] = {
     {.action = "money.set_salaried_person", .why = "Changes what the shifts of a person cost."},
     {.action = "money.set_cost", .why = "Changes what a night has cost."},
     {.action = "money.set_night_costs", .why = "Changes several costs of one night at once."},
+    {.action = "money.fill_costs", .why = "Fills missing costs of one month."},
+    {.action = "money.answer_cost_gap", .why = "Answers one missing cost gap of a month."},
     {.action = "money.night", .why = "What came in on one night, and the tips."},
     {.action = "money.night_bar", .why = "What the bar sold on one night."},
     {.action = "money.night_door", .why = "The tickets of one night."},
     {.action = "money.night_costs", .why = "What one night cost and what is left."},
     {.action = "money.night_tips", .why = "The tips of one night."},
     {.action = "money.month", .why = "What one month took and what stays."},
+    {.action = "money.month_gaps", .why = "What is missing in the costs of one month."},
 };
 
 #endif

@@ -86,7 +86,7 @@ bool clubd_page_is_money_of_night(const pageaddress_row *row) {
 
 bool clubd_page_month(const pageaddress *address, int32_t today, char *month) {
     int32_t first = 0;
-    bool given = ways_same(address->row->name, "money_month") && address->path_count == 1;
+    bool given = (ways_same(address->row->name, "money_month") || ways_same(address->row->name, "money_gaps")) && address->path_count == 1;
     if (!given) return words_month_text(today, month, WORDS_MONTH_BYTES) == WORDS_MONTH_BYTES;
     if (!eutime_month_from_text(address->path[0], &first)) return false;
     if (first < VIEW_MONTH_SHEET_NIGHT_MIN || first > VIEW_MONTH_SHEET_NIGHT_MAX) return false;

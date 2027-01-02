@@ -51,7 +51,7 @@ static bool forms_setting_same(forms_work *work, core_str_t name, const json_val
 }
 
 static bool forms_own(const json_value_t *part) {
-    return screendoc_is(part, "Button") || screendoc_is(part, "Series") || screendoc_chart_is(part);
+    return screendoc_is(part, "Button") || screendoc_is(part, "Series") || screendoc_chart_is(part) || screendoc_row_input_kind(part);
 }
 
 static bool forms_part_same(forms_work *work, uint32_t place) {

@@ -88,6 +88,8 @@ c_test(name = "screendoc_at_once_test", srcs = ["tests/screendoc_at_once_test.c"
 
 c_test(name = "screendoc_fields_test", srcs = ["tests/screendoc_fields_test.c"], deps = [":kit"])
 
+c_test(name = "screendoc_rowform_test", srcs = ["tests/screendoc_rowform_test.c"], deps = [":kit"])
+
 c_test(name = "screendoc_address_test", srcs = ["tests/screendoc_address_test.c"], deps = [":kit"])
 
 c_test(name = "screendoc_crowd_test", srcs = ["tests/screendoc_crowd_test.c"], deps = [":kit"])

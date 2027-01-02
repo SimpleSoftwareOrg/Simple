@@ -14,7 +14,8 @@ static const face_look *const program_looks[] = {
     &club_look_posting_not_sent_posts, &club_look_posting_waiting_posts, &club_look_posting_waiting_count, &club_look_posting_key_store,
     &club_look_posting_planned_posts, &club_look_posting_one_post, &club_look_posting_one_yes, &club_look_money_night,
     &club_look_money_night_bar, &club_look_money_night_door, &club_look_money_night_costs, &club_look_money_night_tips,
-    &club_look_money_month, &club_look_bank_card_check, &club_look_system_now, &club_look_system_requests, &club_look_system_outside, &club_look_system_room,
+    &club_look_money_month, &club_look_money_month_gaps, &club_look_bank_card_check, &club_look_system_now, &club_look_system_requests,
+    &club_look_system_outside, &club_look_system_room,
     &club_look_system_slowest, &club_look_system_tables,
 };
 

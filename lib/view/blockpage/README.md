@@ -95,6 +95,8 @@ The first 8 bytes of the SHA-256 over all parts, as 16 letters. **The parts depe
 the number of rows, a state or a note.** So a page with the same stamp is refreshed by its data alone, and nobody loses his place or what he typed.
 A document that shows the rows of one source in several lists has the head before the first of them and the button for more after the last, in the
 order of its parts.
+A source with `"rows": 1` shows one thing at a time. Its head has no words, only the button back to the first one.
+
 The head of a list, `b12__list__head`, is always there, so "Show the next ones" / "Show 3 more" does not change it either. What does: a block that became a line, a
 foot that comes or goes, a notice that a block may not be read any more, another menu or way.
 

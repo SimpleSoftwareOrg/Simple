@@ -38,7 +38,7 @@ costs_enter_rate_search costs_enter_rate_of_night(costs_enter_call *call) {
 
 static const int32_t costs_enter_round_half = 2;
 
-static int64_t quarters_at(uint32_t number, int64_t amount) {
+int64_t costs_enter_quarters_at(uint32_t number, int64_t amount) {
     int64_t product = (int64_t)number * amount;
     int64_t half = MONEY_COSTS_QUARTERS / costs_enter_round_half;
     return (product + (product < 0 ? -half : half)) / MONEY_COSTS_QUARTERS;
@@ -58,7 +58,7 @@ static bool amount_from_rate(costs_enter_call *call) {
     found = costs_enter_rate_of_night(call);
     if (found.two) return give_the_amount(call, "that night has two rates for this line.");
     if (found.rate.kind != COSTS_RATE_AMOUNT) return give_the_amount(call, "there is no rate for that night.");
-    amount = quarters_at(call->said.number, found.rate.amount);
+    amount = costs_enter_quarters_at(call->said.number, found.rate.amount);
     if (amount > MONEY_COSTS_CENTS_MAX || amount < -MONEY_COSTS_CENTS_MAX)
         return give_the_amount(call, "number times rate is above the limit.");
     call->said.amount_cents = amount;

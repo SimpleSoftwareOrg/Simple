@@ -1,0 +1,60 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "view_table",
+    srcs = glob(["src/*.c"]),
+    headers = ["view_table_sheet.h"] + glob(["src/*.h"]),
+    deps = ["//lib/base/core:core", "//lib/view/words:words"],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/rows:rows",
+        "//systems/money/money/costs_gaps:costs_gaps",
+        "//systems/money/money/costs_month:costs_month",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/view_table_sheet_kit.c"],
+    headers = ["tests/view_table_sheet_kit.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jw:jw",
+        "//lib/view/face:face",
+    ],
+    exported_deps = [":view_table"],
+    visibility = ["//systems/money/money/view_table:"],
+)
+
+c_test(
+    name = "view_table_sheet_test",
+    srcs = ["tests/view_table_sheet_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "view_table_sheet_columns_test",
+    srcs = ["tests/view_table_sheet_columns_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "view_table_sheet_reconcile_test",
+    srcs = ["tests/view_table_sheet_reconcile_test.c"],
+    deps = [":kit", "//lib/fmt/jdom:jdom"],
+)
+
+c_fuzz(
+    name = "view_table_sheet_fuzz",
+    srcs = ["tests/view_table_sheet_fuzz.c"],
+    deps = [
+        ":view_table",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+        "//lib/view/face:face",
+    ],
+)

@@ -26,12 +26,13 @@ static void data_press(blockpage_work *work, uint32_t source, const char *list) 
     core_buf_put_char(out, '"');
 }
 
-static void data_head(blockpage_work *work, uint32_t source) {
+bool blockpage_one_row(const screendoc_source *source) {
+    int64_t most = 0;
+    return json_get_i64(json_obj_get(source->value, core_str_from_cstr("rows")), &most) && most == 1;
+}
+
+static void data_place(blockpage_work *work, uint32_t source) {
     const screenframe_source *rows = &work->block->sources[source];
-    if (work->feed.rows[source] == 0 || (rows->before == 0 && !rows->gone)) {
-        frame_put(&work->data, ",'head':[]", work->key);
-        return;
-    }
     core_buf_truncate(&work->words, 0);
     frame_place_words(&work->words, rows, work->feed.rows[source]);
     data_words(work, source, "head");
@@ -41,6 +42,21 @@ static void data_head(blockpage_work *work, uint32_t source) {
     }
     data_press(work, source, "first");
     frame_put(&work->data, "}]}]", work->key);
+}
+
+static void data_head(blockpage_work *work, uint32_t source) {
+    const screenframe_source *rows = &work->block->sources[source];
+    bool one = blockpage_one_row(&work->block->doc->sources[source]);
+    if (work->feed.rows[source] == 0 || (rows->before == 0 && (one || !rows->gone))) {
+        frame_put(&work->data, ",'head':[]", work->key);
+        return;
+    }
+    if (!one) {
+        data_place(work, source);
+        return;
+    }
+    data_press(work, source, "head");
+    frame_put(&work->data, "}]", work->key);
 }
 
 static void data_more(blockpage_work *work, uint32_t source) {

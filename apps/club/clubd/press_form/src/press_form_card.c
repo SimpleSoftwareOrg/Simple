@@ -3,6 +3,8 @@
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
 #include "lib/base/core/narrow.h"
 
+enum { CARD_FAULT_WORDS = 160 };
+
 static bool card_start(json_writer_t *writer, core_buf_t *buffer, press_ask_ready *ready, const char *outcome) {
     ready->len = 0;
     if (!core_buf_init(buffer, ready->bytes, sizeof ready->bytes) || !json_w_init(writer, buffer)) return false;
@@ -32,17 +34,56 @@ bool press_form_refusal(core_str_t words, press_ask_ready *ready) {
     return card_end(&writer, &buffer, ready);
 }
 
-bool press_form_faults(const pressfields_faults *faults, press_ask_ready *ready) {
+static void card_fault_key(json_writer_t *writer, const pressfields_fault *fault) {
+    char key[128];
+    core_buf_t out;
+    if (!fault->has_row) {
+        json_w_key(writer, fault->name);
+        return;
+    }
+    CORE_BUF_START(&out, key);
+    core_buf_put_str(&out, core_str_from_cstr("Row "));
+    core_buf_put_u64(&out, (uint64_t)fault->row + 1u);
+    if (fault->cell.len > 0) {
+        core_buf_put_str(&out, core_str_from_cstr(", "));
+        core_buf_put_str(&out, fault->cell);
+    }
+    json_w_key(writer, core_buf_overflow(&out) ? fault->name : core_buf_str(&out));
+}
+
+static bool card_of_list(const press_form_room *room, const pressfields_fault *fault) {
+    const pressfields_field *field = pressfields_named(&room->fields, fault->name);
+    return !fault->has_row && field != NULL && field->kind == PRESSFIELDS_ROWS;
+}
+
+__attribute__((noinline)) static void card_fault_words(json_writer_t *writer, const press_form_room *room) {
+    char bytes[CARD_FAULT_WORDS];
+    core_buf_t words;
+    bool list = room->faults.count == 1 && card_of_list(room, &room->faults.rows[0]);
+    CORE_BUF_START(&words, bytes);
+    core_buf_put_str(&words, core_str_from_cstr("Nothing changed yet. "));
+    core_buf_put_str(&words, core_str_from_cstr(list ? room->faults.rows[0].said.text : "Look at the marked fields."));
+    card_member(writer, "words", core_buf_str(&words));
+}
+
+static void card_fault(json_writer_t *writer, const press_form_room *room, const pressfields_fault *fault) {
+    if (room->faults.count == 1 && card_of_list(room, fault)) return;
+    card_fault_key(writer, fault);
+    json_w_string(writer, core_str_from_cstr(fault->said.text));
+}
+
+bool press_form_faults(const press_form_room *room, press_ask_ready *ready) {
+    const pressfields_faults *faults = &room->faults;
     json_writer_t writer;
     core_buf_t buffer;
     if (!card_start(&writer, &buffer, ready, "faults")) return false;
-    card_member(&writer, "words", core_str_from_cstr("Nothing changed yet. Look at the marked fields."));
+    card_fault_words(&writer, room);
     json_w_key(&writer, core_str_from_cstr("faults"));
     json_w_begin_object(&writer);
-    for (uint32_t index = 0; index < faults->count && index < PRESSFIELDS_MAX; index++) {
-        json_w_key(&writer, faults->rows[index].name);
-        json_w_string(&writer, core_str_from_cstr(faults->rows[index].said.text));
+    for (uint32_t index = 0; index < faults->count && index < PRESSFIELDS_FAULTS_MAX; index++) {
+        card_fault(&writer, room, &faults->rows[index]);
     }
+    if (faults->more > 0) card_member(&writer, "more", core_str_from_cstr("More faults were left out."));
     json_w_end_object(&writer);
     return card_end(&writer, &buffer, ready);
 }
@@ -80,7 +121,7 @@ static void card_given(json_writer_t *writer, const press_form_looking *looking)
         const pressfields_field *field = &room->fields.rows[index];
         const json_value_t *value = json_obj_get(looking->args, field->name);
         core_buf_t line;
-        if (value == NULL) continue;
+        if (value == NULL || field->kind == PRESSFIELDS_ROWS) continue;
         core_buf_start(&line, room->line_bytes, sizeof room->line_bytes);
         card_label(&line, field->name);
         card_value(&line, field, value);
@@ -106,10 +147,17 @@ static void card_title(json_writer_t *writer, const char *verb) {
     card_member(writer, "title", core_buf_str(&title));
 }
 
+static bool card_has_rows(const pressfields *fields) {
+    for (uint32_t index = 0; index < fields->count; index++) {
+        if (fields->rows[index].kind == PRESSFIELDS_ROWS) return true;
+    }
+    return false;
+}
+
 static void card_lines(json_writer_t *writer, const press_form_looking *looking, bool of_a_try) {
     json_w_key(writer, core_str_from_cstr("lines"));
     json_w_begin_array(writer);
-    if (!of_a_try) card_given(writer, looking);
+    if (!of_a_try && !card_has_rows(&looking->room->fields)) card_given(writer, looking);
     json_w_end_array(writer);
 }
 

@@ -14,6 +14,7 @@
 #include "apps/club/clubd/club_script.h"
 #include "apps/club/clubd/club_style_wide.h"
 #include "apps/club/clubd/club_try.h"
+#include "apps/club/clubd/club_typed.h"
 #include "apps/club/clubd/page_keys/clubd_page_keys.h"
 #include "apps/club/clubd/clubd_page_switches.h"
 #include "apps/club/face/face_collect_bar.h"
@@ -476,4 +477,5 @@ const pageserve_file clubd_blocks_files[CLUBD_BLOCKS_FILES] = {
     {.name = "notes.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_notes, .len = CLUBD_CLUB_NOTES_BYTES},
     {.name = "pages.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_pages, .len = CLUBD_CLUB_PAGES_BYTES},
     {.name = "line.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_line, .len = CLUBD_CLUB_LINE_BYTES},
+    {.name = "typed.js", .type = "text/javascript; charset=utf-8", .bytes = clubd_club_typed, .len = CLUBD_CLUB_TYPED_BYTES},
 };

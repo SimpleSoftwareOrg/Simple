@@ -203,7 +203,7 @@ static void pressbody_takes_the_fields_of_a_form(ctest_t *test) {
 }
 
 static void pressbody_refuses_fields_that_are_no_form(ctest_t *test) {
-    static const char *const values[] = {"\"a\"", "[1]", "1", "{", "{\"a\":{\"b\":{}}}", "{\"a\":\"b}", "{\"a\":\"\n\"}", "{]", ""};
+    static const char *const values[] = {"\"a\"", "[1]", "1", "{", "{\"a\":{\"b\":{\"c\":{\"d\":{}}}}}", "{\"a\":\"b}", "{\"a\":\"\n\"}", "{]", ""};
     static char text[2048];
     static pressbody body;
     for (size_t index = 0; index < sizeof values / sizeof values[0]; index++) {
@@ -217,7 +217,7 @@ static void pressbody_refuses_fields_that_are_no_form(ctest_t *test) {
 
 static void pressbody_keeps_fields_to_their_limit(ctest_t *test) {
     static char value[PRESSBODY_FIELDS_MAX];
-    static char text[2048];
+    static char text[PRESSBODY_FIELDS_MAX + 256];
     static pressbody body;
     memset(value, 'a', sizeof value - 1u);
     int32_t frame = snprintf(NULL, 0, "{\"a\":\"\"}");
@@ -254,9 +254,20 @@ static void pressbody_refuses_control_signs_in_fields(ctest_t *test) {
     CHECK(test, !pressbody_takes_beside(0x1f, false));
 }
 
+static void pressbody_takes_nested_row_list_fields(ctest_t *test) {
+    static const char fields[] = "{\"month\":\"2027-06-01\",\"answers\":[{\"id\":1,\"label\":\"Bar\",\"unit\":\"people\",\"number\":[\"2\"],\"amount\":null}]}";
+    static char text[512];
+    static pressbody body;
+    int32_t count = snprintf(text, sizeof text, "{\"tap\":\"money.answer_cost_gap\",\"fields\":%s,\"number\":\"00112233445566778899aabbccddeeff\"}", fields);
+    CHECK(test, count > 0 && pressbody_test_parse(text, &body));
+    CHECK_EQ_U64(test, body.form, PRESSBODY_FILLED);
+    CHECK_EQ_MEM(test, body.fields, body.fields_len, fields, sizeof fields - 1u);
+}
+
 CTEST_SUITE("pressbody",
             {"refuses_control_signs_in_fields", pressbody_refuses_control_signs_in_fields},
             {"takes_the_fields_of_a_form", pressbody_takes_the_fields_of_a_form},
+            {"takes_nested_row_list_fields", pressbody_takes_nested_row_list_fields},
             {"refuses_fields_that_are_no_form", pressbody_refuses_fields_that_are_no_form},
             {"keeps_fields_to_their_limit", pressbody_keeps_fields_to_their_limit},
             {"accepts_every_form", pressbody_accepts_every_form},

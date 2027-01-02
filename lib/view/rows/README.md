@@ -249,6 +249,7 @@ must tell them: otherwise the table is not sound. `rows_table_told` says whether
 class; that is the caller's work. A column of kind `WORDS` may set `words_of` to the key of another column in the same shape whose words for people
 it carries; `0` means none. `rows_table_sound` refuses a non-zero `words_of` unless the target is another column of the same shape of kind `NUMBER`
 to `STATE` with `words_of` 0, the same `label` and `class`, and no second column of that shape carries the same `words_of`.
+A column may also set `field` to mark it editable in a row (`ROWS_FIELD_WORDS` with `field_bytes` in `1..400` on `WORDS` without `words_of` or `whole`; `ROWS_FIELD_MONEY` on `MONEY`; `ROWS_FIELD_CHOICE` on `STATE` with `states`; `ROWS_FIELD_YES` on `SWITCH`; `ROWS_FIELD_NUMBER` on `NUMBER`), with `field_bytes == 0` for non-word kinds and `ROWS_FIELD_NONE`.
 
 - **Data cells.** `rows_text_data`, `rows_unsigned_data`, `rows_signed_data` and `rows_cents_data` write what a screen needs and the text does not show: an id, a hash, the
   address of a picture. They do nothing unless the builder has `data` set, and only `rows_collect` and a read for a page set it. So a text reply and its stored

@@ -1,0 +1,31 @@
+{
+  "name": "month_missing",
+  "title": "Something is missing",
+  "says": "Questions that are still open for this month.",
+  "family": "money",
+  "need": ["owner"],
+  "pages": ["money_month"],
+  "needs_place": "",
+  "self_titled": true,
+  "quiet": true,
+  "card": false,
+  "icon": "info",
+  "settings": [],
+  "sources": [
+    {"name": "gaps", "read": "money.month_gaps", "arguments": {"month": {"param": "month"}, "part": 2}, "rows": 1}
+  ],
+  "weight": [12, 4096, 30],
+  "document": [
+    {"id": "root", "component": "Column", "children": {"path": "/gaps/rows", "componentId": "card"}},
+    {"id": "card", "component": "Card", "child": "all", "@accessibility": {"label": "Something is missing"}},
+    {"id": "all", "component": "Column", "children": ["title", "count", "first", "go"]},
+    {"id": "title", "component": "Text", "text": "### Something is missing"},
+    {"id": "count", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "formatString", "args": {"value": "${formatNumber(value: missing_count)} ${pluralize(value: missing_count, one: 'question is', other: 'questions are')} open."}}},
+    {"id": "first", "component": "Column", "juiRows": true, "children": {"path": "first", "componentId": "item"}},
+    {"id": "item", "component": "Row", "children": ["item_name", "item_nights"]},
+    {"id": "item_name", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@call": "juiKnown", "args": {"value": {"@path": "name"}, "otherwise": "A cost without a name"}}},
+    {"id": "item_nights", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@call": "juiChoose", "args": {"if": {"@call": "juiGreater", "args": {"a": {"@path": "nights_count"}, "b": 0}}, "then": {"@call": "formatString", "args": {"value": "${formatNumber(value: nights_count)} ${pluralize(value: nights_count, one: 'night', other: 'nights')}"}}, "else": "the month"}}},
+    {"id": "go", "component": "Button", "child": "go_t", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to_gaps"}}}}},
+    {"id": "go_t", "component": "Text", "text": "Fill it in"}
+  ]
+}

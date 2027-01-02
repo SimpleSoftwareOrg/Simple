@@ -14,7 +14,7 @@ enum {
     PRESSBODY_NUMBER_BYTES = 16,
     PRESSBODY_WHO_HEX = 16,
     PRESSBODY_WHO_BYTES = 8,
-    PRESSBODY_FIELDS_MAX = 800
+    PRESSBODY_FIELDS_MAX = 16384
 };
 
 typedef enum pressbody_form {

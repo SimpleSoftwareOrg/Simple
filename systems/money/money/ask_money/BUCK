@@ -13,6 +13,7 @@ c_library(
         "//lib/view/argtext:argtext",
         "//systems/money/money/costs_ask:costs_ask",
         "//systems/money/money/costs_enter:costs_enter",
+        "//systems/money/money/costs_fill:costs_fill",
         "//systems/money/money/costs_words:costs_words",
     ],
     exported_deps = [
@@ -113,6 +114,70 @@ c_test(
     name = "ask_money_night_costs_test",
     srcs = ["tests/ask_money_night_costs_test.c"],
     deps = [":bench"],
+)
+
+c_test(
+    name = "ask_money_fill_costs_test",
+    srcs = ["tests/ask_money_fill_costs_test.c"],
+    deps = [":bench"],
+)
+
+c_library(
+    name = "gap_kit",
+    srcs = ["tests/ask_money_gap_kit.c"],
+    headers = ["tests/ask_money_gap_kit.h"],
+    exported_deps = [":bench"],
+)
+
+c_test(
+    name = "ask_money_gap_answer_test",
+    srcs = ["tests/ask_money_gap_answer_test.c"],
+    deps = [":bench", ":gap_kit", "//lib/fmt/eutime:eutime", "//systems/money/money/costs_gaps:costs_gaps"],
+)
+
+c_test(
+    name = "ask_money_gap_cure_test",
+    srcs = ["tests/ask_money_gap_cure_test.c"],
+    deps = [":bench", ":gap_kit", "//lib/fmt/eutime:eutime", "//systems/money/money/costs_gaps:costs_gaps"],
+)
+
+c_library(
+    name = "gaps_view_kit",
+    srcs = ["tests/ask_money_gaps_view_kit.c"],
+    headers = ["tests/ask_money_gaps_view_kit.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+        "//lib/view/rows:rows",
+        "//systems/money/money/view_gaps:view_gaps",
+    ],
+    exported_deps = [
+        "//systems/money/money/costs_gaps:costs_gaps",
+        "//systems/money/money/costs_month:costs_month",
+    ],
+)
+
+c_test(
+    name = "ask_money_gaps_books_test",
+    srcs = ["tests/ask_money_gaps_books_test.c"],
+    deps = [
+        ":ask_money",
+        ":gaps_view_kit",
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/args:args",
+        "//systems/money/money/costs_fill:costs_fill",
+        "//systems/money/money/costs_gaps:costs_gaps",
+        "//systems/money/money/costs_month:costs_month",
+        "//systems/money/money/costs_words:costs_words",
+    ],
+)
+
+c_fuzz(
+    name = "ask_money_fill_fuzz",
+    srcs = ["tests/ask_money_fill_fuzz.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest", "//systems/money/money/costs_ask_shared:costs_ask_shared"],
 )
 
 c_test(

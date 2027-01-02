@@ -277,7 +277,7 @@ static const char *const PRESS_FOREIGN_HDRS[] = {
     "Host: pages.example.org\r\nOrigin: https://pages.example.org\r\nSec-Fetch-Site: same-origin\r\n"
     "Content-Type: application/json\r\nContent-Length: 0\r\n",
     "Host: pages.example.org\r\nOrigin: https://pages.example.org\r\nSec-Fetch-Site: same-origin\r\n"
-    "Content-Type: application/json\r\nContent-Length: 1025\r\n",
+    "Content-Type: application/json\r\nContent-Length: 16897\r\n",
     "Host: pages.example.org\r\nOrigin: https://pages.example.org\r\nSec-Fetch-Site: same-origin\r\n"
     "Content-Type: application/json\r\nContent-Length: 42\r\nTransfer-Encoding: chunked\r\n",
     "Host: pages.example.org\r\nOrigin: https://pages.example.org\r\nSec-Fetch-Site: same-origin\r\n"

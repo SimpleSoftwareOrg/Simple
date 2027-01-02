@@ -77,3 +77,9 @@ c_test(
     srcs = ["tests/press_form_rights_test.c"],
     deps = [":press_form", "//lib/view/face:deed"],
 )
+
+c_test(
+    name = "press_form_merge_test",
+    srcs = ["tests/press_form_merge_test.c"],
+    deps = [":press_form", "//lib/view/face:deed"],
+)

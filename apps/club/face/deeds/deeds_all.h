@@ -3,7 +3,7 @@
 
 #include "lib/view/face/face_deed.h"
 
-enum { CLUB_DEEDS_REST = 150, CLUB_DEEDS_EXACT = 7 };
+enum { CLUB_DEEDS_REST = 152, CLUB_DEEDS_EXACT = 7 };
 
 extern const face_deed club_deeds_rest[CLUB_DEEDS_REST];
 

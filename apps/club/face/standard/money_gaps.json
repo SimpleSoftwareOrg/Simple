@@ -1,0 +1,12 @@
+{
+  "name": "money_gaps",
+  "title": "What is missing",
+  "family": "money",
+  "address": "/money/{month}/gaps",
+  "parent": "money_month",
+  "thing": "money_gaps",
+  "need": ["owner"],
+  "blocks": [
+    {"block": "gap_question"}
+  ]
+}

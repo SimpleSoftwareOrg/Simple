@@ -73,7 +73,8 @@ static void names_wrapped(blockpage_work *work, uint32_t index, uint32_t source)
     const screendoc *doc = work->block->doc;
     const json_value_t *part = doc->parts[index].value;
     const blockpage_put_list list = {.key = work->key, .part = doc->parts[index].name, .source = doc->sources[source].name,
-                                     .head = !names_lists(work, source, 0, index), .more = !names_lists(work, source, index + 1, doc->part_count)};
+                                     .head = !names_lists(work, source, 0, index), .more = !names_lists(work, source, index + 1, doc->part_count),
+                                     .one = blockpage_one_row(&doc->sources[source])};
     frame_put(&work->parts, ",'component':'Column'", work->key);
     blockpage_put_weight(&work->parts, part);
     blockpage_put_wrap(&work->parts, &list);

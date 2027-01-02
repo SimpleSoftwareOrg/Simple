@@ -34,8 +34,18 @@ enum {
     ROWS_PAGE_ROWS = 40,
     ROWS_BOUND_WORDS = 2,
     ROWS_BOUND_COLUMNS = 128,
-    ROWS_BOUND_ROWS = 64
+    ROWS_BOUND_ROWS = 64,
+    ROWS_FIELD_WORDS_MAX = 400
 };
+
+typedef enum {
+    ROWS_FIELD_NONE = 0,
+    ROWS_FIELD_WORDS = 1,
+    ROWS_FIELD_MONEY = 2,
+    ROWS_FIELD_CHOICE = 3,
+    ROWS_FIELD_YES = 4,
+    ROWS_FIELD_NUMBER = 5
+} rows_field_kind;
 
 typedef enum { ROWS_RENDERED = 0, ROWS_MALFORMED, ROWS_TOO_LONG } rows_render_rc;
 
@@ -122,6 +132,9 @@ typedef struct rows_field {
     uint8_t class;
     uint8_t words_of;
     uint8_t whole;
+    uint8_t field;
+    uint8_t reserved;
+    uint16_t field_bytes;
     const char *label;
     const char *thing;
     const char *fact;
@@ -133,7 +146,8 @@ typedef struct rows_list {
     const char *name;
     uint16_t shape;
     uint16_t parent;
-    uint8_t reserved[4];
+    uint8_t row_limit;
+    uint8_t reserved[3];
 } rows_list;
 
 typedef struct rows_left {

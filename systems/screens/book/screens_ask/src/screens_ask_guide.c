@@ -60,6 +60,14 @@ static const char guide_chart[] =
     "{\"id\":\"asked\",\"component\":\"Series\",\"@catalogId\":\"io.github.simplesoftwareorg.jui.chart.v1\",\"label\":\"Requests\","
     "\"value\":{\"@path\":\"request_count\"}}";
 
+static const char guide_forms[] =
+    "\n\nForms in rows:\n"
+    "- Row id in a form button: an asked form button inside a row may take a column of its own row for a field in days (kind day) or ids "
+    "(the row's id or server key text, ROWS_RANK_ALWAYS, never sign-in).\n"
+    "- Fields inside rows: TextField, MoneyInput, Select and CheckBox may stand in an outer row bound by relative path to a column the read "
+    "marks as a field (the row needs an open id column; DateTimeInput stays outside rows). One button outside the rows with a field in lists "
+    "takes {\"@path\":\"/<source>/rows\"} of a source in its own block only, with 1 to 12 field columns, within the 16384-byte browser payload limit.";
+
 static void put_example(const screens_ask_run *run, uint8_t kind) {
     core_str_t smallest = {0};
     core_str_t name;
@@ -87,6 +95,7 @@ static const char *kind_words(uint8_t kind) {
     static const char *const words[] = {[SCREENDOC_WORDS] = "text or fact", [SCREENDOC_PICTURE] = "picture of a row", [SCREENDOC_ICON] = "name of an icon",
                                         [SCREENDOC_CHOICE] = "", [SCREENDOC_CHILD] = "id of a part", [SCREENDOC_CHILDREN] = "ids or rows",
                                         [SCREENDOC_PRESS] = "see about actions", [SCREENDOC_NUMBER] = "number", [SCREENDOC_FLAG] = "true or false",
+                                        [SCREENDOC_FIELD] = "row field or /form/name", [SCREENDOC_FAULT] = "/form/faults/name",
                                         [SCREENDOC_ROWS] = "list of the row", [SCREENDOC_POINT] = "day, words or juiPick",
                                         [SCREENDOC_AMOUNT] = "number or money, or juiDivide", [SCREENDOC_WRITTEN] = "written words",
                                         [SCREENDOC_STATE] = "true when the value is whole"};
@@ -124,6 +133,7 @@ static void guide_parts(const screens_ask_run *run) {
         screens_ask_say(run, "\"");
     }
     screens_ask_say(run, guide_chart);
+    screens_ask_say(run, guide_forms);
     screens_ask_say(run, "\nIcons:");
     for (uint32_t icon = 0; icon < screendoc_icon_count; icon++) {
         screens_ask_say(run, " ");

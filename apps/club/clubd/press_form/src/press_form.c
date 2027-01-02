@@ -5,6 +5,8 @@
 #include "apps/club/clubd/press_form/src/press_form_internal.h"
 #include "lib/fmt/sha256/sha256.h"
 
+_Static_assert(PRESSBODY_FIELDS_MAX >= PRESSFIELDS_PAYLOAD_MAX, "pressbody holds the full pressfields payload");
+
 enum { FORM_BYTE_BITS = 8, FORM_SEEN_BYTES = 4, FORM_NOWHERE = SCREENASKS_OPEN_MAX };
 
 static const char FORM_NO_BUTTON[] = "This button does not work here. Load the page again.";
@@ -49,7 +51,7 @@ static bool form_fault_named(press_form_room *room, core_str_t words) {
 static press_form_step form_look_refused(press_form_room *room, press_form_out *out) {
     core_str_t words = core_buf_str(&room->words);
     if (!form_fault_named(room, words)) return form_refused(out, words);
-    return press_form_faults(&room->faults, out->ready) ? PRESS_FORM_ANSWERED : form_said(out, FORM_NO_BUTTON);
+    return press_form_faults(room, out->ready) ? PRESS_FORM_ANSWERED : form_said(out, FORM_NO_BUTTON);
 }
 
 static bool form_not_from_its_row(const front_press_name *name, const pageserve_press *press) {
@@ -93,7 +95,7 @@ static bool form_page_is_old(const press_form_room *room) {
 
 static press_form_step form_faults(press_form_room *room, press_form_out *out) {
     if (form_page_is_old(room)) return form_said(out, FORM_OLD_PAGE);
-    return press_form_faults(&room->faults, out->ready) ? PRESS_FORM_ANSWERED : form_said(out, FORM_NO_BUTTON);
+    return press_form_faults(room, out->ready) ? PRESS_FORM_ANSWERED : form_said(out, FORM_NO_BUTTON);
 }
 
 static pressfields_rc form_read(press_form_looking *looking, const front_press_name *name, const pageserve_press *press) {
@@ -157,12 +159,17 @@ static uint32_t form_free_place(const press_form_desk *desk, uint64_t now_ms) {
     return place;
 }
 
-static const char *form_keep(press_form_desk *desk, const press_form_looking *looking, const front_press_name *name, const screenasks_number *number) {
+static bool form_merge_fits(const press_form_looking *looking) {
+    press_form_command *probe = core_arena_alloc(&looking->room->arena, sizeof *probe, _Alignof(press_form_command));
+    return probe != NULL && press_form_merge(looking, probe);
+}
+
+const char *press_form_keep(press_form_desk *desk, const press_form_looking *looking, const front_press_name *name, const screenasks_number *number) {
     screenasks_question *question = &desk->question;
     core_str_t args = core_buf_str(&looking->room->args);
     *question = (screenasks_question){.person = looking->person, .action = press_ask_action_of(name->family, name->action), .part = 1, .parts = 1,
                                       .offers_yes = true};
-    if (args.len > PRESS_FORM_ARGS_MAX || !form_mark(looking->room, question->shown)) return FORM_UNABLE;
+    if (args.len > PRESS_FORM_ARGS_MAX || !form_merge_fits(looking) || !form_mark(looking->room, question->shown)) return FORM_UNABLE;
     screenasks_opened opened = screenasks_open(&desk->book, question, number, looking->now_ms);
     if (opened != SCREENASKS_OPENED) return opened == SCREENASKS_FULL ? FORM_FULL : FORM_UNABLE;
     uint32_t place = form_free_place(desk, looking->now_ms);
@@ -178,7 +185,7 @@ static press_form_step form_ask(press_form_desk *desk, press_form_looking *looki
     if (!press_form_look(looking, name)) return form_look_refused(looking->room, out);
     if (!press_ask_desk_open_one(desk->asks, &opened)) return form_said(out, FORM_UNABLE);
     if (!press_form_card(looking, name, opened.hex, out->ready)) return form_said(out, FORM_UNABLE);
-    const char *words = form_keep(desk, looking, name, &opened.number);
+    const char *words = press_form_keep(desk, looking, name, &opened.number);
     if (words == NULL) return PRESS_FORM_ANSWERED;
     out->ready->len = 0;
     return form_said(out, words);

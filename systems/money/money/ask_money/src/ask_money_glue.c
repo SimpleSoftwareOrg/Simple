@@ -19,7 +19,7 @@ static const ev_emit ask_money_call_asked_emits[] = {
     {.kind = MONEY_COSTS_USUAL_SET, .most = COSTS_LINES_CAP, .entry = &money_costs_usual_set_entry},
     {.kind = MONEY_COSTS_INCOME_VAT_SET, .most = 1, .entry = &money_costs_income_vat_set_entry},
     {.kind = MONEY_COSTS_PERSON_SET, .most = 1, .entry = &money_costs_person_set_entry},
-    {.kind = MONEY_COSTS_ENTRY_SET, .most = COSTS_ASK_NIGHT_MAX, .entry = &money_costs_entry_set_entry},
+    {.kind = MONEY_COSTS_ENTRY_SET, .most = COSTS_ASK_FILL_MAX, .entry = &money_costs_entry_set_entry},
     {.kind = MONEY_FORECAST_PUT, .most = 1, .entry = &money_forecast_put_entry},
     {.kind = MONEY_SALES_PUT_NIGHT_INCOME, .most = 1, .entry = &money_sales_put_night_income_entry},
     {.kind = MONEY_ANSWERED_MONEY, .most = 1, .entry = &money_answered_money_entry},

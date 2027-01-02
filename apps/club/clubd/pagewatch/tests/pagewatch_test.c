@@ -18,7 +18,7 @@
 #include "systems/venue/people/people/people.h"
 
 enum {
-    TEST_PAGES = 17, TEST_ARGS_BYTES = 256, TEST_OWNER_PERSON = 1, TEST_STAFF_PERSON = 2,
+    TEST_PAGES = 18, TEST_ARGS_BYTES = 256, TEST_OWNER_PERSON = 1, TEST_STAFF_PERSON = 2,
     TEST_OFF_POSTS = 1u << 4, TEST_OFF_SYSTEM_ON = 1u << CLUBD_PLAN_SYSTEM_ON,
     TEST_DAY_BEFORE_S = 1800075540, TEST_DAY_AFTER_S = 1800075600,
     TEST_DST_SPRING_BEFORE_S = 1806206340, TEST_DST_SPRING_AFTER_S = 1806206400,
@@ -111,7 +111,7 @@ static void t_tables_derived_and_room_fits(ctest_t *test) {
     static const char *const minute_pages[] = {"/", "/system", "/nights", "/night/2027-01-13", "/shifts", "/bar", "/bar/group/10",
                                                "/bar/101", "/knowhow", "/knowhow/1", "/posts",
                                                "/posts/00000000000000000000000000000001", "/menu", "/money",
-                                               "/money/2027-01", "/night/2027-01-13/money", "/night/2027-01-13/sold"};
+                                               "/money/2027-01", "/money/2027-01/gaps", "/night/2027-01-13/money", "/night/2027-01-13/sold"};
     clubd_pagewatch_counts counts;
     CHECK(test, test_club());
     counts = clubd_pagewatch_get_counts(&test_watch);

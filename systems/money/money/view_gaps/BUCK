@@ -1,0 +1,54 @@
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
+
+c_library(
+    name = "view_gaps",
+    srcs = glob(["src/*.c"]),
+    headers = ["view_gaps_sheet.h"] + glob(["src/*.h"]),
+    deps = ["//lib/view/words:words"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/view/rows:rows",
+        "//systems/money/money/costs_gaps:costs_gaps",
+        "//systems/money/money/costs_month:costs_month",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "kit",
+    srcs = ["tests/view_gaps_sheet_kit.c"],
+    headers = ["tests/view_gaps_sheet_kit.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jw:jw",
+        "//lib/view/face:face",
+        "//systems/money/money/costs_night:kit",
+    ],
+    exported_deps = [":view_gaps"],
+    visibility = ["//systems/money/money/view_gaps:"],
+)
+
+c_test(
+    name = "view_gaps_sheet_test",
+    srcs = ["tests/view_gaps_sheet_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "view_gaps_sheet_branch_test",
+    srcs = ["tests/view_gaps_sheet_branch_test.c"],
+    deps = [":kit"],
+)
+
+c_test(
+    name = "view_gaps_sheet_count_test",
+    srcs = ["tests/view_gaps_sheet_count_test.c"],
+    deps = [":kit"],
+)
+
+c_fuzz(
+    name = "view_gaps_sheet_fuzz",
+    srcs = ["tests/view_gaps_sheet_fuzz.c"],
+    deps = [":view_gaps", "//lib/view/face:face"],
+)

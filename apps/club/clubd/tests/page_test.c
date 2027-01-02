@@ -15,6 +15,7 @@
 #include "apps/club/clubd/club_style.h"
 #include "apps/club/clubd/club_style_wide.h"
 #include "apps/club/clubd/club_try.h"
+#include "apps/club/clubd/club_typed.h"
 #include "apps/club/clubd/clubd_keys.h"
 #include "apps/club/clubd/clubd_page.h"
 #include "apps/club/clubd/clubd_page_blocks.h"
@@ -53,54 +54,38 @@ static void t_the_keys_page_is_served_whole(ctest_t *test) {
     CHECK(test, clubd_key_page.style.bytes == clubd_keys_style && clubd_key_page.shell.bytes == clubd_keys_shell);
 }
 
-static bool page_test_has_later(const root_club_page *page) {
-    const pageserve_file *file = &page->files[2];
-    return strcmp(file->name, "later.js") == 0 && file->bytes == clubd_club_later && file->len == clubd_club_later_len;
-}
+typedef struct page_file_expect {
+    size_t place;
+    const char *name;
+    const unsigned char *bytes;
+    size_t len;
+} page_file_expect;
 
-static bool page_test_has_form(const root_club_page *page) {
-    const pageserve_file *file = &page->files[3];
-    return strcmp(file->name, "form.js") == 0 && file->bytes == clubd_club_form && file->len == clubd_club_form_len;
-}
-
-static bool page_test_has_try(const root_club_page *page) {
-    const pageserve_file *file = &page->files[4];
-    return strcmp(file->name, "try.js") == 0 && file->bytes == clubd_club_try && file->len == clubd_club_try_len;
-}
-
-static bool page_test_has_press(const root_club_page *page, size_t place) {
-    const pageserve_file *file = &page->files[place];
-    return strcmp(file->name, "press.js") == 0 && file->bytes == clubd_club_press && file->len == clubd_club_press_len;
-}
-
-static bool page_test_has_notes(const root_club_page *page, size_t place) {
-    const pageserve_file *file = &page->files[place];
-    return strcmp(file->name, "notes.js") == 0 && file->bytes == clubd_club_notes && file->len == clubd_club_notes_len;
-}
-
-static bool page_test_has_pages(const root_club_page *page, size_t place) {
-    const pageserve_file *file = &page->files[place];
-    return strcmp(file->name, "pages.js") == 0 && file->bytes == clubd_club_pages && file->len == clubd_club_pages_len;
-}
-
-static bool page_test_has_line(const root_club_page *page, size_t place) {
-    const pageserve_file *file = &page->files[place];
-    return strcmp(file->name, "line.js") == 0 && file->bytes == clubd_club_line && file->len == clubd_club_line_len;
+static void check_page_files(ctest_t *test, const root_club_page *page, const page_file_expect *files, size_t count) {
+    CHECK_EQ_U64(test, page->file_count, count);
+    for (size_t index = 0; index < count; index++) {
+        const pageserve_file *file = &page->files[files[index].place];
+        if (files[index].name != NULL) CHECK_EQ_STR(test, file->name, files[index].name);
+        CHECK(test, file->bytes == files[index].bytes);
+        CHECK_EQ_U64(test, file->len, files[index].len);
+    }
 }
 
 static void t_the_club_page_is_served_whole(ctest_t *test) {
+    const page_file_expect expected[] = {
+        {0, NULL, clubd_club_script, clubd_club_script_len},
+        {1, NULL, clubd_club_style, clubd_club_style_len},
+        {2, "later.js", clubd_club_later, clubd_club_later_len},
+        {3, "press.js", clubd_club_press, clubd_club_press_len},
+        {4, "notes.js", clubd_club_notes, clubd_club_notes_len},
+        {5, "pages.js", clubd_club_pages, clubd_club_pages_len},
+        {6, "line.js", clubd_club_line, clubd_club_line_len},
+        {7, "typed.js", clubd_club_typed, clubd_club_typed_len},
+    };
     CHECK(test, clubd_root_config.club_page == &clubd_app_page);
-    CHECK_EQ_U64(test, clubd_app_page.shell.len, clubd_club_page_len);
-    CHECK_EQ_U64(test, clubd_app_page.file_count, 7);
-    CHECK(test, page_test_has_later(&clubd_app_page));
-    CHECK(test, page_test_has_press(&clubd_app_page, 3));
-    CHECK(test, page_test_has_notes(&clubd_app_page, 4));
-    CHECK(test, page_test_has_pages(&clubd_app_page, 5));
-    CHECK(test, page_test_has_line(&clubd_app_page, 6));
-    CHECK_EQ_U64(test, clubd_app_page.files[0].len, clubd_club_script_len);
-    CHECK_EQ_U64(test, clubd_app_page.files[1].len, clubd_club_style_len);
     CHECK(test, clubd_app_page.shell.bytes == clubd_club_page);
-    CHECK(test, clubd_app_page.files[0].bytes == clubd_club_script && clubd_app_page.files[1].bytes == clubd_club_style);
+    CHECK_EQ_U64(test, clubd_app_page.shell.len, clubd_club_page_len);
+    check_page_files(test, &clubd_app_page, expected, sizeof expected / sizeof expected[0]);
 }
 
 static void t_the_new_pages_are_served_whole_with_the_same_shell(ctest_t *test) {
@@ -111,17 +96,19 @@ static void t_the_new_pages_are_served_whole_with_the_same_shell(ctest_t *test) 
 }
 
 static void t_the_new_pages_bring_the_files_of_the_shell_and_the_form(ctest_t *test) {
-    CHECK_EQ_U64(test, clubd_blocks_page.file_count, 9);
-    CHECK(test, page_test_has_try(&clubd_blocks_page));
-    CHECK(test, page_test_has_form(&clubd_blocks_page));
-    CHECK(test, page_test_has_later(&clubd_blocks_page));
-    CHECK(test, page_test_has_press(&clubd_blocks_page, 5));
-    CHECK(test, page_test_has_notes(&clubd_blocks_page, 6));
-    CHECK(test, page_test_has_pages(&clubd_blocks_page, 7));
-    CHECK(test, page_test_has_line(&clubd_blocks_page, 8));
-    CHECK(test, clubd_blocks_page.files[0].bytes == clubd_club_script && clubd_blocks_page.files[1].bytes == clubd_club_style_wide);
-    CHECK_EQ_U64(test, clubd_blocks_page.files[0].len, clubd_club_script_len);
-    CHECK_EQ_U64(test, clubd_blocks_page.files[1].len, clubd_club_style_wide_len);
+    const page_file_expect expected[] = {
+        {0, NULL, clubd_club_script, clubd_club_script_len},
+        {1, NULL, clubd_club_style_wide, clubd_club_style_wide_len},
+        {2, "later.js", clubd_club_later, clubd_club_later_len},
+        {3, "form.js", clubd_club_form, clubd_club_form_len},
+        {4, "try.js", clubd_club_try, clubd_club_try_len},
+        {5, "press.js", clubd_club_press, clubd_club_press_len},
+        {6, "notes.js", clubd_club_notes, clubd_club_notes_len},
+        {7, "pages.js", clubd_club_pages, clubd_club_pages_len},
+        {8, "line.js", clubd_club_line, clubd_club_line_len},
+        {9, "typed.js", clubd_club_typed, clubd_club_typed_len},
+    };
+    check_page_files(test, &clubd_blocks_page, expected, sizeof expected / sizeof expected[0]);
 }
 
 static void page_style_lines(ctest_t *test, core_str_t line, core_str_t other) {
@@ -230,8 +217,8 @@ static void t_jui_gets_no_address_it_could_send_its_recording_to(ctest_t *test) 
     CHECK(test, has(keys_shell_text(), "layout: `${base}catalogs/site.json`"));
     CHECK(test, has(keys_shell_text(), "window.addEventListener(\"paste\", guard, true)"));
     CHECK(test, has(keys_shell_text(), "window.addEventListener(\"drop\", guard, true)"));
-    CHECK(test, has(keys_page_text(), "<meta name=\"jui\" content=\"/ui/542d5c7fcc2a/\">"));
-    CHECK_EQ_U64(test, keys_count(keys_page_text(), "<link rel=\"modulepreload\" href=\"/ui/542d5c7fcc2a/js/"), 3);
+    CHECK(test, has(keys_page_text(), "<meta name=\"jui\" content=\"/ui/49bff6fcf78f/\">"));
+    CHECK_EQ_U64(test, keys_count(keys_page_text(), "<link rel=\"modulepreload\" href=\"/ui/49bff6fcf78f/js/"), 3);
     CHECK_EQ_U64(test, keys_count(keys_page_text(), "rel=\"modulepreload\""), 3);
     CHECK(test, !has(keys_shell_text(), "keys"));
 }
