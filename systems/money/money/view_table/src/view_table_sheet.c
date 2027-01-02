@@ -61,10 +61,15 @@ static void put_suggestion(rows *builder, const costs_gap *gap) {
     rows_unsigned(builder, VIEW_TABLE_KEY_GAP_NIGHTS, count);
 }
 
+const char *view_table_sheet_unit(const costs_book *book, const costs_gaps *gaps, uint32_t line) {
+    if (gaps != NULL && !view_table_line_priced(gaps, line)) return "money";
+    return view_table_unit(book, line);
+}
+
 static void put_head_column(rows *builder, const view_table_sheet_read *read, uint32_t column) {
     uint32_t line = read->scratch->columns[column];
     view_table_put_line_name_at(builder, (uint8_t)(VIEW_TABLE_KEY_NAME_1 + column), read->input->book, line);
-    view_table_put_words(builder, (uint8_t)(VIEW_TABLE_KEY_UNIT_1 + column), view_table_unit(read->input->book, line));
+    view_table_put_words(builder, (uint8_t)(VIEW_TABLE_KEY_UNIT_1 + column), view_table_sheet_unit(read->input->book, read->gaps, line));
     view_table_put_switch(builder, (uint8_t)(VIEW_TABLE_KEY_VAT_KNOWN_1 + column), view_table_line_vat_known(read->gaps, line));
     rows_unsigned(builder, (uint8_t)(VIEW_TABLE_KEY_MISS_1 + column), read->scratch->line_missing[line - 1u]);
 }

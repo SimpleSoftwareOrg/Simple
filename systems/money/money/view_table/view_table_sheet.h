@@ -65,6 +65,7 @@ extern const rows_table view_table_bills_table;
 extern const rows_table view_table_sugs_table;
 
 __attribute__((warn_unused_result)) const char *view_table_unit(const costs_book *book, uint32_t line);
+__attribute__((warn_unused_result)) const char *view_table_sheet_unit(const costs_book *book, const costs_gaps *gaps, uint32_t line);
 __attribute__((warn_unused_result)) bool view_table_sheet_head_id(const costs_book *book, const view_table_columns *columns,
                                                                   char out[VIEW_TABLE_HEAD_ID_BYTES]);
 __attribute__((warn_unused_result)) bool view_table_sheet_plan(const view_table_sheet_read *read);

@@ -76,7 +76,7 @@ bool ask_money_sheet_table_columns(const ask_money_sheet_read *read, int32_t fir
     columns->count = scratch->column_count;
     for (uint32_t col = 0u; col < columns->count; col++) {
         columns->line[col] = scratch->columns[col];
-        columns->unit[col] = view_table_unit(read->book, columns->line[col]);
+        columns->unit[col] = view_table_sheet_unit(read->book, gaps, columns->line[col]);
     }
     view_table_columns cols = {.line = columns->line, .count = columns->count, .first = first};
     return view_table_sheet_head_id(read->book, &cols, columns->head_id);

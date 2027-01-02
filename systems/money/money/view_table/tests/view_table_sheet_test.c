@@ -56,7 +56,7 @@ static void t_picture_writes_head_with_suggestion(ctest_t *test) {
     CHECK(test, table_test_says(head, "\"month_day\":\"2027-01-01\",\"left_out_count\":0,\"more_miss\":0,"));
     CHECK(test, table_test_says(head, "\"name_1\":\"Host\"") && table_test_says(head, "\"name_2\":\"Barman\"") &&
                 table_test_says(head, "\"name_3\":\"Deejay\""));
-    CHECK(test, table_test_says(head, "\"unit_1\":\"people\"") && table_test_says(head, "\"unit_2\":\"hours\"") &&
+    CHECK(test, table_test_says(head, "\"unit_1\":\"money\"") && table_test_says(head, "\"unit_2\":\"hours\"") &&
                 table_test_says(head, "\"unit_3\":\"money\""));
     CHECK(test, table_test_says(head, "\"missing_1\":2") && table_test_says(head, "\"missing_2\":1") &&
                 table_test_says(head, "\"missing_3\":0") && !table_test_says(head, "\"sugs\""));

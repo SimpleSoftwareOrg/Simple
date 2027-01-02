@@ -27,7 +27,7 @@ static void t_missing_lines_come_first_then_by_cost(ctest_t *test) {
     const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 4, VIEW_TABLE_PART_HEAD);
     CHECK(test, table_test_says(head, "\"name_1\":\"MissTwo\"") && table_test_says(head, "\"name_2\":\"MissOne\"") &&
                 table_test_says(head, "\"name_3\":\"Big\"") && table_test_says(head, "\"name_4\":\"Small\""));
-    CHECK(test, table_test_says(head, "\"unit_1\":\"people\"") && table_test_says(head, "\"unit_2\":\"people\"") &&
+    CHECK(test, table_test_says(head, "\"unit_1\":\"money\"") && table_test_says(head, "\"unit_2\":\"money\"") &&
                 table_test_says(head, "\"unit_3\":\"money\"") && table_test_says(head, "\"unit_4\":\"money\""));
     CHECK(test, table_test_says(head, "\"missing_1\":2") && table_test_says(head, "\"missing_2\":1") &&
                 table_test_says(head, "\"missing_3\":0") && table_test_says(head, "\"missing_4\":0"));
@@ -163,6 +163,22 @@ static void t_together_cents_counts_entries_not_nights(ctest_t *test) {
     CHECK(test, table_test_says(sugs, "\"each_cents\":10000,\"together_cents\":20000,\"nights_count\":1"));
 }
 
+static void t_priced_column_keeps_unit_unpriced_uses_money(ctest_t *test) {
+    table_test_reset();
+    uint32_t priced = table_test_line("Priced", MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
+    uint32_t unpriced = table_test_line("NoRate", MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST);
+    table_test_position(priced, 1u);
+    table_test_rate(priced, TABLE_TEST_FIRST, 5000, false);
+    table_test_position(unpriced, 2u);
+    table_test_event(1u, TABLE_TEST_FIRST, "Gig", 0u);
+    table_test_reckon(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 2);
+    const char *head = table_test_written(TABLE_TEST_FIRST, TABLE_TEST_FIRST + 2, VIEW_TABLE_PART_HEAD);
+    CHECK(test, table_test_says(head, "\"name_1\":\"Priced\"") && table_test_says(head, "\"unit_1\":\"people\"") &&
+                table_test_says(head, "\"missing_1\":1"));
+    CHECK(test, table_test_says(head, "\"name_2\":\"NoRate\"") && table_test_says(head, "\"unit_2\":\"money\"") &&
+                table_test_says(head, "\"missing_2\":1"));
+}
+
 CTEST_SUITE("view_table_sheet_columns",
             {"missing_lines_come_first_then_by_cost", t_missing_lines_come_first_then_by_cost},
             {"left_out_count_and_missing_never_dropped", t_left_out_count_and_missing_never_dropped},
@@ -171,4 +187,5 @@ CTEST_SUITE("view_table_sheet_columns",
             {"nights_page_puts_gaps_first_and_continues", t_nights_page_puts_gaps_first_and_continues},
             {"unsafe_amounts_stay_unknown", t_unsafe_amounts_stay_unknown},
             {"split_suggestion_reports_part_nights_and_sum", t_split_suggestion_reports_part_nights_and_sum},
-            {"together_cents_counts_entries_not_nights", t_together_cents_counts_entries_not_nights})
+            {"together_cents_counts_entries_not_nights", t_together_cents_counts_entries_not_nights},
+            {"priced_column_keeps_unit_unpriced_uses_money", t_priced_column_keeps_unit_unpriced_uses_money})
