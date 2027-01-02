@@ -149,7 +149,7 @@ static bool money_month_gaps(const face_day_from *from, const face_day_ask *ask,
     }
     costs_month_reckon(&input, &from->scratch->month_scratch, &from->scratch->month);
     costs_gaps_find(&input, &from->scratch->month_scratch, &from->scratch->gaps);
-    if (!view_gaps_sheet_has(&from->scratch->gaps, (uint32_t)part)) {
+    if (part == VIEW_GAPS_PART_SUM && !view_gaps_sheet_has(&from->scratch->gaps, (uint32_t)part)) {
         answer->bytes = 0;
         return true;
     }

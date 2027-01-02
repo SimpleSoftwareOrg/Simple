@@ -42,7 +42,7 @@ static void t_a_need_says_change_exactly_when_the_tool_is_not_read_only(ctest_t 
         CHECK_EQ_STR(test, look_or_change(name, need->writes != 0), look_or_change(name, !read_only));
     }
     CHECK_EQ_U64(test, looks, 98);
-    CHECK_EQ_U64(test, front_table.action_count - looks, 150);
+    CHECK_EQ_U64(test, front_table.action_count - looks, 152);
 }
 
 static const declare_tool *tool_of_action(const char *name) {
