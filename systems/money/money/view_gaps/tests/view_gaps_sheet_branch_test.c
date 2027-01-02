@@ -69,14 +69,14 @@ static void t_crew_picks_earliest_active_event_and_eight_labels(ctest_t *test) {
     view_gaps_test_gaps()->count = 1;
     const char *json = view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS);
     CHECK(test, view_gaps_test_says(json, "\"name\":\"First\","));
-    CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"L1\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null},"
-                                          "{\"id\":2,\"label\":\"L2\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null},"
-                                          "{\"id\":3,\"label\":\"L3\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null},"
-                                          "{\"id\":4,\"label\":\"L4\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null},"
-                                          "{\"id\":5,\"label\":\"L5\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null},"
-                                          "{\"id\":6,\"label\":\"L6\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null},"
-                                          "{\"id\":7,\"label\":\"L7\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null},"
-                                          "{\"id\":8,\"label\":\"L8\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null}]"));
+    CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"L1\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
+                                          "{\"id\":2,\"label\":\"L2\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
+                                          "{\"id\":3,\"label\":\"L3\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
+                                          "{\"id\":4,\"label\":\"L4\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
+                                          "{\"id\":5,\"label\":\"L5\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
+                                          "{\"id\":6,\"label\":\"L6\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
+                                          "{\"id\":7,\"label\":\"L7\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
+                                          "{\"id\":8,\"label\":\"L8\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null}]"));
 }
 
 static void t_unsafe_amounts_and_bad_lines_stay_unknown(ctest_t *test) {
@@ -128,9 +128,9 @@ static void t_crew_per_hour_field_unit_is_hours(ctest_t *test) {
     view_gaps_test_gaps()->count = 1;
     CHECK(test, view_gaps_test_says(view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS),
                                     "\"fields\":[{\"id\":1,\"label\":\"Bar\",\"unit\":\"people\",\"asks_vat\":true,"
-                                    "\"number\":null,\"amount\":null},"
+                                    "\"number\":null,\"amount\":null,\"vat\":null},"
                                     "{\"id\":2,\"label\":\"Bartender\",\"unit\":\"hours\",\"asks_vat\":true,"
-                                    "\"number\":null,\"amount\":null}]"));
+                                    "\"number\":null,\"amount\":null,\"vat\":null}]"));
 }
 
 static void t_crew_asks_vat_per_line(ctest_t *test) {
@@ -149,9 +149,9 @@ static void t_crew_asks_vat_per_line(ctest_t *test) {
     view_gaps_test_gaps()->count = 1;
     CHECK(test, view_gaps_test_says(view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS),
                                     "\"fields\":[{\"id\":1,\"label\":\"Bar\",\"unit\":\"people\",\"asks_vat\":false,"
-                                    "\"number\":null,\"amount\":null},"
+                                    "\"number\":null,\"amount\":null,\"vat\":null},"
                                     "{\"id\":2,\"label\":\"Host\",\"unit\":\"people\",\"asks_vat\":true,"
-                                    "\"number\":null,\"amount\":null}]"));
+                                    "\"number\":null,\"amount\":null,\"vat\":null}]"));
 }
 
 CTEST_SUITE("view_gaps_sheet_branch",

@@ -32,7 +32,7 @@ void press_form_say(core_buf_t *out, const char *words);
 __attribute__((warn_unused_result)) bool press_form_say_rights(core_buf_t *words, const may_areas *areas, const screenblock_need *need);
 __attribute__((warn_unused_result)) bool press_form_card(const press_form_looking *looking, const front_press_name *name, const char *hex,
                                                            press_ask_ready *ready);
-__attribute__((warn_unused_result)) bool press_form_faults(const pressfields_faults *faults, press_ask_ready *ready);
+__attribute__((warn_unused_result)) bool press_form_faults(const press_form_room *room, press_ask_ready *ready);
 __attribute__((warn_unused_result)) bool press_form_refusal(core_str_t words, press_ask_ready *ready);
 __attribute__((warn_unused_result)) bool press_form_merge(const press_form_looking *looking, press_form_command *command);
 

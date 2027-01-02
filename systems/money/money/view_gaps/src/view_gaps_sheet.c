@@ -50,9 +50,9 @@ uint32_t view_gaps_sheet_before(const costs_gaps *gaps, core_str_t after) {
     if (gaps == NULL || after.len == 0 || after.ptr == NULL) return 0;
     uint32_t count = view_gaps_count(gaps);
     for (uint32_t index = 0; index < count; index++) {
-        if (core_str_eq(view_gaps_key(&gaps->gap[index]), after)) return index + 1u;
+        if (core_str_eq(view_gaps_key(&gaps->gap[index]), after)) return index + 1u < count ? index + 1u : 0;
     }
-    return count;
+    return 0;
 }
 
 bool view_gaps_sheet_has(const costs_gaps *gaps, uint32_t part) {
@@ -198,7 +198,7 @@ static void view_gaps_fill_questions(rows *builder, const view_gaps_sheet_read *
     uint32_t start = view_gaps_sheet_before(read->gaps, read->after);
     uint32_t end = count;
     if (count == 0) {
-        if (read->after.len == 0) view_gaps_put_done(builder, read->first);
+        view_gaps_put_done(builder, read->first);
         return;
     }
     if (read->limit > 0 && read->limit < count - start) end = start + read->limit;

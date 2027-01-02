@@ -45,7 +45,8 @@ static void t_paging_steps_one_question_at_a_time(ctest_t *test) {
     CHECK_EQ_U64(test, view_gaps_sheet_before(NULL, core_str_from_cstr("q1")), 0);
     CHECK_EQ_U64(test, view_gaps_sheet_before(view_gaps_test_gaps(), core_str_from_cstr("")), 0);
     CHECK_EQ_U64(test, view_gaps_sheet_before(view_gaps_test_gaps(), core_str_from_cstr("q2")), 2);
-    CHECK_EQ_U64(test, view_gaps_sheet_before(view_gaps_test_gaps(), core_str_from_cstr("lost")), 5);
+    CHECK_EQ_U64(test, view_gaps_sheet_before(view_gaps_test_gaps(), core_str_from_cstr("lost")), 0);
+    CHECK_EQ_U64(test, view_gaps_sheet_before(view_gaps_test_gaps(), core_str_from_cstr("q5")), 0);
     const char *first = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr(""), 1);
     CHECK(test, view_gaps_test_says(first, "\"id\":\"q1\"") && !view_gaps_test_says(first, "\"id\":\"q2\""));
     const char *second = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr("q1"), 1);
@@ -53,7 +54,7 @@ static void t_paging_steps_one_question_at_a_time(ctest_t *test) {
     const char *last = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr("q4"), 1);
     CHECK(test, view_gaps_test_says(last, "\"id\":\"q5\""));
     const char *after_last = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr("q5"), 1);
-    CHECK(test, view_gaps_test_says(after_last, "[]"));
+    CHECK(test, view_gaps_test_says(after_last, "\"id\":\"q1\"") && !view_gaps_test_says(after_last, "\"id\":\"q5\""));
 }
 
 static void t_questions_emits_done_row_when_empty(ctest_t *test) {
@@ -63,7 +64,7 @@ static void t_questions_emits_done_row_when_empty(ctest_t *test) {
                                           "\"suggested\":false,\"month_day\":\"2027-01-01\",\"place\":0,\"of_count\":0,"
                                           "\"to_month\":\"money_month:2027-01\",\"vat_known\":true"));
     const char *after = view_gaps_test_written_page(COUNT_FIRST, core_str_from_cstr("done"), 1);
-    CHECK(test, view_gaps_test_says(after, "[]"));
+    CHECK(test, view_gaps_test_says(after, "\"id\":\"done\""));
 }
 
 static void t_rest_counts_the_questions_still_ahead(ctest_t *test) {

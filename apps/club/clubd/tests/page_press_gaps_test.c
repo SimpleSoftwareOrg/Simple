@@ -102,7 +102,7 @@ static uint16_t gaps_send_big(const char *body, size_t body_len, const char *tok
 
 static bool gaps_press_confirm(ctest_t *test, const char *body, const char *expect_ask) {
     CHECK_EQ_U64(test, page_ask_send(body, "page01"), 200);
-    if (!page_kit_says("\"outcome\":\"ask\"") || !page_kit_says(expect_ask)) return false;
+    if (!page_kit_says("\"outcome\":\"ask\"") || !page_kit_says(expect_ask) || !page_kit_says("\"lines\":[]")) return false;
     if (!page_ask_read_number(page_ask_number)) return false;
     page_ask_pass(PAGE_ASK_WAIT_MS);
     CHECK_EQ_U64(test, page_ask_yes(page_ask_number, "page01"), 200);
@@ -269,9 +269,9 @@ static void t_faults_all_zero_blank_and_oversized_press_are_refused(ctest_t *tes
         "\"number\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa2\"}";
     CHECK(test, gaps_stage());
     CHECK_EQ_U64(test, page_ask_send(bad_cell, "page01"), 200);
-    CHECK(test, page_kit_says("\"outcome\":\"faults\"") && page_kit_says("\"answers row 1, number\""));
+    CHECK(test, page_kit_says("\"outcome\":\"faults\"") && page_kit_says("\"Row 1, number\""));
     CHECK_EQ_U64(test, page_ask_send(blank_crew, "page01"), 200);
-    CHECK(test, page_kit_says("\"outcome\":\"faults\"") && page_kit_says("Please fill this in."));
+    CHECK(test, page_kit_says("\"outcome\":\"faults\"") && page_kit_says("\"words\":\"Nothing changed yet. Please fill this in.\",\"faults\":{}"));
     CHECK_EQ_U64(test, page_ask_send(zero_crew, "page01"), 200);
     CHECK(test, page_kit_says("at least one line of the crew must have a number above 0"));
     memset(gaps_body, ' ', PAGESERVE_PRESS_BODY_MAX + 1u);

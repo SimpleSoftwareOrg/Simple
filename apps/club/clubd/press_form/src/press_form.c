@@ -51,7 +51,7 @@ static bool form_fault_named(press_form_room *room, core_str_t words) {
 static press_form_step form_look_refused(press_form_room *room, press_form_out *out) {
     core_str_t words = core_buf_str(&room->words);
     if (!form_fault_named(room, words)) return form_refused(out, words);
-    return press_form_faults(&room->faults, out->ready) ? PRESS_FORM_ANSWERED : form_said(out, FORM_NO_BUTTON);
+    return press_form_faults(room, out->ready) ? PRESS_FORM_ANSWERED : form_said(out, FORM_NO_BUTTON);
 }
 
 static bool form_not_from_its_row(const front_press_name *name, const pageserve_press *press) {
@@ -95,7 +95,7 @@ static bool form_page_is_old(const press_form_room *room) {
 
 static press_form_step form_faults(press_form_room *room, press_form_out *out) {
     if (form_page_is_old(room)) return form_said(out, FORM_OLD_PAGE);
-    return press_form_faults(&room->faults, out->ready) ? PRESS_FORM_ANSWERED : form_said(out, FORM_NO_BUTTON);
+    return press_form_faults(room, out->ready) ? PRESS_FORM_ANSWERED : form_said(out, FORM_NO_BUTTON);
 }
 
 static pressfields_rc form_read(press_form_looking *looking, const front_press_name *name, const pageserve_press *press) {
