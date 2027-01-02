@@ -2,6 +2,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -15,13 +16,13 @@ extern int32_t symlink(const char *target_path, const char *link_path);
 
 typedef struct desk_root_modes_fixture {
     desk_root_kit kit;
-    char dir_path[64];
+    char dir_path[128];
     char socket_path[128];
     char lock_path[128];
     char link_path[128];
 } desk_root_modes_fixture;
 
-static const char desk_root_modes_dir_template[] = "/tmp/dskm.XXXXXX";
+enum { MODES_BASE_MOST = 80 };
 static desk_root_modes_fixture modes_fixture;
 static uint32_t modes_say_count;
 static bool modes_say_error;
@@ -52,6 +53,7 @@ static const desk_root_world_ops desk_root_modes_world_ops = {
 };
 
 static bool desk_root_modes_prepare(void) {
+    const char *base = getenv("TMPDIR");
     memset(&modes_fixture, 0, sizeof modes_fixture);
     modes_say_count = 0u;
     modes_say_error = false;
@@ -59,8 +61,8 @@ static bool desk_root_modes_prepare(void) {
     desk_kit_reset(&modes_fixture.kit, 1800000000);
     modes_fixture.kit.world.ctl_stat = desk_root_stat_port();
     modes_fixture.kit.world.ops = &desk_root_modes_world_ops;
-    memcpy(modes_fixture.dir_path, desk_root_modes_dir_template,
-           sizeof desk_root_modes_dir_template);
+    if (base == NULL || strlen(base) > MODES_BASE_MOST) base = "/tmp";
+    (void)snprintf(modes_fixture.dir_path, sizeof modes_fixture.dir_path, "%s/dskm.XXXXXX", base);
     if (mkdtemp(modes_fixture.dir_path) == NULL) return false;
     if (!desk_root_modes_join(modes_fixture.socket_path, sizeof modes_fixture.socket_path,
                               modes_fixture.dir_path, "sock")) return false;

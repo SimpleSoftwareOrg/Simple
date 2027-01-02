@@ -9,6 +9,8 @@
 #include "lib/io/posix_fs/posix_fs.h"
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
 
+extern FILE *fmemopen(void *room, size_t bytes, const char *mode);
+
 enum { FOLDER_MODE = 0700, LEAST = 3, OLD_COUNT = 8, SAID = 65536, SHORT_TEXT = 8, LONG_TEXT = 24, CUT = 8 };
 
 static check_work work;
@@ -22,7 +24,7 @@ static bool recorded(const evhost_config *host, const evhost_input *inputs, uint
 }
 
 static bool read_said(const evhost_config *host) {
-    FILE *file = tmpfile();
+    FILE *file = fmemopen(NULL, sizeof said, "w+");
     size_t used;
     if (file == NULL) return false;
     check_say(file, &report, host->application);

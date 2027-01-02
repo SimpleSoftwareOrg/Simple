@@ -11,7 +11,7 @@
 #include "lib/io/posix_dl/tests/part.h"
 
 typedef struct source_room {
-    char path[64];
+    char path[256];
     int32_t folder;
 } source_room;
 
@@ -25,7 +25,8 @@ static bool written(const char *name, dl_kit_part part) {
 }
 
 static bool room_made(void) {
-    (void)snprintf(room.path, sizeof room.path, "/tmp/posix-dl-XXXXXX");
+    const char *base = getenv("TMPDIR");
+    (void)snprintf(room.path, sizeof room.path, "%s/posix-dl-XXXXXX", base != NULL ? base : "/tmp");
     room.folder = mkdtemp(room.path) == NULL ? -1 : open(room.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     return room.folder >= 0 && mkdirat(room.folder, "deep", 0700) == 0 && mkfifoat(room.folder, "pipe", 0600) == 0 &&
            written("part", dl_kit_add()) && symlinkat("part", room.folder, "link") == 0 &&
@@ -94,7 +95,7 @@ static bool leads_to_the_folder(const char *path) {
 }
 
 static void t_a_folder_is_opened_but_no_link_to_one(ctest_t *test) {
-    char link[80];
+    char link[272];
     CHECK(test, room_made());
     (void)snprintf(link, sizeof link, "%s-link", room.path);
     CHECK(test, symlink(room.path, link) == 0);
@@ -106,7 +107,7 @@ static void t_a_folder_is_opened_but_no_link_to_one(ctest_t *test) {
 }
 
 static const char *with(const char *end) {
-    static char path[100];
+    static char path[288];
     (void)snprintf(path, sizeof path, "%s%s", room.path, end);
     return path;
 }

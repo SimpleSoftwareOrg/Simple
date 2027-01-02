@@ -8,7 +8,7 @@ here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 # shellcheck source=tools/testtime/until.sh
 . "${TESTTIME_UNTIL:-$here/../../../../tools/testtime/until.sh}"
 rescue="$here/../factory-rescue"
-work="$(mktemp -d "${TMPDIR:-/tmp}/rescue-trial.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/work.XXXXXX")"
 home="$work/home"
 declare -A version=()
 

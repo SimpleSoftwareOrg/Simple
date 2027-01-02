@@ -7,6 +7,8 @@
 #include "ctest/ctest.h"
 #include "systems/factory_work/screen/catalog/screen_catalog.h"
 
+extern FILE *fmemopen(void *room, size_t bytes, const char *mode);
+
 enum { SAY_TEXT = 4096, SAY_COUNT = 7 };
 
 static char said[SAY_TEXT];
@@ -20,7 +22,7 @@ static evhandback_answer second;
 static const char *held_words = "";
 
 static bool say(const handback_plan *plan) {
-    FILE *file = tmpfile();
+    FILE *file = fmemopen(NULL, sizeof said, "w+");
     size_t used;
     if (file == NULL || !handback_say(file, plan, &report, held_words)) return false;
     rewind(file);

@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -9,9 +10,9 @@
 #include "apps/factory/keyfiles/factory_login.h"
 #include "ctest/ctest.h"
 
-enum { NAME_ROOM = 64, SAID_ROOM = 256, OPEN_DIR = 0775 };
+enum { NAME_ROOM = 256, SAID_ROOM = 512, OPEN_DIR = 0775 };
 
-static char room[NAME_ROOM];
+static char room[NAME_ROOM - sizeof "/hosts.yml"];
 static char file[NAME_ROOM];
 static char want[SAID_ROOM];
 static char words[SAID_ROOM];
@@ -19,8 +20,9 @@ static core_buf_t said;
 static const factory_model_port port = {.sys = &factory_model_sys_libc};
 
 static bool made(void) {
+    const char *base = getenv("TMPDIR");
     FILE *login;
-    (void)snprintf(room, sizeof room, "/tmp/factory-login-%lld", (long long)getpid());
+    (void)snprintf(room, sizeof room, "%s/factory-login-%lld", base != NULL ? base : "/tmp", (long long)getpid());
     if (mkdir(room, OPEN_DIR) != 0 || chmod(room, OPEN_DIR) != 0) return false;
     (void)snprintf(file, sizeof file, "%s/hosts.yml", room);
     login = fopen(file, "w");

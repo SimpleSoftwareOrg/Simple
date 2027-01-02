@@ -11,7 +11,7 @@
 #include "apps/factory/keyfiles/factory_model.h"
 #include "ctest/ctest.h"
 
-enum { FAKE_FD = 9, FAKE_STEP = 1000, FAKE_ROOM = 4200, LONG_PATH = 1024, WIDE_MODES = 11, NARROW_MODES = 4, NAME_ROOM = 64 };
+enum { FAKE_FD = 9, FAKE_STEP = 1000, FAKE_ROOM = 4200, LONG_PATH = 1024, WIDE_MODES = 11, NARROW_MODES = 4, NAME_ROOM = 256 };
 
 static const char model_key[] = "fake-model-key-0123456789abcdef-not-real";
 static const char model_line[] = "fake-model-key-0123456789abcdef-not-real\n";
@@ -219,10 +219,11 @@ static void t_the_texts_name_no_value(ctest_t *test) {
 }
 
 static void t_a_real_file_is_read_by_its_mode(ctest_t *test) {
+    const char *base = getenv("TMPDIR");
     char name[NAME_ROOM];
     factory_model_port real = {.sys = &factory_model_sys_libc, .ctx = NULL};
     int descriptor;
-    (void)snprintf(name, sizeof name, "/tmp/factory-model-%lld", (long long)getpid());
+    (void)snprintf(name, sizeof name, "%s/factory-model-%lld", base != NULL ? base : "/tmp", (long long)getpid());
     descriptor = open(name, O_WRONLY | O_CREAT | O_EXCL, 0600);
     CHECK(test, descriptor >= 0);
     if (descriptor < 0) return;

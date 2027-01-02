@@ -31,7 +31,7 @@ static bool open_temp(void) {
 }
 
 static void close_temp(void) {
-    char file_path[HANDS_KIT_DIR_BUF + 32];
+    static char file_path[HANDS_KIT_DIR_BUF + 32];
     posix_fs_close(&test_fs);
     (void)snprintf(file_path, sizeof file_path, "%s/events.raw", test_dir);
     (void)unlink(file_path);
@@ -74,7 +74,7 @@ static bool find_block(const char *name, hands_block **found) {
 }
 
 static bool read_raw_bytes(unsigned char *buf, size_t cap, size_t *used) {
-    char file_path[HANDS_KIT_DIR_BUF + 32];
+    static char file_path[HANDS_KIT_DIR_BUF + 32];
     FILE *file;
     (void)snprintf(file_path, sizeof file_path, "%s/events.raw", test_dir);
     file = fopen(file_path, "rb");
@@ -296,7 +296,7 @@ static void t_both_sets_switch_all_options_on(ctest_t *test) {
 }
 
 static void t_cut_events_file_reports_unread_bytes(ctest_t *test) {
-    char file_path[HANDS_KIT_DIR_BUF + 32];
+    static char file_path[HANDS_KIT_DIR_BUF + 32];
     size_t raw_len = 0u;
     CHECK(test, hands_default_programs(&test_programs));
     CHECK(test, open_temp());

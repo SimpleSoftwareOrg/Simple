@@ -12,6 +12,8 @@
 
 #include "tools/nodelab/wiresock.h"
 
+extern FILE *fmemopen(void *room, size_t bytes, const char *mode);
+
 enum { KIT_TURNS = 12 };
 
 wirekit kit;
@@ -48,7 +50,7 @@ void kit_start(ctest_t *test) {
     kit.now = 1000;
     kit.wire.path = "head";
     kit.wire.clock = (ports_clock_t){.ops = &kit_clock};
-    kit.wire.log = tmpfile();
+    kit.wire.log = fmemopen(NULL, sizeof kit.log, "w+");
     kit.wire.listener = wiresock_listen("127.0.0.1", 0);
     CHECK(test, kit.wire.log != NULL && kit.wire.listener >= 0);
 }

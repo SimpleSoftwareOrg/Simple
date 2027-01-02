@@ -9,8 +9,9 @@
 #include "apps/fleet/list/tests/listkit.h"
 #include "ctest/ctest.h"
 
-enum { PATH_BYTES = 64, TORN_BYTES = 24 };
+enum { PATH_BYTES = 320, TORN_BYTES = 24 };
 
+extern FILE *fmemopen(void *room, size_t bytes, const char *mode);
 extern char *mkdtemp(char *template_name);
 extern int symlink(const char *target, const char *link_path);
 
@@ -33,7 +34,8 @@ static bool put_log(const char *name) {
 }
 
 static bool make_folder(void) {
-    (void)snprintf(folder, sizeof folder, "%s", "/tmp/fleetlist-main-XXXXXX");
+    const char *base = getenv("TMPDIR");
+    (void)snprintf(folder, sizeof folder, "%s/fleetlist-main-XXXXXX", base != NULL ? base : "/tmp");
     return mkdtemp(folder) != NULL;
 }
 
@@ -52,8 +54,8 @@ static void take_text(FILE *file, char *text) {
 
 static int32_t call(int32_t count, char *directory) {
     char *words[] = {program, directory, NULL};
-    FILE *said = tmpfile();
-    FILE *wrong = tmpfile();
+    FILE *said = fmemopen(NULL, LISTKIT_TEXT_BYTES, "w+");
+    FILE *wrong = fmemopen(NULL, LISTKIT_TEXT_BYTES, "w+");
     int32_t result;
     if (said == NULL || wrong == NULL) return -1;
     result = fleetlist_main(count, words, said, wrong);

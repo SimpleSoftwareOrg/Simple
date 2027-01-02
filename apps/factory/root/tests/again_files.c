@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -37,7 +38,8 @@ static bool file_made(const char *path, const void *bytes, size_t len) {
 }
 
 static void name_files(void) {
-    (void)snprintf(folder, sizeof folder, "/tmp/factory-again-%lld", (long long)getpid());
+    const char *base = getenv("TMPDIR");
+    (void)snprintf(folder, sizeof folder, "%s/factory-again-%lld", base != NULL ? base : "/tmp", (long long)getpid());
     (void)snprintf(inner, sizeof inner, "%s/antigravity-cli", folder);
     (void)snprintf(login_file, sizeof login_file, "%s/antigravity-oauth-token-unified", inner);
     (void)snprintf(key_file, sizeof key_file, "%s/model.key", folder);

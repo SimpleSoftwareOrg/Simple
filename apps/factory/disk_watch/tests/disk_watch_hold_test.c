@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -20,7 +21,7 @@ enum {
     HOLD_BRAKE_FILES = 400,
     HOLD_BRAKE_STEP_MS = 5,
     HOLD_BRAKE_LIMIT_MS = 600000,
-    HOLD_PATH_MAX = 128
+    HOLD_PATH_MAX = 256
 };
 
 typedef struct hold_folder_t {
@@ -242,11 +243,16 @@ static bool hold_brake_file(int32_t idx, bool make) {
     return desc >= 0 && close(desc) == 0;
 }
 
+static bool hold_dir_made(void) {
+    const char *base = getenv("TMPDIR");
+    return snprintf(hold_dir, sizeof hold_dir, "%s/dw-hold-XXXXXX", base != NULL ? base : "/tmp") > 0 && mkdtemp(hold_dir) != NULL;
+}
+
 static void hold_brake_run(ctest_t *test, hold_brake_t *clock, uint32_t high_limit) {
     static disk_result_t result;
     disk_walk_cfg_t cfg = {&hold_room, &hold_brake_sys, clock, HOLD_BRAKE_LIMIT_MS};
     bool files_ok = true;
-    CHECK(test, snprintf(hold_dir, sizeof hold_dir, "/tmp/dw-hold-XXXXXX") > 0 && mkdtemp(hold_dir) != NULL);
+    CHECK(test, hold_dir_made());
     for (int32_t idx = 0; idx < HOLD_BRAKE_FILES; idx++) {
         files_ok = hold_brake_file(idx, true) && files_ok;
     }

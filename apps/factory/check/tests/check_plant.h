@@ -3,7 +3,7 @@
 
 #include "apps/factory/check/check.h"
 
-enum { CHECK_PLANT_FOLDER = 96, CHECK_PLANT_NAME = 48 };
+enum { CHECK_PLANT_FOLDER = 256, CHECK_PLANT_NAME = 48 };
 
 typedef struct check_plant {
     char folder[CHECK_PLANT_FOLDER];
