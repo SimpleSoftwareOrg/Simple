@@ -28,5 +28,7 @@ void press_ends_write(core_buf_t *out, const press_ends_from *from, core_str_t w
 __attribute__((warn_unused_result)) bool press_ends_fit(const core_buf_t *lines, size_t most, core_str_t ends);
 __attribute__((warn_unused_result)) core_str_t press_ends_person(core_str_t ends);
 void press_ends_splice(core_buf_t *lines, core_str_t ends);
+__attribute__((warn_unused_result)) bool press_ends_goes_with(core_str_t *from);
+__attribute__((warn_unused_result)) bool press_ends_is_open(const press_book *book, uint32_t person, core_str_t was);
 
 #endif

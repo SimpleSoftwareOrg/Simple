@@ -2,8 +2,8 @@ load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "press_ends",
-    srcs = ["press_ends.c", "press_ends_desk.c"],
-    headers = ["press_ends.h", "press_ends_desk.h"],
+    srcs = ["press_ends.c", "press_ends_desk.c", "press_ends_wait.c"],
+    headers = ["press_ends.h", "press_ends_desk.h", "press_ends_wait.h"],
     deps = [
         "//apps/club/clubd/press_words:press_words",
         "//lib/fmt/jnum:jnum",

@@ -53,6 +53,7 @@ typedef struct ends_spot {
 
 static const char ENDS_LABEL[] = "clubd press mark\n";
 static const char ENDS_DIGITS[] = "0123456789abcdef";
+static const char ENDS_WITH[] = "with=press";
 
 static const char *const ends_outcomes[] = {
     [PRESS_STATUS_UNKNOWN] = "unknown", [PRESS_STATUS_DONE] = "done", [PRESS_STATUS_REFUSED] = "refused",
@@ -271,4 +272,22 @@ void press_ends_splice(core_buf_t *lines, core_str_t ends) {
     size_t head = ends_head_len(core_buf_str(lines));
     core_buf_insert(lines, head - 1u, ends.ptr + 1, ends.len - ENDS_BRACES);
     core_buf_insert(lines, head - 1u, ",", 1u);
+}
+
+bool press_ends_goes_with(core_str_t *from) {
+    const size_t with = sizeof ENDS_WITH - 1u;
+    if (from->len <= with || memcmp(from->ptr + from->len - with, ENDS_WITH, with) != 0) return false;
+    const size_t before = from->len - with - 1u;
+    if (from->ptr[before] != '?' && from->ptr[before] != ',') return false;
+    from->len = before;
+    return true;
+}
+
+bool press_ends_is_open(const press_book *book, uint32_t person, core_str_t was) {
+    uint8_t number[PRESS_NUMBER_BYTES];
+    const press_row *row = NULL;
+    if (was.len < sizeof number * ENDS_SIGNS) return false;
+    ends_number(was, number);
+    const press_status status = press_was(book, number, person, &row);
+    return status == PRESS_STATUS_UNKNOWN || status == PRESS_STATUS_OPEN;
 }

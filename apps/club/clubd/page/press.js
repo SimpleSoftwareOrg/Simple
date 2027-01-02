@@ -125,7 +125,7 @@ export function makePressLine(t) {
       tries = bt = until = 0;
       end = record(x, ans.status, ans.text, base);
       if (!end) safe(t.lost);
-      if (end === "done") safe(t.onDone, x.note);
+      if (end === "done") safe(t.onDone, x.note, x.id);
       clear();
       if (end === "done") { waited.add(x.id); if (!dirty) { dirty = true; dirtyAt = Date.now(); } }
       if (dirty && (!q.length || Date.now() - dirtyAt >= LOOK_MS)) {
@@ -159,7 +159,7 @@ export function makePressLine(t) {
         if (go !== 1) continue;
         late = setTimeout(t.bar, t.lineMs, true); t.setBusy(x.id);
         let ans;
-        try { ans = await t.send(x); } catch { ans = { status: 0, text: "", after: 0 }; }
+        try { ans = await t.send(x, !q.length); } catch { ans = { status: 0, text: "", after: 0 }; }
         clearTimeout(late);
         if (ans.status !== 200) safe(t.felt, "broke", x.tag);
         await finish(x, ans);

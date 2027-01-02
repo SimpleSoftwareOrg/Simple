@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "apps/club/clubd/press_ends/press_ends.h"
+#include "apps/club/clubd/press_ends/press_ends_wait.h"
 #include "apps/club/clubd/press_words/press_words.h"
 #include "apps/club/face/tests/face_posts_stage.h"
 #include "ctest/ctest.h"
@@ -213,6 +214,36 @@ static void t_without_room_or_head_the_answer_is_as_it_was(ctest_t *test) {
     CHECK_EQ_STR(test, lines_room, head);
 }
 
+static void check_kept(ctest_t *test, const press_ends_kept *kept, const char *from, const char *was) {
+    CHECK(test, core_str_eq(kept->ask.address, core_str_from_cstr("/posts/7")));
+    CHECK(test, core_str_eq(kept->ask.from, core_str_from_cstr(from)));
+    CHECK(test, core_str_eq(kept->ask.holds, core_str_from_cstr("p1.2.3")));
+    CHECK(test, core_str_eq(kept->ask.was, core_str_from_cstr(was)));
+    CHECK(test, core_str_eq(kept->ask.email, core_str_from_cstr("anna@example.org")));
+}
+
+static void t_what_is_kept_can_be_kept_again_in_its_place(ctest_t *test) {
+    static press_ends_kept kept;
+    const pageserve_ask ask = {.address = core_str_from_cstr("/posts/7"), .from = core_str_from_cstr("/posts"), .holds = core_str_from_cstr("p1.2.3"),
+                               .was = core_str_from_cstr("0123"), .email = core_str_from_cstr("anna@example.org")};
+    CHECK(test, press_ends_keep(&kept, &ask));
+    check_kept(test, &kept, "/posts", "0123");
+    pageserve_ask again = kept.ask;
+    CHECK(test, press_ends_keep(&kept, &again));
+    check_kept(test, &kept, "/posts", "0123");
+    again.from = (core_str_t){0};
+    again.was = (core_str_t){0};
+    CHECK(test, press_ends_keep(&kept, &again));
+    check_kept(test, &kept, "", "");
+}
+
+static void t_what_is_too_long_is_not_kept(ctest_t *test) {
+    static press_ends_kept kept;
+    static const char text[PAGESERVE_AT_BYTES + 1] = "/";
+    const pageserve_ask ask = {.address = {.ptr = text, .len = sizeof text}};
+    CHECK(test, !press_ends_keep(&kept, &ask));
+}
+
 CTEST_SUITE("clubd_press_ends",
             {"nothing_is_said_without_was_and_without_a_press", t_nothing_is_said_without_was_and_without_a_press},
             {"the_mark_is_of_one_person_and_one_audience", t_the_mark_is_of_one_person_and_one_audience},
@@ -222,4 +253,6 @@ CTEST_SUITE("clubd_press_ends",
             {"eight_long_answers_have_room_with_the_longest_titles", t_eight_long_answers_have_room_with_the_longest_titles},
             {"the_ends_go_into_the_head_line_only", t_the_ends_go_into_the_head_line_only},
             {"without_room_for_all_the_person_goes_in_alone", t_without_room_for_all_the_person_goes_in_alone},
-            {"without_room_or_head_the_answer_is_as_it_was", t_without_room_or_head_the_answer_is_as_it_was})
+            {"without_room_or_head_the_answer_is_as_it_was", t_without_room_or_head_the_answer_is_as_it_was},
+            {"what_is_kept_can_be_kept_again_in_its_place", t_what_is_kept_can_be_kept_again_in_its_place},
+            {"what_is_too_long_is_not_kept", t_what_is_too_long_is_not_kept})
