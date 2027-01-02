@@ -465,6 +465,8 @@ const declare_action front_actions[FRONT_ACTIONS] = {
      .summary = "Fill up to 24."},
     {.family = "money", .name = "answer_cost_gap", .tool = "answer_cost_gap",
      .summary = "Answer a gap."},
+    {.family = "money", .name = "set_till_day", .tool = "set_till_day",
+     .summary = "Mark till day."},
 };
 
 const declare_endpoint front_endpoints[FRONT_ENDPOINTS] = {

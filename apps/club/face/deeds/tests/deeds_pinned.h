@@ -30,6 +30,7 @@ static const deeds_pin deeds_pinned[] = {
     {"money.set_night_costs", "with care; harmless; done"},
     {"money.fill_costs", "with care; harmless; done"},
     {"money.answer_cost_gap", "with care; harmless; done"},
+    {"money.set_till_day", "with care; harmless; done"},
     {"pos.add_product", "with care; refused; requested"},
     {"pos.update_product", "with care; harmless; requested"},
     {"pos.remove_product", "with care; harmless; requested"},
