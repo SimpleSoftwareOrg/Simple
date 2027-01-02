@@ -40,8 +40,15 @@ static void describe_day(costs_ask_work *work, const money_costs_day_set *said,
     else costs_words_text(work->text, ": a night. Its staff and costs are asked.");
 }
 
-static bool day_refused(costs_ask_work *work, int32_t day, const money_sales_shared_night **sales) {
+static bool event_refused(costs_ask_work *work, int32_t day) {
     bool cancelled = false;
+    if (!has_event(work->input->venue, day, &cancelled)) return false;
+    costs_ask_refuse(work, cancelled ? "the event of this day was cancelled, so no staff and no costs are asked. Nothing changed."
+                                     : "this day has an event in the calendar. Nothing changed.");
+    return true;
+}
+
+static bool day_refused(costs_ask_work *work, int32_t day, const money_sales_shared_night **sales) {
     if (day > work->input->today) {
         costs_ask_refuse(work, "this day is later than today. Nothing changed.");
         return true;
@@ -50,11 +57,7 @@ static bool day_refused(costs_ask_work *work, int32_t day, const money_sales_sha
         costs_ask_refuse(work, "only days from 2020-01-01 on can be marked. Nothing changed.");
         return true;
     }
-    if (has_event(work->input->venue, day, &cancelled)) {
-        costs_ask_refuse(work, cancelled ? "the event of this day was cancelled, so no staff and no costs are asked. Nothing changed."
-                                         : "this day has an event in the calendar. Nothing changed.");
-        return true;
-    }
+    if (event_refused(work, day)) return true;
     *sales = money_sales_shared_night_of(work->input->sales, day);
     if (*sales == NULL || (*sales)->source == MONEY_SOURCE_NONE) {
         costs_ask_refuse(work, "this day has no sales. Nothing changed.");
