@@ -56,8 +56,8 @@ static bool read_item_vat(costs_ask_work *work, costs_fill_gap_item *item) {
 static bool read_item_fields(costs_ask_work *work, costs_fill_gap_item *item, bool duplicate_check,
                              const costs_fill_gap_answer *answer) {
     static const char *const names[] = {"place", "number", "amount", "vat"};
-    args_field place = {.name = "place", .missing = "place: required, a whole number from 1 to 8.",
-                        .wrong = "place: a whole number from 1 to 8.", .low = 1, .high = COSTS_GAP_LINES_MAX};
+    args_field place = {.name = "place", .missing = "place: required, a whole number from 1 to 48.",
+                        .wrong = "place: a whole number from 1 to 48.", .low = 1, .high = COSTS_LINES_CAP};
     int64_t place_val = 0;
     if (!costs_ask_known(work, names, sizeof names / sizeof names[0])) return false;
     if (args_i64(work->input->reader, &place, &place_val) != ARGS_GIVEN) return false;
@@ -350,7 +350,7 @@ static costs_gap_lookup find_gap_now(costs_fill_call *call, core_str_t key, cost
     costs_fill_gap_room *room = core_arena_alloc(arena, sizeof *room, _Alignof(costs_fill_gap_room));
     const costs_gap *found;
     if (room == NULL) return COSTS_GAP_NO_ROOM;
-    if (core_str_starts_with(key, core_str_from_cstr("night-"))) {
+    if (core_str_starts_with(key, core_str_from_cstr("night-")) || core_str_starts_with(key, core_str_from_cstr("bill-"))) {
         costs_gaps_find_nights(&month_in, &room->scratch, &room->gaps);
     } else {
         costs_gaps_find(&month_in, &room->scratch, &room->gaps);

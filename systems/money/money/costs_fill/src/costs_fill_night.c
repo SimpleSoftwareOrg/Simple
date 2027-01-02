@@ -99,18 +99,29 @@ static bool add_night_item_row(costs_fill_call *call, uint32_t line, const costs
     return costs_fill_add_line_rows(call, &row);
 }
 
+static uint32_t night_slot_of(const costs_gap *gap, uint32_t line) {
+    uint32_t count = gap->n_lines < COSTS_GAP_LINES_MAX ? gap->n_lines : COSTS_GAP_LINES_MAX;
+    for (uint32_t slot = 0u; slot < count; slot++) {
+        if (gap->line[slot] == line) return slot;
+    }
+    return COSTS_GAP_LINES_MAX;
+}
+
+static bool refuse_line_not_asked(costs_fill_call *call, uint32_t index, uint32_t line) {
+    bool known = line <= call->work.input->book->n_lines;
+    costs_fill_refuse_row(call, index, known ? line : 0u, "this line is not asked any more for this night. Look at the page again.");
+    return false;
+}
+
 static bool expand_night_answers(costs_fill_call *call, const costs_gap *gap, const costs_fill_gap_answer *answer) {
     bool answered[COSTS_GAP_LINES_MAX] = {false};
     for (uint32_t index = 0u; index < answer->item_count; index++) {
         const costs_fill_gap_item *item = &answer->items[index];
-        uint32_t line;
-        if (item->place > gap->n_lines) {
-            costs_fill_refuse_row(call, index, 0u, "a place is past the lines of this night gap.");
-            return false;
-        }
-        line = gap->line[item->place - 1u];
+        uint32_t line = item->place;
+        uint32_t slot = night_slot_of(gap, line);
+        if (slot >= COSTS_GAP_LINES_MAX) return refuse_line_not_asked(call, index, line);
         if (!night_item_fits(call, index, line, item)) return false;
-        answered[item->place - 1u] = true;
+        answered[slot] = true;
         if (!add_night_item_row(call, line, item)) return false;
     }
     record_open_lines(call, gap, answered);
@@ -195,8 +206,11 @@ static void note_event(night_events_seen *seen, const money_venue_shifts_event *
 
 static void put_event_label(core_buf_t *text, const night_event_ref *event) {
     size_t len = 0u;
-    if (event->calendar == NULL) return;
-    while (len < MONEY_VENUE_TEXT && event->calendar->name[len] != '\0') len++;
+    while (event->calendar != NULL && len < MONEY_VENUE_TEXT && event->calendar->name[len] != '\0') len++;
+    if (len == 0u) {
+        costs_words_text(text, "an event without a name");
+        return;
+    }
     core_buf_put(text, event->calendar->name, len);
 }
 

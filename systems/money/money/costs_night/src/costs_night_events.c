@@ -75,9 +75,14 @@ static bool line_has_day(const costs_book *book, const costs_picked *picked, uin
     return false;
 }
 
+static bool line_tells_a_night(const costs_line *line) {
+    if (line->how == MONEY_COSTS_PER_MONTH) return false;
+    return line->result != MONEY_COSTS_IS_INVESTMENT && line->result != MONEY_COSTS_IS_ONCE;
+}
+
 static bool picked_has_day(const costs_book *book, const costs_picked *picked, int32_t day) {
     for (uint32_t line = 1; line <= book->n_lines && line <= COSTS_LINES_CAP; line++) {
-        if (book->line[line - 1u].how == MONEY_COSTS_PER_MONTH) continue;
+        if (!line_tells_a_night(&book->line[line - 1u])) continue;
         if (line_has_day(book, picked, line, day)) return true;
     }
     return false;

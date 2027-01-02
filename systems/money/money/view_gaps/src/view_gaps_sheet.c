@@ -171,7 +171,7 @@ static void view_gaps_put_fields(rows *builder, const view_gaps_sheet_read *read
         const char *unit_word = gap->kind == COSTS_GAP_NIGHT ? view_gaps_night_slot_unit(&ask)
                                                              : view_gaps_slot_unit(read->book, gap, slot, unit);
         rows_begin(builder, VIEW_GAPS_SHAPE_FIELDS);
-        rows_unsigned(builder, VIEW_GAPS_KEY_ID, slot + 1u);
+        rows_unsigned(builder, VIEW_GAPS_KEY_ID, gap->kind == COSTS_GAP_NIGHT ? gap->line[slot] : slot + 1u);
         view_gaps_put_line_name(builder, read->book, VIEW_GAPS_KEY_LABEL, gap->line[slot]);
         view_gaps_put_words(builder, VIEW_GAPS_KEY_FIELD_UNIT, unit_word);
         view_gaps_put_switch(builder, VIEW_GAPS_KEY_ASKS_VAT, view_gaps_slot_asks_vat(read, gap, slot, month_last));

@@ -125,8 +125,26 @@ static void t_a_monthly_cost_dated_the_same_day_leaves_it_open(ctest_t *test) {
     CHECK(test, costs_night_day_open(&input, &scratch));
 }
 
+static bool open_after_entry(uint8_t result) {
+    uint32_t line;
+    costs_night_input input;
+    costs_night_kit_reset();
+    line = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, result);
+    kit_sales(KIT_DAY, 1600, 0, 0);
+    (void)kit_entry((kit_said){line, KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_REAL, 90000});
+    input = input_for(KIT_DAY, true);
+    costs_night_gather(&input, &scratch);
+    return costs_night_day_open(&input, &scratch);
+}
+
+static void t_a_purchase_on_the_day_leaves_it_open(ctest_t *test) {
+    CHECK(test, open_after_entry(MONEY_COSTS_IS_INVESTMENT) && open_after_entry(MONEY_COSTS_IS_ONCE));
+    CHECK(test, !open_after_entry(MONEY_COSTS_IS_COST));
+}
+
 CTEST_SUITE("costs_night_day",
             {"took_place_follows_the_rule_table", t_took_place_follows_the_rule_table},
             {"day_open_requires_sales_no_event_no_shift_no_answer", t_day_open_requires_sales_no_event_no_shift_no_answer},
             {"day_open_checks_shifts_entries_and_bills", t_day_open_checks_shifts_entries_and_bills},
+            {"a_purchase_on_the_day_leaves_it_open", t_a_purchase_on_the_day_leaves_it_open},
             {"a_monthly_cost_dated_the_same_day_leaves_it_open", t_a_monthly_cost_dated_the_same_day_leaves_it_open})

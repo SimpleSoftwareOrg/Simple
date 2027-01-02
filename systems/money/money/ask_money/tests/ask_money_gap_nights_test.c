@@ -115,8 +115,18 @@ static void t_usual_fills_fitting_and_answered_meanwhile_refused(ctest_t *test) 
     gap = find_night("night-02");
     CHECK(test, gap != NULL && gap->n_lines == 2u && gap->line[0] == 1u && gap->line[1] == 3u);
     CHECK(test, gap_kit_done_tool(ANS, "\"month\":\"2027-01\",\"gap\":\"night-02\","
-                                       "\"answers\":[{\"place\":1,\"number\":1},{\"place\":2,\"number\":1}]"));
+                                       "\"answers\":[{\"place\":1,\"number\":1},{\"place\":3,\"number\":1}]"));
     CHECK(test, gap_kit_answers(ANS, usual_args, MONEY_OUTCOME_REFUSED, "This is filled in already."));
+}
+
+static void t_a_line_filled_meanwhile_does_not_move_the_others(ctest_t *test) {
+    static const char first[] = "\"month\":\"2027-01\",\"gap\":\"night-02\",\"answers\":[{\"place\":1,\"number\":2}]";
+    static const char stale[] =
+        "\"month\":\"2027-01\",\"gap\":\"night-02\",\"answers\":[{\"place\":1,\"number\":3},{\"place\":2,\"number\":4}]";
+    static const char second[] = "\"month\":\"2027-01\",\"gap\":\"night-02\",\"answers\":[{\"place\":2,\"number\":4}]";
+    CHECK(test, setup_night_lines() && gap_kit_done_tool(ANS, first));
+    CHECK(test, gap_kit_answers(ANS, stale, MONEY_OUTCOME_REFUSED, "is not asked any more for this night"));
+    CHECK(test, gap_kit_answers(ANS, second, MONEY_OUTCOME_READ, "Clean on 1 night: 4 hours, 40.00 EUR"));
 }
 
 static void t_more_than_eight_lines_returns_remainder(ctest_t *test) {
@@ -163,6 +173,7 @@ static void t_mixed_vat_and_unpriced_line_on_night(ctest_t *test) {
 }
 
 CTEST_SUITE("ask_money_gap_nights",
+            {"a_line_filled_meanwhile_does_not_move_the_others", t_a_line_filled_meanwhile_does_not_move_the_others},
             {"two_events_per_event_line_and_summary", t_two_events_per_event_line_and_summary},
             {"zero_closes_and_empty_keeps_open_and_none_refused", t_zero_closes_and_empty_keeps_open_and_none_refused},
             {"usual_fills_fitting_and_answered_meanwhile_refused", t_usual_fills_fitting_and_answered_meanwhile_refused},
