@@ -5,11 +5,11 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["view_till_sheet.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/base/core:core",
         "//lib/view/words:words",
         "//systems/money/money/costs_rules:costs_rules",
     ],
     exported_deps = [
-        "//lib/base/core:core",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/rows:rows",
         "//systems/money/money/costs_month:costs_month",
