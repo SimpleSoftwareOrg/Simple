@@ -75,6 +75,5 @@ void view_table_put_switch(rows *builder, uint8_t key, bool holds);
 void view_table_put_prefixed(rows *builder, const char *prefix, uint32_t number);
 void view_table_put_line_name(rows *builder, const costs_book *book, uint32_t line);
 void view_table_put_events(rows *builder, const money_venue_venue *venue, int32_t day);
-__attribute__((warn_unused_result)) const char *view_table_unit(const costs_book *book, uint32_t line);
 
 #endif

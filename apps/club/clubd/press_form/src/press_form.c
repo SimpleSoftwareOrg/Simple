@@ -65,6 +65,7 @@ static bool form_open_room(press_form_desk *desk, press_form_looking *looking, c
     core_buf_start(&room->args, room->args_bytes, sizeof room->args_bytes);
     core_buf_start(&room->words, room->words_bytes, sizeof room->words_bytes);
     core_buf_start(&room->sets, room->sets_bytes, sizeof room->sets_bytes);
+    room->sets_replaces = false;
     return core_arena_init(&room->arena, room->arena_bytes, sizeof room->arena_bytes);
 }
 

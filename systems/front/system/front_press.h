@@ -4,7 +4,7 @@
 #include "lib/mod/press/press.h"
 #include "lib/view/pressfields/pressfields.h"
 
-enum { FRONT_PRESS_RULES = 10, FRONT_PRESS_BOOK = 256, FRONT_PRESS_OPEN = 64, FRONT_PRESS_BINDS = 6 };
+enum { FRONT_PRESS_RULES = 11, FRONT_PRESS_BOOK = 256, FRONT_PRESS_OPEN = 64, FRONT_PRESS_BINDS = 6 };
 
 typedef enum front_press_family {
     FRONT_PRESS_KNOWHOW = 1,
@@ -23,6 +23,7 @@ typedef enum front_press_action {
     FRONT_PRESS_MONEY_SET_INCOME = 1,
     FRONT_PRESS_MONEY_SET_COST = 2,
     FRONT_PRESS_MONEY_ANSWER_COST_GAP = 3,
+    FRONT_PRESS_MONEY_FILL_COSTS = 4,
     FRONT_PRESS_SCREENS_KEEP = 1,
     FRONT_PRESS_SCREENS_DROP = 2,
     FRONT_PRESS_SALES_SET_FREE = 1
@@ -41,6 +42,7 @@ typedef struct front_press_name {
     const char *deed;
     const char *tool;
     const char *why;
+    const char *schema;
     const pressfields_hint *hints;
     uint32_t hint_count;
     uint8_t opened;

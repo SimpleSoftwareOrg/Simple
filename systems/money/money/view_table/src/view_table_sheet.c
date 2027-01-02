@@ -141,6 +141,12 @@ static bool read_sound(const view_table_sheet_read *read) {
     return read->part >= VIEW_TABLE_PART_NIGHTS && read->part <= VIEW_TABLE_PART_BILLS;
 }
 
+bool view_table_sheet_plan(const view_table_sheet_read *read) {
+    if (!read_sound(read)) return false;
+    view_table_plan(read);
+    return true;
+}
+
 uint32_t view_table_sheet_before(const view_table_sheet_read *read, core_str_t after) {
     if (!read_sound(read) || read->part != VIEW_TABLE_PART_NIGHTS || after.len == 0u) return 0u;
     view_table_plan(read);

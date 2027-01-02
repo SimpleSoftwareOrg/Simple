@@ -7,7 +7,7 @@
 #include "apps/club/clubd/press_form/press_form.h"
 #include "apps/club/screens/clubd_screens_room.h"
 
-enum { FORM_ARENA_BYTES = 1048576, FORM_WORDS_BYTES = 4096, FORM_SETS_BYTES = 256, FORM_LINE_BYTES = 1700 };
+enum { FORM_ARENA_BYTES = 1048576, FORM_WORDS_BYTES = 4096, FORM_SETS_BYTES = 4096, FORM_LINE_BYTES = 1700 };
 enum { FORM_MARK_BYTES = PRESS_FORM_ARGS_MAX + FORM_WORDS_BYTES + FORM_SETS_BYTES + 2 };
 
 typedef struct press_form_room {
@@ -17,6 +17,7 @@ typedef struct press_form_room {
     core_buf_t sets;
     pressfields fields;
     pressfields_faults faults;
+    bool sets_replaces;
     char args_bytes[PRESS_FORM_ARGS_MAX];
     char words_bytes[FORM_WORDS_BYTES];
     char sets_bytes[FORM_SETS_BYTES];

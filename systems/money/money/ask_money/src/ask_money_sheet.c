@@ -26,9 +26,9 @@ ask_money_sheet_rc ask_money_sheet_set_cost(const ask_money_sheet_read *read, as
     return ASK_MONEY_SHEET_STANDS;
 }
 
-ask_money_sheet_rc ask_money_sheet_answer_gap(const ask_money_sheet_read *read, ask_money_sheet_gap *gap) {
+static ask_money_sheet_rc ask_money_sheet_fill_tool(const ask_money_sheet_read *read, uint16_t tool, ask_money_sheet_gap *gap) {
     args_reader reader;
-    costs_ask_in input = {.reader = &reader, .person = read->person, .tool = MONEY_TOOL_ANSWER_COST_GAP, .book = read->book,
+    costs_ask_in input = {.reader = &reader, .person = read->person, .tool = tool, .book = read->book,
                           .venue = read->venue, .sales = read->sales, .today = read->today};
     costs_ask_plan *plan = core_arena_alloc(read->arena, sizeof *plan, _Alignof(costs_ask_plan));
     input.shifts = core_arena_alloc(read->arena, MONEY_VENUE_PER_EVENT * sizeof *input.shifts, _Alignof(money_venue_shifts_shift));
@@ -40,4 +40,12 @@ ask_money_sheet_rc ask_money_sheet_answer_gap(const ask_money_sheet_read *read, 
     core_buf_truncate(read->text, plan->look.said_bytes);
     gap->seen = plan->look.seen;
     return ASK_MONEY_SHEET_STANDS;
+}
+
+ask_money_sheet_rc ask_money_sheet_answer_gap(const ask_money_sheet_read *read, ask_money_sheet_gap *gap) {
+    return ask_money_sheet_fill_tool(read, MONEY_TOOL_ANSWER_COST_GAP, gap);
+}
+
+ask_money_sheet_rc ask_money_sheet_fill_costs(const ask_money_sheet_read *read, ask_money_sheet_gap *filled) {
+    return ask_money_sheet_fill_tool(read, MONEY_TOOL_FILL_COSTS, filled);
 }

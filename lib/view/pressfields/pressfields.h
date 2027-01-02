@@ -18,6 +18,7 @@ enum {
     PRESSFIELDS_ARENA_BYTES = 65536,
     PRESSFIELDS_ROWS_MAX = 64,
     PRESSFIELDS_CELLS_MAX = 12,
+    PRESSFIELDS_IGNORED_MAX = 24,
     PRESSFIELDS_FAULTS_MAX = 64,
     PRESSFIELDS_ID_BYTES = 68,
     PRESSFIELDS_PAYLOAD_MAX = 16384
@@ -82,7 +83,7 @@ typedef struct pressfields_field {
 struct pressfields_cells {
     pressfields_field id;
     pressfields_field items[PRESSFIELDS_CELLS_MAX];
-    core_str_t ignored[PRESSFIELDS_CELLS_MAX];
+    core_str_t ignored[PRESSFIELDS_IGNORED_MAX];
     uint32_t count;
     uint32_t ignored_count;
     uint32_t row_limit;

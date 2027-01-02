@@ -50,7 +50,8 @@ static const char *known_schema(const front_press_name *name) {
 }
 
 bool press_form_describe(const front_press_name *name, pressfields *fields, core_arena_t *arena) {
-    const pressfields_action action = {.schema = known_schema(name), .hints = name->hints, .hint_count = name->hint_count};
+    const char *schema = name->schema != NULL ? name->schema : known_schema(name);
+    const pressfields_action action = {.schema = schema, .hints = name->hints, .hint_count = name->hint_count};
     return pressfields_describe(fields, &action, arena);
 }
 
@@ -83,5 +84,6 @@ bool press_form_look(const press_form_looking *looking, const front_press_name *
     if (name->family == FRONT_PRESS_SCREENS) return name->action == FRONT_PRESS_SCREENS_DROP ? press_form_drop_look(looking) : press_form_keep_look(looking);
     if (name->family != FRONT_PRESS_MONEY) return true;
     if (name->action == FRONT_PRESS_MONEY_ANSWER_COST_GAP) return press_form_answer_gap_look(looking);
+    if (name->action == FRONT_PRESS_MONEY_FILL_COSTS) return press_form_fill_costs_look(looking);
     return name->action == FRONT_PRESS_MONEY_SET_COST ? press_form_cost_look(looking) : press_form_income_look(looking);
 }

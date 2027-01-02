@@ -53,6 +53,8 @@ extern const rows_table view_table_nights_table;
 extern const rows_table view_table_head_table;
 extern const rows_table view_table_bills_table;
 
+__attribute__((warn_unused_result)) const char *view_table_unit(const costs_book *book, uint32_t line);
+__attribute__((warn_unused_result)) bool view_table_sheet_plan(const view_table_sheet_read *read);
 __attribute__((warn_unused_result)) uint32_t view_table_sheet_before(const view_table_sheet_read *read, core_str_t after);
 __attribute__((warn_unused_result)) bool view_table_sheet_collect(const view_table_sheet_read *read, unsigned char *place, uint32_t capacity,
                                                                   uint32_t *bytes);
