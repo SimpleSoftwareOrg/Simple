@@ -59,6 +59,7 @@
 #include "systems/money/shared/money_invoices/money_invoices.h"
 #include "systems/money/shared/money_ledger_shared/money_ledger_shared.h"
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
+#include "systems/money/shared/money_till_days/money_till_days.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 #include "systems/money/system/money_states.h"
 #include "systems/money/system/money_system.h"
@@ -92,6 +93,8 @@ static const ev_instance money_shared[MONEY_SHARED_INSTANCES] = {
     {.module = &money_invoices_module, .state = MONEY_LINKED ? &money_memory.shared_invoices : NULL,
      .state_bytes = sizeof(money_invoices_state)},
     {.module = &money_venue_module, .state = MONEY_LINKED ? &money_memory.shared_venue : NULL, .state_bytes = sizeof(money_venue_state)},
+    {.module = &money_till_days_module, .state = MONEY_LINKED ? &money_memory.shared_till_days : NULL,
+     .state_bytes = sizeof(money_till_days_state)},
 };
 
 static const ev_instance money_money_instances[MONEY_MONEY_INSTANCES] = {
