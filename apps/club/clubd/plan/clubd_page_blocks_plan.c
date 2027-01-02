@@ -193,13 +193,15 @@ static void blocks_width(uint8_t width, screenblock_row *row) {
     row->broad = width == SCREENFILE_BROAD;
 }
 
-static bool blocks_room_broad(const blockpage_page *page) {
-    blockpage_page probe = *page;
-    probe.broad = true;
-    return blockpage_room(&probe) >= BLOCKPAGE_ROOM_BROAD;
+static bool blocks_room_broad(blockpage_page *page) {
+    bool was = page->broad;
+    page->broad = true;
+    uint32_t room = blockpage_room(page);
+    page->broad = was;
+    return room >= BLOCKPAGE_ROOM_BROAD;
 }
 
-static bool blocks_when_fits(const blockpage_page *page, uint8_t when) {
+static bool blocks_when_fits(blockpage_page *page, uint8_t when) {
     bool narrow = page->wide < BLOCKPAGE_NARROW_BELOW;
     if (when == SCREENFILE_WHEN_WIDE) return !narrow;
     if (when == SCREENFILE_WHEN_NARROW) return narrow;

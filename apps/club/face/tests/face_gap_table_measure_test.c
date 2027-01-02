@@ -293,29 +293,26 @@ static void t_measure_gap_table_twenty_by_six_and_eight_bills(ctest_t *test) {
                 totals.sugs_reply <= ROWS_TAIL_MAX && totals.bills_reply <= ROWS_TAIL_MAX);
 }
 
-static bool meas_row_weights(const json_value_t *doc, const char *row_id, uint32_t out[MEAS_ROW_COLS]) {
-    const json_value_t *parts = json_obj_get(doc, core_str_from_cstr("document"));
-    const json_value_t *children = NULL;
+static const json_value_t *meas_find_part(const json_value_t *parts, core_str_t wanted) {
     for (size_t idx = 0u; idx < json_len(parts); idx++) {
         const json_value_t *part = json_at(parts, idx);
         core_str_t id = {0};
-        if (json_get_str(json_obj_get(part, core_str_from_cstr("id")), &id) && core_str_eq(id, core_str_from_cstr(row_id))) {
-            children = json_obj_get(part, core_str_from_cstr("children"));
-        }
+        if (json_get_str(json_obj_get(part, core_str_from_cstr("id")), &id) && core_str_eq(id, wanted)) return part;
     }
+    return NULL;
+}
+
+static bool meas_row_weights(const json_value_t *doc, const char *row_id, uint32_t out[MEAS_ROW_COLS]) {
+    const json_value_t *parts = json_obj_get(doc, core_str_from_cstr("document"));
+    const json_value_t *children = json_obj_get(meas_find_part(parts, core_str_from_cstr(row_id)), core_str_from_cstr("children"));
     if (json_len(children) != MEAS_ROW_COLS) return false;
     for (uint32_t col = 0u; col < MEAS_ROW_COLS; col++) {
         core_str_t child_id = {0};
         int64_t weight = 0;
         if (!json_get_str(json_at(children, col), &child_id)) return false;
-        for (size_t idx = 0u; idx < json_len(parts); idx++) {
-            const json_value_t *part = json_at(parts, idx);
-            core_str_t id = {0};
-            if (json_get_str(json_obj_get(part, core_str_from_cstr("id")), &id) && core_str_eq(id, child_id)) {
-                if (!json_get_i64(json_obj_get(part, core_str_from_cstr("weight")), &weight) || weight <= 0) return false;
-                out[col] = (uint32_t)weight;
-            }
-        }
+        const json_value_t *child = meas_find_part(parts, child_id);
+        if (!json_get_i64(json_obj_get(child, core_str_from_cstr("weight")), &weight) || weight <= 0) return false;
+        out[col] = (uint32_t)weight;
     }
     return true;
 }
