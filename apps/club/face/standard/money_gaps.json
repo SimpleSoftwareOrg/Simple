@@ -7,6 +7,7 @@
   "thing": "money_gaps",
   "need": ["owner"],
   "blocks": [
-    {"block": "gap_question"}
+    {"block": "gap_table", "when": "wide"},
+    {"block": "gap_question", "when": "narrow"}
   ]
 }

@@ -81,7 +81,7 @@ at each look. So the file of a built-in block is also a valid document for `try`
   is no person, `closed`: no role that reads posts, `tonight`: the person works tonight), `{"setting": "later", "is": "1", "text": ...}`, and last
   `{"text": ...}` alone. `${days}` in a text is the value of that setting. The cases choose words only; who may read what is decided by the server.
 - **A page** has `name`, `title`, `address`, `need` and `blocks`, a list of `{"block": name}` in their order with, when wished, `width` (`full`, `half`,
-  `third`, `broad`), `title` and `settings`; and when wished `short_title`, `says`, `parent`, `thing` and `menu` (`place`, `icon`;
+  `third`, `broad`), `when` (`wide` or `narrow`), `title` and `settings`; and when wished `short_title`, `says`, `parent`, `thing` and `menu` (`place`, `icon`;
   `with`: `page` and `place`, the place of the entry for a reader whose menu leads to that page too).
 - `weight`, `pages`, `needs_place` and `family` are read by the tool only; a kept document may leave them out.
 - The words stand here as long as only the pages read them. When a system answers with them too, they move below `systems/`, which may take nothing

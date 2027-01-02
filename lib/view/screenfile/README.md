@@ -7,7 +7,7 @@ documents and the classes of columns (`screenfile_program`).
 | Function | Does |
 |---|---|
 | `screenfile_block_read` | a block: its words, need, settings and sources, and its document bound in one of the forms wide, narrow, pressed |
-| `screenfile_page_read` | a page: address, title, need, menu, and 1 to 12 blocks with width, title and settings |
+| `screenfile_page_read` | a page: address, title, need, menu, and 1 to 12 blocks with width, title, settings and optional `when` (`wide` or `narrow`) |
 
 - NULL is "not sound"; then `desk->why`, when it is there, has every fault as `path: words`, one line each, at most 1,024 bytes.
 - Reads are found by name in the list of the program when the text is read. A read or a fact that is not there is a fault with the nearest names.
