@@ -228,26 +228,29 @@ static bool bind_list_source(bind_work *work, core_str_t path, uint64_t *bytes) 
     return total <= SCREENDOC_PAYLOAD_MAX;
 }
 
-static bool bind_list_button(bind_work *work, const screendoc_part *part) {
-    const json_value_t *event = json_obj_get(json_obj_get(part->value, core_str_from_cstr("action")), core_str_from_cstr("event"));
-    const json_value_t *context = json_obj_get(event, core_str_from_cstr("context"));
-    core_str_t name = {0};
+static bool bind_press_lists(bind_work *work, const screendoc_press *press, const json_value_t *context, uint64_t *lists_bytes) {
     core_str_t path = {0};
-    if (!json_get_str(json_obj_get(event, core_str_from_cstr("name")), &name)) return true;
-    const screendoc_press *press = pageblocks_press_named(&work->documents, name);
-    if (press == NULL || !press->fields || press->lists == 0) return true;
-    uint32_t count = (uint32_t)press->take_count + press->may_count;
-    uint64_t lists_bytes = 0u;
-    for (uint32_t bit = 0; bit < count && bit < BIND_PRESS_BITS; bit++) {
+    for (uint32_t bit = 0; bit < (uint32_t)press->take_count + press->may_count && bit < BIND_PRESS_BITS; bit++) {
         if ((press->lists >> bit & 1u) == 0) continue;
         core_str_t key = core_str_from_cstr(press->takes[bit]);
         const json_value_t *given = json_obj_get(context, key);
         if (given == NULL && bit >= press->take_count) continue;
         uint64_t bytes = 0u;
         if (!json_get_str(json_obj_get(given, core_str_from_cstr("@path")), &path) || !bind_list_source(work, path, &bytes)) return false;
-        uint64_t add = bytes > SCREENDOC_PAYLOAD_MAX ? SCREENDOC_PAYLOAD_MAX + 1u : bytes + key.len + 4u;
-        lists_bytes = lists_bytes > SCREENDOC_PAYLOAD_MAX ? lists_bytes : lists_bytes + add;
+        *lists_bytes += bytes + key.len + 4u;
     }
+    return true;
+}
+
+static bool bind_list_button(bind_work *work, const screendoc_part *part) {
+    const json_value_t *event = json_obj_get(json_obj_get(part->value, core_str_from_cstr("action")), core_str_from_cstr("event"));
+    const json_value_t *context = json_obj_get(event, core_str_from_cstr("context"));
+    core_str_t name = {0};
+    if (!json_get_str(json_obj_get(event, core_str_from_cstr("name")), &name)) return true;
+    const screendoc_press *press = pageblocks_press_named(&work->documents, name);
+    if (press == NULL || !press->fields || press->lists == 0) return true;
+    uint64_t lists_bytes = 0u;
+    if (!bind_press_lists(work, press, context, &lists_bytes)) return false;
     return pageblocks_row_context_total(work->doc, part, press, lists_bytes) <= SCREENDOC_PAYLOAD_MAX;
 }
 

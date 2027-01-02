@@ -64,18 +64,9 @@ static uint32_t add_line(uint8_t how, uint32_t index) {
     return book_state.n_lines;
 }
 
-static void add_rate(uint64_t *rng, uint32_t line) {
-    money_costs_rate_set *rate = &book_state.rate[book_state.n_rates].said;
-    uint64_t draw = rng_next(rng);
+static void draw_rate_days(money_costs_rate_set *rate, uint64_t draw) {
     uint8_t days = (uint8_t)((draw & 127u) | ((draw & 256u) != 0u ? 127u : 0u));
     int64_t amount = (int64_t)((draw >> 16) % 200u) * 250;
-    uint16_t vats[4] = {0u, 700u, 1900u, 2000u};
-    book_state.n_rates++;
-    rate->fact = ++book_state.last_fact;
-    rate->line = line;
-    rate->since_day = BOOK_DEC + (int32_t)((draw >> 9) % 62u);
-    rate->vat = vats[(draw >> 32) & 3u];
-    rate->paid = (uint8_t)((draw >> 34) % 3u);
     if ((draw >> 36) % 9u == 0u) {
         rate->state = MONEY_COSTS_RATE_IS_ENDED;
     } else {
@@ -83,10 +74,23 @@ static void add_rate(uint64_t *rng, uint32_t line) {
         if ((draw >> 40) % 4u == 0u) rate->none_days = days;
         else rate->amount_days = days;
     }
-    if ((draw >> 44) % 3u != 0u) put_id(rate->series, (uint8_t)(((draw >> 46) % 2u) + 1u));
     for (uint32_t weekday = 0; weekday < MONEY_COSTS_WEEKDAYS; weekday++) {
         if ((rate->amount_days & (1u << weekday)) != 0u) rate->amounts[weekday] = amount;
     }
+}
+
+static void add_rate(uint64_t *rng, uint32_t line) {
+    money_costs_rate_set *rate = &book_state.rate[book_state.n_rates].said;
+    uint64_t draw = rng_next(rng);
+    uint16_t vats[4] = {0u, 700u, 1900u, 2000u};
+    book_state.n_rates++;
+    rate->fact = ++book_state.last_fact;
+    rate->line = line;
+    rate->since_day = BOOK_DEC + (int32_t)((draw >> 9) % 62u);
+    rate->vat = vats[(draw >> 32) & 3u];
+    rate->paid = (uint8_t)((draw >> 34) % 3u);
+    draw_rate_days(rate, draw);
+    if ((draw >> 44) % 3u != 0u) put_id(rate->series, (uint8_t)(((draw >> 46) % 2u) + 1u));
 }
 
 static void add_usual(uint64_t *rng, uint32_t line) {
@@ -156,36 +160,44 @@ static void find_gaps(void) {
     costs_gaps_find(&input, &book_scratch, &book_gaps);
 }
 
-static bool check_month_total(ctest_t *test, const costs_gap *gap, uint32_t count) {
+typedef struct line_total {
+    int64_t gross;
+    uint64_t number;
+} line_total;
+
+static void add_night_to_total(ctest_t *test, uint32_t line, uint32_t off, line_total *total) {
+    costs_night_input one = {.book = &book_state, .venue = &book_venue, .sales = &book_sales,
+                             .picked = &book_scratch.picked, .day = BOOK_JAN + (int32_t)off};
+    costs_night_reckon(&one, &book_scratch.gathered, &book_scratch.reckoned);
+    for (uint32_t idx = 0; idx < book_scratch.reckoned.n_rows; idx++) {
+        const costs_night_row *row = &book_scratch.reckoned.row[idx];
+        if (row->line != line) continue;
+        CHECK(test, row->known);
+        total->gross += row->cents + row->vat_cents;
+        total->number += row->number;
+    }
+}
+
+static void check_month_costs(ctest_t *test, const costs_gap *gap) {
     costs_month_input input = {.book = &book_state, .venue = &book_venue, .sales = &book_sales,
                                .goods = {.known = true}, .first = BOOK_JAN, .tonight = BOOK_FEB};
-    int64_t want_gross = gap->each_cents * (int64_t)count;
-    uint64_t want_num = gap->each_number * (uint64_t)count;
-    int64_t total_net = 0;
-    int64_t total_vat = 0;
-    uint64_t total_num = 0;
-    costs_pick(&book_state, BOOK_JAN, BOOK_FEB - 1, &book_scratch.picked);
-    for (uint32_t off = 0; off < COSTS_MONTH_NIGHTS_CAP; off++) {
-        costs_night_input one = {.book = &book_state, .venue = &book_venue, .sales = &book_sales,
-                                 .picked = &book_scratch.picked, .day = BOOK_JAN + (int32_t)off};
-        if ((gap->nights & (1u << off)) == 0u) continue;
-        costs_night_reckon(&one, &book_scratch.gathered, &book_scratch.reckoned);
-        for (uint32_t idx = 0; idx < book_scratch.reckoned.n_rows; idx++) {
-            const costs_night_row *row = &book_scratch.reckoned.row[idx];
-            if (row->line != gap->line[0]) continue;
-            CHECK(test, row->known);
-            total_net += row->cents;
-            total_vat += row->vat_cents;
-            total_num += row->number;
-        }
-    }
     costs_month_reckon(&input, &book_scratch, &book_month);
     for (uint32_t off = 0; off < book_month.n_nights; off++) {
         if ((gap->nights & (1u << off)) != 0u) CHECK(test, book_month.night[off].cost_cents >= 0);
     }
-    CHECK_EQ_I64(test, total_net + total_vat, want_gross);
-    CHECK_EQ_U64(test, total_num, want_num);
-    return total_net + total_vat == want_gross && total_num == want_num;
+}
+
+static bool check_month_total(ctest_t *test, const costs_gap *gap, uint32_t count) {
+    line_total want = {.gross = gap->each_cents * (int64_t)count, .number = gap->each_number * (uint64_t)count};
+    line_total total = {0};
+    costs_pick(&book_state, BOOK_JAN, BOOK_FEB - 1, &book_scratch.picked);
+    for (uint32_t off = 0; off < COSTS_MONTH_NIGHTS_CAP; off++) {
+        if ((gap->nights & (1u << off)) != 0u) add_night_to_total(test, gap->line[0], off, &total);
+    }
+    check_month_costs(test, gap);
+    CHECK_EQ_I64(test, total.gross, want.gross);
+    CHECK_EQ_U64(test, total.number, want.number);
+    return total.gross == want.gross && total.number == want.number;
 }
 
 __attribute__((noinline)) static bool check_look_and_store(ctest_t *test, const costs_gap *gap, char *each_words) {

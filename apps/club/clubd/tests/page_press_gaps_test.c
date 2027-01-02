@@ -40,10 +40,11 @@ static bool gaps_call(const char *arguments) {
     return keys_kit_call("caller01", "money", arguments);
 }
 
+static const char GAPS_POWER_RATE[] =
+    "\"action\":\"set_cost_rate\",\"line\":\"Power\",\"from\":\"2026-06-01\",\"amount\":620,\"vat\":0,\"about\":true,"
+    "\"paid\":\"bank\",\"confirm\":true,\"seen\":2";
+
 static bool gaps_setup_lines(void) {
-    static const char power_rate[] =
-        "\"action\":\"set_cost_rate\",\"line\":\"Power\",\"from\":\"2026-06-01\",\"amount\":620,\"vat\":0,\"about\":true,"
-        "\"paid\":\"bank\",\"confirm\":true,\"seen\":2";
     static const char *const steps[] = {
         "\"action\":\"add_cost_line\",\"name\":\"Cleaning\",\"how\":\"per_hour\",\"confirm\":true,\"seen\":0",
         "\"action\":\"add_cost_line\",\"name\":\"Power\",\"how\":\"per_month\",\"confirm\":true,\"seen\":1",
@@ -51,7 +52,7 @@ static bool gaps_setup_lines(void) {
         "\"action\":\"add_cost_line\",\"name\":\"Light\",\"how\":\"per_person_night\",\"confirm\":true,\"seen\":3",
         "\"action\":\"set_cost_rate\",\"line\":\"Cleaning\",\"from\":\"2026-06-22\",\"amount\":10,\"vat\":0,\"paid\":\"cash\",\"confirm\":true,\"seen\":1",
         "\"action\":\"set_usual_crew\",\"from\":\"2026-06-22\",\"lines\":[{\"line\":\"Cleaning\",\"number\":6}],\"confirm\":true,\"seen\":5",
-        power_rate,
+        GAPS_POWER_RATE,
         "\"action\":\"set_cost_rate\",\"line\":\"Sound\",\"from\":\"2026-06-01\",\"amount\":50,\"vat\":0,\"paid\":\"cash\",\"confirm\":true,\"seen\":3",
         "\"action\":\"set_cost_rate\",\"line\":\"Light\",\"from\":\"2026-06-01\",\"amount\":40,\"vat\":0,\"paid\":\"cash\",\"confirm\":true,\"seen\":4",
         "\"action\":\"set_cost_position\",\"line\":\"Sound\",\"position\":\"Sound\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":8",

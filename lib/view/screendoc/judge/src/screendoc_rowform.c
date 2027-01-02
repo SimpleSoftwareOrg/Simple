@@ -222,6 +222,26 @@ static void rowform_check_column(const screendoc_spot *spot, const screendoc_col
     }
 }
 
+static bool rowform_path_fits(const screendoc_spot *spot, core_str_t path) {
+    if (core_str_starts_with(path, core_str_from_cstr("/form/"))) {
+        screendoc_say(spot->judge, spot->where, "stands inside a list, so every row would write the same field. Put the input outside the list.");
+        return false;
+    }
+    if (path.len == 0 || path.ptr[0] == '/') {
+        screendoc_say(spot->judge, spot->where, "inside a row, use the relative path of a field column, not a path from the top.");
+        return false;
+    }
+    return true;
+}
+
+static bool rowform_depth_fits(const screendoc_spot *spot) {
+    if (spot->part->shape == spot->part->table->shape) return true;
+    const rows_list *list = rowform_list_of_shape(spot->part->table, spot->part->shape);
+    if (list != NULL && list->parent == spot->part->table->shape) return true;
+    screendoc_say(spot->judge, spot->where, "inputs stand only in the outer rows or a one-level nested list.");
+    return false;
+}
+
 void screendoc_row_field_judge(const screendoc_spot *spot, const json_value_t *given) {
     static const char *const binding[] = {"@path"};
     if (!screendoc_row_input_kind(spot->part->value)) {
@@ -230,21 +250,7 @@ void screendoc_row_field_judge(const screendoc_spot *spot, const json_value_t *g
     }
     if (!screendoc_only(spot->judge, spot->where, given, screendoc_names_text(binding, 1))) return;
     core_str_t path = screendoc_text(screendoc_get(given, "@path"));
-    if (core_str_starts_with(path, core_str_from_cstr("/form/"))) {
-        screendoc_say(spot->judge, spot->where, "stands inside a list, so every row would write the same field. Put the input outside the list.");
-        return;
-    }
-    if (path.len == 0 || path.ptr[0] == '/') {
-        screendoc_say(spot->judge, spot->where, "inside a row, use the relative path of a field column, not a path from the top.");
-        return;
-    }
-    if (spot->part->shape != spot->part->table->shape) {
-        const rows_list *list = rowform_list_of_shape(spot->part->table, spot->part->shape);
-        if (list == NULL || list->parent != spot->part->table->shape) {
-            screendoc_say(spot->judge, spot->where, "inputs stand only in the outer rows or a one-level nested list.");
-            return;
-        }
-    }
+    if (!rowform_path_fits(spot, path) || !rowform_depth_fits(spot)) return;
     screendoc_column column = screendoc_column_named(spot, path);
     rowform_check_column(spot, &column);
 }
@@ -271,6 +277,16 @@ static void rowform_list_source(const screendoc_spot *spot, const screendoc_colu
     rowform_list_shape(spot, column, false);
 }
 
+static void rowform_nested_list(const screendoc_spot *spot, core_str_t path) {
+    screendoc_column column = screendoc_column_named(spot, path);
+    if (!column.known) return;
+    if (!column.list || column.scope != SCREENDOC_ROW) {
+        screendoc_say(spot->judge, spot->where, "takes the relative path of a list of this row.");
+        return;
+    }
+    rowform_list_shape(spot, &column, true);
+}
+
 static void rowform_list_in_row(const screendoc_spot *spot, const json_value_t *given) {
     static const char *const binding[] = {"@path"};
     if (spot->part->shape != spot->part->table->shape) {
@@ -284,13 +300,7 @@ static void rowform_list_in_row(const screendoc_spot *spot, const json_value_t *
                       "a button that sends /<source>/rows stands outside the rows; inside a row, use the relative path of a list of this row.");
         return;
     }
-    screendoc_column column = screendoc_column_named(spot, path);
-    if (!column.known) return;
-    if (!column.list || column.scope != SCREENDOC_ROW) {
-        screendoc_say(spot->judge, spot->where, "takes the relative path of a list of this row.");
-        return;
-    }
-    rowform_list_shape(spot, &column, true);
+    rowform_nested_list(spot, path);
 }
 
 void screendoc_list_take_judge(const screendoc_spot *spot, const json_value_t *given) {
@@ -320,18 +330,20 @@ static const screendoc_press *rowform_press_named(const screendoc_rules *rules, 
     return NULL;
 }
 
+static uint64_t rowform_source_bytes(const screendoc_judge *judge, core_str_t path) {
+    if (path.len == 0 || path.ptr[0] != '/') return 0u;
+    core_str_t name = {.ptr = path.ptr + 1, .len = path.len - 1};
+    core_str_t list = {0};
+    core_str_halve(name, core_str_from_cstr("/"), &name, &list);
+    const screendoc_source *source = screendoc_source_named(judge->doc, name);
+    if (source == NULL || source->read == NULL || !core_str_eq(list, core_str_from_cstr("rows"))) return 0u;
+    uint64_t size = screendoc_row_payload_bytes(source->read->table, source->shown.columns, SCREENDOC_COLUMNS_MAX / SCREENDOC_MARK_BITS,
+                                                screendoc_source_rows_most(source));
+    return size > SCREENDOC_PAYLOAD_ENVELOPE ? size - SCREENDOC_PAYLOAD_ENVELOPE : 0u;
+}
+
 static uint64_t rowform_list_entry_bytes(const screendoc_judge *judge, const screendoc_part *button, core_str_t path) {
-    if (button->scope == SCREENDOC_TOP) {
-        if (path.len == 0 || path.ptr[0] != '/') return 0u;
-        core_str_t name = {.ptr = path.ptr + 1, .len = path.len - 1};
-        core_str_t list = {0};
-        core_str_halve(name, core_str_from_cstr("/"), &name, &list);
-        const screendoc_source *source = screendoc_source_named(judge->doc, name);
-        if (source == NULL || source->read == NULL || !core_str_eq(list, core_str_from_cstr("rows"))) return 0u;
-        uint64_t size = screendoc_row_payload_bytes(source->read->table, source->shown.columns, SCREENDOC_COLUMNS_MAX / SCREENDOC_MARK_BITS,
-                                                    screendoc_source_rows_most(source));
-        return size > SCREENDOC_PAYLOAD_ENVELOPE ? size - SCREENDOC_PAYLOAD_ENVELOPE : 0u;
-    }
+    if (button->scope == SCREENDOC_TOP) return rowform_source_bytes(judge, path);
     if (button->scope != SCREENDOC_ROW || button->shape != button->table->shape || path.len == 0 || path.ptr[0] == '/') return 0u;
     const rows_list *list = rows_table_list(button->table, button->shape, path);
     if (list == NULL) return 0u;

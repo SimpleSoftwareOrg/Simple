@@ -31,21 +31,9 @@ static bool place_taken(const costs_fill_gap_answer *answer, uint32_t count, uin
     return false;
 }
 
-static bool read_item_fields(costs_ask_work *work, costs_fill_gap_item *item, bool duplicate_check,
-                             const costs_fill_gap_answer *answer) {
-    static const char *const names[] = {"place", "number", "amount"};
-    args_field place = {.name = "place", .missing = "place: required, a whole number from 1 to 8.",
-                        .wrong = "place: a whole number from 1 to 8.", .low = 1, .high = COSTS_GAP_LINES_MAX};
+static bool read_item_figure(costs_ask_work *work, costs_fill_gap_item *item) {
     args_field amount = {.name = "amount", .wrong = "amount: euro with at most two decimals, up to 10000000.",
                          .low = -MONEY_COSTS_CENTS_MAX, .high = MONEY_COSTS_CENTS_MAX};
-    int64_t place_val = 0;
-    if (!costs_ask_known(work, names, sizeof names / sizeof names[0])) return false;
-    if (args_i64(work->input->reader, &place, &place_val) != ARGS_GIVEN) return false;
-    item->place = (uint8_t)place_val;
-    if (duplicate_check && place_taken(answer, answer->item_count, item->place)) {
-        args_fail(work->input->reader, "place stands twice in answers.");
-        return false;
-    }
     item->has_number = args_value(work->input->reader, "number") != NULL;
     item->has_amount = args_value(work->input->reader, "amount") != NULL;
     if (item->has_number == item->has_amount) {
@@ -54,6 +42,22 @@ static bool read_item_fields(costs_ask_work *work, costs_fill_gap_item *item, bo
     }
     if (item->has_amount) return argnum_amount_12(work->input->reader, &amount, &item->amount) == ARGS_GIVEN;
     return read_item_number(work, &item->number);
+}
+
+static bool read_item_fields(costs_ask_work *work, costs_fill_gap_item *item, bool duplicate_check,
+                             const costs_fill_gap_answer *answer) {
+    static const char *const names[] = {"place", "number", "amount"};
+    args_field place = {.name = "place", .missing = "place: required, a whole number from 1 to 8.",
+                        .wrong = "place: a whole number from 1 to 8.", .low = 1, .high = COSTS_GAP_LINES_MAX};
+    int64_t place_val = 0;
+    if (!costs_ask_known(work, names, sizeof names / sizeof names[0])) return false;
+    if (args_i64(work->input->reader, &place, &place_val) != ARGS_GIVEN) return false;
+    item->place = (uint8_t)place_val;
+    if (duplicate_check && place_taken(answer, answer->item_count, item->place)) {
+        args_fail(work->input->reader, "place stands twice in answers.");
+        return false;
+    }
+    return read_item_figure(work, item);
 }
 
 static bool read_item(costs_fill_call *call, costs_fill_gap_answer *answer, const json_value_t *element) {
@@ -152,6 +156,19 @@ static uint32_t first_night_offset(uint32_t nights) {
     return 0u;
 }
 
+static void fill_line_row(costs_fill_row *row, const costs_gap *gap, const costs_fill_gap_item *item) {
+    if (item != NULL && item->has_amount) {
+        row->has_amount = true;
+        row->said.amount_cents = item->amount;
+        return;
+    }
+    row->has_number = true;
+    row->said.has_number = 1;
+    row->said.number = item != NULL ? item->number : (uint32_t)gap->each_number;
+    row->from_gap_usual = item == NULL;
+    if (item == NULL) row->said.amount_cents = gap->each_cents;
+}
+
 static bool expand_line(costs_fill_call *call, const costs_gap *gap, const costs_fill_gap_answer *answer) {
     uint32_t line = gap->line[0];
     uint8_t how = call->work.input->book->line[line - 1u].how;
@@ -160,16 +177,7 @@ static bool expand_line(costs_fill_call *call, const costs_gap *gap, const costs
     for (uint32_t off = 0; off < COSTS_MONTH_NIGHTS_CAP; off++) {
         costs_fill_row row = {.line = line, .day = call->first + (int32_t)off, .gap_day = gap_day, .how = how};
         if ((gap->nights & (1u << off)) == 0u) continue;
-        if (item != NULL && item->has_amount) {
-            row.has_amount = true;
-            row.said.amount_cents = item->amount;
-        } else {
-            row.has_number = true;
-            row.said.has_number = 1;
-            row.said.number = item != NULL ? item->number : (uint32_t)gap->each_number;
-            row.from_gap_usual = item == NULL;
-            if (item == NULL) row.said.amount_cents = gap->each_cents;
-        }
+        fill_line_row(&row, gap, item);
         if (!add_line_rows(call, &row)) return false;
     }
     return true;
@@ -281,15 +289,18 @@ static bool answer_fits_gap(costs_fill_call *call, const costs_gap *gap, const c
     return false;
 }
 
-bool costs_fill_expand_gap(costs_fill_call *call, const costs_fill_gap_answer *answer) {
+static const costs_gap *find_gap_now(costs_fill_call *call, core_str_t key) {
     const costs_ask_in *input = call->work.input;
     costs_month_input month_in = {.book = input->book, .venue = input->venue, .sales = input->sales,
                                   .first = call->first, .tonight = input->today};
     costs_fill_gap_room *room = &call->state->work.gap;
-    const costs_gap *found;
-    costs_gap copy;
     costs_gaps_find(&month_in, &room->scratch, &room->gaps);
-    found = costs_gaps_named(&room->gaps, answer->key);
+    return costs_gaps_named(&room->gaps, key);
+}
+
+bool costs_fill_expand_gap(costs_fill_call *call, const costs_fill_gap_answer *answer) {
+    const costs_gap *found = find_gap_now(call, answer->key);
+    costs_gap copy;
     if (found == NULL) {
         costs_ask_refuse(&call->work, "This is filled in already.");
         return false;

@@ -236,6 +236,34 @@ static pageblocks_state ids_run_read(void *context, const pageblocks_ask *ask, c
     return rows_collect(&reply, answer->place, answer->capacity, &answer->bytes) ? PAGEBLOCKS_READ : PAGEBLOCKS_FAILED;
 }
 
+static void ids_make_classes(void) {
+    for (uint32_t index = 0; index < SCREENBLOCK_CLASSES; index++) {
+        ids_run_classes[index] = (screenblock_need){.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL};
+    }
+    ids_run_classes[ROWS_CLASS_PAY - 1] = (screenblock_need){.kind = SCREENBLOCK_AREA, .rule = SCREENBLOCK_ALL, .term_count = 1,
+                                                             .terms = {{.area = IDS_AREA, .level = SCREENBLOCK_SEE}}};
+}
+
+static void ids_make_ask(bool with_pay) {
+    ids_run.person = (may_person){.person = 1, .flags = MAY_IS_ACTIVE, .count = with_pay ? 1 : 0, .rights = {{.area = IDS_AREA, .level = MAY_SEE}}};
+    ids_run.asking = (may_asking){.person = &ids_run.person, .now_s = IDS_NOW, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
+    ids_run.ask = (pageblocks_ask){.asking = &ids_run.asking, .address = core_str_from_cstr("/night/2027-01-13"), .now_utc = IDS_NOW};
+    ids_run.calls = 0;
+}
+
+static pageblocks_turn ids_turns(const pageblocks_asks *asks) {
+    core_buf_t out;
+    pageblocks_turn turn = PAGEBLOCKS_MORE;
+    CORE_BUF_START(&out, ids_run.lines);
+    if (!pageblocks_open(&ids_run.look, ids_run.arena, sizeof ids_run.arena) || !pageblocks_begin(&ids_run.look, &ids_run.ask, asks)) {
+        return PAGEBLOCKS_BROKEN;
+    }
+    for (uint32_t step = 0; step < IDS_STEPS_MAX && (turn == PAGEBLOCKS_MORE || turn == PAGEBLOCKS_WAITS); step++) {
+        turn = pageblocks_step(&ids_run.look, &out);
+    }
+    return turn;
+}
+
 static pageblocks_turn ids_execute(bool with_pay) {
     static const pageaddress_row addresses[] = {{.name = "/night/{night}", .pattern = "/night/{night}", .title = "Items", .thing = "items"}};
     static const may_area areas[] = {{.number = IDS_AREA, .armed = 1, .name = "pay", .says = "Pay", .no_see = "no", .no_change = "no"}};
@@ -248,28 +276,12 @@ static pageblocks_turn ids_execute(bool with_pay) {
                                     .areas = &area_list, .arguments = arguments, .argument_count = 1};
     static const char *const words[SCREENBLOCK_CLASSES] = {"this", "team", "pay", "money", "guests", "contact", "notes", "accounts", "keys"};
     static const pageblocks_asks_ops ops = {.now = ids_run_now, .plan = ids_run_plan, .read = ids_run_read};
-    core_buf_t out;
-    for (uint32_t index = 0; index < SCREENBLOCK_CLASSES; index++) {
-        ids_run_classes[index] = (screenblock_need){.kind = SCREENBLOCK_BASIC, .rule = SCREENBLOCK_ALL};
-    }
-    ids_run_classes[ROWS_CLASS_PAY - 1] = (screenblock_need){.kind = SCREENBLOCK_AREA, .rule = SCREENBLOCK_ALL, .term_count = 1,
-                                                             .terms = {{.area = IDS_AREA, .level = SCREENBLOCK_SEE}}};
     const pageblocks_rules rules = {.addresses = addresses, .address_count = 1, .documents = &ids_rules, .needs = &needs,
                                     .classes = ids_run_classes, .class_words = words};
     const pageblocks_asks asks = {.context = &ids_run, .ops = &ops, .rules = &rules};
-    ids_run.person = (may_person){.person = 1, .flags = MAY_IS_ACTIVE, .count = with_pay ? 1 : 0, .rights = {{.area = IDS_AREA, .level = MAY_SEE}}};
-    ids_run.asking = (may_asking){.person = &ids_run.person, .now_s = IDS_NOW, .caller = CALL_CALLER_PERSON, .door = MAY_DOOR_PAGE};
-    ids_run.ask = (pageblocks_ask){.asking = &ids_run.asking, .address = core_str_from_cstr("/night/2027-01-13"), .now_utc = IDS_NOW};
-    ids_run.calls = 0;
-    CORE_BUF_START(&out, ids_run.lines);
-    if (!pageblocks_open(&ids_run.look, ids_run.arena, sizeof ids_run.arena) || !pageblocks_begin(&ids_run.look, &ids_run.ask, &asks)) {
-        return PAGEBLOCKS_BROKEN;
-    }
-    pageblocks_turn turn = PAGEBLOCKS_MORE;
-    for (uint32_t step = 0; step < IDS_STEPS_MAX && (turn == PAGEBLOCKS_MORE || turn == PAGEBLOCKS_WAITS); step++) {
-        turn = pageblocks_step(&ids_run.look, &out);
-    }
-    return turn;
+    ids_make_classes();
+    ids_make_ask(with_pay);
+    return ids_turns(&asks);
 }
 
 static void t_rights_and_runtime_denial_for_pay_id(ctest_t *test) {

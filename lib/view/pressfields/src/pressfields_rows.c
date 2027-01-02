@@ -303,6 +303,23 @@ static bool rows_id_prepare(rows_ctx *ctx, uint32_t *seen_ids) {
     return true;
 }
 
+static bool rows_put_cells(rows_ctx *ctx, bool comma) {
+    size_t mark = core_buf_len(ctx->arguments);
+    if (comma) core_buf_put_char(ctx->arguments, ',');
+    core_buf_put_char(ctx->arguments, '{');
+    pressfields_put_key(ctx->arguments, ctx->field->cells->id.name, false);
+    core_buf_put_str(ctx->arguments, core_str_from_cstr(ctx->faults->work.row_id));
+    ctx->changed = 0;
+    ctx->ok = true;
+    for (uint32_t index = 0; index < ctx->field->cells->count; index++) rows_cell_one(ctx, &ctx->field->cells->items[index]);
+    if (!ctx->ok || ctx->changed == 0) {
+        core_buf_truncate(ctx->arguments, mark);
+        return false;
+    }
+    core_buf_put_char(ctx->arguments, '}');
+    return true;
+}
+
 __attribute__((noinline)) static void rows_one(rows_ctx *ctx, const json_value_t *sent, uint32_t *seen_ids, uint32_t *emitted) {
     pressfields_work *work = &ctx->faults->work;
     if (json_type(ctx->row) != JSON_OBJECT) {
@@ -317,20 +334,7 @@ __attribute__((noinline)) static void rows_one(rows_ctx *ctx, const json_value_t
         pressfields_note_at(ctx->faults, spot, &ROWS_GONE);
         return;
     }
-    size_t mark = core_buf_len(ctx->arguments);
-    if (*emitted > 0) core_buf_put_char(ctx->arguments, ',');
-    core_buf_put_char(ctx->arguments, '{');
-    pressfields_put_key(ctx->arguments, ctx->field->cells->id.name, false);
-    core_buf_put_str(ctx->arguments, id_str);
-    ctx->changed = 0;
-    ctx->ok = true;
-    for (uint32_t index = 0; index < ctx->field->cells->count; index++) rows_cell_one(ctx, &ctx->field->cells->items[index]);
-    if (!ctx->ok || ctx->changed == 0) {
-        core_buf_truncate(ctx->arguments, mark);
-        return;
-    }
-    core_buf_put_char(ctx->arguments, '}');
-    (*emitted)++;
+    if (rows_put_cells(ctx, *emitted > 0)) (*emitted)++;
 }
 
 static bool rows_count_check(const pressfields_field *field, size_t count, pressfields_faults *faults, bool *done) {

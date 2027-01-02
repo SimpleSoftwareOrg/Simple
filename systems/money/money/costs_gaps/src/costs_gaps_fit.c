@@ -336,26 +336,36 @@ static const costs_entry *existing_entry_at(const costs_fit_ask *ask) {
     return costs_entered(ask->book, &place);
 }
 
+static bool names_a_line(const costs_fit_ask *ask) {
+    if (ask == NULL || ask->book == NULL || ask->line == 0u) return false;
+    return ask->line <= ask->book->n_lines && ask->line <= COSTS_LINES_CAP;
+}
+
+static void tell_vat_and_paid(const costs_entry *entry, uint16_t *vat, uint8_t *paid) {
+    if (vat != NULL) *vat = entry->said.vat;
+    if (paid != NULL) *paid = entry->said.paid;
+}
+
+static bool tell_standing_vat(const costs_fit_rate *rate, uint16_t *vat, uint8_t *paid) {
+    if (paid != NULL && !rate->two_paid) *paid = rate->paid;
+    if (rate->two_vat || rate->two_paid) return false;
+    if (vat != NULL) *vat = rate->vat;
+    return true;
+}
+
 bool costs_gaps_vat_of(const costs_fit_ask *ask, uint16_t *vat, uint8_t *paid) {
     const costs_entry *old;
     costs_fit_result fit;
     if (vat != NULL) *vat = 0u;
     if (paid != NULL) *paid = MONEY_COSTS_PAID_UNSAID;
-    if (ask == NULL || ask->book == NULL || ask->line == 0u) return false;
-    if (ask->line > ask->book->n_lines || ask->line > COSTS_LINES_CAP) return false;
+    if (!names_a_line(ask)) return false;
     old = existing_entry_at(ask);
     if (old != NULL) {
-        if (vat != NULL) *vat = old->said.vat;
-        if (paid != NULL) *paid = old->said.paid;
+        tell_vat_and_paid(old, vat, paid);
         return true;
     }
     fit = costs_gaps_fit(ask);
-    if (fit.rate.from == COSTS_FIT_FROM_STANDING) {
-        if (paid != NULL && !fit.rate.two_paid) *paid = fit.rate.paid;
-        if (fit.rate.two_vat || fit.rate.two_paid) return false;
-        if (vat != NULL) *vat = fit.rate.vat;
-        return true;
-    }
+    if (fit.rate.from == COSTS_FIT_FROM_STANDING) return tell_standing_vat(&fit.rate, vat, paid);
     return costs_gaps_all_rates_zero_vat(ask->book, ask->line);
 }
 

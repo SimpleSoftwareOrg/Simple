@@ -107,6 +107,13 @@ static void view_gaps_put_amounts(rows *builder, const costs_gap *gap, const vie
     if (gap->since_day > 0 && gap->since_day <= WORDS_LAST_DAY) rows_signed(builder, VIEW_GAPS_KEY_SINCE_DAY, gap->since_day);
 }
 
+static void view_gaps_put_days(rows *builder, const view_gaps_span *span) {
+    rows_unsigned(builder, VIEW_GAPS_KEY_NIGHTS, span->count);
+    if (span->count > 0) rows_signed(builder, VIEW_GAPS_KEY_FIRST_DAY, span->first_day);
+    if (span->count > 0) rows_signed(builder, VIEW_GAPS_KEY_LAST_DAY, span->last_day);
+    view_gaps_put_switch(builder, VIEW_GAPS_KEY_SAME_DAYS, span->same_days);
+}
+
 static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *read, uint32_t index, uint32_t count) {
     const costs_gap *gap = &read->gaps->gap[index];
     view_gaps_span span = view_gaps_measure(read, gap);
@@ -115,10 +122,7 @@ static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *re
     rows_text(builder, VIEW_GAPS_KEY_ID, view_gaps_key(gap));
     view_gaps_put_words(builder, VIEW_GAPS_KEY_KIND, view_gaps_kind_word(gap->kind));
     view_gaps_put_name(builder, read, gap, &span);
-    rows_unsigned(builder, VIEW_GAPS_KEY_NIGHTS, span.count);
-    if (span.count > 0) rows_signed(builder, VIEW_GAPS_KEY_FIRST_DAY, span.first_day);
-    if (span.count > 0) rows_signed(builder, VIEW_GAPS_KEY_LAST_DAY, span.last_day);
-    view_gaps_put_switch(builder, VIEW_GAPS_KEY_SAME_DAYS, span.same_days);
+    view_gaps_put_days(builder, &span);
     view_gaps_put_switch(builder, VIEW_GAPS_KEY_SUGGESTED, gap->suggested);
     view_gaps_put_words(builder, VIEW_GAPS_KEY_UNIT, view_gaps_unit_word(unit));
     view_gaps_put_amounts(builder, gap, &span, unit);

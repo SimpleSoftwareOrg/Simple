@@ -97,16 +97,12 @@ static bool read_one(const pressfields_field *field, const pressfields_given *gi
     return found != FORM_FAULT;
 }
 
-__attribute__((noinline)) static void read_member(const pressfields_field *field, const pressfields_given *given, core_buf_t *arguments,
+__attribute__((noinline)) static void read_single(const pressfields_field *field, const pressfields_given *given, core_buf_t *arguments,
                                                   pressfields_faults *faults) {
     core_buf_t trial;
     core_buf_t clean;
     json_writer_t writer;
     pressfields_work *work = &faults->work;
-    if (field->kind == PRESSFIELDS_ROWS) {
-        pressfields_rows_read(field, given, arguments, faults);
-        return;
-    }
     core_buf_start(&trial, work->trial, sizeof work->trial);
     core_buf_start(&clean, work->clean, sizeof work->clean);
     json_w_start(&writer, &trial);
@@ -119,6 +115,11 @@ __attribute__((noinline)) static void read_member(const pressfields_field *field
     pressfields_put_key(arguments, field->name, core_buf_len(arguments) > 1);
     core_buf_put_str(arguments, core_buf_str(&trial));
     if (!json_w_done(&writer)) core_buf_put(arguments, NULL, 1);
+}
+
+static void read_member(const pressfields_field *field, const pressfields_given *given, core_buf_t *arguments, pressfields_faults *faults) {
+    if (field->kind == PRESSFIELDS_ROWS) pressfields_rows_read(field, given, arguments, faults);
+    else read_single(field, given, arguments, faults);
 }
 
 pressfields_rc pressfields_read(const pressfields *fields, const pressfields_given *given, core_buf_t *arguments, pressfields_faults *faults) {

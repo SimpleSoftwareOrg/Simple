@@ -44,6 +44,18 @@ static size_t copy_saved_error(costs_fill_call *call) {
     return len;
 }
 
+static void put_row_label(core_buf_t *text, uint32_t index, core_str_t line_name, bool raw_name) {
+    costs_words_text(text, "row ");
+    costs_words_number(text, index + 1u);
+    if (line_name.len > 0u) {
+        costs_words_text(text, " (\"");
+        if (raw_name) args_put_shown(text, line_name, ARGS_ECHO_QUESTION);
+        else core_buf_put_str(text, line_name);
+        costs_words_text(text, "\")");
+    }
+    costs_words_text(text, ": ");
+}
+
 void costs_fill_prefix_error(costs_fill_call *call, uint32_t index, core_str_t line_name, bool raw_name) {
     static const char prefix[] = "Refused: ";
     size_t len = copy_saved_error(call);
@@ -54,15 +66,7 @@ void costs_fill_prefix_error(costs_fill_call *call, uint32_t index, core_str_t l
         costs_words_text(call->work.text, prefix);
         rest += COSTS_FILL_REFUSED_LEN;
     }
-    costs_words_text(call->work.text, "row ");
-    costs_words_number(call->work.text, index + 1u);
-    if (line_name.len > 0u) {
-        costs_words_text(call->work.text, " (\"");
-        if (raw_name) args_put_shown(call->work.text, line_name, ARGS_ECHO_QUESTION);
-        else core_buf_put_str(call->work.text, line_name);
-        costs_words_text(call->work.text, "\")");
-    }
-    costs_words_text(call->work.text, ": ");
+    put_row_label(call->work.text, index, line_name, raw_name);
     costs_words_text(call->work.text, rest);
 }
 

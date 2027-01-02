@@ -113,21 +113,24 @@ static bool refuse_unknown_vat(costs_fill_call *call, uint32_t index, const cost
     return false;
 }
 
+static bool take_known_vat(const costs_fit_ask *ask, costs_enter_call *sub, uint16_t *known_vat) {
+    uint8_t known_paid = MONEY_COSTS_PAID_UNSAID;
+    bool known = true;
+    if (sub->old != NULL) {
+        *known_vat = sub->old->said.vat;
+        known_paid = sub->old->said.paid;
+    } else {
+        known = costs_gaps_vat_of(ask, known_vat, &known_paid);
+    }
+    sub->said.paid = known_paid;
+    return known;
+}
+
 static bool resolve_by_amount(costs_fill_call *call, uint32_t index, costs_enter_call *sub) {
     costs_fill_row *row = &call->state->rows[index];
     costs_fit_ask ask = ask_for_row(call, row, false);
     uint16_t known_vat = 0u;
-    uint8_t known_paid = MONEY_COSTS_PAID_UNSAID;
-    bool vat_known;
-    if (sub->old != NULL) {
-        known_vat = sub->old->said.vat;
-        known_paid = sub->old->said.paid;
-        vat_known = true;
-    } else {
-        vat_known = costs_gaps_vat_of(&ask, &known_vat, &known_paid);
-    }
-    sub->said.paid = known_paid;
-    if (vat_known) {
+    if (take_known_vat(&ask, sub, &known_vat)) {
         if (!check_given_vat(call, index, known_vat, false)) return false;
         sub->said.vat = known_vat;
         return true;
