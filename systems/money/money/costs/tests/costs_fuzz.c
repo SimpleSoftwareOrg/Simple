@@ -6,7 +6,7 @@
 
 #include "systems/money/money/costs/tests/costs_kit.h"
 
-enum { FUZZ_PAYLOAD = 2304, FUZZ_HEADER = 3, FUZZ_FOLDS = 7, FUZZ_LINES = 3, FUZZ_PARTS = 3, FUZZ_DAYS = 4 };
+enum { FUZZ_PAYLOAD = 2304, FUZZ_HEADER = 3, FUZZ_FOLDS = 9, FUZZ_LINES = 3, FUZZ_PARTS = 3, FUZZ_DAYS = 4 };
 
 static costs_book book;
 static unsigned char payload[FUZZ_PAYLOAD];
@@ -25,12 +25,20 @@ static void steer_person(void) {
     payload[offsetof(money_costs_person_set, state)] &= 3u;
 }
 
+static void steer_day(void) {
+    int32_t day = KIT_THURSDAY + (int32_t)(payload[8] & 3u);
+    payload[offsetof(money_costs_day_set, state)] &= 3u;
+    memcpy(payload + offsetof(money_costs_day_set, day), &day, sizeof day);
+    if ((payload[13] & 1u) == 0u) memset(payload + offsetof(money_costs_day_set, reserved), 0, 3);
+}
+
 static void steer(uint8_t which) {
     uint32_t fact = book.last_fact + 1;
     uint32_t line = which == 0 ? book.n_lines + 1 : (uint32_t)payload[4] % FUZZ_LINES + 1;
     memcpy(payload, &fact, sizeof fact);
     memcpy(payload + sizeof fact, &line, sizeof line);
-    if (which == FUZZ_FOLDS - 1) steer_person();
+    if (which == 6) steer_person();
+    if (which == 8) steer_day();
 }
 
 static size_t apply_one(const uint8_t *data, size_t size) {
@@ -51,7 +59,7 @@ static size_t apply_one(const uint8_t *data, size_t size) {
 
 static void require_counts(void) {
     require(book.n_lines <= COSTS_LINES_CAP && book.n_positions <= COSTS_POSITIONS_CAP && book.n_rates <= COSTS_RATES_CAP);
-    require(book.n_income <= COSTS_INCOME_CAP && book.n_salaried <= COSTS_SALARIED_CAP);
+    require(book.n_income <= COSTS_INCOME_CAP && book.n_salaried <= COSTS_SALARIED_CAP && book.n_days <= COSTS_DAYS_CAP);
     require(book.n_usual <= COSTS_USUAL_CAP && book.n_entries <= COSTS_ENTRIES_CAP && book.n_bills <= COSTS_BILLS_CAP);
 }
 
@@ -126,6 +134,7 @@ static void require_places(void) {
         night.around.gone = (index & 1) != 0;
         night.around.door_known = (index & 2) != 0;
         night.around.door_net_cents = (index & 4) != 0 ? INT64_MIN : 100000;
+        require(costs_day_said(&book, place.day) <= MONEY_COSTS_DAY_IS_NIGHT);
         require_source(&place, &night.around);
     }
 }

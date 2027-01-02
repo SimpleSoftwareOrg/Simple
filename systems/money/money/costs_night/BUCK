@@ -37,4 +37,6 @@ c_test(name = "costs_night_limits_test", srcs = ["tests/costs_night_limits_test.
 
 c_test(name = "costs_night_truth_test", srcs = ["tests/costs_night_truth_test.c"], deps = [":kit", "//lib/fmt/eutime:eutime"])
 
+c_test(name = "costs_night_day_test", srcs = ["tests/costs_night_day_test.c"], deps = [":kit"])
+
 c_fuzz(name = "costs_night_fuzz", srcs = ["tests/costs_night_fuzz.c"], deps = [":kit"])

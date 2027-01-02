@@ -33,4 +33,6 @@ c_test(name = "costs_month_limits_test", srcs = ["tests/costs_month_limits_test.
 
 c_test(name = "costs_month_truth_test", srcs = ["tests/costs_month_truth_test.c"], deps = [":kit"])
 
+c_test(name = "costs_month_day_test", srcs = ["tests/costs_month_day_test.c"], deps = [":kit"])
+
 c_fuzz(name = "costs_month_fuzz", srcs = ["tests/costs_month_fuzz.c"], deps = [":kit"])

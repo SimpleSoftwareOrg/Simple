@@ -31,7 +31,8 @@ static const char *const pieces[] = {
     "\"monthly\":true",             "\"monthly\":false",           "\"replaces\":1",                    "\"confirm\":true",            "\"confirm\":true",
     "\"date\":\"2026-03-14\"",        "\"date\":\"2026-03-13\"",       "\"month\":\"2026-03\"",
     "\"moved_from\":\"2026-03-13\"",  "\"number\":2",                "\"part\":1",
-    "\"take_back\":true",            "\"estimated\":true",
+    "\"take_back\":true",            "\"estimated\":true",          "\"only_till\":true",
+    "\"only_till\":false",
 };
 
 static char arguments[ARGUMENTS_MAX];
@@ -99,10 +100,12 @@ static void take_on(void) {
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    money_sales_night_totals totals = {.night = ask_money_bench_night("2026-03-14"), .bar_cents = 1600, .door_cents = 0};
     require(ask_money_bench_reset());
     take_on();
     ask_money_bench_took("2026-03-13");
     ask_money_bench_took("2026-03-14");
+    require(ask_money_bench_fold(MONEY_SALES_NIGHT_TOTALS_SET, &totals, sizeof totals, true) == EVTEST_OK);
     require(ask_money_bench_step(MONEY_TOOL_ADD_COST_LINE,
                                  "{\"name\":\"Lamp crew\",\"how\":\"per_night\",\"confirm\":true,\"seen\":0}",
                                  call_time_us) == EVTEST_OK);
