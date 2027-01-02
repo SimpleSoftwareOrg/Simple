@@ -411,6 +411,16 @@ static bool press_edge_feed_pieces(pageserve_kit_client *client, size_t sent, si
     return true;
 }
 
+static void press_edge_check_slow_body(ctest_t *test, size_t head_len) {
+    pageserve_kit_client *client = pageserve_kit_connect(press_edge_raw, head_len);
+    CHECK(test, client != NULL && pageserve_kit_feed(client, press_edge_raw + head_len, PRESS_EDGE_CHUNK));
+    pageserve_kit_turns(1);
+    pageserve_kit_wait(PAGESERVE_BODY_MS);
+    pageserve_kit_turns(1);
+    CHECK(test, client->closed && pageserve_kit_status(client) == 0);
+    CHECK_EQ_U64(test, press_edge_taker.begins, 0);
+}
+
 static void press_edge_full_body_in_pieces(ctest_t *test) {
     size_t head_len = press_edge_head("POST", "page01", "application/json", PAGESERVE_PRESS_BODY_MAX);
     size_t total;
@@ -425,13 +435,7 @@ static void press_edge_full_body_in_pieces(ctest_t *test) {
     CHECK(test, press_edge_feed_pieces(client, head_len, total));
     CHECK_EQ_U64(test, pageserve_kit_status(client), 400);
     press_edge_finish(client);
-    client = pageserve_kit_connect(press_edge_raw, head_len);
-    CHECK(test, client != NULL && pageserve_kit_feed(client, press_edge_raw + head_len, PRESS_EDGE_CHUNK));
-    pageserve_kit_turns(1);
-    pageserve_kit_wait(PAGESERVE_BODY_MS);
-    pageserve_kit_turns(1);
-    CHECK(test, client->closed && pageserve_kit_status(client) == 0);
-    CHECK_EQ_U64(test, press_edge_taker.begins, 0);
+    press_edge_check_slow_body(test, head_len);
 }
 
 CTEST_SUITE("pageserve_press_edge",

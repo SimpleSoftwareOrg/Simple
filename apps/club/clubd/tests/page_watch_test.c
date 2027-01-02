@@ -297,6 +297,13 @@ static bool watch_check_unrelated(const char *address, watch_mutate_fn run) {
     return after == before && strcmp(watch_before, watch_after) == 0;
 }
 
+static watch_event watch_event_for(const watch_case *entry, watch_event event) {
+    if (entry->uses_article && event.system == CLUB_HOUSE) event.run = watch_change_article;
+    if (strcmp(entry->page, "shifts") == 0 && event.system == CLUB_VENUE) event.run = watch_change_shift;
+    if (strcmp(entry->page, "money_gaps") == 0 && event.system == CLUB_MONEY) event.run = watch_change_gaps;
+    return event;
+}
+
 static bool watch_check_one(ctest_t *test, const watch_case *entry) {
     const char *address = watch_address_of(entry);
     uint32_t homes = clubd_plan_homes(entry->page);
@@ -307,10 +314,7 @@ static bool watch_check_one(ctest_t *test, const watch_case *entry) {
     for (size_t index = 0; index < sizeof watch_events / sizeof watch_events[0]; index++) {
         uint32_t bit = UINT32_C(1) << watch_events[index].system;
         if ((homes & bit) == 0 || (entry->tested_homes & bit) == 0) continue;
-        watch_event event = watch_events[index];
-        if (entry->uses_article && event.system == CLUB_HOUSE) event.run = watch_change_article;
-        if (strcmp(entry->page, "shifts") == 0 && event.system == CLUB_VENUE) event.run = watch_change_shift;
-        if (strcmp(entry->page, "money_gaps") == 0 && event.system == CLUB_MONEY) event.run = watch_change_gaps;
+        watch_event event = watch_event_for(entry, watch_events[index]);
         if (!watch_check_case_event(address, &event)) {
             CHECK_EQ_STR(test, entry->page, "event");
             return false;
