@@ -32,7 +32,8 @@ static void t_units_match_how_the_line_is_counted(ctest_t *test) {
     CHECK(test, view_gaps_test_says(json, "\"id\":\"f\",\"kind\":\"line\",\"name\":\"DJ\",\"nights_count\":1,\"first_day\":\"2027-01-01\","
                                           "\"last_day\":\"2027-01-01\",\"same_days\":true,\"suggested\":true,\"unit\":\"none\",\"each_cents\":0,"
                                           "\"together_cents\":0,\"month_day\":\"2027-01-01\",\"place\":4,\"of_count\":4,"
-                                          "\"to_month\":\"money_month:2027-01\",\"each_hundredths\":null"));
+                                          "\"to_month\":\"money_month:2027-01\",\"to_gaps\":\"money_gaps:2027-01\","
+                                          "\"each_hundredths\":null"));
 }
 
 static void t_same_days_checks_only_real_nights_between(ctest_t *test) {
@@ -101,7 +102,8 @@ static void t_unsafe_amounts_and_bad_lines_stay_unknown(ctest_t *test) {
     CHECK(test, view_gaps_test_says(json, "\"each_hundredths\":null,\"together_cents\":null"));
     CHECK(test, view_gaps_test_says(json, "\"id\":\"zero-bill\",\"kind\":\"bill\",\"name\":\"Hours\",\"nights_count\":0,"
                                           "\"same_days\":false,\"suggested\":false,\"unit\":\"none\",\"month_day\":\"2027-01-01\","
-                                          "\"place\":3,\"of_count\":3,\"to_month\":\"money_month:2027-01\","));
+                                          "\"place\":3,\"of_count\":3,\"to_month\":\"money_month:2027-01\","
+                                          "\"to_gaps\":\"money_gaps:2027-01\","));
     CHECK(test, view_gaps_test_says(json, "\"first_day\":null,\"last_day\":null,\"each_cents\":null"));
 }
 

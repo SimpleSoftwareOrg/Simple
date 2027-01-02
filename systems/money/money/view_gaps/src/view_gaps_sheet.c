@@ -116,6 +116,7 @@ static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *re
     rows_unsigned(builder, VIEW_GAPS_KEY_PLACE, index + 1u);
     rows_unsigned(builder, VIEW_GAPS_KEY_OF_COUNT, count);
     view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_MONTH, read->first, "money_month:");
+    if (index + 1u == count && count > 1u) view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_GAPS, read->first, "money_gaps:");
     view_gaps_put_fields(builder, read->book, gap, unit);
 }
 

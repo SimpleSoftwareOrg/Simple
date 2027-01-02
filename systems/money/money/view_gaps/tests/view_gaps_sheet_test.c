@@ -48,7 +48,7 @@ static void t_the_picture_writes_every_kind(ctest_t *test) {
     CHECK(test, view_gaps_test_says(json, "{\"id\":\"bill-power\",\"kind\":\"bill\",\"name\":\"Power\",\"nights_count\":0,"
                                           "\"same_days\":false,\"suggested\":false,\"unit\":\"none\",\"each_cents\":62000,"
                                           "\"month_day\":\"2027-01-01\",\"place\":3,\"of_count\":3,"
-                                          "\"to_month\":\"money_month:2027-01\","));
+                                          "\"to_month\":\"money_month:2027-01\",\"to_gaps\":\"money_gaps:2027-01\","));
     CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"Power\",\"unit\":\"money\","
                                           "\"number\":null,\"amount\":null}]"));
     CHECK(test, view_gaps_test_says(json, "\"first_day\":null"));
