@@ -56,6 +56,14 @@ static bool gvk_counted_unit(core_str_t unit) {
     return core_str_eq(unit, core_str_from_cstr("hours")) || core_str_eq(unit, core_str_from_cstr("people"));
 }
 
+static void gvk_write_entry(core_buf_t *body, int64_t place, bool by_money, bool asks_vat) {
+    core_buf_put_str(body, core_str_from_cstr("{\"place\":"));
+    core_buf_put_u64(body, (uint64_t)place);
+    core_buf_put_str(body, core_str_from_cstr(by_money ? ",\"amount\":100" : ",\"number\":2"));
+    if (asks_vat) core_buf_put_str(body, core_str_from_cstr(",\"vat\":9"));
+    core_buf_put_char(body, '}');
+}
+
 static bool gvk_append_field(core_buf_t *body, const json_value_t *field, bool first) {
     int64_t place = 0;
     core_str_t unit = {0};
@@ -67,11 +75,7 @@ static bool gvk_append_field(core_buf_t *body, const json_value_t *field, bool f
     by_money = core_str_eq(unit, core_str_from_cstr("money"));
     if (!by_money && !gvk_counted_unit(unit)) return false;
     if (!first) core_buf_put_char(body, ',');
-    core_buf_put_str(body, core_str_from_cstr("{\"place\":"));
-    core_buf_put_u64(body, (uint64_t)place);
-    core_buf_put_str(body, core_str_from_cstr(by_money ? ",\"amount\":100" : ",\"number\":2"));
-    if (asks_vat) core_buf_put_str(body, core_str_from_cstr(",\"vat\":9"));
-    core_buf_put_char(body, '}');
+    gvk_write_entry(body, place, by_money, asks_vat);
     return !core_buf_overflow(body);
 }
 
@@ -90,13 +94,13 @@ static bool gvk_fill_answers(const json_value_t *fields, gaps_view_answer *out) 
 }
 
 static bool gvk_read_question(const json_value_t *root, gaps_view_answer *out) {
-    core_str_t id = {0};
+    core_str_t gap_id = {0};
     core_str_t kind = {0};
-    if (!json_get_str(json_obj_get(root, core_str_from_cstr("id")), &id)) return false;
+    if (!json_get_str(json_obj_get(root, core_str_from_cstr("id")), &gap_id)) return false;
     if (!json_get_str(json_obj_get(root, core_str_from_cstr("kind")), &kind)) return false;
     if (core_str_eq(kind, core_str_from_cstr("done"))) return true;
-    if (id.len == 0u || id.len >= COSTS_GAP_KEY_BYTES) return false;
-    memcpy(out->key, id.ptr, id.len);
+    if (gap_id.len == 0u || gap_id.len >= COSTS_GAP_KEY_BYTES) return false;
+    memcpy(out->key, gap_id.ptr, gap_id.len);
     out->has_question = true;
     return true;
 }
@@ -104,12 +108,13 @@ static bool gvk_read_question(const json_value_t *root, gaps_view_answer *out) {
 bool gaps_view_build_answer(const gaps_view_scene *scene, bool use_usual, gaps_view_answer *out) {
     core_arena_t arena;
     const json_value_t *root;
+    bool suggested = false;
     memset(out, 0, sizeof *out);
     CORE_ARENA_START(&arena, gvk_arena_buf);
     root = gvk_parse_first(scene, &arena);
     if (root == NULL || !gvk_read_question(root, out)) return false;
     if (!out->has_question) return true;
-    (void)json_get_bool(json_obj_get(root, core_str_from_cstr("suggested")), &out->suggested);
+    if (json_get_bool(json_obj_get(root, core_str_from_cstr("suggested")), &suggested)) out->suggested = suggested;
     if (use_usual && out->suggested) {
         (void)snprintf(out->body, sizeof out->body, "\"usual\":true");
         return true;

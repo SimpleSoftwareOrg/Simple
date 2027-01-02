@@ -43,43 +43,43 @@ static void check_step(uint32_t before) {
     require(written() == before + outputs - 1u);
 }
 
-static void compose_fill(const uint8_t *b) {
-    uint32_t rows = (uint32_t)(b[1] % 5u);
-    size_t used = (size_t)snprintf(arguments, sizeof arguments, "{\"month\":\"2027-%02u\",\"costs\":[", (b[2] % 3u) + 1u);
-    for (uint32_t i = 0; i < rows && used + 128u < sizeof arguments; i++) {
-        uint8_t sel = b[3u + (i % 5u)];
+static void compose_fill(const uint8_t *bytes) {
+    uint32_t rows = (uint32_t)(bytes[1] % 5u);
+    size_t used = (size_t)snprintf(arguments, sizeof arguments, "{\"month\":\"2027-%02u\",\"costs\":[", (bytes[2] % 3u) + 1u);
+    for (uint32_t index = 0; index < rows && used + 128u < sizeof arguments; index++) {
+        uint8_t sel = bytes[3u + (index % 5u)];
         const char *name = line_names[sel % 4u];
         uint32_t day = (sel % 32u) + 1u;
         const char *val = (sel & 64u) != 0u ? "\"number\":2.5" : "\"amount\":15.25";
-        used += (size_t)snprintf(arguments + used, sizeof arguments - used, "%s{\"line\":\"%s\"", i == 0 ? "" : ",", name);
+        used += (size_t)snprintf(arguments + used, sizeof arguments - used, "%s{\"line\":\"%s\"", index == 0 ? "" : ",", name);
         if ((sel & 32u) != 0u && day <= 31u)
             used += (size_t)snprintf(arguments + used, sizeof arguments - used, ",\"date\":\"2027-01-%02u\"", day);
         used += (size_t)snprintf(arguments + used, sizeof arguments - used, ",%s}", val);
     }
     (void)snprintf(arguments + used, sizeof arguments - used, "]%s%s}",
-                   (b[0] & 64u) != 0u ? ",\"confirm\":true" : "",
-                   (b[0] & 128u) != 0u ? ",\"seen\":0" : "");
+                   (bytes[0] & 64u) != 0u ? ",\"confirm\":true" : "",
+                   (bytes[0] & 128u) != 0u ? ",\"seen\":0" : "");
 }
 
-static void compose_gap(const uint8_t *b) {
-    const char *key = gap_keys[b[1] % 5u];
-    const char *ans = (b[2] % 4u == 0u) ? "\"usual\":true"
-                      : (b[2] % 4u == 1u) ? "\"answers\":[{\"place\":1,\"number\":4}]"
-                      : (b[2] % 4u == 2u) ? "\"answers\":[{\"place\":1,\"amount\":50}]"
-                                          : "\"answers\":[{\"place\":1,\"number\":0}]";
+static void compose_gap(const uint8_t *bytes) {
+    const char *key = gap_keys[bytes[1] % 5u];
+    const char *ans = (bytes[2] % 4u == 0u) ? "\"usual\":true"
+                      : (bytes[2] % 4u == 1u) ? "\"answers\":[{\"place\":1,\"number\":4}]"
+                      : (bytes[2] % 4u == 2u) ? "\"answers\":[{\"place\":1,\"amount\":50}]"
+                                              : "\"answers\":[{\"place\":1,\"number\":0}]";
     uint32_t seen = written();
     (void)snprintf(arguments, sizeof arguments, "{\"month\":\"2027-01\",\"gap\":\"%s\",%s%s%s}", key, ans,
-                   (b[0] & 64u) != 0u ? ",\"confirm\":true" : "",
-                   (b[0] & 128u) != 0u ? ",\"seen\":" : "");
-    if ((b[0] & 128u) != 0u) {
+                   (bytes[0] & 64u) != 0u ? ",\"confirm\":true" : "",
+                   (bytes[0] & 128u) != 0u ? ",\"seen\":" : "");
+    if ((bytes[0] & 128u) != 0u) {
         size_t len = strlen(arguments);
-        (void)snprintf(arguments + len - 1u, sizeof arguments - len + 1u, "%u}", (b[3] & 1u) != 0u ? seen : 0u);
+        (void)snprintf(arguments + len - 1u, sizeof arguments - len + 1u, "%u}", (bytes[3] & 1u) != 0u ? seen : 0u);
     }
 }
 
 static void setup(void) {
     static const char clean[] = "{\"name\":\"Clean\",\"how\":\"per_hour\",\"confirm\":true,\"seen\":0}";
-    static const char dj[] = "{\"name\":\"DJ\",\"how\":\"per_night\",\"confirm\":true,\"seen\":1}";
+    static const char dj_args[] = "{\"name\":\"DJ\",\"how\":\"per_night\",\"confirm\":true,\"seen\":1}";
     static const char power[] = "{\"name\":\"Power\",\"how\":\"per_month\",\"confirm\":true,\"seen\":2}";
     static const char rate[] =
         "{\"line\":\"Clean\",\"from\":\"2027-01-10\",\"amount\":10,\"vat\":0,\"confirm\":true,\"seen\":1}";
@@ -88,7 +88,7 @@ static void setup(void) {
     require(ask_money_bench_reset());
     require(ask_money_bench_event(night_uuid, "2027-01-02", 23, 6) && ask_money_bench_draft(night_uuid, "One"));
     require(ask_money_bench_step(MONEY_TOOL_ADD_COST_LINE, clean, call_time_us) == EVTEST_OK);
-    require(ask_money_bench_step(MONEY_TOOL_ADD_COST_LINE, dj, call_time_us) == EVTEST_OK);
+    require(ask_money_bench_step(MONEY_TOOL_ADD_COST_LINE, dj_args, call_time_us) == EVTEST_OK);
     require(ask_money_bench_step(MONEY_TOOL_ADD_COST_LINE, power, call_time_us) == EVTEST_OK);
     require(ask_money_bench_step(MONEY_TOOL_SET_COST_RATE, rate, call_time_us) == EVTEST_OK);
     require(ask_money_bench_step(MONEY_TOOL_SET_USUAL_CREW, crew, call_time_us) == EVTEST_OK);
@@ -97,11 +97,11 @@ static void setup(void) {
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     setup();
     for (uint32_t turn = 0; turn < MAX_TURNS && (turn + 1u) * TURN_BYTES <= size; turn++) {
-        const uint8_t *b = data + turn * TURN_BYTES;
+        const uint8_t *bytes = data + turn * TURN_BYTES;
         uint32_t before = written();
-        uint16_t tool = (b[0] & 1u) != 0u ? MONEY_TOOL_FILL_COSTS : MONEY_TOOL_ANSWER_COST_GAP;
-        if (tool == MONEY_TOOL_FILL_COSTS) compose_fill(b);
-        else compose_gap(b);
+        uint16_t tool = (bytes[0] & 1u) != 0u ? MONEY_TOOL_FILL_COSTS : MONEY_TOOL_ANSWER_COST_GAP;
+        if (tool == MONEY_TOOL_FILL_COSTS) compose_fill(bytes);
+        else compose_gap(bytes);
         require(ask_money_bench_step(tool, arguments, call_time_us) == EVTEST_OK);
         check_step(before);
     }
