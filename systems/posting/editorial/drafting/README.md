@@ -124,6 +124,8 @@ one event, and its drafts are still written in its own step.
   an approved one goes stale. If the answer of a first send comes after the hiding, the attention follows on the next tick. A
   correction that lands while the event is hidden is told on the next tick too: its landing closes the alert of the message it
   replaced. Hiding and showing again ask anew each time (`asks_anew`), whatever this publication was told before.
+  A withdrawal closes that alert, for a person has decided. When a new text takes the withdrawal back while the event is still
+  hidden and the message is online, the next tick tells it again.
 - After a change of an event's core, slug or pictures, of the route ids, or after an update of the program, the next tick checks
   every approved and planned post with `editorial/approval_watch`, also posts without a route. A post whose approval no
   longer holds goes stale once; a live one gets one attention and stays as it is. At most 4 in one tick, then a wake of 1 s.

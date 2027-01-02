@@ -100,8 +100,8 @@ void posting_alerts_list_on_desc(posting_alerts_state *state, const ev_head *hea
     (void)head;
     if (event->channel == 0u || event->channel > CHANNELS_CHANNELS_MAX || event->service > CHANNELS_SERVICES_MAX) return;
     if (event->mode < EDITORIAL_MODE_API || event->mode > EDITORIAL_MODE_DESK) return;
-    last = has_bit(state->bot_channels, event->channel) ? CHANNELS_SERVICE_BOT : 0u;
-    last = posting_channel_mode_service(last, event->mode, event->service);
+    last = posting_channel_mode_service(posting_stops_service_of(&state->stops, event->channel), event->mode, event->service);
+    posting_stops_serves(&state->stops, event->channel, last);
     state->bot_channels = with_bit(state->bot_channels, event->channel, last == CHANNELS_SERVICE_BOT);
     posting_alerts_name_stops(state);
 }

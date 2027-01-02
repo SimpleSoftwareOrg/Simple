@@ -38,10 +38,19 @@ void drafting_state_on_post_rej(void *state, const ev_head *head, const editoria
     if (state == NULL || event == NULL || drafting_refused(state, drafting_valid_rejected(event, tail))) return;
     update_post_state(state, event->post_id, event->revision, EDITORIAL_POST_REJECTED_STATE);
 }
+static void forget_the_hiding(drafting_state *data, const uint8_t post_id[EDITORIAL_ID_BYTES]) {
+    for (size_t index = 0; index < DRAFTING_PUBS_CAP; index++) {
+        drafting_pub *pub = &data->pubs[index];
+        if (pub->used == 0 || memcmp(pub->post_id, post_id, EDITORIAL_ID_BYTES) != 0) continue;
+        if ((pub->attention_mask & DRAFTING_ATTENTION_BITS[EDITORIAL_ATTENTION_EVENT_HIDDEN]) == 0) continue;
+        pub->attention_mask ^= DRAFTING_ATTENTION_BITS[EDITORIAL_ATTENTION_EVENT_HIDDEN];
+    }
+}
 void drafting_state_on_post_wdr(void *state, const ev_head *head, const editorial_post_withdrawn *event, ev_bytes tail) {
     (void)head;
     if (state == NULL || event == NULL || drafting_refused(state, drafting_valid_withdrawn(event, tail))) return;
     update_post_state(state, event->post_id, event->revision, EDITORIAL_POST_WITHDRAWN_STATE);
+    forget_the_hiding(state, event->post_id);
 }
 
 static drafting_slot find_free_pub(const drafting_state *state) {

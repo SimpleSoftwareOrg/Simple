@@ -412,7 +412,24 @@ static void t_a_pause_is_noted_and_is_no_alert(ctest_t *test) {
     CHECK_EQ_U64(test, posting_stops_pause_left_s(&raise_state.stops, 4u, 2010), 0u);
 }
 
+static void t_a_pause_ends_when_the_channel_gets_another_service(ctest_t *test) {
+    channels_ended ended = {.channel = 4u, .operation = CHANNELS_OP_SEND, .result = CHANNELS_RESULT_RATE_LIMITED, .wait_s = 30u};
+    editorial_channel_desc desc = {.channel = 4u, .service = CHANNELS_SERVICE_BUSINESS, .mode = EDITORIAL_MODE_API};
+    posting_alerts_init(&raise_state);
+    CHECK(test, posting_alerts_raise_fold(EDITORIAL_CHANNEL_DESC, &desc, sizeof desc, 1000000000));
+    CHECK(test, posting_alerts_raise_fold(CHANNELS_ENDED, &ended, sizeof ended, 2000000000));
+    desc.mode = EDITORIAL_MODE_MANUAL;
+    desc.service = CHANNELS_SERVICE_NONE;
+    CHECK(test, posting_alerts_raise_fold(EDITORIAL_CHANNEL_DESC, &desc, sizeof desc, 2001000000));
+    CHECK_EQ_U64(test, posting_stops_pause_left_s(&raise_state.stops, 4u, 2010), 20u);
+    desc.mode = EDITORIAL_MODE_API;
+    desc.service = CHANNELS_SERVICE_BROADCAST;
+    CHECK(test, posting_alerts_raise_fold(EDITORIAL_CHANNEL_DESC, &desc, sizeof desc, 2002000000));
+    CHECK_EQ_U64(test, posting_stops_pause_left_s(&raise_state.stops, 4u, 2010), 0u);
+}
+
 CTEST_SUITE("posting_alerts_raise",
+            {"a_pause_ends_when_the_channel_gets_another_service", t_a_pause_ends_when_the_channel_gets_another_service},
             {"a_pause_is_noted_and_is_no_alert", t_a_pause_is_noted_and_is_no_alert},
             {"pub_wait_keeps_how_many_looks_there_were", t_pub_wait_keeps_how_many_looks_there_were},
             {"layout_and_limits_are_pinned", t_layout_and_limits_are_pinned},

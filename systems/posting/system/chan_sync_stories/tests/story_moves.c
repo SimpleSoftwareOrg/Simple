@@ -243,7 +243,10 @@ static void set_service(uint32_t channel, uint8_t service) {
                                           .lang_count = 1, .langs = {'e', 'n'}, .min_gap_s = STORY_GAP_S,
                                           .flags = EDITORIAL_CHAN_CAN_EDIT | EDITORIAL_CHAN_CAN_DELETE};
     story_view *view = &story_now()->views[channel];
-    if (view->service != service) view->is_on = 0;
+    if (view->service != service) {
+        view->is_on = 0;
+        view->quiet_until_s = 0;
+    }
     view->service = service;
     view->is_enabled = 1;
     posting_last_look_enabled(&story_stage_content()->last_look, testfit_u8(channel), true);

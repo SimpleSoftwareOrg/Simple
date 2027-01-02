@@ -11,7 +11,7 @@ until the module rests. No product code is here.
 | `online_twice` | A post is never online twice through Simple. |
 | `left_while_shut` | Nothing but a look or a token call leaves while a channel is off, disabled, worked by hand or stopped. At most one call per channel is out. |
 | `left_too_late` | No new post leaves later than the limit for missed posts. |
-| `left_too_close` | Two new posts of a channel keep its gap, and no call leaves before the wait is over that the other side asked for. |
+| `left_too_close` | Two new posts of a channel keep its gap, and no call leaves before the wait is over that the service of the channel asked for; another service ends it. |
 | `lost_silently` | Each post and each change is in the queue, has ended, waits for room the module remembers, or was named to a person. When the faults stop, everything ends and the module rests. |
 | `wrong_stop` | A channel stops only for a refused or missing key or after five failures; one alert tells it; switching on ends it. |
 | `untrue_word` | "Live" only when it was made, "not sent" only when it was never made, "refused" only when somebody refused, "unknown" at a restart only when the call had left. |

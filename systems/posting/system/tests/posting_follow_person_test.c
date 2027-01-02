@@ -415,7 +415,38 @@ static void t_news_of_the_event_do_not_hide_a_withdrawal(ctest_t *test) {
     CHECK_EQ_U64(test, approval_kit_calls(), 1);
 }
 
+static const char PERSON_IS_HIDDEN[] = "the event is hidden in the calendar; its post is still online";
+
+static void person_waits(ctest_t *test) {
+    for (uint32_t round = 0; round < 3; round++) approval_kit_run_to_call(test);
+}
+
+static void person_withdraws_of_a_hidden_event(ctest_t *test) {
+    person_go_live(test);
+    approval_kit_event(test, APPROVAL_KIT_START, PERSON_HIDDEN);
+    person_waits(test);
+    CHECK(test, person_alert_says(test, PERSON_IS_HIDDEN));
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_WITHDRAW, ""));
+    person_waits(test);
+    CHECK(test, person_alert_says(test, PERSON_BY_HAND) && !approval_kit_says(PERSON_IS_HIDDEN));
+}
+
+static void t_a_withdrawal_taken_back_tells_of_the_hidden_event_again(ctest_t *test) {
+    person_withdraws_of_a_hidden_event(test);
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_EDIT, PERSON_OWN_RETIMED));
+    CHECK(test, place_kit_drafted_approve(test));
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_EDIT, PERSON_SIMPLES));
+    CHECK(test, place_kit_drafted_tool(test, POSTING_TOOL_REJECT, ""));
+    person_waits(test);
+    CHECK_EQ_U64(test, approval_kit_calls(), 1);
+    CHECK(test, person_alert_says(test, PERSON_IS_HIDDEN) && !approval_kit_says(PERSON_BY_HAND));
+    approval_kit_event(test, APPROVAL_KIT_START, PERSON_PUBLISHED);
+    person_waits(test);
+    CHECK(test, !person_alert_says(test, PERSON_IS_HIDDEN));
+}
+
 CTEST_SUITE("posting_follow_person",
+            {"a_withdrawal_taken_back_tells_of_the_hidden_event_again", t_a_withdrawal_taken_back_tells_of_the_hidden_event_again},
             {"news_of_the_event_do_not_hide_a_withdrawal", t_news_of_the_event_do_not_hide_a_withdrawal},
             {"a_withdrawal_stands_until_a_text_is_approved", t_a_withdrawal_stands_until_a_text_is_approved},
             {"an_approved_correction_is_not_held_for_the_week", t_an_approved_correction_is_not_held_for_the_week},

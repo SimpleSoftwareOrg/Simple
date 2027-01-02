@@ -4,7 +4,8 @@ Pure shared table for `systems/posting`: from when to when each of 16 channels w
 
 - `posting_stops_switch`, `posting_stops_halt` and `posting_stops_resume` note a switch, a halt and a new key in log order.
 - `posting_stops_pause` notes that a channel answered "too many calls" and how long it wants to be left alone; the longest wait holds.
-  `posting_stops_pause_left_s` says how many seconds of it are left. A pause is no stop: `posting_stops_at` does not name it.
+  `posting_stops_pause_left_s` says how many seconds of it are left.
+  `posting_stops_serves` notes the service of the channel; another service than before ends the pause. A pause is no stop: `posting_stops_at` does not name it.
 - `posting_stops_at(stops, channel, utc)` answers what held at that second: `OFF`, `HALTED` or `NONE`.
 
 - `posting_stops_key_*` note why a channel gets no key: the store is locked or away (all channels), or a request of one channel got none

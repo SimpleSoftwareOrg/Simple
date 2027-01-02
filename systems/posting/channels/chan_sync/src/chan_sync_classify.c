@@ -40,6 +40,7 @@ void chan_sync_classify_done(const chan_sync_item *item, const outcall_done *eve
 
 static bool may_go_elsewhere(const chan_sync_item *item, const outcall_done *event, const chan_sync_parsed_done *parsed) {
     if (item->operation == CHANNELS_OP_EDIT || item->operation == CHANNELS_OP_DELETE) return false;
+    if (parsed->result == CHANNELS_RESULT_RATE_LIMITED) return true;
     return parsed->result == CHANNELS_RESULT_AUTH_REFUSED && event->http_status < SERVER_FAULTS_FROM;
 }
 
