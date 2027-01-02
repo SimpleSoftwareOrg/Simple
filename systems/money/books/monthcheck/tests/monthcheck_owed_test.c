@@ -5,7 +5,7 @@
 #include "ctest/ctest.h"
 #include "systems/money/books/monthcheck/tests/monthcheck_bench.h"
 
-enum { HOUR_S = 3600, MINUTE_S = 60, MICROS = 1000000, WAITING_MOST = 32, READS = 9, TITLE_BYTES = 8 };
+enum { HOUR_S = 3600, MINUTE_S = 60, MICROS = 1000000, WAITING_MOST = 32, READS = 10, TITLE_BYTES = 8 };
 
 static world_raise raise;
 
@@ -117,6 +117,9 @@ static void t_without_the_facts_of_a_module_there_is_no_need(ctest_t *test) {
     CHECK_EQ_U64(test, monthcheck_need(&world, noon_us).seconds, 1);
     world.inputs.venue = NULL;
     CHECK_EQ_U64(test, monthcheck_need(&world, noon_us).seconds, 0);
+    world.inputs = monthcheck_world_inputs();
+    world.inputs.till_days = NULL;
+    CHECK_EQ_U64(test, monthcheck_need(&world, noon_us).seconds, 0);
 }
 
 static void t_the_minutes_after_midnight_belong_to_the_new_day(ctest_t *test) {
@@ -131,7 +134,8 @@ static clockwake_need probed(int64_t time_us) {
     const world_states *world = world_now();
     const void *states[READS] = {&world->mine.raises, &world->bankbook.book, &world->monthend.months,
                                  &world->recon.matches, &world->fiscal.book, &world->ledger.ledger,
-                                 &world->invoices.invoices, &world->sales.sales, &world->venue.venue};
+                                 &world->invoices.invoices, &world->sales.sales, &world->venue.venue,
+                                 &world->till_days.table};
     for (uint32_t index = 0; index < READS; index++) {
         reads[index] = (ev_view_read){.state = states[index], .bytes = monthcheck_module.reads[index].bytes};
     }

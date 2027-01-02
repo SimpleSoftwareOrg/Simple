@@ -32,7 +32,7 @@ const notes = {}, troubles = new Set(), told = new Set(), feeding = new Map(), t
 const defer = [], stuck = new Set();
 let ready, pages = [], goal, shown, asking, leaving, fresh, again, clock = "", slow = [], failed = 0, tries = 0, retry = 0, hidden = 0, tags = 0, busy = 0, me = null;
 let emoji = null, quietSince = 0, quietTimer = 0;
-let older, nag = 0, mark, behind, trial, navSeq = 0, keptSeq = 0, down, numbered, gone = 0, charts = "&charts=1", later, askTag, pressTag, pressFrom = "", live = 0, markAt = 0, filling = 0, ownPresses = 0, laterLost = 0;
+let older, nag = 0, mark, behind, trial, navSeq = 0, keptSeq = 0, down, numbered, gone = 0, charts = "&charts=1", later, askTag, pressTag, pressFrom = "", live = 0, markAt = 0, filling = 0, ownPresses = 0, laterLost = 0, counted;
 
 const byId = (n) => document.getElementById(n), coarse = () => matchMedia("(pointer:coarse)").matches, reload = () => location.reload();
 const top = () => pages.at(-1), pressing = () => !!(busy || filling), under = () => (pressing() || pages.at(-2)?.past ? null : pages.at(-2)), plain = (at) => at.split("?")[0], known = (at) => at.length <= AT_BYTES && ADDRESS.test(at);
@@ -92,7 +92,7 @@ function learn(head) {
     if (!n) continue;
     things.set(w.number, w); vain.delete(w.number);
     if (["done", "refused", "waits"].includes(o)) {
-      if (o === "done" && n.o !== "done") afterPress("own");
+      if (o === "done" && n.o !== "done") w.number === busy ? pressDone(busy) : afterPress("own");
       keep(w.number, { ...n, o, w: String(w.words).slice(0, 200) });
     } else if (o === "unknown" && !n.o && nowMs() - n.t > SURE_MS) keep(w.number, { ...n, o, w: UNSURE });
   }
@@ -150,16 +150,17 @@ function layoutQuery() {
   const w = clamp(coarse() && innerHeight < FLAT ? Math.min(room, NARROW) : room, 200, 9999);
   return `wide=${w}&line=${clamp(Math.round(w / SIGN_WIDTH), 6, 80)}&ground=${+coarse()}${emoji ? "&emoji=1" : ""}${charts}`;
 }
+const plainLook = () => `/look?at=${goal.at}${holding()}&${layoutQuery()}`;
 function address(quiet) {
   const report = quiet ? "" : [...troubles].map((k) => TROUBLE[k]).sort().join(","), was = wanted();
-  return `/look?at=${goal.at}${holding()}&${layoutQuery()}${report ? `&trouble=${report}` : ""}${was ? `&was=${was}` : ""}`;
+  return `${plainLook()}${report ? `&trouble=${report}` : ""}${was ? `&was=${was}` : ""}`;
 }
 
 async function request(target, stop = new AbortController(), full, body, tag, extra, preFelt) {
   if (gone) return empty(full);
   const rec = target === "/receipt", lq = isLook(target), one = rec ? null : felt("sent", tag);
   let said = preFelt ?? ((rec || lq) && felt("told")), ms = body ? LONG_MS : READ_MS;
-  let ans = !full && !body && lq && later ? await later.ask({ target, felt: said || undefined, timeoutMs: ms, ...extra }, stop) : null;
+  let ans = !full && !body && lq && later && !extra?.raw ? await later.ask({ target, felt: said || undefined, timeoutMs: ms, ...extra }, stop) : null;
   if (gone) return empty(full);
   if (ans === false) said = "";
   if (lq && ans === false && rate.left() > 0) return empty();
@@ -187,7 +188,7 @@ async function request(target, stop = new AbortController(), full, body, tag, ex
   if (!full) {
     const hd = ans.page ?? first(ans.text ?? "");
     if (ans.status !== 401 && otherWho(hd?.me, lq && ans.status === 200)) { leave(); return empty(); }
-    if (lq && ans.status !== 401 && (ans.status === 429 || ans.after > 0)) rate.note(ans.after, ans.status);
+    if (lq && ans.status !== 401 && (ans.status === 429 || ans.after > 0)) { rate.note(ans.after, ans.status); if (extra?.raw) ls("limited", { status: ans.status, after: ans.after }); }
     const h = hdr(ans.requestNumber);
     if (ans.status >= 200 && ans.status < 300 && lq) { numbered = ans.requestNumber > 0; felt("numbers", h); }
     felt("answered", one, { headers: h });
@@ -318,26 +319,29 @@ async function look(next, tag) {
     clear("nav");
     askTag = prev || (tag && tag !== pressTag ? tag : null);
     pressTag = null;
-  }
+  } else if (tag && tag !== askTag) dropAskTag("left");
   const seq = navSeq;
   goal = next ?? { ...goal, auto: 0 };
-  const renew = Boolean(goal.revalidate);
-  if (rate.waitMs(renew, goal.at !== top()?.at, goal.auto) > 0) return hold429();
-  rate.noteLook(renew);
+  const renew = Boolean(goal.revalidate), joined = withPair((pair) => pair.take(plainLook(), ownPresses));
+  if (!joined) {
+    if (rate.waitMs(renew, goal.at !== top()?.at, goal.auto) > 0) return hold429();
+    rate.noteLook(renew);
+  }
   settled();
-  const stop = asking = new AbortController();
+  const stop = asking = joined?.stop ?? new AbortController();
   ls("menu", null); flags({ userLook: true });
-  const asked = [...troubles], claimed = emoji === true, sentLayout = layoutQuery();
+  const asked = joined ? [] : [...troubles], claimed = emoji === true, sentLayout = layoutQuery();
   goal.turn &&= trial;
   const tools = mode(goal.at) && import("./try.js").then((all) => all.begin(top, feed), () => null);
-  const sent = address(), began = nowMs();
+  const sent = joined?.target ?? address(), began = nowMs();
   slow = goal.auto ? [] : [after(bar, LINE_MS, true), after(() => shown && say("wait", LONG), LONG_MS)];
   const before = ownPresses;
-  const answer = await request(sent, stop, 0, undefined, tag, { parse: true, at: goal.at, layout: sentLayout, trial: Boolean(goal.turn), open: open() });
+  const extra = { parse: true, at: goal.at, layout: sentLayout, trial: Boolean(goal.turn), open: open() };
+  const answer = await (joined ? withPair((pair) => pair.read(joined, extra).catch(() => null)) : request(sent, stop, 0, undefined, tag, extra));
   trial = await tools;
   if (seq !== navSeq || stop !== asking) return felt("ended", tag, "left");
   settled();
-  if (answer.status === 200 && before !== ownPresses) return look({ ...goal, revalidate: true }, tag);
+  if (!answer || (answer.status === 200 && before !== ownPresses)) return look({ ...goal, revalidate: true }, tag);
   const asks = claimed || sent.includes("&was=");
   if (answer.status === 400 && (asks || charts)) {
     if (claimed) emoji = false;
@@ -470,9 +474,16 @@ const pressLine = makePressLine({
   look: (n, g) => ((pressTag = g), look(n, g)), top, goal: () => goal, me: () => me, asking: () => asking, cannot: () => gone || !!notes.cannot, signedOut: () => gone || !!notes.over,
   hidden: hid, unsure: (n) => things.get(n)?.outcome !== "open" && vain.add(n),
   setBusy: (n) => { busy = n; flags({ pressing: !!n }); }, lost: () => afterPress("own"),
-  send: ({ sent, here, tag }) => request("/press", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag),
-  onDone: (note) => {
-    afterPress("pressed");
+  send: async ({ id, sent, here, tag }, last) => {
+    const going = request("/press", undefined, 0, JSON.stringify({ ...sent, who: here.me || undefined }), tag);
+    withPair((pair) => last && !(asking || older || goal.turn || trial || mode(goal.at)) && pair.ask(id, tag, plainLook(), wanted(), ownPresses + 1));
+    const answer = await going;
+    if (parsed(answer.text)?.outcome !== "done") withPair((pair) => (answer.status ? pair.refused() : pair.drop()));
+    return answer;
+  },
+  onDone: (note, id) => {
+    pressDone(id);
+    withPair((pair) => pair.due(id));
     if (note.s) for (const [n, old] of mine()) if (old.s === note.s && !old.q && (!old.o || old.o === "unknown")) forget(n);
   },
   judge: (x) => (later ? later.judge(x) : Promise.resolve({ st: 0 })), changed: (h, fg) => ls("changed", [h, fg]),
@@ -486,6 +497,10 @@ function press(sent, tag, { named, kind }) {
   pressLine.add(sent, tag, at, note, pressFrom, Boolean(h?.stale && later));
 }
 
+// An extra: no fault of it, or of an older later.js, touches a press or a look.
+function withPair(use) { try { return later?.pair ? use(later.pair) : null; } catch { return null; } }
+// Its own answer and a look may both tell it: it counts once.
+const pressDone = (id) => { if (!id || counted !== id) { counted = id; afterPress("pressed"); } };
 const afterPress = (how) => { ownPresses++; clear(how); }; // What was asked for before is not drawn.
 async function sendForm(...given) {
   filling++;

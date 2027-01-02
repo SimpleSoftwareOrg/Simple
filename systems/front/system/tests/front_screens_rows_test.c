@@ -51,7 +51,7 @@ static void front_screens_rows_totals_pinned(ctest_t *test) {
     const declare_action *fill_costs = &front_table.actions[SCREENS_ACTION_INDEX + SCREENS_ACTION_COUNT + 2u];
     const declare_action *answer_gap = &front_table.actions[SCREENS_ACTION_INDEX + SCREENS_ACTION_COUNT + 3u];
     CHECK_EQ_U64(test, FRONT_FAMILIES, 23);
-    CHECK_EQ_U64(test, FRONT_ACTIONS, 250);
+    CHECK_EQ_U64(test, FRONT_ACTIONS, 251);
     CHECK_EQ_U64(test, front_table.family_count, FRONT_FAMILIES);
     CHECK_EQ_U64(test, front_table.action_count, FRONT_ACTIONS);
     CHECK_EQ_STR(test, night_costs->family, "money");

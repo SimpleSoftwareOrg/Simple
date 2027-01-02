@@ -47,6 +47,12 @@ c_test(
     deps = [":kit"],
 )
 
+c_test(
+    name = "view_gaps_sheet_night_test",
+    srcs = ["tests/view_gaps_sheet_night_test.c"],
+    deps = [":kit"],
+)
+
 c_fuzz(
     name = "view_gaps_sheet_fuzz",
     srcs = ["tests/view_gaps_sheet_fuzz.c"],

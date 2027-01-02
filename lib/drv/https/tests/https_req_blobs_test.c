@@ -97,6 +97,7 @@ static bool hrb_serve(const fx_script *script) {
     uint32_t len = hrb_encode_req();
     fx_next = *script;
     if (!fx_take_bytes(FIRST_BLOB_REQUEST, hrb_payload, len, false)) return false;
+    while (fx_driver.gap_turns > 0 && !fx_driver.indoors && !drv_inlet_holding(&fx_driver.inlet)) https_fx_turn();
     https_fx_turn();
     return https_fx_run();
 }

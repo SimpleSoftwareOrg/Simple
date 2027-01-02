@@ -4,7 +4,7 @@
 #include "systems/money/books/monthcheck/src/monthcheck_glue.h"
 #include "systems/money/books/monthcheck/tests/monthcheck_world.h"
 
-enum { COPY_BYTES = 256, READS = 9, WORLD_SYSTEM = 2 };
+enum { COPY_BYTES = 256, READS = 10, WORLD_SYSTEM = 2 };
 
 static world_output outputs[WORLD_OUTPUTS];
 static world_output wake_output;
@@ -60,7 +60,8 @@ static void view_reads(ev_view_read reads[READS]) {
     world_states *world = world_now();
     const void *states[READS] = {&world->mine.raises, &world->bankbook.book, &world->monthend.months,
                                  &world->recon.matches, &world->fiscal.book, &world->ledger.ledger,
-                                 &world->invoices.invoices, &world->sales.sales, &world->venue.venue};
+                                 &world->invoices.invoices, &world->sales.sales, &world->venue.venue,
+                                 &world->till_days.table};
     for (uint32_t index = 0; index < READS; index++) {
         reads[index] = (ev_view_read){.state = states[index], .bytes = monthcheck_module.reads[index].bytes};
     }

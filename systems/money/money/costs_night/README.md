@@ -5,7 +5,8 @@ sales. Income (with and without VAT, tips apart), one row for each cost line tha
 names, the sums and what is left. Which source counts is decided by `money.costs_rules` alone. No events, no clock, no words.
 
 - The caller owns the picked list (`costs_night_pick`, or one pick for a whole month) and the scratch.
-- A night whose events are all cancelled, and a day with no event and no sales, has not taken place.
+- `costs_night_took_place` decides whether a day counts as a night: a live event says yes; all cancelled says no; with no event, `MONEY_COSTS_DAY_IS_TILL` says no, else sales say yes.
+- `costs_night_day_open` is true when sales are present, there is no event at all, no shift that counts, nothing said of the day, and no entry and no bill of the book on that day (one pass over the entries, only when otherwise open).
 - Shifts frozen for a cancelled event count as a live night if the event is later removed from the calendar.
 - On a night or event that does not take place, what is real or billed counts and an estimate is left out: the row says
   `COSTS_NIGHT_FLAG_LEFT_OUT`.

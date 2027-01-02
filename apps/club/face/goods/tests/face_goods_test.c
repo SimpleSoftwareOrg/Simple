@@ -13,12 +13,14 @@ static recipes_book recipes;
 static recipes_sold_book sold;
 static mix_sales_book menu;
 static mix_attend_book entries;
+static costs_book costs;
+static money_venue_venue venue;
 static face_goods_scratch scratch;
 static int32_t first;
 
 static face_goods_states states(void) {
     return (face_goods_states){.sales = &sales, .supply = &supply, .nights = &nights, .recipes = &recipes, .sold = &sold,
-                               .menu = &menu, .entries = &entries};
+                               .menu = &menu, .entries = &entries, .costs = &costs, .venue = &venue};
 }
 
 static costs_month_goods month_at(int32_t tonight) {
@@ -34,6 +36,8 @@ static void reset(void) {
     memset(&sold, 0, sizeof sold);
     memset(&menu, 0, sizeof menu);
     memset(&entries, 0, sizeof entries);
+    memset(&costs, 0, sizeof costs);
+    memset(&venue, 0, sizeof venue);
     (void)eutime_month_from_text(core_str_from_cstr("2027-01"), &first);
     supply.supplier_count = 1;
     supply.suppliers[0].article_count = 1;
@@ -247,6 +251,38 @@ static void t_a_held_night_without_the_menu_or_its_sales_is_not_whole(ctest_t *t
     CHECK(test, face_goods_month(&read, first, first + 9, &scratch).nights_without == 1u);
 }
 
+static void mark_only_till(int32_t night) {
+    costs.days[costs.n_days] = ((uint32_t)(night - MONEY_COSTS_DAYS_FIRST) * 2u) & UINT16_MAX;
+    costs.n_days++;
+}
+
+static void t_only_till_totals_or_no_products_are_not_without(ctest_t *test) {
+    costs_month_goods got;
+    reset();
+    sale(first, MONEY_SOURCE_TOTALS);
+    mark_only_till(first);
+    got = month_at(first + 9);
+    CHECK(test, got.known && got.nights_without == 0u && costs_month_goods_whole(&got));
+    sales.nights[0].source = MONEY_SOURCE_RECEIPTS;
+    got = month_at(first + 9);
+    CHECK(test, got.known && got.nights_without == 0u && costs_month_goods_whole(&got));
+    sell(first, DRINK);
+    CHECK_EQ_U64(test, month_at(first + 9).nights_without, 1u);
+}
+
+static void t_only_till_mark_with_live_event_still_counts(ctest_t *test) {
+    reset();
+    sale(first, MONEY_SOURCE_TOTALS);
+    mark_only_till(first);
+    venue.calendar.n_events = 1;
+    venue.calendar.events[0].used = 1;
+    venue.calendar.events[0].core.brand = 1;
+    venue.calendar.events[0].core.event_id[0] = 1;
+    venue.calendar.events[0].core.start_utc = eutime_night_start_utc(first, MONEY_VENUE_UTC_OFFSET_S) + 36000;
+    venue.calendar.events[0].core.end_utc = venue.calendar.events[0].core.start_utc + 14400;
+    CHECK_EQ_U64(test, month_at(first + 9).nights_without, 1u);
+}
+
 static void t_tickets_on_a_night_entered_by_hand_stay_without(ctest_t *test) {
     CHECK(test, unheld_without(TICKET, 0) == 0u);
     sales.nights[0].source = MONEY_SOURCE_TOTALS;
@@ -386,6 +422,8 @@ CTEST_SUITE("face_goods",
             {"a_cut_an_empty_a_missing_or_an_unknown_till_record_stays_without",
              t_a_cut_an_empty_a_missing_or_an_unknown_till_record_stays_without},
             {"tickets_on_a_night_entered_by_hand_stay_without", t_tickets_on_a_night_entered_by_hand_stay_without},
+            {"only_till_totals_or_no_products_are_not_without", t_only_till_totals_or_no_products_are_not_without},
+            {"only_till_mark_with_live_event_still_counts", t_only_till_mark_with_live_event_still_counts},
             {"held_nights_with_till_sales_cost_by_recipe", t_held_nights_with_till_sales_cost_by_recipe},
             {"every_night_with_sales_that_is_not_held_whole_counts_once", t_every_night_with_sales_that_is_not_held_whole_counts_once},
             {"a_night_older_than_what_supply_keeps_counts", t_a_night_older_than_what_supply_keeps_counts},

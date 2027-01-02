@@ -58,6 +58,7 @@ static bool view_month_whole(const costs_month *month) {
 static bool view_month_income_whole(const costs_month *month) {
     for (uint32_t index = 0; index < view_month_nights(month); index++) {
         const costs_month_night *night = &month->night[index];
+        if (night->income_state == COSTS_NIGHT_SALES_NO_VAT) return false;
         if (night->took_place && night->income_state != COSTS_NIGHT_SALES_KNOWN) return false;
     }
     return true;
@@ -82,7 +83,15 @@ static void view_month_put_cost(rows *builder, const costs_month *month, bool kn
 }
 
 static bool view_month_tips_told(const costs_month *month) {
-    return month->n_tips_unknown == 0 || month->n_tips_known != 0;
+    return month->n_tips_unknown == 0 || month->n_tips_known != 0 || month->tip_cents != 0;
+}
+
+static uint32_t view_month_held_nights(const costs_month *month) {
+    uint32_t held = 0;
+    for (uint32_t index = 0; index < view_month_nights(month); index++) {
+        if (month->night[index].took_place) held++;
+    }
+    return held;
 }
 
 static void view_month_put_sums(rows *builder, const costs_month *month) {
@@ -109,7 +118,7 @@ static void view_month_put_open_day(rows *builder, const costs_month *month) {
 
 static void view_month_put_counts(rows *builder, const costs_month *month) {
     rows_unsigned(builder, VIEW_MONTH_KEY_TIPS_UNKNOWN, month->n_tips_unknown);
-    rows_unsigned(builder, VIEW_MONTH_KEY_NIGHTS, view_month_nights(month));
+    rows_unsigned(builder, VIEW_MONTH_KEY_NIGHTS, view_month_held_nights(month));
     rows_unsigned(builder, VIEW_MONTH_KEY_INCOME_NIGHTS, month->n_with_income);
     rows_unsigned(builder, VIEW_MONTH_KEY_TO_COME, month->n_to_come);
     rows_unsigned(builder, VIEW_MONTH_KEY_OPEN, month->n_not_final);

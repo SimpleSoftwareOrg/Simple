@@ -20,7 +20,7 @@ function numberedAnswer(answer, number) {
 }
 
 // A page, a clock that the test moves, and a server that numbers its answers. `waits` holds an answer back until it is let go.
-async function open({ numbers = true, able = true, source, laterSource, press = '{"outcome":"done"}', given = {} } = {}) {
+async function open({ numbers = true, able = true, source, laterSource, press = '{"outcome":"done"}', given = {}, pairs = true } = {}) {
   const clock = { now: 1000 };
   const asked = [];
   const server = { numbers, next: FIRST, status: 200, press: okResponse(200, press), waits: null, stamp: 0 };
@@ -28,8 +28,9 @@ async function open({ numbers = true, able = true, source, laterSource, press = 
     const url = String(target);
     if (url.endsWith("/js/signs.js")) return okResponse(404, "");
     const number = server.numbers ? server.next++ : 0;
-    asked.push({ target: url, method: init.method, felt: init.headers.Felt, links: init.headers["Felt-Links"], keepalive: init.keepalive, body: init.body, headers: init.headers });
-    clock.now += 100;
+    asked.push({ target: url, method: init.method, felt: init.headers.Felt, links: init.headers["Felt-Links"], keepalive: init.keepalive, body: init.body, headers: init.headers, at: clock.now });
+    if (pairs && target === "/press") await null; // The look that goes with it is on its way at the same time and answered with it.
+    if (!pairs || !url.includes("with=press")) clock.now += 100;
     if (server.waits) await server.waits.promise;
     if (target === "/receipt") return numberedAnswer(okResponse(200, "{}"), 0);
     if (target === "/press") return numberedAnswer(server.press, number);
@@ -37,7 +38,8 @@ async function open({ numbers = true, able = true, source, laterSource, press = 
     if (server.status !== 200) return numberedAnswer(okResponse(server.status, "{}"), number);
     const at = new URLSearchParams(url.slice(6)).get("at");
     server.stamp++;
-    return numberedAnswer(lookResponse(at, `p${server.stamp}`, String(server.stamp).padStart(16, "0"), "12:00", server.extra), number);
+    const was = pairs ? new URLSearchParams(url.slice(6)).get("was")?.split(".").map((one) => ({ number: one, outcome: "done", words: "" })) : undefined;
+    return numberedAnswer(lookResponse(at, `p${server.stamp}`, String(server.stamp).padStart(16, "0"), "12:00", { ...server.extra, ...(was ? { was } : {}) }), number);
   };
   const page = makeHarness(source ?? SOURCE, {
     withLater: true, laterSource, OffscreenCanvas: Canvas,
@@ -47,6 +49,7 @@ async function open({ numbers = true, able = true, source, laterSource, press = 
   page.elements.get("stage").querySelector = (q) => (q === "[data-id]" ? {} : null);
   page.send({ type: "a11y" });
   await page.flush();
+  page.marks.push(4); page.every[0].callback(); await page.flush(); // A look goes with a press once a mark is known.
   // JUI as it does: the finger came down 80 ms before the action, a picture followed 16 ms later, and the answer is drawn 30 ms after now.
   page.tap = async (name, input, context = {}) => {
     page.down = clock.now - 80;
@@ -89,7 +92,16 @@ async function aPressTellsBothItsRequests() {
   page.drawn(9);
   assert.deepEqual(page.asked.map(({ target }) => target.split("?")[0]), ["/press", "/look"]);
   assert.deepEqual(page.answers(), [RAW(9)], "said once, with the lines of the look");
-  assert.equal(await page.nextLook(), `${FIRST + 1}.${FIRST + 2}.16.5.105.105.205.235.1.1.0`);
+  assert.deepEqual(page.asked.map(({ at }) => at), [1100, 1100], "two requests at the same time");
+  assert.equal(await page.nextLook(), `${FIRST + 1}.${FIRST + 2}.16.5.105.5.105.135.1.1.0`);
+}
+
+async function aLookThatCameTooEarlyIsNotToldAsTheAnswer() {
+  const page = await open({ pairs: false });
+  await page.tap("_press", 9);
+  page.drawn(9);
+  assert.deepEqual(page.asked.map(({ target }) => /with=press/.test(target)), [false, true, false]);
+  assert.match(await page.nextLook(), new RegExp(`^${FIRST + 1}\\.${FIRST + 3}\\.`), "the press and the look that was drawn");
 }
 
 async function nextFirstAndBackHaveTheirKinds() {
@@ -697,6 +709,7 @@ async function anErrorInTheMeasuringCostsNothing() {
 const checks = [
   aGoTellsItsTimesWithTheNextLook,
   aPressTellsBothItsRequests,
+  aLookThatCameTooEarlyIsNotToldAsTheAnswer,
   nextFirstAndBackHaveTheirKinds,
   theAnswerIsSaidInTheStreamOfTheLook,
   aFailedTapIsTold,

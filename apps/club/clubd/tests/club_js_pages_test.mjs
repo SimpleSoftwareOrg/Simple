@@ -1125,6 +1125,17 @@ async function R2_F1_revokedPageNotRecachedAndUnblocksOnOpen() {
   assert.ok(!drawn.includes("PRIVATE_42"), "R2_F1: revoked /money never drawn from cache");
 }
 
+// The mark of a page is the one that was known when it was asked for, also when it was asked for beside the worker, with a press.
+async function pageOfAPressHasTheMarkOfItsTime() {
+  const page = await lookResponse("/nights", "p1", "1111111111111111", "12:00", { me: ME }).text();
+  for (const [mark, now, want] of [[undefined, "2", null], ["1", "2", true], ["2", "2", false]]) {
+    const w = makeDirectWorker(async () => assert.fail("nothing is asked for"), undefined, { workers: [], noMark: true });
+    w.postMessage({ cmd: "setState", args: { activeMark: now } });
+    await w.ask("request", { target: `/look?at=/nights&${LAYOUT}`, parse: true, at: "/nights", layout: LAYOUT, early: { status: 200, text: page, after: 0, requestNumber: 0, mark, began: 1000 } });
+    assert.equal((await w.ask("getPage", { at: "/nights", layout: LAYOUT }))?.stale ?? null, want, `asked for at ${mark}, now ${now}`);
+  }
+}
+
 async function R2_F2_formPagesNeverKeptAndPersonSwitchRefusesPress() {
   for (const kind of ["Form", "FormItem", "TextField", "CheckBox", "DateTimeInput", "MoneyInput", "Select"]) {
     const calls = [];
@@ -4304,6 +4315,7 @@ const checks = [
   laterJsNeverOrBrokenAnswersEveryTapAsToday,
   tapInFlightWhenLaterJsArrives,
   R2_F1_revokedPageNotRecachedAndUnblocksOnOpen,
+  pageOfAPressHasTheMarkOfItsTime,
   R2_F2_formPagesNeverKeptAndPersonSwitchRefusesPress,
   R2_F3_ownPressFormAndTryEndEmptyWholeStore,
   R2_F4_markChangeShowsOldMarkPageWithAgeAndRenews,

@@ -125,6 +125,7 @@ static void view_month_fuzz_fill_night(costs_month_night *night, uint32_t index,
     night->estimated = view_month_fuzz_flag(source);
     night->took_place = view_month_fuzz_flag(source);
     night->final = view_month_fuzz_flag(source);
+    night->only_till = view_month_fuzz_flag(source);
 }
 
 static void view_month_fuzz_fill_rows(costs_month *month, view_month_fuzz_feed *source) {

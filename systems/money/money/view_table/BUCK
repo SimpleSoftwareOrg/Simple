@@ -52,6 +52,12 @@ c_test(
     deps = [":kit", "//lib/view/words:words"],
 )
 
+c_test(
+    name = "view_table_day_test",
+    srcs = ["tests/view_table_day_test.c"],
+    deps = [":kit"],
+)
+
 c_fuzz(
     name = "view_table_sheet_fuzz",
     srcs = ["tests/view_table_sheet_fuzz.c"],

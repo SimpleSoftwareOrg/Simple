@@ -7,7 +7,9 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
+        "//lib/view/argday:argday",
         "//lib/view/args:args",
+        "//systems/money/money/costs_night:costs_night",
         "//systems/money/money/costs_rules:costs_rules",
         "//systems/money/money/costs_words:costs_words",
         "//systems/money/shared/money_venue:money_venue",

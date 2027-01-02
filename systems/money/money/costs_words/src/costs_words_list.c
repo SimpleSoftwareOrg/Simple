@@ -4,7 +4,7 @@
 #include "lib/base/core/narrow.h"
 #include "systems/money/money/costs_words/costs_words.h"
 
-enum { COSTS_WORDS_ROW_ROOM = 900, COSTS_WORDS_TODAY_ROWS = 3 };
+enum { COSTS_WORDS_ROW_ROOM = 900, COSTS_WORDS_TODAY_ROWS = 3, COSTS_WORDS_MARKED_DAYS = 62 };
 
 typedef struct costs_words_answers {
     costs_rate_answer rate[MONEY_COSTS_WEEKDAYS];
@@ -356,6 +356,39 @@ static void put_overview_row(core_buf_t *text, const costs_words_from *from, uin
     }
 }
 
+static int32_t marked_first(int32_t today) {
+    int32_t first = today > COSTS_WORDS_MARKED_DAYS - 1 ? today - (COSTS_WORDS_MARKED_DAYS - 1) : 0;
+    return first > MONEY_COSTS_DAYS_FIRST ? first : MONEY_COSTS_DAYS_FIRST;
+}
+
+static bool has_marked_day(const costs_words_from *from) {
+    for (int32_t day = marked_first(from->day); day <= from->day; day++) {
+        if (costs_day_said(from->book, day) != 0) return true;
+    }
+    return false;
+}
+
+static bool put_marked_kind(core_buf_t *text, const costs_words_from *from, uint8_t wanted, const char *label) {
+    bool any = false;
+    for (int32_t day = marked_first(from->day); day <= from->day; day++) {
+        if (costs_day_said(from->book, day) != wanted) continue;
+        costs_words_text(text, any ? ", " : label);
+        costs_words_day(text, day);
+        any = true;
+    }
+    return any;
+}
+
+static void put_marked_days(core_buf_t *text, const costs_words_from *from) {
+    bool had_till = false;
+    bool had_night = false;
+    if (from->day < MONEY_COSTS_DAYS_FIRST || !has_marked_day(from)) return;
+    costs_words_text(text, "Marked days: ");
+    had_till = put_marked_kind(text, from, MONEY_COSTS_DAY_IS_TILL, "only the till ");
+    had_night = put_marked_kind(text, from, MONEY_COSTS_DAY_IS_NIGHT, had_till ? "; night " : "night ");
+    if (had_till || had_night) costs_words_text(text, ".\n");
+}
+
 static void put_head(core_buf_t *text, const costs_words_from *from) {
     costs_words_line one = {.from = from, .line = from->line, .series = costs_words_every};
     if (from->line != 0) {
@@ -370,6 +403,7 @@ static void put_head(core_buf_t *text, const costs_words_from *from) {
     costs_words_text(text, "\nNewest change: ");
     costs_words_number(text, from->book->last_fact);
     costs_words_text(text, ".\n");
+    put_marked_days(text, from);
 }
 
 static void put_more(core_buf_t *text, const costs_words_from *from, uint32_t offset) {

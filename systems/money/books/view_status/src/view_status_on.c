@@ -21,7 +21,8 @@ static bool view_status_owns(uint16_t tool) {
 bool view_status_readable(const view_status_subject *subject) {
     const monthcheck_inputs *reads = &subject->reads;
     return subject->scratch != NULL && reads->bank != NULL && reads->months != NULL && reads->recon != NULL && reads->fiscal != NULL &&
-           reads->ledger != NULL && reads->invoices != NULL && reads->sales != NULL && reads->venue != NULL;
+           reads->ledger != NULL && reads->invoices != NULL && reads->sales != NULL && reads->venue != NULL &&
+           reads->till_days != NULL;
 }
 
 static view_status_plan view_status_text_plan(const view_status_subject *subject, uint32_t tail_bytes) {
@@ -112,7 +113,8 @@ void view_status_on_answered(const ev_view *view, const ev_head *head, const boo
     subject.reads = (monthcheck_inputs){.bank = view_status_read_book(view), .months = view_status_read_months(view),
                                         .recon = view_status_read_matches(view), .fiscal = view_status_read_fiscal(view),
                                         .ledger = view_status_read_ledger(view), .invoices = view_status_read_invoices(view),
-                                        .sales = view_status_read_sales(view), .venue = view_status_read_venue(view)};
+                                        .sales = view_status_read_sales(view), .venue = view_status_read_venue(view),
+                                        .till_days = view_status_read_till_days(view)};
     if (scratch != NULL && scratch_bytes == sizeof(view_status_scratch)) subject.scratch = scratch;
     plan = view_status_plan_for(&subject, tail_bytes);
     if (plan.silent != 0u) return;

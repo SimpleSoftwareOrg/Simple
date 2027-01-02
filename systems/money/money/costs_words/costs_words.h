@@ -29,6 +29,7 @@ void costs_words_cents(core_buf_t *text, int64_t cents);
 void costs_words_percent(core_buf_t *text, uint32_t hundredths);
 void costs_words_quarters(core_buf_t *text, uint32_t quarters);
 void costs_words_day(core_buf_t *text, int32_t day);
+void costs_words_long_day(core_buf_t *text, int32_t day);
 void costs_words_weekdays(core_buf_t *text, uint8_t days);
 void costs_words_paid(core_buf_t *text, uint8_t paid);
 __attribute__((warn_unused_result)) const char *costs_words_how(uint8_t how);

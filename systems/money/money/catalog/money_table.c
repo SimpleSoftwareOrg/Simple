@@ -427,13 +427,14 @@ const declare_tool money_rows[MONEY_TOOLS] = {
      .description = "Answers one month gap with usual true or answers (1 to 8 rows: place 1 to 8, number or amount, "
                     "and optional vat 0 to 100 for that line; top-level vat fills rows without one; "
                     "place is 1 for line or bill). Crew: omitted places are 0 people; 0 in every place is fine too. "
+                    "Night: place is the number of the line, omitted lines stay open; usual true fills lines that have one and leaves others open. "
                     "No longer a gap answers filled in already. reason stays for ever. Without confirm, shows summary "
                     "and seen; then pass confirm true and seen.",
      .schema = "{\"type\":\"object\",\"properties\":{\"month\":{\"type\":\"string\",\"description\":\"YYYY-MM.\"},"
-               "\"gap\":{\"type\":\"string\",\"description\":\"Gap key (crew-02, line-3, bill-4).\"},"
+               "\"gap\":{\"type\":\"string\",\"description\":\"Gap key (crew-02, line-3, bill-4, night-07).\"},"
                "\"usual\":{\"type\":\"boolean\"},"
                "\"answers\":{\"type\":\"array\",\"minItems\":1,\"maxItems\":8,\"items\":{\"type\":\"object\","
-               "\"properties\":{\"place\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":8},"
+               "\"properties\":{\"place\":{\"type\":\"integer\",\"minimum\":1,\"maximum\":48},"
                "\"number\":{\"type\":\"number\",\"minimum\":0},\"amount\":{\"type\":\"number\"},"
                "\"vat\":{\"type\":\"number\",\"minimum\":0,\"maximum\":100,\"description\":\"Percent inside the amount.\"}},"
                "\"required\":[\"place\"],\"additionalProperties\":false}},"
@@ -442,6 +443,19 @@ const declare_tool money_rows[MONEY_TOOLS] = {
                "\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write; omit to look first.\"},"
                "\"seen\":{\"type\":\"integer\",\"description\":\"Number from the look.\"}},"
                "\"required\":[\"month\",\"gap\"]}",
+     .annotations = DECLARE_IDEMPOTENT},
+    {.name = "set_till_day",
+     .title = "Mark a day as only the till or a night",
+     .description = "Says whether a day with sales and no live event was only the till (income counts, no staff and no"
+                    " costs are asked) or a night (its staff and costs are asked). Refused for a day with an event in "
+                    "the calendar, without sales, or later than today. Two steps: without confirm it changes nothing, "
+                    "says what will stand and names seen; then call again with confirm true and that seen. Refused whe"
+                    "n something newer was stored meanwhile.",
+     .schema = "{\"type\":\"object\",\"properties\":{\"date\":{\"type\":\"string\",\"description\":\"The day, YYYY-MM-D"
+               "D.\"},\"only_till\":{\"type\":\"boolean\",\"description\":\"True: only the till, not a night. False: "
+               "a night.\"},\"confirm\":{\"type\":\"boolean\",\"description\":\"True to write it; leave out to look fir"
+               "st.\"},\"seen\":{\"type\":\"integer\",\"description\":\"The number the look before gave.\"}},\"requir"
+               "ed\":[\"date\",\"only_till\"]}",
      .annotations = DECLARE_IDEMPOTENT},
 };
 

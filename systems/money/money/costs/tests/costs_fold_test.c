@@ -73,10 +73,10 @@ static void t_the_same_facts_give_the_same_state(ctest_t *test) {
     CHECK(test, memcmp(&book, &again, sizeof book) == 0);
 }
 
-static void t_the_module_folds_eight_kinds_and_emits_nothing(ctest_t *test) {
+static void t_the_module_folds_nine_kinds_and_emits_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, costs_module.handler_count, 0);
     CHECK_EQ_U64(test, costs_module.selector_count, 1);
-    CHECK_EQ_U64(test, costs_module.selectors[0].fold_count, 8);
+    CHECK_EQ_U64(test, costs_module.selectors[0].fold_count, 9);
     CHECK_EQ_U64(test, costs_module.state_bytes, sizeof(costs_state));
 }
 
@@ -87,4 +87,4 @@ CTEST_SUITE("costs_fold",
             {"a_name_that_does_not_fit_its_length_is_refused", t_a_name_that_does_not_fit_its_length_is_refused},
             {"extreme_stored_figures_change_nothing", t_extreme_stored_figures_change_nothing},
             {"the_same_facts_give_the_same_state", t_the_same_facts_give_the_same_state},
-            {"the_module_folds_eight_kinds_and_emits_nothing", t_the_module_folds_eight_kinds_and_emits_nothing})
+            {"the_module_folds_nine_kinds_and_emits_nothing", t_the_module_folds_nine_kinds_and_emits_nothing})

@@ -27,6 +27,7 @@
 #include "systems/money/shared/money_invoices/money_invoices.h"
 #include "systems/money/shared/money_ledger_shared/money_ledger_shared.h"
 #include "systems/money/shared/money_sales_shared/money_sales_shared.h"
+#include "systems/money/shared/money_till_days/money_till_days.h"
 #include "systems/money/shared/money_venue/money_venue.h"
 #include "systems/money/system/money_system.h"
 
@@ -36,11 +37,12 @@ static void t_the_state_sizes_of_the_shared_modules_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, money_bank_module.state_bytes, 4145208);
     CHECK_EQ_U64(test, money_invoices_module.state_bytes, 2134048);
     CHECK_EQ_U64(test, money_venue_module.state_bytes, 323888);
+    CHECK_EQ_U64(test, money_till_days_module.state_bytes, 976);
 }
 
 static void t_the_state_sizes_of_the_domain_modules_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, forecast_module.state_bytes, 57352);
-    CHECK_EQ_U64(test, costs_module.state_bytes, 4569200);
+    CHECK_EQ_U64(test, costs_module.state_bytes, 4570160);
     CHECK_EQ_U64(test, items_module.state_bytes, 117296);
     CHECK_EQ_U64(test, wallet_module.state_bytes, 316320);
     CHECK_EQ_U64(test, payreq_module.state_bytes, 54512);
@@ -69,7 +71,7 @@ static void t_the_state_of_all_instances_adds_up(ctest_t *test) {
     for (uint16_t sub = 0; sub < money_system.subsystem_count; sub++) {
         total += sum_state(money_system.subsystems[sub].instances, money_system.subsystems[sub].instance_count);
     }
-    CHECK_EQ_U64(test, total, 22616080);
+    CHECK_EQ_U64(test, total, 22618016);
 }
 
 static bool state_seen_before(const ev_instance *instances, uint16_t count, const void *state) {

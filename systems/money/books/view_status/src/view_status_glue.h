@@ -52,6 +52,7 @@ __attribute__((warn_unused_result)) const money_ledger_shared_ledger *view_statu
 __attribute__((warn_unused_result)) const money_invoices_slice *view_status_read_invoices(const ev_view *view);
 __attribute__((warn_unused_result)) const money_sales_shared_sales *view_status_read_sales(const ev_view *view);
 __attribute__((warn_unused_result)) const money_venue_venue *view_status_read_venue(const ev_view *view);
+__attribute__((warn_unused_result)) const money_till_days_table *view_status_read_till_days(const ev_view *view);
 __attribute__((warn_unused_result)) unsigned char *view_status_emit_call_reply(ev_out *out, const call_reply *event, uint32_t tail_bytes);
 
 void view_status_on_answered(const ev_view *view, const ev_head *head, const books_answered *event, ev_out *out);

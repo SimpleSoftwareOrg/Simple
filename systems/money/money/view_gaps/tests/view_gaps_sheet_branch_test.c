@@ -62,30 +62,41 @@ static void t_same_days_checks_only_real_nights_between(ctest_t *test) {
                                           "\"first_day\":\"2027-01-01\",\"last_day\":\"2027-01-05\",\"same_days\":false,"));
 }
 
-static void t_crew_picks_earliest_active_event_and_eight_labels(ctest_t *test) {
-    view_gaps_test_reset(BRANCH_FIRST);
+static void branch_crew_of_eight(void) {
     costs_gap *gap = &view_gaps_test_gaps()->gap[0];
     *gap = (costs_gap){.kind = COSTS_GAP_CREW, .n_lines = 8, .nights = 1u, .key = "crew"};
     for (uint32_t slot = 0; slot < 8; slot++) {
         char name[8] = {'L', (char)('1' + slot), '\0'};
         gap->line[slot] = view_gaps_test_line(name, MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
     }
+    view_gaps_test_gaps()->count = 1;
+}
+
+static void t_crew_picks_earliest_active_event_and_eight_labels(ctest_t *test) {
+    view_gaps_test_reset(BRANCH_FIRST);
+    branch_crew_of_eight();
     view_gaps_test_event(1, BRANCH_FIRST, "Cancelled");
     view_gaps_test_event_cancel(1);
     view_gaps_test_event(2, BRANCH_FIRST, "First");
     view_gaps_test_event(3, BRANCH_FIRST, "Second");
-    view_gaps_test_gaps()->count = 1;
     const char *json = view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS);
     CHECK(test, view_gaps_test_says(json, "\"name\":\"First\","));
     CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"L1\",\"unit\":\"people\",\"asks_vat\":true,"
-                                          "\"number\":null,\"amount\":null,\"vat\":null},"
-                                          "{\"id\":2,\"label\":\"L2\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
-                                          "{\"id\":3,\"label\":\"L3\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
-                                          "{\"id\":4,\"label\":\"L4\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
-                                          "{\"id\":5,\"label\":\"L5\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
-                                          "{\"id\":6,\"label\":\"L6\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
-                                          "{\"id\":7,\"label\":\"L7\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null},"
-                                          "{\"id\":8,\"label\":\"L8\",\"unit\":\"people\",\"asks_vat\":true,\"number\":null,\"amount\":null,\"vat\":null}]"));
+                                          "\"number\":null,\"amount\":null,\"vat\":null,\"hint\":null},"
+                                          "{\"id\":2,\"label\":\"L2\",\"unit\":\"people\",\"asks_vat\":true,"
+                                          "\"number\":null,\"amount\":null,\"vat\":null,\"hint\":null},"
+                                          "{\"id\":3,\"label\":\"L3\",\"unit\":\"people\",\"asks_vat\":true,"
+                                          "\"number\":null,\"amount\":null,\"vat\":null,\"hint\":null},"
+                                          "{\"id\":4,\"label\":\"L4\",\"unit\":\"people\",\"asks_vat\":true,"
+                                          "\"number\":null,\"amount\":null,\"vat\":null,\"hint\":null},"
+                                          "{\"id\":5,\"label\":\"L5\",\"unit\":\"people\",\"asks_vat\":true,"
+                                          "\"number\":null,\"amount\":null,\"vat\":null,\"hint\":null},"
+                                          "{\"id\":6,\"label\":\"L6\",\"unit\":\"people\",\"asks_vat\":true,"
+                                          "\"number\":null,\"amount\":null,\"vat\":null,\"hint\":null},"
+                                          "{\"id\":7,\"label\":\"L7\",\"unit\":\"people\",\"asks_vat\":true,"
+                                          "\"number\":null,\"amount\":null,\"vat\":null,\"hint\":null},"
+                                          "{\"id\":8,\"label\":\"L8\",\"unit\":\"people\",\"asks_vat\":true,"
+                                          "\"number\":null,\"amount\":null,\"vat\":null,\"hint\":null}]"));
 }
 
 static void t_unsafe_amounts_and_bad_lines_stay_unknown(ctest_t *test) {
@@ -140,9 +151,9 @@ static void t_crew_per_hour_field_unit_is_hours(ctest_t *test) {
     view_gaps_test_gaps()->count = 1;
     CHECK(test, view_gaps_test_says(view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS),
                                     "\"fields\":[{\"id\":1,\"label\":\"Bar\",\"unit\":\"people\",\"asks_vat\":true,"
-                                    "\"number\":null,\"amount\":null,\"vat\":null},"
+                                    "\"number\":null,\"amount\":null,\"vat\":null,\"hint\":null},"
                                     "{\"id\":2,\"label\":\"Bartender\",\"unit\":\"hours\",\"asks_vat\":true,"
-                                    "\"number\":null,\"amount\":null,\"vat\":null}]"));
+                                    "\"number\":null,\"amount\":null,\"vat\":null,\"hint\":null}]"));
 }
 
 static void t_crew_asks_vat_per_line(ctest_t *test) {
@@ -161,9 +172,9 @@ static void t_crew_asks_vat_per_line(ctest_t *test) {
     view_gaps_test_gaps()->count = 1;
     CHECK(test, view_gaps_test_says(view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS),
                                     "\"fields\":[{\"id\":1,\"label\":\"Bar\",\"unit\":\"people\",\"asks_vat\":false,"
-                                    "\"number\":null,\"amount\":null,\"vat\":null},"
+                                    "\"number\":null,\"amount\":null,\"vat\":null,\"hint\":null},"
                                     "{\"id\":2,\"label\":\"Host\",\"unit\":\"people\",\"asks_vat\":true,"
-                                    "\"number\":null,\"amount\":null,\"vat\":null}]"));
+                                    "\"number\":null,\"amount\":null,\"vat\":null,\"hint\":null}]"));
 }
 
 static void t_unpriced_line_asks_money_with_vat_when_unknown(ctest_t *test) {

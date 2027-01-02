@@ -4,6 +4,7 @@ const RENEW_MS = 600, CALM_MS = 1000, FRESH_MS = 5000, MAX_RESTARTS = 2, TAPS_KE
 const CHANGED = "The page has changed. Tap again.";
 const TAP_MS = 3600000, TAP_MET = 100000, FRAMES = 60, STALE_MS = 300000;
 const LIVE_MAX_AGE_MS = 1800000;
+const AT_BYTES = 128, WAS_MOST = 8;
 const TAP_END = { drawn: 1, failed: 2, left: 3, hidden: 4 };
 const ageText = (t, s = "") => (t ? `From ${Math.floor(Math.max(0, Date.now() - t) / 60000)} minutes ago.${s}` : "");
 
@@ -105,6 +106,7 @@ function tapWatch(num0) {
       if (tap.asks.length > 1) return (tap = null);
       const o = { sent: now() }; tap.asks.push(o); return o;
     },
+    unasked(tag) { if (tag && tap?.tag === tag) tap.asks.splice(1); }, // The look that went out with the press was not used.
     answered(o, { headers }) { if (o) Object.assign(o, { answered: now(), number: reqNum(headers) }); },
     numbers(headers) { numbered = +headers.get("request-number") > 0; },
     broke(tag) { if (tag && tap?.tag === tag) tap.broken = 1; },
@@ -157,6 +159,7 @@ function matchPress(c, w, ms) {
   return abs.every((p) => ms.some((m) => readPtr(m, p) === true)) && ((!ks.length && !rel.length) || ms.some((m) => hasInModel(m, ks, rel, w)));
 }
 
+const tryHead = (text) => { try { return JSON.parse(text.split("\n", 1)[0]) ?? {}; } catch { return {}; } };
 const pagesUrl = typeof import.meta?.url === "string" ? new URL("./pages.js", import.meta.url) : null;
 
 const END = { cmd: "setState", args: { stopped: true } };
@@ -361,6 +364,41 @@ export function open(host) {
     const { unsure } = ws, sent = wCall("request", a.parse ? { ...a, held: held() } : a, false, a.timeoutMs, s);
     return !a.parse ? sent : sent.then((r) => { if (r?.status === 200 && ws.unsure === unsure) ws.unsure = 0; return r; });
   }
+  // The look that will follow a press goes out with it: the server holds it until the press has ended, so its page is from after the press.
+  let pair = null, vain = 0, refused = false;
+  const pairs = {
+    drop() {
+      if (pair) { pair.stop.abort(); felt("unasked", pair.tag); }
+      return (pair = null);
+    },
+    ask(id, tag, look, was, count) {
+      const { at, stamp } = top() ?? {}, s = sn(), marked = `${at}${at?.includes("?") ? "," : "?"}with=press`;
+      if (!stamp || (s.activeMark === undefined && !ws.live) || refused || vain > 1 || s.goalAt !== at || s.hidden || marked.length > AT_BYTES || rt.waitMs(false, false) > 0) return;
+      const stop = new AbortController(), numbers = [id, ...was.split(".").filter((one) => one && one !== id)].slice(0, WAS_MOST);
+      rt.noteLook(false);
+      const target = `${look.replace(`&from=${at}&`, `&from=${marked}&`)}&was=${numbers.join(".")}`;
+      pair = { id, tag, look, count, target, stop, mark: s.activeMark, began: Date.now(), answer: host.net(target, stop, 0, undefined, tag, { raw: 1 }) };
+    },
+    refused() { refused = true; pairs.drop(); }, // Each costs a look of the minute: no other until a press was done again.
+    due(id) { // Only for the look of this very moment.
+      const mine = pair;
+      refused = false;
+      if (mine) { mine.due = mine.id === id; queueMicrotask(() => pair === mine && pairs.drop()); }
+    },
+    take(look, count) {
+      const mine = pair?.due && pair.look === look && pair.count === count ? pair : pairs.drop();
+      pair = null;
+      return mine;
+    },
+    // Drawn is only a page that says itself that the press was done before it was read. Without one the look follows.
+    async read({ id, tag, target, stop, mark, began, answer }, extra) {
+      const got = await answer;
+      if (stop.signal.aborted) return got;
+      if (got.status !== 200 || !tryHead(got.text).was?.some((one) => one.number === id && one.outcome === "done")) { vain++; felt("unasked", tag); return null; }
+      vain = 0;
+      return (await ask({ target, timeoutMs: READ_MS, ...extra, early: { ...got, mark, began } }, stop)) || got;
+    },
+  };
   // Another person may have signed in: a look tells.
   function doubt(quiet) {
     const page = top();
@@ -374,7 +412,7 @@ export function open(host) {
       if (ws.hidden && data.hidden === false) doubt();
       Object.assign(ws, data); wSend("setState", data.activeAt ? { ...data, shownLive: top()?.live } : data);
       if (data.forceMark) wSend("schedulePrefetch", { at: top()?.at ?? "", layout: host.layout(), mark: data.activeMark, force: true });
-    } else if (kind === "woke" || kind === "doubt") wSend(kind);
+    } else if (kind === "woke" || kind === "doubt" || kind === "limited") wSend(kind, data);
     else if (kind === "opened") { ws.opened.set(data, Date.now()); wSend("noteOpened", { at: data, shownLive: top()?.live }); }
     else if (kind === "renew") scheduleRenew(data);
     else if (kind === "changed") { const [h, fg] = Array.isArray(data) ? data : [data]; if (!fg && h?.at && top()?.at === h.at && !sn().userLook) host.renew(h.at); host.noted("refused", CHANGED); }
@@ -416,5 +454,5 @@ export function open(host) {
     layout: host.layout(), activeAt: cur?.at ?? "", activeMark });
   if (cur?.at) ws.opened.set(cur.at, Date.now()); if (!stopped) spawnWorker();
   if (!userLook && cur?.stamp && cur.me && !cur.ended) pendingMenu = { next: cur.next, lines: cur.lines, stamp: cur.stamp, at: cur.at, layout: ws.layout, mark: activeMark };
-  probeEmoji(); return { kept, ask, state, felt, judge, links: (told) => felt("links", told) };
+  probeEmoji(); return { kept, ask, state, felt, judge, pair: pairs, links: (told) => felt("links", told) };
 }

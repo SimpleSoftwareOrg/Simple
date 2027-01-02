@@ -139,6 +139,7 @@ fx_call fx_get(const char *host, uint64_t go_seq) {
 bool https_fx_serve(const fx_call *call, const fx_script *script) {
     fx_next = *script;
     if (!fx_take(FIRST_REQUEST, call, false)) return false;
+    while (fx_driver.gap_turns > 0 && !fx_driver.indoors && !drv_inlet_holding(&fx_driver.inlet)) https_fx_turn();
     https_fx_turn();
     return https_fx_run();
 }

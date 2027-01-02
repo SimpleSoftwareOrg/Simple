@@ -187,3 +187,18 @@ const ev_entry money_costs_entry_set_entry = {
     .name = "money.costs_entry_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(money_costs_entry_set),
     .fields = money_costs_entry_set_fields, .field_count = sizeof money_costs_entry_set_fields / sizeof money_costs_entry_set_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = MONEY_COSTS_REASON_MAX};
+
+static const ev_field money_costs_day_set_fields[] = {
+    {.name = "fact", .scalar = EV_U32, .offset = offsetof(money_costs_day_set, fact), .count = 1,
+     .bounded = true, .low = 1, .high = MONEY_COSTS_FACT_MAX},
+    {.name = "person", .scalar = EV_U32, .offset = offsetof(money_costs_day_set, person), .count = 1},
+    {.name = "day", .scalar = EV_I32, .offset = offsetof(money_costs_day_set, day), .count = 1,
+     .bounded = true, .low = MONEY_NIGHT_MIN, .high = MONEY_NIGHT_MAX},
+    {.name = "state", .scalar = EV_U8, .offset = offsetof(money_costs_day_set, state), .count = 1,
+     .bounded = true, .low = MONEY_COSTS_DAY_IS_TILL, .high = MONEY_COSTS_DAY_IS_NIGHT},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(money_costs_day_set, reserved), .count = 3},
+};
+
+const ev_entry money_costs_day_set_entry = {
+    .name = "money.costs_day_set", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(money_costs_day_set),
+    .fields = money_costs_day_set_fields, .field_count = sizeof money_costs_day_set_fields / sizeof money_costs_day_set_fields[0]};

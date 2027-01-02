@@ -16,6 +16,7 @@ enum {
     FZ_FRAMING_BYTES = 26,
     FZ_BODY_MOST = 320,
     FZ_START_BY_MS = 5000,
+    FZ_GAP_TURNS = 2,
     FZ_CREDENTIALS_BYTES = 1024
 };
 
@@ -71,7 +72,8 @@ typedef struct fz_expected {
 typedef struct fz_model {
     uint8_t bound[FZ_SECRETS];
     uint8_t echoed;
-    uint16_t reserved;
+    uint8_t gap_turns;
+    uint8_t reserved;
     uint32_t first;
     uint32_t count;
     uint32_t expected_count;

@@ -25,6 +25,7 @@ __attribute__((warn_unused_result)) bool press_form_income_look(const press_form
 __attribute__((warn_unused_result)) bool press_form_cost_look(const press_form_looking *looking);
 __attribute__((warn_unused_result)) bool press_form_answer_gap_look(const press_form_looking *looking);
 __attribute__((warn_unused_result)) bool press_form_fill_costs_look(const press_form_looking *looking);
+__attribute__((warn_unused_result)) bool press_form_till_day_look(const press_form_looking *looking);
 __attribute__((warn_unused_result)) bool press_form_free_look(const press_form_looking *looking);
 __attribute__((warn_unused_result)) bool press_form_keep_look(const press_form_looking *looking);
 __attribute__((warn_unused_result)) bool press_form_drop_look(const press_form_looking *looking);

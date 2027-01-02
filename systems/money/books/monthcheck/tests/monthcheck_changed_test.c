@@ -89,8 +89,8 @@ static void t_a_change_of_november_is_no_change_of_another_day(ctest_t *test) {
 }
 
 static void t_a_month_whose_figures_cannot_be_read_is_not_called_changed(ctest_t *test) {
+    static monthcheck_list list;
     monthcheck_inputs inputs;
-    monthcheck_list list;
     CHECK(test, closed_november());
     inputs = monthcheck_world_inputs();
     inputs.venue = NULL;

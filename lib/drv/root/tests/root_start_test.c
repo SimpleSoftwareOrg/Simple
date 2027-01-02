@@ -26,7 +26,7 @@ static void t_at_most_four_exchanges_run_before_the_listen(ctest_t *test) {
 static void t_a_quiet_start_listens_once_the_loop_would_wait(ctest_t *test) {
     root_fx_reset();
     fx_requests = 2;
-    CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_OK);
+    CHECK_EQ_I64(test, fx_serve(5), ROOT_EXIT_OK);
     CHECK_EQ_U64(test, fx_exchanges_at_listen, 2);
     CHECK(test, fx_said("serving http://127.0.0.1:8080/mcp, events replayed 0, torn bytes cut 0"));
 }

@@ -326,10 +326,10 @@ static bool range_in(const money_answered_money *answered) {
            answered->offset <= 62;
 }
 
-_Static_assert(MONEY_TOOLS == 24, "the model knows the tools up to 23");
+_Static_assert(MONEY_TOOLS == 25, "the model knows the tools up to 24");
 
 static bool costs_tool(uint16_t tool) {
-    return tool >= 12 && tool <= 23;
+    return tool >= 12 && tool <= 24;
 }
 
 static bool costs_broken(const money_answered_money *answered) {

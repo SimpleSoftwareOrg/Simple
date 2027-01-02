@@ -167,6 +167,11 @@ function delayResponse(clock, ms, signal, build) {
   });
 }
 
+function withEnds(text, was) {
+  const [head, ...lines] = text.split("\n");
+  return [JSON.stringify({ ...JSON.parse(head), was }), ...lines].join("\n");
+}
+
 function makeLiveServer(clock, rng, opts = {}) {
   const addrs = opts.addrs ?? ["/a", "/b", "/c", "/d", "/f", "/u1", "/u2"];
   const pages = {};
@@ -184,7 +189,7 @@ function makeLiveServer(clock, rng, opts = {}) {
     liveValue: opts.liveValue, forceLook: null, forcePress: null, pages, slots, sockets: [], knownLog,
     looks: [], aheads: [], markAsks: [], presses: [], visited: new Set(),
     blackhole: false, autoServer: opts.autoServer ?? true, stays: false, lookMs: 0, running: 0, mostRunning: 0,
-    hasLists: opts.hasLists ?? true, checkMs: opts.checkMs ?? 20, pressMs: 0, onPress: opts.onPress, pressText: null, floors: [],
+    hasLists: opts.hasLists ?? true, checkMs: opts.checkMs ?? 20, pressMs: 0, onPress: opts.onPress, pressText: null, floors: [], pairs: opts.pairs ?? true, pairMs: 0, wordMs: 0, waiting: [], lists: 0,
     change(at, kind = "seen") {
       const p = pages[at];
       p.version++;
@@ -235,6 +240,7 @@ function makeLiveServer(clock, rng, opts = {}) {
         if (server.blackhole) { slot.dead = true; return; }
         const m = JSON.parse(raw), answerMs = server.answerMs?.() ?? (rng ? rng.range(5, 30) : 5);
         slot.lastHeard = clock.now;
+        if (m.list) server.lists++;
         if (!slot.greeted && m.v === 1 && m.hello) {
           slot.greeted = true;
           slot.held = new Map((m.hello.held ?? []).map((e) => [e.at, e.mark]));
@@ -311,6 +317,11 @@ function makeLiveServer(clock, rng, opts = {}) {
         }
       }
     },
+    // As the club does it: a look that went out with a press waits for its end, at most 70 ms.
+    holdLook(number) {
+      return new Promise((resolve) => { server.waiting.push({ number, resolve }); clock.setTimeout(resolve, 70); });
+    },
+    letGo(number) { for (const one of server.waiting.filter((each) => each.number === number)) one.resolve(); },
     handleFetch(target, init = {}) {
       const started = clock.now;
       if (target === "/receipt") return Promise.resolve(responseOf(200, ""));
@@ -342,20 +353,30 @@ function makeLiveServer(clock, rng, opts = {}) {
           else if (roll < 0.29) status = 500;
           else if (roll < 0.34) status = 0;
         }
-        const built = server.buildLook(at, server.who, query.get("from"), query.get("holds"), ahead || server.stays || (!server.healthy && rng && rng.chance(0.3)));
-        const rec = { t: started, finishedAt: started, delivered: false, target, at, ahead, firstUnkept, status, after, me: server.who, snap: built.snap };
-        if (ahead) Object.assign(rec, { holds: query.get("holds"), how: JSON.parse(built.text.split("\n")[0]).how });
-        if (ahead && server.spoil) built.text = server.spoil(at, built.text, rec) ?? built.text;
+        const withPress = server.pairs && /[?,]with=press$/.test(query.get("from") ?? ""), from = server.pairs ? query.get("from")?.replace(/[?,]with=press$/, "") ?? null : query.get("from");
+        const isStay = ahead || server.stays || (!server.healthy && rng && rng.chance(0.3)), numbers = query.get("was")?.split(".") ?? [];
+        const rec = { t: started, finishedAt: started, delivered: false, target, at, ahead, firstUnkept, status, after, me: server.who, withPress };
+        let built;
+        const buildNow = () => {
+          built = server.buildLook(at, server.who, from, query.get("holds"), isStay);
+          rec.snap = built.snap;
+          if (server.pairs && numbers.length) built.text = withEnds(built.text, numbers.map((number) => ({ number, outcome: server.presses.findLast((one) => one.number === number)?.end ?? "unknown", words: "" })));
+          if (ahead) Object.assign(rec, { holds: query.get("holds"), how: JSON.parse(built.text.split("\n")[0]).how });
+          if (ahead && server.spoil) built.text = server.spoil(at, built.text, rec) ?? built.text;
+        };
+        buildNow();
         (ahead ? server.aheads : server.looks).push(rec);
         server.running++;
         server.mostRunning = Math.max(server.mostRunning, server.running);
         const lookMs = server.lookMs || (rng ? (server.healthy ? rng.range(5, 20) : rng.pick([5, 20, 80, 300])) : 5);
-        return delayResponse(clock, lookMs, init.signal, () => {
+        const held = withPress && status === 200 && !server.presses.findLast((one) => one.number === numbers[0])?.end ? server.holdLook(numbers[0]) : null;
+        const reply = () => delayResponse(clock, held ? server.pairMs || lookMs : lookMs, init.signal, () => {
           rec.finishedAt = clock.now;
           rec.delivered = true;
           if (status === 0) throw new TypeError("offline");
           return responseOf(status, status === 200 ? built.text : "", after);
-        }).finally(() => server.running--);
+        });
+        return (held ? held.then(() => (buildNow(), reply())) : reply()).finally(() => server.running--);
       }
       if (target === "/press") {
         const body = JSON.parse(init.body || "{}");
@@ -371,13 +392,15 @@ function makeLiveServer(clock, rng, opts = {}) {
         const at = String(body.thing ?? "").split(":")[0];
         const p = pages[at];
         const serverOk = Boolean(p && p.allowed && p.mode !== "ended" && p.btn && p.ok && p.seen === body.seen && server.signedIn && (!body.who || body.who === server.who));
-        server.presses.push({ t: started, number: body.number, seen: body.seen, at, who: body.who, status, serverOk });
+        const pressRec = { t: started, number: body.number, seen: body.seen, at, who: body.who, status, serverOk };
+        server.presses.push(pressRec);
         const floors = status === 200 && server.onPress ? server.onPress(body).map((one) => ({ at: one, v: pages[one].version })) : [];
         return delayResponse(clock, server.pressMs || (rng ? rng.range(5, 25) : 5), init.signal, () => {
+          if (status === 200 || server.isLost) { pressRec.end = /"outcome":"(\w+)"/.exec(text)?.[1]; server.letGo(body.number); }
           if (status === 0) throw new TypeError("offline");
           for (const floor of floors) server.floors.push({ ...floor, t: clock.now });
           return responseOf(status, status === 200 ? text : "", after);
-        });
+        }).then((answer) => (server.wordMs ? delayResponse(clock, server.wordMs, undefined, () => answer) : answer)); // The end is known before the answer is there.
       }
       return Promise.resolve(responseOf(404, ""));
     },
@@ -478,7 +501,7 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
       static revokeObjectURL(u) { blobs.delete(u); }
     },
     Blob: class FakeBlob { constructor(parts) { this.text = parts.join(""); } },
-    URLSearchParams, AbortController, Map, Set, Array, Object, Number, String, Boolean, JSON,
+    URLSearchParams, AbortController, queueMicrotask, Map, Set, Array, Object, Number, String, Boolean, JSON,
     Math: Object.assign(Object.create(Math), { random: () => (rng ? rng.unit() : 0) }), Promise, RegExp, Error, Uint8Array,
     crypto: { getRandomValues(arr) { const v = ++hexSeq + (rng ? rng.next() : 1); for (let i = 0; i < arr.length; i++) arr[i] = (v >>> ((i % 4) * 8)) & 255; return arr; } },
     navigator: { get onLine() { return online; }, connection: { saveData: Boolean(opts.saveData) } },
@@ -514,7 +537,7 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
             opts.onFeed?.(lines);
             const drawsPage = lines.some((l) => { const p = JSON.parse(l); return Boolean(p.createSurface || (p.updateDataModel && p.updateDataModel.path !== "/answers")); });
             const top = ctx.dbg?.()?.pages?.at(-1);
-            if (drawsPage && top) events.drawn.push({ t: clock.now, at: top.at, title: top.title, stale: Boolean(top.stale), old: Boolean(top.old), fresh: Boolean(top.fresh), lines: top.lines });
+            if (drawsPage && top) events.drawn.push({ t: clock.now, at: top.at, title: top.title, stale: Boolean(top.stale), old: Boolean(top.old), fresh: Boolean(top.fresh), ended: Boolean(top.ended), lines: top.lines });
             if (top && (drawsPage || events.seen.at(-1)?.at !== top.at)) events.seen.push({ t: clock.now, at: top.at, lines: top.lines });
             clock.setTimeout(() => { onJui(null, { type: "streamed", tag: msg.tag, failures: 0 }); onJui(null, { type: "a11y" }); }, 1);
           },
@@ -523,9 +546,9 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
     },
   });
   const notesCode = sources.notes.replace(/export function /g, "function ");
-  const pressCode = sources.press.replace("export function makePressLine", "function makePressLine")
+  const pressCode = (opts.patchPress?.(sources.press) ?? sources.press).replace("export function makePressLine", "function makePressLine")
     .replace("return { add, resume, dropChecks, hasOn, holds: (n) => waited.has(n) };", "globalThis.dbgPress = () => ({ qLen: q.length, active: Boolean(active) }); return { add, resume, dropChecks, hasOn, holds: (n) => waited.has(n) };");
-  const laterCode = sources.later.replace('const pagesUrl = typeof import.meta?.url === "string" ? new URL("./pages.js", import.meta.url) : null;', 'const pagesUrl = "/app/0/pages.js";').replace("export function open(", "function open(");
+  const laterCode = (opts.patchLater?.(sources.later) ?? sources.later).replace('const pagesUrl = typeof import.meta?.url === "string" ? new URL("./pages.js", import.meta.url) : null;', 'const pagesUrl = "/app/0/pages.js";').replace("export function open(", "function open(");
   laterFn = () => vm.runInContext(`(() => {\n${laterCode}\nreturn { open };\n})()`, ctx, { filename: "later.js" });
   let cachedForm = null;
   const loadForm = () => {
@@ -544,6 +567,7 @@ function spawnLiveTab(startAt, clock, rng, server, opts = {}) {
   return {
     events, workers, storage, dbg: () => ctx.dbg?.(),
     setHidden(v) { if (hidden !== v) { hidden = v; (docListeners.get("visibilitychange") ?? []).forEach((fn) => fn({})); } },
+    turn(wide) { ctx.innerWidth = wide; },
     setOnline(v) { online = v; if (v) (winListeners.get("online") ?? []).forEach((fn) => fn({})); },
     pageshow(persisted = false) { (winListeners.get("pageshow") ?? []).forEach((fn) => fn({ persisted })); },
     sendAction: send,
@@ -1203,7 +1227,7 @@ async function runSeed(seed, overrides = {}) {
   }
   if (sendLive) {
     for (const d of tab.events.drawn) {
-      if (!d.stale && !d.old) {
+      if (!d.stale && !d.old && !d.ended) { // A try that is over is neither kept nor watched.
         let knew = 0;
         for (const ev of server.knownLog) if (ev.at === d.at && ev.t < d.t) knew = Math.max(knew, ev.v);
         const dv = versionOfPage(d);
@@ -2576,6 +2600,269 @@ async function check78_whatWasAskedForBeforeAFormWasSavedIsNotDrawnAfterIt() {
   }
 }
 
+const pairOf = (looks) => looks.map((one) => (one.withPress ? "with" : "look")).join(" ");
+
+async function check79_onePressTwoRequestsAtOnceAndOnePicture() {
+  for (const stays of [false, true]) {
+    const all = await openForPress({ checkMs: 200 }), { clock, server, tab, kept } = all, looks = server.looks.length, seen = tab.events.seen.length;
+    Object.assign(server, { stays, pressMs: 40, lookMs: 60, pairMs: 2 });
+    const began = clock.now, tag = tab.tapPress() ?? [...tab.events.activeTags.keys()].at(-1);
+    await clock.advance(50);
+    const [look] = server.looks.slice(looks), [press] = server.presses;
+    assert.deepEqual([pairOf(server.looks.slice(looks)), look.t, press.t], ["with", began, began], "both leave at once");
+    assert.equal(versionOfPage(tab.events.seen.slice(seen).at(0)), 2, "drawn 42 ms after the tap, and never the page from before");
+    assert.equal(tab.events.answered.get(tag), 1);
+    await clock.advance(2000);
+    assert.deepEqual([pairOf(server.looks.slice(looks)), await kept(), drawnOld(all)], ["with", "/a2 /b2 /c1 /d1", []], "no other look, and what is held is as after a look of its own");
+    tab.close();
+  }
+}
+
+async function check80_aPressThatIsNotDoneBringsNoPage() {
+  for (const [text, status, more] of [['{"outcome":"refused","words":"No."}', 200, ""], ['{"outcome":"unknown"}', 200, ""], ['{"outcome":"waits","words":"Later."}', 200, ""], ["{}", 500, ""], ["{}", 0, ""]]) {
+    const words = [];
+    for (const pairs of [true, false]) {
+      const { clock, server, tab } = await openForPress({ pairs }), seen = tab.events.seen.length;
+      server.onPress = null; server.pressText = text; server.forcePress = { status, after: 0 };
+      const looks = server.looks.length;
+      tab.tapPress(); await clock.advance(500);
+      assert.deepEqual([pairOf(server.looks.slice(looks)), tab.events.seen.length - seen], [pairs ? "with" : "look", 0], `${text} ${status}: nothing is drawn`);
+      if (pairs && status !== 200) assert.equal(server.looks.at(-1).delivered, false, "a page nobody can use is not waited for");
+      words.push(tab.events.notices.join("|"));
+      tab.close();
+    }
+    assert.equal(words[0], words[1], `${text} ${status}: and the words are as without it${more}`);
+  }
+}
+
+async function check81_aServerOfBeforeIsAskedTwiceInVainAndNoMore() {
+  const all = await openForPress({ pairs: false }), { clock, server, tab } = all, looks = server.looks.length;
+  for (let press = 0; press < 4; press++) { tab.tapPress(); await clock.advance(4000); }
+  const targets = server.looks.slice(looks).map(({ target }) => (target.includes("with=press") ? "with" : "look"));
+  assert.deepEqual(targets, ["with", "look", "with", "look", "look", "look"]);
+  assert.deepEqual([server.presses.length, versionOfPage(tab.dbg().top), drawnOld(all)], [4, 5, []]);
+  tab.close();
+}
+
+async function check82_thePageOfOnePressIsNeverThatOfTheNext() {
+  for (const gap of [5, 25, 45, 70]) {
+    const all = await openForPress(), { clock, server, tab } = all, looks = server.looks.length, seen = tab.events.seen.length;
+    Object.assign(server, { pressMs: 40, lookMs: 60, pairMs: 20 });
+    tab.tapPress(); await clock.advance(gap);
+    tab.tapPress(); await clock.advance(3000);
+    const drawn = tab.events.seen.slice(seen).map(versionOfPage);
+    assert.deepEqual([server.presses.length, drawn.at(-1), drawnOld(all), tab.events.consoles], [2, 3, [], []], `a second press ${gap} ms after the first: drawn ${drawn}`);
+    assert.equal(server.looks.slice(looks).filter((one) => one.withPress).length, 2, "each press has its own look");
+    tab.close();
+  }
+  const { clock, server, tab } = await openForPress(), looks = server.looks.length;
+  server.pressMs = 40;
+  for (let press = 0; press < 3; press++) { tab.tapPress(); await clock.advance(5); }
+  await clock.advance(3000);
+  assert.deepEqual([server.presses.length, server.looks.slice(looks).filter((one) => one.withPress).length, versionOfPage(tab.dbg().top)], [3, 2, 4], "none for a press that another one follows");
+  tab.close();
+}
+
+async function check83_whoeverGoesAwayIsNotBroughtBack() {
+  const all = await openForPress(), { clock, server, tab } = all;
+  Object.assign(server, { pressMs: 60, lookMs: 30, pairMs: 30 });
+  tab.tapPress(); await clock.advance(20);
+  tab.tapGo("/c"); await clock.advance(3000);
+  assert.deepEqual([tab.dbg().top.at, drawnOld(all)], ["/c", []]);
+  assert.equal(server.looks.filter((one) => one.withPress && one.delivered).length, 0, "the look that went with the press was given up");
+  tab.close();
+}
+
+async function check84_aPressSentAgainBringsThePageAsItIsThen() {
+  const all = await openForPress(), { clock, server, tab } = all, looks = server.looks.length;
+  server.forcePress = { status: 0, after: 0 };
+  tab.tapPress(); await clock.advance(100);
+  server.forcePress = null;
+  await clock.advance(4000);
+  const [one, two] = server.presses;
+  assert.deepEqual([server.presses.length, one.number === two.number, pairOf(server.looks.slice(looks))], [2, true, "with with"]);
+  assert.deepEqual([versionOfPage(tab.dbg().top), drawnOld(all)], [2, []]);
+  tab.close();
+}
+
+// A look tells the end of a press before the press's own answer is there.
+async function check85_anEndThatIsToldTwiceCountsOnce() {
+  const { clock, server, tab, kept } = await openForPress();
+  tab.tapPress(); await clock.advance(2000);
+  assert.equal(await kept(), "/a2 /b2 /c1 /d1");
+  Object.assign(server, { pressMs: 20, wordMs: 300 });
+  server.failAhead = () => ({ status: 500 });
+  tab.tapPress(); await clock.advance(50);
+  const looks = server.looks.length, lists = server.lists;
+  tab.sendAction({ name: "_again", context: {} }); await clock.advance(150);
+  assert.match(server.looks.at(-1).target, /&was=/);
+  assert.deepEqual([server.looks.length - looks, await kept()], [1, "/a3 /c1 /d1"], "what the press did not change stays");
+  await clock.advance(1000);
+  assert.deepEqual([server.looks.length - looks, await kept()], [2, "/a3 /c1 /d1"], "and its own answer empties nothing more");
+  assert.equal(server.lists - lists, 1, "the server is asked once what changed");
+  tab.close();
+}
+
+async function check86_anEndThatOnlyALookTellsEmptiesTheStore() {
+  const { clock, server, tab, kept } = await openForPress();
+  server.onPress = null; server.forcePress = { status: 0, after: 0 };
+  tab.tapPress(); await clock.advance(200);
+  server.presses.at(-1).end = "done"; server.failAhead = () => ({ status: 500 });
+  tab.tapGo("/c"); await clock.advance(200);
+  assert.deepEqual([server.presses.length, tab.dbg().top.at, await kept()], [1, "/c", ""], "nobody knows what was asked for before that end, so nothing stays");
+  tab.close();
+}
+
+async function check87_aPageForAnotherLookIsNotDrawn() {
+  const all = await openForPress(), { clock, server, tab } = all, looks = server.looks.length;
+  Object.assign(server, { pressMs: 30 });
+  tab.tapPress(); await clock.advance(10);
+  tab.turn(700); await clock.advance(1000);
+  assert.deepEqual(server.looks.slice(looks).map((one) => [one.withPress, /&wide=700&/.test(one.target)]), [[true, false], [false, true]], "the phone was turned while it was saved");
+  tab.close();
+}
+
+// The press ended at 10 ms and its page was read then, a form was saved at 35, the answer of the press came at 70.
+async function check88_aPageFromBeforeAFormWasSavedIsNotDrawn() {
+  const saves = async () => ({ fill: async (_, tools) => { await tools.request("/press", undefined, 0, "{}"); } });
+  const { clock, server, tab } = await openForPress({ loadForm: saves }), seen = tab.events.seen.length;
+  Object.assign(server, { pressMs: 10, wordMs: 60 });
+  tab.tapPress(); await clock.advance(15);
+  Object.assign(server, { pressMs: 20, wordMs: 0 });
+  tab.sendAction({ name: "money.set_cost", surfaceId: "p1", sourceComponentId: "b3__save", context: {} });
+  await clock.advance(2000);
+  assert.deepEqual([...new Set(tab.events.seen.slice(seen).map(versionOfPage))], [3]);
+  tab.close();
+}
+
+async function check89_theLookWaitsForItsOwnPressAndNoOlderOne() {
+  const { clock, server, tab } = await openForPress(), onPress = server.onPress;
+  server.onPress = null; server.forcePress = { status: 500, after: 0 };
+  tab.tapPress(); await clock.advance(200);
+  server.onPress = onPress; server.forcePress = null;
+  for (let press = 0; press < 2; press++) { tab.tapPress(); await clock.advance(200); }
+  const look = server.looks.findLast((one) => one.withPress), was = new URLSearchParams(look.target.slice(6)).get("was").split(".");
+  assert.deepEqual([was[0], was[1]], [server.presses[2].number, server.presses[0].number]);
+  tab.close();
+}
+
+async function check90_aPressThatTakesLongerThanTheWaitShowsNothingOld() {
+  const all = await openForPress(), { clock, server, tab } = all, looks = server.looks.length, seen = tab.events.seen.length;
+  const change = server.onPress;
+  Object.assign(server, { pressMs: 120, onPress: (body) => { clock.setTimeout(() => change(body), 110); return []; } });
+  tab.tapPress(); await clock.advance(1000);
+  assert.deepEqual([pairOf(server.looks.slice(looks)), tab.events.seen.slice(seen).map(versionOfPage)], ["with look", [2]]);
+  tab.close();
+}
+
+async function check91_withoutTheWorkerOrTheSignInThePairIsAsALook() {
+  for (const broken of ["worker", "sign-in"]) {
+    const all = await openForPress(), { clock, server, tab } = all, seen = tab.events.seen.length;
+    server.pressMs = 30; server.pairMs = 10;
+    tab.tapPress(); await clock.advance(32);
+    if (broken === "worker") for (const worker of tab.workers) worker.terminate();
+    if (broken === "worker") { await clock.advance(40000); assert.deepEqual([server.presses.length, tab.events.seen.slice(seen).map(versionOfPage).at(-1)], [1, 2]); }
+    else { server.signedIn = false; tab.tapGo("/c"); await clock.advance(3000); assert.ok(tab.events.seen.slice(seen).every((one) => versionOfPage(one) !== 1)); }
+    tab.close();
+  }
+}
+
+async function check92_aTapBetweenTwoPressesIsAnswered() {
+  const { clock, server, tab } = await openForPress();
+  Object.assign(server, { pressMs: 50, lookMs: 60 });
+  tab.tapPress(); tab.tapPress(); await clock.advance(10);
+  tab.tapGo("/c"); await clock.advance(3000);
+  assert.deepEqual([server.presses.length, tab.dbg().top.at, tab.events.answered.get([...tab.events.activeTags.keys()].at(-1))], [2, "/c", 1]);
+  tab.close();
+}
+
+// An exchange of the application between two loads: a script of before, or one whose pair is broken.
+async function check93_aFaultOfThePairTouchesNoPressAndNoLook() {
+  const without = (text) => text.replace("pair: pairs, ", ""), parts = ["drop()", "ask(id,", "refused()", "due(id)", "take(look,", "async read("];
+  assert.notEqual(without(laterSource), laterSource);
+  const broken = parts.map((part) => (text) => { assert.ok(text.includes(`    ${part}`), part); return text.replace(`    ${part}`, `    ${part.replace(/(async )?(\w+)\(/, (_, kind = "", name) => `${kind}${name}() { throw new Error("broken"); }, ${kind}old_${name}(`)}`); });
+  for (const [index, patchLater] of [without, ...broken].entries()) {
+    const { clock, server, tab } = await openForPress({ patchLater }), name = index ? parts[index - 1] : "a script of before", said = tab.events.notices.length;
+    tab.tapPress(); await clock.advance(2000);
+    assert.deepEqual([server.presses.length, versionOfPage(tab.dbg().top), tab.events.notices.slice(said)], [1, 2, []], `${name}: the press is sent, and its page is drawn`);
+    tab.tapGo("/c"); await clock.advance(1000);
+    assert.equal(tab.dbg().top.at, "/c", `${name}: pages open`);
+    tab.close();
+  }
+}
+
+// press.js of before tells no number with the end of a press.
+async function check94_aPressOfAnOlderScriptEmptiesWhatIsHeldToo() {
+  const { clock, server, tab, kept } = await openForPress({ patchPress: (text) => text.replace("safe(t.onDone, x.note, x.id)", "safe(t.onDone, x.note)") });
+  server.failAhead = () => ({ status: 500 });
+  tab.tapPress(); await clock.advance(200);
+  assert.ok(!(await kept()).includes("/b1"), "what the press changed is no longer held");
+  tab.close();
+}
+
+// The page was read at 10 ms, somebody else changed it at 30, the answer of the press came at 70.
+async function check95_newsWhileThePressIsAnsweredIsNotSettledByItsPage() {
+  const { clock, server, tab } = await openForPress();
+  Object.assign(server, { pressMs: 10, wordMs: 60, pairMs: 2, autoServer: false, liveValue: "0" });
+  const slot = server.slots.at(-1);
+  tab.tapPress(); await clock.advance(30);
+  server.change("/a", "liveOnly");
+  slot.sock.serverJson({ n: ++slot.n, changed: ["/a"], mark: "0" });
+  await clock.advance(9000);
+  assert.equal(versionOfPage(tab.dbg().top), 3);
+  tab.close();
+}
+
+// The line closes while the first press is on its way, so the second one is checked against the page as it is now.
+async function check96_thePageOfAPressServesNoLaterLook() {
+  const { clock, server, tab } = await openForPress(), seen = tab.events.seen.length, looks = server.looks.length;
+  Object.assign(server, { pressMs: 10, wordMs: 60, pairMs: 2 });
+  tab.tapPress(); await clock.advance(30);
+  server.slots.at(-1).sock.serverClose(1006); server.change("/a"); await clock.advance(5);
+  tab.tapPress(); await clock.advance(3000);
+  assert.deepEqual([pairOf(server.looks.slice(looks)), tab.events.seen.slice(seen).map(versionOfPage)], ["with look look", [3, 3]]);
+  assert.equal(server.presses.length, 1, "what was pressed is no longer there, so the second press is not sent");
+  tab.close();
+}
+
+async function check97_refusedPressesLeaveRoomForNews() {
+  const { clock, server, tab } = await openForPress(), onPress = server.onPress, looks = server.looks.length;
+  server.onPress = null; server.pressText = '{"outcome":"refused","words":"No."}';
+  for (let press = 0; press < 6; press++) { tab.tapPress(); await clock.advance(300); }
+  const unused = server.looks.length - looks, began = clock.now;
+  server.change("/a", "liveOnly");
+  while (versionOfPage(tab.dbg().top) < 2 && clock.now < began + 9000) await clock.advance(10);
+  assert.deepEqual([server.presses.length, unused], [6, 1], "one of them brought its look");
+  assert.ok(clock.now - began <= 500, `and the change of somebody else is drawn after ${clock.now - began} ms`);
+  Object.assign(server, { onPress, pressText: undefined });
+  const before = server.looks.length;
+  for (let press = 0; press < 2; press++) { tab.tapPress(); await clock.advance(3000); }
+  assert.equal(pairOf(server.looks.slice(before)), "look with", "after one that was done the next brings its look again");
+  tab.close();
+}
+
+// No line, and the first mark comes while the press is answered: the page of the press was read before a change that this mark counts.
+async function check98_theFirstMarkProvesNothingOfThePageOfAPress() {
+  for (const [name, change, changes] of [["somebody else changed it", 20, 1], ["nobody did", 0, 0]]) {
+    const clock = makeClock(), server = makeLiveServer(clock, null, { sendLive: false }), { handleFetch } = server;
+    let isLate = false;
+    server.handleFetch = (target, init) => {
+      if (target !== "/look?mark") return handleFetch(target, init);
+      if (!isLate) return Promise.resolve(responseOf(503, ""));
+      return new Promise((done) => clock.setTimeout(() => done(responseOf(200, JSON.stringify({ mark: server.mark }))), 30));
+    };
+    const tab = spawnLiveTab("/a", clock, null, server, { noWebSocket: true });
+    await clock.advance(9000);
+    Object.assign(server, { pressMs: 2, wordMs: 70 }); isLate = true;
+    await clock.advance(1005);
+    tab.tapPress(); await clock.advance(change);
+    if (changes) server.change("/a");
+    await clock.advance(25000);
+    assert.deepEqual([server.presses.length, versionOfPage(tab.dbg().top)], [1, 1 + changes], name);
+    tab.close();
+  }
+}
+
 const checks = [
   check0_noLiveIdenticalAndInvalidIgnored,
   check1_missingOrThrowingWebSocket,
@@ -2656,6 +2943,26 @@ const checks = [
   check76_aLateWordOfThePressBeforeProvesNothing,
   check77_theWordForAnOlderListProvesNothing,
   check78_whatWasAskedForBeforeAFormWasSavedIsNotDrawnAfterIt,
+  check79_onePressTwoRequestsAtOnceAndOnePicture,
+  check80_aPressThatIsNotDoneBringsNoPage,
+  check81_aServerOfBeforeIsAskedTwiceInVainAndNoMore,
+  check82_thePageOfOnePressIsNeverThatOfTheNext,
+  check83_whoeverGoesAwayIsNotBroughtBack,
+  check84_aPressSentAgainBringsThePageAsItIsThen,
+  check85_anEndThatIsToldTwiceCountsOnce,
+  check86_anEndThatOnlyALookTellsEmptiesTheStore,
+  check87_aPageForAnotherLookIsNotDrawn,
+  check88_aPageFromBeforeAFormWasSavedIsNotDrawn,
+  check89_theLookWaitsForItsOwnPressAndNoOlderOne,
+  check90_aPressThatTakesLongerThanTheWaitShowsNothingOld,
+  check91_withoutTheWorkerOrTheSignInThePairIsAsALook,
+  check92_aTapBetweenTwoPressesIsAnswered,
+  check93_aFaultOfThePairTouchesNoPressAndNoLook,
+  check94_aPressOfAnOlderScriptEmptiesWhatIsHeldToo,
+  check95_newsWhileThePressIsAnsweredIsNotSettledByItsPage,
+  check96_thePageOfAPressServesNoLaterLook,
+  check97_refusedPressesLeaveRoomForNews,
+  check98_theFirstMarkProvesNothingOfThePageOfAPress,
 ];
 
 const only = process.env.ONLY;

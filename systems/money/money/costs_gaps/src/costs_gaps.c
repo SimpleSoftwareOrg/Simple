@@ -13,16 +13,6 @@ int32_t costs_gaps_last(int32_t first) {
     return next - 1;
 }
 
-static bool sold(const costs_month_input *input, int32_t day) {
-    const money_sales_shared_night *sales = money_sales_shared_night_of(input->sales, day);
-    return sales != NULL && sales->source != MONEY_SOURCE_NONE;
-}
-
-bool costs_gaps_took_place(const costs_month_input *input, const costs_night_scratch *gathered, int32_t day) {
-    if (gathered->n_live != 0) return true;
-    return gathered->n_events == 0 && sold(input, day);
-}
-
 bool costs_gaps_line_skipped(const costs_book *book, uint32_t line, int32_t day) {
     if (line == 0 || line > book->n_lines || line > COSTS_LINES_CAP) return true;
     if (book->line[line - 1].how == MONEY_COSTS_PER_MONTH) return true;
@@ -104,13 +94,38 @@ static size_t format_number(char digits[COSTS_GAP_KEY_BYTES], uint32_t number, b
     return count;
 }
 
+bool costs_gaps_event_missing(const costs_night_input *input, costs_month_scratch *scratch, uint32_t line) {
+    const costs_night_row *row;
+    if (input == NULL || scratch == NULL || input->book == NULL) return false;
+    costs_night_reckon(input, &scratch->gathered, &scratch->reckoned);
+    row = costs_gaps_row_of(&scratch->reckoned, line);
+    return row == NULL || costs_gaps_row_missing(row);
+}
+
+enum { SEVERAL_EVENTS = 2 };
+
+static bool has_several_events(const costs_gaps_span *span, int32_t day) {
+    costs_night_cursor cursor = {.step = 0};
+    costs_night_event met;
+    uint32_t n_live = 0u;
+    while (n_live < SEVERAL_EVENTS && costs_night_next_event(span->input->venue, day, &cursor, &met)) {
+        if (!met.cancelled) n_live++;
+    }
+    return n_live == SEVERAL_EVENTS;
+}
+
 uint32_t costs_gaps_line_cost(const costs_gaps_span *span, uint32_t line, int32_t day) {
     costs_night_cursor cursor = {.step = 0};
     costs_night_event met;
     uint32_t count = 0u;
     if (span->input->book->line[line - 1u].how != MONEY_COSTS_PER_PERSON_EVENT) return 1u;
+    if (!has_several_events(span, day)) return 1u;
     while (costs_night_next_event(span->input->venue, day, &cursor, &met)) {
-        if (!met.cancelled && !costs_gaps_place_filled(span->input->book, line, day, met.held.identity)) count++;
+        costs_night_input one = {.book = span->input->book, .venue = span->input->venue,
+                                 .sales = span->input->sales, .picked = &span->scratch->picked,
+                                 .day = day, .only_event = met.held.identity};
+        if (met.cancelled || !costs_gaps_event_missing(&one, span->scratch, line)) continue;
+        count++;
     }
     return count != 0u ? count : 1u;
 }
@@ -153,7 +168,9 @@ static bool gap_before(const costs_gap *left, const costs_gap *right) {
     uint32_t right_nights = night_count(right->nights);
     if (left_nights != right_nights) return left_nights > right_nights;
     if (left->kind != right->kind) return left->kind < right->kind;
-    if (left->kind == COSTS_GAP_CREW) return costs_gaps_first_day(left->nights) < costs_gaps_first_day(right->nights);
+    if (left->kind == COSTS_GAP_CREW || left->kind == COSTS_GAP_NIGHT) {
+        return costs_gaps_first_day(left->nights) < costs_gaps_first_day(right->nights);
+    }
     if (left->line[0] != right->line[0]) return left->line[0] < right->line[0];
     return costs_gaps_first_day(left->nights) < costs_gaps_first_day(right->nights);
 }
@@ -181,20 +198,32 @@ static bool month_fits(int32_t first) {
     return first >= 0 && first <= COSTS_GAPS_DAY_MAX && costs_month_start(first);
 }
 
+static bool begin_span(const costs_month_input *input, costs_month_scratch *scratch, costs_gaps *out, costs_gaps_span *span) {
+    memset(out, 0, sizeof *out);
+    if (input == NULL || scratch == NULL || input->book == NULL || input->venue == NULL || input->sales == NULL) return false;
+    if (!month_fits(input->first) || input->tonight < input->first) return false;
+    span->input = input;
+    span->scratch = scratch;
+    span->last = costs_gaps_last(input->first);
+    span->upto = input->tonight - 1 < span->last ? input->tonight - 1 : span->last;
+    costs_pick(input->book, input->first, span->last, &scratch->picked);
+    return true;
+}
+
 void costs_gaps_find(const costs_month_input *input, costs_month_scratch *scratch, costs_gaps *out) {
     costs_gaps_span span;
-    memset(out, 0, sizeof *out);
-    if (input == NULL || scratch == NULL || input->book == NULL || input->venue == NULL || input->sales == NULL) return;
-    if (!month_fits(input->first) || input->tonight < input->first) return;
-    span.input = input;
-    span.scratch = scratch;
-    span.last = costs_gaps_last(input->first);
-    span.upto = input->tonight - 1 < span.last ? input->tonight - 1 : span.last;
-    costs_pick(input->book, input->first, span.last, &scratch->picked);
+    if (!begin_span(input, scratch, out, &span)) return;
     if (span.upto >= input->first) {
         costs_gaps_take_crew(&span, out);
         costs_gaps_take_lines(&span, out);
     }
+    costs_gaps_take_bills(&span, out);
+}
+
+void costs_gaps_find_nights(const costs_month_input *input, costs_month_scratch *scratch, costs_gaps *out) {
+    costs_gaps_span span;
+    if (!begin_span(input, scratch, out, &span)) return;
+    if (span.upto >= input->first) costs_gaps_take_nights(&span, out);
     costs_gaps_take_bills(&span, out);
 }
 

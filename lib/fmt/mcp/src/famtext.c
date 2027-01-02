@@ -53,9 +53,12 @@ static void put_arguments(core_buf_t *text, const json_value_t *schema) {
 static void put_line(core_buf_t *text, const mcp_action_t *action, const json_value_t *schema) {
     core_buf_put_str(text, mcpi_cstr("\n- "));
     core_buf_put_str(text, action->name);
-    core_buf_put_str(text, mcpi_cstr(" ("));
-    core_buf_put_str(text, action->tool);
-    core_buf_put_str(text, mcpi_cstr("): "));
+    if (!core_str_eq(action->name, action->tool)) {
+        core_buf_put_str(text, mcpi_cstr(" ("));
+        core_buf_put_str(text, action->tool);
+        core_buf_put_str(text, mcpi_cstr(")"));
+    }
+    core_buf_put_str(text, mcpi_cstr(": "));
     core_buf_put_str(text, action->summary);
     put_arguments(text, schema);
 }

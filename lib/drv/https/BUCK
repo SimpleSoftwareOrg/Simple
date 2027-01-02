@@ -20,7 +20,7 @@ c_library(
         "src/https_internal.h",
     ],
     deps = [
-        "//lib/fmt/jutf8:jutf8",
+        "//lib/drv/https/blobenc:blobenc",
         "//lib/fmt/sha256:sha256",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/base/core:core",
@@ -84,6 +84,8 @@ _DEPS = [
 
 c_test(name = "https_turn_test", srcs = ["tests/https_turn_test.c"], deps = _DEPS)
 
+c_test(name = "https_gap_test", srcs = ["tests/https_gap_test.c"], deps = _DEPS)
+
 c_test(name = "https_exchanged_test", srcs = ["tests/https_exchanged_test.c"], deps = _DEPS)
 
 c_test(name = "https_fill_test", srcs = ["tests/https_fill_test.c"], deps = _DEPS)
@@ -108,7 +110,7 @@ c_test(name = "https_init_test", srcs = ["tests/https_init_test.c"], deps = _DEP
 
 c_test(name = "https_sink_test", srcs = ["tests/https_sink_test.c"], deps = _DEPS)
 
-c_test(name = "https_wipe_test", srcs = ["tests/https_wipe_test.c"], deps = _DEPS + [":https_store_kit"], real_stack = True)
+c_test(name = "https_wipe_test", srcs = ["tests/https_wipe_test.c"], deps = _DEPS + [":https_store_kit", "//lib/drv/https/blobenc:blobenc"], real_stack = True)
 
 c_test(
     name = "https_store_test",

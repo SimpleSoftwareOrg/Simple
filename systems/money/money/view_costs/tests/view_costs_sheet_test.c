@@ -9,7 +9,7 @@ static const char SHEET_KNOWN[] =
     "\"bar_vat_known\":true,\"door_vat_known\":true,\"other_vat_known\":true,\"beyond\":false,\"known\":true,"
     "\"unknown_count\":0,\"estimated_count\":1,\"costs_cents\":3000,"
     "\"lines\":[{\"name\":\"\",\"cents\":3000,\"known\":true,\"estimated\":true,\"how\":\"night\",\"source\":\"rate\",\"left_out\":false,"
-    "\"pay_differs\":false,\"why\":null,\"number_quarters\":null}],\"below\":[],"
+    "\"pay_differs\":false,\"only_till\":false,\"why\":null,\"number_quarters\":null}],\"below\":[],"
     "\"loose\":[],\"more\":[],\"more_below\":[],\"gaps\":[]}";
 
 static bool says(const char *json, const char *words) {
@@ -107,7 +107,7 @@ static void t_a_row_of_nothing_says_why(ctest_t *test) {
 static void t_another_pay_at_the_shift_is_told(ctest_t *test) {
     (void)night_with_line(MONEY_COSTS_PER_PERSON_NIGHT, 5000);
     kit_shift(1, KIT_BAR, 1, 4000);
-    CHECK(test, says(sheet_written(KIT_DAY), "\"source\":\"shifts\",\"number_quarters\":4,\"left_out\":false,\"pay_differs\":true"));
+    CHECK(test, says(sheet_written(KIT_DAY), "\"source\":\"shifts\",\"number_quarters\":4,\"left_out\":false,\"pay_differs\":true,\"only_till\":false"));
 }
 
 static void t_people_have_quarters(ctest_t *test) {
@@ -122,10 +122,24 @@ static void t_an_estimate_of_a_cancelled_event_is_left_out(ctest_t *test) {
     uint32_t line = night_with_line(MONEY_COSTS_PER_PERSON_EVENT, 5000);
     (void)kit_entry((kit_said){line, KIT_DAY, 1, 0, MONEY_COSTS_ENTRY_ESTIMATED, 3000});
     kit_cancel(1);
-    CHECK(test, says(sheet_written(KIT_DAY), "\"source\":\"cancelled\",\"left_out\":true"));
+    CHECK(test, says(sheet_written(KIT_DAY), "\"source\":\"cancelled\",\"left_out\":true,\"pay_differs\":false,\"only_till\":false"));
     kit_event(2, KIT_DAY, 1);
     (void)kit_entry((kit_said){line, KIT_DAY, 2, 0, MONEY_COSTS_ENTRY_REAL, 700});
-    CHECK(test, says(sheet_written(KIT_DAY), "\"source\":\"entry\",\"left_out\":true"));
+    CHECK(test, says(sheet_written(KIT_DAY), "\"source\":\"entry\",\"left_out\":true,\"pay_differs\":false,\"only_till\":false"));
+}
+
+static void t_an_estimate_of_an_only_till_day_says_only_till(ctest_t *test) {
+    uint32_t line = night_with_line(MONEY_COSTS_PER_NIGHT, 5000);
+    kit_venue.calendar.n_events = 0;
+    memset(kit_venue.calendar.events, 0, sizeof kit_venue.calendar.events);
+    kit_book.days[0] = ((uint32_t)(KIT_DAY - MONEY_COSTS_DAYS_FIRST) * 2u) & UINT16_MAX;
+    kit_book.n_days = 1;
+    (void)kit_entry((kit_said){line, KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_ESTIMATED, 3000});
+    CHECK(test, says(sheet_written(KIT_DAY), "\"source\":\"only_till\",\"left_out\":true,\"pay_differs\":false,\"only_till\":true"));
+    uint32_t invest = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_INVESTMENT);
+    (void)kit_entry((kit_said){invest, KIT_DAY, 0, 0, MONEY_COSTS_ENTRY_ESTIMATED, 700});
+    CHECK(test, says(sheet_written(KIT_DAY), "\"below\":[{\"name\":\"\",\"cents\":0,\"known\":true,\"estimated\":false,"
+                                             "\"left_out\":true,\"only_till\":true}]"));
 }
 
 static void t_a_share_of_an_unknown_door_says_so(ctest_t *test) {
@@ -154,11 +168,11 @@ static void t_a_cost_below_the_result_says_that_it_is_an_estimate(ctest_t *test)
     (void)investment(0, 600);
     (void)investment(MONEY_COSTS_ENTRY_REAL, 500);
     const char *json = sheet_written(KIT_DAY);
-    CHECK(test, says(json, "\"below\":[{\"name\":\"\",\"cents\":900,\"known\":true,\"estimated\":true,\"left_out\":false},"
-                           "{\"name\":\"\",\"cents\":800,\"known\":true,\"estimated\":false,\"left_out\":false},"
-                           "{\"name\":\"\",\"cents\":700,\"known\":true,\"estimated\":true,\"left_out\":false}]"));
-    CHECK(test, says(json, "\"more_below\":[{\"name\":\"\",\"cents\":600,\"known\":true,\"estimated\":true,\"left_out\":false},"
-                           "{\"name\":\"\",\"cents\":500,\"known\":true,\"estimated\":false,\"left_out\":false}]"));
+    CHECK(test, says(json, "\"below\":[{\"name\":\"\",\"cents\":900,\"known\":true,\"estimated\":true,\"left_out\":false,\"only_till\":false},"
+                           "{\"name\":\"\",\"cents\":800,\"known\":true,\"estimated\":false,\"left_out\":false,\"only_till\":false},"
+                           "{\"name\":\"\",\"cents\":700,\"known\":true,\"estimated\":true,\"left_out\":false,\"only_till\":false}]"));
+    CHECK(test, says(json, "\"more_below\":[{\"name\":\"\",\"cents\":600,\"known\":true,\"estimated\":true,\"left_out\":false,\"only_till\":false},"
+                           "{\"name\":\"\",\"cents\":500,\"known\":true,\"estimated\":false,\"left_out\":false,\"only_till\":false}]"));
     CHECK(test, says(json, "\"estimated_count\":1,\"costs_cents\":3000,"));
 }
 
@@ -167,8 +181,8 @@ static void t_an_estimate_below_of_a_cancelled_event_is_left_out(ctest_t *test) 
     for (uint32_t count = 0; count < VIEW_COSTS_BELOW_MOST + 1; count++) (void)investment(MONEY_COSTS_ENTRY_ESTIMATED, 700);
     kit_cancel(1);
     const char *json = sheet_written(KIT_DAY);
-    CHECK(test, says(json, "\"below\":[{\"name\":\"\",\"cents\":0,\"known\":true,\"estimated\":false,\"left_out\":true},"));
-    CHECK(test, says(json, "\"more_below\":[{\"name\":\"\",\"cents\":0,\"known\":true,\"estimated\":false,\"left_out\":true}]"));
+    CHECK(test, says(json, "\"below\":[{\"name\":\"\",\"cents\":0,\"known\":true,\"estimated\":false,\"left_out\":true,\"only_till\":false},"));
+    CHECK(test, says(json, "\"more_below\":[{\"name\":\"\",\"cents\":0,\"known\":true,\"estimated\":false,\"left_out\":true,\"only_till\":false}]"));
 }
 
 static void t_a_rate_alone_is_not_a_known_cost(ctest_t *test) {
@@ -196,6 +210,7 @@ CTEST_SUITE("view_costs_sheet", {"a_rate_alone_is_not_known", t_a_rate_alone_is_
             {"a_row_of_nothing_says_why", t_a_row_of_nothing_says_why},
             {"another_pay_is_told", t_another_pay_at_the_shift_is_told}, {"people_have_quarters", t_people_have_quarters},
             {"a_cancelled_estimate", t_an_estimate_of_a_cancelled_event_is_left_out},
+            {"an_only_till_estimate", t_an_estimate_of_an_only_till_day_says_only_till},
             {"an_estimate_below", t_a_cost_below_the_result_says_that_it_is_an_estimate},
             {"a_cancelled_estimate_below", t_an_estimate_below_of_a_cancelled_event_is_left_out},
             {"a_share_of_an_unknown_door", t_a_share_of_an_unknown_door_says_so},

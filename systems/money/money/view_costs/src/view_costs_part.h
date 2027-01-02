@@ -30,7 +30,8 @@ enum {
     VIEW_COSTS_KEY_PERSONS,
     VIEW_COSTS_KEY_UNKNOWN,
     VIEW_COSTS_KEY_GUESSED,
-    VIEW_COSTS_KEY_COSTS
+    VIEW_COSTS_KEY_COSTS,
+    VIEW_COSTS_KEY_ONLY_TILL
 };
 
 void view_costs_choose(const costs_night *night, view_costs_choice *choice);

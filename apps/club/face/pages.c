@@ -14,6 +14,7 @@
 #include "systems/money/money/view_money/view_money_night_sheet.h"
 #include "systems/money/money/view_month/view_month_sheet.h"
 #include "systems/money/money/view_table/view_table_sheet.h"
+#include "systems/money/money/view_till/view_till_sheet.h"
 #include "systems/trade/mix/mix_attend/mix_attend_sheets.h"
 #include "systems/trade/mix/mix_views/mix_views_sheets.h"
 #include "systems/money/pos/view_categories/view_categories.h"
@@ -23,7 +24,7 @@
 #include "systems/venue/calendar/calendar_view/calendar_view.h"
 #include "systems/venue/staff/view_shifts/view_shifts.h"
 
-enum { PAGES_READS = 40, PAGES_PARAMETERS = 6, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
+enum { PAGES_READS = 41, PAGES_PARAMETERS = 6, PAGES_LINKS = 8, PAGES_THING_BYTES = 24, PAGES_LONG_THING_BYTES = 32 };
 
 static const screendoc_argument pages_upcoming_asks[] = {
     {.name = "limit", .least = 1, .most = CALENDAR_VIEW_LIMIT_MAX, .kind = SCREENDOC_ARGUMENT_NUMBER},
@@ -37,6 +38,9 @@ static const screendoc_argument pages_month_asks[] = {
 static const screendoc_argument pages_month_gaps_asks[] = {
     {.name = "month", .kind = SCREENDOC_ARGUMENT_MONTH},
     {.name = "part", .least = VIEW_GAPS_PART_QUESTIONS, .most = VIEW_GAPS_PART_SUM, .kind = SCREENDOC_ARGUMENT_NUMBER}};
+static const screendoc_argument pages_month_till_asks[] = {
+    {.name = "month", .kind = SCREENDOC_ARGUMENT_MONTH},
+    {.name = "part", .least = VIEW_TILL_PART_OPEN, .most = VIEW_TILL_PART_ALL, .kind = SCREENDOC_ARGUMENT_NUMBER}};
 static const screendoc_argument pages_month_table_asks[] = {
     {.name = "month", .kind = SCREENDOC_ARGUMENT_MONTH}};
 static const screendoc_argument pages_mine_asks[] = {
@@ -82,6 +86,7 @@ static const screendoc_read pages_reads[PAGES_READS] = {
     {.name = "money.night_tips", .table = &view_money_sheet_tips_table, .says = "night_day", .arguments = pages_night_asks, .argument_count = 1},
     {.name = "money.month", .table = &view_month_sheet_table, .says = "month_day", .arguments = pages_month_asks, .argument_count = 2},
     {.name = "money.month_gaps", .table = &view_gaps_sheet_table, .arguments = pages_month_gaps_asks, .argument_count = 2},
+    {.name = "money.month_till", .table = &view_till_sheet_table, .arguments = pages_month_till_asks, .argument_count = 2},
     {.name = "money.month_table", .table = &view_table_nights_table, .arguments = pages_month_table_asks, .argument_count = 1},
     {.name = "money.month_table_head", .table = &view_table_head_table, .arguments = pages_month_table_asks, .argument_count = 1},
     {.name = "money.month_table_bills", .table = &view_table_bills_table, .arguments = pages_month_table_asks, .argument_count = 1},

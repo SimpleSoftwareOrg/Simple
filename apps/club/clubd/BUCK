@@ -14,7 +14,7 @@ c_embed(name = "keys_shell", src = "page/page_shell.js", symbol = "clubd_keys_sh
 
 c_embed(name = "club_page", src = "page/club.html", symbol = "clubd_club_page", max_bytes = 4096)
 
-c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 33792)
+c_embed(name = "club_script", src = "page/club.js", symbol = "clubd_club_script", max_bytes = 34816)
 
 c_embed(name = "club_press", src = "page/press.js", symbol = "clubd_club_press", max_bytes = 10752)
 
@@ -30,7 +30,7 @@ c_embed(name = "club_form", src = "page/form.js", symbol = "clubd_club_form", ma
 
 c_embed(name = "club_try", src = "page/try.js", symbol = "clubd_club_try", max_bytes = 4096)
 
-c_embed(name = "club_later", src = "page/later.js", symbol = "clubd_club_later", max_bytes = 24064)
+c_embed(name = "club_later", src = "page/later.js", symbol = "clubd_club_later", max_bytes = 26624)
 
 c_embed(name = "club_style", src = "page/club.css", symbol = "clubd_club_style", max_bytes = 8192)
 
@@ -662,11 +662,14 @@ c_test(
     srcs = ["tests/page_own_press_test.c"],
     deps = [
         ":line_kit",
+        ":page",
         ":page_press_ask_kit",
         ":till_kit",
         "//apps/club/app:app",
         "//apps/club/app:head",
         "//apps/club/clubd/plan:plan",
+        "//apps/club/clubd/press:press",
+        "//apps/club/clubd/press_ends:press_ends",
         "//apps/club/screens:screens",
         "//lib/sim/testfit:testfit",
         "//systems/front/mcp/catalog:catalog",
@@ -872,6 +875,20 @@ c_test(
 )
 
 c_test(
+    name = "page_press_till_test",
+    srcs = ["tests/page_press_till_test.c"],
+    deps = [
+        ":month_kit",
+        ":page_kit",
+        ":page_press_ask_kit",
+        "//apps/club/app:app",
+        "//apps/club/app:head",
+        "//lib/fmt/eutime:eutime",
+        "//systems/money/money/costs_rules:costs_rules",
+    ],
+)
+
+c_test(
     name = "page_press_table_test",
     srcs = ["tests/page_press_table_test.c"],
     deps = [
@@ -896,6 +913,18 @@ c_test(
         ":page",
         ":page_kit",
         "//apps/club/app:app",
+    ],
+)
+
+c_test(
+    name = "page_press_with_test",
+    srcs = ["tests/page_press_with_test.c"],
+    deps = [
+        ":page",
+        ":page_kit",
+        "//apps/club/app:app",
+        "//apps/club/clubd/press_ends:press_ends",
+        "//lib/drv/pageserve:pageserve",
     ],
 )
 

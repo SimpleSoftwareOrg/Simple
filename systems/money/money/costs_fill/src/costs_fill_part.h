@@ -41,6 +41,7 @@ typedef struct costs_fill_row {
     bool rate_nearest;
     bool unchanged;
     bool grouped;
+    bool vat_shared_ok;
 } costs_fill_row;
 
 typedef struct costs_fill_gap_room {
@@ -59,6 +60,8 @@ typedef struct costs_fill_state {
     uint8_t seen_chain[COSTS_FILL_CHAIN_BYTES];
     uint8_t digest_buf[COSTS_FILL_DIGEST_BYTES];
     char err_saved[COSTS_FILL_ERR_BYTES];
+    uint32_t gap_open_lines[COSTS_GAP_LINES_MAX];
+    uint32_t gap_open_count;
 } costs_fill_state;
 
 typedef struct costs_fill_call {
@@ -82,7 +85,9 @@ typedef struct costs_fill_call {
     bool row_vat_mismatch;
     bool is_gap;
     bool gap_is_line;
+    bool gap_is_night;
     bool gap_vat_known;
+    int32_t gap_night_day;
 } costs_fill_call;
 
 typedef struct costs_fill_gap_item {
@@ -119,6 +124,13 @@ __attribute__((warn_unused_result)) bool costs_fill_check_unused_vat(costs_fill_
 
 __attribute__((warn_unused_result)) bool costs_fill_read_gap(costs_fill_call *call, costs_fill_gap_answer *answer);
 __attribute__((warn_unused_result)) bool costs_fill_expand_gap(costs_fill_call *call, const costs_fill_gap_answer *answer);
+__attribute__((warn_unused_result)) bool costs_fill_add_line_rows(costs_fill_call *call, const costs_fill_row *base);
+__attribute__((warn_unused_result)) bool costs_fill_number_fits(costs_fill_call *call, uint32_t index, uint32_t line,
+                                                                const costs_fill_gap_item *item);
+__attribute__((warn_unused_result)) bool costs_fill_expand_night(costs_fill_call *call, const costs_gap *gap,
+                                                                 const costs_fill_gap_answer *answer);
+void costs_fill_night_head(costs_fill_call *call, const char *head);
+void costs_fill_night_open(costs_fill_call *call);
 
 void costs_fill_describe(costs_fill_call *call, const char *head);
 __attribute__((warn_unused_result)) bool costs_fill_seen_of(costs_fill_call *call, int64_t *out);

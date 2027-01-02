@@ -5,7 +5,7 @@
 #include "tools/dump/new/golden/money_dump.h"
 #include "tools/dump/new/tests/dumpkit.h"
 
-enum { MONEY_SELECTORS = 34, MONEY_PRINTABLE = 17 };
+enum { MONEY_SELECTORS = 35, MONEY_PRINTABLE = 17 };
 
 typedef struct money_tally {
     size_t money;

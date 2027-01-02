@@ -308,24 +308,16 @@ static pageblocks_state blocks_read(void *context, const pageblocks_ask *ask, co
     return blocks_read_open(context, ask, source, answer);
 }
 
-static core_str_t blocks_keep(core_buf_t *kept, core_str_t text) {
-    size_t from = core_buf_len(kept);
-    core_buf_put_str(kept, text);
-    core_str_t all = core_buf_str(kept);
-    return (core_str_t){.ptr = all.ptr + from, .len = all.len - from};
+static press_ends_kept *blocks_kept(clubd_blocks_desk *desk) {
+    return &desk->asks.places[desk->seated];
 }
 
-static bool blocks_wait_for_first(clubd_blocks_seat *seat, const pageserve_ask *ask) {
-    core_buf_t kept;
-    if (!core_buf_init(&kept, seat->kept_bytes, sizeof seat->kept_bytes)) return false;
-    seat->kept = *ask;
-    seat->kept.address = blocks_keep(&kept, ask->address);
-    seat->kept.holds = blocks_keep(&kept, ask->holds);
-    seat->kept.email = blocks_keep(&kept, ask->email);
-    seat->kept.from = (core_str_t){0};
-    seat->kept.was = (core_str_t){0};
-    seat->turn = CLUBD_SEAT_WAITS;
-    return !core_buf_overflow(&kept);
+static bool blocks_wait_for_first(clubd_blocks_desk *desk, const pageserve_ask *ask) {
+    pageserve_ask plain = *ask;
+    plain.from = (core_str_t){0};
+    plain.was = (core_str_t){0};
+    blocks_seat_of(desk)->turn = CLUBD_SEAT_WAITS;
+    return press_ends_keep(blocks_kept(desk), &plain);
 }
 
 bool clubd_blocks_none(const clubd_blocks_desk *desk, clubd_blocks_turn turn) {
@@ -340,6 +332,7 @@ void clubd_blocks_drop(void *context) {
     clubd_blocks_seat *seat = blocks_seat_of(desk);
     if (seat->turn == CLUBD_SEAT_FIRST) clubd_page_drop(desk->first);
     if (seat->turn == CLUBD_SEAT_BLOCKS) pageblocks_drop(&seat->look);
+    press_ends_let_go(blocks_kept(desk));
     seat->turn = CLUBD_SEAT_FREE;
 }
 
@@ -401,16 +394,24 @@ static bool blocks_draws(const pageserve_ask *ask) {
     return ask->person.standing == PAGESERVE_VIEWER && !core_str_starts_with(ask->address, core_str_from_cstr(BLOCKS_AREA));
 }
 
+static bool blocks_begin_now(clubd_blocks_desk *desk, const pageserve_ask *ask) {
+    clubd_blocks_seat *seat = blocks_seat_of(desk);
+    press_ends_begin(&desk->ends, &seat->ends, ask);
+    if (blocks_draws(ask) ? blocks_begin_own(desk, ask) : blocks_wait_for_first(desk, ask)) return true;
+    clubd_blocks_drop(desk);
+    return false;
+}
+
 bool clubd_blocks_begin(void *context, const pageserve_ask *ask) {
     clubd_blocks_desk *desk = context;
     clubd_blocks_seat *seat = blocks_seat_of(desk);
+    pageserve_ask own = *ask;
     clubd_blocks_drop(desk);
     seat->slowest = (pageserve_read){0};
     seat->name = core_str_from_cstr("other");
-    press_ends_begin(&desk->ends, &seat->ends, ask);
-    if (blocks_draws(ask) ? blocks_begin_own(desk, ask) : blocks_wait_for_first(seat, ask)) return true;
-    clubd_blocks_drop(desk);
-    return false;
+    const bool waits = press_ends_goes_with(&own.from) && press_ends_wait(&desk->asks, desk->seated, &desk->ends, &own);
+    if (waits) seat->turn = CLUBD_SEAT_PRESS;
+    return waits || blocks_begin_now(desk, &own);
 }
 
 static pageserve_step blocks_step_first(const clubd_blocks_desk *desk, clubd_blocks_seat *seat, core_buf_t *lines) {
@@ -420,13 +421,20 @@ static pageserve_step blocks_step_first(const clubd_blocks_desk *desk, clubd_blo
     return step;
 }
 
-static pageserve_step blocks_step_waiting(const clubd_blocks_desk *desk, clubd_blocks_seat *seat) {
+static pageserve_step blocks_step_waiting(clubd_blocks_desk *desk, clubd_blocks_seat *seat) {
     if (!clubd_blocks_none(desk, CLUBD_SEAT_FIRST)) return PAGESERVE_WAITS;
     seat->turn = CLUBD_SEAT_FREE;
-    if (!clubd_page_begin(desk->first, &seat->kept)) return PAGESERVE_FAILED;
+    if (!clubd_page_begin(desk->first, &blocks_kept(desk)->ask)) return PAGESERVE_FAILED;
     seat->name = clubd_page_name(desk->first);
     seat->turn = CLUBD_SEAT_FIRST;
     return PAGESERVE_MORE;
+}
+
+static pageserve_step blocks_step_press(clubd_blocks_desk *desk, clubd_blocks_seat *seat) {
+    if (press_ends_still_waits(blocks_kept(desk), &desk->ends)) return PAGESERVE_WAITS;
+    const pageserve_ask kept = blocks_kept(desk)->ask;
+    seat->turn = CLUBD_SEAT_FREE;
+    return blocks_begin_now(desk, &kept) ? PAGESERVE_MORE : PAGESERVE_FAILED;
 }
 
 static pageserve_step blocks_step_own(clubd_blocks_desk *desk, core_buf_t *lines) {
@@ -452,6 +460,7 @@ static pageserve_step blocks_step_any(void *context, core_buf_t *lines) {
     clubd_blocks_seat *seat = blocks_seat_of(desk);
     if (seat->turn == CLUBD_SEAT_BLOCKS) return blocks_step_own(desk, lines);
     if (seat->turn == CLUBD_SEAT_FIRST) return blocks_step_first(desk, seat, lines);
+    if (seat->turn == CLUBD_SEAT_PRESS) return blocks_step_press(desk, seat);
     return seat->turn == CLUBD_SEAT_WAITS ? blocks_step_waiting(desk, seat) : PAGESERVE_FAILED;
 }
 

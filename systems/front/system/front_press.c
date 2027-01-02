@@ -29,7 +29,12 @@ static const pressfields_hint press_gap_hints[] = {
     {.argument = "answers", .cell = "unit", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "vat", .kind = PRESSFIELDS_NOT_HERE},
     {.argument = "answers", .cell = "asks_vat", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
+    {.argument = "answers", .cell = "hint", .kind = PRESSFIELDS_NOT_HERE, .flags = PRESSFIELDS_HINT_DISPLAY},
     {.argument = "reason", .byte_limit = PRESS_REASON_BYTES}, {.argument = "confirm", .filled = PRESSFIELDS_SERVER},
+    {.argument = "seen", .filled = PRESSFIELDS_SERVER}};
+
+static const pressfields_hint press_till_day_hints[] = {
+    {.argument = "date", .kind = PRESSFIELDS_DAY}, {.argument = "confirm", .filled = PRESSFIELDS_SERVER},
     {.argument = "seen", .filled = PRESSFIELDS_SERVER}};
 
 const front_press_name front_press_names[FRONT_PRESS_RULES] = {
@@ -66,7 +71,11 @@ const front_press_name front_press_names[FRONT_PRESS_RULES] = {
      .why = "Only owners, it stays in this system, and answering corrects the missing cost entries of that month."},
     {.family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_FILL_COSTS, .deed = "money.fill_costs", .tool = "fill_costs",
      .opened = FRONT_PRESS_ASKED, .says_why = true,
-     .why = "Only owners, it stays in this system, and saving fills missing costs of that month."}};
+     .why = "Only owners, it stays in this system, and saving fills missing costs of that month."},
+    {.family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_TILL_DAY, .deed = "money.set_till_day", .tool = "set_till_day",
+     .opened = FRONT_PRESS_ASKED, .hints = press_till_day_hints,
+     .hint_count = sizeof press_till_day_hints / sizeof press_till_day_hints[0],
+     .why = "Only owners, and it changes whether a day with sales counts as a night."}};
 
 const press_state front_press_initial = {
     .settings = {.row_count = FRONT_PRESS_RULES, .book_cap = FRONT_PRESS_BOOK, .open_cap = FRONT_PRESS_OPEN,
@@ -82,5 +91,6 @@ const press_state front_press_initial = {
                      {.address = {PRESS_AT_SCREENS, 1}, .family = FRONT_PRESS_SCREENS, .action = FRONT_PRESS_SCREENS_DROP, .tool = 7},
                      {.address = {PRESS_AT_TRADE, 1}, .family = FRONT_PRESS_SALES, .action = FRONT_PRESS_SALES_SET_FREE, .tool = 11},
                      {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_ANSWER_COST_GAP, .tool = 23},
-                     {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_FILL_COSTS, .tool = 22}}},
+                     {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_FILL_COSTS, .tool = 22},
+                     {.address = {PRESS_AT_MONEY, 1}, .family = FRONT_PRESS_MONEY, .action = FRONT_PRESS_MONEY_SET_TILL_DAY, .tool = 24}}},
     .book = {.book_cap = FRONT_PRESS_BOOK, .open_cap = FRONT_PRESS_OPEN, .timeout_s = PRESS_DEFAULT_TIMEOUT_S}};

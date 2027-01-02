@@ -2,7 +2,10 @@
 #include <string.h>
 
 #include "apps/club/app/club_app.h"
+#include "apps/club/clubd/clubd_page_blocks.h"
 #include "apps/club/clubd/plan/clubd_page_reads.h"
+#include "apps/club/clubd/press/clubd_press_desk.h"
+#include "apps/club/clubd/press_ends/press_ends.h"
 #include "apps/club/clubd/tests/line_kit.h"
 #include "apps/club/clubd/tests/page_press_ask_kit.h"
 #include "apps/club/clubd/tests/till_kit.h"
@@ -40,6 +43,8 @@ static char own_addresses[OWN_PAGES][64] = {
     "/night/2026-06-06/sold", "/money/2026-06", "/money/2026-06/gaps"};
 
 static char own_before[OWN_PAGES][OWN_WIDTHS][PAGE_KIT_REPLY_BYTES];
+static char own_at_end[OWN_PAGES][OWN_WIDTHS][PAGE_KIT_REPLY_BYTES];
+static bool own_ended;
 static char own_now_text[PAGE_KIT_REPLY_BYTES];
 static uint64_t own_marks[OWN_PAGES];
 static char own_body[PAGESERVE_PRESS_BODY_MAX];
@@ -113,6 +118,35 @@ static bool own_look_at_all(const char *press, uint32_t moment) {
     return true;
 }
 
+static bool own_press_ended(const char *body) {
+    const char *number = strstr(body, "\"number\":\"");
+    if (number == NULL) number = strstr(body, "{\"yes\":\"");
+    if (number == NULL) return false;
+    const core_str_t signs = core_str_from_cstr(strchr(number, ':') + sizeof ":\"" - 1u);
+    return !press_ends_is_open(clubd_press_desk_book(clubd_blocks_page.presses.context), 1, signs);
+}
+
+static bool own_draw_at_end(const char *body) {
+    if (own_ended || !own_press_ended(body)) return true;
+    for (uint32_t page = 0; page < OWN_PAGES; page++) {
+        for (uint32_t width = 0; width < OWN_WIDTHS; width++) {
+            if (!own_draw(page, own_wide[width], own_at_end[page][width])) return false;
+        }
+    }
+    own_ended = true;
+    return true;
+}
+
+static bool own_is_as_at_end(const char *press, uint32_t moment) {
+    for (uint32_t page = 0; page < OWN_PAGES; page++) {
+        for (uint32_t width = 0; width < OWN_WIDTHS; width++) {
+            if (!own_draw(page, own_wide[width], own_now_text)) return false;
+            if (strcmp(own_at_end[page][width], own_now_text) != 0) own_say(press, page, moment, "not whole when the press ended");
+        }
+    }
+    return own_ended;
+}
+
 static bool own_send(const char *body) {
     core_buf_t text;
     CORE_BUF_START(&text, own_http);
@@ -127,8 +161,9 @@ static bool own_send(const char *body) {
     clubd_kit_sim.client_count = keys_kit_held;
     const uint32_t client = hostsim_client_at(&clubd_kit_sim, hostsim_now(&clubd_kit_sim), own_http, testfit_u32(core_buf_len(&text)));
     if (!hostsim_client_pages(&clubd_kit_sim, client)) return false;
+    own_ended = false;
     for (uint32_t waited = 0; waited < OWN_ANSWER_MS && hostsim_body_of(&clubd_kit_sim, client).len == 0; waited++) {
-        if (hostsim_run_for(&clubd_kit_sim, 1) != HOSTSIM_RUNNING) return false;
+        if (hostsim_run_for(&clubd_kit_sim, 1) != HOSTSIM_RUNNING || !own_draw_at_end(body)) return false;
     }
     return page_kit_status(client) == 200;
 }
@@ -243,6 +278,10 @@ static const char *own_table(void) {
     return own_filled("money.fill_costs", fields);
 }
 
+static const char *own_till_day(void) {
+    return own_filled("money.set_till_day", "{\"date\":\"2026-06-10\",\"only_till\":true}");
+}
+
 static const char *own_drop(void) {
     return own_filled("screens.drop", "{\"number\":\"1\"}");
 }
@@ -255,7 +294,8 @@ static const own_press own_presses[] = {
     {"knowhow.read", own_read, false}, {"posting.approve", own_approve, true}, {"money.set_income", own_income, true},
     {"money.set_income", own_income_in_june, true}, {"money.set_cost", own_cost, true}, {"money.set_cost", own_cost_of_a_month, true},
     {"sales.set_free", own_free, true}, {"money.fill_costs", own_table, true}, {"money.answer_cost_gap", own_gap_usual, true},
-    {"money.answer_cost_gap", own_gap_bill, true}, {"screens.drop", own_drop, true}, {"screens.keep", own_keep, true}};
+    {"money.answer_cost_gap", own_gap_bill, true}, {"screens.drop", own_drop, true}, {"screens.keep", own_keep, true},
+    {"money.set_till_day", own_till_day, true}};
 
 enum { OWN_PRESSES = sizeof own_presses / sizeof own_presses[0] };
 
@@ -270,7 +310,8 @@ static bool own_money(void) {
         ("\"action\":\"set_cost_rate\",\"line\":\"Power\",\"from\":\"2026-06-01\",\"amount\":620,\"vat\":0,\"about\":true,"
          "\"paid\":\"bank\",\"confirm\":true,\"seen\":2"),
         "\"action\":\"set_cost_rate\",\"line\":\"Sound\",\"from\":\"2026-06-01\",\"amount\":50,\"vat\":0,\"paid\":\"cash\",\"confirm\":true,\"seen\":3",
-        "\"action\":\"set_cost_position\",\"line\":\"Sound\",\"position\":\"Sound\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":8"};
+        "\"action\":\"set_cost_position\",\"line\":\"Sound\",\"position\":\"Sound\",\"from\":\"2026-06-01\",\"confirm\":true,\"seen\":8",
+        "\"action\":\"set_income\",\"date\":\"2026-06-10\",\"bar\":16,\"door\":0"};
     for (size_t index = 0; index < sizeof steps / sizeof steps[0]; index++) {
         if (!keys_kit_call("caller01", "money", steps[index])) return false;
     }
@@ -348,6 +389,7 @@ static void own_check_after(ctest_t *test, const char *deed) {
         const uint32_t since = moment == 0 ? 0 : own_moments[moment - 1u];
         CHECK_EQ_U64(test, hostsim_run_for(&clubd_kit_sim, own_moments[moment] - since), HOSTSIM_RUNNING);
         CHECK(test, own_look_at_all(deed, moment));
+        if (moment < OWN_MOMENTS - 1u) CHECK(test, own_is_as_at_end(deed, moment));
     }
 }
 
@@ -356,7 +398,7 @@ static void own_check_presses(ctest_t *test, uint32_t first) {
     for (uint32_t index = first; index < OWN_PRESSES && index < first + OWN_PART; index++) {
         CHECK(test, own_keep_all() && line_kit_open("page01", "{\"v\":1,\"hello\":{\"mark\":\"1\"}}"));
         CHECK_EQ_STR(test, own_pressed(&own_presses[index]) ? "" : page_kit_reply, "");
-        CHECK(test, own_phone_hears(own_presses[index].deed));
+        CHECK(test, own_is_as_at_end(own_presses[index].deed, 0) && own_phone_hears(own_presses[index].deed));
         own_check_after(test, own_presses[index].deed);
         own_report(own_presses[index].deed);
     }
@@ -373,6 +415,10 @@ static void t_every_page_that_costs_change_is_named_at_once(ctest_t *test) {
 
 static void t_every_page_that_answers_and_screens_change_is_named_at_once(ctest_t *test) {
     own_check_presses(test, 2u * OWN_PART);
+}
+
+static void t_every_page_that_a_day_of_the_till_changes_is_named_at_once(ctest_t *test) {
+    own_check_presses(test, 3u * OWN_PART);
 }
 
 static bool own_keep_a_page(void) {
@@ -413,5 +459,6 @@ CTEST_SUITE("page_own_press",
             {"every_page_that_reading_and_income_change_is_named_at_once", t_every_page_that_reading_and_income_change_is_named_at_once},
             {"every_page_that_costs_change_is_named_at_once", t_every_page_that_costs_change_is_named_at_once},
             {"every_page_that_answers_and_screens_change_is_named_at_once", t_every_page_that_answers_and_screens_change_is_named_at_once},
+            {"every_page_that_a_day_of_the_till_changes_is_named_at_once", t_every_page_that_a_day_of_the_till_changes_is_named_at_once},
             {"the_block_decides_which_page_the_line_tells_late", t_the_block_decides_which_page_the_line_tells_late},
             {"every_open_action_and_every_standard_page_is_here", t_every_open_action_and_every_standard_page_is_here})

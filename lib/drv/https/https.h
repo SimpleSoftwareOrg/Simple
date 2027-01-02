@@ -161,7 +161,7 @@ typedef struct https {
     uint8_t identity_count;
     uint8_t fetched_count;
     uint8_t used_count;
-    uint8_t reserved;
+    uint8_t gap_turns;
 } https;
 
 __attribute__((warn_unused_result)) bool https_init(https *https_driver, const https_config *config);
