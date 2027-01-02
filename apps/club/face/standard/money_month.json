@@ -7,9 +7,9 @@
   "need": ["owner"],
   "blocks": [
     {"block": "month_missing"},
-    {"block": "till_days", "settings": {"part": "2"}},
     {"block": "month_left"},
     {"block": "month_nights"},
+    {"block": "till_days", "settings": {"part": "2"}},
     {"block": "month_lines"},
     {"block": "month_below"}
   ]
