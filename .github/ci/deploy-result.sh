@@ -88,17 +88,13 @@ clubd\.prev opens the live data: put back
 clubd\.prev does not open the live data \(code @N\): the new binary stays; a person must look
 received the pair of commit @C: program @S, application @S, @N merges
 way=attach why=same_host: the program that runs stays, only its application is exchanged
-way=attach why=host_waits: the program that runs takes this application and stays; the newer program waits
 way=stop why=first_app: the program that runs has no application of its own yet
 way=stop why=host_needed: the program that runs does not take this application \((version|room|words|other)\)
-way=stop why=host_now: the release says that its program must not wait
-way=stop why=host_waited: a newer program waited for the morning
+way=stop why=host_now: a newer program came, and it goes in at once
 another deploy runs: this one waits on the server and goes in after it, unless a newer one comes
 its turn
 ended while it waited for its turn: it is started again
 an earlier run was cut off and is put right: this one begins again
-the newer program does not go in: the application is sent to the one that runs
-the running program is @N merges behind; a newer one waits since [0-9-]{10}
   the exchange in the rehearsal: asked=@N unanswered=@N pressed=@N lost=@N doubled=@N, held for @H ms, back @H ms, again @H ms
 ordered: order @N
 exchanged without a stop: requests were held for @H ms
@@ -192,14 +188,6 @@ page_words() {
   sed -E -e '/^(last: )?result=/!{/[Cc]lub page|page check|the page (server )?listens/{/: ok$/!s/.*/the page check: see the log on the server/}}' \
     -e 's/(^|[ (])page=(ok|unchecked)([ ).:]|$)/\1page:\2\3/g; s/page=[^ ):]*/page=failed/g; s/(^|[ (])page:(ok|unchecked)([ ).:]|$)/\1page=\2\3/g' \
     -e 's/page_[a-z_]+/page_failed/g'
-}
-
-# host_note LINE: one sentence for a deploy whose application is live while the program under it stays behind, or nothing: a merged change of
-# the program looks deployed then and is not.
-host_note() {
-  local behind
-  behind="$(field "$1" host_behind || true)"
-  if [[ "$1" = result=deployed\ * && "$behind" =~ ^[1-9][0-9]{0,8}$ ]]; then echo "live, the host waits: $behind changes"; fi
 }
 
 # page_note LINE: one sentence for a page= that is not ok, or nothing.

@@ -1,5 +1,0 @@
-# The program that holds the club's memory, files and ports (club_host) stays while the application (club.so) is exchanged, so a deploy
-# needs no stop. A newer club_host waits for a quiet hour. A pull request that must not wait, above all a cure for a hole in club_host or
-# in what it is linked from, adds a line at the end of this file: DATE and why, in words that anybody may read. The next deploy then takes
-# the new club_host at once, with a stop of some seconds. Lines stay: what counts is that the file is not the one of the program that runs.
-2 January 2027: the club page scrolls evenly on the iPhone only with this program, and people wait for that.
