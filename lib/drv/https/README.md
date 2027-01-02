@@ -17,7 +17,7 @@ HTTPS driver), 4.11 (`lib/fmt/cred`: fills, capture, the index), 3.8 (`outcall.r
 |---|---|
 | `src/https_queue.c` | `https_init` and its checks, `https_driver`, `take`, `busy`, `rests`, `calm`, `idle_ms`, `turn` |
 | `src/https_request.c` | reading a queued request's fixed part and its seven tail parts; the budget and the answer room |
-| `src/https_blobs.c` | validating blob references, encoding `json_string`, `base64`, and `urlencoded`, splicing body chunks and blobs |
+| `src/https_blobs.c` | splicing body chunks and path blobs from `blobs`; encoding and descriptor/segment validation live in `blobenc/` |
 | `src/https_serve.c` | one request: the start-by, the wall clock, the fills, the index's end |
 | `src/https_fill.c` | the lookup bound to the request's host, the three fills into `work`, the index of held values and forms |
 | `src/https_store.c` | a key of the key store: asked once in a request, kept until the fills end, wiped; what a request answers without it |
