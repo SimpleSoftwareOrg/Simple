@@ -17,8 +17,8 @@ class Fake {
   showModal() { this.shown = true; }
 }
 
-async function run(answers, presses, action = ACTION, lines) {
-  const seen = { sent: [], fed: [], said: [], boxes: [], looks: 0 };
+async function run(answers, presses, action = ACTION, lines, clearFn) {
+  const seen = { sent: [], fed: [], said: [], boxes: [], looks: 0, cleared: [] };
   const waits = [];
   globalThis.formDevice = {
     document: { createElement: (name) => new Fake(name), body: { append: (box) => {
@@ -45,6 +45,7 @@ async function run(answers, presses, action = ACTION, lines) {
     feed: async (lines) => seen.fed.push(...lines.map((line) => JSON.parse(line).updateDataModel)),
     noted: (kind, words) => seen.said.push(kind === "left" ? `stays: ${words}` : words),
     look: async (at) => (seen.at = at, seen.looks++), over: (status) => (seen.over = status), hex: () => "cd",
+    clear: clearFn ? async (sent) => (seen.cleared.push(sent), clearFn(sent)) : undefined,
     here: { me: "7", at: "/shifts?after=b7.120,try=12.before", lines },
   });
   return seen;
@@ -148,3 +149,42 @@ for (const doubleAction of [
   await Promise.all([first, second]);
   assert.equal(sent.length, 1, `double tap on ${doubleAction.name} sends once`);
 }
+
+const NIGHTS_ACTION = {
+  name: "money.save_nights",
+  surfaceId: "p1",
+  sourceComponentId: "b3__save",
+  context: {
+    rows: [
+      { id: "n1", day: "2027-01-01", number_1: "4", amount: 500 },
+      {},
+      { id: "n2", day: "2027-01-02", number_1: "7", amount: null },
+    ],
+  },
+};
+const clearOut = [JSON.stringify({ version: "1.0", updateDataModel: { surfaceId: "p1", path: "/b3/nights/rows/0/number_1", value: "" } })];
+const nightsDone = await run([ASK, { outcome: "done" }], ["yes"], NIGHTS_ACTION, undefined, () => clearOut);
+assert.deepEqual(
+  nightsDone.sent[0].fields.rows.map((r) => r.id),
+  ["n1", "n2"],
+  "tombstone rows without id are stripped before send",
+);
+assert.equal(nightsDone.cleared.length, 1, "clear called once on done");
+assert.deepEqual(nightsDone.cleared[0].context.rows.map((r) => r.id), ["n1", "n2"], "clear sees stripped action");
+assert.deepEqual(
+  nightsDone.fed.map((u) => [u.path, u.value]),
+  [
+    ["/b3/form/faults", {}],
+    ["/b3/nights/rows/0/number_1", ""],
+  ],
+  "done feeds clear result instead of clearing /b3/form",
+);
+const emptyClear = await run([ASK, { outcome: "done" }], ["yes"], NIGHTS_ACTION, undefined, () => []);
+assert.deepEqual(emptyClear.fed.map((u) => u.path), ["/b3/form/faults"], "empty clear array does not fall back to clearing /b3/form");
+const nullClear = await run([ASK, { outcome: "done" }], ["yes"], NIGHTS_ACTION, undefined, () => null);
+assert.deepEqual(nullClear.fed.map((u) => u.path), ["/b3/form/faults", "/b3/form"], "null clear falls back to clearing /b3/form");
+for (const refusedAns of [{ outcome: "refused", words: "No." }, { outcome: "faults", words: "Fix.", faults: {} }, { outcome: "closed" }, 413, 0, 401]) {
+  const refusedRun = await run([refusedAns], [], NIGHTS_ACTION, undefined, () => clearOut);
+  assert.equal(refusedRun.cleared.length, 0, `refused ${JSON.stringify(refusedAns)} never clears`);
+}
+console.log("club_js_form_test: all checks passed");
