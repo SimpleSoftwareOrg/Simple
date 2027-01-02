@@ -1,0 +1,112 @@
+# The gate's policy for tools/facts_rules/check.sh: what the facts of Simple are held to. Each permission has its reason in the line. check.sh adds each
+# target without an entry, with nothing permitted; only a test may use the libraries of others without one.
+[global]
+deny = [
+    "malloc", "calloc", "realloc", "free", "aligned_alloc", "posix_memalign", "strdup", "strndup",  # memory comes from arenas
+    "fork", "execve", "system", "popen", "posix_spawn", "kill",  # the core starts and ends no process
+    "time", "clock_gettime", "gettimeofday", "rand", "random",  # a replay needs the time and the chance that the log holds
+    "getenv", "secure_getenv", "setenv",  # settings come as records
+    "fopen", "open", "openat", "socket", "connect",  # files and the network belong to the drivers
+    "setjmp", "longjmp", "exit", "atexit",  # nothing leaves a function by a side way
+]
+trusted = ["gate//ctest:ctest"]  # the gate's own test library, which starts and ends the processes of the tests
+
+[module."//lib/drv/agebox:agebox"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # takes sums of bytes with SHA-256
+
+[module."//lib/drv/blobs:blobs"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # takes sums of bytes with SHA-256
+
+[module."//lib/drv/blobs:blobs_kit"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # a kit for tests: takes sums of bytes with SHA-256
+
+[module."//lib/drv/exports:exports_kit"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # a kit for tests: takes sums of bytes with SHA-256
+
+[module."//lib/drv/media:media"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # takes sums of bytes with SHA-256
+
+[module."//lib/drv/media:media_kit"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # a kit for tests: takes sums of bytes with SHA-256
+
+[module."//lib/drv/personkeys:personkeys"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # wipes secrets in a way no compiler leaves out
+
+[module."//lib/drv/tailcopy:tailcopy"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # takes sums of bytes with SHA-256
+
+[module."//lib/drv/verstore:verstore"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # takes sums of bytes with SHA-256
+
+[module."//lib/ds/stagetable:stagetable"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # takes sums of bytes with SHA-256
+
+[module."//lib/ds/treerows:treerows"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # takes sums of bytes with SHA-256
+
+[module."//lib/edge/passkeycheck:testkit"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # a kit for tests: makes the keys and signatures of passkeys
+
+[module."//lib/fmt/hmac:hmac"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # is the HMAC over its SHA-256, and wipes the key
+
+[module."//lib/fmt/keybook:keybook"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # takes sums of bytes with SHA-256
+
+[module."//lib/fmt/personseal:personseal"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # seals with its ChaCha20-Poly1305, and wipes the key
+
+[module."//lib/fmt/pixcheck:pixcheck"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # takes sums of bytes with SHA-256
+
+[module."//lib/fmt/sha256:sha256"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # is the SHA-256 of Simple
+
+[module."//lib/fmt/sha256:sha256_steps"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # is the SHA-256 of Simple, in steps
+
+[module."//lib/io/es256:es256"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # signs and checks ES256
+
+[module."//lib/io/rs256:rs256"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # signs and checks RS256
+
+[module."//lib/io/tls_stream:tls_stream"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # is the one TLS connection of Simple
+
+[module."//lib/rt/evcat:evcat"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # takes sums of bytes with SHA-256
+
+[module."//lib/sim/passkeysim:passkeysim"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # plays a passkey: makes keys and signs
+
+[module."//lib/sim/passkeysim:testkit"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # a kit for tests: plays a passkey and its site
+
+[module."//lib/view/declare:declare"]
+exports = []
+third_party = ["gate//third_party/mbedtls:mbedtls"]  # takes sums of bytes with SHA-256

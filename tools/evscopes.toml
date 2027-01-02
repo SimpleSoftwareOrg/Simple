@@ -91,6 +91,7 @@ checked = [
     "tools/e2e",
     "tools/eventcopy",
     "tools/evnames",
+    "tools/facts_rules",
     "tools/farcopy",
     "tools/fill",
     "tools/findticket",
@@ -121,7 +122,7 @@ checked = [
     "tools/whatships",
 ]
 exempt = ["gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "tools/tests/fixtures",
-          "lib/io/posix_proc/os"]
+          "lib/io/posix_proc/os", "tools/facts_rules/plants"]
 
 [[application]]
 name = "shop"
