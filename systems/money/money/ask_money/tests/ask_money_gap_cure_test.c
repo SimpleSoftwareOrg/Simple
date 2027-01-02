@@ -1,0 +1,177 @@
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "lib/fmt/eutime/eutime.h"
+#include "systems/money/money/ask_money/tests/ask_money_bench.h"
+#include "systems/money/money/costs_gaps/costs_gaps.h"
+
+enum {
+    ADD = MONEY_TOOL_ADD_COST_LINE,
+    POS = MONEY_TOOL_SET_COST_POSITION,
+    RATE = MONEY_TOOL_SET_COST_RATE,
+    COST = MONEY_TOOL_SET_COST,
+    FILL = MONEY_TOOL_FILL_COSTS,
+    ANS = MONEY_TOOL_ANSWER_COST_GAP,
+    ARGUMENTS_MAX = 2048
+};
+
+static const int64_t call_time_us = 1801526400000000;
+static const char night_1[] = "11111111-1111-4111-8111-111111111111";
+static const char night_2[] = "22222222-2222-4222-8222-222222222222";
+
+static char said[ASK_MONEY_TEXT_BYTES + 1];
+static char whole[ARGUMENTS_MAX];
+static uint8_t outcome;
+static uint32_t facts;
+static costs_month_scratch cure_scratch;
+static costs_gaps cure_gaps;
+static money_sales_shared_sales empty_sales;
+
+static void keep(const unsigned char *payload, uint32_t bytes) {
+    money_answered_money answered;
+    uint32_t length = bytes - (uint32_t)sizeof answered;
+    memcpy(&answered, payload, sizeof answered);
+    outcome = answered.outcome;
+    if (length > ASK_MONEY_TEXT_BYTES) length = 0;
+    memcpy(said, payload + sizeof answered, length);
+    said[length] = 0;
+}
+
+static bool read_outputs(void) {
+    const unsigned char *payload = NULL;
+    uint32_t bytes = 0;
+    uint32_t outputs = ask_money_bench_outputs();
+    said[0] = 0;
+    outcome = 0;
+    facts = 0;
+    for (uint32_t index = 0; index < outputs; index++) {
+        bool answer = ask_money_bench_output_kind(index) == MONEY_ANSWERED_MONEY;
+        if (!answer) facts++;
+        else if (index + 1u != outputs) return false;
+        if (answer && ask_money_bench_output_payload(index, &payload, &bytes)) keep(payload, bytes);
+    }
+    return outcome != 0;
+}
+
+static bool answers(uint16_t tool, const char *arguments, uint8_t wanted, const char *words) {
+    (void)snprintf(whole, sizeof whole, "{%s}", arguments);
+    if (ask_money_bench_step(tool, whole, call_time_us) != EVTEST_OK || !read_outputs()) return false;
+    if (wanted != MONEY_OUTCOME_CHANGED && facts != 0) return false;
+    return outcome == wanted && strstr(said, words) != NULL;
+}
+
+static bool done_seen(uint16_t tool, const char *arguments, int64_t seen) {
+    static char yes[ARGUMENTS_MAX];
+    (void)snprintf(yes, sizeof yes, "%s,\"confirm\":true,\"seen\":%lld", arguments, (long long)seen);
+    return answers(tool, yes, MONEY_OUTCOME_CHANGED, "\nDone");
+}
+
+static int64_t read_seen_value(void) {
+    const char *mark = strstr(said, "seen ");
+    int64_t value = 0;
+    if (mark == NULL) return -1;
+    mark += 5;
+    while (*mark >= '0' && *mark <= '9') {
+        value = value * 10 + (int64_t)(*mark - '0');
+        mark++;
+    }
+    return value;
+}
+
+static bool done_tool(uint16_t tool, const char *arguments) {
+    if (!answers(tool, arguments, MONEY_OUTCOME_READ, "seen ")) return false;
+    return done_seen(tool, arguments, read_seen_value());
+}
+
+static bool link_series(const char *uuid, uint8_t tag) {
+    calendar_put_event_series link = {0};
+    link.series_id[0] = tag;
+    return bench_identity(uuid, link.event_id) &&
+           ask_money_bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_SERIES_SET, &link, sizeof link, true) == EVTEST_OK;
+}
+
+static bool fold_rate(uint32_t line, int32_t since, uint16_t vat, uint8_t paid, uint8_t series) {
+    money_costs_rate_set rate = {.fact = ask_money_bench_costs()->last_fact + 1u, .line = line,
+                                 .since_day = since, .amount_days = MONEY_COSTS_WEEKDAYS_ALL,
+                                 .vat = vat, .paid = paid, .state = MONEY_COSTS_RATE_IS_SET};
+    if (series != 0u) rate.series[0] = series;
+    for (uint32_t wd = 0; wd < MONEY_COSTS_WEEKDAYS; wd++) rate.amounts[wd] = 1000;
+    return ask_money_bench_fold(MONEY_COSTS_RATE_SET, &rate, sizeof rate, true) == EVTEST_OK;
+}
+
+static void t_answer_gap_number_never_ignores_given_vat(ctest_t *test) {
+    const char *req = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"vat\":9,\"answers\":[{\"place\":1,\"number\":4}]";
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, ask_money_bench_event(night_1, "2027-01-02", 23, 6) && ask_money_bench_draft(night_1, "Sat"));
+    CHECK(test, done_tool(ADD, "\"name\":\"Clean\",\"how\":\"per_hour\""));
+    CHECK(test, done_tool(RATE, "\"line\":\"Clean\",\"from\":\"2027-01-10\",\"amount\":10,\"vat\":20,\"paid\":\"cash\""));
+    CHECK(test, answers(ANS, req, MONEY_OUTCOME_REFUSED, "already known as 20.00 %"));
+}
+
+static void t_correcting_entry_by_number_keeps_old_vat_and_paid(ctest_t *test) {
+    const char *save = "\"month\":\"2027-01\",\"rows\":[{\"line\":\"Clean\",\"date\":\"2027-01-02\",\"number\":5}]";
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, ask_money_bench_event(night_1, "2027-01-02", 23, 6) && ask_money_bench_draft(night_1, "Sat"));
+    CHECK(test, done_tool(ADD, "\"name\":\"Clean\",\"how\":\"per_hour\""));
+    CHECK(test, done_tool(RATE, "\"line\":\"Clean\",\"from\":\"2027-01-01\",\"amount\":10,\"vat\":20,\"paid\":\"cash\""));
+    CHECK(test, done_tool(COST, "\"line\":\"Clean\",\"date\":\"2027-01-02\",\"amount\":50,\"vat\":9,\"paid\":\"bank\""));
+    CHECK(test, done_tool(FILL, save));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.vat, 900u);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[1].said.paid, MONEY_COSTS_PAID_BANK);
+}
+
+static bool cancel_event(const char *uuid) {
+    uint8_t id[MONEY_VENUE_ID_BYTES];
+    calendar_event_set core;
+    if (!bench_identity(uuid, id)) return false;
+    const money_venue_event *found = money_venue_event_of(ask_money_bench_venue(), id);
+    if (found == NULL) return false;
+    core = found->core;
+    core.status = 3u;
+    return ask_money_bench_fold(MONEY_FOREIGN_CALENDAR_EVENT_SET, &core, sizeof core, true) == EVTEST_OK;
+}
+
+static void t_fill_cancelled_event_keeps_series_vat_and_paid(ctest_t *test) {
+    const char *req = "\"month\":\"2027-01\",\"rows\":[{\"line\":\"Door\",\"date\":\"2027-01-02\",\"amount\":150}]";
+    int32_t since = ask_money_bench_night("2026-12-01");
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, ask_money_bench_event(night_1, "2027-01-02", 23, 6) && ask_money_bench_draft(night_1, "Sat"));
+    CHECK(test, link_series(night_1, 5u) && cancel_event(night_1));
+    CHECK(test, done_tool(ADD, "\"name\":\"Door\",\"how\":\"per_person_event\""));
+    CHECK(test, fold_rate(1u, since, 900u, MONEY_COSTS_PAID_BANK, 0u));
+    CHECK(test, fold_rate(1u, since, 2000u, MONEY_COSTS_PAID_CASH, 5u));
+    CHECK(test, done_tool(FILL, req));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000u);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_CASH);
+}
+
+static void t_two_paid_same_vat_known_and_refuses_other_vat(ctest_t *test) {
+    const char *wrong = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"vat\":0,\"answers\":[{\"place\":1,\"amount\":100}]";
+    const char *ok = "\"month\":\"2027-01\",\"gap\":\"line-1\",\"answers\":[{\"place\":1,\"amount\":100}]";
+    int32_t jan = ask_money_bench_night("2027-01-01");
+    costs_month_input in;
+    CHECK(test, ask_money_bench_reset());
+    CHECK(test, ask_money_bench_event(night_1, "2027-01-02", 20, 2) && ask_money_bench_draft(night_1, "A"));
+    CHECK(test, ask_money_bench_event(night_2, "2027-01-02", 23, 2) && ask_money_bench_draft(night_2, "B"));
+    CHECK(test, link_series(night_1, 2u) && link_series(night_2, 3u));
+    CHECK(test, done_tool(ADD, "\"name\":\"Crew\",\"how\":\"per_person_night\""));
+    CHECK(test, fold_rate(1u, jan, 2000u, MONEY_COSTS_PAID_CASH, 2u));
+    CHECK(test, fold_rate(1u, jan, 2000u, MONEY_COSTS_PAID_BANK, 3u));
+    in = (costs_month_input){.book = ask_money_bench_costs(), .venue = ask_money_bench_venue(), .sales = &empty_sales,
+                             .first = jan, .tonight = eutime_night(call_time_us / 1000000, MONEY_VENUE_UTC_OFFSET_S)};
+    costs_gaps_find(&in, &cure_scratch, &cure_gaps);
+    CHECK(test, cure_gaps.count == 1u && cure_gaps.gap[0].vat_known);
+    CHECK(test, answers(ANS, wrong, MONEY_OUTCOME_REFUSED, "already known as 20.00 %"));
+    CHECK(test, done_tool(ANS, ok));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.vat, 2000u);
+    CHECK_EQ_U64(test, ask_money_bench_costs()->entry[0].said.paid, MONEY_COSTS_PAID_UNSAID);
+}
+
+CTEST_SUITE("ask_money_gap_cure",
+            {"answer_gap_number_never_ignores_given_vat", t_answer_gap_number_never_ignores_given_vat},
+            {"correcting_entry_by_number_keeps_old_vat_and_paid", t_correcting_entry_by_number_keeps_old_vat_and_paid},
+            {"fill_cancelled_event_keeps_series_vat_and_paid", t_fill_cancelled_event_keeps_series_vat_and_paid},
+            {"two_paid_same_vat_known_and_refuses_other_vat", t_two_paid_same_vat_known_and_refuses_other_vat})

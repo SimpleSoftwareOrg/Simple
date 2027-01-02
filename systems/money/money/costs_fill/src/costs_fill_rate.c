@@ -22,21 +22,33 @@ static bool refuse_different_vat(costs_fill_call *call, uint32_t index, uint16_t
 
 static bool check_given_vat(costs_fill_call *call, uint32_t index, uint16_t known_vat, bool force_check) {
     if (!call->has_vat || call->vat == known_vat) return true;
-    if (!force_check && call->is_gap && !call->gap_vat_known) return true;
+    if (!force_check && call->is_gap && !call->gap_vat_known) {
+        if (!call->vat_mismatch) {
+            call->vat_mismatch = true;
+            call->vat_mismatch_row = index;
+            call->vat_mismatch_known = known_vat;
+        }
+        return true;
+    }
     return refuse_different_vat(call, index, known_vat);
 }
 
-static bool refuse_rate_conflict(costs_fill_call *call, uint32_t index, const costs_fit_rate *rate) {
+bool costs_fill_check_unused_vat(costs_fill_call *call) {
+    if (!call->has_vat || !call->vat_mismatch || call->vat_used) return true;
+    return refuse_different_vat(call, call->vat_mismatch_row, call->vat_mismatch_known);
+}
+
+static bool refuse_rate_conflict(costs_fill_call *call, uint32_t index, const costs_fit_rate *rate, bool has_old) {
     uint32_t line = call->state->rows[index].line;
     if (rate->two_amount) {
         costs_fill_refuse_row(call, index, line, "has two rates on this night; give amount.");
         return true;
     }
-    if (rate->two_vat) {
+    if (!has_old && rate->two_vat) {
         costs_fill_refuse_row(call, index, line, "has two rates with different VAT on this night; use set_cost.");
         return true;
     }
-    if (rate->two_paid) {
+    if (!has_old && rate->two_paid) {
         costs_fill_refuse_row(call, index, line, "has two rates with different payment ways on this night; use set_cost.");
         return true;
     }
@@ -65,15 +77,15 @@ static bool multiply_quarters(uint32_t number, int64_t unit_amount, int64_t *cen
 
 static bool apply_fit_rate(costs_fill_call *call, uint32_t index, costs_enter_call *sub, const costs_fit_rate *rate) {
     costs_fill_row *row = &call->state->rows[index];
-    if (refuse_rate_conflict(call, index, rate)) return false;
+    if (refuse_rate_conflict(call, index, rate, sub->old != NULL)) return false;
     if (rate->from == COSTS_FIT_FROM_NONE) {
         costs_fill_refuse_row(call, index, row->line, "has no rate; give amount.");
         return false;
     }
     row->rate_nearest = rate->from != COSTS_FIT_FROM_STANDING;
     row->nearest_day = rate->since_day;
-    sub->said.vat = rate->vat;
-    sub->said.paid = rate->paid;
+    sub->said.vat = sub->old != NULL ? sub->old->said.vat : rate->vat;
+    sub->said.paid = sub->old != NULL ? sub->old->said.paid : rate->paid;
     return true;
 }
 
@@ -116,10 +128,6 @@ static bool refuse_unknown_vat(costs_fill_call *call, uint32_t index, const cost
         costs_fill_refuse_row(call, index, line, "has two rates with different VAT on this night; give vat, 0 for none.");
         return false;
     }
-    if (fit.rate.from == COSTS_FIT_FROM_STANDING && fit.rate.two_paid) {
-        costs_fill_refuse_row(call, index, line, "has two rates with different payment ways on this night; give vat, 0 for none.");
-        return false;
-    }
     costs_fill_refuse_row(call, index, line, "vat is not known for this line; give vat, 0 for none.");
     return false;
 }
@@ -148,6 +156,7 @@ static bool resolve_by_amount(costs_fill_call *call, uint32_t index, costs_enter
     }
     if (call->has_vat) {
         sub->said.vat = call->vat;
+        call->vat_used = true;
         return true;
     }
     return refuse_unknown_vat(call, index, &ask);

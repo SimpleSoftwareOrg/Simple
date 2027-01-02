@@ -157,7 +157,7 @@ static bool pick_stored_event(costs_fill_call *call, uint32_t index, costs_enter
     return false;
 }
 
-static bool pick_event(costs_fill_call *call, uint32_t index, costs_enter_call *sub, const costs_fill_row *row) {
+static bool pick_event(costs_fill_call *call, uint32_t index, costs_enter_call *sub, costs_fill_row *row) {
     costs_enter_fitting found;
     uint32_t count;
     if (sub->how != MONEY_COSTS_PER_PERSON_EVENT || row->has_event) return true;
@@ -167,8 +167,15 @@ static bool pick_event(costs_fill_call *call, uint32_t index, costs_enter_call *
         costs_fill_refuse_row(call, index, sub->line, "has more than one fitting event; use set_cost for it.");
         return false;
     }
-    if (count == 0u) return pick_stored_event(call, index, sub);
+    if (count == 0u) {
+        if (!pick_stored_event(call, index, sub)) return false;
+        memcpy(row->said.event, sub->said.event, MONEY_COSTS_ID_BYTES);
+        row->has_event = true;
+        return true;
+    }
     memcpy(sub->said.event, found.n_live != 0u ? found.live : found.cancelled, MONEY_COSTS_ID_BYTES);
+    memcpy(row->said.event, sub->said.event, MONEY_COSTS_ID_BYTES);
+    row->has_event = true;
     return true;
 }
 
@@ -238,5 +245,5 @@ bool costs_fill_settle_rows(costs_fill_call *call) {
     for (uint32_t index = 0; index < call->count; index++) {
         if (!settle_one(call, index)) return false;
     }
-    return true;
+    return costs_fill_check_unused_vat(call);
 }

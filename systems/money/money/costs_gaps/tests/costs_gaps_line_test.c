@@ -272,7 +272,7 @@ static void t_vat_known_checks_rates_conflicts_and_zero_only(ctest_t *test) {
     gaps_event(2, GAPS_JAN + 2, 2u);
     gaps = gaps_run(GAPS_JAN, GAPS_JAN + 20);
     CHECK(test, gaps_get(gaps, "line-1") != NULL && gaps_get(gaps, "line-1")->vat_known);
-    CHECK(test, gaps_get(gaps, "line-2") != NULL && !gaps_get(gaps, "line-2")->vat_known);
+    CHECK(test, gaps_get(gaps, "line-2") != NULL && gaps_get(gaps, "line-2")->vat_known);
     CHECK(test, gaps_get(gaps, "line-3") != NULL && !gaps_get(gaps, "line-3")->vat_known);
 }
 
@@ -297,7 +297,7 @@ static void t_vat_known_allows_amount_only_difference_not_vat_or_paid(ctest_t *t
     CHECK(test, gaps_get(gaps, "line-1") != NULL && gaps_get(gaps, "line-1")->vat_known);
     gaps_book.rate[1].said.paid = MONEY_COSTS_PAID_BANK;
     gaps = gaps_run(GAPS_JAN, GAPS_JAN + 20);
-    CHECK(test, gaps_get(gaps, "line-1") != NULL && !gaps_get(gaps, "line-1")->vat_known);
+    CHECK(test, gaps_get(gaps, "line-1") != NULL && gaps_get(gaps, "line-1")->vat_known);
     gaps_book.rate[1].said.paid = MONEY_COSTS_PAID_CASH;
     gaps_book.rate[1].said.vat = 900u;
     gaps = gaps_run(GAPS_JAN, GAPS_JAN + 20);
@@ -348,6 +348,48 @@ static void t_different_weekday_or_series_fits_split_line_gaps(ctest_t *test) {
     CHECK(test, sun != NULL && sun->each_cents == 50000);
 }
 
+static void t_vat_known_later_non_ended_and_two_paid(ctest_t *test) {
+    uint32_t line;
+    uint32_t end_fact;
+    uint16_t vat = 999u;
+    uint8_t paid = 99u;
+    costs_fit_ask ask;
+    gaps_kit_reset();
+    line = gaps_line(MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    (void)gaps_rate_from(line, GAPS_JAN, 1000, MONEY_COSTS_WEEKDAYS_ALL);
+    end_fact = gaps_rate_from(line, GAPS_JAN + 4, 0, 0);
+    gaps_rate_state(end_fact, MONEY_COSTS_RATE_IS_ENDED);
+    (void)gaps_rate_from(line, GAPS_JAN + 9, 5000, 1u << 5);
+    gaps_book.rate[2].said.vat = 2000u;
+    gaps_event(1, GAPS_JAN + 14, 1);
+    ask = (costs_fit_ask){.book = &gaps_book, .venue = &gaps_venue, .line = line,
+                          .day = GAPS_JAN + 14, .month_last = GAPS_LAST_JAN};
+    CHECK(test, !costs_gaps_all_rates_zero_vat(&gaps_book, line));
+    CHECK(test, costs_gaps_vat_of(&ask, &vat, &paid) && vat == 2000u && paid == MONEY_COSTS_PAID_UNSAID);
+    gaps_kit_reset();
+    line = gaps_line(MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    (void)gaps_rate_from(line, GAPS_JAN, 1000, MONEY_COSTS_WEEKDAYS_ALL);
+    end_fact = gaps_rate_from(line, GAPS_JAN + 4, 0, 0);
+    gaps_rate_state(end_fact, MONEY_COSTS_RATE_IS_ENDED);
+    ask = (costs_fit_ask){.book = &gaps_book, .venue = &gaps_venue, .line = line,
+                          .day = GAPS_JAN + 14, .month_last = GAPS_LAST_JAN};
+    CHECK(test, !costs_gaps_all_rates_zero_vat(&gaps_book, line));
+    CHECK(test, !costs_gaps_vat_of(&ask, &vat, &paid));
+    gaps_kit_reset();
+    line = gaps_line(MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST, GAPS_SINCE);
+    gaps_rate_series(gaps_rate_from(line, GAPS_JAN, 1000, MONEY_COSTS_WEEKDAYS_ALL), 1u);
+    gaps_book.rate[0].said.vat = 2000u;
+    gaps_book.rate[0].said.paid = MONEY_COSTS_PAID_CASH;
+    gaps_rate_series(gaps_rate_from(line, GAPS_JAN, 1000, MONEY_COSTS_WEEKDAYS_ALL), 2u);
+    gaps_book.rate[1].said.vat = 2000u;
+    gaps_book.rate[1].said.paid = MONEY_COSTS_PAID_BANK;
+    gaps_event(1, GAPS_JAN + 2, 1u);
+    gaps_event(2, GAPS_JAN + 2, 2u);
+    ask = (costs_fit_ask){.book = &gaps_book, .venue = &gaps_venue, .line = line,
+                          .day = GAPS_JAN + 2, .month_last = GAPS_LAST_JAN};
+    CHECK(test, costs_gaps_vat_of(&ask, &vat, &paid) && vat == 2000u && paid == MONEY_COSTS_PAID_UNSAID);
+}
+
 CTEST_SUITE("costs_gaps_line",
             {"silent_early_nights_before_first_rate_and_usual_are_a_gap",
              t_silent_early_nights_before_first_rate_and_usual_are_a_gap},
@@ -367,4 +409,5 @@ CTEST_SUITE("costs_gaps_line",
             {"vat_known_allows_amount_only_difference_not_vat_or_paid",
              t_vat_known_allows_amount_only_difference_not_vat_or_paid},
             {"different_weekday_or_series_fits_split_line_gaps",
-             t_different_weekday_or_series_fits_split_line_gaps})
+             t_different_weekday_or_series_fits_split_line_gaps},
+            {"vat_known_later_non_ended_and_two_paid", t_vat_known_later_non_ended_and_two_paid})

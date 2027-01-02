@@ -64,8 +64,12 @@ typedef struct costs_fill_call {
     int32_t last;
     uint32_t count;
     uint32_t write_count;
+    uint32_t vat_mismatch_row;
     uint16_t vat;
+    uint16_t vat_mismatch_known;
     bool has_vat;
+    bool vat_used;
+    bool vat_mismatch;
     bool is_gap;
     bool gap_vat_known;
 } costs_fill_call;
@@ -98,6 +102,7 @@ void costs_fill_finish(costs_fill_call *call);
 __attribute__((warn_unused_result)) bool costs_fill_read_rows(costs_fill_call *call);
 __attribute__((warn_unused_result)) bool costs_fill_settle_rows(costs_fill_call *call);
 __attribute__((warn_unused_result)) bool costs_fill_resolve_figures(costs_fill_call *call, uint32_t index, costs_enter_call *sub);
+__attribute__((warn_unused_result)) bool costs_fill_check_unused_vat(costs_fill_call *call);
 
 __attribute__((warn_unused_result)) bool costs_fill_read_gap(costs_fill_call *call, costs_fill_gap_answer *answer);
 __attribute__((warn_unused_result)) bool costs_fill_expand_gap(costs_fill_call *call, const costs_fill_gap_answer *answer);

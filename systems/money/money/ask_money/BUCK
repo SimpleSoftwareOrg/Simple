@@ -129,6 +129,12 @@ c_test(
 )
 
 c_test(
+    name = "ask_money_gap_cure_test",
+    srcs = ["tests/ask_money_gap_cure_test.c"],
+    deps = [":bench", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest", "//systems/money/money/costs_gaps:costs_gaps"],
+)
+
+c_test(
     name = "ask_money_gaps_books_test",
     srcs = ["tests/ask_money_gaps_books_test.c"],
     deps = [

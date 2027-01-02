@@ -314,17 +314,41 @@ costs_fit_result costs_gaps_fit(const costs_fit_ask *ask) {
     return result;
 }
 
-bool costs_gaps_all_rates_zero_vat(const costs_book *book, uint32_t line) {
+static bool rate_ordered_at_or_after(const money_costs_rate_set *end, const money_costs_rate_set *rate) {
+    if (end->since_day != rate->since_day) return end->since_day > rate->since_day;
+    return end->fact > rate->fact;
+}
+
+static bool rate_not_ended(const costs_book *book, const money_costs_rate_set *rate) {
+    if (!costs_rate_stands(book, rate)) return false;
+    for (uint32_t index = 0; index < stored_rates(book); index++) {
+        const money_costs_rate_set *end = &book->rate[index].said;
+        if (end->line != rate->line || end->state != MONEY_COSTS_RATE_IS_ENDED) continue;
+        if (!costs_no_id(end->series) && !costs_same_id(end->series, rate->series)) continue;
+        if (rate_ordered_at_or_after(end, rate) && costs_rate_stands(book, end)) return false;
+    }
+    return true;
+}
+
+static bool all_rates_agree_vat(const costs_book *book, uint32_t line, uint16_t *vat) {
     bool found = false;
+    uint16_t agreed = 0u;
     if (book == NULL || line == 0u || line > book->n_lines || line > COSTS_LINES_CAP) return false;
     for (uint32_t index = 0; index < stored_rates(book); index++) {
         const money_costs_rate_set *rate = &book->rate[index].said;
         if (rate->line != line || rate->state != MONEY_COSTS_RATE_IS_SET || rate->amount_days == 0u) continue;
-        if (!costs_rate_stands(book, rate)) continue;
-        if (rate->vat != 0u) return false;
+        if (!rate_not_ended(book, rate)) continue;
+        if (found && rate->vat != agreed) return false;
+        agreed = rate->vat;
         found = true;
     }
+    if (found && vat != NULL) *vat = agreed;
     return found;
+}
+
+bool costs_gaps_all_rates_zero_vat(const costs_book *book, uint32_t line) {
+    uint16_t vat = 0u;
+    return all_rates_agree_vat(book, line, &vat) && vat == 0u;
 }
 
 static const costs_entry *existing_entry_at(const costs_fit_ask *ask) {
@@ -346,9 +370,9 @@ static void tell_vat_and_paid(const costs_entry *entry, uint16_t *vat, uint8_t *
     if (paid != NULL) *paid = entry->said.paid;
 }
 
-static bool tell_standing_vat(const costs_fit_rate *rate, uint16_t *vat, uint8_t *paid) {
+static bool tell_fit_vat(const costs_fit_rate *rate, uint16_t *vat, uint8_t *paid) {
     if (paid != NULL && !rate->two_paid) *paid = rate->paid;
-    if (rate->two_vat || rate->two_paid) return false;
+    if (rate->two_vat) return false;
     if (vat != NULL) *vat = rate->vat;
     return true;
 }
@@ -365,8 +389,10 @@ bool costs_gaps_vat_of(const costs_fit_ask *ask, uint16_t *vat, uint8_t *paid) {
         return true;
     }
     fit = costs_gaps_fit(ask);
-    if (fit.rate.from == COSTS_FIT_FROM_STANDING) return tell_standing_vat(&fit.rate, vat, paid);
-    return costs_gaps_all_rates_zero_vat(ask->book, ask->line);
+    if (fit.rate.from == COSTS_FIT_FROM_STANDING || fit.rate.from == COSTS_FIT_FROM_LATER) {
+        return tell_fit_vat(&fit.rate, vat, paid);
+    }
+    return all_rates_agree_vat(ask->book, ask->line, vat);
 }
 
 __attribute__((noinline)) static bool day_line_vat_known(const costs_gaps_span *span, uint32_t line, int32_t day) {
