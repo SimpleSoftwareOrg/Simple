@@ -18,6 +18,15 @@ static void set_channel_wait(chan_sync_channel *chan, uint32_t wait_s, bool is_q
     }
 }
 
+void chan_sync_chan_serves(chan_sync_channel *chan, uint8_t service) {
+    if (chan->service != service) {
+        chan->wait_s = 0;
+        chan->fresh = 0;
+        chan->wait_is_quota = 0;
+    }
+    chan->service = service;
+}
+
 void chan_sync_book_on_quota_read(chan_sync_book *book, const ev_head *head, const channels_quota_read *event) {
     posting_media_quota_reading reading;
     chan_sync_channel *chan;

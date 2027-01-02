@@ -54,6 +54,17 @@ void posting_stops_pause(posting_stops *stops, uint8_t channel, int64_t time_us,
     if (time_us + wait_us > slot->paused_until_us) slot->paused_until_us = time_us + wait_us;
 }
 
+void posting_stops_serves(posting_stops *stops, uint8_t channel, uint8_t service) {
+    posting_stops_channel *slot = stops_of(stops, channel);
+    if (slot == NULL) return;
+    if (slot->service != service) slot->paused_until_us = 0;
+    slot->service = service;
+}
+
+uint8_t posting_stops_service_of(const posting_stops *stops, uint8_t channel) {
+    return channel == 0 || channel > POSTING_STOPS_CHANNELS ? 0 : stops->channels[channel - 1u].service;
+}
+
 uint64_t posting_stops_pause_left_s(const posting_stops *stops, uint8_t channel, int64_t utc) {
     const int64_t time_us = stops_us(utc);
     if (channel == 0 || channel > POSTING_STOPS_CHANNELS || stops->channels[channel - 1u].paused_until_us <= time_us) return 0;

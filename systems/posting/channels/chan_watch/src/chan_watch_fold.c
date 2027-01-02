@@ -271,6 +271,14 @@ static void relabel_unwatched_for_channel(chan_watch_book *book, uint8_t channel
     }
 }
 
+static void watch_serves(chan_watch_channel *chan, uint8_t service) {
+    if (chan->service != service) {
+        chan->wait_s = 0;
+        chan->fresh = 0;
+    }
+    chan->service = service;
+}
+
 void chan_watch_book_on_channel_desc(chan_watch_book *book, const ev_head *head, const editorial_channel_desc *event) {
     chan_watch_channel *chan;
     (void)head;
@@ -283,7 +291,7 @@ void chan_watch_book_on_channel_desc(chan_watch_book *book, const ev_head *head,
     chan->has_desc = 1;
     chan->mode_said = posting_channel_mode_by_descriptor(chan->mode_said, event->mode);
     chan->outcome_class = event->outcome_class;
-    chan->service = posting_channel_mode_service(chan->service, event->mode, event->service);
+    watch_serves(chan, posting_channel_mode_service(chan->service, event->mode, event->service));
     chan->enabled = event->enabled <= 1 ? event->enabled : 0;
     if (chan_watch_chan_watchable(chan)) promote_unwatched_for_channel(book, event->channel);
     else relabel_unwatched_for_channel(book, event->channel, chan->outcome_class);

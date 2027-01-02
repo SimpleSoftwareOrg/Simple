@@ -136,14 +136,15 @@ static void t_answer_crew_omitted_person_enters_zero_and_removes_gap(ctest_t *te
     CHECK(test, gap_kit_answers(ANS, args, MONEY_OUTCOME_REFUSED, "This is filled in already."));
 }
 
-static void t_answer_crew_all_zero_is_refused(ctest_t *test) {
-    const char *one_zero = "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":0}]";
+static void t_answer_crew_all_zero_closes_the_gap(ctest_t *test) {
     const char *both_zero = "\"month\":\"2027-01\",\"gap\":\"crew-02\",\"answers\":[{\"place\":1,\"number\":0},{\"place\":2,\"number\":0}]";
     CHECK(test, setup_month());
     CHECK(test, add_positions());
-    CHECK(test, gap_kit_answers(ANS, one_zero, MONEY_OUTCOME_REFUSED, "at least one line of the crew must have a number above 0"));
-    CHECK(test, gap_kit_answers(ANS, both_zero, MONEY_OUTCOME_REFUSED, "at least one line of the crew must have a number above 0"));
-    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 0);
+    CHECK(test, gap_kit_answers(ANS, both_zero, MONEY_OUTCOME_READ, "Bar on 3 nights: 0.00 EUR each, 0.00 EUR together"));
+    CHECK(test, strstr(gap_kit_said(), "Door on 3 nights: 0.00 EUR each, 0.00 EUR together") != NULL);
+    CHECK(test, gap_kit_done_seen(ANS, both_zero, gap_kit_read_seen()));
+    CHECK_EQ_U64(test, ask_money_bench_costs()->n_entries, 6);
+    CHECK(test, !has_gap("crew-02"));
 }
 
 typedef struct arg_check {
@@ -449,7 +450,7 @@ CTEST_SUITE("ask_money_gap_answer",
             {"answer_bill_usual_and_amount_remove_gap", t_answer_bill_usual_and_amount_remove_gap},
             {"answer_crew_omitted_person_enters_zero_and_removes_gap",
              t_answer_crew_omitted_person_enters_zero_and_removes_gap},
-            {"answer_crew_all_zero_is_refused", t_answer_crew_all_zero_is_refused},
+            {"answer_crew_all_zero_closes_the_gap", t_answer_crew_all_zero_closes_the_gap},
             {"gap_argument_checks_refuse_bad_combinations", t_gap_argument_checks_refuse_bad_combinations},
             {"seen_rejects_event_race_with_new_look", t_seen_rejects_event_race_with_new_look},
             {"seen_rejects_venue_shift_race", t_seen_rejects_venue_shift_race},

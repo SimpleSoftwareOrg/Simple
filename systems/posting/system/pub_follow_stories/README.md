@@ -65,8 +65,6 @@ Repaired on 30 December 2026, each with a test of fixed steps:
 - the alert of a withdrawn message closed itself when the right to delete was lost first (`pub_follow`);
 - a change of the event was not told while a send of a stale or a rejected post was out (`drafting`);
 - a withdrawal was refused while the first send was still out for a rejected or stale text, and then the message went online untold
-  (pull request 2230).
-
-Open, met about once in thousands of stories and not excused in the rules (issue 2227): the channel can edit and not delete, the event of
-a message that is online is hidden, a person withdraws, then writes a text and approves it (which takes the withdrawal back), then writes
-another one and rejects it. The message of the hidden event is online, and neither `alerts` nor `waiting` names it.
+  (pull request 2230);
+- a withdrawal closed the alert about the hidden event, and a new text that took the withdrawal back did not open it again (`drafting`,
+  issue 2227).

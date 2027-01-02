@@ -97,7 +97,7 @@ static void count_answer(uint32_t channel, const story_call *call, story_move mo
     else if (kind->outcome != OUTCALL_OUTCOME_REFUSED || !is_change(call->operation)) view->misses += 1;
     if (loses_its_key(call, kind->outcome)) view->lost_its_key = 1;
     view->was_refused = kind->outcome == OUTCALL_OUTCOME_REFUSED ? 1 : 0;
-    if (move == STORY_MOVE_ANSWER_LIMITED) view->quiet_until_s = story_now()->now_s + ANSWER_WAIT_S;
+    if (move == STORY_MOVE_ANSWER_LIMITED && call->service == view->service) view->quiet_until_s = story_now()->now_s + ANSWER_WAIT_S;
 }
 
 static void deliver(uint32_t channel, const outcall_done *done) {
