@@ -202,6 +202,7 @@ Because subsystem `channels` may not depend on `editorial` module code, `chan_sy
   does not go again by itself, because the message is at the service before: the channel stops and a person is alerted.
   A pause ("too many calls") belongs to the service that asked for it: a descriptor that names another service ends it, and a
   send that the service before refused with such a pause goes again after a second. A descriptor that names the same service again leaves it.
+  A channel that comes back to the first service asks it again, and hears of the pause again when it still holds.
   An answer 5xx is no sure refusal, even when it names the key: then a person is asked. A look after a lost answer goes to the service
   of now. A restart does not know the service that was called and still judges by the service of now.
 - **The step of a send** is chosen when the call leaves (`chan_sync_item_leaves_as`), not when the post is queued, so it fits the service

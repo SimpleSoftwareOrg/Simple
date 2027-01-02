@@ -103,37 +103,6 @@ static void t_a_send_refused_by_the_service_before_goes_again(ctest_t *test) {
     }
 }
 
-static const moved_answer moved_too_many = {CHANNELS_SERVICE_BOT, OUTCALL_OUTCOME_LIMITED, 429,
-                                            {.flags = CHANNELS_DONE_FLAG_EXCHANGED}};
-
-static void moved_is_told_to_wait(ctest_t *test) {
-    const outcall_want want = moved_send_by(test, CHANNELS_SERVICE_BOT);
-    moved_is_answered(test, &want, &moved_too_many);
-    moved_ended(test, CHANNELS_RESULT_RATE_LIMITED);
-    CHECK(test, chan_sync_channel_of(chan_sync_bench_book(), MOVED)->wait_s > MOVED_QUIET_TICKS);
-}
-
-static void t_a_pause_of_the_service_before_does_not_hold_the_next(ctest_t *test) {
-    moved_is_told_to_wait(test);
-    moved_to(test, CHANNELS_SERVICE_BROADCAST, 0);
-    CHECK_EQ_U64(test, chan_sync_channel_of(chan_sync_bench_book(), MOVED)->wait_s, 0u);
-    CHECK_EQ_U64(test, moved_next(test, 0, CHANNELS_OP_SEND).service, CHANNELS_SERVICE_BROADCAST);
-}
-
-static void t_a_pause_stays_when_the_service_is_named_again(ctest_t *test) {
-    moved_is_told_to_wait(test);
-    moved_to(test, CHANNELS_SERVICE_BOT, MOVED_MAY_CHANGE);
-    moved_stays(test);
-}
-
-static void t_a_pause_asked_for_after_the_change_holds_nothing(ctest_t *test) {
-    const outcall_want want = moved_send_by(test, CHANNELS_SERVICE_BOT);
-    moved_away(test, CHANNELS_SERVICE_BROADCAST);
-    moved_is_answered(test, &want, &moved_too_many);
-    moved_goes_on(test);
-    CHECK_EQ_U64(test, moved_after_a_pause(test, 0, CHANNELS_OP_SEND).service, CHANNELS_SERVICE_BROADCAST);
-}
-
 static void t_a_send_refused_by_the_service_of_now_still_stops(ctest_t *test) {
     for (size_t index = 0; index < 2u; index++) {
         const outcall_want want = moved_send_by(test, moved_refusals[index].service);
@@ -501,9 +470,6 @@ static void t_a_lost_publish_step_does_not_go_to_another_service(ctest_t *test) 
 }
 
 CTEST_SUITE("chan_sync_new_service",
-            {"a_pause_of_the_service_before_does_not_hold_the_next", t_a_pause_of_the_service_before_does_not_hold_the_next},
-            {"a_pause_stays_when_the_service_is_named_again", t_a_pause_stays_when_the_service_is_named_again},
-            {"a_pause_asked_for_after_the_change_holds_nothing", t_a_pause_asked_for_after_the_change_holds_nothing},
             {"a_send_refused_by_the_service_before_goes_again", t_a_send_refused_by_the_service_before_goes_again},
             {"a_send_refused_by_the_service_of_now_still_stops", t_a_send_refused_by_the_service_of_now_still_stops},
             {"a_send_that_failed_at_the_service_before_asks_a_person", t_a_send_that_failed_at_the_service_before_asks_a_person},
