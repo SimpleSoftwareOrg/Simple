@@ -133,7 +133,7 @@ Without the line there is no number, `Felt` is passed over and `/receipt` is 404
 
 ## Presses
 
-When all callbacks of `config.presses` (`begin`, `step`, `drop`) are given, `/press` accepts `POST` only (anything after `/press`, including a query, is 400; another method gets 405 with `Allow: POST`, a typed address too; wrong `Content-Type` gets 415; length over 1,024 gets 413). When off, `/press` stays 404.
+When all callbacks of `config.presses` (`begin`, `step`, `drop`) are given, `/press` accepts `POST` only (anything after `/press`, including a query, is 400; another method gets 405 with `Allow: POST`, a typed address too; wrong `Content-Type` gets 415; length over 16,896 gets 413). When off, `/press` stays 404.
 Order of checks: head, sign-in and origin/host, look-only login (403 for every `POST` and for `/press`), person (not known, left or paused: 403 at once), rate, method, `webhead_write_check`, disk space, place, body (5 seconds in all from the end of the head, however slowly it comes; extra bytes after `Content-Length` get 400).
 
 | Refused because | Status | Answer |

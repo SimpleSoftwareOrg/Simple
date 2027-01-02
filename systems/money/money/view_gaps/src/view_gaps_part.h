@@ -16,7 +16,8 @@ enum {
 
 enum {
     VIEW_GAPS_SHAPE_ROOT = 1,
-    VIEW_GAPS_SHAPE_FIRST = 2
+    VIEW_GAPS_SHAPE_FIRST = 2,
+    VIEW_GAPS_SHAPE_FIELDS = 3
 };
 
 enum {
@@ -33,18 +34,16 @@ enum {
     VIEW_GAPS_KEY_SINCE_DAY,
     VIEW_GAPS_KEY_SUGGESTED,
     VIEW_GAPS_KEY_UNIT,
-    VIEW_GAPS_KEY_LABEL_1,
-    VIEW_GAPS_KEY_LABEL_2,
-    VIEW_GAPS_KEY_LABEL_3,
-    VIEW_GAPS_KEY_LABEL_4,
-    VIEW_GAPS_KEY_LABEL_5,
-    VIEW_GAPS_KEY_LABEL_6,
-    VIEW_GAPS_KEY_LABEL_7,
-    VIEW_GAPS_KEY_LABEL_8,
+    VIEW_GAPS_KEY_MONTH_DAY,
     VIEW_GAPS_KEY_PLACE,
     VIEW_GAPS_KEY_OF_COUNT,
     VIEW_GAPS_KEY_MISSING,
-    VIEW_GAPS_KEY_TO_GAPS
+    VIEW_GAPS_KEY_TO_GAPS,
+    VIEW_GAPS_KEY_TO_MONTH,
+    VIEW_GAPS_KEY_LABEL = 2,
+    VIEW_GAPS_KEY_FIELD_UNIT = 3,
+    VIEW_GAPS_KEY_NUMBER = 4,
+    VIEW_GAPS_KEY_AMOUNT = 5
 };
 
 typedef struct view_gaps_span {
@@ -66,7 +65,7 @@ void view_gaps_put_hundredths(rows *builder, uint8_t key, uint64_t quarters);
 void view_gaps_put_switch(rows *builder, uint8_t key, bool holds);
 void view_gaps_put_line_name(rows *builder, const costs_book *book, uint8_t key, uint32_t line);
 void view_gaps_put_event_name(rows *builder, const money_venue_venue *venue, int32_t day);
-void view_gaps_put_link(rows *builder, int32_t first);
+void view_gaps_put_month_link(rows *builder, uint8_t key, int32_t first, const char *prefix);
 void view_gaps_put_name(rows *builder, const view_gaps_sheet_read *read, const costs_gap *gap, const view_gaps_span *span);
 
 #endif

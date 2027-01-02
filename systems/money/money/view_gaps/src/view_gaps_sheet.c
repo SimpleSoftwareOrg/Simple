@@ -68,11 +68,21 @@ static const char *view_gaps_unit_word(uint8_t unit) {
     return unit == VIEW_GAPS_UNIT_PEOPLE ? "people" : "none";
 }
 
-static void view_gaps_put_labels(rows *builder, const costs_book *book, const costs_gap *gap) {
-    if (gap->kind != COSTS_GAP_CREW) return;
-    uint32_t count = gap->n_lines < COSTS_GAP_LINES_MAX ? gap->n_lines : COSTS_GAP_LINES_MAX;
+static const char *view_gaps_field_unit(const costs_gap *gap, uint8_t unit) {
+    if (gap->kind == COSTS_GAP_CREW) return "people";
+    if (gap->kind == COSTS_GAP_BILL || unit == VIEW_GAPS_UNIT_NONE) return "money";
+    return unit == VIEW_GAPS_UNIT_HOURS ? "hours" : "people";
+}
+
+static void view_gaps_put_fields(rows *builder, const costs_book *book, const costs_gap *gap, uint8_t unit) {
+    uint32_t count = gap->kind == COSTS_GAP_CREW ? gap->n_lines : 1u;
+    if (count > COSTS_GAP_LINES_MAX) count = COSTS_GAP_LINES_MAX;
+    const char *field_unit = view_gaps_field_unit(gap, unit);
     for (uint32_t slot = 0; slot < count; slot++) {
-        view_gaps_put_line_name(builder, book, (uint8_t)(VIEW_GAPS_KEY_LABEL_1 + slot), gap->line[slot]);
+        rows_begin(builder, VIEW_GAPS_SHAPE_FIELDS);
+        rows_unsigned(builder, VIEW_GAPS_KEY_ID, slot + 1u);
+        view_gaps_put_line_name(builder, book, VIEW_GAPS_KEY_LABEL, gap->line[slot]);
+        view_gaps_put_words(builder, VIEW_GAPS_KEY_FIELD_UNIT, field_unit);
     }
 }
 
@@ -102,15 +112,34 @@ static void view_gaps_put_question(rows *builder, const view_gaps_sheet_read *re
     view_gaps_put_switch(builder, VIEW_GAPS_KEY_SUGGESTED, gap->suggested);
     view_gaps_put_words(builder, VIEW_GAPS_KEY_UNIT, view_gaps_unit_word(unit));
     view_gaps_put_amounts(builder, gap, &span, unit);
-    view_gaps_put_labels(builder, read->book, gap);
+    rows_signed(builder, VIEW_GAPS_KEY_MONTH_DAY, read->first);
     rows_unsigned(builder, VIEW_GAPS_KEY_PLACE, index + 1u);
     rows_unsigned(builder, VIEW_GAPS_KEY_OF_COUNT, count);
+    view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_MONTH, read->first, "money_month:");
+    view_gaps_put_fields(builder, read->book, gap, unit);
+}
+
+static void view_gaps_put_done(rows *builder, int32_t first) {
+    rows_begin(builder, VIEW_GAPS_SHAPE_ROOT);
+    view_gaps_put_words(builder, VIEW_GAPS_KEY_ID, "done");
+    view_gaps_put_words(builder, VIEW_GAPS_KEY_KIND, "done");
+    rows_unsigned(builder, VIEW_GAPS_KEY_NIGHTS, 0);
+    view_gaps_put_switch(builder, VIEW_GAPS_KEY_SAME_DAYS, false);
+    view_gaps_put_switch(builder, VIEW_GAPS_KEY_SUGGESTED, false);
+    rows_signed(builder, VIEW_GAPS_KEY_MONTH_DAY, first);
+    rows_unsigned(builder, VIEW_GAPS_KEY_PLACE, 0);
+    rows_unsigned(builder, VIEW_GAPS_KEY_OF_COUNT, 0);
+    view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_MONTH, first, "money_month:");
 }
 
 static void view_gaps_fill_questions(rows *builder, const view_gaps_sheet_read *read) {
     uint32_t count = view_gaps_count(read->gaps);
     uint32_t start = view_gaps_sheet_before(read->gaps, read->after);
     uint32_t end = count;
+    if (count == 0) {
+        if (read->after.len == 0) view_gaps_put_done(builder, read->first);
+        return;
+    }
     if (read->limit > 0 && read->limit < count - start) end = start + read->limit;
     for (uint32_t index = start; index < end; index++) view_gaps_put_question(builder, read, index, count);
     if (end < count) rows_rest(builder, VIEW_GAPS_SHAPE_ROOT, count - end);
@@ -123,7 +152,7 @@ static void view_gaps_fill_sum(rows *builder, const view_gaps_sheet_read *read) 
     rows_begin(builder, VIEW_GAPS_SHAPE_ROOT);
     view_gaps_put_words(builder, VIEW_GAPS_KEY_ID, "missing");
     rows_unsigned(builder, VIEW_GAPS_KEY_MISSING, count);
-    view_gaps_put_link(builder, read->first);
+    view_gaps_put_month_link(builder, VIEW_GAPS_KEY_TO_GAPS, read->first, "money_gaps:");
     for (uint32_t index = 0; index < shown; index++) {
         const costs_gap *gap = &read->gaps->gap[index];
         view_gaps_span span = view_gaps_measure(read, gap);

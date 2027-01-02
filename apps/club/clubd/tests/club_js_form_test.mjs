@@ -89,8 +89,18 @@ assert.equal(early.boxes.length, 2);
 assert.deepEqual(early.said, ["Not done."]);
 
 assert.deepEqual((await run([0], [])).said, ["Nothing was sent. Try again."]);
+assert.deepEqual((await run([413], [])).said, ["Too much to send. Nothing changed."]);
 assert.match((await run([ASK, 0], ["yes"])).said[0], /^Not known whether it was done/);
 assert.equal((await run([401], [])).over, 401);
+
+const LIST_ACTION = {
+  name: "money.answer_cost_gap",
+  surfaceId: "p1",
+  sourceComponentId: "b3__save",
+  context: { month: "2027-06-01", gap: "crew-02", answers: [{ id: 1, label: "Bar", unit: "people", number: ["2"], amount: null }] },
+};
+const listSent = await run([ASK, { outcome: "done" }], ["yes"], LIST_ACTION);
+assert.deepEqual(listSent.sent[0], { tap: "money.answer_cost_gap", fields: LIST_ACTION.context, number: "cd", who: "7" });
 
 const keep = (press) => ({ name: "note.press", surfaceId: "p1", sourceComponentId: "_note__button", context: { note: "try", press } });
 const kept = await run([ASK, { outcome: "done" }], ["yes"], keep("screens.keep.12"));

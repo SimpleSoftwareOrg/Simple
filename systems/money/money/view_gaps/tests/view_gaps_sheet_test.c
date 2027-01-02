@@ -34,15 +34,24 @@ static void t_the_picture_writes_every_kind(ctest_t *test) {
     CHECK(test, view_gaps_test_says(json, "{\"id\":\"line-barman\",\"kind\":\"line\",\"name\":\"Barman\",\"nights_count\":3,"
                                           "\"first_day\":\"2027-01-03\",\"last_day\":\"2027-01-05\",\"same_days\":true,"
                                           "\"suggested\":true,\"unit\":\"hours\",\"each_cents\":15000,\"each_hundredths\":600,"
-                                          "\"together_cents\":45000,\"since_day\":\"2026-12-13\",\"place\":1,\"of_count\":3,"));
+                                          "\"together_cents\":45000,\"since_day\":\"2026-12-13\",\"month_day\":\"2027-01-01\","
+                                          "\"place\":1,\"of_count\":3,\"to_month\":\"money_month:2027-01\","));
+    CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"Barman\",\"unit\":\"hours\","
+                                          "\"number\":null,\"amount\":null}]"));
     CHECK(test, view_gaps_test_says(json, "{\"id\":\"crew-05\",\"kind\":\"crew\",\"name\":\"Friday Pulse\",\"nights_count\":1,"
                                           "\"first_day\":\"2027-01-05\",\"last_day\":\"2027-01-05\",\"same_days\":true,"
-                                          "\"suggested\":false,\"unit\":\"none\",\"label_1\":\"Barman\",\"label_2\":\"Host\","
-                                          "\"place\":2,\"of_count\":3,"));
+                                          "\"suggested\":false,\"unit\":\"none\",\"month_day\":\"2027-01-01\","
+                                          "\"place\":2,\"of_count\":3,\"to_month\":\"money_month:2027-01\","));
+    CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"Barman\",\"unit\":\"people\","
+                                          "\"number\":null,\"amount\":null},{\"id\":2,\"label\":\"Host\",\"unit\":\"people\","
+                                          "\"number\":null,\"amount\":null}]"));
     CHECK(test, view_gaps_test_says(json, "{\"id\":\"bill-power\",\"kind\":\"bill\",\"name\":\"Power\",\"nights_count\":0,"
                                           "\"same_days\":false,\"suggested\":false,\"unit\":\"none\",\"each_cents\":62000,"
-                                          "\"place\":3,\"of_count\":3,"));
-    CHECK(test, view_gaps_test_says(json, "\"label_3\":null") && view_gaps_test_says(json, "\"first_day\":null"));
+                                          "\"month_day\":\"2027-01-01\",\"place\":3,\"of_count\":3,"
+                                          "\"to_month\":\"money_month:2027-01\","));
+    CHECK(test, view_gaps_test_says(json, "\"fields\":[{\"id\":1,\"label\":\"Power\",\"unit\":\"money\","
+                                          "\"number\":null,\"amount\":null}]"));
+    CHECK(test, view_gaps_test_says(json, "\"first_day\":null"));
 }
 
 static void t_every_column_is_a_fact_about_pay(ctest_t *test) {

@@ -26,6 +26,32 @@ static const pressfields_hint *rows_cell_hint(const pressfields_action *action, 
     return NULL;
 }
 
+static bool rows_find_id_name(const pressfields_action *action, core_str_t field, core_str_t *id_name) {
+    bool found = false;
+    *id_name = core_str_from_cstr("id");
+    for (uint32_t index = 0; index < action->hint_count; index++) {
+        const pressfields_hint *hint = &action->hints[index];
+        if (hint->cell == NULL || (hint->flags & PRESSFIELDS_HINT_ROW_ID) == 0) continue;
+        if (!core_str_eq(field, core_str_from_cstr(hint->argument))) continue;
+        if (found) return false;
+        *id_name = core_str_from_cstr(hint->cell);
+        found = true;
+    }
+    return true;
+}
+
+static bool rows_collect_ignored(pressfields_cells *cells, const json_value_t *props, const pressfields_action *action, core_str_t field) {
+    for (size_t index = 0; index < action->hint_count; index++) {
+        const pressfields_hint *hint = &action->hints[index];
+        if (hint->cell == NULL || hint->kind != PRESSFIELDS_NOT_HERE || (hint->flags & PRESSFIELDS_HINT_DISPLAY) == 0) continue;
+        if (!core_str_eq(field, core_str_from_cstr(hint->argument))) continue;
+        if (rows_get(props, hint->cell) != NULL) continue;
+        if (cells->ignored_count >= PRESSFIELDS_CELLS_MAX) return false;
+        cells->ignored[cells->ignored_count++] = core_str_from_cstr(hint->cell);
+    }
+    return true;
+}
+
 static bool rows_required(const json_value_t *item, core_str_t name) {
     const json_value_t *list = rows_get(item, "required");
     core_str_t one = {0};
@@ -58,8 +84,8 @@ static bool rows_cell_sound(const pressfields_field *cell) {
 }
 
 static bool rows_add_cell(pressfields_cells *cells, const json_value_t *schema, const json_value_t *prop, const pressfields_hint *hint,
-                          core_str_t name) {
-    bool is_id = core_str_eq(name, core_str_from_cstr("id"));
+                          core_str_t name, core_str_t id_name) {
+    bool is_id = core_str_eq(name, id_name);
     if (!is_id && cells->count >= PRESSFIELDS_CELLS_MAX) return false;
     pressfields_field *cell = is_id ? &cells->id : &cells->items[cells->count];
     cell->name = name;
@@ -75,13 +101,16 @@ bool pressfields_describe_rows(pressfields_field *field, const json_value_t *pro
     const json_value_t *item = rows_get(property, "items");
     const json_value_t *props = rows_get(item, "properties");
     pressfields_cells *cells = core_arena_alloc(arena, sizeof *cells, _Alignof(pressfields_cells));
+    core_str_t id_name = {0};
     if (cells == NULL || !rows_is_str(rows_get(item, "type"), "object") || json_type(props) != JSON_OBJECT) return false;
     memset(cells, 0, sizeof *cells);
-    if (!rows_bounds(cells, property) || rows_get(props, "id") == NULL) return false;
+    if (!rows_bounds(cells, property) || !rows_find_id_name(action, field->name, &id_name)) return false;
+    if (json_obj_get(props, id_name) == NULL) return false;
     for (size_t index = 0; index < json_len(props); index++) {
         core_str_t name = json_key_at(props, index);
-        if (!rows_add_cell(cells, item, json_at(props, index), rows_cell_hint(action, field->name, name), name)) return false;
+        if (!rows_add_cell(cells, item, json_at(props, index), rows_cell_hint(action, field->name, name), name, id_name)) return false;
     }
+    if (!rows_collect_ignored(cells, props, action, field->name)) return false;
     field->cells = cells;
     return cells->id.name.len > 0;
 }
@@ -96,10 +125,19 @@ const pressfields_field *pressfields_cell_named(const pressfields_field *field, 
     return NULL;
 }
 
+static bool rows_cell_ignored(const pressfields_cells *cells, core_str_t name) {
+    for (uint32_t index = 0; index < cells->ignored_count && index < PRESSFIELDS_CELLS_MAX; index++) {
+        if (core_str_eq(cells->ignored[index], name)) return true;
+    }
+    return false;
+}
+
 static bool rows_object_known(const pressfields_field *field, const json_value_t *row) {
     if (json_type(row) != JSON_OBJECT) return true;
     for (size_t index = 0; index < json_len(row); index++) {
-        const pressfields_field *cell = pressfields_cell_named(field, json_key_at(row, index));
+        core_str_t key = json_key_at(row, index);
+        if (core_str_eq(key, core_str_from_cstr("id")) || rows_cell_ignored(field->cells, key)) continue;
+        const pressfields_field *cell = pressfields_cell_named(field, key);
         if (cell == NULL || cell->filled == PRESSFIELDS_SERVER || cell->kind == PRESSFIELDS_NOT_HERE) return false;
     }
     return true;
@@ -117,6 +155,11 @@ bool pressfields_rows_known(const pressfields_field *field, const json_value_t *
 static bool rows_value_empty(const json_value_t *value) {
     core_str_t text = {0};
     return pressfields_is_empty(value) || (json_get_str(value, &text) && text.len == 0);
+}
+
+static const json_value_t *rows_id_value(const pressfields_cells *cells, const json_value_t *row) {
+    const json_value_t *value = rows_get(row, "id");
+    return value != NULL ? value : json_obj_get(row, cells->id.name);
 }
 
 __attribute__((noinline)) static form_rc rows_parse(const pressfields_field *cell, const json_value_t *value, core_buf_t *trial, core_buf_t *clean,
@@ -149,7 +192,9 @@ static const json_value_t *rows_find_sent(const pressfields_field *field, const 
     for (size_t index = 0; index < json_len(list); index++) {
         const json_value_t *row = json_at(list, index);
         core_buf_start(&clean, work->sent_clean, sizeof work->sent_clean);
-        if (!rows_parse_id(&field->cells->id, rows_get(row, "id"), work->sent_trial, sizeof work->sent_trial, &clean, &work->said)) continue;
+        if (!rows_parse_id(&field->cells->id, rows_id_value(field->cells, row), work->sent_trial, sizeof work->sent_trial, &clean, &work->said)) {
+            continue;
+        }
         if (core_str_eq(core_str_from_cstr(work->sent_trial), id_json)) return row;
     }
     return NULL;
@@ -220,7 +265,7 @@ static bool rows_id_prepare(rows_ctx *ctx, uint32_t *seen_ids) {
     core_buf_t clean;
     pressfields_row_spot spot = {.field = ctx->field->name, .cell = ctx->field->cells->id.name, .row = ctx->row_index, .has_row = true};
     core_buf_start(&clean, work->clean, sizeof work->clean);
-    if (!rows_parse_id(&ctx->field->cells->id, rows_get(ctx->row, "id"), work->row_id, sizeof work->row_id, &clean, &work->said)) {
+    if (!rows_parse_id(&ctx->field->cells->id, rows_id_value(ctx->field->cells, ctx->row), work->row_id, sizeof work->row_id, &clean, &work->said)) {
         pressfields_note_at(ctx->faults, spot, &work->said);
         return false;
     }
@@ -245,7 +290,8 @@ __attribute__((noinline)) static void rows_one(rows_ctx *ctx, const json_value_t
     ctx->sent_row = sent == NULL ? NULL : rows_find_sent(ctx->field, sent, id_str, work);
     size_t mark = core_buf_len(ctx->arguments);
     if (*emitted > 0) core_buf_put_char(ctx->arguments, ',');
-    core_buf_put_str(ctx->arguments, core_str_from_cstr("{\"id\":"));
+    core_buf_put_char(ctx->arguments, '{');
+    pressfields_put_key(ctx->arguments, ctx->field->cells->id.name, false);
     core_buf_put_str(ctx->arguments, id_str);
     ctx->changed = 0;
     ctx->ok = true;
@@ -293,4 +339,7 @@ void pressfields_rows_read(const pressfields_field *field, const pressfields_giv
         rows_one(&ctx, given->sent, &seen_ids, &emitted);
     }
     core_buf_put_char(arguments, ']');
+    if (emitted == 0 && faults->count == 0 && field->cells->min_rows > 0) {
+        pressfields_note_at(faults, (pressfields_row_spot){.field = field->name}, &ROWS_FILL);
+    }
 }

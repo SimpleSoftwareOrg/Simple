@@ -4,13 +4,15 @@ The facts of what is missing in one month's costs, for the card on the month pag
 and no amount as text: those stand in `apps/club/face/blocks/month_missing.json` and `gap_question.json`. What is missing and what is
 suggested come from `money.costs_gaps`; nothing here decides a gap or a figure.
 
-Part 1 (`VIEW_GAPS_PART_QUESTIONS`) emits one row per question (or one row after `after` when `limit` is set, with `rows_rest` for the rest).
+Part 1 (`VIEW_GAPS_PART_QUESTIONS`) emits one row per question (or one row after `after` when `limit` is set, with `rows_rest` for the rest),
+carrying `month_day`, `to_month`, and the `fields` list (up to 8 rows: `id` 1..8, `label`, `unit` of `people`, `hours` or `money`, and empty
+editable columns `number` and `amount`). When nothing is missing and `after` is empty, it emits one `kind = "done"` row with `month_day` and
+`to_month`. `view_gaps_sheet_has` still returns `false` when nothing is missing.
 Part 2 (`VIEW_GAPS_PART_SUM`) emits one row with `missing_count`, `to_gaps`, and the first three questions in `first`, or no row at all when
 nothing is missing.
 
 What is not known is left out and arrives as not known, never as 0 (also amounts and hundredths beyond 9007199254740991). Quarter-units of
-`costs_gap.each_number` are scaled by 25 to hundredths for `hours` and `people`. Crew labels `label_1` to `label_8` come from the book when
-present and in range.
+`costs_gap.each_number` are scaled by 25 to hundredths for `hours` and `people`. Field labels come from the book when present and in range.
 
 It is a module only so that the border check lets the page read it; it reads, handles and stores nothing.
 

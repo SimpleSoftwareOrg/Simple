@@ -9,8 +9,8 @@
 #include "lib/sim/hostsim/hostsim.h"
 
 enum {
-    PRESS_EDGE_RAW = 4096,
-    PRESS_EDGE_BODY = 1040,
+    PRESS_EDGE_RAW = PAGESERVE_PRESS_BODY_MAX + 3072,
+    PRESS_EDGE_BODY = PAGESERVE_PRESS_BODY_MAX + 16,
     PRESS_EDGE_OVERFLOW = PAGESERVE_TEXT_BYTES + 4
 };
 
@@ -153,9 +153,9 @@ static void press_edge_check_status_codes(ctest_t *test) {
     CHECK_EQ_U64(test, press_edge_send_and_read(press_edge_head("POST", "page01", "text/plain", 42), 3), 415);
     CHECK_EQ_U64(test, press_edge_send_and_read(press_edge_head("POST", "page01", "application/json; charset=utf-8", 42), 3), 415);
     CHECK_EQ_U64(test, press_edge_send_and_read(press_edge_head("POST", "page01", NULL, 42), 3), 415);
-    CHECK_EQ_U64(test, press_edge_send_and_read(press_edge_head("POST", "page01", "application/json", 1025), 3), 413);
-    memset(press_edge_body, ' ', 1024);
-    press_edge_body[1024] = '\0';
+    CHECK_EQ_U64(test, press_edge_send_and_read(press_edge_head("POST", "page01", "application/json", PAGESERVE_PRESS_BODY_MAX + 1), 3), 413);
+    memset(press_edge_body, ' ', PAGESERVE_PRESS_BODY_MAX);
+    press_edge_body[PAGESERVE_PRESS_BODY_MAX] = '\0';
     CHECK_EQ_U64(test, press_edge_send_and_read(press_edge_request("page01", press_edge_body), 3), 400);
     for (size_t index = 0; index < sizeof methods / sizeof methods[0]; index++) {
         client = pageserve_kit_connect(press_edge_raw, press_edge_head(methods[index], "page01", "application/json", 42));
@@ -218,7 +218,7 @@ static void press_edge_wrong_fields_count_in_rate(ctest_t *test) {
     for (uint32_t round = 0; round < 89; round++) {
         CHECK_EQ_U64(test, press_edge_send_and_read(press_edge_head("POST", "page01", "text/plain", 42), 3), 415);
     }
-    CHECK_EQ_U64(test, press_edge_send_and_read(press_edge_head("POST", "page01", "application/json", 1025), 3), 413);
+    CHECK_EQ_U64(test, press_edge_send_and_read(press_edge_head("POST", "page01", "application/json", PAGESERVE_PRESS_BODY_MAX + 1), 3), 413);
     client = pageserve_kit_connect(press_edge_raw, press_edge_request("page01", PRESS_EDGE_OK_BODY));
     pageserve_kit_turns(3);
     CHECK_EQ_U64(test, pageserve_kit_status(client), 429);
