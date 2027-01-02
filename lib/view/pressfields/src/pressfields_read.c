@@ -24,8 +24,15 @@ static void read_yes(const pressfields_field *field, bool yes, pressfields_typed
 
 void pressfields_typed_of(const pressfields_field *field, const json_value_t *value, pressfields_typed *typed) {
     bool yes = false;
-    const json_value_t *one = json_type(value) == JSON_ARRAY && json_len(value) == 1 ? json_at(value, 0) : value;
+    const json_value_t *one = value;
     *typed = (pressfields_typed){.sound = true};
+    if (json_type(value) == JSON_ARRAY && json_len(value) == 1) {
+        if (field->kind != PRESSFIELDS_CHOICE) {
+            typed->sound = false;
+            return;
+        }
+        one = json_at(value, 0);
+    }
     if (pressfields_is_empty(value) || json_get_str(one, &typed->text)) return;
     if (json_get_bool(one, &yes)) read_yes(field, yes, typed);
     else if (json_type(one) == JSON_NUMBER) read_number(field, one, typed);
@@ -42,12 +49,25 @@ static bool read_known(const pressfields *fields, const pressfields_given *given
     return true;
 }
 
+void pressfields_row_say(form_sentence *said, uint32_t row, const char *lead) {
+    core_buf_t text;
+    core_buf_start(&text, said->text, sizeof said->text);
+    core_buf_put_str(&text, core_str_from_cstr(lead));
+    core_buf_put_u64(&text, (uint64_t)row + 1u);
+    core_buf_put_char(&text, '.');
+}
+
 void pressfields_note_at(pressfields_faults *faults, pressfields_row_spot spot, const form_sentence *said) {
     if (faults->count >= PRESSFIELDS_FAULTS_MAX) {
         faults->more++;
         return;
     }
-    faults->rows[faults->count] = (pressfields_fault){.name = spot.field, .cell = spot.cell, .row = spot.row, .has_row = spot.has_row, .said = *said};
+    form_sentence kept = said != NULL ? *said : (form_sentence){0};
+    if (kept.text[0] == '\0') {
+        if (spot.has_row) pressfields_row_say(&kept, spot.row, "This cannot stand in row ");
+        else kept = READ_ANOTHER_KIND;
+    }
+    faults->rows[faults->count] = (pressfields_fault){.name = spot.field, .cell = spot.cell, .row = spot.row, .has_row = spot.has_row, .said = kept};
     faults->count++;
 }
 
@@ -68,6 +88,7 @@ static bool read_one(const pressfields_field *field, const pressfields_given *gi
     if (value == NULL && field->filled == PRESSFIELDS_SEEN) typed.text = given->seen;
     put->said->text[0] = '\0';
     form_rc found = typed.text.len == 0 && !field->required ? FORM_EMPTY : pressfields_value(field, typed.text, put);
+    if (found == FORM_FAULT && put->said->text[0] == '\0') *put->said = READ_ANOTHER_KIND;
     return found != FORM_FAULT;
 }
 
@@ -106,8 +127,9 @@ pressfields_rc pressfields_read(const pressfields *fields, const pressfields_giv
         read_member(field, given, arguments, faults);
     }
     core_buf_put_char(arguments, '}');
-    if (faults->count > 0) return PRESSFIELDS_FAULTS;
-    if (!core_buf_overflow(arguments)) return PRESSFIELDS_READ;
-    core_buf_truncate(arguments, 0);
-    return PRESSFIELDS_STRANGE;
+    if (faults->count > 0 || core_buf_overflow(arguments)) {
+        core_buf_truncate(arguments, 0);
+        return faults->count > 0 ? PRESSFIELDS_FAULTS : PRESSFIELDS_STRANGE;
+    }
+    return PRESSFIELDS_READ;
 }

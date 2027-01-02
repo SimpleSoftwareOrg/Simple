@@ -134,6 +134,16 @@ static void a_tapped_row_gives_its_thing_and_what_was_seen(ctest_t *test) {
     CHECK_EQ_U64(test, read_text(&row_action, "{}", "x", &arguments), PRESSFIELDS_FAULTS);
 }
 
+static void top_level_keeps_number_for_words_and_refuses_singleton_list(ctest_t *test) {
+    core_buf_t arguments;
+    CHECK_EQ_U64(test, read_text(&action, "{\"date\":\"2030-03-09\",\"amount\":100,\"note\":123}", "", &arguments), PRESSFIELDS_READ);
+    CHECK_EQ_STR(test, core_buf_cstr(&arguments), "{\"date\":\"2030-03-09\",\"amount\":1.00,\"note\":\"123\"}");
+    CHECK_EQ_U64(test, read_text(&action, "{\"date\":\"2030-03-09\",\"amount\":100,\"note\":[\"abc\"]}", "", &arguments), PRESSFIELDS_FAULTS);
+    CHECK_EQ_U64(test, core_buf_len(&arguments), 0);
+    CHECK_EQ_U64(test, read_text(&action, "{\"date\":\"2030-03-09\",\"amount\":[100]}", "", &arguments), PRESSFIELDS_FAULTS);
+    CHECK_EQ_U64(test, core_buf_len(&arguments), 0);
+}
+
 CTEST_SUITE("pressfields",
             {"describes_the_limits_of_an_amount", describes_the_limits_of_an_amount},
             {"describes_choices_and_lengths", describes_choices_and_lengths},
@@ -143,4 +153,5 @@ CTEST_SUITE("pressfields",
             {"a_fault_stands_at_its_field", a_fault_stands_at_its_field},
             {"an_amount_outside_its_limits_is_a_fault", an_amount_outside_its_limits_is_a_fault},
             {"strange_fields_are_refused_whole", strange_fields_are_refused_whole},
-            {"a_tapped_row_gives_its_thing_and_what_was_seen", a_tapped_row_gives_its_thing_and_what_was_seen})
+            {"a_tapped_row_gives_its_thing_and_what_was_seen", a_tapped_row_gives_its_thing_and_what_was_seen},
+            {"top_level_keeps_number_for_words_and_refuses_singleton_list", top_level_keeps_number_for_words_and_refuses_singleton_list})
