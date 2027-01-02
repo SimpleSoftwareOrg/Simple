@@ -159,12 +159,17 @@ static uint32_t form_free_place(const press_form_desk *desk, uint64_t now_ms) {
     return place;
 }
 
-static const char *form_keep(press_form_desk *desk, const press_form_looking *looking, const front_press_name *name, const screenasks_number *number) {
+static bool form_merge_fits(const press_form_looking *looking) {
+    press_form_command *probe = core_arena_alloc(&looking->room->arena, sizeof *probe, _Alignof(press_form_command));
+    return probe != NULL && press_form_merge(looking, probe);
+}
+
+const char *press_form_keep(press_form_desk *desk, const press_form_looking *looking, const front_press_name *name, const screenasks_number *number) {
     screenasks_question *question = &desk->question;
     core_str_t args = core_buf_str(&looking->room->args);
     *question = (screenasks_question){.person = looking->person, .action = press_ask_action_of(name->family, name->action), .part = 1, .parts = 1,
                                       .offers_yes = true};
-    if (args.len > PRESS_FORM_ARGS_MAX || !form_mark(looking->room, question->shown)) return FORM_UNABLE;
+    if (args.len > PRESS_FORM_ARGS_MAX || !form_merge_fits(looking) || !form_mark(looking->room, question->shown)) return FORM_UNABLE;
     screenasks_opened opened = screenasks_open(&desk->book, question, number, looking->now_ms);
     if (opened != SCREENASKS_OPENED) return opened == SCREENASKS_FULL ? FORM_FULL : FORM_UNABLE;
     uint32_t place = form_free_place(desk, looking->now_ms);
@@ -180,7 +185,7 @@ static press_form_step form_ask(press_form_desk *desk, press_form_looking *looki
     if (!press_form_look(looking, name)) return form_look_refused(looking->room, out);
     if (!press_ask_desk_open_one(desk->asks, &opened)) return form_said(out, FORM_UNABLE);
     if (!press_form_card(looking, name, opened.hex, out->ready)) return form_said(out, FORM_UNABLE);
-    const char *words = form_keep(desk, looking, name, &opened.number);
+    const char *words = press_form_keep(desk, looking, name, &opened.number);
     if (words == NULL) return PRESS_FORM_ANSWERED;
     out->ready->len = 0;
     return form_said(out, words);

@@ -35,5 +35,7 @@ __attribute__((warn_unused_result)) bool press_form_card(const press_form_lookin
 __attribute__((warn_unused_result)) bool press_form_faults(const pressfields_faults *faults, press_ask_ready *ready);
 __attribute__((warn_unused_result)) bool press_form_refusal(core_str_t words, press_ask_ready *ready);
 __attribute__((warn_unused_result)) bool press_form_merge(const press_form_looking *looking, press_form_command *command);
+__attribute__((warn_unused_result)) const char *press_form_keep(press_form_desk *desk, const press_form_looking *looking,
+                                                                const front_press_name *name, const screenasks_number *number);
 
 #endif

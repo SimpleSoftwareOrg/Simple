@@ -107,15 +107,18 @@ static void t_unsafe_amounts_and_bad_lines_stay_unknown(ctest_t *test) {
     CHECK(test, view_gaps_test_says(json, "\"first_day\":null,\"last_day\":null,\"each_cents\":null"));
 }
 
-static void t_long_event_name_gets_ellipsis(ctest_t *test) {
+static void t_event_name_exact_56_bytes_not_cut(ctest_t *test) {
     char name[MONEY_VENUE_TEXT + 1];
+    const char *json;
     view_gaps_test_reset(BRANCH_FIRST);
     for (uint32_t index = 0; index < MONEY_VENUE_TEXT; index++) name[index] = 'A';
     name[MONEY_VENUE_TEXT] = '\0';
     view_gaps_test_event(1, BRANCH_FIRST, name);
     view_gaps_test_gaps()->gap[0] = (costs_gap){.kind = COSTS_GAP_CREW, .nights = 1u, .key = "long"};
     view_gaps_test_gaps()->count = 1;
-    CHECK(test, view_gaps_test_says(view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS), "\xE2\x80\xA6"));
+    json = view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS);
+    CHECK(test, view_gaps_test_says(json, name));
+    CHECK(test, !view_gaps_test_says(json, "\xE2\x80\xA6"));
 }
 
 static void t_crew_per_hour_field_unit_is_hours(ctest_t *test) {
@@ -136,5 +139,5 @@ CTEST_SUITE("view_gaps_sheet_branch",
             {"same_days_checks_only_real_nights_between", t_same_days_checks_only_real_nights_between},
             {"crew_picks_earliest_active_event_and_eight_labels", t_crew_picks_earliest_active_event_and_eight_labels},
             {"unsafe_amounts_and_bad_lines_stay_unknown", t_unsafe_amounts_and_bad_lines_stay_unknown},
-            {"long_event_name_gets_ellipsis", t_long_event_name_gets_ellipsis},
+            {"event_name_exact_56_bytes_not_cut", t_event_name_exact_56_bytes_not_cut},
             {"crew_per_hour_field_unit_is_hours", t_crew_per_hour_field_unit_is_hours})

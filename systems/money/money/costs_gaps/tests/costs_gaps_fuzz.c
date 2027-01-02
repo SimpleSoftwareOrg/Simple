@@ -273,29 +273,23 @@ __attribute__((noinline)) static void model_suggest(uint32_t line, const model_n
     gap->since_day = r.since_day > u->since_day ? r.since_day : u->since_day;
 }
 
-static void note_bill_side(int32_t day, bool *until, bool *later) {
-    if (day > GAPS_LAST_JAN) *later = true;
-    else *until = true;
-}
-
 static bool model_bill_missing(uint32_t line) {
     bool until = false;
-    bool later = false;
     for (uint32_t i = 0; i < gaps_book.n_rates; i++) {
         const money_costs_rate_set *r = &gaps_book.rate[i].said;
-        if (r->line == line && r->state == MONEY_COSTS_RATE_IS_SET && costs_rate_stands(&gaps_book, r))
-            note_bill_side(r->since_day, &until, &later);
+        if (r->line == line && r->state == MONEY_COSTS_RATE_IS_SET && costs_rate_stands(&gaps_book, r) && r->since_day <= GAPS_LAST_JAN)
+            until = true;
     }
     for (uint32_t i = 0; i < gaps_book.n_entries; i++) {
         const money_costs_entry_set *e = &gaps_book.entry[i].said;
-        if (e->line == line && costs_entry_living(&gaps_book, line, e->fact) != NULL)
-            note_bill_side(e->day, &until, &later);
+        if (e->line == line && costs_entry_living(&gaps_book, line, e->fact) != NULL && e->day <= GAPS_LAST_JAN)
+            until = true;
     }
     for (uint32_t i = 0; i < gaps_book.n_bills; i++) {
         const costs_bill *b = &gaps_book.bill[i];
-        if (b->said.line == line && b->withdrawn_by == 0u) note_bill_side(b->rows[0].day, &until, &later);
+        if (b->said.line == line && b->withdrawn_by == 0u && b->rows[0].day <= GAPS_LAST_JAN) until = true;
     }
-    return until || (!later && gaps_book.line[line - 1].added_day <= GAPS_LAST_JAN);
+    return until || gaps_book.line[line - 1].added_day <= GAPS_LAST_JAN;
 }
 
 static model_night fuzz_nights[COSTS_MONTH_NIGHTS_CAP];
