@@ -358,8 +358,8 @@ static const costs_entry *gaps_night_entry(uint32_t line) {
 static void t_one_night_takes_a_zero_and_keeps_an_empty_field_open(ctest_t *test) {
     static const char night_press[] =
         "{\"tap\":\"money.answer_cost_gap\",\"fields\":{\"month\":\"2026-06-01\",\"gap\":\"night-06\","
-        "\"answers\":[{\"id\":1,\"label\":\"Sound\",\"unit\":\"people\",\"number\":\"0\",\"amount\":null},"
-        "{\"id\":2,\"label\":\"Light\",\"unit\":\"people\",\"number\":\"\",\"amount\":null}]},"
+        "\"answers\":[{\"id\":3,\"label\":\"Sound\",\"unit\":\"people\",\"number\":\"0\",\"amount\":null},"
+        "{\"id\":4,\"label\":\"Light\",\"unit\":\"people\",\"number\":\"\",\"amount\":null}]},"
         "\"number\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeee1\"}";
     CHECK(test, gaps_stage());
     CHECK(test, gaps_press_confirm(test, night_press, "First June"));
