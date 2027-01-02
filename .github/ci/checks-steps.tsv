@@ -19,6 +19,8 @@ checks	untested	.github/ci/fuzz-test.sh
 checks	untested	.github/ci/fuzz-passed-test.sh
 checks	untested	.github/ci/downloads-test.sh
 checks	untested	.github/ci/results-test.sh
+checks	untested	.github/ci/memory-test.sh
+checks	untested	.github/ci/mutants-test.sh
 checks	untested	.github/ci/timings-test.sh
 checks	untested	.github/ci/width-test.sh
 checks	untested	sh tools/librarysheet/tests/librarysheet_test.sh
@@ -46,6 +48,8 @@ checks	reads	timeout 120 tools/nopython/check-test.sh
 checks-tools	itself	.github/ci/tool-tests.sh "$BASE"
 checks	untested	.github/ci/checks-only-test.sh
 checks	untested	tools/facts_rules/links.sh
+checks	untested	BUILDFILES_ALLOW=tools/facts_rules/build_files.tsv gate/tools/buildfiles.sh .
+checks	untested	LINKS_CONFIG=.github/ci/local.buckconfig gate/tools/links.sh .
 checks	reads	.github/ci/select-test.sh first
 checks-debt	reads	.github/ci/select-test.sh second
 checks-debt	ratchet	echo "debt tools in $((SECONDS - start)) s"

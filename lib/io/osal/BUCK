@@ -68,6 +68,7 @@ c_test(
 c_test(
     name = "osal_least_stack_test",
     srcs = ["tests/osal_least_stack_test.c"],
+    real_stack = True,
     deps = [
         ":osal",
         "//lib/base/ports:ports",

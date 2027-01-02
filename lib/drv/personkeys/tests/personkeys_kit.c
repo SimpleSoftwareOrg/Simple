@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "lib/fmt/sha256/sha256.h"
 #include "lib/sim/simrng/simrng.h"
 #include "lib/sim/testfit/testfit.h"
@@ -100,6 +101,7 @@ void personkeys_kit_sum(uint8_t *file, size_t length) {
 }
 
 bool personkeys_kit_holds(const void *memory, size_t length, core_str_t words) {
+    ctest_raw(memory, length);
     return core_str_find((core_str_t){memory, length}, words) != CORE_NPOS;
 }
 

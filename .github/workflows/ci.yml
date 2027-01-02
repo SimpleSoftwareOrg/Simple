@@ -437,6 +437,12 @@ jobs:
       - name: A results file that is missing, empty or cut short is red, and a model that is proved is not (.github/ci/results-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/results-test.sh
+      - name: What the nightly's memory check runs, leaves out and calls green (.github/ci/memory-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/memory-test.sh
+      - name: The list of changes that no test noticed is made, or is red (.github/ci/mutants-test.sh)
+        if: env.TESTED != 'true'
+        run: .github/ci/mutants-test.sh
       - name: The times the shards are cut by, and what stands in for a missing or broken table (.github/ci/timings-test.sh)
         if: env.TESTED != 'true'
         run: .github/ci/timings-test.sh
@@ -522,6 +528,12 @@ jobs:
       - name: Only the modules that tools/facts_rules/policy.toml names use a library of others (tools/facts_rules/links.sh)
         if: env.TESTED != 'true'
         run: tools/facts_rules/links.sh
+      - name: The build files call only the macros of the gate (gate/docs/buildfiles.md; exceptions in tools/facts_rules/build_files.tsv)
+        if: env.TESTED != 'true'
+        run: BUILDFILES_ALLOW=tools/facts_rules/build_files.tsv gate/tools/buildfiles.sh .
+      - name: The build files name what the sources use, and nothing else (gate/docs/links.md)
+        if: env.TESTED != 'true'
+        run: LINKS_CONFIG=.github/ci/local.buckconfig gate/tools/links.sh .
       - name: When a slow check may be left out, and where each check stands (.github/ci/when-test.sh, .github/ci/checks-steps-test.sh), and the reader of the workflow files they ask (.github/ci/yaml-test.sh)
         if: env.TESTED != 'true'
         run: |
@@ -546,7 +558,7 @@ jobs:
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && ((endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1') || endsWith(format('{0}', github.run_id), '2')) && 'prod-checks-debt-0' || (endsWith(format('{0}', github.run_id), '3') || endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'prod-checks-debt-1' || 'prod-checks-debt-2') || (endsWith(format('{0}', github.run_id), '8') || endsWith(format('{0}', github.run_id), '9')) && 'pr-checks-0' || (endsWith(format('{0}', github.run_id), '0') || endsWith(format('{0}', github.run_id), '1')) && 'pr-checks-1' || (endsWith(format('{0}', github.run_id), '2') || endsWith(format('{0}', github.run_id), '3')) && 'pr-checks-2' || (endsWith(format('{0}', github.run_id), '4') || endsWith(format('{0}', github.run_id), '5')) && 'pr-checks-3' || 'pr-checks-4' }}
       queue: max
-    timeout-minutes: 60 # minutes for most changes; 407 packages at once needed more than 29 (2 January 2027)
+    timeout-minutes: 30
     env:
       EVENT: ${{ github.event_name }}
     steps:
@@ -1070,7 +1082,7 @@ jobs:
     concurrency:
       group: rb-pr-checks-2
       queue: max
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: read
       actions: read
@@ -1095,6 +1107,38 @@ jobs:
       - name: The tests with threads, under ThreadSanitizer
         if: ${{ !cancelled() }}
         run: .github/ci/facts.sh threads "$RUNNER_TEMP/threads"
+      - name: One part of 23 of all tests, under MemorySanitizer
+        if: ${{ !cancelled() }}
+        run: .github/ci/facts.sh memory "$RUNNER_TEMP/memory"
+
+  # A list for a reader (docs/ci.md, `mutants`): ci green does not wait for it, and what it lists is never red.
+  mutants:
+    needs: test
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.test.result == 'success' }}
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: rb-pr-checks-2
+      queue: max
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate, pinned Buck2, pinned worker image
+        run: |
+          .github/ci/setup.sh
+          .github/ci/image.sh
+      # Ubuntu starts its crash reporter for every test that a change makes crash, also with a core limit of 0; they filled the 16 GB of the machine.
+      - name: No crash reporter
+        run: sudo sysctl -q -w kernel.core_pattern=core
+      - name: One library, broken on purpose one place at a time - which changes does no test notice? (.github/ci/mutants.sh)
+        run: .github/ci/mutants.sh "$RUNNER_TEMP/mutants"
 
   # The signing of club.so and club_host stands in two jobs of its own that ci green does not wait for: a wrong or not reproducible file is red in
   # release-twin and reproducible, only the signing is outside, so that it never holds up clubd.
@@ -1301,7 +1345,7 @@ jobs:
     # A pull request's run that a newer push cancelled ends without it: the new run waits until the old one has ended. It then reads
     # "cancelled", which is no pass. A merge group or push always gets its verdict.
     if: ${{ !cancelled() || github.event_name != 'pull_request' }}
-    needs: [plan, test, checks, checks-debt, checks-git, checks-tools, fuzz-plan, fuzz, release, release-twin, reproducible, facts]
+    needs: [plan, test, checks, checks-debt, checks-git, checks-tools, fuzz-plan, fuzz, release, release-twin, reproducible, facts, mutants]
     runs-on: ubuntu-24.04
     concurrency:
       group: rb-${{ (github.event_name == 'merge_group' || github.event_name == 'push') && 'prod' || 'pr' }}-ci-green
@@ -1340,6 +1384,7 @@ jobs:
             release-twin=${{ needs.release-twin.result }}
             reproducible=${{ needs.reproducible.result }}
             facts=${{ needs.facts.result }}
+            mutants=${{ needs.mutants.result }}
           EVENT: ${{ github.event_name }}
           TESTED: ${{ needs.plan.outputs.tested }}
           UNREACHED: ${{ needs.plan.outputs.unreached }}
@@ -1500,6 +1545,15 @@ jobs:
   stop-facts:
     needs: facts
     if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.facts.result == 'failure' || needs.facts.result == 'cancelled') }}
+    runs-on: ubuntu-24.04
+    concurrency: *stop-place
+    timeout-minutes: 5
+    permissions: *stop-may
+    steps: *stop-steps
+
+  stop-mutants:
+    needs: mutants
+    if: ${{ !cancelled() && github.event_name == 'merge_group' && (needs.mutants.result == 'failure' || needs.mutants.result == 'cancelled') }}
     runs-on: ubuntu-24.04
     concurrency: *stop-place
     timeout-minutes: 5

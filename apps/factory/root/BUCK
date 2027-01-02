@@ -38,7 +38,6 @@ c_library(
         "//systems/factory_front/mcp/catalog:catalog",
         "//systems/factory_work/projects/catalog:catalog",
         "//systems/factory_work/run/catalog:catalog",
-        "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_disk:run_disk",
         "//systems/factory_work/run/run_ledger:run_ledger",
         "//systems/factory_work/run/run_screen:look",

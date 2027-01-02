@@ -45,7 +45,7 @@ static void t_init_zeroes_a_dirty_storage(ctest_t *test) {
 
 static void t_init_refuses_null_pointers_and_changes_nothing(ctest_t *test) {
     kit_storage *storage = kit_storage_open(256);
-    evinbox inbox;
+    static evinbox inbox;
     const evplan *plan;
     CHECK(test, evinbox_kit_open(&inbox, storage, &SMALL));
     CHECK_EQ_I64(test, kit_push_tick(&inbox, 5), EVINBOX_OK);

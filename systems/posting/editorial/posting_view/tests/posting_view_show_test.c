@@ -142,8 +142,15 @@ static void t_view_show_fits_longest_text_with_sixteen_longest_publications(ctes
 static void view_show_seed_sheet(void) {
     posting_content_post *held = &posting_view_bench_content()->posts[0];
     const posts_entry *entry = &posting_view_bench_posts()->entries[0];
-    *held = (posting_content_post){.revision = entry->revision, .text_bytes = 4, .channel = entry->channel, .state = entry->state,
-                                   .lang = {entry->lang[0], entry->lang[1]}, .used = 1, .text = "Text"};
+    memset(held, 0, sizeof *held);
+    held->revision = entry->revision;
+    held->text_bytes = 4;
+    held->channel = entry->channel;
+    held->state = entry->state;
+    held->lang[0] = entry->lang[0];
+    held->lang[1] = entry->lang[1];
+    held->used = 1;
+    memcpy(held->text, "Text", 5u);
     memcpy(held->post_id, entry->post_id, EDITORIAL_ID_BYTES);
     memcpy(held->event_id, entry->event_id, EDITORIAL_ID_BYTES);
 }

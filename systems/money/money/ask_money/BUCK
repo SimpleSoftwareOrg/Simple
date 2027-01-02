@@ -142,11 +142,11 @@ c_library(
     srcs = ["tests/ask_money_table_books_kit.c"],
     headers = ["tests/ask_money_table_books_kit.h"],
     deps = [
-        "//lib/view/rows:rows",
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jw:jw",
         "//lib/view/face:face",
+        "//lib/view/rows:rows",
         "//lib/view/words:words",
     ],
     exported_deps = [

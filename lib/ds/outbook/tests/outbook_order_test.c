@@ -28,6 +28,8 @@ static void remember(void) {
 }
 
 static bool is_as_before(void) {
+    ctest_raw(&g_book_before, sizeof g_book_before);
+    ctest_raw(&g_book, sizeof g_book);
     bool same = memcmp(&g_book_before, &g_book, sizeof g_book) == 0;
     same = same && memcmp(g_rows_before, g_book.memory.rows, sizeof g_rows_before) == 0;
     for (uint32_t queue = 0; queue < OUTBOOK_QUEUES; queue++) {

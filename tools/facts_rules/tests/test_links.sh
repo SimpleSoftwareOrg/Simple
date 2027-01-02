@@ -17,7 +17,7 @@ tls='"root//third_party/mbedtls:mbedtls"' peer='"gate//third_party/tls_peer:tls_
 ends() { # ends NAME CODE WORDS TARGETS POLICY [BUCK2-CODE]
   local said have=0
   echo "{$4}" > "$work/answer"; echo "${6:-0}" > "$work/code"
-  printf '[global]\ndeny = ["gate//third_party/lvgl:lvgl"]\n%b' "$5" > "$work/tools/facts_rules/policy.toml"
+  printf '[global]\ndeny = [\n    "malloc", "free",  # arenas\n]\ntrusted = ["gate//ctest:ctest"]  # the gate itself\n\n%b' "$5" > "$work/tools/facts_rules/policy.toml"
   said="$(BUCK2="$work/buck2" "$work/tools/facts_rules/links.sh" 2>&1)" || have=$?
   if [ "$have" = "$2" ] && [[ "$said" == *"$3"* ]]; then passed=$((passed + 1)); else failed=$((failed + 1)); printf 'test_links: %s: want %s and "%s", have %s: %s\n' "$1" "$2" "$3" "$have" "$said"; fi
 }
@@ -30,8 +30,12 @@ ends "two libraries in a line" 0 '2 permissions' "$(target a:x c_binary "$tls,$p
 ends "a library without a line" 1 $'//a:z\tgate//third_party/mbedtls:mbedtls\tno line' "$uses,$(target a:z c_library "$tls")" "$line"
 ends "a second library that the line does not name" 1 $'//a:x\tgate//third_party/tls_peer:tls_peer\tno line' "$(target a:x c_library "$tls,$peer")" "$line"
 ends "a line that nobody needs" 1 'nobody needs this line' "$uses" "$line"'[module."//a:w"]\nthird_party = ["gate//third_party/mbedtls:mbedtls"]\n'
-for other in 'allow_extensions = ["aligned"]' 'trusted = ["//a:x"]' '[other]' '"third_party" = []'; do
+for other in 'allow_extensions = ["aligned"]' 'trusted = ["//a:x"]' '[other]' '"third_party" = []' ' allow_extensions = ["aligned"]' 'exports = ["x"]' \
+  'exports = [] allow_extensions = ["aligned"]' 'third_party = [] # ]' 'deny = [' 'trusted = ["gate//ctest:ctest"]' '[global]' '[[module]]' "[module.'//a:x']"; do
   ends "a policy that says $other" 1 'switches a rule off' "$uses" "$line$other\n"
+done
+for other in 'deny = []' 'trusted = ["//a:x"]' 'allow = ["malloc"]' 'deny = [\n    "malloc"]' 'deny = [\n]\nallow_extensions = ["aligned"]'; do
+  ends "a policy that begins with $other" 1 'switches a rule off' "$uses" "$other\n$line"
 done
 ends "a policy without a line" 2 'names nobody' "$uses" ''
 ends "Buck2 names nothing" 2 'named no targets' '' "$line"

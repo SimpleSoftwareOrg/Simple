@@ -1,0 +1,14 @@
+# Tests that `.github/ci/facts.sh memory` does not hold against Simple, one per line: "<results target> <test id>  <reason>".
+# MemorySanitizer makes a test many times slower, and these do not end in the 120 s that the gate gives a test there. Release and san run them in full.
+# Only running out of time is forgiven: a test that reads a byte nobody wrote never belongs here. A row whose test is gone is red. A line whose test passes again shows as quarantine-passed in the log of the step: remove it.
+simple//lib/drv/rootplan:rootplan_walk_test_results rootplan_walk/somebody_serves_and_it_is_the_right_one  walks every start of every plan
+simple//lib/drv/rootplan:rootplan_walk_test_results rootplan_walk/the_same_when_the_one_before_cannot_read_on  walks every start of every plan
+simple//lib/ds/docsbook:docs_book_year_test_results docs_book_year/a_year_at_350_a_day_never_fills_the_book  a year of 350 documents a day
+simple//lib/ds/shtext:shtext_limit_test_results shtext_limit/a_heavy_line_is_not_ours  goes on until the limit of work stops it
+simple//lib/ds/treerows:treerows_digest_test_results treerows_digest/the_digest_does_not_depend_on_the_way  many ways to the same tree
+simple//lib/io/es256:es256_verify_test_results es256_verify/one_changed_bit_fails  one signature check for each bit
+simple//lib/view/pagediff:pagediff_limits_test_results pagediff_limits/too_much_work_ends  goes on until the limit of work stops it
+simple//systems/posting/system/chan_sync_stories:chan_sync_story_test_results chan_sync_story/posts_first  a property over whole stories of a channel
+simple//systems/posting/system/pub_follow_stories:pub_follow_story_test_results pub_follow_story/whoever_must_know_is_told  a property over whole stories of a post
+simple//tools/lake/placereplay:placereplay_play_test_results placereplay_play/with_first_values_alone_the_rule_is_at_most_2_percent_slower  plays an invented day for each number of copies and each seed
+simple//tools/lake/sessionplay:sessionplay_run_test_results sessionplay_run/a_full_farm_ends_within_the_time_limit  plays every job of a farm that is always full

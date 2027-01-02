@@ -19,6 +19,7 @@ c_library(
     srcs = ["tests/textpool_model.c"],
     headers = ["tests/textpool_model.h"],
     deps = [
+        "gate//ctest:ctest",
         "//lib/fmt/sha256:sha256",
         "//lib/sim/testfit:testfit",
     ],

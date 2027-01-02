@@ -1,0 +1,5 @@
+# What the build files may call and load besides the macros of the gate (gate/tools/buildfiles.sh): kind, name, place, reason, a tab between them.
+# A row that nothing needs is red. A new row needs a second reader.
+file	.buckconfig	*	where Buck2 finds the gate and the compiler
+file	.buckroot	*	the top of the build
+file	.github/ci/local.buckconfig	*	the settings of CI: local work only

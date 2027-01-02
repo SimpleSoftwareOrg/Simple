@@ -124,11 +124,13 @@ def facts_faults: # the job facts, and what the test jobs leave for it
     must((.facts | there).needs == "test" and .facts.if == "${{ !cancelled() && (\($whole)) && needs.test.result == 'success' }}"; "facts must run after the tests of every whole run"),
     one("test"; ".github/ci/facts.sh pack"; "matrix.mode == 'release' && (\($whole))"),
     one("facts"; ".github/ci/facts.sh judge"; null),
-    one("facts"; ".github/ci/facts.sh threads"; "${{ !cancelled() }}");
+    one("facts"; ".github/ci/facts.sh threads"; "${{ !cancelled() }}"),
+    one("facts"; ".github/ci/facts.sh memory"; "${{ !cancelled() }}");
 def planted_facts:
   def without($words): .steps |= map(select(runs($words) | not));
   ["a job facts that judges nothing", "facts must have one step that runs .github/ci/facts.sh judge and nothing else, on every whole run", (.facts |= without("facts.sh judge"))],
   ["a job facts without the tests with threads", "facts must have one step that runs .github/ci/facts.sh threads and nothing else, on every whole run", (.facts |= without("facts.sh threads"))],
+  ["a job facts without the memory check", "facts must have one step that runs .github/ci/facts.sh memory and nothing else, on every whole run", (.facts |= without("facts.sh memory"))],
   ["test jobs that leave no facts", "test must have one step that runs .github/ci/facts.sh pack and nothing else, on every whole run", (.test |= without("facts.sh pack"))],
   ["a judgement that may be red", "facts must have one step that runs .github/ci/facts.sh judge and nothing else, on every whole run",
     (.facts.steps |= map(if runs("facts.sh judge") then .run += " || true" else . end))],

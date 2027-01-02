@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ctest/ctest.h"
 #include "systems/posting/system/walks/tests/posting_walk_kit.h"
 
 enum { KEPT_PAGE = 4096, KEPT_PAGES = 20480, KEPT_ROOM = 8192, KEPT_LEVELS = 16, KEPT_NAME = 64, KEPT_PARTS = 80, KEPT_OWN = 8 };
@@ -69,6 +70,7 @@ void walk_kept_also(void *bytes, size_t size) {
 }
 
 static bool kept_is_same(size_t page, uint32_t place) {
+    ctest_raw(kept_pages[page].bytes, kept_pages[page].size);
     return memcmp(kept_pages[page].bytes, kept_room[place], kept_pages[page].size) == 0;
 }
 
@@ -116,6 +118,7 @@ uint64_t walk_kept_sum(void) {
     for (size_t page = 0; page < kept_page_count; page++) {
         memset(words, 0, sizeof words);
         memcpy(words, kept_pages[page].bytes, kept_pages[page].size);
+        ctest_raw(words, sizeof words);
         for (size_t index = 0; index < sizeof words / sizeof words[0]; index++) sum = (sum ^ words[index]) * 0x9E3779B97F4A7C15u + (sum >> 29);
     }
     return sum;

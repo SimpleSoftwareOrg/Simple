@@ -203,7 +203,7 @@ planned() { # planned WAY EVENT SAID [VARIABLE=VALUE...]: `plan` is green or say
   plan=green
   [ ! -e "$home/targets.txt" ] || IFS= read -r -d '' names < "$home/targets.txt" || true
 }
-all_jobs=(plan test checks checks-debt checks-git checks-tools fuzz-plan fuzz release release-twin reproducible facts)
+all_jobs=(plan test checks checks-debt checks-git checks-tools fuzz-plan fuzz release release-twin reproducible facts mutants)
 green() { # green WAY EVENT [JOB=END...]: yes or no, the verdict when each job ended well but those named; `first` is the first line it says
   local way="$1" event="$2" job results="" code=0 said
   local -A ended=()
@@ -212,7 +212,7 @@ green() { # green WAY EVENT [JOB=END...]: yes or no, the verdict when each job e
   [ "$plan" = green ] || return 0
   for job in "${all_jobs[@]}"; do ended[$job]=success; done
   [ "$event" = merge_group ] || for job in release release-twin reproducible; do ended[$job]=skipped; done
-  [ "$event" = schedule ] || [ "$event" = workflow_dispatch ] || ended[facts]=skipped
+  [ "$event" = schedule ] || [ "$event" = workflow_dispatch ] || ended[facts]=skipped ended[mutants]=skipped
   for job in "$@"; do
     job="${job//_/-}"
     [ -n "${ended[${job%%=*}]:-}" ] || stop "no job ${job%%=*}"
@@ -391,9 +391,9 @@ jobs_that_run() {
       row("a ready pull request"; ["plan", "ci-green"]; ran("pull_request"; {}; $none)),
       row("a draft"; $planned + $legs; ran("pull_request"; {}; {}; {"github.event.pull_request.draft": true})),
       row("a labelled pull request"; $planned + $legs; ran("pull_request"; {}; {}; {"github.event.pull_request.labels.*.name": ["tests:run"]})),
-      row("the nightly"; $planned + $legs + $built + ["facts", "timings", "main-red"]; ran("schedule")),
-      row("a full run"; $planned + $legs + $built + ["facts", "timings", "main-red", "fuzz-passed"]; ran("workflow_dispatch"; {}; {}; {"inputs.full": "true"})),
-      row("a run by hand"; $planned + $legs + $built + ["facts"]; ran("workflow_dispatch"))' "$work/ci.json" > "$own/rows"
+      row("the nightly"; $planned + $legs + $built + ["facts", "mutants", "timings", "main-red"]; ran("schedule")),
+      row("a full run"; $planned + $legs + $built + ["facts", "mutants", "timings", "main-red", "fuzz-passed"]; ran("workflow_dispatch"; {}; {}; {"inputs.full": "true"})),
+      row("a run by hand"; $planned + $legs + $built + ["facts", "mutants"]; ran("workflow_dispatch"))' "$work/ci.json" > "$own/rows"
   while IFS='|' read -r name have far; do
     same "$name: the jobs that run" "" "$have"
     same "$name: jobs left out only because one far above them was" "" "$far"

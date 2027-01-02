@@ -319,6 +319,8 @@ static void t_space_read_writes_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, simfs_steps(&kit_fs), steps);
     CHECK_EQ_U64(test, after_size, before_size);
     CHECK_EQ_MEM(test, file_after, FILE_CAP, file_before, FILE_CAP);
+    ctest_raw(&kit_host, sizeof kit_host);
+    ctest_raw(&host_copy, sizeof host_copy);
     CHECK_EQ_MEM(test, &kit_host, sizeof kit_host, &host_copy, sizeof host_copy);
     CHECK_EQ_U64(test, evinbox_count(&kit_host.inboxes[FRONT]), 1);
 }

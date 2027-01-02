@@ -15,6 +15,7 @@ tools/facts_rules/plants	sealed
 tools/facts_rules/tests	sealed
 tools/facts_rules/blocks.tsv	lines_shut words=4
 tools/facts_rules/allowed.tsv	lines_open words=3
+tools/facts_rules/build_files.tsv	sealed
 tools/nopython/left.tsv	lines_open numbers=3
 tools/realgit	sealed
 tools/guard/files.tsv	lines_shut
@@ -39,6 +40,9 @@ tools/guard/BUCK	sealed
 tools/guard/guard.h	sealed
 tools/guard/src	sealed
 .github/ci/quarantine.txt	lines_open
+.github/ci/memory-left.txt	lines_open
+.github/ci/memory.jq	sealed
+.github/ci/mutants.txt	lines_shut words=1
 .github/ci/checks-only.txt	lines_open
 .github/ci/local.buckconfig	sealed
 .github/ci/worker-image	sealed
