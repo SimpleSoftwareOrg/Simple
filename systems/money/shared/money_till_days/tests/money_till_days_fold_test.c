@@ -91,13 +91,19 @@ static void t_module_descriptor_matches_contract(ctest_t *test) {
     CHECK_EQ_U64(test, selector->folds[0].least, sizeof(money_costs_day_set));
 }
 
-static void t_new_days_fold_sorted_and_check_bounds(ctest_t *test) {
+static void t_a_day_outside_the_bounds_is_no_till_day(ctest_t *test) {
     const money_till_days_table *table;
     CHECK(test, bench_open());
     table = bench_table();
     CHECK(test, !money_till_day_is_till(NULL, MONEY_TILL_DAYS_FIRST));
     CHECK(test, !money_till_day_is_till(table, MONEY_TILL_DAYS_FIRST - 1));
     CHECK(test, !money_till_day_is_till(table, MONEY_TILL_DAYS_FIRST + MONEY_TILL_DAYS_MAX_OFFSET + 1));
+}
+
+static void t_new_days_fold_sorted(ctest_t *test) {
+    const money_till_days_table *table;
+    CHECK(test, bench_open());
+    table = bench_table();
     CHECK_EQ_I64(test, fold_day(1, MONEY_TILL_DAYS_FIRST + 20, MONEY_COSTS_DAY_IS_TILL), EVTEST_OK);
     CHECK_EQ_I64(test, fold_day(2, MONEY_TILL_DAYS_FIRST, MONEY_COSTS_DAY_IS_TILL), EVTEST_OK);
     CHECK_EQ_I64(test, fold_day(3, MONEY_NIGHT_MAX, MONEY_COSTS_DAY_IS_NIGHT), EVTEST_OK);
@@ -194,7 +200,8 @@ static void t_replay_of_a_start_matches_state(ctest_t *test) {
 
 CTEST_SUITE("money_till_days_fold",
             {"module_descriptor_matches_contract", t_module_descriptor_matches_contract},
-            {"new_days_fold_sorted_and_check_bounds", t_new_days_fold_sorted_and_check_bounds},
+            {"a_day_outside_the_bounds_is_no_till_day", t_a_day_outside_the_bounds_is_no_till_day},
+            {"new_days_fold_sorted", t_new_days_fold_sorted},
             {"turned_round_and_stale_facts_keep_newest", t_turned_round_and_stale_facts_keep_newest},
             {"invalid_facts_are_refused", t_invalid_facts_are_refused},
             {"full_table_refuses_new_but_turns_existing", t_full_table_refuses_new_but_turns_existing},

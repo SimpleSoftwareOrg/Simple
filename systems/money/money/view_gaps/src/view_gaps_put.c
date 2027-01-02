@@ -125,6 +125,8 @@ static uint32_t view_gaps_scan_night_events(const money_venue_venue *venue, int3
     return count;
 }
 
+enum { VIEW_GAPS_NAMED_EVENTS = 2 };
+
 static void view_gaps_put_night_name(rows *builder, const money_venue_venue *venue, int32_t day) {
     const money_venue_event *first = NULL;
     const money_venue_event *second = NULL;
@@ -133,10 +135,10 @@ static void view_gaps_put_night_name(rows *builder, const money_venue_venue *ven
     core_buf_t out;
     if (count == 0u || !core_buf_init(&out, shown, sizeof shown)) return;
     view_gaps_put_raw_event(&out, first);
-    if (count == 2u) {
+    if (count == VIEW_GAPS_NAMED_EVENTS) {
         core_buf_put_str(&out, core_str_from_cstr(", "));
         view_gaps_put_raw_event(&out, second);
-    } else if (count > 2u) {
+    } else if (count > VIEW_GAPS_NAMED_EVENTS) {
         core_buf_put_str(&out, core_str_from_cstr(" and "));
         core_buf_put_u64(&out, count - 1u);
         core_buf_put_str(&out, core_str_from_cstr(" more"));

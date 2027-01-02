@@ -95,22 +95,21 @@ static void t_till_day_look_confirm_unchanged_and_turn_round(ctest_t *test) {
                  MONEY_COSTS_DAY_IS_NIGHT);
 }
 
+static bool cancel_event(void) {
+    calendar_event_set core = {.brand = 1, .kind = 1, .status = 3,
+                               .start_utc = ask_money_bench_local("2026-12-07", 23, 0),
+                               .end_utc = ask_money_bench_local("2026-12-08", 3, 0)};
+    return bench_identity("11111111-1111-4111-8111-111111111111", core.event_id) && ask_money_bench_core(&core);
+}
+
 static void t_till_day_refusals_in_words(ctest_t *test) {
-    calendar_event_set core;
     CHECK(test, setup_venue());
     CHECK(test, answers("\"date\":\"2026-12-09\",\"only_till\":true", MONEY_OUTCOME_REFUSED, "later than today"));
     CHECK(test, answers("\"date\":\"2019-12-31\",\"only_till\":true", MONEY_OUTCOME_REFUSED, "from 2020-01-01"));
     CHECK(test, answers("\"date\":\"2026-12-06\",\"only_till\":true", MONEY_OUTCOME_REFUSED, "no sales"));
     CHECK(test, ask_money_bench_event("11111111-1111-4111-8111-111111111111", "2026-12-07", 23, 4));
     CHECK(test, answers("\"date\":\"2026-12-07\",\"only_till\":true", MONEY_OUTCOME_REFUSED, "has an event in the calendar"));
-    memset(&core, 0, sizeof core);
-    CHECK(test, bench_identity("11111111-1111-4111-8111-111111111111", core.event_id));
-    core.brand = 1;
-    core.kind = 1;
-    core.status = 3;
-    core.start_utc = ask_money_bench_local("2026-12-07", 23, 0);
-    core.end_utc = ask_money_bench_local("2026-12-08", 3, 0);
-    CHECK(test, ask_money_bench_core(&core));
+    CHECK(test, cancel_event());
     CHECK(test, answers("\"date\":\"2026-12-07\",\"only_till\":true", MONEY_OUTCOME_REFUSED, "was cancelled"));
     CHECK(test, answers("\"date\":\"2026-12-07\"", MONEY_OUTCOME_BAD_ARGUMENTS, "only_till: required"));
 }

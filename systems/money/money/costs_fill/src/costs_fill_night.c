@@ -214,6 +214,8 @@ static void put_event_label(core_buf_t *text, const night_event_ref *event) {
     core_buf_put(text, event->calendar->name, len);
 }
 
+enum { NIGHT_EVENTS_NAMED = 2 };
+
 static void put_night_events(core_buf_t *text, const night_events_seen *seen) {
     if (seen->count == 0u) {
         costs_words_text(text, " (no event in the calendar).");
@@ -221,10 +223,10 @@ static void put_night_events(core_buf_t *text, const night_events_seen *seen) {
     }
     costs_words_text(text, " (");
     put_event_label(text, &seen->first);
-    if (seen->count == 2u) {
+    if (seen->count == NIGHT_EVENTS_NAMED) {
         costs_words_text(text, ", ");
         put_event_label(text, &seen->second);
-    } else if (seen->count > 2u) {
+    } else if (seen->count > NIGHT_EVENTS_NAMED) {
         costs_words_text(text, " and ");
         costs_words_number(text, seen->count - 1u);
         costs_words_text(text, " more");

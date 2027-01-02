@@ -20,7 +20,7 @@ static const char *button_word(const screendoc_part *button, const screendoc_pre
     const json_value_t *context = screendoc_get(screendoc_get(screendoc_get(button->value, "action"), "event"), "context");
     bool flag = false;
     if (press->answer == NULL || !json_get_bool(screendoc_get(context, press->answer->flag), &flag)) return press->word;
-    return flag ? press->answer->yes : press->answer->no;
+    return flag ? press->answer->when_true : press->answer->when_false;
 }
 
 static bool button_owns(const screendoc_part *button, const screendoc_part *part, const screendoc_press *press) {

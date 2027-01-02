@@ -105,8 +105,7 @@ static void t_day_open_checks_shifts_entries_and_bills(ctest_t *test) {
     CHECK(test, costs_night_day_open(&input, &scratch));
     bill_fact = kit_bill((kit_said){line, KIT_DAY, 0, 0, 0, 900});
     input = input_for(KIT_DAY, true);
-    CHECK(test, !costs_night_day_open(&input, &scratch));
-    CHECK(test, bill_fact != 0);
+    CHECK(test, bill_fact != 0 && !costs_night_day_open(&input, &scratch));
     kit_book.bill[0].withdrawn_by = kit_book.last_fact + 1;
     input = input_for(KIT_DAY, true);
     CHECK(test, costs_night_day_open(&input, &scratch));

@@ -178,18 +178,18 @@ static bool add_event_rows(costs_fill_call *call, const costs_fill_row *base) {
     core_arena_t *arena = call->work.input->reader->arena;
     size_t mark = core_arena_mark(arena);
     costs_month_scratch *scratch = core_arena_alloc(arena, sizeof *scratch, _Alignof(costs_month_scratch));
-    bool ok = false;
+    bool added = false;
     if (scratch == NULL) {
         costs_ask_refuse(&call->work, "this cannot be worked out now. Nothing changed.");
         return false;
     }
     costs_pick(call->work.input->book, base->day, base->day, &scratch->picked);
-    ok = add_missing_events(call, base, scratch);
+    added = add_missing_events(call, base, scratch);
     if (!core_arena_reset_to(arena, mark)) {
         costs_ask_refuse(&call->work, "this cannot be worked out now. Nothing changed.");
         return false;
     }
-    return ok;
+    return added;
 }
 
 bool costs_fill_add_line_rows(costs_fill_call *call, const costs_fill_row *base) {

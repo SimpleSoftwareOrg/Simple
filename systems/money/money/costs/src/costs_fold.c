@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/money/costs/src/costs_glue.h"
 
@@ -206,8 +207,9 @@ static const uint32_t costs_day_states = 2u;
 
 static bool day_fact_holds(const money_costs_day_set *said) {
     bool state = said->state == MONEY_COSTS_DAY_IS_TILL || said->state == MONEY_COSTS_DAY_IS_NIGHT;
-    bool reserved = said->reserved[0] == 0 && said->reserved[1] == 0 && said->reserved[2] == 0;
-    return state && reserved && day_holds(said->day) && said->day >= MONEY_COSTS_DAYS_FIRST;
+    uint32_t reserved = 0;
+    for (size_t index = 0; index < sizeof said->reserved; index++) reserved |= said->reserved[index];
+    return state && reserved == 0 && day_holds(said->day) && said->day >= MONEY_COSTS_DAYS_FIRST;
 }
 
 static uint32_t day_slot(const costs_book *book, uint32_t offset) {
@@ -234,7 +236,7 @@ void costs_book_on_day_set(costs_book *book, const ev_head *head, const money_co
         return;
     }
     packed = offset * costs_day_states + (said->state == MONEY_COSTS_DAY_IS_NIGHT ? 1u : 0u);
-    book->days[slot] = packed & UINT16_MAX;
+    book->days[slot] = core_low_u16(packed);
     if (slot == book->n_days) book->n_days++;
     book->last_fact = said->fact;
 }

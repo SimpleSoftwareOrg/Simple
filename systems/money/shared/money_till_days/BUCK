@@ -4,7 +4,10 @@ c_library(
     name = "money_till_days",
     srcs = glob(["src/*.c"]),
     headers = ["money_till_days.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcontract:evcontract",
+    ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/money/money/catalog:catalog",

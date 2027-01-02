@@ -22,10 +22,15 @@ static void till_reset(void) {
     memset(&till_days, 0, sizeof till_days);
 }
 
-static void till_sales(int32_t day, int64_t bar, int64_t door, uint32_t receipts, uint32_t voided) {
+static void till_sales(int32_t day, int64_t bar, uint32_t receipts) {
     money_sales_shared_night *night = &kit_sales_state.nights[kit_sales_state.n_nights++];
-    *night = (money_sales_shared_night){.night = day, .source = MONEY_SOURCE_RECEIPTS, .bar_cents = bar,
-                                        .door_cents = door, .receipts = receipts, .voided = voided};
+    *night = (money_sales_shared_night){.night = day, .source = MONEY_SOURCE_RECEIPTS, .bar_cents = bar, .receipts = receipts};
+}
+
+static void till_last_has(int64_t door, uint32_t voided) {
+    money_sales_shared_night *night = &kit_sales_state.nights[kit_sales_state.n_nights - 1u];
+    night->door_cents = door;
+    night->voided = voided;
 }
 
 static void till_mark(int32_t day, uint8_t state) {
@@ -77,18 +82,19 @@ static const char *till_render(int32_t first, uint32_t part) {
 
 static void till_seed_mixed(void) {
     till_reset();
-    till_sales(TILL_FIRST + 1, 1600, 0, 2u, 0u);
+    till_sales(TILL_FIRST + 1, 1600, 2u);
     till_mark(TILL_FIRST + 1, MONEY_COSTS_DAY_IS_TILL);
-    till_sales(TILL_FIRST + 2, 2400, 600, 4u, 1u);
-    till_sales(TILL_FIRST + 3, 1800, 0, 3u, 0u);
+    till_sales(TILL_FIRST + 2, 2400, 4u);
+    till_last_has(600, 1u);
+    till_sales(TILL_FIRST + 3, 1800, 3u);
     till_mark(TILL_FIRST + 3, MONEY_COSTS_DAY_IS_NIGHT);
-    till_sales(TILL_FIRST + 4, 900, 0, 1u, 0u);
+    till_sales(TILL_FIRST + 4, 900, 1u);
     kit_event(1u, TILL_FIRST + 4, 0);
-    till_sales(TILL_FIRST + 5, 1100, 0, 2u, 0u);
+    till_sales(TILL_FIRST + 5, 1100, 2u);
     till_mark(TILL_FIRST + 5, MONEY_COSTS_DAY_IS_TILL);
-    till_sales(TILL_FIRST + 6, 3300, 0, 5u, 0u);
-    till_sales(TILL_FIRST + 7, 4400, 0, 6u, 0u);
-    till_sales(TILL_FIRST + 8, 5500, 0, 7u, 0u);
+    till_sales(TILL_FIRST + 6, 3300, 5u);
+    till_sales(TILL_FIRST + 7, 4400, 6u);
+    till_sales(TILL_FIRST + 8, 5500, 7u);
     kit_event(2u, TILL_FIRST + 8, 0);
     kit_cancel(2u);
     till_find(TILL_FIRST, TILL_FIRST + 7);
@@ -113,9 +119,10 @@ static void t_order_filters_and_parts(ctest_t *test) {
 static void t_voided_and_overflow_and_excluded(ctest_t *test) {
     const char *all_json;
     till_reset();
-    till_sales(TILL_FIRST + 1, 1600, 0, 2u, 0u);
-    till_sales(TILL_FIRST + 2, 9007199254740991, 1, 3u, 2u);
-    till_sales(TILL_FIRST + 3, 2000, 0, 1u, 0u);
+    till_sales(TILL_FIRST + 1, 1600, 2u);
+    till_sales(TILL_FIRST + 2, 9007199254740991, 3u);
+    till_last_has(1, 2u);
+    till_sales(TILL_FIRST + 3, 2000, 1u);
     uint32_t line = costs_night_kit_line(MONEY_COSTS_PER_NIGHT, MONEY_COSTS_IS_COST);
     (void)kit_entry((kit_said){line, TILL_FIRST + 3, 0, 0, MONEY_COSTS_ENTRY_REAL, 500});
     till_find(TILL_FIRST, TILL_FIRST + 5);
@@ -148,11 +155,11 @@ static void t_empty_month_and_has_and_guards(ctest_t *test) {
 static void t_no_question_before_the_first_day_that_can_be_answered(ctest_t *test) {
     enum { TILL_BEFORE = MONEY_COSTS_DAYS_FIRST - 31, TILL_BAR = 1600 };
     till_reset();
-    till_sales(TILL_BEFORE + 6, TILL_BAR, 0, 1u, 0u);
+    till_sales(TILL_BEFORE + 6, TILL_BAR, 1u);
     till_find(TILL_BEFORE, MONEY_COSTS_DAYS_FIRST);
     CHECK_EQ_U64(test, till_days.count, 0u);
     till_reset();
-    till_sales(MONEY_COSTS_DAYS_FIRST + 6, TILL_BAR, 0, 1u, 0u);
+    till_sales(MONEY_COSTS_DAYS_FIRST + 6, TILL_BAR, 1u);
     till_find(MONEY_COSTS_DAYS_FIRST, MONEY_COSTS_DAYS_FIRST + 20);
     CHECK_EQ_U64(test, till_days.open_count, 1u);
 }
@@ -172,7 +179,7 @@ static void t_table_facts_and_module_pure(ctest_t *test) {
 
 static void t_only_till_days_has_false_for_open_and_true_for_all(ctest_t *test) {
     till_reset();
-    till_sales(TILL_FIRST + 2, 1200, 0, 1u, 0u);
+    till_sales(TILL_FIRST + 2, 1200, 1u);
     till_mark(TILL_FIRST + 2, MONEY_COSTS_DAY_IS_TILL);
     till_find(TILL_FIRST, TILL_FIRST + 5);
     CHECK_EQ_U64(test, till_days.open_count, 0u);

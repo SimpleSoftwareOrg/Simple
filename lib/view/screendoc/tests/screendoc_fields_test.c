@@ -182,7 +182,7 @@ static const char answer_parts[] =
     "{\"id\":\"root\",\"component\":\"Button\",\"child\":\"said\",\"action\":{\"event\":{\"name\":\"till.day\",\"context\":{"
     "\"date\":\"2027-01-13\",\"closed\":true}}}},{\"id\":\"said\",\"component\":\"Text\",\"text\":\"It was closed\"}";
 static const char *const answer_takes[] = {"date", "closed"};
-static const screendoc_answer answer_words = {.flag = "closed", .yes = "It was closed", .no = "It was open"};
+static const screendoc_answer answer_words = {.flag = "closed", .when_true = "It was closed", .when_false = "It was open"};
 static const screendoc_press answer_press = {
     .name = "till.day", .takes = answer_takes, .word = "Save the day", .answer = &answer_words, .take_count = 2, .days = 1, .fields = true};
 
@@ -202,9 +202,9 @@ static void t_a_button_says_the_answer_it_sends(ctest_t *test) {
 }
 
 static void t_the_two_answers_of_an_action_are_sound(ctest_t *test) {
-    static const screendoc_answer same = {.flag = "closed", .yes = "It was open", .no = "It was open"};
-    static const screendoc_answer unknown = {.flag = "shut", .yes = "It was closed", .no = "It was open"};
-    static const screendoc_answer silent = {.flag = "closed", .yes = "It was closed"};
+    static const screendoc_answer same = {.flag = "closed", .when_true = "It was open", .when_false = "It was open"};
+    static const screendoc_answer unknown = {.flag = "shut", .when_true = "It was closed", .when_false = "It was open"};
+    static const screendoc_answer silent = {.flag = "closed", .when_true = "It was closed"};
     const screendoc_answer *const wrong[] = {&same, &unknown, &silent};
     screendoc_press press = answer_press;
     CHECK(test, fields_press_sound(press));

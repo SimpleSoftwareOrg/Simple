@@ -1,7 +1,9 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
+#include "lib/base/core/narrow.h"
 #include "systems/money/shared/money_till_days/src/money_till_days_glue.h"
 
 _Static_assert(MONEY_NIGHT_MAX - MONEY_TILL_DAYS_FIRST <= MONEY_TILL_DAYS_MAX_OFFSET,
@@ -19,28 +21,29 @@ static bool numbered(const money_till_days_table *table, uint32_t fact) {
 
 static bool day_fact_holds(const money_costs_day_set *said) {
     bool state = said->state == MONEY_COSTS_DAY_IS_TILL || said->state == MONEY_COSTS_DAY_IS_NIGHT;
-    bool reserved = said->reserved[0] == 0 && said->reserved[1] == 0 && said->reserved[2] == 0;
-    return state && reserved && said->day >= MONEY_TILL_DAYS_FIRST && said->day <= MONEY_NIGHT_MAX;
+    uint32_t reserved = 0;
+    for (size_t index = 0; index < sizeof said->reserved; index++) reserved |= said->reserved[index];
+    return state && reserved == 0 && said->day >= MONEY_TILL_DAYS_FIRST && said->day <= MONEY_NIGHT_MAX;
 }
 
 static uint32_t clamped_count(const money_till_days_table *table) {
     return table->n_days < MONEY_TILL_DAYS_CAP ? table->n_days : MONEY_TILL_DAYS_CAP;
 }
 
-static bool find_day(const money_till_days_table *table, uint32_t offset, uint32_t count, uint32_t *at) {
+static bool find_day(const money_till_days_table *table, uint32_t offset, uint32_t count, uint32_t *place) {
     uint32_t low = 0;
     uint32_t high = count;
     while (low < high) {
-        uint32_t middle = low + (high - low) / 2u;
+        uint32_t middle = low + ((high - low) >> 1u);
         uint32_t held = (uint32_t)table->days[middle] / MONEY_TILL_DAYS_STATES;
         if (held < offset) low = middle + 1u;
         else if (held > offset) high = middle;
         else {
-            *at = middle;
+            *place = middle;
             return true;
         }
     }
-    *at = low;
+    *place = low;
     return false;
 }
 
@@ -58,11 +61,11 @@ static bool keep_day(money_till_days_table *table, const money_costs_day_set *sa
     uint32_t packed = offset * MONEY_TILL_DAYS_STATES + (said->state == MONEY_COSTS_DAY_IS_NIGHT ? 1u : 0u);
     uint32_t index = 0;
     if (find_day(table, offset, count, &index)) {
-        table->days[index] = packed & UINT16_MAX;
+        table->days[index] = core_low_u16(packed);
         return true;
     }
     if (count >= MONEY_TILL_DAYS_CAP) return false;
-    insert_day(table, index, count, packed & UINT16_MAX);
+    insert_day(table, index, count, core_low_u16(packed));
     return true;
 }
 

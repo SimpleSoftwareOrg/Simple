@@ -32,6 +32,15 @@ static const costs_gap *find_night(const char *key) {
     return costs_gaps_named(&night_gaps, core_str_from_cstr(key));
 }
 
+static bool has_entries(const costs_gap *gap, uint32_t entries) {
+    return gap != NULL && gap->entries == entries;
+}
+
+static bool night_left(uint32_t n_lines, uint32_t first, uint32_t last) {
+    const costs_gap *gap = find_night("night-02");
+    return gap != NULL && gap->n_lines == n_lines && gap->line[0] == first && gap->line[n_lines - 1u] == last;
+}
+
 static bool fold_position(uint8_t number, const char *name) {
     staff_position fact = {.position = number, .pay_cents = 4000};
     memcpy(fact.name, name, strlen(name));
@@ -45,7 +54,7 @@ static bool setup_base(bool two_events) {
     return ask_money_bench_event(event_b, "2027-01-02", 23, 3) && ask_money_bench_draft(event_b, "Beta");
 }
 
-static bool setup_night_lines(void) {
+static bool setup_lines(const char *clean_rate) {
     return setup_base(true) &&
            gap_kit_done_tool(ADD, "\"name\":\"Bar\",\"how\":\"per_person_night\"") &&
            gap_kit_done_tool(ADD, "\"name\":\"Clean\",\"how\":\"per_hour\"") &&
@@ -53,18 +62,21 @@ static bool setup_night_lines(void) {
            fold_position(1u, "Bar") &&
            gap_kit_done_tool(POS, "\"line\":\"Bar\",\"position\":\"Bar\",\"from\":\"2027-01-01\"") &&
            gap_kit_done_tool(RATE, "\"line\":\"Bar\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":0") &&
-           gap_kit_done_tool(RATE, "\"line\":\"Clean\",\"from\":\"2027-01-01\",\"amount\":10,\"vat\":0") &&
+           gap_kit_done_tool(RATE, clean_rate) &&
            gap_kit_done_tool(RATE, "\"line\":\"Ushers\",\"from\":\"2027-01-01\",\"amount\":40,\"vat\":0");
+}
+
+static bool setup_night_lines(void) {
+    return setup_lines("\"line\":\"Clean\",\"from\":\"2027-01-01\",\"amount\":10,\"vat\":0");
 }
 
 static void t_two_events_per_event_line_and_summary(ctest_t *test) {
     static const char args[] =
         "\"month\":\"2027-01\",\"gap\":\"night-02\","
         "\"answers\":[{\"place\":1,\"number\":2},{\"place\":2,\"number\":3.5},{\"place\":3,\"number\":1}]";
-    const costs_gap *gap;
     CHECK(test, setup_night_lines());
-    gap = find_night("night-02");
-    CHECK(test, gap != NULL && gap->n_lines == 3u && gap->entries == 4u);
+    CHECK(test, night_left(3u, 1u, 3u));
+    CHECK(test, has_entries(find_night("night-02"), 4u));
     CHECK(test, gap_kit_answers(ANS, args, MONEY_OUTCOME_READ, "Night 2027-01-02 (Alpha, Beta)."));
     CHECK(test, strstr(gap_kit_said(), "Bar on 1 night: 2 people, 100.00 EUR") != NULL);
     CHECK(test, strstr(gap_kit_said(), "Clean on 1 night: 3.5 hours, 35.00 EUR") != NULL);
@@ -74,46 +86,37 @@ static void t_two_events_per_event_line_and_summary(ctest_t *test) {
     CHECK(test, find_night("night-02") == NULL);
 }
 
-static void t_zero_closes_and_empty_keeps_open_and_none_refused(ctest_t *test) {
+static void t_zero_closes_and_none_given_is_refused(ctest_t *test) {
     static const char all_zero[] =
         "\"month\":\"2027-01\",\"gap\":\"night-02\","
         "\"answers\":[{\"place\":1,\"number\":0},{\"place\":2,\"number\":0},{\"place\":3,\"number\":0}]";
-    static const char one_empty[] =
-        "\"month\":\"2027-01\",\"gap\":\"night-02\","
-        "\"answers\":[{\"place\":1,\"number\":0},{\"place\":3,\"number\":0}]";
     static const char none_given[] = "\"month\":\"2027-01\",\"gap\":\"night-02\",\"answers\":[]";
-    const costs_gap *gap;
     CHECK(test, setup_night_lines());
     CHECK(test, gap_kit_answers(ANS, none_given, MONEY_OUTCOME_REFUSED, "Nothing is entered"));
     CHECK(test, gap_kit_answers(ANS, all_zero, MONEY_OUTCOME_READ, "Bar on 1 night: 0 people, 0.00 EUR"));
     CHECK(test, gap_kit_done_seen(ANS, all_zero, gap_kit_read_seen()));
     CHECK(test, find_night("night-02") == NULL);
+}
+
+static void t_an_empty_answer_keeps_its_line_open(ctest_t *test) {
+    static const char one_empty[] =
+        "\"month\":\"2027-01\",\"gap\":\"night-02\","
+        "\"answers\":[{\"place\":1,\"number\":0},{\"place\":3,\"number\":0}]";
     CHECK(test, setup_night_lines());
     CHECK(test, gap_kit_answers(ANS, one_empty, MONEY_OUTCOME_READ, "Stays open: Clean."));
     CHECK(test, gap_kit_done_seen(ANS, one_empty, gap_kit_read_seen()));
-    gap = find_night("night-02");
-    CHECK(test, gap != NULL && gap->n_lines == 1u && gap->line[0] == 2u);
+    CHECK(test, night_left(1u, 2u, 2u));
 }
 
 static void t_usual_fills_fitting_and_answered_meanwhile_refused(ctest_t *test) {
     static const char usual_args[] = "\"month\":\"2027-01\",\"gap\":\"night-02\",\"usual\":true";
-    const costs_gap *gap;
-    CHECK(test, setup_base(true) &&
-                gap_kit_done_tool(ADD, "\"name\":\"Bar\",\"how\":\"per_person_night\"") &&
-                gap_kit_done_tool(ADD, "\"name\":\"Clean\",\"how\":\"per_hour\"") &&
-                gap_kit_done_tool(ADD, "\"name\":\"Ushers\",\"how\":\"per_person_event\"") &&
-                fold_position(1u, "Bar") &&
-                gap_kit_done_tool(POS, "\"line\":\"Bar\",\"position\":\"Bar\",\"from\":\"2027-01-01\"") &&
-                gap_kit_done_tool(RATE, "\"line\":\"Bar\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":0") &&
-                gap_kit_done_tool(RATE, "\"line\":\"Clean\",\"from\":\"2027-01-18\",\"amount\":10,\"vat\":0") &&
-                gap_kit_done_tool(RATE, "\"line\":\"Ushers\",\"from\":\"2027-01-01\",\"amount\":40,\"vat\":0"));
+    CHECK(test, setup_lines("\"line\":\"Clean\",\"from\":\"2027-01-18\",\"amount\":10,\"vat\":0"));
     CHECK(test, gap_kit_answers(ANS, usual_args, MONEY_OUTCOME_REFUSED, "no usual suggestion"));
     CHECK(test, gap_kit_done_tool(CREW, "\"from\":\"2027-01-18\",\"lines\":[{\"line\":\"Clean\",\"number\":4}]"));
     CHECK(test, gap_kit_answers(ANS, usual_args, MONEY_OUTCOME_READ, "Clean on 1 night: 4 hours, 40.00 EUR"));
     CHECK(test, strstr(gap_kit_said(), "Stays open: Bar, Ushers.") != NULL);
     CHECK(test, gap_kit_done_seen(ANS, usual_args, gap_kit_read_seen()));
-    gap = find_night("night-02");
-    CHECK(test, gap != NULL && gap->n_lines == 2u && gap->line[0] == 1u && gap->line[1] == 3u);
+    CHECK(test, night_left(2u, 1u, 3u));
     CHECK(test, gap_kit_done_tool(ANS, "\"month\":\"2027-01\",\"gap\":\"night-02\","
                                        "\"answers\":[{\"place\":1,\"number\":1},{\"place\":3,\"number\":1}]"));
     CHECK(test, gap_kit_answers(ANS, usual_args, MONEY_OUTCOME_REFUSED, "This is filled in already."));
@@ -135,7 +138,6 @@ static void t_more_than_eight_lines_returns_remainder(ctest_t *test) {
         "{\"place\":1,\"number\":0},{\"place\":2,\"number\":0},{\"place\":3,\"number\":0},"
         "{\"place\":4,\"number\":0},{\"place\":5,\"number\":0},{\"place\":6,\"number\":0},"
         "{\"place\":7,\"number\":0},{\"place\":8,\"number\":0}]";
-    const costs_gap *gap;
     CHECK(test, setup_base(false));
     for (uint32_t idx = 0u; idx < 10u; idx++) {
         char cmd[128];
@@ -145,11 +147,18 @@ static void t_more_than_eight_lines_returns_remainder(ctest_t *test) {
         CHECK(test, gap_kit_done_tool(ADD, cmd));
         CHECK(test, gap_kit_done_tool(RATE, rate));
     }
-    gap = find_night("night-02");
-    CHECK(test, gap != NULL && gap->n_lines == 8u);
+    CHECK(test, night_left(8u, 1u, 8u));
     CHECK(test, gap_kit_done_tool(ANS, eight_args));
-    gap = find_night("night-02");
-    CHECK(test, gap != NULL && gap->n_lines == 2u && gap->line[0] == 9u && gap->line[1] == 10u);
+    CHECK(test, night_left(2u, 9u, 10u));
+}
+
+static bool setup_bar_and_extra(void) {
+    return setup_base(false) && gap_kit_done_tool(ADD, "\"name\":\"Bar\",\"how\":\"per_person_night\"") &&
+           gap_kit_done_tool(ADD, "\"name\":\"Extra\",\"how\":\"per_hour\"") &&
+           fold_position(1u, "Bar") && fold_position(2u, "Extra") &&
+           gap_kit_done_tool(POS, "\"line\":\"Bar\",\"position\":\"Bar\",\"from\":\"2027-01-01\"") &&
+           gap_kit_done_tool(POS, "\"line\":\"Extra\",\"position\":\"Extra\",\"from\":\"2027-01-01\"") &&
+           gap_kit_done_tool(RATE, "\"line\":\"Bar\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":20");
 }
 
 static void t_mixed_vat_and_unpriced_line_on_night(ctest_t *test) {
@@ -159,14 +168,7 @@ static void t_mixed_vat_and_unpriced_line_on_night(ctest_t *test) {
     static const char good_vat[] =
         "\"month\":\"2027-01\",\"gap\":\"night-02\","
         "\"answers\":[{\"place\":1,\"number\":1},{\"place\":2,\"amount\":25,\"vat\":9}]";
-    CHECK(test, setup_base(false));
-    CHECK(test, gap_kit_done_tool(ADD, "\"name\":\"Bar\",\"how\":\"per_person_night\""));
-    CHECK(test, gap_kit_done_tool(ADD, "\"name\":\"Extra\",\"how\":\"per_hour\""));
-    CHECK(test, fold_position(1u, "Bar"));
-    CHECK(test, fold_position(2u, "Extra"));
-    CHECK(test, gap_kit_done_tool(POS, "\"line\":\"Bar\",\"position\":\"Bar\",\"from\":\"2027-01-01\""));
-    CHECK(test, gap_kit_done_tool(POS, "\"line\":\"Extra\",\"position\":\"Extra\",\"from\":\"2027-01-01\""));
-    CHECK(test, gap_kit_done_tool(RATE, "\"line\":\"Bar\",\"from\":\"2027-01-01\",\"amount\":50,\"vat\":20"));
+    CHECK(test, setup_bar_and_extra());
     CHECK(test, gap_kit_answers(ANS, wrong_known_vat, MONEY_OUTCOME_REFUSED, "20.00 %"));
     CHECK(test, gap_kit_done_tool(ANS, good_vat));
     CHECK(test, find_night("night-02") == NULL);
@@ -224,9 +226,9 @@ static void t_per_event_skips_shift_known_event_and_matches_entries(ctest_t *tes
     const costs_gap *night;
     CHECK(test, setup_two_events_ushers_shift() && bench_identity(event_b, beta_id));
     crew = find_gap("crew-02");
-    CHECK(test, crew != NULL && crew->entries == 1u);
+    CHECK(test, has_entries(crew, 1u));
     night = find_night("night-02");
-    CHECK(test, night != NULL && night->entries == 1u);
+    CHECK(test, has_entries(night, 1u));
     CHECK(test, gap_kit_answers(ANS, ans, MONEY_OUTCOME_READ, "Ushers on 1 event: 2 people, 100.00 EUR"));
     CHECK(test, gap_kit_done_seen(ANS, ans, gap_kit_read_seen()));
     CHECK_EQ_U64(test, gap_kit_facts(), 1u);
@@ -250,9 +252,9 @@ static void t_per_event_entered_event_keeps_other_priced(ctest_t *test) {
     const costs_gap *night_gap;
     CHECK(test, setup_entered_alpha_diff_rates() && bench_identity(event_b, beta_id));
     line_gap = find_gap("line-1");
-    CHECK(test, line_gap != NULL && line_gap->priced && line_gap->vat_known && line_gap->entries == 1u);
+    CHECK(test, has_entries(line_gap, 1u) && line_gap->priced && line_gap->vat_known);
     night_gap = find_night("night-02");
-    CHECK(test, night_gap != NULL && night_gap->entries == 1u);
+    CHECK(test, has_entries(night_gap, 1u));
     CHECK(test, gap_kit_answers(ANS, ans, MONEY_OUTCOME_READ, "Ushers on 1 event: 2 people, 120.00 EUR"));
     CHECK(test, gap_kit_done_seen(ANS, ans, gap_kit_read_seen()));
     CHECK_EQ_U64(test, gap_kit_facts(), 1u);
@@ -263,7 +265,8 @@ static void t_per_event_entered_event_keeps_other_priced(ctest_t *test) {
 CTEST_SUITE("ask_money_gap_nights",
             {"a_line_filled_meanwhile_does_not_move_the_others", t_a_line_filled_meanwhile_does_not_move_the_others},
             {"two_events_per_event_line_and_summary", t_two_events_per_event_line_and_summary},
-            {"zero_closes_and_empty_keeps_open_and_none_refused", t_zero_closes_and_empty_keeps_open_and_none_refused},
+            {"zero_closes_and_none_given_is_refused", t_zero_closes_and_none_given_is_refused},
+            {"an_empty_answer_keeps_its_line_open", t_an_empty_answer_keeps_its_line_open},
             {"usual_fills_fitting_and_answered_meanwhile_refused", t_usual_fills_fitting_and_answered_meanwhile_refused},
             {"more_than_eight_lines_returns_remainder", t_more_than_eight_lines_returns_remainder},
             {"mixed_vat_and_unpriced_line_on_night", t_mixed_vat_and_unpriced_line_on_night},

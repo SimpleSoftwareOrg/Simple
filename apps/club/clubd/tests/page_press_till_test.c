@@ -128,14 +128,16 @@ static void t_non_owner_and_unsigned_are_refused(ctest_t *test) {
     CHECK(test, !page_kit_says("Days without an event") && !page_kit_says("1600"));
 }
 
+static bool till_month_says(const char *first, const char *second) {
+    return page_kit_get(TILL_MONTH_LOOK, "page01") == 200 && page_kit_says(first) && page_kit_says(second);
+}
+
 static void t_month_page_shows_open_and_till_day(ctest_t *test) {
     CHECK(test, till_stage());
-    CHECK_EQ_U64(test, page_kit_get(TILL_MONTH_LOOK, "page01"), 200);
-    CHECK(test, page_kit_says("\"missing_count\":1") && page_kit_says("\"name\":\"No event\""));
+    CHECK(test, till_month_says("\"missing_count\":1", "\"name\":\"No event\""));
     CHECK(test, page_kit_says("Days without an event") && page_kit_says("\"state\":\"open\""));
     CHECK(test, till_confirm_direct(true));
-    CHECK_EQ_U64(test, page_kit_get(TILL_MONTH_LOOK, "page01"), 200);
-    CHECK(test, page_kit_says("Days without an event") && page_kit_says("\"state\":\"till\""));
+    CHECK(test, till_month_says("Days without an event", "\"state\":\"till\""));
     CHECK(test, page_kit_says("It was a night") && !page_kit_says("\"name\":\"No event\""));
 }
 

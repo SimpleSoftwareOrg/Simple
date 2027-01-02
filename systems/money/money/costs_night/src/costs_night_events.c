@@ -88,9 +88,13 @@ static bool picked_has_day(const costs_book *book, const costs_picked *picked, i
     return false;
 }
 
+static bool has_all_parts(const costs_night_input *input, const costs_night_scratch *gathered) {
+    return input != NULL && gathered != NULL && input->book != NULL && input->sales != NULL && input->picked != NULL;
+}
+
 bool costs_night_day_open(const costs_night_input *input, const costs_night_scratch *gathered) {
     const money_sales_shared_night *sales;
-    if (input == NULL || gathered == NULL || input->book == NULL || input->sales == NULL || input->picked == NULL) return false;
+    if (!has_all_parts(input, gathered)) return false;
     if (!costs_night_day_fits(input->day) || gathered->n_events != 0) return false;
     if (day_has_shift(input, gathered) || costs_day_said(input->book, input->day) != 0) return false;
     sales = money_sales_shared_night_of(input->sales, input->day);

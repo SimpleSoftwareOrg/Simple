@@ -52,15 +52,13 @@ static void t_night_event_names_zero_one_two_three(ctest_t *test) {
     CHECK(test, view_gaps_test_says(json, "\"name\":\"Solo\""));
 }
 
-static void t_night_income_starts_hints_and_sum_date(ctest_t *test) {
+static void seed_income_night(void) {
     uint32_t bar;
     uint32_t clean;
     uint32_t flat;
     uint32_t bill;
     costs_month *month;
     costs_gaps *gaps;
-    const char *json;
-    const char *sum;
     view_gaps_test_reset(NIGHT_FIRST);
     bar = view_gaps_test_line("Bar", MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
     clean = view_gaps_test_line("Clean", MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST);
@@ -79,6 +77,12 @@ static void t_night_income_starts_hints_and_sum_date(ctest_t *test) {
                                .nights = 1u << 1, .entries = 3u, .key = "night-02"};
     gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_BILL, .line = {bill}, .n_lines = 1, .key = "bill-4"};
     gaps->count = 2u;
+}
+
+static void t_night_income_starts_hints_and_sum_date(ctest_t *test) {
+    const char *json;
+    const char *sum;
+    seed_income_night();
     json = view_gaps_test_written(NIGHT_FIRST, VIEW_GAPS_PART_QUESTIONS);
     CHECK(test, view_gaps_test_says(json, "\"income_cents\":240000"));
     CHECK(test, view_gaps_test_says(json, "\"label\":\"Bar\",\"unit\":\"people\",\"asks_vat\":false,\"number\":2,\"hint\":\"as on "));
@@ -93,9 +97,9 @@ static void t_night_two_per_event_lines_and_later_paging(ctest_t *test) {
     uint32_t first_ev;
     uint32_t second_ev;
     costs_gaps *gaps;
-    const char *p1;
-    const char *p2;
-    const char *p3;
+    const char *first_page;
+    const char *second_page;
+    const char *round_page;
     view_gaps_test_reset(NIGHT_FIRST);
     first_ev = view_gaps_test_line("Ushers", MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST);
     second_ev = view_gaps_test_line("Lights", MONEY_COSTS_PER_PERSON_EVENT, MONEY_COSTS_IS_COST);
@@ -108,13 +112,13 @@ static void t_night_two_per_event_lines_and_later_paging(ctest_t *test) {
     gaps->gap[1] = (costs_gap){.kind = COSTS_GAP_NIGHT, .line = {first_ev}, .n_lines = 1,
                                .nights = 1u << 4, .entries = 1u, .key = "night-05"};
     gaps->count = 2u;
-    p1 = view_gaps_test_written_page(NIGHT_FIRST, core_str_from_cstr(""), 1u);
-    CHECK(test, view_gaps_test_says(p1, "\"id\":\"night-02\"") && view_gaps_test_says(p1, "\"label\":\"Ushers\"") &&
-                view_gaps_test_says(p1, "\"label\":\"Lights\""));
-    p2 = view_gaps_test_written_page(NIGHT_FIRST, core_str_from_cstr("night-02"), 1u);
-    CHECK(test, view_gaps_test_says(p2, "\"id\":\"night-05\"") && view_gaps_test_says(p2, "\"to_gaps\":\"money_gaps:2027-01\""));
-    p3 = view_gaps_test_written_page(NIGHT_FIRST, core_str_from_cstr("night-05"), 1u);
-    CHECK(test, view_gaps_test_says(p3, "\"id\":\"night-02\""));
+    first_page = view_gaps_test_written_page(NIGHT_FIRST, core_str_from_cstr(""), 1u);
+    CHECK(test, view_gaps_test_says(first_page, "\"id\":\"night-02\"") && view_gaps_test_says(first_page, "\"label\":\"Ushers\"") &&
+                view_gaps_test_says(first_page, "\"label\":\"Lights\""));
+    second_page = view_gaps_test_written_page(NIGHT_FIRST, core_str_from_cstr("night-02"), 1u);
+    CHECK(test, view_gaps_test_says(second_page, "\"id\":\"night-05\"") && view_gaps_test_says(second_page, "\"to_gaps\":\"money_gaps:2027-01\""));
+    round_page = view_gaps_test_written_page(NIGHT_FIRST, core_str_from_cstr("night-05"), 1u);
+    CHECK(test, view_gaps_test_says(round_page, "\"id\":\"night-02\""));
     CHECK_EQ_U64(test, view_gaps_test_rest(NIGHT_FIRST, core_str_from_cstr(""), 1u), 1u);
 }
 

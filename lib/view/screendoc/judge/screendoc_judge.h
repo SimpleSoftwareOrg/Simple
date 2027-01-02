@@ -98,8 +98,8 @@ typedef struct screendoc_at_once {
 
 typedef struct screendoc_answer {
     const char *flag;
-    const char *yes;
-    const char *no;
+    const char *when_true;
+    const char *when_false;
 } screendoc_answer;
 
 typedef struct screendoc_press {
