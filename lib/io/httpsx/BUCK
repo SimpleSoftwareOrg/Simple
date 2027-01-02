@@ -42,8 +42,6 @@ c_test(
         ":httpsx",
         ":testkit",
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
-        "//lib/io/posix_net:posix_net",
         "gate//third_party/tls_peer:tls_peer",
     ],
 )
@@ -59,8 +57,6 @@ c_test(
         ":httpsx",
         ":testkit",
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
-        "//lib/io/posix_net:posix_net",
         "gate//third_party/tls_peer:tls_peer",
         "//lib/base/core:core",
     ],
@@ -77,8 +73,6 @@ c_test(
         ":httpsx",
         ":testkit",
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
-        "//lib/io/posix_net:posix_net",
         "gate//third_party/tls_peer:tls_peer",
     ],
 )
@@ -94,8 +88,6 @@ c_test(
         ":httpsx",
         ":testkit",
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
-        "//lib/io/posix_net:posix_net",
         "gate//third_party/tls_peer:tls_peer",
     ],
 )
@@ -111,8 +103,6 @@ c_test(
         ":httpsx",
         ":testkit",
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
-        "//lib/io/posix_net:posix_net",
         "gate//third_party/tls_peer:tls_peer",
     ],
 )
@@ -128,8 +118,6 @@ c_test(
         ":httpsx",
         ":testkit",
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
-        "//lib/io/posix_net:posix_net",
         "gate//third_party/tls_peer:tls_peer",
     ],
 )
@@ -145,8 +133,6 @@ c_test(
         ":httpsx",
         ":testkit",
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
-        "//lib/io/posix_net:posix_net",
         "gate//third_party/tls_peer:tls_peer",
     ],
 )
@@ -162,8 +148,6 @@ c_test(
         ":httpsx",
         ":testkit",
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
-        "//lib/io/posix_net:posix_net",
         "gate//third_party/tls_peer:tls_peer",
     ],
 )
@@ -179,8 +163,6 @@ c_test(
         ":httpsx",
         ":testkit",
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
-        "//lib/io/posix_net:posix_net",
         "gate//third_party/tls_peer:tls_peer",
     ],
 )
@@ -197,23 +179,23 @@ c_test(
         ":httpsx",
         ":testkit",
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
-        "//lib/io/posix_net:posix_net",
         "gate//third_party/tls_peer:tls_peer",
     ],
 )
 
-c_test(name = "init_test", srcs = [
-    "tests/init_test.c",
-    "tests/kit.c",
-    "tests/kit_net.c",
-], deps = [
-    ":httpsx",
-    ":testkit",
-    "//lib/base/core:core",
-    "//lib/base/ports:ports",
-    "//lib/io/posix_net:posix_net",
-    "gate//third_party/tls_peer:tls_peer",
-    "//lib/io/cabundle:cacert",
-    "//lib/io/tls_stream:tls_stream",
-])
+c_test(
+    name = "init_test",
+    srcs = [
+        "tests/init_test.c",
+        "tests/kit.c",
+        "tests/kit_net.c",
+    ],
+    deps = [
+        ":httpsx",
+        ":testkit",
+        "//lib/base/core:core",
+        "gate//third_party/tls_peer:tls_peer",
+        "//lib/io/cabundle:cacert",
+        "//lib/io/tls_stream:tls_stream",
+    ],
+)

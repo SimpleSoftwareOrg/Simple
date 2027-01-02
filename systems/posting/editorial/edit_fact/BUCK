@@ -7,7 +7,6 @@ c_library(
     deps = [
         "//lib/fmt/sha256:sha256",
         "//systems/posting/editorial/draft_event:draft_event",
-        "//systems/posting/editorial/draft_form:draft_form",
         "//systems/posting/editorial/posts_checks:posts_checks",
     ],
     exported_deps = [

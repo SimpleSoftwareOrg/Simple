@@ -205,13 +205,13 @@ c_test(
 c_test(
     name = "rawfile_aside_test",
     srcs = ["tests/rawfile_aside_test.c"],
-    deps = _TEST_DEPS + [":rawfile_copybook", ":rawfile_walk_model"],
+    deps = _TEST_DEPS + [":rawfile_copybook"],
 )
 
 c_test(
     name = "rawfile_copy_crash_test",
     srcs = ["tests/rawfile_copy_crash_test.c"],
-    deps = _TEST_DEPS + [":rawfile_copybook", ":rawfile_walk_model"],
+    deps = _TEST_DEPS + [":rawfile_copybook"],
 )
 
 c_fuzz(name = "rawfile_crc_fuzz", srcs = ["tests/rawfile_crc_fuzz.c"], deps = [":rawfile"])

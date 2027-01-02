@@ -17,10 +17,10 @@ c_library(
     ],
     deps = [
         "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_crew/work/catalog:catalog",
@@ -32,12 +32,14 @@ c_library(
     name = "bench",
     srcs = ["tests/accounts_bench.c"],
     headers = ["tests/accounts_bench.h"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/sim/testfit:testfit",
+        "//systems/factory_crew/work/catalog:catalog",
+    ],
     exported_deps = [
         ":accounts",
-        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
-        "//systems/factory_crew/work/catalog:catalog",
     ],
 )
 

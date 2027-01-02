@@ -4,12 +4,11 @@ c_library(
     name = "house_roles",
     srcs = glob(["src/*.c"]),
     headers = ["house_roles.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/rt/evcontract:evcontract", "//systems/house/foreign:foreign"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
-        "//systems/house/foreign:foreign",
         "//systems/house/shared/house_access:house_access",
     ],
     visibility = ["PUBLIC"],

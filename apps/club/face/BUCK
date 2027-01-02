@@ -187,7 +187,6 @@ c_library(
         ":posts_stage",
         "//apps/club/screens:screens",
         "//lib/fmt/eutime:eutime",
-        "//lib/mod/call/catalog:catalog",
         "//lib/view/words:words",
         "//systems/front/system:needs",
     ],
@@ -201,6 +200,7 @@ c_test(
         ":day_kit",
         ":looks",
         "//apps/club/face/tests/invented:invented",
+        "//apps/club/face/tests/invented:types",
         "//apps/club/screens:screens",
         "//lib/view/screenweight:screenweight",
     ],
@@ -210,7 +210,11 @@ c_library(
     name = "say_kit",
     srcs = ["tests/say_compute.c", "tests/say_kit.c", "tests/say_rules.c", "tests/say_template.c"],
     headers = ["tests/say_kit.h", "tests/say_kit_internal.h"],
-    deps = ["//lib/base/core:core", "//lib/fmt/eutime:eutime", "//lib/fmt/jdom:jdom", "//lib/fmt/jw:jw"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/fmt/jw:jw"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+    ],
 )
 
 c_test(name = "say_rules_test", srcs = ["tests/say_rules_test.c"], deps = [":say_kit"])
@@ -257,11 +261,11 @@ c_library(
     name = "bar_stage",
     srcs = ["tests/face_bar_stage.c"],
     headers = ["tests/face_bar_stage.h"],
+    deps = ["//systems/trade/recipes/catalog:catalog"],
     exported_deps = [
         ":day_stage",
         "//apps/club/face/tests/invented:families",
         "//systems/money/pos/catalog:catalog",
-        "//systems/trade/recipes/catalog:catalog",
     ],
 )
 
@@ -311,15 +315,18 @@ c_library(
     name = "money_stage",
     srcs = ["tests/face_money_stage.c"],
     headers = ["tests/face_money_stage.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "//systems/money/shared/money_venue:money_venue"],
-    exported_deps = [
-        "//systems/money/money/costs_rules:costs_rules",
-        "//systems/money/money/view_money:sheet_kit",
+    deps = [
+        "//lib/sim/testfit:testfit",
+        "//systems/money/shared/money_venue:money_venue",
         "//systems/trade/mix/mix_attend:mix_attend",
         "//systems/trade/mix/mix_free:mix_free",
         "//systems/trade/mix/mix_sales:kit",
         "//systems/trade/mix/mix_scheme:mix_scheme",
         "//systems/trade/mix/mix_views:bench",
+    ],
+    exported_deps = [
+        "//systems/money/money/costs_rules:costs_rules",
+        "//systems/money/money/view_money:sheet_kit",
     ],
 )
 

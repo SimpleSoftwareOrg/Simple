@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
+        "//lib/mod/call/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//systems/inbox/mail/inbox_view:inbox_view",
@@ -14,7 +15,6 @@ c_library(
         "//systems/inbox/mail/replies:replies",
     ],
     exported_deps = [
-        "//lib/mod/call/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/inbox/mail/catalog:catalog",
     ],
@@ -26,12 +26,12 @@ c_library(
     srcs = ["tests/inbox_ask_bench.c"],
     headers = ["tests/inbox_ask_bench.h"],
     deps = [
+        "//lib/mod/call/catalog:catalog",
         "//lib/sim/testfit:testfit",
         "//lib/view/rows:rows",
     ],
     exported_deps = [
         ":inbox_ask",
-        "//lib/mod/call/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/inbox/foreign:foreign",
         "//systems/inbox/mail/catalog:catalog",
@@ -44,37 +44,37 @@ c_library(
 c_test(
     name = "inbox_ask_access_test",
     srcs = ["tests/inbox_ask_access_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "inbox_ask_replies_test",
     srcs = ["tests/inbox_ask_replies_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "inbox_ask_refusal_test",
     srcs = ["tests/inbox_ask_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "inbox_ask_read_refusal_test",
     srcs = ["tests/inbox_ask_read_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "inbox_ask_reply_refusal_test",
     srcs = ["tests/inbox_ask_reply_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "inbox_ask_resolve_refusal_test",
     srcs = ["tests/inbox_ask_resolve_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(

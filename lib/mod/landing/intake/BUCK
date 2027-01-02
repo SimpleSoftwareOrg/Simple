@@ -14,11 +14,11 @@ c_library(
     ],
     headers = ["intake.h", "src/intake_part.h"],
     deps = [
+        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/landing/catalog:checks",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/landing/catalog:catalog",
         "//lib/rt/evdecl:evdecl",

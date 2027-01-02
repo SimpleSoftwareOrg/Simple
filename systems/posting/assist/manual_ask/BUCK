@@ -6,7 +6,6 @@ c_library(
     headers = ["manual_ask.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
-        "//lib/fmt/jdom:jdom",
         "//lib/fmt/jw:jw",
         "//lib/fmt/sha256:sha256",
         "//lib/rt/evcontract:evcontract",
@@ -31,10 +30,9 @@ c_library(
     srcs = ["tests/manual_ask_bench.c", "tests/manual_ask_audit_bench.c"],
     headers = ["tests/manual_ask_bench.h", "tests/manual_ask_audit_fuzz_cases.h", "tests/manual_ask_audit_helpers.h"],
     deps = [
-        "//lib/fmt/sha256:sha256",
-        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcat:evcat",
         "//lib/view/rows:rows",
+        "//systems/posting/foreign:foreign",
         "//systems/venue/people/catalog:catalog",
         "//systems/posting/shared/posting_content:kit",
         "gate//rt:require",
@@ -48,7 +46,6 @@ c_library(
         "//systems/posting/assist/desk_setup:desk_setup",
         "//systems/posting/assist/manual:manual",
         "//systems/posting/editorial/catalog:catalog",
-        "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
     ],
 )

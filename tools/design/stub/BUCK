@@ -24,11 +24,11 @@ c_library(
         "src/designstub_internal.h",
     ],
     deps = [
+        "//lib/fmt/designform:designform",
         "//lib/io/posix_fs:posix_fs",
     ],
     exported_deps = [
         "//lib/base/core:core",
-        "//lib/fmt/designform:designform",
         "//lib/rt/evdecl:evdecl",
         "//tools/design/check:designcheck_lib",
     ],

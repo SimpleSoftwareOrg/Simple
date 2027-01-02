@@ -17,7 +17,6 @@ c_library(
         "//lib/drv/loop:loop",
         "//lib/drv/nodeframe:nodeframe",
         "//lib/drv/nodehealth:nodehealth",
-        "//lib/mod/nodework/catalog:catalog",
         "//lib/rt/evhost:evhost",
     ],
     visibility = ["PUBLIC"],

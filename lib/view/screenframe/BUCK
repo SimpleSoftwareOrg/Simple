@@ -93,19 +93,43 @@ c_library(
     name = "page_kit",
     srcs = ["tests/screenframe_page_kit.c"],
     headers = ["tests/screenframe_page_kit.h"],
-    exported_deps = [":screenframe", "//lib/view/screendoc:kit", "//lib/view/screendoc:today_json"],
+    deps = [
+        "//lib/view/screendoc:kit",
+        "//lib/view/screendoc:today_json",
+    ],
+    exported_deps = [":screenframe"],
     visibility = ["//lib/view/blockpage/...", "//lib/view/screenframe/..."],
 )
 
-c_test(name = "screenframe_page_test", srcs = ["tests/screenframe_page_test.c"], deps = [":page_kit"])
+c_test(
+    name = "screenframe_page_test",
+    srcs = ["tests/screenframe_page_test.c"],
+    deps = [":page_kit", "//lib/view/screendoc:kit"],
+)
 
-c_test(name = "screenframe_same_test", srcs = ["tests/screenframe_same_test.c"], deps = [":page_kit", "//lib/fmt/sha256:sha256"])
+c_test(
+    name = "screenframe_same_test",
+    srcs = ["tests/screenframe_same_test.c"],
+    deps = [":page_kit", "//lib/fmt/sha256:sha256", "//lib/view/screendoc:kit"],
+)
 
-c_test(name = "screenframe_state_test", srcs = ["tests/screenframe_state_test.c"], deps = [":page_kit"])
+c_test(
+    name = "screenframe_state_test",
+    srcs = ["tests/screenframe_state_test.c"],
+    deps = [":page_kit", "//lib/view/screendoc:kit"],
+)
 
-c_test(name = "screenframe_edge_test", srcs = ["tests/screenframe_edge_test.c"], deps = [":page_kit"])
+c_test(
+    name = "screenframe_edge_test",
+    srcs = ["tests/screenframe_edge_test.c"],
+    deps = [":page_kit", "//lib/view/screendoc:kit"],
+)
 
-c_test(name = "screenframe_ids_test", srcs = ["tests/screenframe_ids_test.c"], deps = [":page_kit"])
+c_test(
+    name = "screenframe_ids_test",
+    srcs = ["tests/screenframe_ids_test.c"],
+    deps = [":page_kit", "//lib/view/screendoc:kit"],
+)
 
 c_test(name = "screenframe_head_test", srcs = ["tests/screenframe_head_test.c"], deps = [":page_kit", "gate//rt:require"])
 

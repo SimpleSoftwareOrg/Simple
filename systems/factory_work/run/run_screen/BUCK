@@ -17,12 +17,12 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/jutf8:jutf8",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/page_rows:page_rows",
         "//systems/factory_work/run/patch_page:patch_page",
     ],
     exported_deps = [
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
@@ -103,25 +103,25 @@ c_library(
     name = "look_kit",
     srcs = ["tests/look_kit.c"],
     headers = ["tests/look_kit.h"],
-    exported_deps = [
-        ":golden",
-        ":look",
+    exported_deps = [":look"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/sim/testfit:testfit",
         "//systems/factory_work/run/disk_book:disk_book",
-        "//systems/factory_work/run/disk_words:disk_words",
     ],
-    deps = ["//lib/base/core:core", "//lib/sim/testfit:testfit"],
 )
 
 c_library(
     name = "room_kit",
     srcs = ["tests/room_kit.c"],
     headers = ["tests/room_kit.h"],
-    exported_deps = [":look_kit"],
     deps = [
+        ":look_kit",
         "//lib/base/core:core",
         "//lib/sim/testfit:testfit",
         "//systems/factory_work/run/run_say:run_say",
     ],
+    exported_deps = [":look"],
 )
 
 c_test(
@@ -174,6 +174,7 @@ c_test(
     name = "run_look_test",
     srcs = ["tests/run_look_test.c"],
     deps = [
+        ":golden",
         ":look_kit",
         "//lib/base/core:core",
     ],
@@ -222,6 +223,7 @@ c_test(
     name = "run_room_test",
     srcs = ["tests/run_room_test.c"],
     deps = [
+        ":look_kit",
         ":room_kit",
         "//lib/base/core:core",
     ],
@@ -272,8 +274,5 @@ c_test(
 c_test(
     name = "run_log_look_test",
     srcs = ["tests/run_log_look_test.c"],
-    deps = [
-        ":look_kit",
-        "//lib/base/core:core",
-    ],
+    deps = [":look_kit"],
 )

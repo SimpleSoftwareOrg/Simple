@@ -27,19 +27,17 @@ c_library(
         "src/screendoc_internal.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
         "//lib/fmt/jutf8:jutf8",
+        "//lib/view/rows:rows",
         "//lib/view/screendoc/chart:chart",
         "//lib/view/screendoc/compute:compute",
         "//lib/view/screentext:screentext",
         "//lib/view/screenweight:screenweight",
     ],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/fmt/jdom:jdom",
-        "//lib/view/rows:rows",
-        "//lib/view/screendoc/judge:judge",
-    ],
+    exported_deps = ["//lib/view/screendoc/judge:judge"],
     visibility = ["PUBLIC"],
 )
 

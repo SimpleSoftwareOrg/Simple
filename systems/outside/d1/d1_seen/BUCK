@@ -4,14 +4,16 @@ c_library(
     name = "d1_seen",
     srcs = glob(["src/*.c"]),
     headers = ["d1_seen.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
-    exported_deps = [
+    deps = [
         "//lib/mod/outcall/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/sync/catalog:catalog",
+    ],
+    exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/outside/d1/catalog:catalog",
-        "//systems/outside/foreign:foreign",
         "//systems/outside/shared/outside_venue:outside_venue",
-        "//systems/outside/sync/catalog:catalog",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
     ],
@@ -21,17 +23,17 @@ c_library(
 c_test(
     name = "d1_seen_test",
     srcs = ["tests/d1_seen_test.c"],
-    deps = [":d1_seen"],
+    deps = [":d1_seen", "//systems/outside/foreign:foreign", "//systems/outside/sync/catalog:catalog"],
 )
 
 c_test(
     name = "d1_seen_bookings_test",
     srcs = ["tests/d1_seen_bookings_test.c"],
-    deps = [":d1_seen"],
+    deps = [":d1_seen", "//systems/outside/foreign:foreign", "//systems/outside/sync/catalog:catalog"],
 )
 
 c_test(
     name = "d1_seen_contents_test",
     srcs = ["tests/d1_seen_contents_test.c"],
-    deps = [":d1_seen"],
+    deps = [":d1_seen", "//systems/outside/foreign:foreign", "//systems/outside/sync/catalog:catalog"],
 )

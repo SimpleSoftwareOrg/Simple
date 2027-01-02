@@ -37,14 +37,14 @@ c_library(
     name = "bench",
     srcs = ["tests/tally_foreign_bench.c"],
     headers = ["tests/tally_foreign_bench.h"],
-    exported_deps = [
+    deps = [
         ":foreign",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
-        "//lib/rt/evwire:evwire",
         "//systems/demo_front/mcp/catalog:catalog",
         "//systems/demo_tally/system:system",
     ],
+    exported_deps = ["//lib/rt/evwire:evwire"],
 )
 
 c_test(

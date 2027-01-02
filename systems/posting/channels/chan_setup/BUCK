@@ -11,6 +11,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
+        "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_halt:posting_halt",
         "//systems/posting/shared/posting_phase:posting_phase",
     ],
@@ -21,7 +22,6 @@ c_library(
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/channels/chan_sync:chan_sync",
         "//systems/posting/channels/chan_watch:chan_watch",
-        "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/venue/people/catalog:catalog",
     ],
@@ -151,8 +151,9 @@ c_test(
     name = "chan_setup_missed_test",
     srcs = ["tests/chan_setup_missed_test.c"],
     deps = [
-        ":bench",
+        ":chan_setup",
         "//lib/view/args:args",
+        "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )

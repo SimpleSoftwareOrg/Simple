@@ -37,6 +37,7 @@ c_library(
     ],
     headers = ["tests/kit.h"],
     deps = [
+        "//lib/mod/io/catalog:catalog",
         "//lib/sim/simrng:simrng",
         "//lib/sim/testfit:testfit",
     ],
@@ -44,7 +45,6 @@ c_library(
         ":proc",
         "//lib/drv/blobs:blobs",
         "//lib/drv/loop:loop",
-        "//lib/mod/io/catalog:catalog",
         "//lib/mod/proc/catalog:catalog",
         "//lib/rt/evhost:evhost",
         "//lib/sim/simclock:simclock",

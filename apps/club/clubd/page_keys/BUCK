@@ -6,6 +6,7 @@ c_library(
     headers = ["clubd_page_keys.h"],
     deps = [
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//systems/posting/system:system",
     ],
     exported_deps = [

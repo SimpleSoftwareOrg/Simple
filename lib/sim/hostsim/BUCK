@@ -17,7 +17,9 @@ c_library(
         "src/hostsim_internal.h",
     ],
     deps = [
-        "//lib/drv/rootserve:rootserve",
+        "//lib/drv/rootkeys:rootkeys",
+        "//lib/drv/rootpages:rootpages",
+        "//lib/drv/rootstore:rootstore",
         "//lib/sim/testfit:testfit",
         "//tools/e2e/keys:config",
         "//tools/e2e/keys:jwks",
@@ -26,10 +28,9 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/base/ports:ports",
+        "//lib/drv/root:config",
         "//lib/drv/root:root",
-        "//lib/drv/rootkeys:rootkeys",
-        "//lib/drv/rootpages:rootpages",
-        "//lib/drv/rootstore:rootstore",
+        "//lib/drv/rootserve:rootserve",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evreplay:evreplay",
         "//lib/rt/rawfile:rawfile",
@@ -170,7 +171,6 @@ c_library(
         "//lib/mod/signin/catalog:catalog",
         "//lib/mod/signin/fetch:fetch",
         "//lib/sim/testfit:testfit",
-        "//lib/view/declare:declare",
         "//lib/view/rows:rows",
     ],
     exported_deps = [

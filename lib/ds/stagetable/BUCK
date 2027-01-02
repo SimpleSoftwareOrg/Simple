@@ -32,7 +32,11 @@ c_test(name = "stagetable_last_test", srcs = ["tests/stagetable_last_test.c"], d
 
 c_test(name = "stagetable_way_test", srcs = ["tests/stagetable_way_test.c"], deps = [":stagetable_kit"])
 
-c_test(name = "stagetable_pick_test", srcs = ["tests/stagetable_pick_test.c"], deps = [":stagetable_kit"])
+c_test(
+    name = "stagetable_pick_test",
+    srcs = ["tests/stagetable_pick_test.c"],
+    deps = [":stagetable"],
+)
 
 c_test(name = "stagetable_walk_test", srcs = ["tests/stagetable_walk_test.c"], deps = [":stagetable_kit"])
 

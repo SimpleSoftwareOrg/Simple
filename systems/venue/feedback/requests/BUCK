@@ -19,62 +19,64 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/requests_bench.c", "tests/requests_direct.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/sim/testfit:testfit",
+        "//systems/venue/feedback/catalog:catalog",
+    ],
     headers = ["tests/requests_bench.h", "tests/requests_direct.h"],
     exported_deps = [
         ":requests",
-        "//lib/mod/call/catalog:catalog",
         "//lib/rt/evtest:evtest",
-        "//systems/venue/feedback/catalog:catalog",
     ],
 )
 
 c_test(
     name = "requests_open_test",
     srcs = ["tests/requests_open_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "requests_edit_test",
     srcs = ["tests/requests_edit_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "requests_comment_test",
     srcs = ["tests/requests_comment_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "requests_status_test",
     srcs = ["tests/requests_status_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "requests_state_test",
     srcs = ["tests/requests_state_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "requests_capacity_test",
     srcs = ["tests/requests_capacity_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "requests_fold_test",
     srcs = ["tests/requests_fold_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "requests_select_test",
     srcs = ["tests/requests_select_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -86,7 +88,7 @@ c_test(
 c_test(
     name = "requests_direct_test",
     srcs = ["tests/requests_direct_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -105,21 +107,23 @@ c_library(
         "tests/requests_fuzz_records.c",
         "tests/requests_fuzz_stored.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/sim/testfit:testfit",
+    ],
+    exported_deps = [
+        ":requests",
+        "//systems/venue/feedback/catalog:catalog",
+    ],
     headers = [
         "tests/requests_model.h",
         "tests/requests_model_internal.h",
         "tests/requests_fuzz.h",
-    ],
-    exported_deps = [
-        ":bench",
-        "//lib/mod/call/catalog:catalog",
-        "//lib/rt/evcat:evcat",
     ],
 )
 
 c_fuzz(
     name = "requests_fuzz",
     srcs = ["tests/requests_fuzz.c"],
-    deps = [":model", "//lib/rt/evcat:evcat"],
+    deps = [":bench", ":model", "//lib/rt/evcat:evcat"],
 )

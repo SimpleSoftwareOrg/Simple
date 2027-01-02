@@ -14,12 +14,12 @@ c_library(
         "//lib/view/argpick:argpick",
         "//lib/view/args:args",
         "//lib/view/argtext:argtext",
+        "//systems/money/shared/money_invoices:money_invoices",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/money/invoices/catalog:catalog",
-        "//systems/money/shared/money_invoices:money_invoices",
-        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
     ],
     visibility = ["PUBLIC"],
 )
@@ -27,13 +27,12 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/invoices_ask_bench.c", "tests/invoices_ask_expect.c"],
-    deps = ["//lib/sim/testfit:testfit", "//lib/view/args:args"],
+    deps = ["//lib/sim/testfit:testfit", "//lib/view/args:args", "//systems/money/invoices/catalog:catalog"],
     headers = ["tests/invoices_ask_bench.h"],
     exported_deps = [
         ":invoices_ask",
         "//lib/base/core:core",
         "//lib/rt/evtest:evtest",
-        "//systems/money/invoices/catalog:catalog",
         "//systems/money/shared/money_invoices:money_invoices",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
     ],

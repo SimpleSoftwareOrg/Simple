@@ -42,7 +42,6 @@ c_library(
     headers = ["tests/pageline_kit.h"],
     deps = [
         "//lib/fmt/keyset:keyset",
-        "//lib/rt/evcat:evcat",
         "//lib/sim/hostsim:hostsim",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simrng:simrng",

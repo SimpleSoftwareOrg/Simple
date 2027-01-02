@@ -41,10 +41,9 @@ c_library(
         "tests/kit_host.c",
     ],
     headers = ["tests/kit.h"],
-    deps = ["//lib/sim/simrng:simrng", "//lib/sim/testfit:testfit"],
+    deps = ["//lib/mod/line/linebook:linebook", "//lib/sim/simrng:simrng", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":linelink",
-        "//lib/mod/line/linebook:linebook",
         "//lib/sim/hostsim:hostsim_unix",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",

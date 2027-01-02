@@ -8,7 +8,6 @@ c_library(
         "//lib/drv/loop:loop",
         "//lib/io/posix_clock:posix_clock",
         "//lib/io/reqtime:reqtime",
-        "//lib/rt/evhost:evhost",
     ],
     exported_deps = ["//lib/drv/rootsetup:rootsetup"],
     visibility = ["PUBLIC"],

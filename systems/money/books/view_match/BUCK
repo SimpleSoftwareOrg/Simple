@@ -6,14 +6,12 @@ c_library(
     headers = ["view_match.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
-        "//lib/fmt/eutime:eutime",
-        "//lib/fmt/euro:euro",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
+        "//lib/view/words:words",
+        "//systems/money/books/books_labels:books_labels",
     ],
     exported_deps = [
-        "//systems/money/books/books_labels:books_labels",
-        "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/books/bankbook:bankbook",
         "//systems/money/books/catalog:catalog",
@@ -32,18 +30,22 @@ c_library(
     name = "bench",
     srcs = ["tests/view_match_bench.c"],
     headers = ["tests/view_match_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
+        "//lib/view/words:words",
+        "//systems/money/books/bankbook:bankbook",
+        "//systems/money/books/books_labels:books_labels",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+    ],
     exported_deps = [
         ":view_match",
         "//lib/base/core:core",
         "//lib/rt/evtest:evtest",
         "//lib/view/rows:rows",
-        "//systems/money/books/bankbook:bankbook",
-        "//systems/money/books/catalog:catalog",
-        "//systems/money/books/recon:recon",
         "//systems/money/shared/money_bank:money_bank",
         "//systems/money/shared/money_invoices:money_invoices",
-        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
         "//systems/money/shared/money_venue:money_venue",
     ],
 )
@@ -103,15 +105,14 @@ c_library(
 c_library(
     name = "seed",
     srcs = ["tests/view_match_fuzz_seed.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = [":bench", "//lib/sim/testfit:testfit"],
     headers = ["tests/view_match_fuzz_seed.h"],
-    exported_deps = [":bench"],
 )
 
 c_fuzz(
     name = "view_match_fuzz",
     srcs = ["tests/view_match_fuzz.c"],
-    deps = [":bench", ":model", ":seed", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":model", ":seed"],
 )
 
 c_test(

@@ -47,5 +47,5 @@ c_test(
 c_test(
     name = "members_rules_test",
     srcs = ["tests/members_rules_test.c"],
-    deps = [":catalog", ":rules", "//lib/mod/acts/catalog:catalog", "//lib/mod/passkeys/catalog:catalog"],
+    deps = [":rules", "//lib/mod/acts/catalog:catalog"],
 )

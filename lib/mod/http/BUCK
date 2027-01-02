@@ -5,14 +5,14 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["http.h"] + glob(["src/*.h"]),
     deps = [
-        "//lib/fmt/httproute:httproute",
-        "//lib/rt/evcontract:evcontract",
-    ],
-    exported_deps = [
         "//lib/base/core:core",
+        "//lib/fmt/httproute:httproute",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/endpoints/catalog:complete",
+        "//lib/rt/evcontract:evcontract",
         "//lib/view/declare:declare",
+    ],
+    exported_deps = [
         "//lib/mod/http/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
@@ -22,14 +22,14 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/http_bench.c", "tests/http_direct.c", "tests/http_model.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/rt/evcontract:evcontract", "//lib/sim/testfit:testfit"],
     headers = ["tests/http_answers.h", "tests/http_bench.h", "tests/http_direct.h", "tests/http_model.h"],
     exported_deps = [
         ":http",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/http/catalog:catalog",
-        "//lib/rt/evcontract:evcontract",
         "//lib/rt/evtest:evtest",
+        "//lib/view/declare:declare",
     ],
 )
 

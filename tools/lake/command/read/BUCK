@@ -38,7 +38,11 @@ c_test(name = "command_start_test", srcs = ["tests/command_start_test.c"], deps 
 
 c_test(name = "command_end_test", srcs = ["tests/command_end_test.c"], deps = [":read_kit"])
 
-c_test(name = "command_rows_test", srcs = ["tests/command_rows_test.c"], deps = [":read_kit"])
+c_test(
+    name = "command_rows_test",
+    srcs = ["tests/command_rows_test.c"],
+    deps = [":read"],
+)
 
 c_test(name = "command_private_test", srcs = ["tests/command_private_test.c"], deps = [":read_kit"])
 

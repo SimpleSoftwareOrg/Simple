@@ -7,10 +7,10 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
+        "//systems/trade/foreign:foreign",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
-        "//systems/trade/foreign:foreign",
         "//systems/trade/supply/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
@@ -21,7 +21,7 @@ c_library(
     srcs = ["tests/supply_keep_kit.c"],
     headers = ["tests/supply_keep_kit.h"],
     deps = ["//lib/base/core:core"],
-    exported_deps = [":supply_keep"],
+    exported_deps = [":supply_keep", "//systems/trade/foreign:foreign"],
     visibility = ["//systems/trade/supply/..."],
 )
 

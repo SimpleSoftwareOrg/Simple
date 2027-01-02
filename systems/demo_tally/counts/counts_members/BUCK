@@ -9,11 +9,9 @@ c_library(
         "//lib/mod/caller/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/caller:caller",
-    ],
-    exported_deps = [
-        "//lib/rt/evdecl:evdecl",
         "//systems/demo_tally/counts/catalog:catalog",
     ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
 

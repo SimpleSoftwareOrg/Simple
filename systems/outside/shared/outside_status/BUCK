@@ -66,10 +66,7 @@ c_test(
 c_test(
     name = "outside_status_list_test",
     srcs = ["tests/outside_status_list_test.c"],
-    deps = [
-        ":bench",
-        "//systems/money/money/catalog:catalog",
-    ],
+    deps = [":bench"],
 )
 
 c_test(

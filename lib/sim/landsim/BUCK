@@ -17,12 +17,12 @@ c_library(
     ],
     deps = [
         "//lib/base/core:core",
+        "//lib/ds/landline:landline",
         "gate//rt:require",
     ],
     exported_deps = [
         "//lib/ds/landblame:landblame",
         "//lib/ds/landbook:landbook",
-        "//lib/ds/landline:landline",
         "//lib/ds/landrule:landrule",
         "//lib/sim/landworld:landworld",
     ],

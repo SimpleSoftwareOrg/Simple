@@ -23,16 +23,13 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/people_bench.c", "tests/people_direct.c"],
-    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/venue/people/catalog:catalog", "gate//rt:require"],
     headers = ["tests/people_bench.h", "tests/people_direct.h"],
     exported_deps = [
         ":people",
-        "//lib/mod/call/catalog:catalog",
         "//lib/mod/caller/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evtest:evtest",
-        "//systems/venue/people/catalog:catalog",
         "//systems/venue/shared/venue_people:venue_people",
     ],
 )
@@ -40,31 +37,31 @@ c_library(
 c_test(
     name = "people_add_test",
     srcs = ["tests/people_add_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "people_announce_test",
     srcs = ["tests/people_announce_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "people_caller_test",
     srcs = ["tests/people_caller_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "people_direct_test",
     srcs = ["tests/people_direct_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "people_module_test",
     srcs = ["tests/people_module_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -94,13 +91,16 @@ c_test(
 c_test(
     name = "people_update_test",
     srcs = ["tests/people_update_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "people_values_test",
     srcs = ["tests/people_values_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [
+        ":people",
+        "//lib/base/core:core",
+    ],
 )
 
 c_library(
@@ -120,7 +120,7 @@ c_fuzz(
 c_test(
     name = "people_owners_test",
     srcs = ["tests/people_owners_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(

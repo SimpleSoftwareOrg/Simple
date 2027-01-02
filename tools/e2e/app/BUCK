@@ -18,12 +18,12 @@ c_library(
     ],
     deps = [
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//apps/club/clubd:root",
         "//lib/drv/https:https",
         "//lib/fmt/jdom:jdom",
         "//lib/mod/endpoints/catalog:complete",
         "//lib/mod/outcall:outcall",
-        "//lib/rt/rawfile:rawfile",
         "//tools/e2e/keys:config",
         "//tools/e2e/keys:emails",
         "//tools/e2e/keys:tokens",
@@ -42,7 +42,7 @@ c_library(
     name = "lines",
     srcs = ["src/new_lines.c"],
     headers = ["src/new_lines.h"],
-    exported_deps = ["//lib/base/core:core"],
+    deps = ["//lib/base/core:core"],
 )
 
 c_library(
@@ -102,12 +102,17 @@ _KIT = [
     ":newkit",
 ]
 
-c_test(name = "new_run_test", srcs = ["tests/new_run_test.c"], deps = _KIT + [
-    "//apps/club/app:app",
-    "//apps/club/clubd:root",
-    "//lib/sim/simfs:simfs",
-    "//systems/front/mcp/catalog:catalog",
-])
+c_test(
+    name = "new_run_test",
+    srcs = ["tests/new_run_test.c"],
+    deps = _KIT + [
+        "//apps/club/app:app",
+        "//apps/club/app:head",
+        "//apps/club/clubd:root",
+        "//lib/sim/simfs:simfs",
+        "//systems/front/mcp/catalog:catalog",
+    ],
+)
 
 c_test(name = "new_access_test", srcs = ["tests/new_access_test.c"], deps = _KIT)
 
@@ -124,6 +129,7 @@ c_test(
     srcs = ["tests/new_clock_test.c"],
     deps = _KIT + [
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//systems/front/mcp/catalog:catalog",
         "//systems/venue/people/catalog:catalog",
     ],
@@ -141,9 +147,17 @@ c_test(
     ],
 )
 
-c_test(name = "new_lines_test", srcs = ["tests/new_lines_test.c"], deps = [":lines"])
+c_test(
+    name = "new_lines_test",
+    srcs = ["tests/new_lines_test.c"],
+    deps = [":lines", "//lib/base/core:core"],
+)
 
-c_fuzz(name = "new_lines_fuzz", srcs = ["tests/new_lines_fuzz.c"], deps = [":lines"])
+c_fuzz(
+    name = "new_lines_fuzz",
+    srcs = ["tests/new_lines_fuzz.c"],
+    deps = [":lines", "//lib/base/core:core"],
+)
 
 c_embed(name = "listed_case", src = "golden/listed.case", symbol = "e2e_listed_case", max_bytes = 4096, nul = True)
 

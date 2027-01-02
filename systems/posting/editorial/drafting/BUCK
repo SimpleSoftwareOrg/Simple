@@ -10,22 +10,22 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/answer_words:answer_words",
         "//systems/posting/editorial/approval_watch:approval_watch",
+        "//systems/posting/editorial/draft_event:draft_event",
         "//systems/posting/editorial/draft_text:draft_text",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posts_book:posts_book",
         "//systems/posting/foreign:foreign",
+        "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_event_times:posting_event_times",
         "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
-        "//systems/posting/editorial/draft_event:draft_event",
         "//systems/posting/editorial/draft_form:draft_form",
         "//systems/posting/editorial/drafting_book:drafting_book",
         "//systems/posting/editorial/posting_lines:posting_lines",
-        "//systems/posting/shared/posting_content:posting_content",
-        "//systems/posting/shared/posting_event_times:posting_event_times",
         "//systems/posting/shared/posting_route:posting_route",
         "//systems/venue/calendar/catalog:catalog",
     ],
@@ -36,14 +36,16 @@ c_library(
     name = "bench",
     srcs = ["tests/drafting_bench.c"],
     headers = ["tests/drafting_bench.h", "tests/drafting_audit_helpers.h", "tests/drafting_history_helpers.h"],
-    deps = ["gate//rt:require"],
+    deps = [
+        "//systems/posting/editorial/editorial_rules:rules",
+        "//systems/posting/editorial/posts_book:posts_book",
+        "//systems/posting/shared/posting_content:alone",
+        "gate//rt:require",
+    ],
     exported_deps = [
         ":drafting",
         "//lib/rt/evtest:evtest",
-        "//systems/posting/editorial/editorial_rules:rules",
-        "//systems/posting/editorial/posts_book:posts_book",
         "//systems/posting/foreign:foreign",
-        "//systems/posting/shared/posting_content:alone",
         "//systems/posting/shared/posting_content:posting_content",
     ],
 )
@@ -51,140 +53,141 @@ c_library(
 c_test(
     name = "drafting_setup_test",
     srcs = ["tests/drafting_setup_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_route_test",
     srcs = ["tests/drafting_route_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_marks_test",
     srcs = ["tests/drafting_marks_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest", "//systems/posting/shared/posting_pub_derive:posting_pub_derive"],
+    deps = [":bench", "//systems/posting/shared/posting_pub_derive:posting_pub_derive"],
 )
 
 c_test(
     name = "drafting_form_test",
     srcs = ["tests/drafting_form_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_ahead_test",
     srcs = ["tests/drafting_ahead_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_content_test",
     srcs = ["tests/drafting_content_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_closed_test",
     srcs = ["tests/drafting_closed_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_change_test",
     srcs = ["tests/drafting_change_test.c"],
-    deps = [":bench", "//lib/fmt/sha256:sha256", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
     name = "drafting_window_test",
     srcs = ["tests/drafting_window_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_stored_test",
     srcs = ["tests/drafting_stored_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_audit_stored_records_test",
     srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_stored_records_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_audit_stored_media_test",
     srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_stored_media_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_audit_stored_config_test",
     srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_stored_config_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_audit_stored_posts_test",
     srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_stored_posts_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_audit_stored_pubs_test",
     srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_stored_pubs_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_audit_stored_fold_test",
     srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_stored_fold_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_audit_handlers_calendar_test",
     srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_handlers_calendar_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_audit_handlers_config_test",
     srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_handlers_config_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_audit_change_test",
     srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_change_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_audit_withdraw_test",
     srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_withdraw_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_audit_caps_test",
     srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_caps_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "drafting_audit_selectors_test",
     srcs = ["tests/drafting_audit_helpers.c", "tests/drafting_audit_selectors_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_library(
     name = "evict_kit",
     srcs = ["tests/drafting_evict_kit.c"],
     headers = ["tests/drafting_evict_kit.h"],
-    exported_deps = [":drafting", "//systems/posting/foreign:foreign"],
+    deps = ["//systems/posting/foreign:foreign"],
+    exported_deps = [":drafting"],
 )
 
 c_test(
@@ -208,7 +211,7 @@ c_test(
 c_test(
     name = "drafting_model_test",
     srcs = ["tests/drafting_model_test.c"],
-    deps = [":evict_kit", "//systems/posting/shared/posting_event_times:history_kit"],
+    deps = [":drafting", "//systems/posting/shared/posting_event_times:history_kit"],
 )
 
 c_test(

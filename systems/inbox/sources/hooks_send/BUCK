@@ -10,10 +10,10 @@ c_library(
         "//lib/fmt/httpdef:httpdef",
         "//lib/fmt/jpull:jpull",
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/inbox/sources/catalog:catalog",
@@ -25,86 +25,87 @@ c_library(
     name = "bench",
     srcs = ["tests/hooks_send_bench.c"],
     headers = ["tests/hooks_send_bench.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//systems/inbox/sources/catalog:catalog",
+    ],
     exported_deps = [
         ":hooks_send",
         "//lib/base/core:core",
-        "//lib/fmt/cred:cred",
-        "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
-        "//systems/inbox/sources/catalog:catalog",
     ],
 )
 
 c_test(
     name = "hooks_send_test",
     srcs = ["tests/hooks_send_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/cred:cred", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
     name = "hooks_send_page_test",
     srcs = ["tests/hooks_send_page_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/cred:cred", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
     name = "hooks_send_instagram_test",
     srcs = ["tests/hooks_send_instagram_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/cred:cred", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
     name = "hooks_send_refusal_test",
     srcs = ["tests/hooks_send_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "hooks_send_cancel_refusal_test",
     srcs = ["tests/hooks_send_cancel_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "hooks_send_event_refusal_test",
     srcs = ["tests/hooks_send_event_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "hooks_send_done_refusal_test",
     srcs = ["tests/hooks_send_done_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "hooks_send_answer_refusal_test",
     srcs = ["tests/hooks_send_answer_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "hooks_send_driver_refusal_test",
     srcs = ["tests/hooks_send_driver_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "hooks_send_json_refusal_test",
     srcs = ["tests/hooks_send_json_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "hooks_send_message_json_refusal_test",
     srcs = ["tests/hooks_send_message_json_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(
     name = "hooks_send_parse_fuzz",
     srcs = ["tests/hooks_send_parse_fuzz.c"],
-    deps = [":bench"],
+    deps = [":bench", "//lib/fmt/sha256:sha256"],
 )

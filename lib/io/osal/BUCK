@@ -29,7 +29,6 @@ c_test(
     deps = [
         ":osal",
         ":testkit",
-        "//lib/base/ports:ports",
     ],
     threads = True,
 )
@@ -40,7 +39,6 @@ c_test(
     deps = [
         ":osal",
         ":testkit",
-        "//lib/base/ports:ports",
     ],
     threads = True,
 )
@@ -51,7 +49,6 @@ c_test(
     deps = [
         ":osal",
         ":testkit",
-        "//lib/base/ports:ports",
     ],
     threads = True,
 )

@@ -6,12 +6,12 @@ c_library(
     headers = ["payments.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
-        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/demo_shop/till/catalog:catalog",
     ],
@@ -21,5 +21,5 @@ c_library(
 c_test(
     name = "payments_fold_test",
     srcs = ["tests/payments_fold_test.c"],
-    deps = [":payments", "//lib/rt/evcontract:evcontract"],
+    deps = [":payments", "//lib/mod/outcall/catalog:catalog", "//lib/rt/evcontract:evcontract"],
 )

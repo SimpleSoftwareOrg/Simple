@@ -30,42 +30,28 @@ c_library(
         "src/root_production.h",
     ],
     deps = [
+        ":config",
+        "//lib/base/core:core",
+        "//lib/drv/https:https",
+        "//lib/drv/rootkeys:rootkeys",
+        "//lib/drv/rootpages:rootpages",
+        "//lib/drv/rootserve:rootserve",
+        "//lib/drv/rootsetup:rootsetup",
+        "//lib/drv/rootslots:rootslots",
+        "//lib/drv/rootstore:rootstore",
+        "//lib/fmt/sha256:sha256_steps",
+        "//lib/io/httpsx:httpsx",
         "//lib/io/posix_clock:posix_clock",
         "//lib/drv/roottimes:roottimes",
         "//lib/drv/rootwatch:rootwatch",
+        "//lib/io/posix_fs:posix_fs",
+        "//lib/io/posix_listen:posix_listen",
+        "//lib/io/posix_net:posix_net",
         "//lib/mod/hooks/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/io/posix_rand:posix_rand",
         "//lib/io/posix_signal:posix_signal",
         "//lib/io/posix_unix:posix_unix",
-    ],
-    exported_deps = [
-        ":config",
-        "//lib/base/core:core",
-        "//lib/base/ports:ports",
-        "//lib/drv/blobs:blobs",
-        "//lib/drv/exports:exports",
-        "//lib/drv/https:https",
-        "//lib/drv/loop:loop",
-        "//lib/drv/media:media",
-        "//lib/drv/mediaserve:mediaserve",
-        "//lib/drv/rootkeys:rootkeys",
-        "//lib/drv/rootstore:rootstore",
-        "//lib/drv/rootpages:rootpages",
-        "//lib/drv/rootserve:rootserve",
-        "//lib/drv/rootsetup:rootsetup",
-        "//lib/drv/rootslots:rootslots",
-        "//lib/drv/secrets:secrets",
-        "//lib/drv/socket:socket",
-        "//lib/edge/access:access",
-        "//lib/edge/tokencheck:tokencheck",
-        "//lib/fmt/sha256:sha256_steps",
-        "//lib/io/httpsx:httpsx",
-        "//lib/io/posix_fs:posix_fs",
-        "//lib/io/posix_listen:posix_listen",
-        "//lib/io/posix_net:posix_net",
-        "//lib/mod/signin/catalog:catalog",
-        "//lib/rt/evhost:evhost",
     ],
     visibility = ["PUBLIC"],
 )
@@ -85,7 +71,6 @@ c_library(
         "//lib/fmt/credfile:credfile",
         "//lib/fmt/httproute:httproute",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/declare:declare",
         "//lib/mod/endpoints:endpoints",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
@@ -93,7 +78,10 @@ c_library(
         "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
+        ":config",
         ":root",
+        "//lib/drv/rootserve:rootserve",
+        "//lib/mod/declare:declare",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/sim/simclock:simclock",
@@ -107,7 +95,7 @@ c_library(
     srcs = ["tests/clockbind.c"],
     headers = ["tests/clockbind.h"],
     deps = ["//lib/mod/clock/catalog:catalog"],
-    exported_deps = [":root"],
+    exported_deps = [":config", ":root"],
     visibility = ["PUBLIC"],
 )
 
@@ -150,7 +138,11 @@ c_test(
     deps = _DEPS + ["//lib/drv/keystore:keystore_made"],
 )
 
-c_test(name = "root_digest_test", srcs = ["tests/root_digest_test.c"], deps = _DEPS)
+c_test(
+    name = "root_digest_test",
+    srcs = ["tests/root_digest_test.c"],
+    deps = [":config", "//lib/drv/rootserve:rootserve", "//lib/fmt/sha256:sha256_steps", "//lib/io/httpsx:httpsx", "//lib/io/posix_fs:posix_fs"] + _DEPS,
+)
 
 c_test(name = "root_exit_test", srcs = ["tests/root_exit_test.c"], deps = _DEPS + [":root_beat_kit"])
 c_library(
@@ -167,8 +159,16 @@ c_library(
     ],
 )
 c_test(name = "root_args_test", srcs = ["tests/root_args_test.c"], deps = _DEPS)
-c_test(name = "root_hooks_args_test", srcs = ["tests/root_hooks_args_test.c"], deps = _DEPS)
-c_test(name = "root_line_args_test", srcs = ["tests/root_line_args_test.c"], deps = _DEPS)
+c_test(
+    name = "root_hooks_args_test",
+    srcs = ["tests/root_hooks_args_test.c"],
+    deps = ["//lib/drv/rootsetup:rootsetup"] + _DEPS,
+)
+c_test(
+    name = "root_line_args_test",
+    srcs = ["tests/root_line_args_test.c"],
+    deps = ["//lib/drv/rootsetup:rootsetup"] + _DEPS,
+)
 c_test(
     name = "root_line_test",
     srcs = ["tests/root_line_test.c"],
@@ -184,14 +184,28 @@ c_test(
     deps = _DEPS + [":root_hooks_app", "//lib/fmt/hmac:hmac"],
 )
 c_test(name = "root_access_test", srcs = ["tests/root_access_test.c"], deps = _DEPS)
-c_test(name = "root_console_test", srcs = ["tests/root_console_test.c"], deps = _DEPS)
-c_test(name = "root_lock_test", srcs = ["tests/root_lock_test.c"], deps = _DEPS)
-c_test(name = "root_transport_test", srcs = ["tests/root_transport_test.c"], deps = _DEPS)
+c_test(
+    name = "root_console_test",
+    srcs = ["tests/root_console_test.c"],
+    deps = ["//lib/mod/io/catalog:catalog"] + _DEPS,
+)
+c_test(
+    name = "root_lock_test",
+    srcs = ["tests/root_lock_test.c"],
+    deps = [":config", "//lib/drv/rootserve:rootserve", "//lib/fmt/sha256:sha256_steps", "//lib/io/httpsx:httpsx", "//lib/io/posix_fs:posix_fs"] + _DEPS,
+)
+c_test(
+    name = "root_transport_test",
+    srcs = ["tests/root_transport_test.c"],
+    deps = [":config", "//lib/drv/rootserve:rootserve", "//lib/fmt/sha256:sha256_steps", "//lib/io/httpsx:httpsx", "//lib/io/posix_fs:posix_fs"] + _DEPS,
+)
 c_test(
     name = "root_outcall_test",
     srcs = ["tests/root_outcall_test.c", "tests/root_call_app.c"],
     deps = _DEPS + [
+        "//lib/fmt/cred:cred",
         "//lib/fmt/sha256:sha256",
+        "//lib/io/httpsx:httpsx",
         "//lib/mod/declare:declare",
         "//lib/mod/endpoints:endpoints",
         "//lib/mod/http/catalog:catalog",
@@ -203,13 +217,20 @@ c_test(
     name = "root_keydir_test",
     srcs = ["tests/root_keydir_test.c"],
     deps = [
+        ":config",
         ":root",
+        "//lib/drv/rootkeys:rootkeys",
+        "//lib/drv/rootserve:rootserve",
+        "//lib/fmt/sha256:sha256_steps",
+        "//lib/io/httpsx:httpsx",
         "//lib/io/posix_rand:posix_rand",
-        "//lib/io/posix_signal:posix_signal",
-        "//lib/io/posix_unix:posix_unix",
     ],
 )
-c_test(name = "root_main_test", srcs = ["tests/root_main_test.c"], deps = [":root"])
+c_test(
+    name = "root_main_test",
+    srcs = ["tests/root_main_test.c"],
+    deps = [":config", ":root", "//lib/drv/rootserve:rootserve"],
+)
 c_test(name = "root_clock_test", srcs = ["tests/root_clock_test.c"], deps = _DEPS + [":root_beat_kit"])
 c_test(name = "root_slow_test", srcs = ["tests/root_slow_test.c"], deps = _DEPS)
 c_test(name = "root_order_test", srcs = ["tests/root_order_test.c"], deps = _DEPS)
@@ -230,7 +251,9 @@ c_test(
     name = "root_store_test",
     srcs = ["tests/root_store_test.c"],
     deps = [
+        ":config",
         ":root",
+        "//lib/drv/rootserve:rootserve",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
@@ -241,7 +264,9 @@ c_fuzz(
     srcs = ["tests/root_wiring_fuzz.c"],
     corpus = glob(["tests/seeds/**"]),
     deps = [
+        ":config",
         ":root",
+        "//lib/drv/rootserve:rootserve",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
@@ -253,7 +278,9 @@ c_fuzz(
     srcs = ["tests/root_args_fuzz.c"],
     corpus = glob(["tests/seeds/**"]),
     deps = [
+        ":config",
         ":root",
+        "//lib/drv/rootserve:rootserve",
         "//lib/fmt/credfile:credfile",
         "//lib/sim/simfs:simfs",
     ],

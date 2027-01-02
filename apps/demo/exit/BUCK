@@ -4,7 +4,7 @@ c_library(
     name = "load",
     srcs = ["load/demo_load.c"],
     headers = ["load/demo_load.h"],
-    deps = ["//apps/demo/app:app", "//lib/sim/testfit:testfit"],
+    deps = ["//apps/demo/app:app", "//apps/demo/app:head", "//lib/sim/testfit:testfit"],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evhost:evhost",
@@ -22,6 +22,7 @@ c_library(
     headers = ["variant/variant.h"],
     deps = [
         "//apps/demo/app:app",
+        "//apps/demo/app:head",
         "//lib/mod/roll:roll",
         "//lib/mod/roll/catalog:catalog",
         "//systems/demo_kiosk/desk/catalog:catalog",
@@ -64,25 +65,22 @@ c_library(
         "tests/exit_twice.h",
     ],
     deps = [
+        "//apps/demo/app:app",
         "//lib/mod/roll/catalog:catalog",
+        "//lib/rt/rawfile:rawfile",
+        "//lib/sim/simrng:simrng",
         "//lib/sim/testfit:testfit",
         "//systems/demo_kiosk/foreign:foreign",
         "//systems/demo_tally/counts/catalog:catalog",
     ],
     exported_deps = [
         ":load",
-        "//apps/demo/app:app",
-        "//lib/base/core:core",
-        "//lib/base/ports:ports",
+        "//apps/demo/app:head",
         "//lib/mod/roll:roll",
-        "//lib/rt/evdecl:evdecl",
         "//lib/rt/evhost:evhost",
         "//lib/rt/evreplay:evreplay",
-        "//lib/rt/rawfile:rawfile",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
-        "//lib/sim/simrng:simrng",
-        "//systems/demo_kiosk/desk/catalog:catalog",
         "//systems/demo_kiosk/desk/desk:desk",
         "//systems/demo_tally/counts/counter:counter",
     ],
@@ -308,6 +306,7 @@ c_test(
     deps = [
         ":load",
         "//apps/demo/app:app",
+        "//apps/demo/app:head",
         "gate//ctest:perf",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
@@ -324,6 +323,7 @@ c_library(
     deps = [
         ":variant",
         "//apps/demo/app:app",
+        "//apps/demo/app:head",
     ],
     exported_deps = [
         ":load",
@@ -338,6 +338,7 @@ c_binary(
     deps = [
         ":bench",
         "//apps/demo/app:app",
+        "//apps/demo/app:head",
         "//lib/base/core:core",
         "//lib/sim/testfit:testfit",
     ],

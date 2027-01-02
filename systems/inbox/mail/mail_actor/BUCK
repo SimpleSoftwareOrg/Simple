@@ -21,11 +21,13 @@ c_library(
     name = "bench",
     srcs = ["tests/mail_actor_bench.c"],
     headers = ["tests/mail_actor_bench.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//systems/inbox/foreign:foreign",
+    ],
     exported_deps = [
         ":mail_actor",
-        "//lib/fmt/sha256:sha256",
         "//lib/rt/evtest:evtest",
-        "//systems/inbox/foreign:foreign",
         "//systems/inbox/mail/catalog:catalog",
         "//systems/inbox/mail/inbox_view:inbox_view",
         "//systems/inbox/mail/messages:messages",
@@ -36,13 +38,13 @@ c_library(
 c_test(
     name = "mail_actor_test",
     srcs = ["tests/mail_actor_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "mail_actor_refusal_test",
     srcs = ["tests/mail_actor_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(

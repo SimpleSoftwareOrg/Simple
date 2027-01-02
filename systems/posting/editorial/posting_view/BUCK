@@ -10,52 +10,43 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
-        "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/answer_words:answer_words",
+        "//systems/posting/editorial/approval_look:approval_look",
         "//systems/posting/editorial/approval_words:approval_words",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/drafting_book:drafting_book",
         "//systems/posting/editorial/kept_words:kept_words",
-        "//systems/posting/editorial/held_words:held_words",
         "//systems/posting/editorial/lost_words:lost_words",
-        "//systems/posting/editorial/message_number:message_number",
         "//systems/posting/editorial/post_names:post_names",
+        "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
         "//systems/posting/editorial/posting_columns:posting_columns",
         "//systems/posting/editorial/posting_fields:posting_fields",
         "//systems/posting/editorial/posting_groups:posting_groups",
-        "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posting_left:posting_left",
+        "//systems/posting/editorial/posting_lines:posting_lines",
         "//systems/posting/editorial/posting_out:posting_out",
+        "//systems/posting/editorial/posting_pick:posting_pick",
+        "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
         "//systems/posting/editorial/posting_sent:posting_sent",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posting_values:posting_values",
         "//systems/posting/editorial/posting_when:posting_when",
-        "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/resolve_case:resolve_case",
         "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/editorial/pub_marks:pub_marks",
-        "//systems/posting/editorial/pub_follow:pub_follow",
         "//systems/posting/editorial/editorial_rules:rules",
-        "//systems/posting/editorial/sent_words:sent_words",
         "//systems/posting/editorial/week_batch:week_batch",
         "//systems/posting/editorial/week_words:week_words",
-        "//systems/posting/shared/posting_book:posting_book",
         "//systems/posting/shared/posting_content:posting_content",
-        "//systems/posting/shared/posting_phase:posting_phase",
     ],
     exported_deps = [
         "//systems/posting/editorial/posting_alerts:posting_alerts",
-        "//systems/posting/editorial/posting_answer_lines:posting_answer_lines",
         "//systems/posting/editorial/posting_ask:posting_ask",
         "//systems/posting/editorial/posting_facts:posting_facts",
-        "//systems/posting/editorial/posting_lines:posting_lines",
-        "//systems/posting/editorial/posting_left:posting_left",
         "//systems/posting/editorial/posting_page:posting_page",
-        "//systems/posting/editorial/posting_pick:posting_pick",
-        "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
         "//systems/posting/editorial/posting_sheets:posting_sheets",
         "//systems/posting/editorial/yes_sheet:yes_sheet",
         "//systems/posting/editorial/posting_words:posting_words",
-        "//systems/posting/editorial/approval_look:approval_look",
         "//systems/posting/editorial/text_look:text_look",
         "//lib/mod/io/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
@@ -73,17 +64,17 @@ c_library(
     deps = [
         "//lib/rt/evcat:evcat",
         "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_watch:posting_watch",
+        "//systems/posting/foreign:foreign",
     ],
     exported_deps = [
         "//systems/posting/editorial/posting_alerts:posting_alerts",
-        "//systems/posting/editorial/posting_watch:posting_watch",
         ":posting_view",
         "//lib/base/core:core",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
-        "//systems/posting/editorial/posting_groups:posting_groups",
         "//systems/posting/editorial/posting_setup:posting_setup",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
@@ -91,7 +82,6 @@ c_library(
         "//systems/posting/editorial/pub_follow:pub_follow",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/week_batch:week_batch",
-        "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
@@ -106,7 +96,7 @@ c_test(
 c_test(
     name = "posting_view_reasons_test",
     srcs = ["tests/posting_view_reasons_test.c"],
-    deps = [":bench"],
+    deps = [":posting_view"],
 )
 
 c_test(
@@ -128,7 +118,6 @@ c_test(
         ":show_kit",
         ":waiting_kit",
         "//lib/view/rows:rows",
-        "//systems/posting/editorial/posting_columns:posting_columns",
     ],
 )
 
@@ -147,7 +136,6 @@ c_test(
     deps = [
         ":waiting_kit",
         "//lib/view/rows:rows",
-        "//systems/posting/editorial/posting_columns:posting_columns",
     ],
 )
 
@@ -287,8 +275,8 @@ c_test(
     name = "posting_view_online_test",
     srcs = ["tests/posting_view_online_test.c"],
     deps = [
-        ":bench",
         "//systems/posting/editorial/failed_words:failed_words",
+        "//systems/posting/editorial/posting_facts:posting_facts",
     ],
 )
 
@@ -296,10 +284,12 @@ c_test(
     name = "posting_view_rows_test",
     srcs = ["tests/posting_view_rows_test.c"],
     deps = [
-        ":bench",
+        ":posting_view",
         "//lib/view/rows:rows",
         "//systems/posting/editorial/missed_words:missed_words",
-        "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posting_left:posting_left",
+        "//systems/posting/editorial/posting_pick:posting_pick",
+        "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
     ],
 )
 
@@ -307,9 +297,11 @@ c_test(
     name = "posting_view_phase_test",
     srcs = ["tests/posting_view_phase_test.c"],
     deps = [
-        ":bench",
+        ":posting_view",
         "//lib/view/rows:rows",
-        "//systems/posting/editorial/posting_order:posting_order",
+        "//systems/posting/editorial/posting_left:posting_left",
+        "//systems/posting/editorial/posting_pick:posting_pick",
+        "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
         "//systems/posting/shared/posting_phase:posting_phase",
     ],
 )
@@ -484,6 +476,7 @@ c_library(
         "tests/posting_view_said_oracle.h",
     ],
     deps = [
+        ":show_kit",
         "gate//rt:require",
         "//lib/base/core:core",
         "//lib/fmt/jw:jw",
@@ -493,7 +486,7 @@ c_library(
         "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
     ],
     exported_deps = [
-        ":show_kit",
+        ":bench",
         "//lib/fmt/jdom:jdom",
         "//lib/view/rows:rows",
     ],
@@ -504,6 +497,7 @@ c_test(
     srcs = ["tests/posting_view_said_test.c"],
     deps = [
         ":said_kit",
+        ":show_kit",
         "//lib/base/core:core",
     ],
 )
@@ -530,6 +524,7 @@ c_test(
     srcs = ["tests/posting_view_cells_test.c"],
     deps = [
         ":said_kit",
+        ":show_kit",
         "//lib/base/core:core",
         "//lib/rt/evcat:evcat",
         "//lib/view/rows:rows",
@@ -544,6 +539,7 @@ c_test(
     srcs = ["tests/posting_view_agree_test.c"],
     deps = [
         ":said_kit",
+        ":show_kit",
         "//lib/rt/evcat:evcat",
         "//lib/view/rows:rows",
         "//systems/posting/editorial/posting_ask:posting_ask",
@@ -579,6 +575,7 @@ c_test(
     srcs = ["tests/posting_view_s4_test.c"],
     deps = [
         ":said_kit",
+        ":show_kit",
         "//lib/view/rows:rows",
         "//systems/posting/editorial/posting_columns:posting_columns",
     ],
@@ -658,6 +655,9 @@ c_test(
         "//lib/base/core:core",
         "//lib/view/rows:rows",
         "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/editorial/posting_left:posting_left",
+        "//systems/posting/editorial/posting_pick:posting_pick",
+        "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
     ],
 )
 
@@ -667,6 +667,9 @@ c_test(
     deps = [
         ":a1_kit",
         "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_left:posting_left",
+        "//systems/posting/editorial/posting_pick:posting_pick",
+        "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
     ],
 )
 
@@ -677,6 +680,9 @@ c_test(
         ":a1_kit",
         ":said_kit",
         "//lib/view/rows:rows",
+        "//systems/posting/editorial/posting_left:posting_left",
+        "//systems/posting/editorial/posting_pick:posting_pick",
+        "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
     ],
 )
 
@@ -687,6 +693,9 @@ c_test(
         ":a1_kit",
         ":said_kit",
         ":waiting_kit",
+        "//systems/posting/editorial/posting_left:posting_left",
+        "//systems/posting/editorial/posting_pick:posting_pick",
+        "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
     ],
 )
 
@@ -698,6 +707,9 @@ c_test(
         ":waiting_kit",
         "//lib/view/rows:rows",
         "//systems/posting/editorial/posting_columns:posting_columns",
+        "//systems/posting/editorial/posting_left:posting_left",
+        "//systems/posting/editorial/posting_pick:posting_pick",
+        "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
         "//systems/posting/shared/posting_approval:posting_approval",
     ],
 )
@@ -772,6 +784,7 @@ c_library(
     srcs = ["tests/posting_view_sent_same_kit.c", "tests/posting_view_sent_same_seed.c"],
     headers = ["tests/posting_view_sent_same_kit.h"],
     deps = [
+        ":waiting_kit",
         "gate//rt:require",
         "//systems/posting/editorial/alert_book:alert_book",
         "//systems/posting/editorial/alert_words:alert_words",
@@ -779,7 +792,7 @@ c_library(
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:kit",
     ],
-    exported_deps = [":waiting_kit"],
+    exported_deps = [":bench"],
     visibility = ["PUBLIC"],
 )
 
@@ -789,6 +802,9 @@ c_test(
     deps = [
         ":posting_view",
         ":sent_same_kit",
+        "//systems/posting/editorial/posting_left:posting_left",
+        "//systems/posting/editorial/posting_pick:posting_pick",
+        "//systems/posting/editorial/posting_reply_pages:posting_reply_pages",
         "//systems/posting/editorial/posting_sent:posting_sent",
         "//systems/posting/shared/posting_phase:posting_phase",
     ],

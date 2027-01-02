@@ -29,6 +29,7 @@ c_library(
         "//systems/posting/editorial/resolve_words:resolve_words",
         "//systems/posting/editorial/sent_place:sent_place",
         "//systems/posting/editorial/stands_now:stands_now",
+        "//systems/posting/editorial/week_watch:week_watch",
         "//systems/posting/shared/posting_missed:posting_missed",
         "//systems/posting/shared/posting_utf8:posting_utf8",
     ],
@@ -41,7 +42,6 @@ c_library(
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/schedule:schedule",
         "//systems/posting/editorial/week_batch:week_batch",
-        "//systems/posting/editorial/week_watch:week_watch",
         "//lib/mod/call/catalog:catalog",
         "//systems/posting/shared/posting_content:posting_content",
         "//lib/rt/evdecl:evdecl",
@@ -55,7 +55,6 @@ c_library(
         "//systems/posting/editorial/sent_words:sent_words",
         "//systems/posting/editorial/text_signs:text_signs",
         "//systems/posting/shared/posting_desk_json:posting_desk_json",
-        "//systems/posting/shared/posting_phase:posting_phase",
     ],
     visibility = ["PUBLIC"],
 )
@@ -110,7 +109,7 @@ c_test(
 c_test(
     name = "posting_ask_actions_test",
     srcs = ["tests/posting_ask_actions_test.c"],
-    deps = [":bench", "//lib/fmt/sha256:sha256"],
+    deps = [":bench"],
 )
 
 c_test(

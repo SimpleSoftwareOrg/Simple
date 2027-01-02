@@ -77,9 +77,17 @@ c_library(
     name = "imagesigns",
     srcs = ["src/imagesigns.c"],
     headers = ["src/imagesigns.h"],
-    exported_deps = ["//lib/fmt/agentrow:agentrow"],
+    deps = ["//lib/fmt/agentrow:agentrow"],
 )
 
-c_binary(name = "image-signs", srcs = ["src/imagesigns_main.c"], deps = [":imagesigns"])
+c_binary(
+    name = "image-signs",
+    srcs = ["src/imagesigns_main.c"],
+    deps = [":imagesigns", "//lib/fmt/agentrow:agentrow"],
+)
 
-c_test(name = "imagesigns_test", srcs = ["tests/imagesigns_test.c"], deps = [":imagesigns"])
+c_test(
+    name = "imagesigns_test",
+    srcs = ["tests/imagesigns_test.c"],
+    deps = [":imagesigns", "//lib/fmt/agentrow:agentrow"],
+)

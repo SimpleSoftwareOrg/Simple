@@ -4,12 +4,13 @@ c_library(
     name = "factory_projects",
     srcs = ["src/factory_projects_fold.c", "src/factory_projects_glue.c"],
     headers = ["factory_projects.h", "src/factory_projects_glue.h"],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/projects/catalog:catalog",
+    ],
     exported_deps = [
         "//lib/mod/project/catalog:book",
-        "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
-        "//systems/factory_work/projects/catalog:catalog",
-        "//systems/factory_work/projects/projects_keep:projects_keep",
     ],
     visibility = ["PUBLIC"],
 )

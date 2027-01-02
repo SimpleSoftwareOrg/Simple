@@ -4,9 +4,9 @@ c_library(
     name = "linebook",
     srcs = ["src/linebook_glue.c"],
     headers = ["linebook.h"],
+    deps = ["//lib/mod/line/catalog:catalog"],
     exported_deps = [
         "//lib/mod/line/catalog:book",
-        "//lib/mod/line/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
     visibility = ["PUBLIC"],

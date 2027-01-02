@@ -48,10 +48,9 @@ c_library(
         "tests/replay_host.h",
         "tests/replay_kit.h",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/base/core:core", "//lib/sim/simrng:simrng", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":evreplay",
-        "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
@@ -60,7 +59,6 @@ c_library(
         "//lib/rt/evstep:evstep",
         "//lib/rt/rawfile:rawfile",
         "//lib/sim/simfs:simfs",
-        "//lib/sim/simrng:simrng",
     ],
     visibility = ["//lib/rt/evrehearse/..."],
 )

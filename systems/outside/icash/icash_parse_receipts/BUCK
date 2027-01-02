@@ -7,16 +7,16 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/money/money/catalog:catalog",
+        "//systems/outside/foreign:foreign",
         "//systems/outside/icash/icash_doc:icash_doc",
     ],
     exported_deps = [
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
-        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
-        "//systems/money/money/catalog:catalog",
-        "//systems/outside/foreign:foreign",
         "//systems/outside/icash/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
@@ -29,11 +29,10 @@ c_library(
         "tests/icash_parse_receipts_bench_doc.c",
         "tests/icash_parse_receipts_bench_records.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     headers = ["tests/icash_parse_receipts_bench.h"],
     exported_deps = [
         ":icash_parse_receipts",
-        "//lib/fmt/eutime:eutime",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/outcall:outcall",
         "//lib/mod/outcall/catalog:catalog",
@@ -104,6 +103,8 @@ c_test(
     deps = [
         ":icash_parse_receipts",
         "//lib/base/core:core",
+        "//systems/money/money/catalog:catalog",
+        "//systems/outside/foreign:foreign",
         "//systems/outside/icash/icash_doc:icash_doc",
     ],
 )
@@ -121,9 +122,9 @@ c_library(
         "tests/icash_parse_receipts_fuzz_host.c",
         "tests/icash_parse_receipts_fuzz_model.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/rt/evcat:evcat", "//lib/sim/testfit:testfit"],
     headers = ["tests/icash_parse_receipts_fuzz.h"],
-    exported_deps = [":bench", "//lib/rt/evcat:evcat"],
+    exported_deps = [":bench"],
 )
 
 c_fuzz(

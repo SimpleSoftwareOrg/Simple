@@ -28,11 +28,10 @@ c_library(
         "tests/bankbook_put.c",
     ],
     headers = ["tests/bankbook_bench.h", "tests/bankbook_direct.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "//systems/money/books/catalog:catalog"],
     exported_deps = [
         ":bankbook",
         "//lib/rt/evtest:evtest",
-        "//systems/money/books/catalog:catalog",
     ],
 )
 

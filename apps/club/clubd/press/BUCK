@@ -6,6 +6,7 @@ c_library(
     headers = ["clubd_press.h", "clubd_press_desk.h"],
     deps = [
         "//apps/club/app:app",
+        "//apps/club/app:head",
         "//lib/base/core:core",
         "//lib/fmt/jw:jw",
         "//systems/front/mcp/catalog:catalog",

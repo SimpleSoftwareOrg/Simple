@@ -11,17 +11,16 @@ c_library(
         "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_approval:posting_approval",
         "//systems/posting/shared/posting_content:posting_content",
+        "//systems/posting/shared/posting_event_times:posting_event_times",
+        "//systems/posting/shared/posting_pictures:posting_pictures",
         "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
     ],
     exported_deps = [
-        "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posts_book:posts_book",
         "//systems/posting/editorial/posts_checks:posts_checks",
-        "//systems/posting/shared/posting_event_times:posting_event_times",
-        "//systems/posting/shared/posting_pictures:posting_pictures",
         "//systems/venue/calendar/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
@@ -92,8 +91,11 @@ c_test(
 c_test(
     name = "posts_order_test",
     srcs = ["tests/posts_order_test.c"],
-    deps = [":rows_kit", "//systems/posting/foreign:foreign",
-            "//systems/posting/shared/posting_event_times:order_kit"],
+    deps = [
+":rows_kit", "//systems/posting/foreign:foreign",
+        "//lib/mod/clock/catalog:catalog",
+            "//systems/posting/shared/posting_event_times:order_kit"
+    ],
 )
 
 c_test(
@@ -125,10 +127,13 @@ c_library(
     name = "match_kit",
     srcs = ["tests/posts_match_kit.c"],
     headers = ["tests/posts_match_kit.h"],
-    deps = ["//systems/posting/shared/posting_pub_derive:posting_pub_derive", "gate//rt:require"],
+    deps = [
+        "//systems/posting/shared/posting_content:kit",
+        "//systems/posting/shared/posting_pub_derive:posting_pub_derive",
+        "gate//rt:require",
+    ],
     exported_deps = [
         ":helpers",
-        "//systems/posting/shared/posting_content:kit",
         "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_pictures:kit",
     ],

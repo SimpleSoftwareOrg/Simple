@@ -10,15 +10,17 @@ c_library(
         "reviews_in.h",
         "src/reviews_in_internal.h",
     ],
-    exported_deps = [
-        "//lib/base/core:core",
+    deps = [
         "//lib/fmt/cred:cred",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/inbox/sources/reviews_answer:reviews_answer",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/inbox/sources/catalog:catalog",
-        "//systems/inbox/sources/reviews_answer:reviews_answer",
         "//systems/inbox/sources/reviews_shared:reviews_shared",
     ],
     visibility = ["PUBLIC"],
@@ -32,11 +34,18 @@ c_library(
         "src/reviews_in_internal.h",
     ],
     deps = [
-        "//lib/base/core:core",
+        ":core",
         "//lib/fmt/cred:cred",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/inbox/sources/reviews_answer:reviews_answer",
     ],
-    exported_deps = [":core"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/sources/reviews_shared:reviews_shared",
+    ],
     visibility = ["PUBLIC"],
 )
 
@@ -51,12 +60,16 @@ c_library(
         "src/reviews_in_internal.h",
     ],
     deps = [
-        "//lib/base/core:core",
+        ":core",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/inbox/sources/reviews_answer:reviews_answer",
     ],
     exported_deps = [
-        ":core",
-        "//systems/inbox/sources/reviews_answer:reviews_answer",
+        "//lib/base/core:core",
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/sources/reviews_shared:reviews_shared",
     ],
     visibility = ["PUBLIC"],
 )
@@ -69,10 +82,17 @@ c_library(
         "src/reviews_in_internal.h",
     ],
     deps = [
-        "//lib/base/core:core",
+        ":core",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/inbox/sources/reviews_answer:reviews_answer",
     ],
-    exported_deps = [":core"],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/sources/reviews_shared:reviews_shared",
+    ],
     visibility = ["PUBLIC"],
 )
 
@@ -83,15 +103,19 @@ c_library(
         "reviews_in.h",
         "src/reviews_in_internal.h",
     ],
-    exported_deps = [
+    deps = [
         ":core",
         ":parse",
         ":request",
         ":sync",
         "//lib/mod/clock/catalog:catalog",
+        "//systems/inbox/sources/reviews_answer:reviews_answer",
+    ],
+    exported_deps = [
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/sources/reviews_shared:reviews_shared",
     ],
     visibility = ["PUBLIC"],
 )
@@ -100,42 +124,39 @@ c_library(
     name = "bench",
     srcs = ["tests/reviews_in_bench.c"],
     headers = ["tests/reviews_in_bench.h"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/sha256:sha256", "//lib/sim/testfit:testfit", "//systems/inbox/sources/catalog:catalog"],
     exported_deps = [
         ":reviews_in",
         "//lib/base/core:core",
         "//lib/fmt/cred:cred",
-        "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
-        "//systems/inbox/mail/catalog:catalog",
-        "//systems/inbox/sources/catalog:catalog",
     ],
 )
 
 c_test(
     name = "reviews_in_poll_test",
     srcs = ["tests/reviews_in_poll_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "reviews_in_parse_test",
     srcs = ["tests/reviews_in_parse_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/sha256:sha256"],
 )
 
 c_test(
     name = "reviews_in_error_test",
     srcs = ["tests/reviews_in_error_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "reviews_in_privacy_test",
     srcs = ["tests/reviews_in_privacy_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -153,7 +174,7 @@ c_test(
 c_test(
     name = "reviews_in_refusal_driver_test",
     srcs = ["tests/reviews_in_refusal_driver_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -177,5 +198,5 @@ c_fuzz(
 c_test(
     name = "reviews_in_first_key_test",
     srcs = ["tests/reviews_in_first_key_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )

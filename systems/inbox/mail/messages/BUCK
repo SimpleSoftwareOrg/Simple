@@ -6,11 +6,11 @@ c_library(
     headers = ["messages.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/inbox/foreign:foreign",
     ],
     exported_deps = [
-        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/inbox/mail/catalog:catalog",
     ],
@@ -21,37 +21,39 @@ c_library(
     name = "bench",
     srcs = ["tests/messages_bench.c"],
     headers = ["tests/messages_bench.h"],
-    deps = ["//lib/sim/testfit:testfit"],
-    exported_deps = [
-        ":messages",
+    deps = [
         "//lib/mod/clock/catalog:catalog",
-        "//lib/rt/evtest:evtest",
-        "//lib/sim/simclock:simclock",
+        "//lib/sim/testfit:testfit",
         "//systems/inbox/foreign:foreign",
         "//systems/inbox/mail/catalog:catalog",
+    ],
+    exported_deps = [
+        ":messages",
+        "//lib/rt/evtest:evtest",
+        "//lib/sim/simclock:simclock",
     ],
 )
 
 c_test(
     name = "messages_state_test",
     srcs = ["tests/messages_state_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//systems/inbox/foreign:foreign"],
 )
 
 c_test(
     name = "messages_sweep_test",
     srcs = ["tests/messages_sweep_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "messages_capacity_test",
     srcs = ["tests/messages_capacity_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(
     name = "messages_fuzz",
     srcs = ["tests/messages_fuzz.c"],
-    deps = [":bench"],
+    deps = [":bench", "//lib/mod/clock/catalog:catalog", "//systems/inbox/foreign:foreign"],
 )

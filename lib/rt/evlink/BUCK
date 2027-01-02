@@ -53,17 +53,18 @@ c_library(
         "tests/link_kit.h",
         "tests/link_rows.h",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/rt/evcat:evcat",
+        "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
+    ],
     exported_deps = [
         ":evlink",
-        "//lib/base/core:core",
-        "//lib/base/ports:ports",
-        "//lib/rt/evcat:evcat",
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evplan:evplan",
         "//lib/rt/rawfile:rawfile",
         "//lib/sim/simfs:simfs",
-        "//lib/sim/simrng:simrng",
     ],
     visibility = ["PUBLIC"],
 )
@@ -161,18 +162,22 @@ c_library(
     srcs = ["tests/saved_kit.c"],
     headers = ["tests/saved_kit.h"],
     deps = [
-        ":evlink",
         ":link_kit",
         "//lib/rt/evplan:evplan",
         "//lib/rt/rawfile:rawfile",
     ],
+    exported_deps = [":evlink"],
 )
 
 c_test(name = "evlink_saved_test", srcs = ["tests/evlink_saved_test.c"], deps = _TEST_DEPS + [":saved_kit"])
 
 c_test(name = "evlink_note_test", srcs = ["tests/evlink_note_test.c"], deps = _TEST_DEPS + [":saved_kit"])
 
-c_test(name = "evlink_note_play_test", srcs = ["tests/evlink_note_play_test.c"], deps = _TEST_DEPS)
+c_test(
+    name = "evlink_note_play_test",
+    srcs = ["tests/evlink_note_play_test.c"],
+    deps = ["//lib/sim/simrng:simrng"] + _TEST_DEPS,
+)
 
 c_test(name = "evlink_saved_form_test", srcs = ["tests/evlink_saved_form_test.c"], deps = _TEST_DEPS + [":saved_kit"])
 

@@ -32,20 +32,22 @@ c_library(
         "tests/view_requests_seed.c",
     ],
     headers = ["tests/view_requests_bench.h"],
-    deps = ["//lib/fmt/euro:euro", "//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/fmt/euro:euro",
+        "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
+        "//lib/view/words:words",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/bank/payreq:payreq",
+        "//systems/money/bank/wallet:wallet",
+        "//systems/money/foreign:foreign",
+        "//systems/money/shared/money_bank:money_bank",
+    ],
     exported_deps = [
         ":view_requests",
         "//lib/base/core:core",
         "//lib/rt/evtest:evtest",
         "//lib/view/rows:rows",
-        "//systems/money/bank/catalog:catalog",
-        "//systems/money/bank/payreq:payreq",
-        "//systems/money/bank/wallet:wallet",
-        "//systems/money/foreign:foreign",
-        "//systems/money/invoices/catalog:catalog",
-        "//systems/money/shared/money_bank:money_bank",
-        "//systems/money/shared/money_invoices:money_invoices",
-        "//systems/money/shared/money_venue:money_venue",
     ],
 )
 
@@ -107,10 +109,8 @@ c_library(
         "tests/view_requests_model_valid.c",
     ],
     headers = ["tests/view_requests_model.h"],
-    exported_deps = [
-        ":view_requests",
-        "//systems/money/bank/view_card:model",
-    ],
+    deps = ["//systems/money/bank/view_card:model"],
+    exported_deps = [":view_requests"],
 )
 
 c_fuzz(

@@ -22,7 +22,6 @@ c_library(
     headers = ["rootserve.h"],
     deps = [
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
         "//lib/drv/blobs:blobs",
         "//lib/drv/clock:clock",
         "//lib/drv/exports:exports",
@@ -44,7 +43,6 @@ c_library(
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/mod/endpoints/catalog:complete",
         "//lib/mod/hooks/catalog:catalog",
-        "//lib/mod/io/catalog:catalog",
     ],
     exported_deps = [
         "//lib/drv/rootsetup:rootsetup",

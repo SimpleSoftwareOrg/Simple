@@ -17,17 +17,11 @@ c_library(
 c_test(
     name = "steps_test",
     srcs = ["tests/steps_test.c"],
-    deps = [
-        ":posix_flock",
-        "//lib/base/ports:ports",
-    ],
+    deps = [":posix_flock"],
 )
 
 c_test(
     name = "real_test",
     srcs = ["tests/real_test.c"],
-    deps = [
-        ":posix_flock",
-        "//lib/base/ports:ports",
-    ],
+    deps = [":posix_flock"],
 )

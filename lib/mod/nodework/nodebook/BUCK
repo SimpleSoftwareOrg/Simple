@@ -4,10 +4,9 @@ c_library(
     name = "nodebook",
     srcs = ["src/nodebook_glue.c", "src/nodebook_on.c"],
     headers = ["nodebook.h", "src/nodebook_glue.h"],
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/mod/nodework/catalog:catalog", "//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/nodework/catalog:book",
-        "//lib/mod/nodework/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
     visibility = ["PUBLIC"],
@@ -17,7 +16,8 @@ c_library(
     name = "bench",
     srcs = ["tests/nodebook_bench.c"],
     headers = ["tests/nodebook_bench.h"],
-    exported_deps = [":nodebook", "//lib/mod/nodework/catalog:catalog", "//lib/rt/evtest:evtest"],
+    deps = ["//lib/mod/nodework/catalog:catalog"],
+    exported_deps = [":nodebook", "//lib/rt/evtest:evtest"],
 )
 
 c_test(name = "nodebook_report_test", srcs = ["tests/nodebook_report_test.c"], deps = [":bench"])

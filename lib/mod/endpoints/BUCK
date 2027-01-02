@@ -4,9 +4,8 @@ c_library(
     name = "endpoints",
     srcs = glob(["src/*.c"]),
     headers = ["endpoints.h"] + glob(["src/*.h"]),
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/base/core:core", "//lib/rt/evcontract:evcontract"],
     exported_deps = [
-        "//lib/base/core:core",
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
@@ -34,7 +33,6 @@ c_library(
     exported_deps = [
         ":endpoints",
         "//lib/base/core:core",
-        "//lib/fmt/httproute:httproute",
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/rt/evtest:evtest",

@@ -18,11 +18,11 @@ c_library(
 c_test(
     name = "venue_calendar_content_test",
     srcs = ["tests/venue_calendar_content_test.c"],
-    deps = [":venue_calendar_content", "//lib/rt/evtest:evtest"],
+    deps = [":venue_calendar_content"],
 )
 
 c_fuzz(
     name = "venue_calendar_content_fuzz",
     srcs = ["tests/venue_calendar_content_fuzz.c"],
-    deps = [":venue_calendar_content", "//lib/rt/evtest:evtest"],
+    deps = [":venue_calendar_content"],
 )

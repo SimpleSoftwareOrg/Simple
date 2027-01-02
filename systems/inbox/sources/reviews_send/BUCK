@@ -9,12 +9,12 @@ c_library(
         "//lib/fmt/cred:cred",
         "//lib/fmt/httpdef:httpdef",
         "//lib/fmt/jpull:jpull",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/inbox/sources/reviews_in:core",
         "//systems/inbox/sources/reviews_shared:reviews_shared",
     ],
     exported_deps = [
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/inbox/sources/catalog:catalog",
@@ -26,23 +26,24 @@ c_library(
     name = "bench",
     srcs = ["tests/reviews_send_bench.c"],
     headers = ["tests/reviews_send_bench.h"],
+    deps = [
+        "//lib/fmt/sha256:sha256",
+        "//systems/inbox/sources/catalog:catalog",
+        "//systems/inbox/sources/reviews_in:reviews_in",
+    ],
     exported_deps = [
         ":reviews_send",
-        "//systems/inbox/sources/reviews_in:reviews_in",
         "//lib/base/core:core",
-        "//lib/fmt/cred:cred",
-        "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
-        "//systems/inbox/sources/catalog:catalog",
     ],
 )
 
 c_test(
     name = "reviews_send_test",
     srcs = ["tests/reviews_send_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/cred:cred"],
 )
 
 c_test(
@@ -84,11 +85,11 @@ c_test(
 c_test(
     name = "reviews_send_token_test",
     srcs = ["tests/reviews_send_token_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(
     name = "reviews_send_parse_fuzz",
     srcs = ["tests/reviews_send_parse_fuzz.c"],
-    deps = [":bench"],
+    deps = [":bench", "//lib/fmt/sha256:sha256"],
 )

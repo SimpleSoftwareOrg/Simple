@@ -17,12 +17,12 @@ c_library(
     ],
     deps = [
         "//lib/fmt/nameno:nameno",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/explore/catalog:read",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
         "//lib/ds/explorepick:explorepick",
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/explore/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
@@ -36,10 +36,6 @@ c_library(
         "tests/exploreplan_kit.c",
     ],
     headers = ["tests/exploreplan_kit.h"],
-    deps = [
-        "//lib/mod/explore/catalog:read",
-        "//lib/rt/evcat:evcat",
-    ],
     exported_deps = [
         ":exploreplan",
         "//lib/rt/evtest:evtest",

@@ -4,11 +4,13 @@ c_library(
     name = "draft_event",
     srcs = glob(["src/*.c"]),
     headers = ["draft_event.h"],
-    deps = ["//systems/posting/editorial/draft_text:draft_text"],
+    deps = [
+        "//systems/posting/editorial/draft_text:draft_text",
+        "//systems/posting/shared/posting_content:posting_content",
+    ],
     exported_deps = [
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/draft_form:draft_form",
-        "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_event_times:posting_event_times",
     ],
     visibility = ["PUBLIC"],

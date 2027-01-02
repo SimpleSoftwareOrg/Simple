@@ -15,10 +15,7 @@ c_library(
         "guestmon.h",
         "src/guestmon_internal.h",
     ],
-    deps = [
-        "//lib/fmt/pngrows:pngrows",
-        "//lib/mod/io/catalog:catalog",
-    ],
+    deps = ["//lib/fmt/pngrows:pngrows"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/base/ports:ports",
@@ -38,6 +35,7 @@ c_library(
     ],
     headers = ["tests/kit.h"],
     deps = [
+        "//lib/mod/guestmon/catalog:catalog",
         "//lib/sim/simrng:simrng",
         "//lib/sim/testfit:testfit",
     ],
@@ -45,7 +43,6 @@ c_library(
         ":guestmon",
         "//lib/drv/blobs:blobs",
         "//lib/drv/loop:loop",
-        "//lib/mod/guestmon/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/rt/evhost:evhost",
         "//lib/sim/qmpsim:qmpsim",

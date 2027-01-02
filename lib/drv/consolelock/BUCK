@@ -28,13 +28,13 @@ c_library(
     ],
     headers = ["tests/kit.h"],
     deps = [
+        "//lib/mod/consolelock/catalog:catalog",
         "//lib/sim/simrng:simrng",
         "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":consolelock",
         "//lib/drv/loop:loop",
-        "//lib/mod/consolelock/catalog:catalog",
         "//lib/rt/evhost:evhost",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",

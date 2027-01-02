@@ -35,7 +35,6 @@ c_library(
     ],
     exported_deps = [
         ":mix_backfill",
-        "//lib/mod/call/catalog:catalog",
         "//systems/trade/mix/catalog:catalog",
     ],
 )

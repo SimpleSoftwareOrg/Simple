@@ -8,11 +8,11 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
-        "//lib/view/rows:rows",
+        "//lib/view/words:words",
     ],
     exported_deps = [
-        "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
+        "//lib/view/rows:rows",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/catalog:catalog",
@@ -25,7 +25,14 @@ c_library(
     name = "bench",
     srcs = ["tests/view_shifts_bench.c", "tests/view_shifts_bench_reply.c"],
     headers = ["tests/view_shifts_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
+        "//lib/view/words:words",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/shifts:calendar_foreign",
+        "//systems/venue/staff/shifts:shifts",
+    ],
     exported_deps = [
         ":view_shifts",
         "//lib/base/core:core",
@@ -33,82 +40,79 @@ c_library(
         "//lib/view/rows:rows",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_people:venue_people",
-        "//systems/venue/staff/catalog:catalog",
-        "//systems/venue/staff/shifts:calendar_foreign",
-        "//systems/venue/staff/shifts:shifts",
     ],
 )
 
 c_test(
     name = "view_shifts_list_test",
     srcs = ["tests/view_shifts_list_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_shifts_person_test",
     srcs = ["tests/view_shifts_person_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_shifts_assign_test",
     srcs = ["tests/view_shifts_assign_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_shifts_add_test",
     srcs = ["tests/view_shifts_add_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_shifts_position_test",
     srcs = ["tests/view_shifts_position_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_shifts_budget_test",
     srcs = ["tests/view_shifts_budget_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_shifts_capacity_test",
     srcs = ["tests/view_shifts_capacity_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_shifts_defaults_test",
     srcs = ["tests/view_shifts_defaults_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_shifts_freeze_test",
     srcs = ["tests/view_shifts_freeze_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_shifts_refusal_test",
     srcs = ["tests/view_shifts_refusal_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_shifts_text_test",
     srcs = ["tests/view_shifts_text_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_shifts_broken_test",
     srcs = ["tests/view_shifts_broken_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -126,66 +130,65 @@ c_library(
         "tests/view_shifts_model_writes.c",
     ],
     headers = ["tests/view_shifts_model.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "//systems/venue/staff/shifts:shifts"],
     exported_deps = [
         ":view_shifts",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_people:venue_people",
-        "//systems/venue/staff/shifts:shifts",
     ],
 )
 
 c_fuzz(
     name = "view_shifts_fuzz",
     srcs = ["tests/view_shifts_fuzz.c"],
-    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":model"],
 )
 
 c_test(
     name = "view_shifts_mine_rows_test",
     srcs = ["tests/view_shifts_mine_rows_test.c"],
-    deps = [":bench", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/jw:jw"],
 )
 
 c_test(
     name = "view_shifts_orphan_test",
     srcs = ["tests/view_shifts_orphan_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_shifts_mine_nights_test",
     srcs = ["tests/view_shifts_mine_nights_test.c"],
-    deps = [":bench", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/jw:jw"],
 )
 
 c_test(
     name = "view_shifts_mine_gone_test",
     srcs = ["tests/view_shifts_mine_gone_test.c"],
-    deps = [":bench", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/jw:jw"],
 )
 
 c_test(
     name = "view_shifts_mine_links_test",
     srcs = ["tests/view_shifts_mine_links_test.c"],
-    deps = [":bench", "//lib/fmt/eutime:eutime", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest",
+    deps = [":bench", "//lib/fmt/eutime:eutime", "//lib/fmt/jw:jw", 
             "//lib/view/words:words"],
 )
 
 c_test(
     name = "view_shifts_mine_steps_test",
     srcs = ["tests/view_shifts_mine_steps_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_shifts_facts_test",
     srcs = ["tests/view_shifts_facts_test.c"],
-    deps = [":bench", "//lib/fmt/jw:jw", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/jw:jw"],
 )
 
 c_test(
     name = "view_shifts_many_test",
     srcs = ["tests/view_shifts_many_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )

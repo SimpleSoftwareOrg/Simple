@@ -28,7 +28,11 @@ c_library(
     exported_deps = [":checkfigures"],
 )
 
-c_test(name = "checkfigures_most_test", srcs = ["tests/checkfigures_most_test.c"], deps = [":checkfigures_kit"])
+c_test(
+    name = "checkfigures_most_test",
+    srcs = ["tests/checkfigures_most_test.c"],
+    deps = [":checkfigures"],
+)
 
 c_test(name = "checkfigures_put_test", srcs = ["tests/checkfigures_put_test.c"], deps = [":checkfigures_kit"])
 

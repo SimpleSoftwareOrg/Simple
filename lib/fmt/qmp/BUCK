@@ -35,8 +35,5 @@ c_test(
 c_fuzz(
     name = "qmp_parse_fuzz",
     srcs = ["tests/qmp_parse_fuzz.c"],
-    deps = [
-        ":qmp",
-        "//lib/base/core:core",
-    ],
+    deps = [":qmp"],
 )

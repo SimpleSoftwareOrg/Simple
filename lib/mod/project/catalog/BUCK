@@ -38,8 +38,8 @@ c_library(
     name = "bench",
     srcs = ["tests/project_bench.c"],
     headers = ["tests/project_bench.h"],
-    deps = ["//lib/sim/testfit:testfit"],
-    exported_deps = [":book", "//lib/rt/evcat:evcat"],
+    deps = ["//lib/rt/evcat:evcat", "//lib/sim/testfit:testfit"],
+    exported_deps = [":book"],
 )
 
 c_test(name = "project_set_test", srcs = ["tests/project_set_test.c"], deps = [":bench"])

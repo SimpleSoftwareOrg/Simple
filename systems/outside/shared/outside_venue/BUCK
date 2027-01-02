@@ -25,12 +25,11 @@ c_library(
         "tests/outside_venue_bench_facts.c",
         "tests/outside_venue_bench_samples.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/outside/d1/catalog:catalog"],
     headers = ["tests/outside_venue_bench.h"],
     exported_deps = [
         ":outside_venue",
         "//lib/rt/evtest:evtest",
-        "//systems/outside/d1/catalog:catalog",
         "//systems/outside/foreign:foreign",
     ],
 )
@@ -89,13 +88,9 @@ c_library(
         "tests/outside_venue_model_book.c",
         "tests/outside_venue_model_calendar.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "//systems/outside/foreign:foreign"],
     headers = ["tests/outside_venue_model.h"],
-    exported_deps = [
-        ":outside_venue",
-        "//lib/fmt/eutime:eutime",
-        "//systems/outside/foreign:foreign",
-    ],
+    exported_deps = [":outside_venue"],
 )
 
 c_library(

@@ -54,11 +54,11 @@ c_library(
     headers = ["tests/form_setup_bench.h"],
     deps = [
         "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
         "//lib/view/rows:rows",
     ],
     exported_deps = [
         ":form_setup",
-        "//lib/mod/call/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",

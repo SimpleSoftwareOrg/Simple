@@ -30,10 +30,7 @@ c_library(
 c_binary(
     name = "quietpush",
     srcs = ["src/qp_main.c"],
-    deps = [
-        ":quietpush_lib",
-        "//lib/io/posix_clock:posix_clock",
-    ],
+    deps = [":quietpush_lib"],
 )
 
 c_binary(

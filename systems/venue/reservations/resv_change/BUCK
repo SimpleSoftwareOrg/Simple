@@ -8,12 +8,12 @@ c_library(
         "//lib/base/core:core",
         "//lib/ds/textparts:textparts",
         "//lib/rt/evcontract:evcontract",
+        "//systems/venue/reservations/resv:resv",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/venue/reservations/catalog:catalog",
-        "//systems/venue/reservations/resv:resv",
-        "//systems/venue/shared/venue_calendar:venue_calendar",
     ],
     visibility = ["PUBLIC"],
 )
@@ -21,12 +21,10 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/resv_change_bench.c", "tests/resv_change_direct.c"],
-    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
+    deps = ["//lib/mod/clock/catalog:catalog", "//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/resv_change_bench.h", "tests/resv_change_direct.h"],
     exported_deps = [
         ":resv_change",
-        "//lib/mod/call/catalog:catalog",
-        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/venue/reservations/catalog:catalog",
         "//systems/venue/reservations/resv:resv",
@@ -37,25 +35,25 @@ c_library(
 c_test(
     name = "resv_change_shape_test",
     srcs = ["tests/resv_change_shape_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "resv_change_state_test",
     srcs = ["tests/resv_change_state_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "resv_change_taken_test",
     srcs = ["tests/resv_change_taken_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "resv_change_requested_test",
     srcs = ["tests/resv_change_requested_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -67,7 +65,7 @@ c_test(
 c_test(
     name = "resv_change_text_test",
     srcs = ["tests/resv_change_text_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(

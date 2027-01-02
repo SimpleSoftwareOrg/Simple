@@ -18,6 +18,7 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/rt/evcontract:evcontract",
+        "//systems/factory_work/run/clone:clone",
         "//systems/factory_work/run/run_keep:run_keep",
         "//systems/factory_work/run/run_ledger:run_ledger",
         "//systems/factory_work/run/run_names:run_names",
@@ -28,7 +29,6 @@ c_library(
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_work/run/brief:brief",
         "//systems/factory_work/run/catalog:catalog",
-        "//systems/factory_work/run/clone:clone",
     ],
     visibility = ["PUBLIC"],
 )

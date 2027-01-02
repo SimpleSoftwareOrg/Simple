@@ -38,6 +38,7 @@ c_library(
     ],
     headers = ["tests/payreq_bench.h", "tests/payreq_direct.h", "tests/payreq_sales.h"],
     deps = [
+        "//lib/rt/evcontract:evcontract",
         "gate//rt:require",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
@@ -49,7 +50,6 @@ c_library(
     exported_deps = [
         ":payreq",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/rt/evcontract:evcontract",
         "//lib/rt/evplan:evplan",
         "//lib/rt/evtest:evtest",
         "//systems/front/notify/catalog:catalog",
@@ -105,11 +105,11 @@ c_library(
     ],
     headers = ["tests/payreq_fuzz_input.h", "tests/payreq_model.h"],
     deps = ["//lib/base/core:core", "//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
-    exported_deps = [":bench", "//systems/front/notify/catalog:full_list_model"],
+    exported_deps = [":bench"],
 )
 
 c_fuzz(
     name = "payreq_fuzz",
     srcs = ["tests/payreq_fuzz.c"],
-    deps = [":model"],
+    deps = [":model", "//systems/front/notify/catalog:full_list_model"],
 )

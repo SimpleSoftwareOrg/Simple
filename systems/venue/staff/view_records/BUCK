@@ -9,12 +9,12 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
+        "//lib/view/words:words",
+        "//systems/venue/shared/venue_people:venue_people",
     ],
     exported_deps = [
-        "//lib/view/words:words",
         "//lib/rt/evdecl:evdecl",
         "//systems/venue/shared/venue_calendar:venue_calendar",
-        "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/catalog:catalog",
         "//systems/venue/staff/contracts:contracts",
         "//systems/venue/staff/shifts:shifts",
@@ -26,7 +26,15 @@ c_library(
     name = "bench",
     srcs = ["tests/view_records_bench.c", "tests/view_records_bench_reply.c"],
     headers = ["tests/view_records_bench.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
+        "//lib/view/words:words",
+        "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/contracts:contracts",
+        "//systems/venue/staff/shifts:calendar_foreign",
+        "//systems/venue/staff/shifts:shifts",
+    ],
     exported_deps = [
         ":view_records",
         "//lib/base/core:core",
@@ -34,59 +42,55 @@ c_library(
         "//lib/view/rows:rows",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_people:venue_people",
-        "//systems/venue/staff/catalog:catalog",
-        "//systems/venue/staff/contracts:contracts",
-        "//systems/venue/staff/shifts:calendar_foreign",
-        "//systems/venue/staff/shifts:shifts",
     ],
 )
 
 c_test(
     name = "view_records_list_test",
     srcs = ["tests/view_records_list_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_records_contract_test",
     srcs = ["tests/view_records_contract_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_records_role_test",
     srcs = ["tests/view_records_role_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_records_approve_test",
     srcs = ["tests/view_records_approve_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_records_export_test",
     srcs = ["tests/view_records_export_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_records_page_test",
     srcs = ["tests/view_records_page_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_records_broken_test",
     srcs = ["tests/view_records_broken_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_records_text_test",
     srcs = ["tests/view_records_text_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -99,36 +103,44 @@ c_library(
     name = "model",
     srcs = ["tests/view_records_model.c", "tests/view_records_model_export.c"],
     headers = ["tests/view_records_model.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
+        "//systems/venue/staff/contracts:contracts",
+        "//systems/venue/staff/shifts:shifts",
+    ],
     exported_deps = [
         ":view_records",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_people:venue_people",
-        "//systems/venue/staff/contracts:contracts",
-        "//systems/venue/staff/shifts:shifts",
     ],
 )
 
 c_fuzz(
     name = "view_records_fuzz",
     srcs = ["tests/view_records_fuzz.c"],
-    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":model"],
 )
 
 c_test(
     name = "view_records_bytes_test",
     srcs = ["tests/view_records_bytes_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "view_records_chain_test",
     srcs = ["tests/view_records_chain_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest", "//systems/venue/staff/ask_labour:ask_labour"],
+    deps = [
+        ":bench",
+        "//lib/rt/evtest:evtest",
+        "//systems/venue/staff/ask_labour:ask_labour",
+        "//systems/venue/staff/shifts:calendar_foreign",
+    ],
 )
 
 c_test(
     name = "view_records_many_test",
     srcs = ["tests/view_records_many_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )

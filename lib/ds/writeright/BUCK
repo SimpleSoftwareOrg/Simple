@@ -30,6 +30,13 @@ c_test(name = "writeright_may_test", srcs = ["tests/writeright_may_test.c"], dep
 
 c_test(name = "writeright_read_test", srcs = ["tests/writeright_read_test.c"], deps = [":writeright_kit"])
 
-c_test(name = "writeright_say_test", srcs = ["tests/writeright_say_test.c"], deps = [":writeright_kit"])
+c_test(
+    name = "writeright_say_test",
+    srcs = ["tests/writeright_say_test.c"],
+    deps = [
+        ":writeright",
+        "//lib/base/core:core",
+    ],
+)
 
 c_fuzz(name = "writeright_fuzz", srcs = ["tests/writeright_fuzz.c"], deps = [":writeright_kit"])

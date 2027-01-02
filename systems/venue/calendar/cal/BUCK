@@ -8,12 +8,12 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/jutf8:jutf8",
         "//lib/rt/evcontract:evcontract",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/venue/calendar/catalog:catalog",
-        "//systems/venue/shared/venue_calendar:venue_calendar",
-        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -21,12 +21,11 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/cal_bench.c", "tests/cal_bench_send.c", "tests/cal_direct.c"],
-    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/venue/calendar/catalog:catalog", "gate//rt:require"],
     headers = ["tests/cal_bench.h", "tests/cal_direct.h"],
     exported_deps = [
         ":cal",
         "//lib/rt/evtest:evtest",
-        "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
     ],
@@ -35,19 +34,19 @@ c_library(
 c_test(
     name = "cal_react_test",
     srcs = ["tests/cal_react_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "cal_series_react_test",
     srcs = ["tests/cal_series_react_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "cal_gap_test",
     srcs = ["tests/cal_gap_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -59,13 +58,13 @@ c_test(
 c_test(
     name = "cal_series_capacity_test",
     srcs = ["tests/cal_series_capacity_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "cal_mirror_test",
     srcs = ["tests/cal_mirror_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -77,13 +76,13 @@ c_test(
 c_test(
     name = "cal_stored_test",
     srcs = ["tests/cal_stored_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "cal_direct_test",
     srcs = ["tests/cal_direct_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_library(
@@ -103,11 +102,16 @@ c_fuzz(
 c_test(
     name = "cal_content_test",
     srcs = ["tests/cal_content_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(
     name = "cal_content_fuzz",
     srcs = ["tests/cal_content_fuzz.c"],
-    deps = [":cal", "//lib/rt/evcontract:evcontract", "//systems/venue/shared/venue_calendar:venue_calendar"],
+    deps = [
+        ":cal",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/venue/shared/venue_calendar:venue_calendar",
+        "//systems/venue/shared/venue_calendar_content:venue_calendar_content",
+    ],
 )

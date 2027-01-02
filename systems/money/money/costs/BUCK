@@ -7,10 +7,10 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
+        "//systems/money/money/catalog:catalog",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
-        "//systems/money/money/catalog:catalog",
         "//systems/money/money/costs_rules:costs_rules",
     ],
     visibility = ["PUBLIC"],

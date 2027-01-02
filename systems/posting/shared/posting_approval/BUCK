@@ -21,7 +21,7 @@ c_library(
 c_test(
     name = "posting_approval_test",
     srcs = ["tests/posting_approval_test.c"],
-    deps = [":posting_approval", "//lib/fmt/sha256:sha256"],
+    deps = [":posting_approval"],
 )
 
 c_fuzz(

@@ -12,11 +12,13 @@ c_library(
         "mail_waiting_entries.c",
     ],
     headers = ["mail_catalog.h", "mail_catalog_long.h"],
-    exported_deps = [
-        "//lib/mod/call/catalog:catalog",
+    deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/call/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/declare:declare",
     ],
@@ -34,7 +36,13 @@ c_test(
 c_test(
     name = "mail_catalog_test",
     srcs = ["tests/mail_catalog_test.c"],
-    deps = [":catalog", ":mail_lock", "//lib/rt/evcat:evcat"],
+    deps = [
+        ":catalog",
+        ":mail_lock",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evcat:evcat",
+    ],
 )
 
 c_test(

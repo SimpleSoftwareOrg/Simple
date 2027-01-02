@@ -14,11 +14,7 @@ c_library(
         "evrehearse.h",
         "src/evrehearse_internal.h",
     ],
-    deps = [
-        "//lib/rt/evcontract:evcontract",
-        "//lib/rt/evplan:evplan",
-        "//lib/rt/evstep:evstep",
-    ],
+    deps = ["//lib/rt/evplan:evplan"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/base/ports:ports",

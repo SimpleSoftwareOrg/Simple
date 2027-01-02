@@ -8,6 +8,7 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jdom:jdom",
         "//lib/mod/press/catalog:catalog",
+        "//lib/mod/screenbook/catalog:book",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/blockpage/words:words",
@@ -19,7 +20,6 @@ c_library(
     ],
     exported_deps = [
         ":screens_club",
-        "//lib/mod/screenbook/catalog:book",
         "//lib/rt/evdecl:evdecl",
         "//lib/view/rows:rows",
     ],
@@ -40,7 +40,7 @@ c_library(
 c_library(
     name = "example",
     srcs = ["tests/screens_example_club.c"],
-    exported_deps = [":screens_club"],
+    deps = [":screens_club"],
     visibility = ["PUBLIC"],
 )
 

@@ -68,7 +68,8 @@ c_library(
     name = "page",
     srcs = ["demo_page.c"],
     headers = ["demo_page.h"],
-    exported_deps = ["//lib/drv/root:root"],
+    deps = ["//lib/drv/root:root"],
+    exported_deps = ["//lib/drv/root:config"],
 )
 
 c_library(name = "page_one", srcs = ["demo_page_one.c"], deps = _DEPS + [":page"])
@@ -90,8 +91,8 @@ c_library(
     name = "probe",
     srcs = ["demo_probe.c"],
     headers = ["demo_probe.h"],
-    deps = ["//apps/demo/app:head", "//lib/mod/endpoints/catalog:catalog"],
-    exported_deps = ["//lib/drv/root:root"],
+    deps = ["//apps/demo/app:head", "//lib/drv/root:root", "//lib/mod/endpoints/catalog:catalog"],
+    exported_deps = ["//lib/drv/root:config"],
     visibility = ["//apps/demo/..."],
 )
 

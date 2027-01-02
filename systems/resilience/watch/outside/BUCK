@@ -6,11 +6,11 @@ c_library(
     headers = ["outside.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/resilience/catalog:checks",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/resilience/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
@@ -23,7 +23,7 @@ c_library(
     name = "outside_kit",
     srcs = ["tests/outside_kit.c"],
     headers = ["tests/outside_kit.h"],
-    deps = ["//lib/mod/resilience/catalog:checks", "//lib/rt/evcat:evcat"],
+    deps = ["//lib/mod/resilience/catalog:checks"],
     exported_deps = [":outside", "//lib/rt/evtest:evtest"],
 )
 

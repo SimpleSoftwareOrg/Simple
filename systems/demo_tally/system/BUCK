@@ -161,11 +161,11 @@ c_library(
     name = "served_bench",
     srcs = ["tests/served_bench.c"],
     headers = ["tests/served_bench.h"],
+    deps = ["//systems/demo_front/mcp/catalog:catalog"],
     exported_deps = [
         ":system",
         "//lib/rt/evplan:evplan",
         "//lib/rt/evwire:evwire",
-        "//systems/demo_front/mcp/catalog:catalog",
         "//systems/demo_tally/foreign:foreign",
     ],
 )

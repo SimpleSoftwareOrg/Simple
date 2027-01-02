@@ -5,20 +5,20 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["d1_sync.h"] + glob(["src/*.h"]),
     deps = [
-        "//lib/rt/evcontract:evcontract",
-        "//systems/outside/shared/outside_patience:outside_patience",
-    ],
-    exported_deps = [
         "//lib/base/core:core",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
-        "//lib/rt/evdecl:evdecl",
-        "//systems/outside/d1/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
         "//systems/outside/foreign:foreign",
-        "//systems/outside/shared/outside_venue:outside_venue",
+        "//systems/outside/shared/outside_patience:outside_patience",
         "//systems/outside/sync/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:wake",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/outside/d1/catalog:catalog",
+        "//systems/outside/shared/outside_venue:outside_venue",
     ],
     visibility = ["PUBLIC"],
 )
@@ -32,7 +32,7 @@ c_library(
         "tests/d1_sync_bench_site.c",
         "tests/d1_sync_bench_venue.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/outside/shared/outside_venue:outside_venue"],
     headers = ["tests/d1_sync_bench.h"],
     exported_deps = [
         ":d1_sync",
@@ -41,7 +41,6 @@ c_library(
         "//lib/rt/evtest:evtest",
         "//systems/outside/d1/catalog:catalog",
         "//systems/outside/foreign:foreign",
-        "//systems/outside/shared/outside_venue:outside_venue",
         "//systems/outside/sync/catalog:catalog",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
@@ -141,13 +140,13 @@ c_library(
         "tests/d1_sync_fuzz_out.c",
         "tests/d1_sync_fuzz_tie.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
-    headers = ["tests/d1_sync_fuzz.h"],
-    exported_deps = [
-        ":bench",
+    deps = [
         "//lib/rt/evcat:evcat",
+        "//lib/sim/testfit:testfit",
         "//systems/outside/shared/outside_patience:patiencefx",
     ],
+    headers = ["tests/d1_sync_fuzz.h"],
+    exported_deps = [":bench"],
 )
 
 c_fuzz(

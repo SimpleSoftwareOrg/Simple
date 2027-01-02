@@ -5,19 +5,19 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["chan_watch.h"] + glob(["src/*.h"]),
     deps = [
-        "//lib/rt/evcontract:evcontract",
-        "//systems/posting/channels/chan_whose:chan_whose",
-    ],
-    exported_deps = [
         "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
-        "//lib/rt/evdecl:evdecl",
-        "//systems/posting/channels/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
         "//systems/posting/channels/chan_sync_base:chan_sync_base",
-        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/channels/chan_whose:chan_whose",
         "//systems/posting/shared/posting_channel_mode:posting_channel_mode",
         "//systems/posting/shared/posting_content:posting_content",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:wake",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )
@@ -26,14 +26,15 @@ c_library(
     name = "bench",
     srcs = ["tests/chan_watch_bench.c"],
     headers = ["tests/chan_watch_bench.h"],
+    deps = ["//systems/posting/shared/posting_content:posting_content"],
     exported_deps = [
         ":chan_watch",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_sync_base:chan_sync_base",
         "//systems/posting/editorial/catalog:catalog",
-        "//systems/posting/shared/posting_content:posting_content",
     ],
 )
 
@@ -70,7 +71,7 @@ c_test(
 c_test(
     name = "chan_watch_capacity_test",
     srcs = ["tests/chan_watch_capacity_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//systems/posting/shared/posting_channel_mode:posting_channel_mode"],
 )
 
 c_test(
@@ -94,7 +95,7 @@ c_test(
 c_test(
     name = "chan_watch_audit_channel_test",
     srcs = ["tests/chan_watch_audit_channel_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//systems/posting/shared/posting_channel_mode:posting_channel_mode"],
 )
 
 c_test(
@@ -130,7 +131,7 @@ c_test(
 c_fuzz(
     name = "chan_watch_fuzz",
     srcs = ["tests/chan_watch_fuzz.c"],
-    deps = [":bench"],
+    deps = [":bench", "//systems/posting/shared/posting_channel_mode:posting_channel_mode"],
 )
 
 c_test(

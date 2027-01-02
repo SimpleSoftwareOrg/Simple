@@ -4,10 +4,8 @@ c_library(
     name = "timerutil",
     srcs = ["src/timerutil.c"],
     headers = ["timerutil.h"],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/fmt/eutime:eutime",
-    ],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],
 )
 
@@ -28,8 +26,6 @@ c_library(
     headers = ["childrun.h"],
     deps = [
         ":timerkit",
-    ],
-    exported_deps = [
         "//lib/io/posix_clock:posix_clock",
         "//lib/io/posix_fs:posix_fs",
         "//lib/io/posix_proc:posix_proc",
@@ -52,18 +48,16 @@ c_library(
         "src/mw_internal.h",
     ],
     deps = [
+        ":childrun",
         ":timerkit",
         ":timerutil",
         "//lib/fmt/jutf8:jutf8",
-        "//lib/io/posix_clock:posix_clock",
         "//lib/io/posix_flock:posix_flock",
         "//lib/io/posix_fs:posix_fs",
     ],
     exported_deps = [
-        ":childrun",
         "//lib/base/core:core",
         "//lib/fmt/alarmline:alarmline",
-        "//lib/fmt/eutime:eutime",
     ],
     visibility = ["PUBLIC"],
 )
@@ -83,9 +77,9 @@ c_library(
     srcs = ["tests/mw_test_kit.c"],
     headers = ["tests/mw_test_kit.h"],
     exported_deps = [
+        ":childrun",
         ":mw_lib",
         ":timerkit",
-        ":timerutil",
     ],
 )
 
@@ -94,6 +88,7 @@ c_test(
     srcs = ["tests/machinewatch_test.c"],
     deps = [
         ":mw_test_kit",
+        ":timerutil",
     ],
 )
 
@@ -111,6 +106,7 @@ c_test(
     srcs = ["tests/machinewatch_edges_test.c"],
     deps = [
         ":mw_test_kit",
+        ":timerutil",
         "//tools/machinewatch:childrun",
     ],
 )

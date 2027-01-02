@@ -112,13 +112,12 @@ c_library(
 c_library(
     name = "seed",
     srcs = ["tests/view_export_fuzz_seed.c", "tests/view_export_fuzz_world.c"],
-    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
+    deps = [":bench", "//lib/sim/testfit:testfit", "gate//rt:require"],
     headers = ["tests/view_export_fuzz_seed.h"],
-    exported_deps = [":bench"],
 )
 
 c_fuzz(
     name = "view_export_fuzz",
     srcs = ["tests/view_export_fuzz.c"],
-    deps = [":bench", ":model", ":seed", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":model", ":seed"],
 )

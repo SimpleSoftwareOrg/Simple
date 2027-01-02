@@ -26,6 +26,7 @@ c_library(
         "src/facebook_request_priv.h",
     ],
     deps = [
+        "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
     exported_deps = [
@@ -35,7 +36,6 @@ c_library(
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/catalog:catalog",
-        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -76,16 +76,16 @@ c_library(
         "src/facebook_glue.h",
     ],
     deps = [
+        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_sends:chan_sends",
     ],
     exported_deps = [
         ":facebook_common",
         ":facebook_parse",
         ":facebook_request",
-        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
-        "//systems/posting/channels/catalog:catalog",
-        "//systems/posting/channels/chan_sends:chan_sends",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
@@ -96,6 +96,9 @@ c_library(
     srcs = ["tests/facebook_bench.c"],
     headers = ["tests/facebook_bench.h"],
     deps = [
+        "//lib/mod/outcall/catalog:catalog",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
         "gate//rt:require",
         "//lib/rt/evplan:evplan",
         "//systems/posting/channels/chan_sends:kit",
@@ -107,10 +110,7 @@ c_library(
         ":facebook",
         "//lib/base/core:core",
         "//lib/fmt/cred:cred",
-        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
-        "//systems/posting/channels/catalog:catalog",
-        "//systems/posting/shared/posting_content:posting_content",
     ],
 )
 
@@ -147,7 +147,7 @@ c_test(
 c_test(
     name = "facebook_common_refusal_test",
     srcs = ["tests/facebook_common_refusal_test.c"],
-    deps = [":bench"],
+    deps = [":facebook_common"],
 )
 
 c_test(

@@ -5,7 +5,6 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["replies.h"] + glob(["src/*.h"]),
     deps = [
-        "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
     ],
@@ -21,39 +20,37 @@ c_library(
     name = "bench",
     srcs = ["tests/replies_bench.c"],
     headers = ["tests/replies_bench.h"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/sha256:sha256", "//lib/sim/testfit:testfit", "//systems/inbox/mail/catalog:catalog"],
     exported_deps = [
         ":replies",
-        "//lib/fmt/sha256:sha256",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//lib/sim/simclock:simclock",
-        "//systems/inbox/mail/catalog:catalog",
     ],
 )
 
 c_test(
     name = "replies_state_test",
     srcs = ["tests/replies_state_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "replies_policy_test",
     srcs = ["tests/replies_policy_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "replies_capacity_test",
     srcs = ["tests/replies_capacity_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "replies_retention_test",
     srcs = ["tests/replies_retention_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -89,19 +86,19 @@ c_test(
 c_test(
     name = "replies_refusal_receive_test",
     srcs = ["tests/replies_refusal_receive_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "replies_refusal_settings_test",
     srcs = ["tests/replies_refusal_settings_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "replies_refusal_fold_reply_test",
     srcs = ["tests/replies_refusal_fold_reply_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -113,13 +110,13 @@ c_test(
 c_test(
     name = "replies_refusal_outcome_test",
     srcs = ["tests/replies_refusal_outcome_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "replies_refusal_fail_test",
     srcs = ["tests/replies_refusal_fail_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(

@@ -22,12 +22,10 @@ c_library(
     name = "bench",
     srcs = ["tests/cardpay_bench.c", "tests/cardpay_direct.c"],
     headers = ["tests/cardpay_bench.h", "tests/cardpay_direct.h"],
-    deps = ["//lib/fmt/eutime:eutime", "gate//rt:require"],
+    deps = ["//lib/fmt/eutime:eutime", "//systems/money/bank/catalog:catalog", "gate//rt:require"],
     exported_deps = [
         ":cardpay",
         "//lib/rt/evtest:evtest",
-        "//systems/money/bank/catalog:catalog",
-        "//systems/money/money/catalog:catalog",
     ],
 )
 

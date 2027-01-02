@@ -5,20 +5,17 @@ c_library(
     srcs = glob(["src/*.c"]),
     headers = ["costs_enter.h"] + glob(["src/*.h"]),
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
         "//lib/view/argday:argday",
         "//lib/view/argnum:argnum",
-        "//systems/money/money/costs_words:costs_words",
-    ],
-    exported_deps = [
-        "//lib/base/core:core",
         "//lib/view/args:args",
-        "//systems/money/money/catalog:catalog",
-        "//systems/money/money/costs_ask_shared:costs_ask_shared",
         "//systems/money/money/costs_night:costs_night",
         "//systems/money/money/costs_rules:costs_rules",
+        "//systems/money/money/costs_words:costs_words",
         "//systems/money/shared/money_sales_shared:money_sales_shared",
         "//systems/money/shared/money_venue:money_venue",
     ],
+    exported_deps = ["//systems/money/money/costs_ask_shared:costs_ask_shared"],
     visibility = ["PUBLIC"],
 )

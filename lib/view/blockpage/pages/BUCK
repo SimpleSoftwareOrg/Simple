@@ -4,11 +4,8 @@ c_library(
     name = "pages",
     srcs = ["src/blockpage_pages.c"],
     headers = ["blockpage_pages.h"],
-    deps = ["//lib/view/blockpage/words:words"],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/view/screenframe:screenframe",
-    ],
+    deps = ["//lib/view/blockpage/words:words", "//lib/view/screenframe:screenframe"],
+    exported_deps = ["//lib/base/core:core"],
     visibility = ["//lib/view/blockpage/..."],
 )
 

@@ -16,7 +16,8 @@ c_binary(
 c_library(
     name = "run_kit",
     headers = ["tests/served_run.h"],
-    exported_deps = ["//lib/drv/root:root", "//lib/drv/rootapp:rootapp"],
+    deps = ["//lib/drv/root:root"],
+    exported_deps = ["//lib/drv/rootapp:rootapp"],
 )
 
 c_library(
@@ -34,11 +35,11 @@ c_test(
         ":rooms",
         ":run_kit",
         "//apps/demo/app:app",
+        "//apps/demo/app:head",
         "//apps/demo/file:settings",
         "//apps/demo/file:file_a",
         "//apps/demo/root:kit",
         "//apps/demo/root:root",
-        "//lib/drv/rootapp:export",
     ],
 )
 
@@ -50,6 +51,7 @@ c_test(
         ":rooms",
         ":run_kit",
         "//apps/demo/app:app",
+        "//apps/demo/app:head",
         "//apps/demo/file:settings",
         "//apps/demo/file:demo_a_so_bytes",
         "//apps/demo/file:demo_b_so_bytes",
@@ -126,8 +128,18 @@ c_library(
     name = "next_kit",
     srcs = ["tests/next_kit.c"],
     headers = ["tests/next_kit.h"],
-    deps = [":rooms", "//lib/fmt/sha256:sha256", "//lib/io/posix_fs:posix_fs", "//lib/io/posix_own:posix_own"],
-    exported_deps = [":order_kit", "//lib/drv/rootload:rootload"],
+    deps = [
+        ":rooms",
+        "//lib/fmt/sha256:sha256",
+        "//lib/io/posix_fs:posix_fs",
+    ],
+    exported_deps = [
+        ":order_kit",
+        "//lib/drv/rootload:rootload",
+        "//lib/drv/rootplan:rootplan",
+        "//lib/drv/rootswap:rootswap",
+        "//lib/io/posix_own:posix_own",
+    ],
 )
 
 c_test(
@@ -176,6 +188,8 @@ c_library(
     srcs = ["tests/harm_kit.c", "tests/life.c", "tests/steps.c"],
     headers = ["tests/harm_kit.h"],
     deps = [
+        ":life_kit",
+        ":rooms",
         "//apps/demo/file:demo_a_so_bytes",
         "//apps/demo/file:demo_late_so_bytes",
         "//apps/demo/file:demo_more_so_bytes",
@@ -183,9 +197,7 @@ c_library(
         "//lib/drv/rootsetup:rootsetup",
     ],
     exported_deps = [
-        ":life_kit",
         ":order_kit",
-        ":rooms",
         ":steps_kit",
     ],
 )
@@ -195,7 +207,7 @@ c_test(
     srcs = ["tests/kill_test.c"],
     deps = [
         ":harm_kit",
-        ":rooms",
+        ":life_kit",
         "//apps/demo/file:demo_b_so_bytes",
     ],
 )
@@ -210,100 +222,67 @@ c_library(
 c_test(
     name = "kill_a_test",
     srcs = ["tests/kill_a_test.c"],
-    deps = [
-        ":harm_shares",
-        ":rooms",
-    ],
+    deps = [":harm_shares"],
 )
 
 c_test(
     name = "kill_b_test",
     srcs = ["tests/kill_b_test.c"],
-    deps = [
-        ":harm_shares",
-        ":rooms",
-    ],
+    deps = [":harm_shares"],
 )
 
 c_test(
     name = "kill_c_test",
     srcs = ["tests/kill_c_test.c"],
-    deps = [
-        ":harm_shares",
-        ":rooms",
-    ],
+    deps = [":harm_shares"],
 )
 
 c_test(
     name = "kill_d_test",
     srcs = ["tests/kill_d_test.c"],
-    deps = [
-        ":harm_shares",
-        ":rooms",
-    ],
+    deps = [":harm_shares"],
 )
 
 c_test(
     name = "stop_a_test",
     srcs = ["tests/stop_a_test.c"],
-    deps = [
-        ":harm_shares",
-        ":rooms",
-    ],
+    deps = [":harm_shares"],
 )
 
 c_test(
     name = "stop_b_test",
     srcs = ["tests/stop_b_test.c"],
-    deps = [
-        ":harm_shares",
-        ":rooms",
-    ],
+    deps = [":harm_shares"],
 )
 
 c_test(
     name = "stop_c_test",
     srcs = ["tests/stop_c_test.c"],
-    deps = [
-        ":harm_shares",
-        ":rooms",
-    ],
+    deps = [":harm_shares"],
 )
 
 c_test(
     name = "stop_d_test",
     srcs = ["tests/stop_d_test.c"],
-    deps = [
-        ":harm_shares",
-        ":rooms",
-    ],
+    deps = [":harm_shares"],
 )
 
 c_test(
     name = "fail_a_test",
     srcs = ["tests/fail_a_test.c"],
-    deps = [
-        ":harm_shares",
-        ":rooms",
-    ],
+    deps = [":harm_shares"],
 )
 
 c_test(
     name = "fail_b_test",
     srcs = ["tests/fail_b_test.c"],
-    deps = [
-        ":harm_shares",
-        ":rooms",
-    ],
+    deps = [":harm_shares"],
 )
 
 c_test(
     name = "fail_c_test",
     srcs = ["tests/fail_c_test.c"],
-    deps = [
-        ":harm_shares",
-        ":rooms",
-    ],
+    deps = [":harm_shares"],
 )
 
 c_test(
@@ -313,7 +292,6 @@ c_test(
         ":harm_kit",
         ":life_kit",
         ":order_kit",
-        ":rooms",
         "//apps/demo/file:demo_a_so_bytes",
         "//lib/drv/rootanswer:rootanswer",
         "//lib/drv/rootsetup:rootsetup",
@@ -360,6 +338,7 @@ c_test(
         "//apps/demo/file:demo_probe_two_so_bytes",
         "//apps/demo/file:probe",
         "//lib/drv/rootload:rootload",
+        "//lib/drv/rootplan:rootplan",
         "//lib/drv/rootswap:rootswap",
         "//lib/io/posix_fs:posix_fs",
         "//lib/io/posix_own:posix_own",

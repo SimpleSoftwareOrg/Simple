@@ -12,9 +12,9 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/call_bench.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/mod/call/catalog:catalog", "//lib/sim/testfit:testfit"],
     headers = ["tests/call_bench.h"],
-    exported_deps = [":call", "//lib/mod/call/catalog:catalog", "//lib/rt/evtest:evtest"],
+    exported_deps = [":call", "//lib/rt/evtest:evtest"],
 )
 
 

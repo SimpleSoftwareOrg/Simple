@@ -4,11 +4,14 @@ c_library(
     name = "outcall",
     srcs = glob(["src/*.c"]),
     headers = ["outcall.h"] + glob(["src/*.h"]),
-    deps = ["//lib/base/core:core", "//lib/rt/evcontract:evcontract"],
-    exported_deps = [
+    deps = [
+        "//lib/base/core:core",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/clock/catalog:wake",
         "//lib/mod/io/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
@@ -42,7 +45,11 @@ c_test(name = "outcall_queue_test", srcs = ["tests/outcall_queue_test.c"], deps 
 
 c_test(name = "outcall_stored_test", srcs = ["tests/outcall_stored_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 
-c_test(name = "outcall_range_test", srcs = ["tests/outcall_range_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
+c_test(
+    name = "outcall_range_test",
+    srcs = ["tests/outcall_range_test.c"],
+    deps = [":bench"],
+)
 
 c_test(name = "outcall_refused_test", srcs = ["tests/outcall_refused_test.c"], deps = [":bench", "//lib/rt/evtest:evtest"])
 

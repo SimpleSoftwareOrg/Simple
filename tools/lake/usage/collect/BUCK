@@ -12,7 +12,7 @@ c_library(
         "src/usage_collect_parts.h",
         "usage_collect.h",
     ],
-    deps = [],
+    deps = ["//tools/lake/usage/record:record"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/base/ports:ports",
@@ -20,7 +20,6 @@ c_library(
         "//tools/lake/usage/list:list",
         "//tools/lake/usage/marks:marks",
         "//tools/lake/usage/read:read",
-        "//tools/lake/usage/record:record",
         "//tools/lake/usage/seen:seen",
     ],
     visibility = ["PUBLIC"],

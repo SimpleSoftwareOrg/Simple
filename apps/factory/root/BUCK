@@ -30,6 +30,7 @@ c_library(
         "//apps/factory/first:first",
         "//apps/factory/list_rows:list_rows",
         "//apps/factory/projects:setting",
+        "//lib/drv/root:root",
         "//lib/drv/secrets:secrets",
         "//lib/io/posix_proc:posix_proc",
         "//lib/mod/project/catalog:book",
@@ -54,7 +55,8 @@ c_library(
         "//apps/factory/said_rows:said_rows",
         "//apps/factory/scan_rows:scan_rows",
         "//lib/drv/proc:proc",
-        "//lib/drv/root:root",
+        "//lib/drv/root:config",
+        "//lib/drv/rootserve:rootserve",
         "//lib/drv/uistream:uistream",
         "//lib/io/posix_fs:posix_fs",
         "//lib/io/posix_unix:posix_unix",
@@ -125,8 +127,8 @@ c_library(
     name = "procs_twin",
     srcs = ["tests/procs_twin.c"],
     headers = ["tests/procs_twin.h"],
-    deps = [":root"],
     exported_deps = [
+        ":root",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simproc:simproc",
     ],
@@ -310,20 +312,13 @@ c_test(
     deps = [
         ":again_bench",
         "//lib/base/core:core",
-        "//lib/sim/hostsim:hostsim",
-        "//systems/factory_work/run/run_ledger:run_ledger",
     ],
 )
 
 c_test(
     name = "factory_again_halt_test",
     srcs = ["tests/factory_again_halt_test.c"],
-    deps = [
-        ":again_bench",
-        "//lib/base/core:core",
-        "//lib/sim/hostsim:hostsim",
-        "//systems/factory_work/run/run_ledger:run_ledger",
-    ],
+    deps = [":again_bench"],
 )
 
 c_test(

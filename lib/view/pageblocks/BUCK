@@ -59,7 +59,7 @@ c_library(
         "tests/pageblocks_kit.h",
         "tests/pageblocks_kit_parts.h",
     ],
-    deps = ["//lib/mod/call/catalog:catalog", "//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit"],
     exported_deps = [":pageblocks"],
     visibility = ["//lib/view/pageblocks/...", "//lib/view/screenfile/..."],
 )

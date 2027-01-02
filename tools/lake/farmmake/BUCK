@@ -13,7 +13,7 @@ c_library(
         "farmmake.h",
         "src/farmmake_internal.h",
     ],
-    exported_deps = [
+    deps = [
         "//lib/base/core:core",
         "//lib/sim/simrng:simrng",
     ],
@@ -43,4 +43,8 @@ c_test(name = "farmmake_read_test", srcs = ["tests/farmmake_read_test.c"], deps 
 
 c_test(name = "farmmake_request_test", srcs = ["tests/farmmake_request_test.c"], deps = [":farmmake_kit"])
 
-c_fuzz(name = "farmmake_fuzz", srcs = ["tests/farmmake_fuzz.c"], deps = [":farmmake_kit"])
+c_fuzz(
+    name = "farmmake_fuzz",
+    srcs = ["tests/farmmake_fuzz.c"],
+    deps = [":farmmake_kit", "//lib/sim/simrng:simrng"],
+)

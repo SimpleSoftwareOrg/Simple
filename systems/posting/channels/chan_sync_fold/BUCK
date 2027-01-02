@@ -5,7 +5,6 @@ c_library(
     srcs = ["src/chan_sync_fold.c", "src/chan_sync_fold_looks.c"],
     headers = ["chan_sync_fold.h"],
     exported_deps = [
-        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/channels/chan_sync_base:chan_sync_base",

@@ -18,12 +18,12 @@ c_library(
         "src/socket_internal.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/edge/tokencheck:tokencheck",
         "//lib/fmt/httproute:httproute",
         "//lib/mod/http/catalog:catalog",
     ],
     exported_deps = [
-        "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/drv/loop:loop",
         "//lib/edge/access:access",
@@ -43,13 +43,13 @@ c_library(
     headers = ["tests/fixture.h"],
     deps = [
         "//lib/fmt/httproute:httproute",
+        "//lib/rt/evhost:evhost",
         "//lib/sim/simrng:simrng",
         "//lib/sim/testfit:testfit",
     ],
     exported_deps = [
         ":socket",
         "//lib/mod/http/catalog:catalog",
-        "//lib/rt/evhost:evhost",
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
     ],

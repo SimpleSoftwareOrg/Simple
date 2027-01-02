@@ -12,7 +12,6 @@ c_library(
         "landproof.h",
         "src/landproof_internal.h",
     ],
-    deps = ["//lib/fmt/sha256:sha256"],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/fmt/buildask:buildask",

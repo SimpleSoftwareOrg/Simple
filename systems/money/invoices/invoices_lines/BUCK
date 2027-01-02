@@ -7,7 +7,6 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/euro:euro",
-        "//lib/fmt/eutime:eutime",
         "//lib/view/argcode:argcode",
         "//lib/view/words:words",
     ],
@@ -26,16 +25,13 @@ c_library(
     srcs = ["tests/invoices_lines_bench.c", "tests/invoices_lines_stage.c"],
     headers = ["tests/invoices_lines_bench.h"],
     deps = [
+        "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
         "//lib/sim/testfit:testfit",
-    ],
-    exported_deps = [
-        ":invoices_lines",
-        "//lib/base/core:core",
         "//lib/view/rows:rows",
-        "//systems/money/invoices/catalog:catalog",
     ],
+    exported_deps = [":invoices_lines"],
 )
 
 c_test(

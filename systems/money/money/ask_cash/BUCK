@@ -14,12 +14,12 @@ c_library(
         "//lib/view/args:args",
         "//lib/view/argtext:argtext",
         "//lib/view/words:words",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/money/money/catalog:catalog",
-        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
-        "//systems/money/shared/money_sales_shared:money_sales_shared",
     ],
     visibility = ["PUBLIC"],
 )
@@ -106,5 +106,5 @@ c_library(
 c_fuzz(
     name = "ask_cash_fuzz",
     srcs = ["tests/ask_cash_fuzz.c"],
-    deps = [":bench", ":model", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":model", "//lib/fmt/eutime:eutime"],
 )

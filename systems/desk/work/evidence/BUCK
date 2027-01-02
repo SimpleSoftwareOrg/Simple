@@ -30,31 +30,31 @@ c_library(
     name = "bench",
     srcs = ["tests/evidence_bench.c"],
     headers = ["tests/evidence_bench.h"],
+    deps = ["//systems/desk/work/catalog:catalog"],
     exported_deps = [
         ":evidence",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/desk/guest/catalog:catalog",
-        "//systems/desk/work/catalog:catalog",
     ],
 )
 
 c_test(
     name = "evidence_list_in_order_test",
     srcs = ["tests/evidence_list_in_order_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "evidence_classes_test",
     srcs = ["tests/evidence_classes_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "evidence_sweep_test",
     srcs = ["tests/evidence_sweep_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -66,67 +66,67 @@ c_test(
 c_test(
     name = "evidence_capacity_test",
     srcs = ["tests/evidence_capacity_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "evidence_newest_frame_test",
     srcs = ["tests/evidence_newest_frame_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "evidence_fate_test",
     srcs = ["tests/evidence_fate_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "evidence_limits_test",
     srcs = ["tests/evidence_limits_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "evidence_audit_pack_test",
     srcs = ["tests/evidence_audit_pack_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "evidence_audit_input_test",
     srcs = ["tests/evidence_audit_input_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "evidence_audit_limits_test",
     srcs = ["tests/evidence_audit_limits_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "evidence_audit_sweep_test",
     srcs = ["tests/evidence_audit_sweep_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "evidence_audit_frames_test",
     srcs = ["tests/evidence_audit_frames_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "evidence_audit_retention_test",
     srcs = ["tests/evidence_audit_retention_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "evidence_audit_exchanges_test",
     srcs = ["tests/evidence_audit_exchanges_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(

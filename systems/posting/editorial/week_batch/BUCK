@@ -6,12 +6,12 @@ c_library(
     headers = ["week_batch.h", "week_batch_leaves.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
         "//systems/posting/editorial/posting_out:posting_out",
     ],
     exported_deps = [
-        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/editorial_rules:rules",
@@ -29,19 +29,17 @@ c_library(
     srcs = ["tests/week_batch_bench.c"],
     headers = ["tests/week_batch_bench.h"],
     deps = [
+        "//systems/posting/editorial/catalog:catalog",
+        "//systems/posting/foreign:foreign",
         "//systems/posting/shared/posting_content:alone",
         "//systems/posting/shared/posting_content:posting_content",
     ],
     exported_deps = [
         ":week_batch",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/rt/evdecl:evdecl",
         "//lib/rt/evtest:evtest",
-        "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/editorial_rules:rules",
-        "//systems/posting/editorial/posting_alerts:posting_alerts",
         "//systems/posting/editorial/posts:posts",
-        "//systems/posting/foreign:foreign",
     ],
 )
 
@@ -66,13 +64,16 @@ c_test(
 c_test(
     name = "week_batch_capacity_test",
     srcs = ["tests/week_batch_capacity_test.c"],
-    deps = [":bench"],
+    deps = [":week_batch"],
 )
 
 c_test(
     name = "week_batch_state_refusal_test",
     srcs = ["tests/week_batch_state_refusal_test.c"],
-    deps = [":bench"],
+    deps = [
+        ":week_batch",
+        "//lib/mod/clock/catalog:catalog",
+    ],
 )
 
 c_test(
@@ -90,5 +91,8 @@ c_test(
 c_fuzz(
     name = "week_batch_fuzz",
     srcs = ["tests/week_batch_fuzz.c"],
-    deps = [":bench"],
+    deps = [
+        ":week_batch",
+        "//lib/mod/clock/catalog:catalog",
+    ],
 )

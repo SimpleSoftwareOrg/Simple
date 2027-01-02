@@ -14,14 +14,12 @@ c_library(
     ],
     deps = [
         "//lib/drv/keystore:keystore",
-        "//lib/drv/loop:loop",
         "//lib/drv/pageserve:pageserve",
         "//lib/drv/rootslots:rootslots",
         "//lib/drv/secrets:secrets",
         "//lib/fmt/keyset:keyset",
         "//lib/fmt/url:url",
         "//lib/io/posix_listen:posix_listen",
-        "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
         "//lib/base/core:core",

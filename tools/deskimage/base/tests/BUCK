@@ -48,8 +48,5 @@ c_test(
 c_fuzz(
     name = "deskimage_base_fuzz",
     srcs = ["deskimage_base_fuzz.c"],
-    deps = [
-        "//tools/deskimage/base:base",
-        "//lib/base/core:core",
-    ],
+    deps = ["//tools/deskimage/base:base"],
 )

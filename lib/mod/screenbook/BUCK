@@ -4,10 +4,9 @@ c_library(
     name = "screenbook",
     srcs = ["src/screenbook_glue.c"],
     headers = ["screenbook.h", "src/screenbook_glue.h"],
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/mod/screenbook/catalog:catalog", "//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/screenbook/catalog:book",
-        "//lib/mod/screenbook/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
     visibility = ["PUBLIC"],
@@ -29,4 +28,8 @@ c_test(name = "screenbook_room_test", srcs = ["tests/screenbook_room_test.c"], d
 
 c_test(name = "screenbook_replay_test", srcs = ["tests/screenbook_replay_test.c"], deps = [":shelf"])
 
-c_fuzz(name = "screenbook_fuzz", srcs = ["tests/screenbook_fuzz.c"], deps = [":screenbook"])
+c_fuzz(
+    name = "screenbook_fuzz",
+    srcs = ["tests/screenbook_fuzz.c"],
+    deps = ["//lib/mod/screenbook/catalog:book"],
+)

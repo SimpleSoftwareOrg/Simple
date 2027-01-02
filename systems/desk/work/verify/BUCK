@@ -32,32 +32,31 @@ c_library(
     name = "bench",
     srcs = ["tests/verify_bench.c"],
     headers = ["tests/verify_bench.h"],
+    deps = ["//systems/desk/work/catalog:catalog"],
     exported_deps = [
         ":verify",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evtest:evtest",
         "//systems/desk/guest/catalog:catalog",
-        "//systems/desk/work/catalog:catalog",
     ],
 )
 
 c_test(
     name = "verify_preview_test",
     srcs = ["tests/verify_preview_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "verify_gate_test",
     srcs = ["tests/verify_gate_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "verify_readback_test",
     srcs = ["tests/verify_readback_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(

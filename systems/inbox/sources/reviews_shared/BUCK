@@ -18,7 +18,7 @@ c_library(
 c_test(
     name = "reviews_shared_test",
     srcs = ["tests/reviews_shared_test.c"],
-    deps = [":reviews_shared", "//lib/rt/evtest:evtest"],
+    deps = [":reviews_shared"],
 )
 
 c_test(

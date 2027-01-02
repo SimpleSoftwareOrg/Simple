@@ -29,13 +29,13 @@ c_library(
     srcs = ["tests/notice_setup_bench.c"],
     headers = ["tests/notice_setup_bench.h"],
     deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//lib/rt/evtest:evtest",
         "gate//rt:require",
         "//lib/view/rows:rows",
     ],
     exported_deps = [
         ":notice_setup",
-        "//lib/mod/call/catalog:catalog",
-        "//lib/rt/evtest:evtest",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/editorial/notices:bench",
         "//systems/posting/editorial/posting_setup:posting_setup",

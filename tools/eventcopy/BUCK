@@ -15,6 +15,12 @@ c_library(
         "src/ec_internal.h",
     ],
     deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/eutime:eutime",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/jw:jw",
+        "//lib/fmt/sha256:sha256",
+        "//lib/fmt/sha256:sha256_steps",
         "//lib/io/posix_clock:posix_clock",
         "//lib/io/posix_flock:posix_flock",
         "//lib/io/posix_fs:posix_fs",
@@ -22,24 +28,13 @@ c_library(
         "//tools/machinewatch:timerkit",
         "//tools/machinewatch:timerutil",
     ],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//lib/fmt/eutime:eutime",
-        "//lib/fmt/jdom:jdom",
-        "//lib/fmt/jw:jw",
-        "//lib/fmt/sha256:sha256",
-        "//lib/fmt/sha256:sha256_steps",
-    ],
     visibility = ["PUBLIC"],
 )
 
 c_binary(
     name = "eventcopy",
     srcs = ["src/ec_main.c"],
-    deps = [
-        ":eventcopy_lib",
-        "//tools/machinewatch:timerutil",
-    ],
+    deps = [":eventcopy_lib", "//lib/base/core:core"],
 )
 
 c_library(
@@ -48,8 +43,11 @@ c_library(
     headers = ["tests/ec_test_kit.h"],
     exported_deps = [
         ":eventcopy_lib",
+        "//lib/base/core:core",
+        "//lib/fmt/jdom:jdom",
+        "//lib/fmt/sha256:sha256",
+        "//lib/fmt/sha256:sha256_steps",
         "//tools/machinewatch:timerkit",
-        "//tools/machinewatch:timerutil",
     ],
 )
 

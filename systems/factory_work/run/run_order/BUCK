@@ -16,13 +16,13 @@ c_library(
         "//lib/mod/project/catalog:book",
         "//lib/rt/evcontract:evcontract",
         "//systems/factory_work/run/brief:brief",
+        "//systems/factory_work/run/run_screen:run_screen",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/factory_work/run/catalog:catalog",
         "//systems/factory_work/run/run_issues:run_issues",
         "//systems/factory_work/run/run_ledger:run_ledger",
-        "//systems/factory_work/run/run_screen:run_screen",
     ],
     visibility = ["PUBLIC"],
 )

@@ -82,7 +82,7 @@ c_test(
 c_test(
     name = "ask_money_call_test",
     srcs = ["tests/ask_money_call_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -100,43 +100,43 @@ c_test(
 c_test(
     name = "ask_money_costs_test",
     srcs = ["tests/ask_money_costs_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "ask_money_entry_test",
     srcs = ["tests/ask_money_entry_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "ask_money_night_costs_test",
     srcs = ["tests/ask_money_night_costs_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "ask_money_night_more_test",
     srcs = ["tests/ask_money_night_more_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "ask_money_night_edge_test",
     srcs = ["tests/ask_money_night_edge_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "ask_money_crowded_test",
     srcs = ["tests/ask_money_crowded_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "ask_money_salaried_test",
     srcs = ["tests/ask_money_salaried_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_fuzz(

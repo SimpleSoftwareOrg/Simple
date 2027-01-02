@@ -28,7 +28,11 @@ c_test(name = "scorebook_judge_test", srcs = ["tests/scorebook_judge_test.c"], d
 
 c_test(name = "scorebook_reader_test", srcs = ["tests/scorebook_reader_test.c"], deps = [":scorebook_kit"])
 
-c_test(name = "scorebook_range_test", srcs = ["tests/scorebook_range_test.c"], deps = [":scorebook_kit"])
+c_test(
+    name = "scorebook_range_test",
+    srcs = ["tests/scorebook_range_test.c"],
+    deps = [":scorebook"],
+)
 
 c_test(
     name = "scorebook_compare_test",

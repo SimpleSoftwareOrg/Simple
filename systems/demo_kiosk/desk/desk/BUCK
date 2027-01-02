@@ -4,12 +4,15 @@ c_library(
     name = "desk",
     srcs = glob(["src/*.c"]),
     headers = ["desk.h"] + glob(["src/*.h"]),
-    deps = ["//lib/base/core:core", "//lib/rt/evcontract:evcontract"],
-    exported_deps = [
+    deps = [
+        "//lib/base/core:core",
         "//lib/mod/roll/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/demo_tally/counts/catalog:catalog",
+    ],
+    exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/demo_kiosk/desk/catalog:catalog",
-        "//systems/demo_tally/counts/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )

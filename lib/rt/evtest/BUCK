@@ -45,13 +45,12 @@ c_library(
         "tests/chain_system.c",
         "tests/chain_twin.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/rt/evplan:evplan", "//lib/sim/testfit:testfit"],
     headers = ["tests/chain.h"],
     exported_deps = [
         ":evtest",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
-        "//lib/rt/evplan:evplan",
         "//lib/rt/evstep:evstep",
     ],
 )
@@ -66,19 +65,19 @@ c_library(
         "tests/rest_system.c",
         "tests/rest_waiter.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/sim/simclock:simclock",
+        "//lib/sim/simfs:simfs",
+        "//lib/sim/simrng:simrng",
+        "//lib/sim/testfit:testfit",
+    ],
     headers = ["tests/rest.h"],
     exported_deps = [
         ":evtest",
-        "//lib/base/core:core",
-        "//lib/base/ports:ports",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evhost:evhost",
         "//lib/rt/rawfile:rawfile",
-        "//lib/sim/simclock:simclock",
-        "//lib/sim/simfs:simfs",
-        "//lib/sim/simrng:simrng",
     ],
 )
 
@@ -159,9 +158,9 @@ c_library(
         "tests/need_module.c",
     ],
     headers = ["tests/need.h"],
+    deps = ["//lib/mod/clock/catalog:catalog"],
     exported_deps = [
         ":evtest",
-        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
     ],

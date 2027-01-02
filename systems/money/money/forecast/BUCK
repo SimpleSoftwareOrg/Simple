@@ -18,11 +18,10 @@ c_library(
     name = "bench",
     srcs = ["tests/forecast_bench.c", "tests/forecast_direct.c"],
     headers = ["tests/forecast_bench.h", "tests/forecast_direct.h"],
-    deps = ["gate//rt:require"],
+    deps = ["//systems/money/money/catalog:catalog", "gate//rt:require"],
     exported_deps = [
         ":forecast",
         "//lib/rt/evtest:evtest",
-        "//systems/money/money/catalog:catalog",
     ],
 )
 
@@ -35,13 +34,13 @@ c_test(
 c_test(
     name = "forecast_capacity_test",
     srcs = ["tests/forecast_capacity_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "forecast_direct_test",
     srcs = ["tests/forecast_direct_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -53,7 +52,7 @@ c_test(
 c_test(
     name = "forecast_module_test",
     srcs = ["tests/forecast_module_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -71,7 +70,7 @@ c_test(
 c_test(
     name = "forecast_select_test",
     srcs = ["tests/forecast_select_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -84,11 +83,11 @@ c_library(
     name = "model",
     srcs = ["tests/forecast_model.c"],
     headers = ["tests/forecast_model.h"],
-    exported_deps = [":bench"],
+    exported_deps = [":forecast"],
 )
 
 c_fuzz(
     name = "forecast_fuzz",
     srcs = ["tests/forecast_fuzz.c"],
-    deps = [":model", "//lib/rt/evtest:evtest"],
+    deps = [":bench", ":model", "//lib/rt/evtest:evtest"],
 )

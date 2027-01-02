@@ -39,11 +39,15 @@ c_library(
     name = "bench",
     srcs = ["tests/money_bank_bench.c", "tests/money_bank_invent.c"],
     headers = ["tests/money_bank_bench.h", "tests/money_bank_invent.h"],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "gate//rt:require"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
+        "//systems/money/bank/catalog:catalog",
+        "gate//rt:require",
+    ],
     exported_deps = [
         ":money_bank",
         "//lib/rt/evtest:evtest",
-        "//systems/money/bank/catalog:catalog",
     ],
 )
 

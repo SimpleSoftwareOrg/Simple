@@ -11,11 +11,11 @@ c_library(
         "//lib/view/argnum:argnum",
         "//lib/view/argpick:argpick",
         "//lib/view/argtext:argtext",
+        "//systems/money/pos/items:items",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/money/pos/catalog:catalog",
-        "//systems/money/pos/items:items",
     ],
     visibility = ["PUBLIC"],
 )
@@ -23,11 +23,15 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/pos_ask_bench.c", "tests/pos_ask_seed.c"],
-    deps = ["//lib/sim/testfit:testfit", "//lib/view/argpick:argpick", "//lib/view/args:args"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/sim/testfit:testfit",
+        "//lib/view/argpick:argpick",
+        "//lib/view/args:args",
+    ],
     headers = ["tests/pos_ask_bench.h"],
     exported_deps = [
         ":pos_ask",
-        "//lib/base/core:core",
         "//lib/rt/evtest:evtest",
         "//systems/money/pos/catalog:catalog",
         "//systems/money/pos/items:items",

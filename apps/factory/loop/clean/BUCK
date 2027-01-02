@@ -30,11 +30,8 @@ c_library(
         "looptree.h",
         "src/looptree_open.h",
     ],
-    deps = ["//apps/factory/loop/read:read"],
-    exported_deps = [
-        "//apps/factory/loop/change:change",
-        "//lib/base/core:core",
-    ],
+    deps = ["//apps/factory/loop/read:read", "//lib/base/core:core"],
+    exported_deps = ["//apps/factory/loop/change:change"],
     visibility = ["PUBLIC"],
 )
 

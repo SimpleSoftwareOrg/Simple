@@ -7,10 +7,10 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/cred:cred",
+        "//lib/mod/clock/catalog:catalog",
     ],
     exported_deps = [
         "//lib/fmt/keyset:keyset",
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/mod/signin/catalog:catalog",
@@ -27,7 +27,6 @@ c_library(
     headers = ["tests/signin_fetch_bench.h", "tests/signin_fetch_doc.h"],
     exported_deps = [
         ":fetch",
-        "//lib/fmt/keyset:keyset",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",

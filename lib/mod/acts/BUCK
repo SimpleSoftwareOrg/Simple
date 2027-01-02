@@ -6,6 +6,7 @@ c_library(
     headers = ["acts.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/members/catalog:catalog",
         "//lib/mod/passkeys/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
@@ -13,7 +14,6 @@ c_library(
     exported_deps = [
         "//lib/mod/acts/catalog:catalog",
         "//lib/mod/acts/catalog:rules",
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/rt/evdecl:evdecl",
     ],
@@ -24,12 +24,11 @@ c_library(
     name = "bench",
     srcs = ["tests/acts_asker.c", "tests/acts_bench.c", "tests/acts_people.c"],
     headers = ["tests/acts_asker.h", "tests/acts_bench.h", "tests/acts_people.h"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/mod/passkeys:passkeys", "//lib/sim/testfit:testfit"],
     exported_deps = [
         ":acts",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/members/catalog:catalog",
-        "//lib/mod/passkeys:passkeys",
         "//lib/mod/passkeys/catalog:catalog",
         "//lib/rt/evtest:evtest",
     ],

@@ -7,22 +7,21 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
-        "//lib/fmt/jdom:jdom",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/argday:argday",
         "//lib/view/argpick:argpick",
         "//lib/view/args:args",
         "//lib/view/argtext:argtext",
-    ],
-    exported_deps = [
-        "//lib/rt/evdecl:evdecl",
         "//systems/money/books/bankbook:bankbook",
-        "//systems/money/books/catalog:catalog",
         "//systems/money/books/recon:recon",
         "//systems/money/shared/money_bank:money_bank",
         "//systems/money/shared/money_invoices:money_invoices",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
         "//systems/money/shared/money_venue:money_venue",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/books/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )
@@ -30,15 +29,18 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/ask_match_bench.c", "tests/ask_match_expect.c"],
-    deps = ["//lib/sim/testfit:testfit", "//lib/view/argpick:argpick", "//lib/view/args:args"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/sim/testfit:testfit",
+        "//lib/view/argpick:argpick",
+        "//lib/view/args:args",
+        "//systems/money/books/catalog:catalog",
+    ],
     headers = ["tests/ask_match_bench.h"],
     exported_deps = [
         ":ask_match",
-        "//lib/base/core:core",
-        "//lib/fmt/eutime:eutime",
         "//lib/rt/evtest:evtest",
         "//systems/money/books/bankbook:bankbook",
-        "//systems/money/books/catalog:catalog",
         "//systems/money/books/recon:recon",
         "//systems/money/shared/money_bank:money_bank",
         "//systems/money/shared/money_invoices:money_invoices",
@@ -62,7 +64,7 @@ c_test(
 c_test(
     name = "ask_match_call_test",
     srcs = ["tests/ask_match_call_test.c"],
-    deps = [":bench"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
 )
 
 c_test(
@@ -76,10 +78,7 @@ c_library(
     srcs = ["tests/ask_match_model.c", "tests/ask_match_model_match.c"],
     deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/ask_match_model.h"],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//systems/money/books/catalog:catalog",
-    ],
+    exported_deps = ["//systems/money/books/catalog:catalog"],
 )
 
 c_fuzz(

@@ -4,10 +4,9 @@ c_library(
     name = "switches",
     srcs = ["src/switches_glue.c", "src/switches_on.c"],
     headers = ["src/switches_glue.h", "switches.h"],
-    deps = ["//lib/rt/evcontract:evcontract"],
+    deps = ["//lib/mod/switches/catalog:catalog", "//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/switches/catalog:book",
-        "//lib/mod/switches/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
     visibility = ["PUBLIC"],
@@ -25,9 +24,9 @@ c_library(
     name = "bench",
     srcs = ["tests/switches_bench.c", "tests/switches_shop.c"],
     headers = ["tests/switches_bench.h", "tests/switches_shop.h"],
+    deps = ["//lib/mod/switches/catalog:book"],
     exported_deps = [
         ":switches",
-        "//lib/mod/switches/catalog:book",
         "//lib/rt/evdecl:evdecl",
         "//lib/rt/evtest:evtest",
     ],

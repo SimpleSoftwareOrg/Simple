@@ -22,20 +22,18 @@ c_library(
     name = "inflate_fixtures",
     srcs = [],
     headers = ["tests/inflate_fixtures.h"],
-    deps = [],
-    exported_deps = [":inflate"],
 )
 
 c_test(
     name = "inflate_stream_test",
     srcs = ["tests/inflate_stream_test.c"],
-    deps = [":inflate_fixtures"],
+    deps = [":inflate", ":inflate_fixtures"],
 )
 
 c_test(
     name = "inflate_error_test",
     srcs = ["tests/inflate_error_test.c"],
-    deps = [":inflate_fixtures"],
+    deps = [":inflate", ":inflate_fixtures"],
 )
 
 c_fuzz(

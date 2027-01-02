@@ -15,7 +15,7 @@ c_library(
         "//systems/posting/editorial/lost_words:lost_words",
         "//systems/posting/editorial/posting_when:posting_when",
         "//systems/posting/editorial/staff_chat:staff_chat",
-        "//systems/posting/shared/posting_keys:posting_keys",
+        "//systems/posting/shared/posting_keys:store",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
@@ -23,7 +23,6 @@ c_library(
         "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/posting_facts:posting_facts",
         "//systems/posting/editorial/posting_rights:posting_rights",
-        "//systems/posting/shared/posting_keys:store",
     ],
     visibility = ["PUBLIC"],
 )
@@ -32,12 +31,14 @@ c_library(
     name = "bench",
     srcs = ["tests/notice_words_bench.c", "tests/notices_bench.c"],
     headers = ["tests/notice_words_bench.h", "tests/notices_bench.h"],
-    exported_deps = [
-        ":notices",
+    deps = [
         "//lib/mod/clock/catalog:catalog",
-        "//lib/rt/evtest:evtest",
         "//systems/posting/assist/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
+    ],
+    exported_deps = [
+        ":notices",
+        "//lib/rt/evtest:evtest",
         "//systems/posting/editorial/posting_view:bench",
     ],
     visibility = ["PUBLIC"],

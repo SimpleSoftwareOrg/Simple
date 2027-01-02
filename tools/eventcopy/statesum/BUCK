@@ -30,6 +30,7 @@ c_test(
     deps = [
         ":sum",
         "//apps/demo/app:app",
+        "//apps/demo/app:head",
         "//apps/demo/root:root",
         "//lib/sim/hostsim:hostsim",
     ],

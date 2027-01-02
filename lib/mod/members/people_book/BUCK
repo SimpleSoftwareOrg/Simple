@@ -10,11 +10,11 @@ c_library(
         "//lib/mod/acts/catalog:rules",
         "//lib/mod/caller/catalog:catalog",
         "//lib/mod/caller/catalog:checks",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
         "//lib/mod/acts/catalog:catalog",
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/members/catalog:catalog",
         "//lib/mod/members/catalog:rules",

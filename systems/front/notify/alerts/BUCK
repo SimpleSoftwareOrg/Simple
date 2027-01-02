@@ -20,25 +20,24 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/alerts_bench.c", "tests/alerts_direct.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/front/notify/catalog:catalog"],
     headers = ["tests/alerts_bench.h", "tests/alerts_direct.h"],
     exported_deps = [
         ":alerts",
         "//lib/rt/evtest:evtest",
-        "//systems/front/notify/catalog:catalog",
     ],
 )
 
 c_test(
     name = "alerts_raise_test",
     srcs = ["tests/alerts_raise_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "alerts_reject_test",
     srcs = ["tests/alerts_reject_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -50,37 +49,37 @@ c_test(
 c_test(
     name = "alerts_module_test",
     srcs = ["tests/alerts_module_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "alerts_kinds_test",
     srcs = ["tests/alerts_kinds_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "alerts_fold_test",
     srcs = ["tests/alerts_fold_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "alerts_index_test",
     srcs = ["tests/alerts_index_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "alerts_capacity_test",
     srcs = ["tests/alerts_capacity_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "alerts_list_test",
     srcs = ["tests/alerts_list_test.c"],
-    deps = [":bench", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/eutime:eutime"],
 )
 
 c_test(
@@ -92,7 +91,7 @@ c_test(
 c_test(
     name = "alerts_direct_test",
     srcs = ["tests/alerts_direct_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -110,7 +109,7 @@ c_test(
 c_test(
     name = "alerts_newer_test",
     srcs = ["tests/alerts_newer_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_library(

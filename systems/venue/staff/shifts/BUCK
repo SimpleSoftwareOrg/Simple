@@ -49,19 +49,19 @@ c_library(
 c_test(
     name = "shifts_fold_test",
     srcs = ["tests/shifts_fold_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "shifts_frozen_test",
     srcs = ["tests/shifts_frozen_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "shifts_select_test",
     srcs = ["tests/shifts_select_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -91,19 +91,19 @@ c_test(
 c_test(
     name = "shifts_cases_test",
     srcs = ["tests/shifts_cases_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "shifts_capacity_test",
     srcs = ["tests/shifts_capacity_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "shifts_scope_test",
     srcs = ["tests/shifts_scope_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(

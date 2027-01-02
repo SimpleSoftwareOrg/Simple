@@ -7,7 +7,6 @@
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/posting/editorial/draft_form/draft_form.h"
 #include "systems/posting/editorial/posting_ask/posting_ask.h"
-#include "systems/posting/editorial/posts/posts.h"
 #include "systems/posting/editorial/posting_alerts/posting_alerts.h"
 #include "systems/posting/editorial/posting_facts/posting_facts.h"
 #include "systems/posting/editorial/posting_words/posting_words.h"

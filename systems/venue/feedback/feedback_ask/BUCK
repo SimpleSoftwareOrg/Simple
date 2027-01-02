@@ -9,11 +9,11 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/argtext:argtext",
+        "//systems/venue/feedback/requests:requests",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
         "//systems/venue/feedback/catalog:catalog",
-        "//systems/venue/feedback/requests:requests",
     ],
     visibility = ["PUBLIC"],
 )
@@ -21,11 +21,10 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/feedback_ask_bench.c", "tests/feedback_ask_seed.c"],
-    deps = ["//lib/sim/testfit:testfit", "//lib/view/args:args"],
+    deps = ["//lib/base/core:core", "//lib/sim/testfit:testfit", "//lib/view/args:args"],
     headers = ["tests/feedback_ask_bench.h"],
     exported_deps = [
         ":feedback_ask",
-        "//lib/base/core:core",
         "//lib/rt/evtest:evtest",
         "//systems/venue/feedback/catalog:catalog",
         "//systems/venue/feedback/requests:requests",
@@ -77,7 +76,7 @@ c_test(
 c_test(
     name = "feedback_ask_call_test",
     srcs = ["tests/feedback_ask_call_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(

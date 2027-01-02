@@ -34,6 +34,5 @@ c_fuzz(
     deps = [
         ":yes_sheet",
         "//lib/view/rows:rows",
-        "//systems/posting/editorial/posting_shapes:posting_shapes",
     ],
 )

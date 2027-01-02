@@ -26,7 +26,6 @@ c_test(
     deps = [
         ":boxcall",
         "//lib/base/core:core",
-        "//lib/base/ports:ports",
         "//lib/fmt/attemptfile:attemptfile",
         "//lib/io/posix_fs:posix_fs",
     ],

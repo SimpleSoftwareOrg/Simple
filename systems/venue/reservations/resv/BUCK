@@ -27,7 +27,6 @@ c_library(
         ":resv",
         "//lib/base/core:core",
         "//lib/mod/clock/catalog:catalog",
-        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evtest:evtest",
         "//systems/venue/reservations/catalog:catalog",
     ],
@@ -42,7 +41,7 @@ c_test(
 c_test(
     name = "resv_fold_test",
     srcs = ["tests/resv_fold_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -60,13 +59,13 @@ c_test(
 c_test(
     name = "resv_view_test",
     srcs = ["tests/resv_view_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "resv_scenario_test",
     srcs = ["tests/resv_scenario_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
@@ -78,7 +77,7 @@ c_test(
 c_test(
     name = "resv_reply_test",
     srcs = ["tests/resv_reply_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(

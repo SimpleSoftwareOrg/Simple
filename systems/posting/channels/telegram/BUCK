@@ -50,7 +50,6 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/mod/outcall/catalog:catalog",
-        "//lib/rt/evcontract:evcontract",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/shared/posting_content:posting_content",
     ],
@@ -69,16 +68,15 @@ c_library(
         "src/telegram_glue.h",
     ],
     deps = [
+        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     exported_deps = [
         ":telegram_parse",
         ":telegram_request",
-        "//lib/base/core:core",
-        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
-        "//systems/posting/channels/catalog:catalog",
-        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -94,8 +92,9 @@ c_library(
         "tests/telegram_fixtures.h",
     ],
     deps = [
+        ":telegram_parse",
+        "//systems/posting/shared/posting_content:posting_content",
         "gate//rt:require",
-        "//lib/fmt/sha256:sha256",
         "//lib/rt/evplan:evplan",
         "//lib/sim/testfit:testfit",
         "//systems/posting/editorial/catalog:catalog",
@@ -104,15 +103,12 @@ c_library(
     ],
     exported_deps = [
         ":telegram",
-        ":telegram_parse",
-        ":telegram_request",
         "//lib/base/core:core",
         "//lib/fmt/cred:cred",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/posting/channels/catalog:catalog",
-        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -174,5 +170,5 @@ c_test(
 c_fuzz(
     name = "telegram_parse_fuzz",
     srcs = ["tests/telegram_parse_fuzz.c"],
-    deps = [":bench"],
+    deps = [":telegram_parse"],
 )

@@ -40,11 +40,13 @@ c_library(
         "tests/a2ui_peer.h",
         "tests/a2ui_peer_tree_priv.h",
     ],
+    deps = [
+        "//lib/fmt/jpull:jpull",
+        "//lib/fmt/jw:jw",
+    ],
     exported_deps = [
         ":a2ui",
         "//lib/base/core:core",
-        "//lib/fmt/jpull:jpull",
-        "//lib/fmt/jw:jw",
     ],
 )
 

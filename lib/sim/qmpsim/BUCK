@@ -29,6 +29,5 @@ c_test(
     deps = [
         ":qmpsim",
         "//lib/base/core:core",
-        "//lib/io/qmp:qmp",
     ],
 )

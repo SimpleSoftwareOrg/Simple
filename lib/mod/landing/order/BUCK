@@ -16,6 +16,7 @@ c_library(
     headers = ["order.h", "src/order_part.h"],
     deps = [
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
@@ -24,7 +25,6 @@ c_library(
         "//lib/fmt/buildask:buildask",
         "//lib/fmt/landask:landask",
         "//lib/fmt/landquestion:landquestion",
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
         "//lib/mod/landing/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
@@ -37,8 +37,8 @@ c_library(
     name = "order_kit",
     srcs = ["tests/order_kit.c", "tests/order_kit_say.c"],
     headers = ["tests/order_kit.h"],
-    deps = ["//lib/fmt/sha256:sha256", "//lib/mod/landing/catalog:checks"],
-    exported_deps = [":order", "//lib/rt/evtest:evtest", "//lib/sim/landline:app"],
+    deps = [":order", "//lib/fmt/sha256:sha256", "//lib/mod/landing/catalog:checks"],
+    exported_deps = ["//lib/rt/evtest:evtest", "//lib/sim/landline:app"],
 )
 
 c_test(name = "order_step_test", srcs = ["tests/order_step_test.c"], deps = [":order_kit"])

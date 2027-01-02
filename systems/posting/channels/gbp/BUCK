@@ -14,16 +14,16 @@ c_library(
         "src/gbp_request_part.h",
     ],
     deps = [
+        "//lib/fmt/cred:cred",
         "//lib/fmt/jw:jw",
+        "//systems/posting/shared/posting_content:posting_content",
         "//systems/posting/shared/posting_picture_form:posting_picture_form",
     ],
     exported_deps = [
         "//systems/posting/channels/gbp_common:gbp_common",
         "//lib/base/core:core",
-        "//lib/fmt/cred:cred",
         "//lib/mod/outcall/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
-        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -45,12 +45,12 @@ c_library(
     deps = [
         "//lib/fmt/httpdef:httpdef",
         "//lib/fmt/jlex:jlex",
+        "//lib/fmt/jpull:jpull",
         "//lib/fmt/jutf8:jutf8",
     ],
     exported_deps = [
         "//systems/posting/channels/gbp_common:gbp_common",
         "//lib/base/core:core",
-        "//lib/fmt/jpull:jpull",
         "//lib/mod/outcall/catalog:catalog",
         "//systems/posting/channels/catalog:catalog",
         "//systems/posting/channels/chan_whose:chan_whose",
@@ -71,17 +71,19 @@ c_library(
         "src/gbp_glue.h",
     ],
     deps = [
+        "//lib/fmt/cred:cred",
+        "//lib/fmt/jpull:jpull",
+        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/posting/channels/catalog:catalog",
+        "//systems/posting/channels/chan_sends:chan_sends",
+        "//systems/posting/shared/posting_content:posting_content",
     ],
     exported_deps = [
         "//systems/posting/channels/gbp_common:gbp_common",
         ":gbp_parse",
         ":gbp_request",
-        "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
-        "//systems/posting/channels/catalog:catalog",
-        "//systems/posting/channels/chan_sends:chan_sends",
-        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -91,6 +93,7 @@ c_library(
     srcs = ["tests/gbp_request_bench.c"],
     headers = ["tests/gbp_request_bench.h"],
     deps = [
+        "//systems/posting/shared/posting_content:posting_content",
         "gate//rt:require",
         "//lib/rt/evplan:evplan",
         "//systems/posting/channels/chan_sends:kit",
@@ -100,14 +103,11 @@ c_library(
     ],
     exported_deps = [
         ":gbp",
-        "//systems/posting/channels/gbp_common:gbp_common",
-        ":gbp_request",
         "//lib/base/core:core",
         "//lib/fmt/cred:cred",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/posting/channels/catalog:catalog",
-        "//systems/posting/shared/posting_content:posting_content",
     ],
     visibility = ["PUBLIC"],
 )
@@ -117,8 +117,8 @@ c_library(
     srcs = ["tests/gbp_parse_bench.c"],
     headers = ["tests/gbp_parse_bench.h"],
     deps = [
+        "//systems/posting/shared/posting_content:posting_content",
         "gate//rt:require",
-        "//lib/fmt/sha256:sha256",
         "//lib/rt/evplan:evplan",
         "//systems/posting/channels/chan_sends:kit",
         "//systems/posting/editorial/catalog:catalog",
@@ -127,13 +127,10 @@ c_library(
     ],
     exported_deps = [
         ":gbp",
-        "//systems/posting/channels/gbp_common:gbp_common",
-        ":gbp_parse",
         "//lib/base/core:core",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/posting/channels/catalog:catalog",
-        "//systems/posting/shared/posting_content:posting_content",
     ],
 )
 

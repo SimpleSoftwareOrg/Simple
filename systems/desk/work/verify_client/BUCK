@@ -20,6 +20,7 @@ c_library(
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/framecheck/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/desk/guest/catalog:catalog",
         "//systems/desk/work/screen_rules:screen_rules",
         "//systems/desk/work/verify_answer:verify_answer",
         "//systems/desk/work/verify_client_rules:verify_client_rules",
@@ -29,7 +30,6 @@ c_library(
         "//lib/base/core:core",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
-        "//systems/desk/guest/catalog:catalog",
         "//systems/desk/work/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
@@ -39,54 +39,56 @@ c_library(
     name = "bench",
     srcs = ["tests/verify_client_bench.c", "tests/verify_client_codec.c"],
     headers = ["tests/verify_client_bench.h"],
-    deps = ["//lib/mod/framecheck/catalog:catalog"],
-    exported_deps = [
-        ":verify_client",
+    deps = [
         "//lib/fmt/cred:cred",
         "//lib/fmt/sha256:sha256",
+        "//lib/mod/framecheck/catalog:catalog",
+    ],
+    exported_deps = [
+        ":verify_client",
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/mod/outcall:outcall",
         "//lib/rt/evtest:evtest",
+        "//systems/desk/guest/catalog:catalog",
         "//systems/desk/work/catalog:catalog",
-        "//systems/desk/work/verify_answer:verify_answer",
     ],
 )
 
 c_test(
     name = "verify_client_test",
     srcs = ["tests/verify_client_test.c"],
-    deps = [":bench", "//lib/fmt/cred:cred", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/fmt/cred:cred"],
 )
 
 c_test(
     name = "verify_client_answer_test",
     srcs = ["tests/verify_client_answer_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "verify_client_local_test",
     srcs = ["tests/verify_client_local_test.c"],
-    deps = [":bench", "//lib/mod/framecheck/catalog:catalog", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/mod/framecheck/catalog:catalog"],
 )
 
 c_test(
     name = "verify_client_control_test",
     srcs = ["tests/verify_client_control_test.c"],
-    deps = [":bench", "//lib/mod/framecheck/catalog:catalog", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/mod/framecheck/catalog:catalog"],
 )
 
 c_test(
     name = "verify_client_selector_test",
     srcs = ["tests/verify_client_selector_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "verify_client_landmark_test",
     srcs = ["tests/verify_client_landmark_test.c"],
-    deps = [":bench", "//lib/mod/framecheck/catalog:catalog", "//lib/rt/evtest:evtest"],
+    deps = [":bench", "//lib/mod/framecheck/catalog:catalog"],
 )
 
 c_fuzz(

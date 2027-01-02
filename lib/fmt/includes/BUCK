@@ -20,10 +20,8 @@ c_library(
     name = "includes_kit",
     srcs = ["tests/includes_kit.c"],
     headers = ["tests/includes_kit.h"],
-    exported_deps = [
-        ":includes",
-        "//lib/base/core:core",
-    ],
+    deps = ["//lib/base/core:core"],
+    exported_deps = [":includes"],
 )
 
 c_test(
@@ -53,5 +51,5 @@ c_test(
 c_fuzz(
     name = "includes_fuzz",
     srcs = ["tests/includes_fuzz.c"],
-    deps = [":includes_kit"],
+    deps = [":includes"],
 )

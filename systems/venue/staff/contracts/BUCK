@@ -8,12 +8,11 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
+        "//systems/venue/shared/venue_people:venue_people",
     ],
     exported_deps = [
         "//lib/rt/evdecl:evdecl",
-        "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_money:venue_money",
-        "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/catalog:catalog",
         "//systems/venue/staff/shifts:shifts",
         "//systems/venue/staff/worktime:worktime",
@@ -24,18 +23,21 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/contracts_bench.c", "tests/contracts_bench_make.c", "tests/contracts_bench_out.c"],
-    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
+        "//systems/venue/staff/shifts:calendar_foreign",
+        "gate//rt:require",
+    ],
     headers = ["tests/contracts_bench.h"],
     exported_deps = [
         ":contracts",
-        "//lib/fmt/eutime:eutime",
         "//lib/mod/call/catalog:catalog",
         "//lib/rt/evtest:evtest",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_money:venue_money",
         "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/catalog:catalog",
-        "//systems/venue/staff/shifts:calendar_foreign",
         "//systems/venue/staff/shifts:shifts",
     ],
 )
@@ -132,25 +134,25 @@ c_library(
         "tests/contracts_fuzz_gen.c",
         "tests/contracts_fuzz_model.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
     headers = ["tests/contracts_fuzz.h"],
-    exported_deps = [":bench", "//lib/fmt/eutime:eutime"],
+    exported_deps = [":bench"],
 )
 
 c_fuzz(
     name = "contracts_fuzz",
     srcs = ["tests/contracts_fuzz.c"],
-    deps = [":model", "//lib/fmt/eutime:eutime", "//lib/rt/evtest:evtest"],
+    deps = [":model", "//lib/fmt/eutime:eutime"],
 )
 
 c_test(
     name = "contracts_pages_test",
     srcs = ["tests/contracts_pages_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "contracts_crowd_test",
     srcs = ["tests/contracts_crowd_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )

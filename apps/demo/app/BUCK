@@ -40,6 +40,7 @@ c_library(
     name = "wires",
     srcs = ["demo_served_check.c", "demo_served_routes.c"],
     deps = [
+        ":head",
         "//lib/base/core:core",
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/caller/catalog:catalog",
@@ -55,7 +56,6 @@ c_library(
         "//systems/demo_tally/counts/counts_ask:counts_ask",
         "//systems/demo_tally/foreign:foreign",
     ],
-    exported_deps = [":head"],
     visibility = ["//apps/demo/..."],
 )
 
@@ -63,7 +63,10 @@ c_library(
     name = "app",
     srcs = ["demo_app.c", "demo_served.c", "demo_served_host.c"],
     deps = [
+        ":head",
         ":sizes",
+        ":wires",
+        "//lib/drv/root:root",
         "//systems/demo_front/system:system",
         "//systems/demo_kiosk/desk/catalog:catalog",
         "//systems/demo_kiosk/foreign:foreign",
@@ -72,11 +75,6 @@ c_library(
         "//systems/demo_tally/foreign:foreign",
         "//systems/demo_tally/system:system",
         "//lib/mod/roll/catalog:catalog",
-    ],
-    exported_deps = [
-        ":head",
-        ":wires",
-        "//lib/drv/root:root",
     ],
     visibility = ["PUBLIC"],
 )
@@ -88,6 +86,7 @@ c_library(
     headers = ["tests/demo_bench.h"],
     exported_deps = [
         ":app",
+        ":head",
         "//lib/rt/evplan:evplan",
         "//lib/rt/evreach:evreach",
         "//lib/rt/evwire:evwire",
@@ -107,6 +106,7 @@ c_library(
     ],
     exported_deps = [
         ":app",
+        ":head",
         "//lib/mod/declare:declare",
         "//lib/rt/evplan:evplan",
         "//lib/rt/evwire:evwire",
@@ -129,13 +129,29 @@ _DEPS = [
     "//systems/demo_tally/system:system",
 ]
 
-c_test(name = "demo_wiring_test", srcs = ["tests/demo_wiring_test.c"], deps = _DEPS)
+c_test(
+    name = "demo_wiring_test",
+    srcs = ["tests/demo_wiring_test.c"],
+    deps = [":head"] + _DEPS,
+)
 
-c_test(name = "demo_plan_test", srcs = ["tests/demo_plan_test.c"], deps = _DEPS)
+c_test(
+    name = "demo_plan_test",
+    srcs = ["tests/demo_plan_test.c"],
+    deps = [":head"] + _DEPS,
+)
 
-c_test(name = "demo_routes_test", srcs = ["tests/demo_routes_test.c"], deps = _DEPS)
+c_test(
+    name = "demo_routes_test",
+    srcs = ["tests/demo_routes_test.c"],
+    deps = [":head"] + _DEPS,
+)
 
-c_test(name = "demo_state_test", srcs = ["tests/demo_state_test.c"], deps = _DEPS)
+c_test(
+    name = "demo_state_test",
+    srcs = ["tests/demo_state_test.c"],
+    deps = [":head"] + _DEPS,
+)
 
 _SERVED_DEPS = [
     ":app",
@@ -164,17 +180,34 @@ _SERVED_DEPS = [
     "//systems/demo_tally/system:system",
 ]
 
-c_test(name = "served_plan_test", srcs = ["tests/served_plan_test.c"], deps = _SERVED_DEPS)
+c_test(
+    name = "served_plan_test",
+    srcs = ["tests/served_plan_test.c"],
+    deps = [":head"] + _SERVED_DEPS,
+)
 
-c_test(name = "served_wiring_test", srcs = ["tests/served_wiring_test.c"], deps = _SERVED_DEPS)
+c_test(
+    name = "served_wiring_test",
+    srcs = ["tests/served_wiring_test.c"],
+    deps = [":head"] + _SERVED_DEPS,
+)
 
-c_test(name = "served_tables_test", srcs = ["tests/served_tables_test.c"], deps = _SERVED_DEPS)
+c_test(
+    name = "served_tables_test",
+    srcs = ["tests/served_tables_test.c"],
+    deps = [":head"] + _SERVED_DEPS,
+)
 
-c_test(name = "served_syncs_test", srcs = ["tests/served_syncs_test.c"], deps = [
-    ":app",
-    "//lib/sim/hostsim:hostsim",
-    "//systems/demo_front/mcp/catalog:catalog",
-])
+c_test(
+    name = "served_syncs_test",
+    srcs = ["tests/served_syncs_test.c"],
+    deps = [
+        ":app",
+        ":head",
+        "//lib/sim/hostsim:hostsim",
+        "//systems/demo_front/mcp/catalog:catalog",
+    ],
+)
 
 c_fuzz(name = "served_group_fuzz", srcs = ["tests/served_group_fuzz.c"], deps = [
     ":group",

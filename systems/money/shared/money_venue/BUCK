@@ -23,20 +23,19 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/money_venue_bench.c", "tests/money_venue_bench_fold.c", "tests/money_venue_bench_samples.c"],
-    deps = ["//lib/sim/testfit:testfit", "gate//rt:require"],
+    deps = ["//lib/sim/testfit:testfit", "//systems/money/money/catalog:catalog", "gate//rt:require"],
     headers = ["tests/money_venue_bench.h"],
     exported_deps = [
         ":money_venue",
         "//lib/rt/evtest:evtest",
         "//systems/money/foreign:foreign",
-        "//systems/money/money/catalog:catalog",
     ],
 )
 
 c_test(
     name = "money_venue_owners_test",
     srcs = ["tests/money_venue_owners_test.c"],
-    deps = [":money_venue", "//systems/money/foreign:foreign", "//systems/money/money/catalog:catalog"],
+    deps = [":money_venue", "//systems/money/foreign:foreign"],
 )
 
 c_test(
@@ -125,13 +124,9 @@ c_library(
         "tests/money_venue_model_people.c",
         "tests/money_venue_model_roster.c",
     ],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit", "//systems/money/foreign:foreign"],
     headers = ["tests/money_venue_model.h"],
-    exported_deps = [
-        ":money_venue",
-        "//lib/fmt/eutime:eutime",
-        "//systems/money/foreign:foreign",
-    ],
+    exported_deps = [":money_venue"],
 )
 
 c_library(

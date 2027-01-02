@@ -19,7 +19,7 @@ c_library(
         "src/worktree_rules.h",
         "worktree_read.h",
     ],
-    deps = ["//lib/base/core:core", "//lib/ds/treerows:treerows"],
+    deps = ["//lib/ds/treerows:treerows"],
     exported_deps = [":catalog", "//lib/rt/evcontract:evcontract"],
     visibility = ["PUBLIC"],
 )

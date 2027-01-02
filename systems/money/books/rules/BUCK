@@ -49,9 +49,9 @@ c_library(
         "tests/rules_bench_direct.c",
     ],
     headers = ["tests/rules_bench.h"],
+    deps = ["//lib/rt/evcontract:evcontract"],
     exported_deps = [
         ":world",
-        "//lib/rt/evcontract:evcontract",
         "//lib/rt/evtest:evtest",
     ],
 )
@@ -107,12 +107,18 @@ c_library(
         "tests/rules_fuzz.h",
         "tests/rules_model.h",
     ],
-    deps = ["//lib/fmt/eutime:eutime", "//lib/sim/testfit:testfit"],
-    exported_deps = [":bench"],
+    deps = [
+        ":world",
+        "//lib/fmt/eutime:eutime",
+        "//lib/sim/testfit:testfit",
+        "//systems/money/books/catalog:catalog",
+        "//systems/money/invoices/catalog:catalog",
+        "//systems/money/shared/money_ledger_shared:money_ledger_shared",
+    ],
 )
 
 c_fuzz(
     name = "rules_fuzz",
     srcs = ["tests/rules_fuzz.c"],
-    deps = [":model"],
+    deps = [":bench", ":model"],
 )

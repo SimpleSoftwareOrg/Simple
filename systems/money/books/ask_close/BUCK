@@ -14,14 +14,14 @@ c_library(
         "//lib/view/argpick:argpick",
         "//lib/view/args:args",
         "//lib/view/argtext:argtext",
-    ],
-    exported_deps = [
-        "//lib/rt/evdecl:evdecl",
         "//systems/money/books/bankbook:bankbook",
-        "//systems/money/books/catalog:catalog",
         "//systems/money/books/fiscal:fiscal",
         "//systems/money/books/monthend:monthend",
         "//systems/money/shared/money_invoices:money_invoices",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/books/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )
@@ -30,19 +30,17 @@ c_library(
     name = "bench",
     srcs = ["tests/ask_close_bench.c", "tests/ask_close_expect.c"],
     deps = [
-        "//lib/fmt/jdom:jdom",
-        "//lib/fmt/jw:jw",
+        "//lib/base/core:core",
         "//lib/sim/testfit:testfit",
         "//lib/view/argpick:argpick",
         "//lib/view/args:args",
+        "//systems/money/books/catalog:catalog",
     ],
     headers = ["tests/ask_close_bench.h"],
     exported_deps = [
         ":ask_close",
-        "//lib/base/core:core",
         "//lib/rt/evtest:evtest",
         "//systems/money/books/bankbook:bankbook",
-        "//systems/money/books/catalog:catalog",
         "//systems/money/books/fiscal:fiscal",
         "//systems/money/books/monthend:monthend",
         "//systems/money/shared/money_invoices:money_invoices",
@@ -89,7 +87,6 @@ c_test(
         ":ask_close",
         "//systems/money/books/ask_lines:ask_lines",
         "//systems/money/books/ask_match:ask_match",
-        "//systems/money/books/catalog:catalog",
     ],
 )
 
@@ -98,10 +95,7 @@ c_library(
     srcs = ["tests/ask_close_model.c", "tests/ask_close_model_device.c", "tests/ask_close_model_report.c"],
     deps = ["//lib/sim/testfit:testfit"],
     headers = ["tests/ask_close_model.h"],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//systems/money/books/catalog:catalog",
-    ],
+    exported_deps = ["//systems/money/books/catalog:catalog"],
 )
 
 c_fuzz(

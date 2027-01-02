@@ -13,8 +13,8 @@ c_library(
     name = "bench",
     srcs = ["tests/caller_bench.c", "tests/caller_model.c"],
     headers = ["tests/caller_bench.h", "tests/caller_model.h"],
-    deps = ["//lib/sim/testfit:testfit", "//lib/view/caller:caller"],
-    exported_deps = [":caller", "//lib/mod/caller/catalog:catalog", "//lib/rt/evtest:evtest"],
+    deps = ["//lib/mod/caller/catalog:catalog", "//lib/sim/testfit:testfit", "//lib/view/caller:caller"],
+    exported_deps = [":caller", "//lib/rt/evtest:evtest"],
 )
 
 c_test(name = "caller_descriptor_test", srcs = ["tests/caller_descriptor_test.c"], deps = [":bench"])

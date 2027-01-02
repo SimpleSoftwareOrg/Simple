@@ -6,18 +6,16 @@ c_library(
     headers = ["projects_hold.h", "src/projects_hold_glue.h"],
     deps = [
         "//lib/base/core:core",
+        "//lib/mod/call/catalog:catalog",
+        "//lib/mod/project/catalog:book",
+        "//lib/rt/evcontract:evcontract",
         "//lib/view/args:args",
         "//lib/view/rows:rows",
         "//systems/factory_work/projects/catalog:catalog",
         "//systems/factory_work/run/catalog:catalog",
         "//lib/view/projectarg:projectarg",
     ],
-    exported_deps = [
-        "//lib/mod/call/catalog:catalog",
-        "//lib/mod/project/catalog:book",
-        "//lib/rt/evcontract:evcontract",
-        "//lib/rt/evdecl:evdecl",
-    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
 

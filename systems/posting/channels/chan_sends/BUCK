@@ -25,10 +25,8 @@ c_library(
     name = "kit",
     srcs = ["tests/chan_sends_kit.c"],
     headers = ["tests/chan_sends_kit.h"],
-    exported_deps = [
-        ":chan_sends",
-        "//lib/rt/evcontract:evcontract",
-    ],
+    deps = ["//lib/rt/evcontract:evcontract"],
+    exported_deps = [":chan_sends"],
     visibility = ["PUBLIC"],
 )
 

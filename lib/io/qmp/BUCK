@@ -32,7 +32,6 @@ c_test(
         ":qmp",
         ":testkit",
         "//lib/base/core:core",
-        "//lib/fmt/qmp:qmp",
     ],
 )
 
@@ -52,16 +51,11 @@ c_test(
     deps = [
         ":qmp",
         "//lib/base/core:core",
-        "//lib/fmt/qmp:qmp",
     ],
 )
 
 c_fuzz(
     name = "qmp_cmd_fuzz",
     srcs = ["tests/qmp_cmd_fuzz.c"],
-    deps = [
-        ":qmp",
-        "//lib/base/core:core",
-        "//lib/fmt/qmp:qmp",
-    ],
+    deps = [":qmp"],
 )

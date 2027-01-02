@@ -20,12 +20,10 @@ c_library(
         "src/deskimage_internal.h",
     ],
     deps = [
+        "//lib/base/core:core",
         "//lib/io/posix_fs:posix_fs",
     ],
-    exported_deps = [
-        "//lib/base/core:core",
-        "//tools/deskimage/base:base",
-    ],
+    exported_deps = ["//tools/deskimage/base:base"],
     visibility = ["PUBLIC"],
 )
 

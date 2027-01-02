@@ -22,10 +22,9 @@ c_library(
         "src/dispatch_report.c",
     ],
     headers = ["dispatch_count.h"],
-    deps = ["//lib/fmt/eutime:eutime"],
+    deps = ["//lib/base/core:core", "//lib/fmt/eutime:eutime"],
     exported_deps = [
         ":read",
-        "//lib/base/core:core",
         "//lib/ds/dispatchrule:dispatchrule",
     ],
     visibility = ["PUBLIC"],

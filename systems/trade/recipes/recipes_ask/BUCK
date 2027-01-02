@@ -51,7 +51,7 @@ c_test(
 c_test(
     name = "recipes_ask_write_test",
     srcs = ["tests/recipes_ask_write_test.c"],
-    deps = [":bench", "//lib/view/rows:rows"],
+    deps = [":bench"],
 )
 
 c_library(

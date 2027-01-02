@@ -6,17 +6,16 @@ c_library(
     headers = ["sync_view.h"] + glob(["src/*.h"]),
     deps = [
         "//lib/base/core:core",
-        "//lib/fmt/eutime:eutime",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/rows:rows",
-    ],
-    exported_deps = [
         "//lib/view/words:words",
-        "//lib/rt/evdecl:evdecl",
         "//systems/outside/shared/outside_money:outside_money",
         "//systems/outside/shared/outside_status:outside_status",
         "//systems/outside/shared/outside_venue:outside_venue",
+    ],
+    exported_deps = [
+        "//lib/rt/evdecl:evdecl",
         "//systems/outside/sync/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
@@ -25,17 +24,23 @@ c_library(
 c_library(
     name = "bench",
     srcs = ["tests/sync_view_bench.c"],
-    deps = ["//lib/sim/testfit:testfit"],
+    deps = [
+        "//lib/sim/testfit:testfit",
+        "//lib/view/words:words",
+        "//systems/outside/d1/catalog:catalog",
+        "//systems/outside/foreign:foreign",
+        "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/viva/catalog:catalog",
+    ],
     headers = ["tests/sync_view_bench.h"],
     exported_deps = [
         ":sync_view",
         "//lib/base/core:core",
         "//lib/rt/evtest:evtest",
         "//lib/view/rows:rows",
-        "//systems/outside/d1/catalog:catalog",
-        "//systems/outside/foreign:foreign",
-        "//systems/outside/icash/catalog:catalog",
-        "//systems/outside/viva/catalog:catalog",
+        "//systems/outside/shared/outside_money:outside_money",
+        "//systems/outside/shared/outside_status:outside_status",
+        "//systems/outside/shared/outside_venue:outside_venue",
     ],
 )
 
@@ -54,31 +59,31 @@ c_test(
 c_test(
     name = "sync_view_requested_test",
     srcs = ["tests/sync_view_requested_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "sync_view_counts_test",
     srcs = ["tests/sync_view_counts_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "sync_view_args_test",
     srcs = ["tests/sync_view_args_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "sync_view_broken_test",
     srcs = ["tests/sync_view_broken_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(
     name = "sync_view_stored_test",
     srcs = ["tests/sync_view_stored_test.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
 
 c_test(

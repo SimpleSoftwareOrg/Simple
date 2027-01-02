@@ -8,11 +8,9 @@ c_library(
         "//lib/base/core:core",
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcontract:evcontract",
-    ],
-    exported_deps = [
-        "//lib/rt/evdecl:evdecl",
         "//systems/trade/foreign:foreign",
     ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
 
@@ -21,7 +19,7 @@ c_library(
     srcs = ["tests/supply_staff_kit.c"],
     headers = ["tests/supply_staff_kit.h"],
     deps = ["//lib/fmt/eutime:eutime"],
-    exported_deps = [":supply_staff"],
+    exported_deps = [":supply_staff", "//systems/trade/foreign:foreign"],
     visibility = ["//systems/trade/supply/..."],
 )
 

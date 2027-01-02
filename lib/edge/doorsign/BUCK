@@ -49,7 +49,6 @@ c_library(
         "//lib/edge/passkeycheck:passkeycheck",
         "//lib/mod/acts/catalog:catalog",
         "//lib/mod/acts/catalog:rules",
-        "//lib/mod/members/catalog:catalog",
         "//lib/mod/passkeys/catalog:catalog",
     ],
     visibility = ["PUBLIC"],

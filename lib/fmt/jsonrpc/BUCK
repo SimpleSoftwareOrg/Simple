@@ -20,7 +20,6 @@ c_test(
         ":jsonrpc",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
-        "//lib/fmt/jw:jw",
     ],
 )
 
@@ -30,8 +29,6 @@ c_test(
     deps = [
         ":jsonrpc",
         "//lib/base/core:core",
-        "//lib/fmt/jdom:jdom",
-        "//lib/fmt/jw:jw",
     ],
 )
 
@@ -42,7 +39,6 @@ c_test(
         ":jsonrpc",
         "//lib/base/core:core",
         "//lib/fmt/jdom:jdom",
-        "//lib/fmt/jw:jw",
     ],
 )
 

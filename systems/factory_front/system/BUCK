@@ -39,6 +39,5 @@ c_test(
         ":system",
         ":table",
         "//lib/fmt/httproute:httproute",
-        "//lib/mod/declare:declare",
     ],
 )

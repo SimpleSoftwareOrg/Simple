@@ -30,7 +30,6 @@ c_library(
         ":evfollow",
         "//lib/base/core:core",
         "//lib/base/ports:ports",
-        "//lib/rt/evcontract:evcontract",
         "//lib/rt/rawfile:rawfile",
         "//lib/sim/simfs:simfs",
         "//lib/sim/simrng:simrng",

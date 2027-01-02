@@ -46,6 +46,8 @@ c_library(
     srcs = ["tests/posting_compose_bench.c"],
     headers = ["tests/posting_compose_bench.h"],
     deps = [
+        "//lib/mod/call/catalog:catalog",
+        "//systems/posting/editorial/catalog:catalog",
         "gate//rt:require",
         "//lib/view/rows:rows",
         "//systems/posting/channels/catalog:catalog",
@@ -53,13 +55,10 @@ c_library(
     ],
     exported_deps = [
         ":posting_compose",
-        "//lib/mod/call/catalog:catalog",
         "//lib/rt/evtest:evtest",
-        "//systems/posting/editorial/catalog:catalog",
         "//systems/posting/editorial/drafting:drafting",
         "//systems/posting/editorial/editorial_rules:rules",
         "//systems/posting/editorial/posting_ask:posting_ask",
-        "//systems/posting/editorial/posting_facts:posting_facts",
         "//systems/posting/editorial/posts:posts",
         "//systems/posting/editorial/publications:publications",
         "//systems/posting/shared/posting_content:posting_content",

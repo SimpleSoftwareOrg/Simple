@@ -7,14 +7,14 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/keyset:keyset",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/http/catalog:catalog",
+        "//lib/mod/io/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/view/caller:caller",
     ],
     exported_deps = [
-        "//lib/mod/clock/catalog:catalog",
         "//lib/mod/clock/catalog:wake",
-        "//lib/mod/http/catalog:catalog",
-        "//lib/mod/io/catalog:catalog",
         "//lib/mod/signin/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
     ],
@@ -53,5 +53,5 @@ c_test(name = "signin_wake_test", srcs = ["tests/signin_wake_test.c"], deps = ["
 c_fuzz(
     name = "signin_keys_fetched_fuzz",
     srcs = ["tests/signin_keys_fetched_fuzz.c"],
-    deps = [":bench", "//lib/rt/evtest:evtest"],
+    deps = [":bench"],
 )
