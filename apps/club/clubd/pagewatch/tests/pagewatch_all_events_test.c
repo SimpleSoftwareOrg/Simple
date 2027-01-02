@@ -67,8 +67,7 @@ static const all_page all_pages[ALL_PAGES] = {
     {"product", "/bar/101", false, false}, {"knowhow", "/knowhow", false, false},
     {"article", NULL, true, false}, {"posts", "/posts", false, false},
     {"post", NULL, false, true}, {"menu", "/menu", false, false},
-    {"money", "/money", false, false}, {"money_month", "/money/2027-01", false, false},
-    {"money_gaps", "/money/2027-01/gaps", false, false},
+    {"money", "/money", false, false}, {"money_month", "/money/2027-01", false, false}, {"money_gaps", "/money/2027-01/gaps", false, false},
     {"money_night", "/night/2027-01-13/money", false, false}, {"sold_night", "/night/2027-01-13/sold", false, false},
     {"system", "/system", false, false},
 };
