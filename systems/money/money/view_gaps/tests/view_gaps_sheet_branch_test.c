@@ -7,7 +7,7 @@
 
 enum { BRANCH_FIRST = 20819 };
 
-static void t_units_match_how_the_line_is_counted(ctest_t *test) {
+static const char *branch_units_written(void) {
     view_gaps_test_reset(BRANCH_FIRST);
     uint32_t hours = view_gaps_test_line("Hours", MONEY_COSTS_PER_HOUR, MONEY_COSTS_IS_COST);
     uint32_t per_night = view_gaps_test_line("Door", MONEY_COSTS_PER_PERSON_NIGHT, MONEY_COSTS_IS_COST);
@@ -23,7 +23,11 @@ static void t_units_match_how_the_line_is_counted(ctest_t *test) {
     gaps->gap[3] = (costs_gap){.kind = COSTS_GAP_LINE, .line = {flat}, .n_lines = 1, .nights = 1u, .entries = 1u,
                                .each_number = 4, .suggested = true, .key = "f"};
     gaps->count = 4;
-    const char *json = view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS);
+    return view_gaps_test_written(BRANCH_FIRST, VIEW_GAPS_PART_QUESTIONS);
+}
+
+static void t_units_match_how_the_line_is_counted(ctest_t *test) {
+    const char *json = branch_units_written();
     CHECK(test, view_gaps_test_says(json, "\"id\":\"h\",\"kind\":\"line\",\"name\":\"Hours\",\"nights_count\":1,\"first_day\":\"2027-01-01\","
                                           "\"last_day\":\"2027-01-01\",\"same_days\":true,\"suggested\":true,\"unit\":\"hours\",\"each_cents\":0,"
                                           "\"each_hundredths\":150,"));

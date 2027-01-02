@@ -38,7 +38,7 @@ uint32_t gaps_line(uint8_t how, uint8_t result, int32_t added_day) {
     return gaps_book.n_lines;
 }
 
-uint32_t gaps_rate_from(uint32_t line, int32_t since, int64_t cents, uint8_t days) {
+void gaps_rate_add(uint32_t line, int32_t since, int64_t cents, uint8_t days) {
     money_costs_rate_set *rate = &gaps_book.rate[gaps_book.n_rates].said;
     gaps_book.n_rates++;
     rate->fact = next_fact();
@@ -47,7 +47,11 @@ uint32_t gaps_rate_from(uint32_t line, int32_t since, int64_t cents, uint8_t day
     rate->amount_days = days;
     rate->state = MONEY_COSTS_RATE_IS_SET;
     for (uint32_t day = 0; day < MONEY_COSTS_WEEKDAYS; day++) rate->amounts[day] = cents;
-    return rate->fact;
+}
+
+uint32_t gaps_rate_from(uint32_t line, int32_t since, int64_t cents, uint8_t days) {
+    gaps_rate_add(line, since, cents, days);
+    return gaps_book.rate[gaps_book.n_rates - 1u].said.fact;
 }
 
 void gaps_rate_series(uint32_t fact, uint8_t series) {
@@ -75,7 +79,7 @@ void gaps_rate_state(uint32_t fact, uint8_t state) {
     }
 }
 
-uint32_t gaps_usual_from(uint32_t line, int32_t since, uint32_t number, uint8_t days) {
+void gaps_usual_add(uint32_t line, int32_t since, uint32_t number, uint8_t days) {
     money_costs_usual_set *usual = &gaps_book.usual[gaps_book.n_usual];
     gaps_book.n_usual++;
     usual->fact = next_fact();
@@ -84,7 +88,11 @@ uint32_t gaps_usual_from(uint32_t line, int32_t since, uint32_t number, uint8_t 
     usual->number = number;
     usual->days = days;
     usual->state = MONEY_COSTS_USUAL_IS_SET;
-    return usual->fact;
+}
+
+uint32_t gaps_usual_from(uint32_t line, int32_t since, uint32_t number, uint8_t days) {
+    gaps_usual_add(line, since, number, days);
+    return gaps_book.usual[gaps_book.n_usual - 1u].fact;
 }
 
 void gaps_usual_series(uint32_t fact, uint8_t series) {
@@ -104,7 +112,7 @@ uint32_t gaps_position(uint32_t line, uint8_t position, int32_t since) {
     return pos->fact;
 }
 
-uint32_t gaps_entry(gaps_said given) {
+void gaps_entry_add(gaps_said given) {
     money_costs_entry_set *entry = &gaps_book.entry[gaps_book.n_entries].said;
     gaps_book.n_entries++;
     entry->fact = next_fact();
@@ -115,7 +123,11 @@ uint32_t gaps_entry(gaps_said given) {
     entry->amount_cents = given.cents;
     entry->vat = given.vat;
     if (given.event != 0) gaps_id(entry->event, given.event);
-    return entry->fact;
+}
+
+uint32_t gaps_entry(gaps_said given) {
+    gaps_entry_add(given);
+    return gaps_book.entry[gaps_book.n_entries - 1u].said.fact;
 }
 
 uint32_t gaps_bill(gaps_said given) {
