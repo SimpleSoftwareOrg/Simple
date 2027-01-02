@@ -67,17 +67,25 @@ static uint32_t blocks_gone(const screenfile_page *page, const screenbook_book *
     return gone;
 }
 
+static bool blocks_one_part(core_str_t pattern) {
+    uint32_t parts = 0u;
+    for (size_t index = 0u; index < pattern.len; index++) parts += pattern.ptr[index] == '{' ? 1u : 0u;
+    return parts == 1u;
+}
+
+static bool blocks_month_read(const pageaddress_row *row) {
+    core_str_t name = core_str_from_cstr(row->name);
+    if (core_str_find(core_str_from_cstr(row->pattern), core_str_from_cstr("{month}")) == CORE_NPOS) return false;
+    return core_str_eq(name, core_str_from_cstr("money_month")) || core_str_eq(name, core_str_from_cstr("money_gaps"));
+}
+
 uint8_t clubd_screens_page_places(const pageaddress_row *row) {
     if (row == NULL || row->pattern == NULL || row->name == NULL) return 0u;
     core_str_t pattern = core_str_from_cstr(row->pattern);
-    core_str_t name = core_str_from_cstr(row->name);
-    uint32_t braces = 0u;
-    for (size_t index = 0u; index < pattern.len; index++) braces += pattern.ptr[index] == '{' ? 1u : 0u;
-    if (braces != 1u) return 0u;
+    if (!blocks_one_part(pattern)) return 0u;
     uint8_t places = PAGEBLOCKS_PLACE_THING;
     if (core_str_find(pattern, core_str_from_cstr("{night}")) != CORE_NPOS) places |= PAGEBLOCKS_PLACE_NIGHT;
-    bool month_page = core_str_eq(name, core_str_from_cstr("money_month")) || core_str_eq(name, core_str_from_cstr("money_gaps"));
-    if (month_page && core_str_find(pattern, core_str_from_cstr("{month}")) != CORE_NPOS) places |= PAGEBLOCKS_PLACE_MONTH;
+    if (blocks_month_read(row)) places |= PAGEBLOCKS_PLACE_MONTH;
     return places;
 }
 
