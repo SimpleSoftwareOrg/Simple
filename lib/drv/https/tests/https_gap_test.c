@@ -50,6 +50,9 @@ static uint64_t answer_seqs[CALLS_KEPT];
 static uint8_t answer_outcomes[CALLS_KEPT];
 static uint8_t answer_exchanged[CALLS_KEPT];
 static uint32_t answer_count;
+static uint32_t chain_left;
+static uint64_t chain_seq;
+static bool chain_failed;
 
 static uint64_t clock_now(void) {
     return simclock_port(&https_fx_clock).ops->now_ms(&https_fx_clock);
@@ -150,7 +153,17 @@ static void record_answer(uint8_t subsystem, const unsigned char *payload, uint3
     answer_count++;
 }
 
+static void chain_answer(uint8_t subsystem, const unsigned char *payload, uint32_t len) {
+    record_answer(subsystem, payload, len);
+    if (chain_left > 0) {
+        fx_call call = fx_get("alpha.example", chain_seq++);
+        chain_left--;
+        if (!fx_take(FIRST_REQUEST, &call, false)) chain_failed = true;
+    }
+}
+
 static const fx_answer_ops record_ops = {.seen = record_answer};
+static const fx_answer_ops chain_ops = {.seen = chain_answer};
 
 static bool setup_loop(uint8_t mode, uint32_t arrive_on) {
     drvloop_config config;
@@ -161,6 +174,9 @@ static bool setup_loop(uint8_t mode, uint32_t arrive_on) {
     memset(answer_outcomes, 0, sizeof answer_outcomes);
     memset(answer_exchanged, 0, sizeof answer_exchanged);
     answer_count = 0;
+    chain_left = 0;
+    chain_seq = 0;
+    chain_failed = false;
     observed_turn = 0;
     calls.arrive_on = arrive_on;
     req.mode = mode;
@@ -203,6 +219,21 @@ static void t_three_calls_let_a_request_leave_before_the_second(ctest_t *test) {
     CHECK(test, setup_loop(REQ_MODE_SOCKET, 1));
     CHECK(test, enqueue_calls(3, 1));
     CHECK(test, run_until_calls(3));
+    CHECK_EQ_U64(test, req.phase, 2);
+    CHECK(test, req.read_turn < calls.turn_of[1]);
+    CHECK(test, req.left_turn < calls.turn_of[1]);
+    CHECK_EQ_U64(test, req.left_ms - calls.ms_of[0], CALL_MS);
+}
+
+static void t_a_chain_of_calls_lets_a_request_leave_before_the_second(ctest_t *test) {
+    CHECK(test, setup_loop(REQ_MODE_SOCKET, 1));
+    fx_on_answer = &chain_ops;
+    chain_left = 2;
+    chain_seq = 2;
+    CHECK(test, enqueue_calls(1, 1));
+    CHECK(test, run_until_calls(3));
+    CHECK(test, !chain_failed);
+    CHECK_EQ_U64(test, answer_count, 3);
     CHECK_EQ_U64(test, req.phase, 2);
     CHECK(test, req.read_turn < calls.turn_of[1]);
     CHECK(test, req.left_turn < calls.turn_of[1]);
@@ -324,9 +355,33 @@ static void t_empty_queue_changes_nothing(ctest_t *test) {
     CHECK(test, run_turn());
     CHECK_EQ_U64(test, calls.count, 1);
     CHECK(test, !port.ops->busy(port.self) && port.ops->rests(port.self) && port.ops->calm(port.self));
+    CHECK_EQ_U64(test, port.ops->idle_ms(port.self), UINT32_MAX);
     CHECK(test, enqueue_calls(1, 51));
-    CHECK(test, run_turn());
+    CHECK(test, !port.ops->busy(port.self) && port.ops->idle_ms(port.self) == 0);
+    CHECK(test, run_turn() && calls.count == 1);
+    CHECK(test, run_turn() && calls.count == 1);
+    CHECK(test, port.ops->busy(port.self) && run_turn());
     CHECK_EQ_U64(test, calls.count, 2);
+}
+
+static void t_a_refused_call_without_exchange_needs_no_gap(ctest_t *test) {
+    static unsigned char bad[FX_PAYLOAD_BYTES];
+    fx_call call;
+    uint32_t len;
+    drv port;
+    CHECK(test, setup_loop(REQ_MODE_SOCKET, 0));
+    port = https_fx_port();
+    call = fx_get("alpha.example", 52);
+    len = https_fx_request(&call, bad);
+    bad[len] = 'x';
+    CHECK(test, fx_take_bytes(FIRST_REQUEST, bad, len + 1u, false));
+    CHECK(test, enqueue_calls(1, 53));
+    CHECK(test, run_turn());
+    CHECK_EQ_U64(test, calls.count, 0);
+    CHECK_EQ_U64(test, answer_outcomes[0], HTTPS_NO_SECRET);
+    CHECK(test, port.ops->busy(port.self));
+    CHECK(test, run_turn());
+    CHECK_EQ_U64(test, calls.count, 1);
 }
 
 static void t_replay_gives_the_same_end(ctest_t *test) {
@@ -377,6 +432,7 @@ static void t_replay_gives_the_same_end(ctest_t *test) {
 
 CTEST_SUITE("https_gap",
             {"three_calls_let_a_request_leave_before_the_second", t_three_calls_let_a_request_leave_before_the_second},
+            {"a_chain_of_calls_lets_a_request_leave_before_the_second", t_a_chain_of_calls_lets_a_request_leave_before_the_second},
             {"a_three_turn_page_leaves_before_the_second_call", t_a_three_turn_page_leaves_before_the_second_call},
             {"gap_turns_do_not_sleep_and_are_not_calm_or_resting", t_gap_turns_do_not_sleep_and_are_not_calm_or_resting},
             {"a_flood_still_starts_queued_calls_before_start_by", t_a_flood_still_starts_queued_calls_before_start_by},
@@ -384,4 +440,5 @@ CTEST_SUITE("https_gap",
             {"held_answer_stays_busy_and_holds_gap", t_held_answer_stays_busy_and_holds_gap},
             {"indoors_still_holds_every_call_back", t_indoors_still_holds_every_call_back},
             {"empty_queue_changes_nothing", t_empty_queue_changes_nothing},
+            {"a_refused_call_without_exchange_needs_no_gap", t_a_refused_call_without_exchange_needs_no_gap},
             {"replay_gives_the_same_end", t_replay_gives_the_same_end})

@@ -108,6 +108,7 @@ static bool https_headers_serve(const char *body) {
     uint32_t length = https_headers_encode();
     fx_next = script;
     if (!fx_take_bytes(FIRST_HEADER_REQUEST, https_headers_payload, length, false)) return false;
+    while (fx_driver.gap_turns > 0 && !fx_driver.indoors && !drv_inlet_holding(&fx_driver.inlet)) https_fx_turn();
     https_fx_turn();
     return https_fx_run();
 }

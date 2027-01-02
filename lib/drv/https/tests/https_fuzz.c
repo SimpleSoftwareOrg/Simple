@@ -301,7 +301,8 @@ static void settle(const fz_queued *entry, uint64_t now, bool called) {
 }
 
 static void turn(void) {
-    bool free_to_push = !drv_inlet_holding(&fx_driver.inlet) || https_fx_queued() < FX_INBOX_INPUTS;
+    bool was_holding = drv_inlet_holding(&fx_driver.inlet);
+    bool free_to_push = !was_holding || https_fx_queued() < FX_INBOX_INPUTS;
     uint64_t now = fz_now();
     uint32_t calls = fz_wire.calls;
     fz_queued entry;
@@ -310,8 +311,13 @@ static void turn(void) {
         fz_require(fz_wire.calls == calls);
         return;
     }
+    if (was_holding) {
+        fz_state.gap_turns = FZ_GAP_TURNS;
+        fz_require(fz_wire.calls == calls);
+        return;
+    }
     if (fz_state.gap_turns > 0) {
-        fz_state.gap_turns = fz_state.count > 0 ? (uint8_t)(fz_state.gap_turns - 1u) : 0u;
+        fz_state.gap_turns--;
         fz_require(fz_wire.calls == calls);
         return;
     }
@@ -321,7 +327,7 @@ static void turn(void) {
     }
     entry = fz_queue_pop();
     settle(&entry, now, fz_wire.calls != calls);
-    if (fz_state.count > 0 && !drv_inlet_holding(&fx_driver.inlet)) fz_state.gap_turns = FZ_GAP_TURNS;
+    if (fz_wire.calls != calls && !drv_inlet_holding(&fx_driver.inlet)) fz_state.gap_turns = FZ_GAP_TURNS;
 }
 
 static void approach(fuzz_bytes *bytes) {

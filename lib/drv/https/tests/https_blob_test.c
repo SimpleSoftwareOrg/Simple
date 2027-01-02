@@ -17,6 +17,7 @@ static void make_large(size_t len) {
 static bool served_from(uint16_t kind, const fx_call *call, const fx_script *script) {
     fx_next = *script;
     if (!fx_take(kind, call, false)) return false;
+    while (fx_driver.gap_turns > 0 && !fx_driver.indoors && !drv_inlet_holding(&fx_driver.inlet)) https_fx_turn();
     https_fx_turn();
     return https_fx_run();
 }

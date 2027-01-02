@@ -37,18 +37,21 @@ static void fail_fill(https_call *call, https_filled *filled, cred_rc filled_rc)
     https_push_fixed(call, outcome);
 }
 
-static void fill_and_exchange(https_call *call) {
+static bool fill_and_exchange(https_call *call) {
     https *driver = call->driver;
     https_filled filled;
     cred_rc filled_rc = https_fill(driver, &call->request, &filled);
+    bool exchanged = false;
     if (filled_rc != CRED_OK || filled.blob_rc != HTTPS_BLOB_OK || filled.header_rc != HTTPS_HEADER_OK) {
         fail_fill(call, &filled, filled_rc);
     } else {
         https_exchange_once(call, &filled);
         https_wipe(&filled, sizeof filled);
         https_wipe(&driver->index, sizeof driver->index);
+        exchanged = true;
     }
     if (driver->used_count > 0) https_used_wipe(driver);
+    return exchanged;
 }
 
 static uint8_t slot_mode(const https_slot *slot) {
@@ -110,11 +113,12 @@ static bool request_accepted(https_call *call, https_slot *slot) {
     return true;
 }
 
-void https_serve(https *driver, https_slot *slot) {
+bool https_serve(https *driver, https_slot *slot) {
     https_call call;
     memset(&call, 0, sizeof call);
     call.driver = driver;
     call.slot = slot;
     call.row = core_at_most_u8(slot->reserved[HTTPS_ROW_FIELD], UINT8_MAX);
-    if (request_accepted(&call, slot)) fill_and_exchange(&call);
+    if (!request_accepted(&call, slot)) return false;
+    return fill_and_exchange(&call);
 }

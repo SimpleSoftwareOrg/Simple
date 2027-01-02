@@ -173,6 +173,12 @@ static void t_a_held_answer_goes_first_and_holds_every_exchange(ctest_t *test) {
     CHECK_EQ_U64(test, fx_books[FIRST].answered, FX_INBOX_INPUTS);
     https_fx_turn();
     CHECK(test, !drv_inlet_holding(&fx_driver.inlet));
+    CHECK(test, !https_fx_port().ops->busy(&fx_driver));
+    https_fx_turn();
+    CHECK(test, !https_fx_port().ops->busy(&fx_driver));
+    https_fx_turn();
+    CHECK(test, https_fx_port().ops->busy(&fx_driver));
+    https_fx_turn();
     CHECK(test, https_fx_run());
     CHECK_EQ_U64(test, fx_wire.exchanges, FX_INBOX_INPUTS + 2u);
     CHECK_EQ_U64(test, fx_books[FIRST].answered, FX_INBOX_INPUTS + 2u);

@@ -125,6 +125,7 @@ static void t_an_answer_due_while_another_is_held_is_dropped_with_a_line(ctest_t
     for (uint32_t index = 0; index < FX_INBOX_INPUTS + 1u; index++) {
         call = fx_get("alpha.example", 10 + index);
         CHECK(test, fx_take(FIRST_REQUEST, &call, false));
+        while (fx_driver.gap_turns > 0) https_fx_turn();
         https_fx_turn();
     }
     CHECK(test, drv_inlet_holding(&fx_driver.inlet));
